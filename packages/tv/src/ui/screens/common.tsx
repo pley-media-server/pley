@@ -168,6 +168,19 @@ export function PageBadge(p: { text: string }) {
 }
 
 /**
+ * Says a title's spoilers are hidden, beside its quality badges: without
+ * it, its episodes' bare titles and missing synopses would look like a fault.
+ */
+export function SpoilersBadge() {
+  return (
+    <span class="page-badge t-badge spoilers-badge">
+      <Icon name="shush" size={13} />
+      {t("browse.spoilersHidden")}
+    </span>
+  );
+}
+
+/**
  * The meta line (TvMetaLine): the lead (an episode's context), year,
  * content rating, runtime, the rating with a star, quality badges, "·"
  * between the words.

@@ -3,6 +3,7 @@
   "notFoundHint": "它可能已被移除，或此配置文件无法查看它。",
   "rated": "分级 {{rating}}",
   "smart": "智能",
+  "spoilersHidden": "已隐藏剧透",
   "actions": {
     "fromStart": "从头播放",
     "playFromStart": "从头播放",

@@ -255,6 +255,8 @@ body {
   display: flex;
   align-items: center;
 }
+/* A show whose spoilers are hidden: the shh mark alone, in a badge of its own. */
+.tile-badge.tile-spoilers { padding: 0 4px; }
 /* The ring: 3 px, 4.5 px outside the well's edge, kept 3 px on screen while the well grows. */
 .tile-ring {
   position: absolute;

@@ -548,7 +548,8 @@ export class PlaybackController {
     });
     this.setClock({ durationMs: chosen?.duration_ms ?? detail.duration_ms ?? 0 });
     this.publishChoices();
-    this.loadTrickplay(chosen);
+    // A title whose spoilers are hidden has none: the server refuses them.
+    this.loadTrickplay(detail.spoilers_hidden ? null : chosen);
   }
 
   // ---------------------------------------------------------------- sessions

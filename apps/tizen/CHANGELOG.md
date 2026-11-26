@@ -42,6 +42,8 @@ describes how they are made.
 - When the server has video transcoding turned off, the Quality menu
   offers only Original.
 - Live TV's player shows how a channel plays, as a film's player does.
+- A show whose spoilers are hidden has a shh mark on its poster, and a
+  hidden title's page says "Spoilers hidden" beside its quality tags.
 
 ### Changed
 
