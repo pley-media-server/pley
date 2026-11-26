@@ -183,6 +183,36 @@ private let english = Locale(identifier: "en_US")
         #expect(section.seasons.isEmpty && section.selected == 202 && section.focus == 203)
     }
 
+    /// As the web's `QualityBadges`: after the file's tags, in a tag like theirs.
+    @Test func hiddenSpoilersAreSaidAfterTheQualityTags() throws {
+        var arrival = try detail("items/movie_detail.json")
+        arrival.summary.spoilersHidden = true
+        let movie = ItemPage(PageInput(detail: arrival, locale: english))
+        #expect(movie.meta.last == MetaPart.badges(["4K", "DV P8.1", "Atmos"], spoilers: true))
+        #expect(movie.spokenMeta == "2016, 1h 56m, rated PG-13, 7.6 out of 10, 4K, DV P8.1, Atmos, Spoilers hidden")
+        var episode = try detail("items/episode_detail.json")
+        episode.summary.spoilersHidden = true
+        #expect(ItemPage(PageInput(detail: episode, locale: english)).meta.last
+                    == MetaPart.badges(["1080p", "5.1"], spoilers: true))
+
+        // A show or season has no quality: its tag is alone where theirs would be.
+        let seasons = try list("items/children_seasons.json")
+        var show = try detail("items/show_detail.json")
+        show.summary.spoilersHidden = true
+        #expect(ItemPage(PageInput(detail: show, seasons: seasons, locale: english)).meta
+                    == [.text("2 seasons"), .text("2022-2025"), .contentRating("TV-MA"), .rating("8.4"),
+                        .badges([], spoilers: true)])
+        var season = ItemDetail(summary: try #require(seasons.first))
+        season.summary.spoilersHidden = true
+        let seasonPage = ItemPage(PageInput(detail: season, episodes: [], locale: english))
+        #expect(seasonPage.meta == [.text("2022"), .text("9 episodes"), .badges([], spoilers: true)])
+        #expect(seasonPage.spokenMeta == "2022, 9 episodes, Spoilers hidden")
+
+        // Shown spoilers add nothing.
+        show.summary.spoilersHidden = false
+        #expect(ItemPage(PageInput(detail: show, seasons: seasons, locale: english)).meta.count == 4)
+    }
+
     @Test func crewLinesNameFourThenSayHowManyMore() {
         var item = ItemDetail(summary: ItemSummary(id: 1, libraryId: 1, kind: .movie, title: "Anthology"))
         item.crew = (1...6).map { Credit(id: $0, name: "D\($0)", role: .director) }

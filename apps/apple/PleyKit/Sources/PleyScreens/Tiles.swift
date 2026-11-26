@@ -43,7 +43,11 @@ public struct Tile: Identifiable, Hashable, Sendable {
     public let watched: Bool
     /// A show's or season's episodes not watched yet.
     public let unwatched: Int
-    /// What VoiceOver says: "Arrival, 2016"; its state ("watched") is `spokenValue`.
+    /// A show whose spoilers are hidden: the shh mark (`ShushMark`) on its
+    /// picture, at the bottom left where the web's quality tags go. A
+    /// season's, an episode's or a movie's tile has none, as on the web.
+    public let spoilersHidden: Bool
+    /// What VoiceOver says: "Arrival, 2016"; its state ("watched", "Spoilers hidden") is `spokenValue`.
     public let spokenLabel: String
     public let spokenValue: String
 
@@ -69,9 +73,11 @@ public struct Tile: Identifiable, Hashable, Sendable {
         progress = inProgress ? Words.progress(item) : 0
         unwatched = item.kind == .show || item.kind == .season ? Words.unwatchedCount(item) : 0
         watched = item.userState.watched && unwatched == 0
+        spoilersHidden = item.kind == .show && item.spoilersHidden
         let spoken = Words.tileSpoken(item)
         spokenLabel = spoken.label
-        spokenValue = spoken.value
+        spokenValue = [spoken.value, spoilersHidden ? Words.spoilersHidden : ""].filter { !$0.isEmpty }
+            .joined(separator: ", ")
     }
 
     /// The tile with the profile's watch mark changed, as the screens show

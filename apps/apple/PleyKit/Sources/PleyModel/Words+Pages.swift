@@ -97,6 +97,11 @@ extension Words {
             .compactMap { $0 } + dynamicRangeBadges(video) + [sound].compactMap { $0 }
     }
 
+    /// The tag after a title's quality badges, and what VoiceOver says for
+    /// a show's mark, when its spoilers are hidden: without it, its
+    /// episodes' bare titles and missing synopses would look like a fault.
+    public static var spoilersHidden: String { localized("Spoilers hidden") }
+
     /// A version in an item's Details: "4K · HEVC · Dolby Vision P8.1 · TrueHD Atmos 7.1 · 29.7 GB".
     public static func versionDescription(_ file: MediaFile) -> String {
         let video = file.streams(.video).first

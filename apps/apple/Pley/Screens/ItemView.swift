@@ -212,9 +212,16 @@ struct ItemView: View {
                             .overlay(RoundedRectangle(cornerRadius: 3).stroke(.secondary))
                     case .rating(let rating):
                         Label(rating, systemImage: "star.fill").labelStyle(.titleAndIcon)
-                    case .badges(let badges):
+                    case .badges(let badges, let spoilers):
                         ForEach(badges, id: \.self) { badge in
                             Text(badge)
+                                .font(.caption.weight(.bold))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(.quaternary, in: RoundedRectangle(cornerRadius: 3))
+                        }
+                        if spoilers {
+                            SpoilersHiddenLabel()
                                 .font(.caption.weight(.bold))
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)

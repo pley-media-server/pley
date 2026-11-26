@@ -143,6 +143,12 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
     /// Kind `extra` only: `trailer`, `featurette`…
     public var extraType: String?
     public var media: MediaSummary?
+    /// What it is about is hidden: a show labeled `no-spoilers` and its
+    /// seasons and episodes, a movie with the label, or an episode or movie
+    /// new enough for the server's spoiler settings. The server has already
+    /// left out what would give it away (episode titles, synopses, stills);
+    /// the apps say why. Absent on the wire when false.
+    public var spoilersHidden: Bool
 
     public init(id: Int, libraryId: Int, kind: ItemKind, title: String) {
         self.id = id
@@ -152,6 +158,7 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
         sortTitle = title
         addedAt = 0
         userState = UserState()
+        spoilersHidden = false
     }
 
     public init(from decoder: any Decoder) throws {
@@ -182,5 +189,6 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
         releaseDate = try c.decodeIfPresent(String.self, forKey: .releaseDate)
         extraType = try c.decodeIfPresent(String.self, forKey: .extraType)
         media = try c.decodeIfPresent(MediaSummary.self, forKey: .media)
+        spoilersHidden = try c.value(.spoilersHidden, or: false)
     }
 }

@@ -8648,6 +8648,35 @@
         }
       }
     },
+    "Spoilers hidden" : {
+      "comment" : "A title's page, after its quality tags (4K, 5.1), and what VoiceOver says for a show's mark on its poster: the server hides its episodes' titles, synopses and stills.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spoilers ocultos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spoilers masqués"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已隐藏剧透"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已隱藏劇透"
+          }
+        }
+      }
+    },
     "Starting on %@…" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {

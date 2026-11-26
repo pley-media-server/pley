@@ -5,8 +5,9 @@ import SwiftUI
 /// One tile: its picture in its shape (without one, its title's gradient
 /// with Pley's mark and its library's glyph, the caption naming it), a
 /// caption of one or two lines, and over the picture the progress while in
-/// progress, a check once watched, or a show's unwatched episodes. One
-/// element for VoiceOver ("Arrival, 2016", "watched", "Opens its page").
+/// progress, a check once watched, or a show's unwatched episodes, and the
+/// shh mark of a show whose spoilers are hidden. One element for VoiceOver
+/// ("Arrival, 2016", "watched", "Opens its page").
 /// The pointer lifts it on iPad; on the Mac, hovering grows it a little, or
 /// outlines it under Reduce Motion, and shows a play button over a video's
 /// picture. On the Mac, Return opens the tile with the focus and ⌘↩ plays
@@ -109,6 +110,11 @@ struct ArtworkTile: View {
                 }
             }
             .overlay(alignment: .topTrailing) { badge }
+            .overlay(alignment: .bottomLeading) {
+                if tile.spoilersHidden {
+                    spoilersMark
+                }
+            }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             .overlay {
                 if hovering && reduceMotion {
@@ -133,6 +139,23 @@ struct ArtworkTile: View {
                 .font(.body)
                 .padding(6)
         }
+    }
+
+    /// A show whose spoilers are hidden: the shh mark alone in a tag, white
+    /// on black, where the web puts its quality tags, clear of the progress
+    /// bar; on the Mac, hovering it names it, as the web's does. VoiceOver
+    /// hears "Spoilers hidden" in the tile's value.
+    private var spoilersMark: some View {
+        ShushIcon(size: 14, weight: 2.25)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 4))
+            #if os(macOS)
+            .help(Words.spoilersHidden)
+            #endif
+            .padding(.leading, 6)
+            .padding(.bottom, 8)
     }
 
     private var caption: some View {

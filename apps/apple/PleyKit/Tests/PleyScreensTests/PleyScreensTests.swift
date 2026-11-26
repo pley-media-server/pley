@@ -679,6 +679,29 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
     }
 }
 
+/// The shh mark, the web's SVG written out by hand: points on it show each
+/// arc and curve went the way the SVG's does.
+@Suite struct ShushMarkTests {
+    @Test func theMarkIsTheWebsDrawing() {
+        let path = ShushMark.path
+        let box = path.boundingBoxOfPath
+        // The corners of the mouth at its sides, the fingertip at its top, the fist's foot at its bottom.
+        #expect(abs(box.minX - 1.75) < 0.01 && abs(box.maxX - 22.25) < 0.01)
+        #expect(abs(box.minY - 3) < 0.01 && abs(box.maxY - 21) < 0.01)
+        let line = path.copy(strokingWithWidth: 0.2, lineCap: .round, lineJoin: .round, miterLimit: 10)
+        // The fingertip is a half circle over the top, not under it.
+        #expect(line.contains(CGPoint(x: 12, y: 3)))
+        #expect(!line.contains(CGPoint(x: 12, y: 7)))
+        // Each knuckle bulges out of the fist, to the right.
+        for middle in [14.335, 17.005, 19.67] {
+            #expect(line.contains(CGPoint(x: 17.83, y: middle)), "\(middle)")
+            #expect(!line.contains(CGPoint(x: 15.17, y: middle)), "\(middle)")
+        }
+        // The line between the lips, halfway along its left half.
+        #expect(line.contains(CGPoint(x: 7.75, y: 11.31)))
+    }
+}
+
 @Suite struct WordsTests {
     @Test func messagesReadAsSentences() {
         #expect(asSentence("no answer in time") == "No answer in time.")
