@@ -2224,3 +2224,7 @@ msgstr "简体中文"
 msgctxt "#30609"
 msgid "繁體中文"
 msgstr "繁體中文"
+
+msgctxt "#30788"
+msgid "Spoilers hidden"
+msgstr "已隐藏剧透"

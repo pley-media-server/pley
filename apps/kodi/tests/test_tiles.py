@@ -109,6 +109,22 @@ class TilesTest(unittest.TestCase):
         self.assertEqual(tiles.tile(BASE, MOVIE, "grid", quality=True, bitrate=True).label2, "")
         self.assertNotIn("range", tiles.tile(BASE, MOVIE, "grid", quality=True).properties)
 
+    def test_a_show_whose_spoilers_are_hidden_has_the_shush_mark(self):
+        show = {"id": 30, "kind": "show", "title": "The Show", "spoilers_hidden": True, "user_state": {}}
+        self.assertEqual(tiles.tile(BASE, show, "poster").properties["spoilers"], "12", "at the inset, with no quality badges")
+        self.assertEqual(tiles.tile(BASE, show, "landscape").properties["spoilers"], "12")
+        # After the quality badges a grid draws, or over them where they leave no room.
+        uhd = {"width": 3840, "height": 2160, "dynamic_range": "dolby_vision"}
+        self.assertEqual(tiles.tile(BASE, dict(show, media=uhd), "grid").properties["spoilers"], "12", "unless asked, no badges")
+        self.assertEqual(tiles.tile(BASE, dict(show, media=uhd), "grid", quality=True).properties["spoilers"], "140", "after 4K and DV")
+        self.assertEqual(tiles.tile(BASE, dict(show, media=dict(uhd, dynamic_range="hdr10plus")), "grid", quality=True).properties["spoilers"], "up")
+        self.assertEqual(tiles.tile(BASE, dict(show, media=dict(uhd, width=1920, height=1080)), "grid", quality=True).properties["spoilers"], "78", "after DV")
+        # Only where they're hidden, and only the show's poster: not its seasons' or episodes'.
+        self.assertNotIn("spoilers", tiles.tile(BASE, dict(show, spoilers_hidden=False), "poster").properties)
+        self.assertNotIn("spoilers", tiles.tile(BASE, {k: v for k, v in show.items() if k != "spoilers_hidden"}, "poster").properties)
+        for kind in ("season", "episode", "movie"):
+            self.assertNotIn("spoilers", tiles.tile(BASE, dict(show, kind=kind), "poster").properties, kind)
+
     def test_rows(self):
         self.assertEqual(tiles.row_shape({"key": "continue_watching", "items": [MOVIE]}), "landscape")
         self.assertEqual(tiles.row_shape({"key": "recently_added:2", "items": [EPISODE]}), "landscape")

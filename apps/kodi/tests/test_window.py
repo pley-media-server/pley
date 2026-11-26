@@ -225,6 +225,29 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(win.made[L.meta_piece(L.HOME_INFO_META, 1)[1]].visible)
         self.assertEqual(win.made[L.meta_piece(L.HOME_INFO_META, 2)[3]].label, "4K")
         self.assertFalse(win.made[L.meta_piece(L.HOME_INFO_META, 5)[2]].visible)
+        self.assertEqual([win.made[c].visible for c in L.meta_spoilers(L.HOME_INFO_META)], [False, False, False])
+
+    def test_the_metadata_line_says_spoilers_are_hidden_last(self):
+        win = FakeWindow()
+        dot, icon, badge = L.meta_spoilers(L.ITEM_META)
+        # With the quality badges, without a dot; its words after the room the shush mark takes.
+        win.meta(L.ITEM_META, [("text", "2025"), ("quality", "4K"), ("spoilers", "Spoilers hidden")])
+        self.assertEqual([win.made[c].visible for c in (dot, icon, badge)], [False, True, True])
+        self.assertEqual(win.made[badge].label, window.SPOILERS_ROOM + "Spoilers hidden")
+        self.assertFalse(win.made[L.meta_piece(L.ITEM_META, 2)[3]].visible, "not a piece of its own")
+        # After words, a dot; after a full line too.
+        win.meta(L.ITEM_META, [("text", "2 seasons"), ("rating", "8.1"), ("spoilers", "Spoilers hidden")])
+        self.assertTrue(win.made[dot].visible)
+        full = [("text", str(n)) for n in range(L.META_PIECES + 2)]
+        win.meta(L.ITEM_META, full + [("spoilers", "Spoilers hidden")])
+        self.assertTrue(win.made[badge].visible)
+        self.assertTrue(win.made[L.meta_piece(L.ITEM_META, L.META_PIECES - 1)[2]].visible)
+        win.meta(L.ITEM_META, [("text", "2025")])
+        self.assertEqual([win.made[c].visible for c in (dot, icon, badge)], [False, False, False])
+        # The room holds the 28 px mark and a gap, in the badges' bold 20 px, and little more.
+        room = window.text_width(window.SPOILERS_ROOM, 20, bold=True)
+        self.assertGreaterEqual(room, L.SPOILERS_ICON + 8)
+        self.assertLess(room, L.SPOILERS_ICON + 16)
 
     def test_credits(self):
         detail = {

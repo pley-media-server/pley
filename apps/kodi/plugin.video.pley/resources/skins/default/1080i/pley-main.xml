@@ -458,6 +458,38 @@
               <enable>false</enable>
               <width min="36" max="400">auto</width>
             </control>
+            <control type="label" id="2142">
+              <width>auto</width>
+              <height>36</height>
+              <font>font27</font>
+              <textcolor>FF8B95A5</textcolor>
+              <aligny>center</aligny>
+              <label>·</label>
+            </control>
+            <control type="image" id="2143">
+              <left>12</left>
+              <top>4</top>
+              <width>28</width>
+              <height>28</height>
+              <texture colordiffuse="FFA1A9B6">icon-shush.png</texture>
+            </control>
+            <control type="button" id="2144">
+              <left>-54</left>
+              <top>0</top>
+              <height>36</height>
+              <texturefocus />
+              <texturenofocus border="6">badge.png</texturenofocus>
+              <font>font20_title</font>
+              <textcolor>FFA1A9B6</textcolor>
+              <focusedcolor>FF03131F</focusedcolor>
+              <disabledcolor>FFA1A9B6</disabledcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <textoffsetx>12</textoffsetx>
+              <label />
+              <enable>false</enable>
+              <width min="36" max="400">auto</width>
+            </control>
           </control>
         </control>
         <control type="label" id="2014">
@@ -1005,6 +1037,38 @@
               <enable>false</enable>
               <width min="36" max="400">auto</width>
             </control>
+            <control type="label" id="2192">
+              <width>auto</width>
+              <height>36</height>
+              <font>font27</font>
+              <textcolor>FF8B95A5</textcolor>
+              <aligny>center</aligny>
+              <label>·</label>
+            </control>
+            <control type="image" id="2193">
+              <left>12</left>
+              <top>4</top>
+              <width>28</width>
+              <height>28</height>
+              <texture colordiffuse="FFA1A9B6">icon-shush.png</texture>
+            </control>
+            <control type="button" id="2194">
+              <left>-54</left>
+              <top>0</top>
+              <height>36</height>
+              <texturefocus />
+              <texturenofocus border="6">badge.png</texturenofocus>
+              <font>font20_title</font>
+              <textcolor>FFA1A9B6</textcolor>
+              <focusedcolor>FF03131F</focusedcolor>
+              <disabledcolor>FFA1A9B6</disabledcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <textoffsetx>12</textoffsetx>
+              <label />
+              <enable>false</enable>
+              <width min="36" max="400">auto</width>
+            </control>
           </control>
         </control>
         <control type="textbox" id="2053">
@@ -1166,6 +1230,22 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>0</left>
@@ -1347,6 +1427,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -1495,6 +1591,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -1581,6 +1693,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -2178,6 +2306,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -2357,6 +2501,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -2505,6 +2665,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -2591,6 +2767,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -3188,6 +3380,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -3367,6 +3575,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -3515,6 +3739,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -3601,6 +3841,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -4198,6 +4454,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -4377,6 +4649,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -4525,6 +4813,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -4611,6 +4915,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -5208,6 +5528,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -5387,6 +5723,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -5535,6 +5887,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -5621,6 +5989,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -6218,6 +6602,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -6397,6 +6797,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -6545,6 +6961,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -6631,6 +7063,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -7228,6 +7676,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -7407,6 +7871,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -7555,6 +8035,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -7641,6 +8137,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -8238,6 +8750,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -8417,6 +8945,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -8565,6 +9109,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -8651,6 +9211,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -9248,6 +9824,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -9427,6 +10019,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -9575,6 +10183,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -9661,6 +10285,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -10257,6 +10897,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -10436,6 +11092,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -10583,6 +11255,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -10669,6 +11357,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -11468,6 +12172,38 @@
               <enable>false</enable>
               <width min="36" max="400">auto</width>
             </control>
+            <control type="label" id="3142">
+              <width>auto</width>
+              <height>36</height>
+              <font>font27</font>
+              <textcolor>FF8B95A5</textcolor>
+              <aligny>center</aligny>
+              <label>·</label>
+            </control>
+            <control type="image" id="3143">
+              <left>12</left>
+              <top>4</top>
+              <width>28</width>
+              <height>28</height>
+              <texture colordiffuse="FFA1A9B6">icon-shush.png</texture>
+            </control>
+            <control type="button" id="3144">
+              <left>-54</left>
+              <top>0</top>
+              <height>36</height>
+              <texturefocus />
+              <texturenofocus border="6">badge.png</texturenofocus>
+              <font>font20_title</font>
+              <textcolor>FFA1A9B6</textcolor>
+              <focusedcolor>FF03131F</focusedcolor>
+              <disabledcolor>FFA1A9B6</disabledcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <textoffsetx>12</textoffsetx>
+              <label />
+              <enable>false</enable>
+              <width min="36" max="400">auto</width>
+            </control>
           </control>
         </control>
         <control type="label" id="3014">
@@ -12234,6 +12970,38 @@
               <enable>false</enable>
               <width min="36" max="400">auto</width>
             </control>
+            <control type="label" id="3192">
+              <width>auto</width>
+              <height>36</height>
+              <font>font27</font>
+              <textcolor>FF8B95A5</textcolor>
+              <aligny>center</aligny>
+              <label>·</label>
+            </control>
+            <control type="image" id="3193">
+              <left>12</left>
+              <top>4</top>
+              <width>28</width>
+              <height>28</height>
+              <texture colordiffuse="FFA1A9B6">icon-shush.png</texture>
+            </control>
+            <control type="button" id="3194">
+              <left>-54</left>
+              <top>0</top>
+              <height>36</height>
+              <texturefocus />
+              <texturenofocus border="6">badge.png</texturenofocus>
+              <font>font20_title</font>
+              <textcolor>FFA1A9B6</textcolor>
+              <focusedcolor>FF03131F</focusedcolor>
+              <disabledcolor>FFA1A9B6</disabledcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <textoffsetx>12</textoffsetx>
+              <label />
+              <enable>false</enable>
+              <width min="36" max="400">auto</width>
+            </control>
           </control>
         </control>
         <control type="label" id="3052">
@@ -12525,6 +13293,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -12704,6 +13488,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -12852,6 +13652,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -12938,6 +13754,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -13903,6 +14735,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -14082,6 +14930,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -14230,6 +15094,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -14316,6 +15196,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -15281,6 +16177,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -15460,6 +16372,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -15608,6 +16536,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -15694,6 +16638,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -16658,6 +17618,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -16837,6 +17813,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -16984,6 +17976,22 @@
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -17070,6 +18078,22 @@
                 <height>40</height>
                 <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                 <texture>tick.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>182</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>186</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>
@@ -18564,6 +19588,134 @@
                   <scroll>false</scroll>
                   <label>HLG</label>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>74</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),74)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>80</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),74)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>78</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),78)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>84</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),78)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>106</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),106)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>112</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),106)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>94</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),94)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>100</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),94)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>92</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),92)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>98</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),92)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>140</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),140)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>146</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),140)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>192</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),up)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>196</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),up)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -18906,6 +20058,134 @@
                   <aligny>center</aligny>
                   <scroll>false</scroll>
                   <label>HLG</label>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>74</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),74)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>80</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),74)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>78</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),78)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>84</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),78)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>106</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),106)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>112</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),106)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>94</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),94)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>100</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),94)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>92</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),92)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>98</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),92)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>140</left>
+                  <top>240</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),140)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>146</left>
+                  <top>244</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),140)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>192</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),up)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>196</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),up)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -19742,6 +21022,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -19921,6 +21217,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -20069,6 +21381,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -20155,6 +21483,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -20752,6 +22096,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -20931,6 +22291,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -21079,6 +22455,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -21165,6 +22557,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -21762,6 +23170,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -21941,6 +23365,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -22089,6 +23529,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -22175,6 +23631,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -22772,6 +24244,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -22951,6 +24439,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -23099,6 +24603,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -23185,6 +24705,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -23782,6 +25318,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -23961,6 +25513,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -24109,6 +25677,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -24195,6 +25779,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -24792,6 +26392,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -24971,6 +26587,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -25119,6 +26751,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -25205,6 +26853,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -25802,6 +27466,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -25981,6 +27661,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -26129,6 +27825,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -26215,6 +27927,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -26812,6 +28540,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -26991,6 +28735,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -27139,6 +28899,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -27225,6 +29001,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -27822,6 +29614,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -28001,6 +29809,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -28149,6 +29973,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -28235,6 +30075,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -28831,6 +30687,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -29010,6 +30882,22 @@
                   <label>$INFO[ListItem.Property(count)]</label>
                 </control>
                 <control type="image">
+                  <left>12</left>
+                  <top>276</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>280</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
+                <control type="image">
                   <left>0</left>
                   <top>0</top>
                   <width>216</width>
@@ -29157,6 +31045,22 @@
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
                 </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+                </control>
               </control>
               <control type="label">
                 <left>0</left>
@@ -29243,6 +31147,22 @@
                   <height>40</height>
                   <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
                   <texture>tick.png</texture>
+                </control>
+                <control type="image">
+                  <left>12</left>
+                  <top>182</top>
+                  <width>40</width>
+                  <height>36</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>18</left>
+                  <top>186</top>
+                  <width>28</width>
+                  <height>28</height>
+                  <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                  <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
                 </control>
                 <control type="image">
                   <left>-12</left>
@@ -29905,6 +31825,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -30082,6 +32018,22 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>0</left>
@@ -31287,6 +33239,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -31464,6 +33432,22 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>0</left>
@@ -32669,6 +34653,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -32846,6 +34846,22 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>0</left>
@@ -34051,6 +36067,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -34228,6 +36260,22 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>0</left>
@@ -35433,6 +37481,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -35610,6 +37674,22 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>0</left>
@@ -36815,6 +38895,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -36992,6 +39088,22 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>0</left>
@@ -38196,6 +40308,22 @@
                 <label>$INFO[ListItem.Property(count)]</label>
               </control>
               <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
                 <left>0</left>
                 <top>0</top>
                 <width>216</width>
@@ -38373,6 +40501,22 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>276</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>280</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>0</left>
@@ -39773,6 +41917,134 @@
                 <scroll>false</scroll>
                 <label>HLG</label>
               </control>
+              <control type="image">
+                <left>12</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>74</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),74)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>80</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),74)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>78</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),78)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>84</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),78)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>106</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),106)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>112</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),106)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>94</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),94)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>100</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),94)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>92</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),92)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>98</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),92)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>140</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),140)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>146</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),140)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>192</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),up)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>196</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),up)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
             </control>
             <control type="label">
               <left>0</left>
@@ -40115,6 +42387,134 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>HLG</label>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),12)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>74</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),74)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>80</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),74)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>78</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),78)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>84</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),78)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>106</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),106)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>112</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),106)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>94</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),94)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>100</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),94)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>92</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),92)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>98</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),92)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>140</left>
+                <top>240</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),140)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>146</left>
+                <top>244</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),140)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
+              </control>
+              <control type="image">
+                <left>12</left>
+                <top>192</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),up)</visible>
+                <texture colordiffuse="CC0B0D10" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>18</left>
+                <top>196</top>
+                <width>28</width>
+                <height>28</height>
+                <visible>String.IsEqual(ListItem.Property(spoilers),up)</visible>
+                <texture colordiffuse="FFE9EBEF">icon-shush.png</texture>
               </control>
               <control type="image">
                 <left>-12</left>

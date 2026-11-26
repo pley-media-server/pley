@@ -99,6 +99,13 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   or filtered by resolution or dynamic range, posters show "4K" and their
   dynamic range ("DV", "HDR+", "HDR", "HLG"). The tab a library was
   left on is kept; its sort and filters start afresh each time it opens.
+- **Hidden spoilers:** a show whose spoilers the server hides has the
+  shh mark, a finger to the lips, at its poster's foot, as on the other
+  apps: after "4K" and its dynamic range where the poster shows them, or
+  over them where it has no room beside them. Its seasons and episodes
+  have none. The page of a title whose spoilers are hidden ends its line
+  with "Spoilers hidden" in a badge with the mark, after the quality.
+  Hiding them is for administrators, on the web.
 - **A library's Collections tab** groups its collections by category, a
   row each, in the order administrators chose, Other included; with one
   group they are a grid, and with more than the window's ten rows one

@@ -47,6 +47,12 @@ const KODI_ONLY = {
   "tv-minimal": { filled: false, paths: ["M7 21h10", "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z"] },
 };
 for (const [name, found] of Object.entries(KODI_ONLY)) ICONS[name] ??= found;
+// Pley's own mark for a title whose spoilers are hidden, drawn on Lucide's
+// grid beside its icons (Shush.kt).
+ICONS.shush = {
+  filled: false,
+  paths: [...readFileSync(join(root, "apps/android/core/designsystem/src/main/kotlin/app/pley/android/designsystem/icon/Shush.kt"), "utf8").matchAll(/^\s+"(M[^"]+)",$/gm)].map((m) => m[1]),
+};
 
 /** Icon [name], [size] px, in [color], with its top left at (x, y), as SVG elements. */
 function icon(name, size, color, x = 0, y = 0) {
@@ -90,6 +96,8 @@ for (const name of [
   add(`icon-${name}.png`, 40, 40, icon(name, 40, "#ffffff"));
 }
 add("icon-star.png", 28, 28, icon("star", 28, "#ffffff"));
+// The spoilers mark in a tile's badge and a page's chip.
+add("icon-shush.png", 28, 28, icon("shush", 28, "#ffffff"));
 add("icon-arrow-right.png", 48, 48, icon("arrow-right", 48, "#ffffff"));
 
 // The round buttons (TvRoundButton): 80 square, corners 12, at rest bg at

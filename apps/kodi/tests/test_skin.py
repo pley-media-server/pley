@@ -90,6 +90,7 @@ class SkinTest(unittest.TestCase):
             wanted.add(line)
             for i in range(L.META_PIECES):
                 wanted |= set(L.meta_piece(line, i))
+            wanted |= set(L.meta_spoilers(line))
         for rows, slots, shapes in (
             (L.HOME_ROWS, L.HOME_SLOTS, ("poster", "landscape", "square")),
             (L.ITEM_ROWS, L.ITEM_SLOTS, ("poster", "landscape", "episode", "person")),
@@ -124,6 +125,44 @@ class SkinTest(unittest.TestCase):
         # Rows never draw them.
         row = next(c for c in parse(L.WINDOW).iter("control") if c.get("id") == str(L.slot_list(L.HOME_ROWS, 0, "poster")))
         self.assertFalse([c for c in row.iter("control") if "ListItem.Property(range)" in (c.findtext("visible") or "")])
+
+    def test_a_shows_tiles_draw_the_shush_mark_where_tiles_py_puts_it(self):
+        controls = list(parse(L.WINDOW).iter("control"))
+        for list_id, shape in ((L.grid_list(L.LIBRARY_GRID, "grid"), L.GRID["grid"]), (L.slot_list(L.HOME_ROWS, 0, "poster"), L.SHAPES["poster"]),
+                               (L.slot_list(L.HOME_ROWS, 0, "landscape"), L.SHAPES["landscape"])):
+            tile = next(c for c in controls if c.get("id") == str(list_id))
+            for layout in ("itemlayout", "focusedlayout"):
+                drawn = [c for c in tile.find(layout).iter("control") if "Property(spoilers)" in (c.findtext("visible") or "")]
+                places = sorted({c.findtext("visible").rsplit(",", 1)[1].rstrip(")") for c in drawn})
+                self.assertEqual(places, sorted(L.spoilers_places(shape)), shape.name)
+                for c in drawn:
+                    # The pill and the icon in it, inside the tile's inset, the pill as tall as the quality badges'.
+                    left, top, width, height = (int(c.findtext(k)) for k in ("left", "top", "width", "height"))
+                    self.assertLessEqual(left + width, shape.width - L.BADGE_INSET)
+                    self.assertLessEqual(top + height, shape.height - L.BADGE_INSET)
+                    if c.findtext("texture") == "round4.png":
+                        self.assertEqual((width, height), (L.SPOILERS_WIDTH, L.BADGE_HEIGHT))
+                    else:
+                        self.assertEqual(c.findtext("texture"), "icon-shush.png")
+        # After "4K" and "DV" a grid's poster has room for it; after "4K" and "HDR+", over them.
+        self.assertEqual(L.spoilers_place(["4k", "dolby_vision"], L.GRID["grid"].width), "140")
+        self.assertEqual(L.spoilers_place(["4k", "hdr10plus"], L.GRID["grid"].width), "up")
+        # An episode's tile never does.
+        row = next(c for c in controls if c.get("id") == str(L.slot_list(L.ITEM_ROWS, 0, "episode")))
+        self.assertFalse([c for c in row.iter("control") if "Property(spoilers)" in (c.findtext("visible") or "")])
+
+    def test_spoilers_hidden_ends_the_metadata_line_in_its_badge(self):
+        controls = {c.get("id"): c for c in parse(L.WINDOW).iter("control") if c.get("id")}
+        for line in (L.HOME_META, L.HOME_INFO_META, L.ITEM_META, L.ITEM_INFO_META):
+            row = controls[str(line + 1)]
+            self.assertEqual(row.findtext("usecontrolcoords"), "true", "its pieces' left are offsets")
+            dot, icon, badge = (controls[str(c)] for c in L.meta_spoilers(line))
+            self.assertEqual(list(row)[-3:], [dot, icon, badge], "last in the row")
+            # The badge goes back over the mark: as far as the mark and the row's gap took it.
+            gap = int(row.findtext("itemgap"))
+            self.assertEqual(int(badge.findtext("left")), -(int(icon.findtext("left")) + int(icon.findtext("width")) + gap))
+            self.assertEqual(icon.findtext("texture"), "icon-shush.png")
+            self.assertEqual(badge.findtext("texturenofocus"), "badge.png")
 
     def test_the_sign_in_has_what_signin_py_fills(self):
         ids = {int(c.get("id")) for c in parse(L.SIGNIN_WINDOW).iter("control") if c.get("id")}
