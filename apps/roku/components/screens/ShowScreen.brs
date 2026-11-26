@@ -75,6 +75,15 @@ sub onShow(event as object)
     seasons = httpNumber(show.child_count, 0)
     if seasons > 0 then parts.Push(t("titles.counts.seasons", { count: Int(seasons) }))
     m.meta.text = parts.Join(" · ")
+    ' An empty MetaRow has no height; its gap goes with it.
+    spoilers = []
+    if httpTrue(show.spoilers_hidden) then spoilers = [contentSpoilersPart()]
+    m.top.findNode("spoilers").parts = spoilers
+    if spoilers.Count() > 0
+        m.top.findNode("column").itemSpacings = [16, 16, 40]
+    else
+        m.top.findNode("column").itemSpacings = [16, 0, 40]
+    end if
     m.backdrop.setHttpAgent(m.top.getScene().getHttpAgent())
     m.backdrop.uri = urlImage(m.global.session.server, show.backdrop_url, contentBackdropWidth())
 end sub

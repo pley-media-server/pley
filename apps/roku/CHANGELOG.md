@@ -12,6 +12,8 @@ describes how they are made.
 
 - Themes and accents in Settings → Appearance, as on the web, kept for each
   profile on this TV.
+- A show whose spoilers are hidden has a shh mark on its poster, and a
+  hidden title's page says "Spoilers hidden" beside its quality tags.
 
 ### Changed
 

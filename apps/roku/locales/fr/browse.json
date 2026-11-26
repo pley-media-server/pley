@@ -67,7 +67,8 @@
     "addToPlaylist": "Ajouter à une playlist",
     "directedBy": "Réalisation : {{names}}",
     "createdBy": "Création : {{names}}",
-    "starring": "Avec {{names}}"
+    "starring": "Avec {{names}}",
+    "spoilersHidden": "Spoilers masqués"
   },
   "about": {
     "createdBy": "Création : {{names}}",

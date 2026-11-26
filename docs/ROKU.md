@@ -153,6 +153,13 @@ TV, and so are the people Search finds.
   show's network) and how many times the profile played it. It is in More
   when there is something the page doesn't say.
 
+A title whose spoilers the server hides says "Spoilers hidden" in a box
+with the shh mark, a finger to the lips, after its quality, as on the
+other apps. A show's episodes page (Go to
+season) says it under the year and the seasons, where the column has no
+room beside them. The server leaves out what would spoil; the app shows
+what it sends. Hiding them is for administrators, on the web.
+
 ### Collections, people, artists and playlists
 
 A collection's page has its backdrop, "Collection" with a TMDB or Smart
@@ -218,6 +225,10 @@ nor their books on Home, in search or in history.
   Sorted by bitrate, its bitrate and size take the year's place under the
   poster ("42 Mbps · 23.4 GB"). Otherwise, and in rows, collections,
   playlists and search, posters have no quality badges.
+- **Hidden spoilers:** a show whose spoilers are hidden has the shh
+  mark at its poster's foot, everywhere: a badge of its own after the
+  quality badges, or above them where the poster has no room beside them.
+  Its seasons and episodes have none.
 - **See all** ends each row of collections, on Home and on a library's
   Recommended tab, where the web's row title and See all go: it opens the
   row's collection, or the page of the collections of one title in several

@@ -31,6 +31,9 @@ sub init()
     m.badge = m.top.findNode("badge")
     m.qualityBacks = [m.top.findNode("qualityBack0"), m.top.findNode("qualityBack1")]
     m.qualities = [m.top.findNode("quality0"), m.top.findNode("quality1")]
+    m.spoilersBack = m.top.findNode("spoilersBack")
+    m.spoilers = m.top.findNode("spoilers")
+    m.hasSpoilers = false
     m.captionFont = uiType("caption")
     m.boldFont = uiType("captionBold")
     m.title.font = m.captionFont
@@ -122,6 +125,7 @@ sub onContent()
         ' Shown by onLayout, which knows which fit.
         m.qualities[i].text = text
     end for
+    m.hasSpoilers = item.hasField("spoilers") and item.spoilers = true
     ' The scene's agent carries the token; it changes with each refresh.
     m.poster.setHttpAgent(m.top.getScene().getHttpAgent())
     if m.loadWatched <> true
@@ -239,8 +243,8 @@ sub layoutShape(w as float, imageHeight as integer)
     m.subtitle.width = w
 end sub
 
-' What the title has on its artwork: how far along, its badge and its
-' quality badges, measured again only when their words change.
+' What the title has on its artwork: how far along, its badge, its
+' quality badges and the shush mark, measured again only when they change.
 sub layoutMarks(w as float, imageHeight as integer)
     ' The round corners again for each title: onLoaded takes them off a
     ' picture of another shape.
@@ -259,6 +263,7 @@ sub layoutMarks(w as float, imageHeight as integer)
     for each label in m.qualities
         marks = marks + " " + label.text
     end for
+    if m.hasSpoilers then marks = marks + " spoilers"
     if marks = m.marksShown then return
     m.marksShown = marks
     ' The badge at the artwork's top left, as wide as its words; cut short
@@ -279,6 +284,8 @@ sub layoutMarks(w as float, imageHeight as integer)
     x = 12
     y = imageHeight - 48
     if m.progress > 0 then y = imageHeight - 56
+    ' Where the badges drawn end: the shush mark goes there.
+    drawnEnd = 12
     for i = 0 to m.qualities.Count() - 1
         label = m.qualities[i]
         back = m.qualityBacks[i]
@@ -294,8 +301,22 @@ sub layoutMarks(w as float, imageHeight as integer)
             back.translation = [x, y]
             back.width = chipWidth
             x = x + chipWidth + 12
+            if fits then drawnEnd = x
         end if
     end for
+    ' A show whose spoilers are hidden: the shush mark after them, its icon
+    ' alone in a badge as dark; above them where it doesn't fit beside.
+    m.spoilersBack.visible = m.hasSpoilers
+    m.spoilers.visible = m.hasSpoilers
+    if m.hasSpoilers
+        x = drawnEnd
+        if x + 40 > w - 12
+            x = 12
+            y = y - 48
+        end if
+        m.spoilersBack.translation = [x, y]
+        m.spoilers.translation = [x + 6, y + 4]
+    end if
 end sub
 
 ' The list's focusPercent grows the tile and fades its ring in as focus

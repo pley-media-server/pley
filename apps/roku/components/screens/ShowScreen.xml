@@ -24,10 +24,13 @@
     <children>
         <Poster id="backdrop" width="1920" height="1080" loadWidth="640" loadHeight="360" loadDisplayMode="scaleToZoom" opacity="0.15" />
         <!-- The title, the line under it and Play, one under the other
-             whatever the title takes (one line or two). -->
-        <LayoutGroup translation="[192, 64]" layoutDirection="vert" itemSpacings="[16, 40]">
+             whatever the title takes (one line or two). A show whose
+             spoilers are hidden says so under the line: the column has no
+             room for it beside the year and the seasons. -->
+        <LayoutGroup id="column" translation="[192, 64]" layoutDirection="vert" itemSpacings="[16, 0, 40]">
             <Label id="title" width="460" wrap="true" maxLines="2" color="0xE9EBEFFF" />
             <Label id="meta" width="460" color="0xA1A9B6FF" />
+            <MetaRow id="spoilers" />
             <!-- Play (or Resume) the next episode: Android TV's pill. -->
             <ChipRow id="play" look="buttons" pad="64" visible="false" />
         </LayoutGroup>
