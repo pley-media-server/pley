@@ -7,6 +7,7 @@ import { useSetInWatchlist, useSetWatched } from "@/api/hooks";
 import type { ItemDetail, ItemSummary, MediaFile } from "@/api/types";
 import { Artwork } from "@/components/Artwork";
 import { ASPECT_CLASS, type CardAspect } from "@/components/cards";
+import { ShushIcon } from "@/components/ShushIcon";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, IconButton, ProgressBar } from "@/components/ui";
 import { currentLocale } from "@/i18n";
@@ -141,19 +142,21 @@ export function Genres({ genres }: { genres: string[] }) {
   );
 }
 
-/** The item's labels: only administrators get them, so only they see them. */
-/** A show's (or its season's) `no-spoilers` label, said in words. */
-export function SpoilersNote({ item }: { item: ItemSummary }) {
+/**
+ * Says a title's spoilers are hidden, beside its quality: without it, its
+ * episodes' bare titles and missing synopses would look like a fault.
+ */
+export function SpoilersBadge() {
   const { t } = useTranslation("item");
-  if (!item.spoilers_hidden) return null;
   return (
-    <p className="flex items-center gap-2 text-sm text-muted">
-      <EyeOff className="size-4 shrink-0" />
-      {t("show.spoilersHidden")}
-    </p>
+    <Badge>
+      <ShushIcon className="size-3.5" strokeWidth={2.25} />
+      {t("spoilers.hidden")}
+    </Badge>
   );
 }
 
+/** The item's labels: only administrators get them, so only they see them. */
 export function Labels({ labels }: { labels?: string[] }) {
   const { t } = useTranslation("item");
   if (!labels?.length) return null;
@@ -287,14 +290,16 @@ export function qualityBadgeLabels(file: MediaFile | undefined): string[] {
   return badges;
 }
 
-export function QualityBadges({ file }: { file: MediaFile | undefined }) {
+/** The version's quality, then whether the title's spoilers are hidden. */
+export function QualityBadges({ file, spoilers }: { file: MediaFile | undefined; spoilers?: boolean }) {
   const badges = qualityBadgeLabels(file);
-  if (!badges.length) return null;
+  if (!badges.length && !spoilers) return null;
   return (
-    <span className="inline-flex gap-1">
+    <span className="inline-flex flex-wrap gap-1">
       {badges.map((b) => (
         <Badge key={b}>{b}</Badge>
       ))}
+      {spoilers ? <SpoilersBadge /> : null}
     </span>
   );
 }

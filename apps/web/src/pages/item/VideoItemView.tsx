@@ -167,8 +167,10 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
                 formatDuration(item.duration_ms),
                 item.content_rating ? <ContentRating key="cr" value={item.content_rating} /> : null,
                 item.rating != null && item.rating > 0 ? <RatingBadge key="r" rating={item.rating} /> : null,
-                // The quality of the version that plays.
-                qualityBadgeLabels(file).length ? <QualityBadges key="q" file={file} /> : null,
+                // The quality of the version that plays, and whether its spoilers are hidden.
+                qualityBadgeLabels(file).length || item.spoilers_hidden ? (
+                  <QualityBadges key="q" file={file} spoilers={item.spoilers_hidden} />
+                ) : null,
               ]}
             />
             <StarRating item={item} />
@@ -228,7 +230,8 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
           </div>
           {item.kind === "movie" ? <ItemRequestLine item={item} /> : null}
 
-          {item.kind === "movie" && item.tmdb_id == null && !item.summary ? <MissingKeyNotice className="max-w-3xl" /> : null}
+          {/* A movie whose spoilers are hidden has its synopsis left out, not missing. */}
+          {item.kind === "movie" && item.tmdb_id == null && !item.summary && !item.spoilers_hidden ? <MissingKeyNotice className="max-w-3xl" /> : null}
           <EditDialogs item={item} dialog={edit} onClose={() => setEdit(null)} />
 
           <ResumeProgress item={item} />

@@ -10,7 +10,8 @@
       "requests": "請求",
       "server": "伺服器",
       "transcoder": "轉碼器",
-      "network": "網路"
+      "network": "網路",
+      "spoilers": "劇透"
     }
   },
   "form": {
@@ -1057,5 +1058,31 @@
     "paired": "配對於 {{date}}",
     "forget": "忘記 {{device}}",
     "forgotten": "已忘記 {{device}}"
+  },
+  "spoilers": {
+    "title": "劇透",
+    "description": "隱藏影集和電影的內容，適用於標題和圖片會透露誰贏了的節目。在所有應用程式中生效，也包括 Plex 和 Jellyfin 應用程式。",
+    "on": "隱藏劇透",
+    "onHint": "關閉後，所有內容照常顯示。下方的影集和電影會保留在清單中，以便再次開啟。",
+    "new": {
+      "title": "新內容",
+      "description": "在大家都有機會觀看之前，隱藏新內容。",
+      "episodes": "新單集",
+      "episodesHint": "以集數為標題，不顯示簡介、客串演員或劇照。",
+      "movies": "新電影",
+      "moviesHint": "不顯示簡介、宣傳語或劇照。",
+      "days": "視為新內容",
+      "daysHint": "從上映之日算起；沒有上映日期的，從加入之日算起。",
+      "dayCount_other": "{{count}} 天"
+    },
+    "titles": {
+      "title": "影集和電影",
+      "description": "一直隱藏，直到你再次顯示。影集的每一集以集數為標題，不顯示簡介、客串演員或劇照；電影不顯示簡介或劇照。在標題的 ⋯ 選單中選擇「隱藏劇透」也會將其加入這裡。",
+      "search": "尋找影集或電影",
+      "searchPlaceholder": "尋找影集或電影…",
+      "empty": "還沒有隱藏劇透的影集或電影。",
+      "noMatch": "沒有相符的影集或電影。",
+      "couldntLoad": "無法載入影集和電影"
+    }
   }
 }

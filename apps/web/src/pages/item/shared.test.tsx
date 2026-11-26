@@ -5,7 +5,7 @@ import { useItem } from "@/api/hooks";
 import type { ItemDetail } from "@/api/types";
 import { makeItem } from "@/test/fixtures";
 import { apiError, mockApi, renderWithProviders } from "@/test/render";
-import { MyListButton, SpoilersNote } from "./shared";
+import { MyListButton, QualityBadges } from "./shared";
 
 function detail(overrides: Partial<ItemDetail> = {}): ItemDetail {
   return {
@@ -69,12 +69,12 @@ describe("MyListButton", () => {
   });
 });
 
-describe("SpoilersNote", () => {
-  it("says a season's or show's spoilers are hidden, and nothing otherwise", () => {
-    const { unmount } = renderWithProviders(<SpoilersNote item={makeItem({ id: 11, kind: "season", title: "Season 1", spoilers_hidden: true })} />);
-    expect(screen.getByText("Spoilers hidden: episode titles, descriptions and pictures aren't shown.")).toBeInTheDocument();
+describe("QualityBadges", () => {
+  it("says a title's spoilers are hidden beside its quality, and nothing otherwise", () => {
+    const { unmount } = renderWithProviders(<QualityBadges file={undefined} spoilers />);
+    expect(screen.getByText("Spoilers hidden")).toBeInTheDocument();
     unmount();
-    renderWithProviders(<SpoilersNote item={makeItem({ id: 12, kind: "season", title: "Season 1" })} />);
-    expect(screen.queryByText(/Spoilers hidden/)).not.toBeInTheDocument();
+    const { container } = renderWithProviders(<QualityBadges file={undefined} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

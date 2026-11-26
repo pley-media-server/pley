@@ -13,7 +13,7 @@ import { prefetchPlay } from "@/lib/prefetchPlay";
 import { usePlayItem } from "@/lib/usePlayItem";
 import { playIntent } from "@/player/preload";
 import { MoreActions } from "./ItemActions";
-import { ItemArt, ItemPageShell, MetaLine, SectionError, SpoilersNote, Summary, WatchedButton } from "./shared";
+import { ItemArt, ItemPageShell, MetaLine, SectionError, SpoilersBadge, Summary, WatchedButton } from "./shared";
 import { CastRow } from "./Credits";
 import { itemUrl } from "@/lib/urls";
 
@@ -92,8 +92,13 @@ export function SeasonView({ item }: { item: ItemDetail }) {
             {item.parent_title ? <div className="text-lg font-semibold text-fg/80">{item.parent_title}</div> : null}
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
           </div>
-          <MetaLine parts={[item.year, item.leaf_count ? t("counts.episodes", { count: item.leaf_count }) : null]} />
-          <SpoilersNote item={item} />
+          <MetaLine
+            parts={[
+              item.year,
+              item.leaf_count ? t("counts.episodes", { count: item.leaf_count }) : null,
+              item.spoilers_hidden ? <SpoilersBadge key="s" /> : null,
+            ]}
+          />
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <Button
               variant="primary"

@@ -55,6 +55,13 @@
     "remove": "Remove from My List",
     "inList": "In My List"
   },
+  "spoilers": {
+    "hidden": "Spoilers hidden",
+    "hide": "Hide spoilers",
+    "show": "Show spoilers",
+    "hiddenFor": "Spoilers hidden for {{title}}",
+    "shownFor": "Spoilers shown for {{title}}"
+  },
   "video": {
     "episodeNumber": "Episode {{number}}",
     "unavailable": "Unavailable",
@@ -233,7 +240,6 @@
     "noEpisodes": "No episodes found."
   },
   "show": {
-    "spoilersHidden": "Spoilers hidden: episode titles, descriptions and pictures aren't shown.",
     "seasons": "Seasons",
     "noSeasons": "No seasons found."
   },

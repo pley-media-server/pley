@@ -10,7 +10,8 @@
       "requests": "Requests",
       "server": "Server",
       "transcoder": "Transcoder",
-      "network": "Network"
+      "network": "Network",
+      "spoilers": "Spoilers"
     }
   },
   "form": {
@@ -1103,5 +1104,32 @@
     "paired": "Paired on {{date}}",
     "forget": "Forget {{device}}",
     "forgotten": "{{device}} forgotten"
+  },
+  "spoilers": {
+    "title": "Spoilers",
+    "description": "Hide what episodes and movies are about, for shows whose titles and pictures give away who won. In every app, and in Plex and Jellyfin apps.",
+    "on": "Hide spoilers",
+    "onHint": "Off, every title is shown as it is. The shows and movies below stay listed for when it's back on.",
+    "new": {
+      "title": "New titles",
+      "description": "Hide what's new until everyone's had the chance to watch it.",
+      "episodes": "New episodes",
+      "episodesHint": "Titled by number, without a description, guest stars or still.",
+      "movies": "New movies",
+      "moviesHint": "Without a description, tagline or still.",
+      "days": "New for",
+      "daysHint": "From the day they came out, or were added when there's no release date.",
+      "dayCount_one": "{{count}} day",
+      "dayCount_other": "{{count}} days"
+    },
+    "titles": {
+      "title": "Shows and movies",
+      "description": "Hidden until you show them again. A show's episodes are titled by number, without descriptions, guest stars or stills; a movie has no description or still. Hide spoilers in a title's ⋯ menu adds it here too.",
+      "search": "Find a show or movie",
+      "searchPlaceholder": "Find a show or movie…",
+      "empty": "No show or movie hides its spoilers yet.",
+      "noMatch": "No show or movie matches.",
+      "couldntLoad": "Couldn't load the shows and movies"
+    }
   }
 }

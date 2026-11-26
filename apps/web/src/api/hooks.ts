@@ -84,6 +84,7 @@ export const keys = {
   invites: ["invites"] as const,
   ratingSystems: ["ratings", "systems"] as const,
   labels: ["labels"] as const,
+  spoilers: ["spoilers"] as const,
   invite: (code: string) => ["invite", code] as const,
   settings: ["settings"] as const,
   network: ["network"] as const,
@@ -1206,6 +1207,25 @@ export function useLabels() {
     queryKey: keys.labels,
     queryFn: () => api.get<LabelUse[]>("/api/labels"),
     staleTime: 60_000,
+  });
+}
+
+/** The shows and movies whose spoilers are hidden by hand (administrators). */
+export function useSpoilerTitles() {
+  return useQuery({ queryKey: keys.spoilers, queryFn: () => api.get<ItemSummary[]>("/api/spoilers") });
+}
+
+/** Hides what a show or movie is about, or shows it again. */
+export function useHideSpoilers() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, hidden }: { id: Id; hidden: boolean }) => api.put<void>(`/api/items/${id}/spoilers`, { hidden }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.spoilers });
+      void qc.invalidateQueries({ queryKey: keys.labels });
+      // Its episodes' titles, synopses and stills change everywhere they're shown.
+      invalidateWatchState(qc);
+    },
   });
 }
 

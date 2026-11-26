@@ -46,6 +46,13 @@
     "remove": "从我的片单中移除",
     "inList": "已在我的片单中"
   },
+  "spoilers": {
+    "hidden": "已隐藏剧透",
+    "hide": "隐藏剧透",
+    "show": "显示剧透",
+    "hiddenFor": "已隐藏{{title}}的剧透",
+    "shownFor": "已显示{{title}}的剧透"
+  },
   "video": {
     "episodeNumber": "第 {{number}} 集",
     "unavailable": "不可用",
@@ -220,8 +227,7 @@
   },
   "show": {
     "seasons": "季",
-    "noSeasons": "未找到季。",
-    "spoilersHidden": "已隐藏剧透：不显示剧集标题、简介和图片。"
+    "noSeasons": "未找到季。"
   },
   "collection": {
     "loadError": "无法加载此合集",

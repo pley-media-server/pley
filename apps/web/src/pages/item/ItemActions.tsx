@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, RefreshCw } from "lucide-react";
 import { api, errorMessage } from "@/api/client";
-import { useRefreshItem } from "@/api/hooks";
+import { useHideSpoilers, useRefreshItem, useSettings } from "@/api/hooks";
 import { collectable } from "@/api/lists";
 import type { ItemDetail, MediaFile } from "@/api/types";
 import { useAuth } from "@/auth";
 import { useListMenu } from "@/components/lists/ListMenu";
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu";
 import { useToast } from "@/components/Toast";
+import { ShushIcon } from "@/components/ShushIcon";
 import { IconButton } from "@/components/ui";
 import { downloadName, fileUrl, saveFile } from "@/lib/download";
 import { formatBytes } from "@/lib/format";
@@ -18,6 +19,12 @@ import { EditDialogs, editActions, type EditDialog } from "./EditMenu";
 
 /** Kinds whose intro and credits can be detected. */
 const ANALYZABLE = new Set(["movie", "show", "season", "episode"]);
+
+/** Whether a show's or movie's spoilers are hidden by hand: its label, not a new title's days. */
+function spoilersHiddenByHand(item: ItemDetail): boolean {
+  if (item.kind === "show") return !!item.spoilers_hidden;
+  return !!item.labels?.some((l) => l.toLowerCase() === "no-spoilers");
+}
 
 /**
  * The "More" menu of an item page: downloading the file, playlists and
@@ -32,9 +39,14 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   const toast = useToast();
   const refresh = useRefreshItem();
   const analyze = useMutation({ mutationFn: (id: number) => api.post<void>(`/api/items/${id}/analyze`) });
+  const hideSpoilers = useHideSpoilers();
   const [dialog, setDialog] = useState<EditDialog | null>(null);
 
   const admin = user.is_admin;
+  // Spoilers are hidden by show or movie, while Settings → Spoilers has them on.
+  const settings = useSettings(admin && (item.kind === "show" || item.kind === "movie"));
+  const spoilers = admin && settings.data?.spoilers === true && (item.kind === "show" || item.kind === "movie");
+  const spoilersHidden = spoilersHiddenByHand(item);
   const edits = admin ? editActions(item) : [];
   // No playlist holds an audiobook's parts.
   const playlists = item.kind === "audiobook" ? null : lists;
@@ -43,6 +55,15 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   // The Android app's web view keeps no files (the app downloads on its own).
   const download = file && appShell() !== "android" ? file : null;
   if (!playlists && !admin && !download) return null;
+
+  const toggleSpoilers = () =>
+    hideSpoilers.mutate(
+      { id: item.id, hidden: !spoilersHidden },
+      {
+        onSuccess: () => toast.success(t(spoilersHidden ? "spoilers.shownFor" : "spoilers.hiddenFor", { title: item.title })),
+        onError: (e) => toast.error(errorMessage(e)),
+      },
+    );
 
   const findMarkers = () => {
     const scope = item.kind === "episode" ? "season" : item.kind === "show" ? "show" : "item";
@@ -95,6 +116,11 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
                 {edit.label}
               </MenuItem>
             ))}
+            {spoilers ? (
+              <MenuItem icon={<ShushIcon />} disabled={hideSpoilers.isPending} onClick={() => (close(), toggleSpoilers())}>
+                {t(spoilersHidden ? "spoilers.show" : "spoilers.hide")}
+              </MenuItem>
+            ) : null}
             {admin ? (
               <>
                 <MenuSeparator />

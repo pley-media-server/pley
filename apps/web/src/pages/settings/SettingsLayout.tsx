@@ -6,6 +6,7 @@ import { RequireAdmin } from "@/auth";
 import { SectionedPage } from "@/components/SideNav";
 import { PageSpinner } from "@/components/ui";
 import { useDocumentTitle } from "@/lib/hooks";
+import { ShushIcon } from "@/components/ShushIcon";
 
 /** The first is where Settings opens. */
 const NAV = [
@@ -15,6 +16,7 @@ const NAV = [
   { to: "/settings/users", label: "users", icon: Users },
   { to: "/settings/invitations", label: "invitations", icon: MailPlus },
   { to: "/settings/requests", label: "requests", icon: Inbox },
+  { to: "/settings/spoilers", label: "spoilers", icon: ShushIcon },
   { to: "/settings/server", label: "server", icon: Server },
   { to: "/settings/transcoder", label: "transcoder", icon: Cpu },
   { to: "/settings/network", label: "network", icon: Network },

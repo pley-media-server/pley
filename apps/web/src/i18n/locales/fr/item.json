@@ -64,6 +64,13 @@
     "remove": "Retirer de Ma liste",
     "inList": "Dans Ma liste"
   },
+  "spoilers": {
+    "hidden": "Spoilers masqués",
+    "hide": "Masquer les spoilers",
+    "show": "Afficher les spoilers",
+    "hiddenFor": "Spoilers masqués pour {{title}}",
+    "shownFor": "Spoilers affichés pour {{title}}"
+  },
   "video": {
     "episodeNumber": "Épisode {{number}}",
     "unavailable": "Indisponible",
@@ -247,7 +254,6 @@
     "noEpisodes": "Aucun épisode trouvé."
   },
   "show": {
-    "spoilersHidden": "Spoilers masqués : les titres, résumés et images des épisodes ne sont pas affichés.",
     "seasons": "Saisons",
     "noSeasons": "Aucune saison trouvée."
   },

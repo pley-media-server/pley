@@ -253,7 +253,11 @@ export interface ItemSummary {
   media?: MediaSummary | null;
   /** An audiobook's writers. */
   authors?: string[] | null;
-  /** A show labeled `no-spoilers`, or one of its seasons or episodes: its episodes' titles, synopses and stills are hidden. */
+  /**
+   * What the title is about is hidden: a show labeled `no-spoilers` and its
+   * seasons and episodes, a movie with the label, or an episode or movie new
+   * enough for Settings → Spoilers.
+   */
   spoilers_hidden?: boolean;
 }
 
@@ -1125,6 +1129,18 @@ export interface Settings {
    * Off by default. Absent from servers before it.
    */
   cast_devices?: boolean;
+  /**
+   * Spoiler protection: shows and movies labeled `no-spoilers`, and the new
+   * titles named below, hide what they're about. On by default. The four
+   * are absent from servers before them.
+   */
+  spoilers?: boolean;
+  /** New episodes hide their spoilers for `spoilers_new_days`. */
+  spoilers_new_episodes?: boolean;
+  /** New movies hide their spoilers for `spoilers_new_days`. */
+  spoilers_new_movies?: boolean;
+  /** Days a title counts as new from the day it came out (or was added), 1 to 365. */
+  spoilers_new_days?: number;
   /**
    * Addresses with a port pley is reached at through a reverse proxy that
    * leaves the port out of `Host` (`https://media.example.com:9999`).
