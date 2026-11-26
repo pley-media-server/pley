@@ -16,11 +16,11 @@ describes how they are made.
   or Blacklight (black and white), and an accent over any of them (Sky,
   Violet, Miami, Gold, Mint or Amber) that colors the logo too, kept for
   each profile on each device.
-- Spoiler protection for competition shows: label a show `no-spoilers`
-  and its episodes are titled by number (or air date), without
-  descriptions, guest stars or stills, in every app and in Plex and
-  Jellyfin apps. The show's poster has an eye-off badge, and its page and
-  its seasons' pages say spoilers are hidden.
+- Spoiler protection for competition shows: hide a show or movie from
+  its ⋯ menu or Settings → Spoilers (or with a `no-spoilers` label), or
+  new episodes and movies for a few days, and its episodes are titled by
+  number, without descriptions, guest stars or stills, in every app and
+  in Plex and Jellyfin apps.
 
 ### Changed
 

@@ -859,8 +859,9 @@ async fn details(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &st
     match jellyfin.ids.read(id) {
         Some((Kind::Item, _)) => {
             let row = visible_item(state, jellyfin, user, id).await?;
-            // Opened, as on Pley's own item page: its seek previews are made.
-            if matches!(row.kind.as_str(), "movie" | "episode") {
+            // Opened, as on Pley's own item page: its seek previews are made
+            // (none for a title whose spoilers are hidden).
+            if matches!(row.kind.as_str(), "movie" | "episode") && !row.spoiler_safe {
                 for file in catalog::files_for_item(&state.db, row.id).await? {
                     state.trickplay.request(&file);
                 }

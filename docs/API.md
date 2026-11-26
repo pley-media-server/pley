@@ -1797,6 +1797,8 @@ user's watch state and their access are unchanged.
 | POST | `/api/items/{id}/unwatched` | `play` | `204` |
 | PUT | `/api/items/{id}/rating` | `play` | `{ rating: number \| null }` → `204`: the user's own rating (`user_state.rating`); `400` outside 0-10 |
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
+| PUT | `/api/items/{id}/spoilers` | `admin` | `{ hidden: boolean }` → `204`: hides a show's or movie's spoilers, or shows them again (Spoilers, below); other kinds: `400` |
+| GET | `/api/spoilers` | `admin` | `ItemSummary[]`: the shows and movies whose spoilers are hidden by hand, by title |
 | PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
 | GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
 | POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
@@ -1829,16 +1831,27 @@ user's watch state and their access are unchanged.
   Empty for other kinds.
 - **`images`**: long-lived cache headers. Falls back to the parent's
   artwork (season → show); `404` if none.
-- **Spoilers.** A show labeled `no-spoilers` (whatever its case; on a
-  season or episode, for that alone) hides what its episodes are about,
-  for the competition shows whose titles, synopses and stills say who won.
-  Its episodes are titled `Episode N` (or by their air date, without a
-  number), with no synopsis, guest stars, original title or tagline, and
-  their still is the show's backdrop: `thumb_url` points at it, `thumb`
-  serves it, and no seek previews or chapter pictures are made. Seasons
-  lose their synopsis. The show, its seasons and episodes say
-  `spoilers_hidden: true`, so apps can say so. Lists, search, Continue
-  Watching and the Plex- and Jellyfin-compatible APIs read the same rows.
+- **Spoilers.** Some titles hide what they're about,
+  for the competition shows whose titles, synopses and stills say who won:
+  - a show labeled `no-spoilers` (whatever its case; on a season or
+    episode, for that alone), and a movie with the label. `PUT
+    /api/items/{id}/spoilers` puts the label on a show or movie, or takes
+    it off it and a show's seasons and episodes;
+  - with `spoilers_new_episodes` or `spoilers_new_movies` on, an episode
+    or movie that came out in the last `spoilers_new_days` days (or, with
+    no release date, was added then).
+
+  A hidden episode is titled `Episode N` (or by its air date, without a
+  number), with no synopsis, guest stars, original title or tagline. A
+  hidden movie keeps its title, cast and original title, and has no
+  synopsis or tagline. Either's still is the backdrop (an episode's, its
+  show's): `thumb_url` points at it and `thumb` serves it. Seasons lose
+  their synopsis. No seek previews or chapter pictures are served for a
+  hidden title (`404`), here or through the Plex- and Jellyfin-compatible
+  APIs. What is hidden says `spoilers_hidden: true`, and so does a labeled
+  show, so apps can say so. Lists, search, Continue Watching and the
+  compatibility APIs read the same rows. With `spoilers` off (Settings →
+  Spoilers), nothing is hidden and the labels stay.
 - **`progress`**: `state` is `playing` (the default), `paused`, `stopped`
   or `buffering`. Movies, episodes, tracks, audiobook parts and extras
   only; other kinds answer `400`.
@@ -5148,6 +5161,12 @@ interface Settings {
                                     // 400), and only while the server can use its secret.key (else 400)
   cast_devices: boolean;            // Google Cast and AirPlay devices are listed and cast to (default false):
                                     // off, the server doesn't look for them ([Casting](#casting))
+  spoilers: boolean;                // titles labeled `no-spoilers` and new ones hide their spoilers (default
+                                    // true; see Items, Spoilers); off, every title is shown as it is
+  spoilers_new_episodes: boolean;   // new episodes hide theirs too (default false)
+  spoilers_new_movies: boolean;     // new movies hide theirs too (default false)
+  spoilers_new_days: number;        // how long a title counts as new, in days from the day it came out
+                                    // (or was added, without a release date): 1-365, default 7. Outside: 400
   proxy_addresses: string[];        // addresses with a port Pley is reached at through a reverse proxy that
                                     // drops the port from `Host` ("https://media.example.com:9999"; see
                                     // Discovery). http or https with a port and no path, one per scheme and

@@ -1065,7 +1065,8 @@ enum Condition {
     All,
     /// A condition and its arguments; `state`: it reads the user's state `s`.
     Sql { sql: String, args: Vec<SqlArg>, state: bool },
-    /// Only [`Filter::matches`] can tell (Unicode case folding).
+    /// Only [`Filter::matches`] can tell (Unicode case folding, an episode's
+    /// title as it is shown).
     InMemory,
 }
 
@@ -1098,6 +1099,10 @@ impl Filter {
             (Level::Grandparent, "id") => self.number_sql("i.grandparent_id"),
             (Level::Grandparent, "title") => self.text_sql("gp.title"),
             (Level::Parent | Level::Grandparent, _) => Condition::none(),
+            // An episode whose spoilers are hidden is matched by the title it
+            // shows, not the one it hides (a contestant's name): in memory,
+            // where the row has it.
+            (Level::Own, "title") if kind == "episode" => Condition::InMemory,
             (Level::Own, "title") => self.text_sql("i.title"),
             (Level::Own, "studio") => self.text_sql("i.studio"),
             (Level::Own, "year") => self.number_sql("i.year"),
@@ -1664,6 +1669,11 @@ mod tests {
         let ops: Vec<Op> = found.iter().map(|f| f.op).collect();
         assert_eq!(ops, [Op::Exactly, Op::NotExactly, Op::Ends, Op::Begins]);
         assert_eq!(found[0].values, vec!["Exact"]);
+
+        // An episode's title is matched as it is shown: one whose spoilers
+        // are hidden isn't found by the title it hides.
+        assert!(matches!(filters(&[("title", "Alice")], "episode")[0].condition("episode", 0), Condition::InMemory));
+        assert!(matches!(filters(&[("title", "Alice")], "movie")[0].condition("movie", 0), Condition::Sql { .. }));
     }
 
     #[test]
@@ -2648,6 +2658,9 @@ mod tests {
             vec![("title", "alpha"), ("or", "1"), ("title", "é")],
         ];
         movie_filters.extend(memory_only.iter().cloned());
+        // An episode's title, as it shows it: one whose spoilers are hidden
+        // shows another than it has.
+        let episode_titles: Vec<Vec<(&str, &str)>> = vec![vec![("title", "pilot")], vec![("title", "=pilot")]];
         let show_filters: Vec<Vec<(&str, &str)>> = vec![
             vec![],
             vec![("unwatched", "1")],
@@ -2716,7 +2729,10 @@ mod tests {
                         let expected = in_memory(&db, user, &query, &Page::default()).await;
                         match in_sql(&db, user, &query, &Page::default()).await {
                             Some(found) => assert_eq!(found, expected, "user {user}, {kind}s, {pairs:?}"),
-                            None => assert!(memory_only.contains(filter), "{pairs:?} should be checked in SQL"),
+                            None => assert!(
+                                memory_only.contains(filter) || kind == "episode" && episode_titles.contains(filter),
+                                "{pairs:?} should be checked in SQL"
+                            ),
                         }
                         compared += 1;
                     }

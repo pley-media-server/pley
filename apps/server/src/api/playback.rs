@@ -1148,7 +1148,7 @@ pub async fn keyed_media(
     // The file's seek previews as a BIF file, which Roku's player fetches
     // itself, without the Authorization header.
     if file == "previews.bif" {
-        let row = visible_file(&state, &user, session.file_id).await?;
+        let row = previews_file(&state, &user, session.file_id).await?;
         let Some(bytes) = state.trickplay.bif(&row).await.map_err(AppError::Internal)? else {
             state.trickplay.request(&row);
             return Err(AppError::not_found("seek previews are not ready yet"));
@@ -1541,6 +1541,17 @@ fn container_extension(container: Option<&str>) -> String {
 }
 
 /// A media file of an item the user may see.
+/// [`visible_file`], for its seek previews and chapter pictures: none for a
+/// title whose spoilers are hidden ([`catalog::spoiler_safe`]), as they show
+/// what happens in it.
+async fn previews_file(state: &AppState, user: &AuthUser, id: i64) -> ApiResult<catalog::FileRow> {
+    let file = visible_file(state, user, id).await?;
+    if catalog::spoiler_safe(&state.db, file.item_id).await? {
+        return Err(AppError::not_found("seek previews are hidden with the title's spoilers"));
+    }
+    Ok(file)
+}
+
 pub(crate) async fn visible_file(state: &AppState, user: &AuthUser, id: i64) -> ApiResult<catalog::FileRow> {
     let file = catalog::file(&state.db, id).await?.ok_or_else(|| AppError::not_found("file not found"))?;
     if !catalog::is_visible(&state.db, user.id, file.item_id).await? {
@@ -1570,7 +1581,7 @@ pub async fn trickplay(
     user: AuthUser,
     Path(id): Path<i64>,
 ) -> ApiResult<Json<pley_transcoder_api::TrickplayInfo>> {
-    let file = visible_file(&state, &user, id).await?;
+    let file = previews_file(&state, &user, id).await?;
     match state.trickplay.index(&file) {
         Some(index) => Ok(Json(index)),
         None => {
@@ -1588,7 +1599,7 @@ pub async fn trickplay_sheet(
 ) -> ApiResult<Response> {
     let n: u32 =
         sheet.strip_suffix(".jpg").and_then(|n| n.parse().ok()).ok_or_else(|| AppError::not_found("unknown sheet"))?;
-    let file = visible_file(&state, &user, id).await?;
+    let file = previews_file(&state, &user, id).await?;
     let path = state.trickplay.sheet(&file, n).ok_or_else(|| AppError::not_found("unknown sheet"))?;
     let bytes = tokio::fs::read(path).await.map_err(|e| AppError::Internal(e.into()))?;
     Ok(([(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "private, max-age=31536000, immutable")], bytes)
@@ -1603,7 +1614,7 @@ pub async fn chapter_image(
 ) -> ApiResult<Response> {
     let n: usize =
         name.strip_suffix(".jpg").and_then(|n| n.parse().ok()).ok_or_else(|| AppError::not_found("unknown chapter"))?;
-    let file = visible_file(&state, &user, id).await?;
+    let file = previews_file(&state, &user, id).await?;
     let path = state
         .trickplay
         .chapter_image(&file, n)

@@ -29,7 +29,8 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     }
     let scope = streams::scope(&row);
     let resume = resume_ms(&row);
-    // Seek previews and chapter pictures would show a spoiler-safe episode's frames.
+    // Seek previews and chapter pictures would show what happens in a title
+    // whose spoilers are hidden.
     let spoiler_safe = row.spoiler_safe;
     let mut detail = catalog::item_detail(&state.db, row).await?;
     detail.locked_fields = crate::overrides::locked_fields(&state.db, id).await?;
@@ -481,9 +482,9 @@ pub(crate) async fn artwork(
 /// Path of the artwork file, generating it (frame grab, embedded cover) or
 /// falling back to the parent's artwork when the item has none.
 pub(crate) async fn resolve_artwork(state: &AppState, id: i64, kind: &str) -> ApiResult<PathBuf> {
-    // A spoiler-safe episode's still, at whatever address an app asks for it
-    // (Plex and Jellyfin apps make their own), is its show's backdrop, and no
-    // frame is grabbed for it.
+    // A spoiler-safe episode's or movie's still, at whatever address an app
+    // asks for it (Plex and Jellyfin apps make their own), is the backdrop
+    // (an episode's, its show's), and no frame is grabbed for it.
     let kind = if kind == "thumb" && catalog::spoiler_safe(&state.db, id).await? { "backdrop" } else { kind };
     let mut current = id;
     for _ in 0..3 {

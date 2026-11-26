@@ -702,7 +702,10 @@ pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
                 item.image_tags.insert("Primary", own_tag.clone());
             }
             if matches!(kind, "movie" | "extra") {
-                item.image_tags.insert("Thumb", own_tag.clone());
+                // A spoiler-safe movie's Thumb is its backdrop, as an
+                // episode's Primary is.
+                let thumb = if row.spoiler_safe { format!("{own_tag}ns") } else { own_tag.clone() };
+                item.image_tags.insert("Thumb", thumb);
             }
         }
     }
