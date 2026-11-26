@@ -783,6 +783,13 @@ pub fn unwatched_count(item: &ItemSummary) -> i64 {
     item.leaf_count.map_or(0, |l| (l - item.viewed_leaf_count.unwrap_or(0)).max(0))
 }
 
+/// Whether a tile of `item` carries the shh mark: a show whose spoilers are hidden, whose
+/// episodes' bare titles would otherwise look like missing details. Its seasons, episodes and a
+/// hidden movie say so on their pages only, as on the web.
+pub fn spoilers_mark(item: &ItemSummary) -> bool {
+    item.kind == ItemKind::Show && item.spoilers_hidden
+}
+
 fn whole_minutes(ms: i64) -> i64 {
     (ms as f64 / 60_000.0).round() as i64
 }

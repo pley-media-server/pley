@@ -1079,12 +1079,14 @@ impl PlaybackController {
         s.trickplay = None;
         s.subtitle_offset_ms = self.offset;
         let duration = self.file.as_ref().and_then(|f| f.duration_ms).or(detail.duration_ms).unwrap_or(0);
+        // A title whose spoilers are hidden has none: the server refuses them.
+        let previews = !detail.summary.spoilers_hidden;
         self.item = Some(detail);
         self.clock.duration_ms = duration;
         self.changed();
         self.publish_choices();
         // Only a server makes seek previews.
-        let file_id = self.file.as_ref().map(|f| f.id).filter(|_| !self.local());
+        let file_id = self.file.as_ref().map(|f| f.id).filter(|_| previews && !self.local());
         self.trickplay_at = None;
         if let Some(id) = file_id {
             self.trickplay_started = self.now;

@@ -8,7 +8,8 @@
   "badges": {
     "live": "直播",
     "onNow": "正在播出",
-    "new": "新"
+    "new": "新",
+    "spoilersHidden": "已隐藏剧透"
   },
   "keyboard": {
     "field": "文本框",

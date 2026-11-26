@@ -90,6 +90,7 @@ pub const ALL: &[Icon] = &[
     Icon::ServerOff,
     Icon::Settings,
     Icon::Shuffle,
+    Icon::Shush,
     Icon::SkipBack,
     Icon::SkipForward,
     Icon::SlidersHorizontal,
@@ -418,7 +419,7 @@ mod tests {
         for icon in ALL {
             assert!(seen.insert(*icon), "{icon:?} twice");
         }
-        assert_eq!(ALL.len(), 99);
+        assert_eq!(ALL.len(), 100);
     }
 
     #[test]

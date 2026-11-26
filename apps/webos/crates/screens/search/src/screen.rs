@@ -1007,6 +1007,7 @@ fn tile_row(
                 .progress(t.progress)
                 .watched(t.watched)
                 .unwatched(t.unwatched)
+                .spoilers(t.spoilers)
                 .paint(ui, slot);
         },
     );

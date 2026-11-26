@@ -256,6 +256,25 @@ fn items() {
 }
 
 #[test]
+fn only_a_show_whose_spoilers_are_hidden_carries_the_shh_mark() {
+    // The server leaves the flag out when it is false.
+    let item = |kind: &str, flag: &str| -> ItemSummary {
+        crate::model::decode(format!(r#"{{"id": 1, "kind": "{kind}"{flag}}}"#).as_bytes()).unwrap()
+    };
+    let hidden = r#", "spoilers_hidden": true"#;
+    assert!(item("show", hidden).spoilers_hidden && spoilers_mark(&item("show", hidden)));
+    assert!(!item("show", "").spoilers_hidden && !spoilers_mark(&item("show", "")));
+    assert!(!spoilers_mark(&item("show", r#", "spoilers_hidden": null"#)));
+    // Its seasons and episodes, and a hidden movie, say so on their pages, not on their tiles.
+    for kind in ["season", "episode", "movie"] {
+        assert!(item(kind, hidden).spoilers_hidden && !spoilers_mark(&item(kind, hidden)), "{kind}");
+    }
+    // Written back as the server writes it.
+    let json = serde_json::to_value(item("show", "")).unwrap();
+    assert!(json.get("spoilers_hidden").is_none());
+}
+
+#[test]
 fn times() {
     assert_eq!(format_duration(Some(6_720_000)), "1h 52m");
     assert_eq!(format_duration(Some(2_700_000)), "45m");
