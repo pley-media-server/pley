@@ -970,6 +970,15 @@ public class PlayerModelTests
     }
 
     [Fact]
+    public void A_title_whose_spoilers_are_hidden_asks_for_no_seek_previews_which_the_server_refuses()
+    {
+        h.Add(PlayerHarness.Movie() with { SpoilersHidden = true });
+        h.Start(new PlayRequest(1, 0, true));
+        h.Clock.Advance(60_000);
+        Assert.Equal(0, h.Source.TrickplayAsks);
+    }
+
+    [Fact]
     public void The_captions_key_turns_subtitles_off_and_back_on_saying_so()
     {
         h.Add(PlayerHarness.Movie());

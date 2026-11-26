@@ -45,6 +45,7 @@
     "unwatched_many": "{{count}} sin ver",
     "unwatched_other": "{{count}} sin ver"
   },
+  "spoilersHidden": "Spoilers ocultos",
   "relative": {
     "never": "nunca",
     "now": "ahora",
