@@ -17,10 +17,10 @@ describes how they are made.
   Violet, Miami, Gold, Mint or Amber) that colors the logo too, kept for
   each profile on each device.
 - Spoiler protection for competition shows: hide a show or movie from
-  its ⋯ menu or Settings → Spoilers (or with a `no-spoilers` label), or
-  new episodes and movies for a few days, and its episodes are titled by
-  number, without descriptions, guest stars or stills, in every app and
-  in Plex and Jellyfin apps.
+  its ⋯ menu or Settings → Spoilers (or with a `no-spoilers` label), a
+  whole library from its settings, or new episodes and movies for a few
+  days, and its episodes are titled by number, without descriptions,
+  guest stars or stills, in every app and in Plex and Jellyfin apps.
 
 ### Changed
 

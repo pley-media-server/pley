@@ -100,6 +100,14 @@ pub async fn put_settings(
         let state = state.clone();
         tokio::spawn(async move { crate::strm::walk_all(&state).await });
     }
+    // What titles hide of their spoilers changed: every library lists them
+    // anew.
+    if (before.spoilers, before.spoilers_new_episodes, before.spoilers_new_movies, before.spoilers_new_days)
+        != (after.spoilers, after.spoilers_new_episodes, after.spoilers_new_movies, after.spoilers_new_days)
+    {
+        crate::catalog::spoilers_changed(&state.db, None).await?;
+        state.events.send(crate::events::ServerEvent::LibrariesChanged);
+    }
     // Requests turned on or off, other limits, another TMDB key: every app
     // fetches its summary again.
     if before.requests != after.requests

@@ -80,7 +80,8 @@ Everything else is set in the web app:
   Sonarr ([API.md](API.md#requests)); who may ask is in **Settings → Users**.
 - **Settings → Spoilers**: whether titles hide their spoilers, which new
   episodes and movies do and for how long, and the shows and movies hidden
-  by hand ([API.md](API.md#items)).
+  by hand ([API.md](API.md#items)). Each movie or show library can choose
+  otherwise in **Settings → Libraries**: every title, new ones, or none.
 
 Pley stops cleanly, giving playback a few seconds to finish, on Ctrl+C,
 `SIGTERM`, the tray's Quit and, on Windows, `taskkill` without `/F`, closing

@@ -53,17 +53,28 @@ pub(crate) const VISIBLE: &str = "((SELECT all_libs FROM me)
 /// What the spoiler settings ([`crate::settings::Settings::spoilers`]) ask
 /// of this query, read once from the saved settings, with their defaults
 /// when they were never saved: whether any title is labeled
-/// [`SPOILER_LABEL`] (so a server with none looks for no label), which new
-/// titles hide theirs, and the first day that counts as new.
+/// [`SPOILER_LABEL`] and any library chose for itself
+/// ([`crate::library::LibrarySpoilers`]), so a server with neither looks
+/// for neither; which new titles hide theirs, and the first day that
+/// counts as new.
 macro_rules! spoil_cte {
     () => {
-        "spoil(labels, episodes, movies, since) AS (
+        "spoil(labels, libraries, episodes, movies, since) AS (
             SELECT on_ AND EXISTS (SELECT 1 FROM item_labels WHERE label = 'no-spoilers'),
+                   on_ AND EXISTS (SELECT 1 FROM libraries WHERE spoilers <> 'default'),
                    on_ AND COALESCE(json_extract(s, '$.spoilers_new_episodes'), 0),
                    on_ AND COALESCE(json_extract(s, '$.spoilers_new_movies'), 0),
                    date('now', '-' || COALESCE(json_extract(s, '$.spoilers_new_days'), 7) || ' days')
             FROM (SELECT s, COALESCE(json_extract(s, '$.spoilers'), 1) AS on_
                   FROM (SELECT (SELECT value FROM settings WHERE key = 'server') AS s)))"
+    };
+}
+
+/// What item `i`'s library chose ([`crate::library::LibrarySpoilers`]).
+macro_rules! spoiler_library {
+    () => {
+        "CASE WHEN (SELECT libraries FROM spoil)
+              THEN (SELECT sl.spoilers FROM libraries sl WHERE sl.id = i.library_id) ELSE 'default' END"
     };
 }
 
@@ -76,13 +87,27 @@ macro_rules! spoiler_labeled {
     };
 }
 
-/// Whether item `i` is an episode or movie new enough for the settings to
-/// hide its spoilers: it came out (or, without a date, was added) in the
-/// last days they name.
+/// Whether item `i` is in a library that hides every title's spoilers.
+macro_rules! spoiler_always {
+    () => {
+        concat!("((", spoiler_library!(), ") = 'always')")
+    };
+}
+
+/// Whether item `i` is an episode or movie new enough for its library, or
+/// the settings, to hide its spoilers: it came out (or, without a date,
+/// was added) in the last days the settings name.
 macro_rules! spoiler_new {
     () => {
-        "((i.kind = 'episode' AND (SELECT episodes FROM spoil) OR i.kind = 'movie' AND (SELECT movies FROM spoil))
-          AND COALESCE(i.release_date, date(i.added_at, 'unixepoch')) >= (SELECT since FROM spoil))"
+        concat!(
+            "(i.kind IN ('episode', 'movie')
+              AND COALESCE(i.release_date, date(i.added_at, 'unixepoch')) >= (SELECT since FROM spoil)
+              AND CASE ",
+            spoiler_library!(),
+            " WHEN 'new' THEN 1 WHEN 'default'
+                  THEN i.kind = 'episode' AND (SELECT episodes FROM spoil) OR i.kind = 'movie' AND (SELECT movies FROM spoil)
+                  ELSE 0 END)"
+        )
     };
 }
 
@@ -90,7 +115,15 @@ macro_rules! spoiler_new {
 /// hidden ([`ItemRow::spoiler_safe`]): what it's about isn't shown, anywhere.
 macro_rules! spoiler_safe {
     () => {
-        concat!("((i.kind IN ('episode', 'season', 'movie') AND ", spoiler_labeled!(), ") OR ", spoiler_new!(), ")")
+        concat!(
+            "((i.kind IN ('episode', 'season', 'movie') AND (",
+            spoiler_labeled!(),
+            " OR ",
+            spoiler_always!(),
+            ")) OR ",
+            spoiler_new!(),
+            ")"
+        )
     };
 }
 
@@ -139,9 +172,11 @@ SELECT i.id, i.library_id, i.kind,
     " AS spoiler_safe,
        (",
     spoiler_safe!(),
-    " OR i.kind = 'show' AND ",
+    " OR i.kind = 'show' AND (",
     spoiler_labeled!(),
-    ") AS spoilers_hidden,
+    " OR ",
+    spoiler_always!(),
+    ")) AS spoilers_hidden,
        COALESCE(p.poster IS NOT NULL, 0) AS parent_has_poster, COALESCE(p.backdrop IS NOT NULL, 0) AS parent_has_backdrop,
        p.updated_at AS parent_updated_at,
        COALESCE(gp.poster IS NOT NULL, 0) AS grandparent_has_poster, COALESCE(gp.backdrop IS NOT NULL, 0) AS grandparent_has_backdrop,
@@ -873,6 +908,20 @@ pub async fn spoiler_titles(db: &Db, user_id: i64) -> sqlx::Result<Vec<ItemRow>>
     .bind(user_id)
     .fetch_all(&db.read)
     .await
+}
+
+/// Every library's listings change: what the spoiler settings hide did
+/// (`listing_versions`, which tag the listings apps keep).
+pub async fn spoilers_changed(db: &Db, library_id: Option<i64>) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO listing_versions (scope, id, version)
+         SELECT 'library', id, 1 FROM libraries WHERE ?1 IS NULL OR id = ?1
+         ON CONFLICT (scope, id) DO UPDATE SET version = version + 1",
+    )
+    .bind(library_id)
+    .execute(&db.write)
+    .await?;
+    Ok(())
 }
 
 /// Hides what show or movie `id` is about, or shows it again: puts
@@ -2648,6 +2697,49 @@ mod tests {
         assert!(spoiler_titles(&db, 1).await.unwrap().is_empty());
         assert_eq!(item(&db, 1, 12).await.unwrap().unwrap().title, "Show #9421 - Alice vs Bob");
         assert!(!item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe);
+
+        // A library's own choice. Every title: its episodes, seasons and
+        // movies hide theirs, and its shows say so.
+        let library = |choice: &'static str| {
+            let db = db.clone();
+            async move {
+                sqlx::query("UPDATE libraries SET spoilers = ? WHERE id = 1")
+                    .bind(choice)
+                    .execute(&db.write)
+                    .await
+                    .unwrap();
+            }
+        };
+        library("always").await;
+        assert!(
+            item(&db, 1, 12).await.unwrap().unwrap().spoiler_safe
+                && item(&db, 1, 11).await.unwrap().unwrap().spoiler_safe
+        );
+        assert!(spoiler_safe(&db, 31).await.unwrap(), "a movie, asked for by id");
+        let show = item(&db, 1, 10).await.unwrap().unwrap();
+        assert!(!show.spoiler_safe && show.to_summary().spoilers_hidden);
+        // New ones, whatever the settings say of new titles: the pilot came
+        // out two days ago, the season isn't new.
+        library("new").await;
+        assert!(item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe);
+        assert!(
+            !item(&db, 1, 12).await.unwrap().unwrap().spoiler_safe
+                && !item(&db, 1, 21).await.unwrap().unwrap().spoiler_safe
+        );
+        // None but those hidden by hand, whatever the settings say.
+        library("never").await;
+        settings(r#"{"spoilers_new_episodes": true}"#).await;
+        assert!(!item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe);
+        hide_spoilers(&db, 20, true).await.unwrap();
+        assert!(item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe, "by hand");
+        hide_spoilers(&db, 20, false).await.unwrap();
+        library("default").await;
+        assert!(item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe, "as the settings say");
+        // Turned off, a library's choice hides nothing either.
+        library("always").await;
+        settings(r#"{"spoilers": false}"#).await;
+        assert!(!item(&db, 1, 12).await.unwrap().unwrap().spoiler_safe);
+        assert!(!item(&db, 1, 10).await.unwrap().unwrap().to_summary().spoilers_hidden);
     }
 
     /// A database with a user (1), a movie library (1) and movies 1..=`n`.

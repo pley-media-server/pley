@@ -77,6 +77,43 @@ impl LibraryKind {
     }
 }
 
+/// What a library's episodes and movies hide of themselves (see
+/// `catalog::SPOILER_LABEL`), while Settings → Spoilers is on. Titles
+/// hidden by hand are hidden whatever the library says.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LibrarySpoilers {
+    /// New titles as Settings → Spoilers says.
+    #[default]
+    Default,
+    /// No new title.
+    Never,
+    /// New episodes and movies, whatever Settings → Spoilers says of them.
+    New,
+    /// Every episode and movie: a library of competition shows.
+    Always,
+}
+
+impl LibrarySpoilers {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LibrarySpoilers::Default => "default",
+            LibrarySpoilers::Never => "never",
+            LibrarySpoilers::New => "new",
+            LibrarySpoilers::Always => "always",
+        }
+    }
+
+    pub fn parse(value: &str) -> Self {
+        match value {
+            "never" => LibrarySpoilers::Never,
+            "new" => LibrarySpoilers::New,
+            "always" => LibrarySpoilers::Always,
+            _ => LibrarySpoilers::Default,
+        }
+    }
+}
+
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct LibraryRow {
     pub id: i64,
@@ -94,11 +131,17 @@ pub struct LibraryRow {
     /// Pley makes collections from TMDB in it (a movie library's), unless an
     /// administrator turned that off for another tool to make them.
     pub tmdb_collections: bool,
+    /// [`LibrarySpoilers`], as stored.
+    pub spoilers: String,
 }
 
 impl LibraryRow {
     pub fn kind(&self) -> LibraryKind {
         LibraryKind::parse(&self.kind).unwrap_or(LibraryKind::Movies)
+    }
+
+    pub fn spoilers(&self) -> LibrarySpoilers {
+        LibrarySpoilers::parse(&self.spoilers)
     }
 
     pub fn paths(&self) -> Vec<PathBuf> {
@@ -108,8 +151,8 @@ impl LibraryRow {
 
 pub async fn get_library(db: &Db, id: i64) -> sqlx::Result<Option<LibraryRow>> {
     sqlx::query_as(
-        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections FROM libraries
-         WHERE id = ?",
+        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections, spoilers
+         FROM libraries WHERE id = ?",
     )
     .bind(id)
     .fetch_optional(&db.read)
@@ -127,8 +170,8 @@ pub async fn home_positions(db: &Db) -> sqlx::Result<Vec<(i64, i64)>> {
 /// Every library, in the order administrators chose (see [`set_order`]).
 pub async fn list_libraries(db: &Db) -> sqlx::Result<Vec<LibraryRow>> {
     sqlx::query_as(
-        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections FROM libraries
-         ORDER BY position, name COLLATE NOCASE, id",
+        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections, spoilers
+         FROM libraries ORDER BY position, name COLLATE NOCASE, id",
     )
     .fetch_all(&db.read)
     .await

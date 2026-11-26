@@ -32,8 +32,8 @@ Everything Pley does. The [README](../README.md) has the short version.
   won: a show's episodes are titled by number, without descriptions or
   stills, and a movie has no description or still, in every app and in
   Plex and Jellyfin apps. Hidden by show or movie from its ⋯ menu or
-  Settings → Spoilers (or a `no-spoilers` label), and new episodes and
-  movies for a few days if asked; a shh mark says so
+  Settings → Spoilers (or a `no-spoilers` label), by library, and for new
+  episodes and movies a few days if asked; a shh mark says so
   ([API.md](API.md#items)).
 - Each profile can reorder its libraries.
 - Import from Plex: libraries, Home users, labels, dates added and watch

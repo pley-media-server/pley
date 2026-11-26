@@ -107,6 +107,38 @@ async fn only_a_movie_library_turns_off_its_collections_from_tmdb() {
     app.wait_for_scans().await;
 }
 
+/// A movie or show library chooses what its titles hide of themselves; a
+/// music or audiobook library has nothing to hide, and is refused.
+#[tokio::test]
+async fn a_video_library_chooses_its_spoilers() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    std::fs::create_dir_all(app.media.path().join("media")).unwrap();
+    let folder = app.media_path("media");
+    let shows = app
+        .post(
+            "/api/libraries",
+            &admin,
+            json!({"name": "Quiz", "kind": "shows", "paths": [folder], "spoilers": "always"}),
+        )
+        .await;
+    assert_eq!((shows.status, shows.body["spoilers"].clone()), (StatusCode::CREATED, json!("always")));
+    let path = format!("/api/libraries/{}", shows.body["id"].as_i64().unwrap());
+    let changed = app.patch(&path, &admin, json!({"spoilers": "new"})).await;
+    assert_eq!((changed.status, changed.body["spoilers"].clone()), (StatusCode::OK, json!("new")));
+    assert_eq!(
+        app.patch(&path, &admin, json!({"spoilers": "sometimes"})).await.status,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+
+    let music = app.post("/api/libraries", &admin, json!({"name": "Music", "kind": "music", "paths": [folder]})).await;
+    assert_eq!((music.status, music.body["spoilers"].clone()), (StatusCode::CREATED, json!("default")));
+    let path = format!("/api/libraries/{}", music.body["id"].as_i64().unwrap());
+    let refused = app.patch(&path, &admin, json!({"spoilers": "always"})).await;
+    assert_eq!(refused.body["message"], json!("only a movie or show library hides spoilers"));
+    app.wait_for_scans().await;
+}
+
 #[tokio::test]
 async fn a_metadata_only_scan_leaves_the_folders_alone() {
     let app = TestApp::new().await;
@@ -1119,6 +1151,17 @@ async fn library_listings_answer_304_while_nothing_changed() {
     let other =
         app.call(Method::GET, &format!("{uri}&order=desc"), Some(&admin), None, &[("if-none-match", &etag)]).await;
     assert_eq!(other.status, StatusCode::OK);
+
+    // What its titles hide of their spoilers: the library's choice, and the
+    // settings.
+    let etag = app.get(&uri, &admin).await.headers["etag"].to_str().unwrap().to_owned();
+    app.patch(&format!("/api/libraries/{lib}"), &admin, json!({"spoilers": "always"})).await;
+    let hidden = revalidate(&app, &uri, &admin, &etag).await;
+    assert_eq!((hidden.status, hidden.body["items"][0]["spoilers_hidden"].clone()), (StatusCode::OK, json!(true)));
+    let etag = hidden.headers["etag"].to_str().unwrap().to_owned();
+    app.put("/api/settings", &admin, json!({"spoilers": false})).await;
+    let shown = revalidate(&app, &uri, &admin, &etag).await;
+    assert_eq!((shown.status, shown.body["items"][0].get("spoilers_hidden")), (StatusCode::OK, None));
 }
 
 #[tokio::test]

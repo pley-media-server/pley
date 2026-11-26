@@ -255,6 +255,8 @@ interface Library {
                                     // with labels they never see don't see it until a run finishes
   tmdb_collections: boolean;        // Pley makes collections from TMDB in it; only a movie library uses it,
                                     // and the others are always true
+  spoilers: "default" | "never" | "new" | "always"; // what its episodes and movies hide (Items, Spoilers);
+                                    // a music or audiobook library is always "default"
 }
 
 type ItemKind = "movie" | "show" | "season" | "episode" | "artist" | "album" | "track"
@@ -1698,12 +1700,12 @@ Invitations have fixed limits only.
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/libraries` | `library` | `Library[]` in the user's order (query `order=shared`: the shared order) |
-| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` is `400` |
+| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], tmdb_collections?: boolean, spoilers? }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` is `400`, as is `spoilers` other than `"default"` for `music` or `audiobooks` |
 | PUT | `/api/libraries/order` | `admin` | `{ ids: Id[] }` (every library, once) → `Library[]` in the new shared order |
 | PUT | `/api/me/libraries/order` | `play` | `{ ids: Id[] }` (every library the user may open, once) → `Library[]` in the user's own new order |
 | DELETE | `/api/me/libraries/order` | `play` | `Library[]` in the shared order, which the user sees again |
 | GET | `/api/libraries/{id}` | `library` | `Library` |
-| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` is `400` |
+| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, labels_pending?, tmdb_collections?, spoilers? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` is `400`; `spoilers` as for `POST` |
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
@@ -1839,7 +1841,11 @@ user's watch state and their access are unchanged.
     it off it and a show's seasons and episodes;
   - with `spoilers_new_episodes` or `spoilers_new_movies` on, an episode
     or movie that came out in the last `spoilers_new_days` days (or, with
-    no release date, was added then).
+    no release date, was added then);
+  - in a library whose `spoilers` is `"always"`, every episode, season and
+    movie (and its shows say so); `"new"`, its new episodes and movies
+    whatever the settings say of them; `"never"`, none but those hidden by
+    hand. `"default"` goes by the settings.
 
   A hidden episode is titled `Episode N` (or by its air date, without a
   number), with no synopsis, guest stars, original title or tagline. A
