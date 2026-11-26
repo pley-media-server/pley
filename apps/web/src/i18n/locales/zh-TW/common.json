@@ -380,5 +380,16 @@
     "failed": "Plex 匯入失敗",
     "cancelled": "Plex 匯入已停止",
     "interrupted": "Plex 匯入提前結束"
+  },
+  "librarySpoilers": {
+    "label": "劇透",
+    "hint": "其影集和電影隱藏的內容：標題、簡介和劇照。手動隱藏的影集和電影仍會隱藏。",
+    "choices": {
+      "default": "依「設定 → 劇透」",
+      "new": "隱藏新內容",
+      "always": "隱藏所有內容",
+      "never": "不隱藏新內容"
+    },
+    "menu": "劇透：{{choice}}"
   }
 }

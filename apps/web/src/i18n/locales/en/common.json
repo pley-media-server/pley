@@ -398,5 +398,16 @@
     "failed": "Plex import failed",
     "cancelled": "Plex import stopped",
     "interrupted": "Plex import cut short"
+  },
+  "librarySpoilers": {
+    "label": "Spoilers",
+    "hint": "What its episodes and movies hide: titles, descriptions and stills. Shows and movies hidden by hand stay hidden.",
+    "choices": {
+      "default": "As in Settings → Spoilers",
+      "new": "Hide new titles",
+      "always": "Hide every title",
+      "never": "Don't hide new titles"
+    },
+    "menu": "Spoilers: {{choice}}"
   }
 }

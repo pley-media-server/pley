@@ -197,7 +197,15 @@ export interface Library {
   labels_pending?: boolean;
   /** Pley makes collections from TMDB in it (a movie library's); missing from servers older than the switch. */
   tmdb_collections?: boolean;
+  /** What its episodes and movies hide of themselves; missing from servers older than the choice. */
+  spoilers?: LibrarySpoilers;
 }
+
+/**
+ * A library's spoilers: as Settings → Spoilers says of new titles, new
+ * ones, every one, or none but those hidden by hand.
+ */
+export type LibrarySpoilers = "default" | "new" | "always" | "never";
 
 export type ItemKind =
   | "movie"

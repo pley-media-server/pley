@@ -1164,10 +1164,15 @@
       "movies": "Nouveaux films",
       "moviesHint": "Sans résumé, accroche ni image.",
       "days": "Nouveaux pendant",
-      "daysHint": "À partir de leur sortie, ou de leur ajout s'ils n'ont pas de date de sortie.",
+      "daysHint": "À partir de leur sortie, ou de leur ajout s'ils n'ont pas de date de sortie. Les bibliothèques qui masquent les nouveautés comptent de même.",
       "dayCount_one": "{{count}} jour",
       "dayCount_many": "{{count}} de jours",
       "dayCount_other": "{{count}} jours"
+    },
+    "libraries": {
+      "title": "Bibliothèques",
+      "description": "Ce que masque chaque bibliothèque de films ou de séries, comme dans ses propres réglages sous Paramètres → Bibliothèques.",
+      "none": "Aucune bibliothèque de films ou de séries pour l'instant."
     },
     "titles": {
       "title": "Séries et films",

@@ -416,5 +416,16 @@
     "failed": "Falló la importación de Plex",
     "cancelled": "Importación de Plex detenida",
     "interrupted": "Importación de Plex interrumpida"
+  },
+  "librarySpoilers": {
+    "label": "Spoilers",
+    "hint": "Lo que ocultan sus episodios y películas: títulos, descripciones e imágenes. Las series y películas ocultadas a mano siguen ocultas.",
+    "choices": {
+      "default": "Como en Ajustes → Spoilers",
+      "new": "Ocultar las novedades",
+      "always": "Ocultar todos los títulos",
+      "never": "No ocultar las novedades"
+    },
+    "menu": "Spoilers: {{choice}}"
   }
 }

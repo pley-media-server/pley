@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, RefreshCw } from "lucide-react";
 import { api, errorMessage } from "@/api/client";
-import { useHideSpoilers, useRefreshItem, useSettings } from "@/api/hooks";
+import { useHideSpoilers, useRefreshItem, useSettings, useSpoilerTitles } from "@/api/hooks";
 import { collectable } from "@/api/lists";
-import type { ItemDetail, MediaFile } from "@/api/types";
+import type { ItemDetail, ItemSummary, MediaFile } from "@/api/types";
 import { useAuth } from "@/auth";
 import { useListMenu } from "@/components/lists/ListMenu";
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu";
@@ -20,9 +20,14 @@ import { EditDialogs, editActions, type EditDialog } from "./EditMenu";
 /** Kinds whose intro and credits can be detected. */
 const ANALYZABLE = new Set(["movie", "show", "season", "episode"]);
 
-/** Whether a show's or movie's spoilers are hidden by hand: its label, not a new title's days. */
-function spoilersHiddenByHand(item: ItemDetail): boolean {
-  if (item.kind === "show") return !!item.spoilers_hidden;
+/**
+ * Whether a show's or movie's spoilers are hidden by hand, not by its
+ * library's choice or a new title's days: listed in Settings → Spoilers
+ * (the show's label, or one on a season or episode, which Kometa or a Plex
+ * import may have put there), or, until that list comes, its own label.
+ */
+function spoilersHiddenByHand(item: ItemDetail, listed: ItemSummary[] | undefined): boolean {
+  if (listed) return listed.some((i) => i.id === item.id);
   return !!item.labels?.some((l) => l.toLowerCase() === "no-spoilers");
 }
 
@@ -46,7 +51,8 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   // Spoilers are hidden by show or movie, while Settings → Spoilers has them on.
   const settings = useSettings(admin && (item.kind === "show" || item.kind === "movie"));
   const spoilers = admin && settings.data?.spoilers === true && (item.kind === "show" || item.kind === "movie");
-  const spoilersHidden = spoilersHiddenByHand(item);
+  const listed = useSpoilerTitles(spoilers);
+  const spoilersHidden = spoilersHiddenByHand(item, listed.data);
   const edits = admin ? editActions(item) : [];
   // No playlist holds an audiobook's parts.
   const playlists = item.kind === "audiobook" ? null : lists;

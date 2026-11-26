@@ -4,9 +4,20 @@ import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { markGlyph } from "pley-placeholder";
 import { errorMessage } from "@/api/client";
-import { invalidateWatchState, useHideSpoilers, useSaveSettings, useSearch, useSettings, useSpoilerTitles } from "@/api/hooks";
+import {
+  invalidateWatchState,
+  useHideSpoilers,
+  useLibraries,
+  useSaveSettings,
+  useSearch,
+  useSettings,
+  useSpoilerTitles,
+  useUpdateLibrary,
+} from "@/api/hooks";
 import type { ItemSummary, Settings } from "@/api/types";
 import { Artwork } from "@/components/Artwork";
+import { hidesSpoilers, LibrarySpoilersSelect } from "@/components/LibrarySpoilers";
+import { LibraryIcon } from "@/components/Sidebar";
 import { ShushIcon } from "@/components/ShushIcon";
 import { useToast } from "@/components/Toast";
 import { Button, Card, EmptyState, PageSpinner, Select, Spinner, TextInput, Toggle } from "@/components/ui";
@@ -91,7 +102,8 @@ export function SpoilersSettings() {
           <Select
             id="spoilers-new-days"
             value={days}
-            disabled={!on || save.isPending || (!data.spoilers_new_episodes && !data.spoilers_new_movies)}
+            // Libraries that hide their new titles go by it too.
+            disabled={!on || save.isPending}
             onChange={(e) => set({ spoilers_new_days: Number(e.target.value) })}
             className="w-40"
           >
@@ -106,9 +118,54 @@ export function SpoilersSettings() {
         </Row>
       </Group>
 
+      <Group title={t("spoilers.libraries.title")} description={t("spoilers.libraries.description")}>
+        <Libraries />
+      </Group>
+
       <Group title={t("spoilers.titles.title")} description={t("spoilers.titles.description")}>
         <HiddenTitles />
       </Group>
+    </div>
+  );
+}
+
+/** Each movie and show library's choice, as its settings have it (Settings → Libraries). */
+function Libraries() {
+  const { t } = useTranslation(["settings", "common"]);
+  const libraries = useLibraries();
+  const update = useUpdateLibrary();
+  const toast = useToast();
+  const video = (libraries.data ?? []).filter((l) => hidesSpoilers(l.kind) && l.spoilers !== undefined);
+  if (libraries.isPending) return <Spinner />;
+  if (!video.length) return <p className="text-sm text-muted">{t("spoilers.libraries.none")}</p>;
+  return (
+    <div className="space-y-3">
+      {video.map((library) => (
+        <Row
+          key={library.id}
+          htmlFor={`spoilers-library-${library.id}`}
+          label={
+            <span className="inline-flex items-center gap-2">
+              <LibraryIcon kind={library.kind} className="size-4 text-subtle" />
+              {library.name}
+            </span>
+          }
+        >
+          <LibrarySpoilersSelect
+            id={`spoilers-library-${library.id}`}
+            value={library.spoilers ?? "default"}
+            onChange={(spoilers) =>
+              update.mutate(
+                { id: library.id, spoilers },
+                {
+                  onSuccess: () => toast.success(t("common:states.saved")),
+                  onError: (e) => toast.error(errorMessage(e)),
+                },
+              )
+            }
+          />
+        </Row>
+      ))}
     </div>
   );
 }

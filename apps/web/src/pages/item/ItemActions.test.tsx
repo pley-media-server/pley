@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ItemDetail, MediaFile } from "@/api/types";
 import { makeItem } from "@/test/fixtures";
-import { mockApi, renderWithProviders, testUser } from "@/test/render";
+import { apiError, mockApi, renderWithProviders, testUser } from "@/test/render";
 import { MoreActions } from "./ItemActions";
 
 const viewer = { ...testUser, is_admin: false };
@@ -73,8 +73,10 @@ describe("MoreActions", () => {
   it("hides a show's spoilers, and shows them again, while the server hides spoilers", async () => {
     const user = userEvent.setup();
     let on = true;
+    let listed: { id: number }[] | null = null;
     const requests = mockApi({
       "GET /api/settings": () => ({ spoilers: on }),
+      "GET /api/spoilers": () => listed ?? apiError(404, "not_found", "no list"),
       "PUT /api/items/5/spoilers": () => undefined,
     });
     const show = { ...movie([]), kind: "show" as const, title: "Jeopardy!" };
@@ -86,13 +88,22 @@ describe("MoreActions", () => {
     unmount();
 
     // Hidden already: the menu shows them again.
-    const second = renderWithProviders(<MoreActions item={{ ...show, spoilers_hidden: true }} />);
+    const second = renderWithProviders(<MoreActions item={{ ...show, spoilers_hidden: true, labels: ["No-Spoilers"] }} />);
     await user.click(screen.getByRole("button", { name: "More actions" }));
     await user.click(await screen.findByRole("menuitem", { name: "Show spoilers" }));
     await waitFor(() => expect(requests.filter((r) => r.method === "PUT").at(-1)?.body).toEqual({ hidden: false }));
     second.unmount();
 
-    // A movie goes by its label: a new movie hidden for its days has none.
+    // Hidden through a season's label, as Settings → Spoilers lists it.
+    listed = [{ id: 5 }];
+    const listedShow = renderWithProviders(<MoreActions item={{ ...show, spoilers_hidden: true, labels: [] }} />);
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Show spoilers" })).toBeInTheDocument();
+    listedShow.unmount();
+    listed = null;
+
+    // A title goes by its label: a new movie hidden for its days, or a show
+    // its library hides, has none.
     const film = { ...movie([]), spoilers_hidden: true, labels: [] };
     const third = renderWithProviders(<MoreActions item={film} />);
     await user.click(screen.getByRole("button", { name: "More actions" }));

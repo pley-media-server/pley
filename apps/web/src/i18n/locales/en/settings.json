@@ -1118,9 +1118,14 @@
       "movies": "New movies",
       "moviesHint": "Without a description, tagline or still.",
       "days": "New for",
-      "daysHint": "From the day they came out, or were added when there's no release date.",
+      "daysHint": "From the day they came out, or were added when there's no release date. Libraries that hide new titles count them so too.",
       "dayCount_one": "{{count}} day",
       "dayCount_other": "{{count}} days"
+    },
+    "libraries": {
+      "title": "Libraries",
+      "description": "What each movie or show library hides, as in its own settings under Settings → Libraries.",
+      "none": "No movie or show library yet."
     },
     "titles": {
       "title": "Shows and movies",

@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { useCreateLibrary, useUpdateLibrary } from "@/api/hooks";
-import type { Library } from "@/api/types";
+import type { Library, LibrarySpoilers } from "@/api/types";
 import { FolderPicker } from "@/components/FolderPicker";
+import { hidesSpoilers, LibrarySpoilersSelect } from "@/components/LibrarySpoilers";
 import { ConfirmModal, Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Button, Toggle } from "@/components/ui";
@@ -18,6 +19,7 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
   const update = useUpdateLibrary();
   const [draft, setDraft] = useState<LibraryDraft>(emptyDraft());
   const [tmdbCollections, setTmdbCollections] = useState(true);
+  const [spoilers, setSpoilers] = useState<LibrarySpoilers>("default");
   const [picker, setPicker] = useState(false);
   // Turning collections from TMDB off removes them, edits and all: asked first.
   const [confirmingOff, setConfirmingOff] = useState(false);
@@ -29,6 +31,7 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
     if (key === null) return;
     setDraft(library ? { name: library.name, kind: library.kind, paths: library.paths, manual: "" } : emptyDraft());
     setTmdbCollections(library?.tmdb_collections ?? true);
+    setSpoilers(library?.spoilers ?? "default");
     setError(null);
     setConfirmingOff(false);
   });
@@ -51,8 +54,9 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
         setConfirmingOff(true);
         return;
       }
+      const spoilersChanged = library.spoilers !== undefined && spoilers !== library.spoilers ? { spoilers } : {};
       update.mutate(
-        { id: library.id, name: finalName, paths: finalPaths, ...tmdb },
+        { id: library.id, name: finalName, paths: finalPaths, ...tmdb, ...spoilersChanged },
         {
           onSuccess: () => {
             toast.success(t("libraries.form.updated"));
@@ -67,7 +71,13 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
       );
     } else {
       create.mutate(
-        { name: finalName, kind: draft.kind, paths: finalPaths, tmdb_collections: draft.kind !== "movies" || tmdbCollections },
+        {
+          name: finalName,
+          kind: draft.kind,
+          paths: finalPaths,
+          tmdb_collections: draft.kind !== "movies" || tmdbCollections,
+          ...(hidesSpoilers(draft.kind) && spoilers !== "default" ? { spoilers } : {}),
+        },
         {
           onSuccess: (lib) => {
             toast.success(t("libraries.form.added", { name: lib.name }));
@@ -114,6 +124,17 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
                 onChange={setTmdbCollections}
                 label={t("libraries.form.tmdbCollections")}
               />
+            </div>
+          ) : null}
+          {hidesSpoilers(draft.kind) && (!library || library.spoilers !== undefined) ? (
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <label htmlFor="lib-spoilers" className="text-sm font-medium">
+                  {t("common:librarySpoilers.label")}
+                </label>
+                <p className="mt-1 text-xs text-subtle">{t("common:librarySpoilers.hint")}</p>
+              </div>
+              <LibrarySpoilersSelect id="lib-spoilers" value={spoilers} onChange={setSpoilers} />
             </div>
           ) : null}
           {error ? <p className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
