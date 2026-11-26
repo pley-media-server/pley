@@ -42,7 +42,7 @@
     <string name="tv_item_back">Back</string>
     <string name="tv_item_retry">Retry</string>
     <string name="tv_item_part_of">Part of %1$s</string>
-    <!-- First in the genres line of a show whose spoilers are hidden, and its seasons'. -->
+    <!-- Beside the quality badges of a title whose spoilers are hidden. -->
     <string name="tv_item_spoilers_hidden">Spoilers hidden</string>
 
     <!-- Details (Credits.tsx, VideoItemView.tsx, MediaInfo.tsx). -->

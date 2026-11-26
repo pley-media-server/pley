@@ -59,6 +59,15 @@ class ItemPagesTest {
     }
 
     @Test
+    fun `a title whose spoilers are hidden says so after its quality badges`() {
+        assertEquals(MetaPart.Badges(listOf("4K", "7.1"), spoilersHidden = true), page(movie().copy(spoilersHidden = true)).meta.last())
+        // A show has no quality badges of its own: the words alone.
+        val show = ItemDetail(id = 10, libraryId = 2, kind = ItemKind.Show, title = "Driftline", childCount = 3, spoilersHidden = true)
+        assertEquals(MetaPart.Badges(emptyList(), spoilersHidden = true), page(show).meta.last())
+        assertTrue(page(show.copy(spoilersHidden = false)).meta.none { it is MetaPart.Badges })
+    }
+
+    @Test
     fun `the metadata line carries the year, runtime, rating and short badges`() {
         val meta = page(movie()).meta
         assertEquals(

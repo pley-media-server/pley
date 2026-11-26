@@ -247,7 +247,7 @@ private fun meta(d: ItemDetail, file: MediaFile?, seasons: List<ItemSummary>?, l
     d.contentRating?.takeIf { it.isNotBlank() }?.let { add(MetaPart.ContentRating(it)) }
     d.rating?.takeIf { it > 0 }?.let { add(MetaPart.Rating(String.format(locale, "%.1f", it))) }
     val badges = qualityBadges(file)
-    if (badges.isNotEmpty()) add(MetaPart.Badges(badges))
+    if (badges.isNotEmpty() || d.spoilersHidden) add(MetaPart.Badges(badges, d.spoilersHidden))
 }
 
 /** "2021-2025" from a show's seasons, or its own year. */

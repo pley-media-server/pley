@@ -13,8 +13,8 @@ describes how they are made.
 - Themes: Settings → Appearance on phones and TVs picks one of the nine
   themes and an accent over it, kept for each profile on this phone or
   TV.
-- A show whose spoilers are hidden has an eye-off badge on its poster,
-  and its page and its seasons' pages say so.
+- A show whose spoilers are hidden has a shh mark on its poster, and a
+  hidden title's page says "Spoilers hidden" beside its quality tags.
 
 ### Changed
 

@@ -33,6 +33,7 @@ import app.pley.android.designsystem.image.ArtworkLoad
 import app.pley.android.designsystem.image.ArtworkTrace
 import app.pley.android.designsystem.theme.PleyPalette
 import app.pley.android.designsystem.text.LocalMinTextSize
+import app.pley.android.designsystem.icon.SHUSH_PATHS
 import app.pley.android.designsystem.text.atLeast
 
 /** Draws [model]'s overlays over the art, and counts the tile's first frame for the image budget. */
@@ -44,7 +45,7 @@ private data class TileOverlaysElement(
     val watched: Boolean,
     val unwatched: Int,
     val badges: List<String>,
-    /** The eye-off mark of a show whose spoilers are hidden, top left. */
+    /** The shh mark of a show whose spoilers are hidden, after the badges. */
     val spoilersHidden: Boolean,
     val kind: TileKind,
     val style: TileStyle,
@@ -116,24 +117,7 @@ private class TileOverlaysNode(var spec: TileOverlaysElement) :
             s.unwatched > 0 -> drawCount(s, inset)
             s.watched -> drawTick(s, inset)
         }
-        if (s.badges.isNotEmpty()) drawBadges(s, inset, barHeight)
-        if (s.spoilersHidden) drawSpoilersHidden(s, inset)
-    }
-
-    /** Lucide's `eye-off` on a square the size of the watched tick's, top left. */
-    private fun DrawScope.drawSpoilersHidden(s: TileOverlaysElement, inset: Float) {
-        val d = s.style.tickSize.toPx()
-        val r = PleyShape.BadgeRadius.toPx()
-        drawRoundRect(s.palette.onArt, Offset(inset, inset), Size(d, d), CornerRadius(r, r))
-        val glyph = s.style.tickGlyph.toPx()
-        val k = glyph / 24f
-        translate(inset + (d - glyph) / 2f, inset + (d - glyph) / 2f) {
-            scale(k, k, pivot = Offset.Zero) {
-                for (path in EyeOffPaths) {
-                    drawPath(path, s.palette.fg, style = Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
-            }
-        }
+        if (s.badges.isNotEmpty() || s.spoilersHidden) drawBadges(s, inset, barHeight)
     }
 
     private fun DrawScope.drawTick(s: TileOverlaysElement, inset: Float) {
@@ -174,7 +158,7 @@ private class TileOverlaysNode(var spec: TileOverlaysElement) :
 
     private fun DrawScope.drawBadges(s: TileOverlaysElement, inset: Float, barHeight: Float) {
         val layouts = badgeLayouts ?: s.badges.map { measure(it, s) }.also { badgeLayouts = it }
-        val h = maxOf(s.style.badgeHeight.toPx(), layouts.maxOf { it.size.height } + 4.dp.toPx())
+        val h = maxOf(s.style.badgeHeight.toPx(), (layouts.maxOfOrNull { it.size.height } ?: 0) + 4.dp.toPx())
         val pad = 6.dp.toPx()
         val gap = 6.dp.toPx()
         val radius = PleyShape.BadgeRadius.toPx()
@@ -186,6 +170,24 @@ private class TileOverlaysNode(var spec: TileOverlaysElement) :
             drawRoundRect(s.palette.onArt, Offset(x, top), Size(w, h), CornerRadius(radius, radius))
             drawText(text, color = s.palette.fg, topLeft = Offset(x + pad, top + (h - text.size.height) / 2f))
             x += w + gap
+        }
+        if (s.spoilersHidden) drawShush(s, x, top, h, inset)
+    }
+
+    /** The shh mark on a badge of its own, as tall as the others; left out, as they are, where it doesn't fit. */
+    private fun DrawScope.drawShush(s: TileOverlaysElement, x: Float, top: Float, h: Float, inset: Float) {
+        val glyph = h - 4.dp.toPx()
+        val w = glyph + 2 * 4.dp.toPx()
+        if (x + w > size.width - inset) return
+        val radius = PleyShape.BadgeRadius.toPx()
+        drawRoundRect(s.palette.onArt, Offset(x, top), Size(w, h), CornerRadius(radius, radius))
+        val k = glyph / 24f
+        translate(x + (w - glyph) / 2f, top + (h - glyph) / 2f) {
+            scale(k, k, pivot = Offset.Zero) {
+                for (path in ShushPaths) {
+                    drawPath(path, s.palette.fg, style = Stroke(2.25f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+            }
         }
     }
 
@@ -201,12 +203,5 @@ private class TileOverlaysNode(var spec: TileOverlaysElement) :
     }
 }
 
-/** Lucide's `eye-off` on its 24 grid, parsed once. */
-private val EyeOffPaths: List<Path> by lazy {
-    listOf(
-        "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
-        "M14.084 14.158a3 3 0 0 1-4.242-4.242",
-        "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143",
-        "m2 2 20 20",
-    ).map { PathParser().parsePathString(it).toPath() }
-}
+/** [SHUSH_PATHS] on their 24 grid, parsed once. */
+private val ShushPaths: List<Path> by lazy { SHUSH_PATHS.map { PathParser().parsePathString(it).toPath() } }

@@ -63,6 +63,7 @@ import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.designsystem.text.asString
 import app.pley.android.designsystem.tile.QualityBadge
+import app.pley.android.designsystem.tile.SpoilersBadge
 import app.pley.android.designsystem.tile.TileStyle
 import app.pley.android.screens.item.MetaPart
 import app.pley.android.ui.tv.R
@@ -169,6 +170,7 @@ internal fun TvMetaLine(parts: List<MetaPart>, modifier: Modifier = Modifier) {
                 }
                 is MetaPart.Badges -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     part.badges.forEach { QualityBadge(it, TileStyle.Tv) }
+                    if (part.spoilersHidden) SpoilersBadge(androidx.compose.ui.res.stringResource(R.string.tv_item_spoilers_hidden), TileStyle.Tv)
                 }
             }
         }

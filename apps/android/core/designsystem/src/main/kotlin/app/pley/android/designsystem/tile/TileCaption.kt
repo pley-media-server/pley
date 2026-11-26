@@ -2,8 +2,10 @@ package app.pley.android.designsystem.tile
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -21,6 +23,8 @@ import androidx.compose.ui.unit.isSpecified
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.PleyType
+import app.pley.android.designsystem.icon.Icon
+import app.pley.android.designsystem.icon.ShushIcon
 import app.pley.android.designsystem.text.LocalMinTextSize
 import app.pley.android.designsystem.text.WholeWordsText
 import app.pley.android.designsystem.text.atLeast
@@ -98,5 +102,25 @@ fun QualityBadge(
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = textStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * "Spoilers hidden" after the shh mark, on the page beside the quality
+ * badges and looking like them: why a title's episodes look bare.
+ */
+@Composable
+fun SpoilersBadge(text: String, style: TileStyle, modifier: Modifier = Modifier) {
+    val floor = LocalMinTextSize.current
+    val muted = PleyColors.Muted
+    val textStyle = remember(style, floor, muted) { style.badgeText.atLeast(floor).copy(color = muted) }
+    val glyph = with(LocalDensity.current) { textStyle.fontSize.toDp() } + 3.dp
+    Row(
+        modifier.heightIn(min = style.badgeHeight).border(1.dp, PleyColors.Outline, PleyShape.Badge).padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(ShushIcon, contentDescription = null, size = glyph, tint = PleyColors.Muted)
+        BasicText(text, style = textStyle, maxLines = 1, softWrap = false)
     }
 }
