@@ -65,6 +65,11 @@
     <string name="admin_libraries_tmdb_collections_off_title">Retirer les collections TMDB ?</string>
     <string name="admin_libraries_tmdb_collections_off_message">Les collections de TMDB dans %1$s seront supprimées, y compris les modifications que vous y avez apportées.</string>
     <string name="admin_libraries_tmdb_collections_off_confirm">Retirer</string>
+    <string name="admin_libraries_spoilers">Spoilers</string>
+    <string name="admin_libraries_spoilers_default">Comme dans Paramètres → Spoilers</string>
+    <string name="admin_libraries_spoilers_new">Masquer les nouveautés</string>
+    <string name="admin_libraries_spoilers_always">Masquer tous les titres</string>
+    <string name="admin_libraries_spoilers_never">Ne pas masquer les nouveautés</string>
     <string name="admin_libraries_phase_queued">En attente</string>
     <string name="admin_libraries_phase_walking">Recherche des fichiers</string>
     <string name="admin_libraries_phase_probing">Analyse des médias</string>
