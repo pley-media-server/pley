@@ -30,6 +30,10 @@ describes how they are made.
   well ahead of their players pause for that moment.
 - A skip forward to just past what a transcode has made starts at once,
   rather than waiting for the transcode to get there.
+- HDR tone mapped to SDR on the processor is about twice as fast, so a
+  computer without a GPU tone mapper (a Rockchip board, say) keeps up
+  better, and it looks as it does tone mapped on a GPU. Dolby Vision
+  profile 5 keeps its colors there too.
 
 ### Fixed
 

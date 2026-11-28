@@ -23,7 +23,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 31;
+const DETECTION_REVISION: u32 = 32;
 
 pub struct Ffmpeg {
     pub ffmpeg: PathBuf,
@@ -135,10 +135,25 @@ impl Ffmpeg {
         }
     }
 
+    /// Whether `mapper` applies Dolby Vision's reshaping, which profile 5
+    /// has no picture without: libplacebo, OpenCL with BT.2390 (Pley's
+    /// FFmpeg), and the CPU's where it is Pley's FFmpeg's `tonemapx`
+    /// ([`reshapes_on_the_cpu`]).
+    pub fn reshapes_dolby_vision(&self, mapper: Tonemapper) -> bool {
+        match mapper {
+            Tonemapper::Libplacebo => true,
+            Tonemapper::Opencl => self.caps.opencl_bt2390,
+            Tonemapper::Zscale => reshapes_on_the_cpu(&self.caps),
+            Tonemapper::QuickSync => false,
+        }
+    }
+
     /// Choose a tone mapper. `dolby_vision_p5` requests a mapper that applies
-    /// the Dolby Vision RPU (only libplacebo does). With `vaapi` (a VAAPI
-    /// encoder takes the frames) only those whose frames reach it are
-    /// chosen ([`Capabilities::vaapi_tonemappers`], and zimg on the CPU).
+    /// the Dolby Vision RPU ([`Ffmpeg::reshapes_dolby_vision`]): the first
+    /// that does, so libplacebo on a GPU, and on a CPU's Vulkan only where
+    /// no other does. With `vaapi` (a VAAPI encoder takes the frames) only
+    /// those whose frames reach it are chosen
+    /// ([`Capabilities::vaapi_tonemappers`], and the CPU's).
     pub fn pick_tonemapper(
         &self,
         mode: TonemapMode,
@@ -150,11 +165,8 @@ impl Ffmpeg {
         let available: &Vec<Tonemapper> = &self.caps.tonemappers.iter().copied().filter(reaches_encoder).collect();
         let mut warnings = Vec::new();
         let auto = || {
-            if dolby_vision_p5 && available.contains(&Tonemapper::Libplacebo) {
-                Some(Tonemapper::Libplacebo)
-            } else {
-                available.first().copied()
-            }
+            let reshaping = available.iter().copied().find(|t| self.reshapes_dolby_vision(*t));
+            reshaping.filter(|_| dolby_vision_p5).or_else(|| available.first().copied())
         };
         let choice = match mode {
             TonemapMode::None => {
@@ -183,11 +195,12 @@ impl Ffmpeg {
         if choice.is_none() && mode != TonemapMode::None {
             warnings.push("no tone mapper available".into());
         }
-        // OpenCL with BT.2390 (Pley's FFmpeg) applies Dolby Vision's reshaping too.
-        let reshapes =
-            |t: Tonemapper| t == Tonemapper::Libplacebo || (t == Tonemapper::Opencl && self.caps.opencl_bt2390);
-        if dolby_vision_p5 && choice.is_some_and(|t| !reshapes(t)) {
-            warnings.push("Dolby Vision P5 needs libplacebo".into());
+        if dolby_vision_p5 && choice.is_some_and(|t| !self.reshapes_dolby_vision(t)) {
+            warnings.push(
+                "Dolby Vision P5 plays with off colors: it needs libplacebo, OpenCL with BT.2390, \
+                 or Pley's FFmpeg's tonemapx"
+                    .into(),
+            );
         }
         (choice, warnings)
     }
@@ -252,9 +265,21 @@ fn unknown_chip_warning(cause: ChipHidden) -> String {
     )
 }
 
+/// Whether the CPU's tone mapper reshapes Dolby Vision profile 5: Pley's
+/// own FFmpeg's `tonemapx` (version `…-pley`, deploy/ffmpeg), which keeps
+/// one buffer for the metadata (patch 1003). jellyfin-ffmpeg's takes a new
+/// one at every frame and keeps them all, some 240 MB an hour: there
+/// tonemapx tone maps the rest, its Dolby Vision metadata unread, and
+/// profile 5 goes to a tone mapper that reshapes it where there is one,
+/// else plays with off colors, as it did with zimg's chain.
+pub fn reshapes_on_the_cpu(caps: &Capabilities) -> bool {
+    caps.tonemapx && caps.ffmpeg_version.as_deref().is_some_and(|v| v.ends_with("-pley"))
+}
+
 fn tonemapper_names(caps: &Capabilities) -> String {
     let quick_sync = caps.qsv_tonemap.then_some(Tonemapper::QuickSync);
-    caps.tonemappers.iter().copied().chain(quick_sync).map(|t| t.as_str()).collect::<Vec<_>>().join(", ")
+    let name = |t: Tonemapper| if t == Tonemapper::Zscale && caps.tonemapx { "tonemapx" } else { t.as_str() };
+    caps.tonemappers.iter().copied().chain(quick_sync).map(name).collect::<Vec<_>>().join(", ")
 }
 
 fn cache_key(ffmpeg: &Path, ffprobe: &Path) -> String {
@@ -486,6 +511,17 @@ fn libplacebo_test_graph() -> String {
         crate::plan::PLACEBO_CURVE,
         crate::plan::PLACEBO_STATIC_PEAK
     )
+}
+
+/// Whether `tonemapx` (Pley's FFmpeg, jellyfin-ffmpeg) tone maps as
+/// transcodes run it, from planar frames and from P010: its loops are
+/// picked by what the CPU has, and a build whose own don't run here fails
+/// here rather than in a job.
+async fn test_tonemapx(ffmpeg: &Path) -> bool {
+    let planar = format!("{HDR_TAGS},format=yuv420p10le,{}", crate::plan::tonemapx(Some(1000), false, false));
+    let p010 = format!("{HDR_TAGS},format=p010le,{}", crate::plan::tonemapx(None, true, true));
+    let (planar, p010) = tokio::join!(test_filter(ffmpeg, &[], &planar), test_filter(ffmpeg, &[], &p010));
+    planar && p010
 }
 
 fn opencl_test_graph() -> String {
@@ -893,6 +929,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         let vf = format!("{HDR_TAGS},{}", crate::plan::ZSCALE_TONEMAP);
         test_filter(ffmpeg, &[], &vf).await
     };
+    let tonemapx_test = async { has("tonemapx") && test_tonemapx(ffmpeg).await };
     // Whether -readrate works, and -readrate_catchup with it (FFmpeg 8).
     let readrate_test = async {
         let reads = |catchup: &'static [&'static str]| {
@@ -922,11 +959,19 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         }
     };
 
-    let (encoder_results, (libplacebo, libplacebo_on_gpu), opencl, zscale, (readrate, catchup), relative, amf_upload) = tokio::join!(
+    let (
+        encoder_results,
+        (libplacebo, libplacebo_on_gpu),
+        opencl,
+        (zscale, tonemapx),
+        (readrate, catchup),
+        relative,
+        amf_upload,
+    ) = tokio::join!(
         encoder_tests,
         libplacebo_test,
         opencl_test,
-        zscale_test,
+        async { tokio::join!(zscale_test, tonemapx_test) },
         readrate_test,
         test_segment_semantics(ffmpeg),
         amf_upload_test,
@@ -952,18 +997,21 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
 
     // libplacebo on a CPU's Vulkan (Mesa's llvmpipe) tone maps several
     // times slower than zscale: it comes last then, for Dolby Vision
-    // profile 5, which only it shows in its colors.
+    // profile 5 where nothing else reshapes it. The CPU's tone mapper is
+    // tonemapx where it passed, else zimg's chain.
+    let cpu = zscale || tonemapx;
     let mappers = if libplacebo_on_gpu {
-        [(libplacebo, Tonemapper::Libplacebo), (opencl, Tonemapper::Opencl), (zscale, Tonemapper::Zscale)]
+        [(libplacebo, Tonemapper::Libplacebo), (opencl, Tonemapper::Opencl), (cpu, Tonemapper::Zscale)]
     } else {
-        [(opencl, Tonemapper::Opencl), (zscale, Tonemapper::Zscale), (libplacebo, Tonemapper::Libplacebo)]
+        [(opencl, Tonemapper::Opencl), (cpu, Tonemapper::Zscale), (libplacebo, Tonemapper::Libplacebo)]
     };
     for (ok, mapper) in mappers {
         if ok {
             caps.tonemappers.push(mapper);
         }
     }
-    caps.dolby_vision = libplacebo;
+    caps.tonemapx = tonemapx;
+    caps.dolby_vision = libplacebo || reshapes_on_the_cpu(&caps);
     caps.placebo_software = libplacebo && !libplacebo_on_gpu;
     // FFmpeg 7.1 (Debian 13's) has no `shader_cache`, and a graph naming
     // it fails: the tests above leave it out, so they can't tell.
@@ -1772,6 +1820,42 @@ mod tests {
         assert!(ff.pick_tonemapper(TonemapMode::Auto, true, false).1.iter().any(|w| w.contains("Dolby Vision")));
         ff.caps.opencl_bt2390 = true;
         assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false), (Some(Tonemapper::Opencl), vec![]));
+    }
+
+    /// Pley's FFmpeg's tonemapx reshapes profile 5 on the CPU: libplacebo on
+    /// a CPU's Vulkan, which comes last, gives it up there. jellyfin-ffmpeg's
+    /// keeps every frame's metadata it reshapes by, and doesn't take it.
+    #[test]
+    fn tonemapx_reshapes_profile_5_where_libplacebo_runs_on_the_cpu() {
+        let mut ff = fake(vec![], vec![Tonemapper::Zscale, Tonemapper::Libplacebo]);
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false).0, Some(Tonemapper::Libplacebo));
+        assert_eq!(tonemapper_names(&ff.caps), "zscale, libplacebo");
+        ff.caps.tonemapx = true;
+        ff.caps.ffmpeg_version = Some("7.1.3-Jellyfin".into());
+        assert!(!reshapes_on_the_cpu(&ff.caps));
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false).0, Some(Tonemapper::Libplacebo));
+        let (choice, warnings) = ff.pick_tonemapper(TonemapMode::Zscale, true, false);
+        assert_eq!(choice, Some(Tonemapper::Zscale));
+        assert!(warnings.iter().any(|w| w.contains("Pley's FFmpeg's tonemapx")), "{warnings:?}");
+        assert_eq!(tonemapper_names(&ff.caps), "tonemapx, libplacebo");
+        ff.caps.ffmpeg_version = Some("9.0.2-pley".into());
+        assert!(reshapes_on_the_cpu(&ff.caps));
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false), (Some(Tonemapper::Zscale), vec![]));
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Zscale, true, false), (Some(Tonemapper::Zscale), vec![]));
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, false, false).0, Some(Tonemapper::Zscale));
+        assert_eq!(tonemapper_names(&ff.caps), "tonemapx, libplacebo");
+        // libplacebo on a GPU comes first, and keeps it.
+        ff.caps.tonemappers = vec![Tonemapper::Libplacebo, Tonemapper::Zscale];
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false).0, Some(Tonemapper::Libplacebo));
+    }
+
+    /// tonemapx's start-up test passes with Pley's FFmpeg, from planar frames
+    /// and from P010. Skipped where FFmpeg hasn't it, either way.
+    #[tokio::test]
+    async fn tonemapx_passes_its_start_up_test() {
+        if crate::testing::has_build_filter("tonemapx") {
+            assert!(test_tonemapx(Path::new("ffmpeg")).await);
+        }
     }
 
     #[test]

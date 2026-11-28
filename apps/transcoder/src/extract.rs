@@ -25,7 +25,7 @@ use crate::metrics::Metrics;
 use crate::mks;
 use crate::plan::{
     MAX_DURATION_MS, PLACEBO_CURVE, PLACEBO_FALLBACK_PEAK, PLACEBO_STATIC_PEAK, TextSource, ZSCALE_TONEMAP,
-    placebo_still_options, untagged_hdr_fix,
+    placebo_still_options, tonemapx_still, untagged_hdr_fix,
 };
 use crate::probe::Prober;
 use crate::util::{MEDIA_INPUT_OPTIONS, file_key, input_arg, input_options, secs, touch, write_atomically};
@@ -1790,10 +1790,12 @@ impl Picture {
     }
 
     /// HDR tone-mapped to SDR the best way available. Dolby Vision without a
-    /// compatible base layer (profile 5) only gets its colors right through
-    /// libplacebo, which applies the RPU; other HDR is cheaper on the CPU with
-    /// zimg, given the color properties it needs. libplacebo tone maps as it
-    /// does the video ([`PLACEBO_FALLBACK_PEAK`]).
+    /// compatible base layer (profile 5) gets its colors right through
+    /// libplacebo, which applies the RPU, or else `tonemapx`, which does
+    /// too; other HDR is cheaper on the CPU, with tonemapx at the picture's
+    /// size as transcodes tone map it, or with zimg, given the color
+    /// properties it needs. libplacebo tone maps as it does the video
+    /// ([`PLACEBO_FALLBACK_PEAK`]).
     fn hdr(width: u32, video: Option<&MediaStream>, caps: &Capabilities) -> Self {
         let placebo = caps.tonemappers.contains(&Tonemapper::Libplacebo);
         let zscale = caps.tonemappers.contains(&Tonemapper::Zscale);
@@ -1807,6 +1809,14 @@ impl Picture {
                 ),
                 tone_mapped: true,
             };
+        }
+        if zscale && caps.tonemapx {
+            let filters: Vec<String> = video
+                .and_then(untagged_hdr_fix)
+                .into_iter()
+                .chain([format!("scale={width}:-2:flags=bicubic"), tonemapx_still(video)])
+                .collect();
+            return Self { init: &[], vf: filters.join(","), tone_mapped: true };
         }
         if zscale {
             let filters: Vec<String> = video
@@ -2091,8 +2101,32 @@ mod tests {
         };
         let placebo = caps(&[Tonemapper::Libplacebo]);
         assert!(Picture::hdr(640, Some(&fel), &placebo).vf.ends_with(":apply_dolbyvision=0"));
-        let mel = MediaStream { dv_el: Some(pley_transcoder_api::DolbyVisionLayer::Mel), ..fel };
+        let mel = MediaStream { dv_el: Some(pley_transcoder_api::DolbyVisionLayer::Mel), ..fel.clone() };
         assert!(!Picture::hdr(640, Some(&mel), &placebo).vf.contains("apply_dolbyvision"));
+
+        // tonemapx, where FFmpeg has it, at the picture's size, as
+        // transcodes tone map: by the peak HDR10's metadata gives, profile 7's
+        // base layer alone. Profile 5 still goes to libplacebo where it is,
+        // and to tonemapx, which reshapes it, where it isn't.
+        let tonemapx = |tonemappers: &[Tonemapper]| Capabilities { tonemapx: true, ..caps(tonemappers) };
+        let curve = "tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv";
+        let bright = MediaStream { hdr10_metadata: Some(true), hdr10_peak: Some(4000), ..hdr10.clone() };
+        let picture = Picture::hdr(640, Some(&bright), &tonemapx(&[Tonemapper::Libplacebo, Tonemapper::Zscale]));
+        assert_eq!(picture.vf, format!("scale=640:-2:flags=bicubic,{curve}:peak=400:apply_dovi=0:format=yuv420p"));
+        assert!(picture.init.is_empty() && picture.tone_mapped);
+        let fel = MediaStream { hdr10_peak: Some(1000), ..fel };
+        let picture = Picture::hdr(640, Some(&fel), &tonemapx(&[Tonemapper::Zscale]));
+        assert!(picture.vf.ends_with(":peak=100:apply_dovi=0:format=yuv420p"), "{picture:?}");
+        let both = tonemapx(&[Tonemapper::Libplacebo, Tonemapper::Zscale]);
+        assert!(Picture::hdr(640, Some(&p5), &both).vf.starts_with("libplacebo="));
+        let picture = Picture::hdr(640, Some(&p5), &tonemapx(&[Tonemapper::Zscale]));
+        assert_eq!(
+            picture.vf,
+            format!(
+                "setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc,scale=640:-2:flags=bicubic,\
+                 {curve}:format=yuv420p"
+            )
+        );
     }
 
     /// An extractor whose FFmpeg is `ffmpeg` and whose ffprobe doesn't exist.

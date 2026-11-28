@@ -31,7 +31,8 @@ use crate::error::{ApiError, ApiResult};
 use crate::extract::{KEEP_FRESH, Lock, Locks, kept_fresh, pass_timeout};
 use crate::ffmpeg::Ffmpeg;
 use crate::plan::{
-    PLACEBO_CURVE, PLACEBO_FALLBACK_PEAK, PLACEBO_STATIC_PEAK, ZSCALE_TONEMAP, placebo_still_options, untagged_hdr_fix,
+    PLACEBO_CURVE, PLACEBO_FALLBACK_PEAK, PLACEBO_STATIC_PEAK, ZSCALE_TONEMAP, placebo_still_options, tonemapx_still,
+    untagged_hdr_fix,
 };
 use crate::probe::{Prober, Rejected};
 use crate::util::{MEDIA_INPUT_OPTIONS, background_priority, file_key, input_arg, touch};
@@ -268,8 +269,10 @@ impl Trickplay {
             )
         } else if range.is_hdr() && caps.tonemappers.contains(&Tonemapper::Zscale) {
             // zimg needs colors: Dolby Vision profile 5 frames have none.
+            // tonemapx, which transcodes tone map with, reshapes them.
             let tags = untagged_hdr_fix(video).map(|f| format!("{f},")).unwrap_or_default();
-            format!("{tags}scale={width}:{height}:flags=bilinear,{ZSCALE_TONEMAP}")
+            let curve = if caps.tonemapx { tonemapx_still(Some(video)) } else { ZSCALE_TONEMAP.to_owned() };
+            format!("{tags}scale={width}:{height}:flags=bilinear,{curve}")
         } else {
             format!("scale={width}:{height}:flags=bilinear")
         };

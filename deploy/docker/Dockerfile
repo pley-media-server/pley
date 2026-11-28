@@ -2,7 +2,7 @@
 # pley media server and its transcoder, on Debian 13 with FFmpeg 9:
 # NVIDIA (NVENC, CUDA scaling), Intel (Quick Sync, VAAPI), AMD (VAAPI) and,
 # on arm64, Rockchip (MPP, RGA scaling) transcoding, and HDR tone mapping on
-# the GPU (libplacebo over Vulkan, OpenCL) or the CPU (zscale).
+# the GPU (libplacebo over Vulkan, OpenCL) or the CPU (tonemapx).
 #
 #   docker build -f deploy/docker/Dockerfile -t pley .
 #   docker run -d -p 127.0.0.1:7539:7539 -v ./config:/config -v /srv/media:/media:ro pley

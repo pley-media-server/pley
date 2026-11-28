@@ -438,7 +438,10 @@ pub fn tonemap_problem(mode: TonemapMode, caps: Option<&Capabilities>) -> Option
         TonemapMode::Opencl => {
             (Tonemapper::Opencl, "OpenCL tone mapping isn't available here: it needs a GPU with OpenCL drivers")
         }
-        TonemapMode::Zscale => (Tonemapper::Zscale, "zscale isn't available here: this FFmpeg was built without zimg"),
+        TonemapMode::Zscale => (
+            Tonemapper::Zscale,
+            "zscale isn't available here: this FFmpeg has neither tonemapx nor zimg to tone map on the CPU",
+        ),
         TonemapMode::Auto | TonemapMode::None => return None,
     };
     let caps = caps.filter(|caps| caps.ffmpeg_available)?;

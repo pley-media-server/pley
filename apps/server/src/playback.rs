@@ -2907,13 +2907,19 @@ pub fn transcode_info(job: &JobStatus) -> TranscodeInfo {
         decoder: video.and_then(|v| v.decoder.clone()),
         pipeline: video.and_then(|v| v.pipeline.clone()),
         // Only for SDR out: libplacebo also converts between HDR formats
-        // (HLG to HDR10), which keeps the video HDR.
+        // (HLG to HDR10), which keeps the video HDR. The CPU's tone mapper
+        // by the filter that runs: tonemapx, or zimg's (`zscale`).
         tonemap: video
             .filter(|v| !v.dynamic_range_out.is_some_and(|r| r.is_hdr()))
-            .and_then(
-                |v| if v.tonemap_quick_sync { Some(pley_transcoder_api::Tonemapper::QuickSync) } else { v.tonemap },
-            )
-            .map(|t| t.as_str().to_owned()),
+            .and_then(|v| {
+                let mapper =
+                    if v.tonemap_quick_sync { Some(pley_transcoder_api::Tonemapper::QuickSync) } else { v.tonemap };
+                mapper.map(|t| match t {
+                    pley_transcoder_api::Tonemapper::Zscale if v.tonemapx => "tonemapx",
+                    t => t.as_str(),
+                })
+            })
+            .map(str::to_owned),
         tonemap_quality: video
             .filter(|v| !v.dynamic_range_out.is_some_and(|r| r.is_hdr()))
             .and_then(|v| v.tonemap_quality)
@@ -4030,6 +4036,10 @@ mod tests {
         assert_eq!(with(balanced).tonemap_quality, Some("balanced"));
         let quick_sync = VideoPlan { tonemap: None, tonemap_quick_sync: true, ..plan.clone() };
         assert_eq!(with(quick_sync).tonemap.as_deref(), Some("vpp_qsv"));
+        // The CPU's tone mapper by the filter that runs.
+        let cpu = VideoPlan { tonemap: Some(pley_transcoder_api::Tonemapper::Zscale), ..plan.clone() };
+        assert_eq!(with(cpu.clone()).tonemap.as_deref(), Some("zscale"));
+        assert_eq!(with(VideoPlan { tonemapx: true, ..cpu }).tonemap.as_deref(), Some("tonemapx"));
         plan.dynamic_range_out = Some(DynamicRange::Hdr10);
         assert_eq!(with(plan).tonemap, None);
         assert_eq!(transcode_info(&JobStatus { video: None, audio: None, ..job }).video, "none");
