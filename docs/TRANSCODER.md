@@ -811,7 +811,11 @@ N of them use the slowest that makes 2 N times real time alone.
   - Speeds are kept for each kind of job (the same codecs, sizes, frame
     rate, decoder, tone mapper and burned-in subtitles, as its process runs
     them where the GPU's load moves its decoding), for 10 minutes after a
-    process last measured or showed them.
+    process last measured or showed them. A process whose video FFmpeg
+    decodes on the CPU because the GPU couldn't counts as decoded on the
+    CPU from when FFmpeg says so, as its decoder starts, and the job's
+    later processes, which ask for the GPU's decoder again, from their
+    start.
   - A preset measured under twice real time is forgotten 2 minutes after a
     process last went as fast as it could at it, and a process the read
     rate holds neither keeps nor raises it. That is most often another

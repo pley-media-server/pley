@@ -531,6 +531,15 @@ struct Runtime {
     /// as the GPU's load and failed decoders left it: what its preset's
     /// speeds are kept under.
     kind: Option<String>,
+    /// Its kind with the CPU decoding in the GPU's place
+    /// ([`Plan::without_gpu_decoding`]): what `kind` becomes once FFmpeg
+    /// says it couldn't decode the video there ([`Job::gpu_decoding_failed`]).
+    kind_on_cpu: Option<String>,
+    /// The kind of the process FFmpeg last said couldn't decode the video on
+    /// the GPU: a later one of that kind asks for the same decoder and
+    /// decodes on the CPU too, so it is kept under its kind there from its
+    /// start.
+    fell_back: Option<String>,
     /// What the latest process does on the GPU, when libplacebo tone maps
     /// (see [`crate::share`]).
     share: Option<Share>,
@@ -1733,8 +1742,9 @@ impl JobManager {
             plan
         });
         // What kind of encode it is, as it runs: what its preset's speeds
-        // are kept under.
-        let kind = adjusted.as_ref().unwrap_or(plan).encode_kind(&job.media);
+        // are kept under. A process asks for the GPU's decoder again where
+        // it couldn't decode this video, and FFmpeg decodes on the CPU again.
+        let (kind, kind_on_cpu) = job.encode_kinds(adjusted.as_ref().unwrap_or(plan));
         // The software encoder's preset: the planned one, or the automatic
         // one, which starts fast enough for the player to wait little when
         // nothing is ready ahead.
@@ -1802,6 +1812,7 @@ impl JobManager {
             rt.preset = chosen.map(|i| (i, Instant::now()));
             rt.quick = quick;
             rt.kind = kind;
+            rt.kind_on_cpu = kind_on_cpu;
             rt.share = share;
             rt.process = Some(ProcessStatus {
                 pid: child.id(),
@@ -1846,7 +1857,7 @@ impl JobManager {
                 None
             })
         };
-        tokio::spawn(read_progress(job.clone(), stderr, start_ms, tail.clone(), pace.clone()));
+        tokio::spawn(read_progress(job.clone(), stderr, start_ms, tail.clone(), pace.clone(), generation));
 
         let (exit_tx, exit_rx) = watch::channel(false);
         let (kill_tx, mut kill_rx) = oneshot::channel::<()>();
@@ -2536,6 +2547,36 @@ impl Job {
         }
     }
 
+    /// FFmpeg said process `generation` couldn't decode the video on the
+    /// GPU ([`Job::decoded_in_software`]). Where that is the latest
+    /// process, its preset's speeds are kept under its kind on the CPU from
+    /// then on: it says so as its decoder starts, before anything is
+    /// measured. One stopped since changes no other's kind.
+    fn gpu_decoding_failed(&self, generation: u64) {
+        {
+            let mut guard = self.runtime.lock();
+            let rt = &mut *guard;
+            if rt.generation == generation && rt.kind != rt.kind_on_cpu {
+                rt.fell_back = std::mem::replace(&mut rt.kind, rt.kind_on_cpu.clone());
+            }
+        }
+        self.decoded_in_software();
+    }
+
+    /// What kind of software encode a process of this job running `plan` is
+    /// ([`Plan::encode_kind`]), and its kind once FFmpeg decodes the video
+    /// on the CPU in the GPU's place ([`Plan::without_gpu_decoding`]): the
+    /// latter from the start where an earlier process of that kind did
+    /// ([`Runtime::fell_back`]).
+    fn encode_kinds(&self, plan: &Plan) -> (Option<String>, Option<String>) {
+        let kind = plan.encode_kind(&self.media);
+        let on_cpu = plan.without_gpu_decoding().encode_kind(&self.media);
+        if kind.is_some() && kind == self.runtime.lock().fell_back {
+            return (on_cpu.clone(), on_cpu);
+        }
+        (kind, on_cpu)
+    }
+
     pub fn record_served(&self, bytes: u64) {
         self.served_segments.fetch_add(1, Relaxed);
         self.served_bytes.fetch_add(bytes, Relaxed);
@@ -3203,12 +3244,15 @@ fn segment_written(job: &Job, next: &AtomicU32, n: u32, place: Place) {
     job.notify.notify_waiters();
 }
 
+/// Reads the log and progress of process `generation` of `job`, started at
+/// `start_ms`.
 async fn read_progress(
     job: Arc<Job>,
     stderr: impl AsyncRead + Unpin,
     start_ms: i64,
     tail: Arc<Mutex<VecDeque<String>>>,
     pace: Arc<Mutex<Pace>>,
+    generation: u64,
 ) {
     const PROGRESS_KEYS: [&str; 12] = [
         "frame",
@@ -3260,7 +3304,7 @@ async fn read_progress(
         }
         let line = line.trim();
         if crate::ffmpeg::hardware_decoder_failed(line) {
-            job.decoded_in_software();
+            job.gpu_decoding_failed(generation);
         }
         if !line.is_empty() {
             let mut tail = tail.lock();
@@ -4462,13 +4506,13 @@ mod tests {
         let stderr: &[u8] = b"frame=1\nprogress=continue\n\
             [hevc @ 000001c1] Failed setup for format vulkan: hwaccel initialisation returned error.\n\
             frame=2\nprogress=continue\n";
-        read_progress(job.clone(), stderr, 0, tail.clone(), pace).await;
+        read_progress(job.clone(), stderr, 0, tail.clone(), pace, 0).await;
         assert!(job.runtime.lock().decoded_in_software);
         assert_eq!(job.status().warnings, ["GPU decoding failed, using the CPU"]);
         assert_eq!(tail.lock().len(), 1, "the line is kept for a failure's message too");
 
         let fine = Arc::new(self::job(dir.path(), vec![0, 4_000]));
-        read_progress(fine.clone(), &b"frame=1\nprogress=continue\n"[..], 0, tail, Arc::default()).await;
+        read_progress(fine.clone(), &b"frame=1\nprogress=continue\n"[..], 0, tail, Arc::default(), 0).await;
         assert!(!fine.runtime.lock().decoded_in_software && fine.status().warnings.is_empty());
     }
 
@@ -4517,6 +4561,113 @@ mod tests {
 
         job.decoded_in_software();
         assert_eq!(shown(&job), (Some("cpu".into()), Some("hybrid".into())));
+    }
+
+    /// Where FFmpeg decodes on the CPU a video the GPU couldn't (NVIDIA's,
+    /// beside a software encode on the automatic preset), what its process
+    /// makes is kept under the kind of encode it is there, from the moment
+    /// it says so, and the job's next process of that kind starts under it.
+    /// A process stopped since changes no other's kind.
+    #[tokio::test]
+    async fn speeds_made_where_the_gpu_couldnt_decode_are_kept_as_the_cpus() {
+        use pley_transcoder_api::{EncoderInfo, HwAccel, MediaStream, StreamKind, VideoRequest};
+        let dir = crate::testing::tempdir();
+        let ff = || {
+            let encoder = |name: &str, accel: HwAccel| EncoderInfo {
+                name: name.into(),
+                codec: VideoCodec::H264,
+                hardware: accel != HwAccel::None,
+                accel,
+                main10: false,
+                low_power: false,
+            };
+            Ffmpeg {
+                ffmpeg: dir.path().join("no-ffmpeg"),
+                ffprobe: dir.path().join("no-ffprobe"),
+                caps: pley_transcoder_api::Capabilities {
+                    ffmpeg_available: true,
+                    encoders: vec![encoder("h264_nvenc", HwAccel::Nvenc), encoder("libx264", HwAccel::None)],
+                    hwaccels: vec!["cuda".into()],
+                    ..Default::default()
+                },
+                segment_times_relative: true,
+            }
+        };
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "h264".into(),
+            width: Some(1920),
+            height: Some(1080),
+            frame_rate: Some(24.0),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(60_000), streams: vec![video], ..Default::default() };
+        let mut req =
+            JobRequest { input: "/media/movie.mkv".into(), video: Some(VideoRequest::default()), ..Default::default() };
+        req.options.hwaccel = HwAccel::None;
+        req.options.preset = Some(adaptive::AUTO.into());
+        let plan = Plan::build(&req, &media, &ff(), None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.hw_decode.as_deref(), v.encoder.as_ref().map(|e| e.hardware)), (Some("cuda"), Some(false)));
+        // On the CPU, it is what a job planned to decode there is.
+        let (on_gpu, on_cpu) = (plan.encode_kind(&media), plan.without_gpu_decoding().encode_kind(&media));
+        req.options.hardware_decoding = false;
+        assert_eq!(on_cpu, Plan::build(&req, &media, &ff(), None).unwrap().encode_kind(&media));
+        assert!(on_gpu.is_some() && on_gpu != on_cpu, "{on_gpu:?}");
+
+        let mut job = job(dir.path(), plan.boundaries.clone());
+        (job.plan, job.media) = (plan.clone(), Arc::new(media));
+        let job = Arc::new(job);
+        // Its second process, as started: at `faster`, on the GPU's kind.
+        let (kind, kind_on_cpu) = job.encode_kinds(&plan);
+        assert_eq!((&kind, &kind_on_cpu), (&on_gpu, &on_cpu));
+        {
+            let mut rt = job.runtime.lock();
+            (rt.generation, rt.kind, rt.kind_on_cpu) = (2, kind, kind_on_cpu);
+            rt.state = JobState::Running;
+            rt.process = Some(ProcessStatus::default());
+            rt.preset = Some((3, Instant::now()));
+        }
+        let fell_back = |generation: u64| {
+            let stderr: &[u8] =
+                b"[h264 @ 0x55d0] Failed setup for format cuda: hwaccel initialisation returned error.\n";
+            read_progress(job.clone(), stderr, 0, Arc::default(), Arc::default(), generation)
+        };
+        // Said by the process before it: the job says so, its kind stays.
+        fell_back(1).await;
+        assert!(job.runtime.lock().decoded_in_software);
+        assert_eq!(job.runtime.lock().kind, on_gpu);
+        // Said by its own: the CPU's kind from then on, and from the start
+        // for the next process of the GPU's.
+        fell_back(2).await;
+        assert_eq!(job.runtime.lock().kind, on_cpu);
+        assert_eq!(job.encode_kinds(&plan), (on_cpu.clone(), on_cpu.clone()));
+
+        // It makes three times real time: learned for the CPU's kind alone.
+        let jobs = manager_with(dir.path(), ff());
+        jobs.jobs.lock().insert(job.id.clone(), job.clone());
+        let pace = Arc::new(Mutex::new(Pace::default()));
+        let (now, from) = (Instant::now(), job.plan.boundaries[2]);
+        pace.lock().record(now.checked_sub(Duration::from_secs(3)).unwrap(), from);
+        pace.lock().record(now, from + 9_000);
+        *job.process.lock().await = Some(Proc {
+            start: 2,
+            end: 10,
+            place: Place::Disk,
+            started: Instant::now(),
+            next: Arc::new(AtomicU32::new(2)),
+            lookahead: 3,
+            pace,
+            exited: watch::channel(false).1,
+            kill: None,
+            pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
+        });
+        jobs.adapt().await;
+        let speeds = jobs.preset_speeds.lock();
+        let at_faster = |kind: &Option<String>| speeds.get(kind.as_ref().unwrap()).and_then(|s| s.expect(3, now));
+        assert!(at_faster(&on_cpu).is_some_and(|speed| (speed - 3.0).abs() < 0.01), "{:?}", speeds.keys());
+        assert_eq!(at_faster(&on_gpu), None, "{:?}", speeds.keys());
     }
 
     /// What an Iris Xe passes at start-up on Windows with Pley's FFmpeg:

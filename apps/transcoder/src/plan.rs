@@ -1438,6 +1438,20 @@ impl Plan {
         plan
     }
 
+    /// This plan as FFmpeg runs it where it couldn't set the GPU's decoder
+    /// up for the video (`-hwaccel`, which falls back): the CPU decodes it,
+    /// and the frames come to memory whole, as for a job planned to decode
+    /// there. What its encode is then ([`Plan::encode_kind`]).
+    pub fn without_gpu_decoding(&self) -> Plan {
+        let mut plan = self.clone();
+        if let Some(v) = plan.video.as_mut().filter(|v| !v.copy && v.hw_decode.is_some()) {
+            v.hw_decode = None;
+            v.gpu_scale = None;
+            v.pipeline = Pipeline::Software;
+        }
+        plan
+    }
+
     /// The pixels a frame of the source has and its frame rate: what
     /// decoding it takes (see [`crate::share::decode_cores`]).
     pub fn source_rate(&self, media: &MediaInfo) -> Option<(u64, f64)> {
