@@ -923,6 +923,7 @@ fn transcoder_info() -> pley_transcoder_api::TranscoderInfo {
                 accel: HwAccel::None,
                 main10: false,
                 low_power: false,
+                reorder_frames: None,
             }],
             ..Default::default()
         },

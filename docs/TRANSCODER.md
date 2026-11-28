@@ -197,7 +197,7 @@ before using what it names:
 | Field | Meaning |
 |---|---|
 | `ffmpeg_available`, `ffprobe_available`, `ffmpeg_path`, `ffprobe_path`, `ffmpeg_version` | the binaries found |
-| `encoders` | video encoders that passed a test encode, best first; `main10` on HEVC ones that passed in 10 bits too |
+| `encoders` | video encoders that passed a test encode, best first; `main10` on HEVC ones that passed in 10 bits too; `reorder_frames` on hardware ones, the frames each shows a keyframe after it decodes it ([Encoders](#encoders)) |
 | `hwaccels` | decoding hwaccels `ffmpeg -hwaccels` reports |
 | `tonemappers` | working tone mappers, best first: `libplacebo`, `opencl`, `zscale` |
 | `dolby_vision` | Dolby Vision profile 5 renders with correct colors (needs libplacebo) |
@@ -653,14 +653,16 @@ A segment that exists is served from disk or memory. Otherwise:
   It stops right before the next segment that already exists.
 - **Sound where a process going on through puts it.** The segment muxer
   cuts where the keyframe comes in decoding order, which the encoder's
-  reorder delay puts before it is shown (two frames for x264 and x265; none
-  for x264's own `ultrafast`, and not counted for the GPU's encoders): a
-  segment's sound starts that much before its video. A transcode's process
-  that starts past the beginning reads the sound from the input on its own,
-  that much earlier (`-itsoffset`), so its first segment's sound starts
-  where the segment before it, made by another process, ends. Started with
-  the video, it would leave a hole of that much (80 ms at 25 frames a
-  second), which players stop at (hls.js does past 0.1 s). Copied, its
+  reorder delay puts before it is shown (two frames for x264 and x265, none
+  for x264's own `ultrafast`; for the GPU's encoders, whose drivers decide
+  on B-frames, what start-up measured, none where it couldn't
+  ([Encoders](#encoders))): a segment's sound starts that much before its
+  video. A transcode's process that starts past the beginning reads the
+  sound from the input on its own, that much earlier (`-itsoffset`), so
+  its first segment's sound starts where the segment before it, made by
+  another process, ends. Started with the video, it would leave a hole of
+  that much (80 ms at 25 frames a second), which players stop at (hls.js
+  does past 0.1 s). Copied, its
   packets from there on (the `noise` filter's `drop`, as FFmpeg would drop
   all those under the video's first); converted, the sound from there on
   (`atrim`), the encoder's first frame over the last.
@@ -1016,6 +1018,16 @@ Each candidate encoder is test-encoded at start, not just listed:
   made 1080p went 13 to 25 % faster and 4K SDR 17 % faster, and a film
   scored as high on VMAF at the same bitrate. Older Intel GPUs lack the mode
   and encode as before.
+- Each hardware encoder that passes also encodes ten frames of a moving
+  picture as jobs have it encode (their options, a keyframe forced
+  halfway), which measures how many frames it shows a keyframe after it
+  decodes it (`EncoderInfo.reorder_frames`): NVENC's and Quick Sync's
+  drivers decide on their B-frames, VAAPI's encoder holds one frame back
+  where the driver takes B-frames, and AMF, VideoToolbox, Rockchip and
+  Vulkan hold none back with Pley's options. A process restarted as it
+  plays starts its sound that much earlier
+  ([Segments on demand](#segments-on-demand)); none is counted where the
+  run fails or its times make no sense.
 
 #### Quick Sync on Linux
 

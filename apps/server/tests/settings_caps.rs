@@ -27,6 +27,7 @@ fn encoder(name: &str, accel: HwAccel) -> EncoderInfo {
         accel,
         main10: false,
         low_power: false,
+        reorder_frames: None,
     }
 }
 

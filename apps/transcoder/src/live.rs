@@ -995,6 +995,7 @@ mod tests {
             accel: HwAccel::Nvenc,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let x264 = EncoderInfo {
             name: "libx264".into(),
@@ -1003,6 +1004,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let mut plan = Plan {
             video: Some(stream("mpeg2video", 1080, true)),
@@ -1032,6 +1034,7 @@ mod tests {
             accel,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
@@ -1082,6 +1085,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },

@@ -567,6 +567,12 @@ pub struct EncoderInfo {
     /// mapping and runs faster at the same picture quality.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub low_power: bool,
+    /// How many frames a hardware encoder shows a keyframe after it decodes
+    /// it, with the options jobs give it: measured at start-up, as its
+    /// driver decides on B-frames. `None` where that failed, and for the
+    /// software encoders, whose delay the transcoder knows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reorder_frames: Option<u8>,
 }
 
 /// A hardware pipeline that keeps frames in GPU memory from decode to encode.

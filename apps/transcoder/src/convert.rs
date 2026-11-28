@@ -614,6 +614,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },
@@ -713,6 +714,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },

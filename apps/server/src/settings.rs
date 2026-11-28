@@ -1253,6 +1253,7 @@ mod tests {
             accel,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 

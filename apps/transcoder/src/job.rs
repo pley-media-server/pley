@@ -4027,6 +4027,7 @@ mod tests {
             accel,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
@@ -4119,6 +4120,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let caps = pley_transcoder_api::Capabilities {
             ffmpeg_available: true,
@@ -4527,6 +4529,7 @@ mod tests {
             accel: HwAccel::Nvenc,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
@@ -4580,6 +4583,7 @@ mod tests {
                 accel,
                 main10: false,
                 low_power: false,
+                reorder_frames: None,
             };
             Ffmpeg {
                 ffmpeg: dir.path().join("no-ffmpeg"),
@@ -4682,6 +4686,7 @@ mod tests {
             accel: HwAccel::Qsv,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         Ffmpeg {
             ffmpeg: dir.join("no-ffmpeg"),
@@ -4925,6 +4930,7 @@ mod tests {
             accel: HwAccel::Rkmpp,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: dir.path().join("no-ffmpeg"),
@@ -5881,6 +5887,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let caps = pley_transcoder_api::Capabilities {
             ffmpeg_available: true,

@@ -628,6 +628,8 @@ pub fn vulkan_encoder() -> EncoderInfo {
         accel: HwAccel::Vulkan,
         main10: false,
         low_power: false,
+        // Jobs give it no B-frames ([`encoder_options`]).
+        reorder_frames: Some(0),
     }
 }
 
@@ -2460,26 +2462,43 @@ fn frame_rate(src: &MediaStream) -> f64 {
     src.frame_rate.filter(|f| f.is_finite() && *f > 0.0).unwrap_or(24.0).min(120.0)
 }
 
-/// How long the software encoder holds a frame back between coding and
-/// showing it (ms): x264 and x265 put their B-frames in a pyramid, two
-/// frames deep, but for x264's own `ultrafast`, which codes none (the
-/// automatic preset's keeps them, see [`encoder_args`]). Not counted for
-/// the GPU's encoders: 0.
+/// How long the encoder holds a frame back between coding and showing it
+/// (ms): x264 and x265 put their B-frames in a pyramid, two frames deep,
+/// but for x264's own `ultrafast`, which codes none (the automatic preset's
+/// keeps them, see [`encoder_options`]). The GPU's encoders, whose drivers
+/// decide, as measured at start-up ([`EncoderInfo::reorder_frames`]); none
+/// where that failed.
 fn reorder_ms(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> i64 {
-    if !matches!(enc.accel, HwAccel::None | HwAccel::Auto) {
-        return 0;
-    }
-    let preset = preset.unwrap_or(if v.preset == AUTO { "veryfast" } else { &v.preset });
-    if v.codec == VideoCodec::H264 && preset == "ultrafast" && v.preset != AUTO {
-        return 0;
-    }
-    (2_000.0 / v.frame_rate).round() as i64
+    let frames = if !matches!(enc.accel, HwAccel::None | HwAccel::Auto) {
+        enc.reorder_frames.unwrap_or(0)
+    } else {
+        let preset = preset.unwrap_or(if v.preset == AUTO { "veryfast" } else { &v.preset });
+        if v.codec == VideoCodec::H264 && preset == "ultrafast" && v.preset != AUTO { 0 } else { 2 }
+    };
+    (f64::from(frames) * 1000.0 / v.frame_rate).round() as i64
 }
 
 fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<String> {
-    let br = v.bitrate_kbps;
     // `auto` is the transcoder's to choose; one it didn't is a plain default.
-    let preset = preset.unwrap_or(if v.preset == AUTO { "veryfast" } else { &v.preset }).to_owned();
+    let auto = v.preset == AUTO;
+    let preset = preset.unwrap_or(if auto { "veryfast" } else { &v.preset });
+    encoder_options(enc, v.codec, v.bitrate_kbps, v.hdr, preset, auto)
+}
+
+/// The options jobs give the encoder `enc` for `codec` at `kbps`, in `hdr`
+/// where HDR is kept, at the software encoder's `preset` (`auto`: the
+/// automatic preset's). The start-up measurement of a hardware encoder's
+/// delay takes them too ([`crate::ffmpeg`]).
+pub fn encoder_options(
+    enc: &EncoderInfo,
+    codec: VideoCodec,
+    kbps: u32,
+    hdr: Option<HdrOut>,
+    preset: &str,
+    auto: bool,
+) -> Vec<String> {
+    let br = kbps;
+    let preset = preset.to_owned();
     let rate = |s: &mut Vec<String>| {
         s.extend([
             "-b:v".into(),
@@ -2490,9 +2509,9 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
             format!("{}k", br * 2),
         ]);
     };
-    let h264 = v.codec == VideoCodec::H264;
+    let h264 = codec == VideoCodec::H264;
     // HDR is kept in HEVC Main 10 (see `hdr_output`).
-    let profile = match (h264, v.hdr.is_some()) {
+    let profile = match (h264, hdr.is_some()) {
         (true, _) => "high",
         (false, false) => "main",
         (false, true) => "main10",
@@ -2541,7 +2560,7 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
             s.extend(VAAPI_VBR.iter().map(|o| o.to_string()));
             rate(&mut s);
             s.extend(["-g", "9999"].map(String::from));
-            if v.hdr.is_some() {
+            if hdr.is_some() {
                 s.extend(["-profile:v", profile].map(String::from));
             }
         }
@@ -2554,7 +2573,7 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
         HwAccel::Videotoolbox => {
             rate(&mut s);
             s.extend(["-allow_sw", "1", "-realtime", "1", "-g", "9999"].map(String::from));
-            if v.hdr.is_some() {
+            if hdr.is_some() {
                 s.extend(["-profile:v", profile].map(String::from));
             }
         }
@@ -2574,7 +2593,7 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
                 // neither, where players would see a jump in decoding times.
                 // About a sixth slower than x264's own ultrafast, and better
                 // at the same bitrate.
-                let quick = v.preset == AUTO && preset == "ultrafast";
+                let quick = auto && preset == "ultrafast";
                 s.extend(["-preset".into(), preset, "-crf".into(), "21".into()]);
                 if quick {
                     s.extend(["-x264-params", "bframes=3:8x8dct=1"].map(String::from));
@@ -2592,14 +2611,14 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
                     ["-x265-params", "log-level=error:scenecut=0:open-gop=0:keyint=9999:repeat-headers=1"]
                         .map(String::from),
                 );
-                if v.hdr.is_some() {
+                if hdr.is_some() {
                     // A source's Dolby Vision metadata stays out.
                     s.extend(["-profile:v", profile, "-dolbyvision", "0"].map(String::from));
                 }
             }
         }
     }
-    if let Some(hdr) = v.hdr {
+    if let Some(hdr) = hdr {
         // Said in the stream itself, whatever the frames were tagged with.
         s.extend(
             ["-color_primaries", "bt2020", "-color_trc", hdr.transfer(), "-colorspace", "bt2020nc"].map(String::from),
@@ -2909,6 +2928,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
@@ -2920,6 +2940,7 @@ mod tests {
             accel: HwAccel::Nvenc,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
@@ -3159,11 +3180,40 @@ mod tests {
         req.options.preset = Some("ultrafast".into());
         let plan = Plan::build(&req, &film, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
         assert!(!args_string(&plan, 3, 6).contains("-itsoffset"));
-        // Nor is it counted for the GPU's encoders.
+        // Nor for a GPU's encoder whose delay start-up couldn't measure.
         req.options.preset = None;
         let plan = Plan::build(&req, &film, &ffmpeg_with(vec![nvenc()], vec![]), None).unwrap();
         let args = args_string(&plan, 3, 6);
         assert!(args.contains("h264_nvenc") && !args.contains("-itsoffset"), "{args}");
+        // Measured, as for x264: NVENC's driver holding two frames back,
+        // VAAPI's one (42 ms), another none.
+        let measured = |req: &JobRequest, enc: EncoderInfo, frames: u8| {
+            let enc = EncoderInfo { reorder_frames: Some(frames), ..enc };
+            let plan = Plan::build(req, &film, &ffmpeg_with(vec![enc], vec![]), None).unwrap();
+            args_string(&plan, 3, 6)
+        };
+        let args = measured(&req, nvenc(), 2);
+        assert!(args.contains("-noaccurate_seek -ss 11.917 -itsoffset -0.083 -t 12.000 "), "{args}");
+        assert!(args.contains("-map 1:1 ") && args.contains("-af atrim=start=-0.083"), "{args}");
+        let args = measured(&copied, nvenc(), 2);
+        assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)"), "{args}");
+        let vaapi = EncoderInfo { name: "h264_vaapi".into(), accel: HwAccel::Vaapi, ..nvenc() };
+        let args = measured(&req, vaapi, 1);
+        assert!(args.contains("h264_vaapi") && args.contains("-ss 11.958 -itsoffset -0.042 "), "{args}");
+        assert!(!measured(&req, nvenc(), 0).contains("-itsoffset"));
+        // x264 standing in for a GPU's encoder holds back its own two.
+        let plan = Plan::build(&req, &film, &ffmpeg_with(vec![nvenc(), x264()], vec![]), None).unwrap();
+        let stand_in = x264();
+        let ctx = ArgsContext {
+            input: Path::new("/media/movie.mkv"),
+            encoder: Some(&stand_in),
+            relative_split_times: true,
+            preset: Some("veryfast"),
+            shader_cache: None,
+        };
+        let args: Vec<String> = plan.ffmpeg_args(&ctx, 3, 6).iter().map(|a| a.to_string_lossy().into()).collect();
+        let args = args.join(" ");
+        assert!(args.contains("libx264") && args.contains("-ss 11.917 -itsoffset -0.083 "), "{args}");
     }
 
     #[test]
@@ -3490,6 +3540,7 @@ mod tests {
                 accel: HwAccel::Qsv,
                 main10: false,
                 low_power,
+                reorder_frames: None,
             };
             let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ffmpeg_with(vec![enc], vec![]), None)
                 .unwrap();
@@ -3513,6 +3564,7 @@ mod tests {
                 accel,
                 main10: false,
                 low_power: false,
+                reorder_frames: None,
             };
             let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ffmpeg_with(vec![enc], vec![]), None)
                 .unwrap();
@@ -3961,6 +4013,7 @@ mod tests {
             accel,
             main10,
             low_power: false,
+            reorder_frames: None,
         };
         let mappers = [Tonemapper::Libplacebo, Tonemapper::Opencl, Tonemapper::Zscale];
         let mappers = mappers.into_iter().filter(|m| vulkan || *m != Tonemapper::Libplacebo).collect();
@@ -4947,6 +5000,7 @@ mod tests {
             accel: HwAccel::Amf,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let mut ff = ffmpeg_with(vec![amf, x264()], vec![Tonemapper::Libplacebo, Tonemapper::Opencl]);
         ff.caps.hwaccels = ["d3d11va", "vulkan"].map(String::from).to_vec();
@@ -4977,6 +5031,7 @@ mod tests {
             accel: HwAccel::Amf,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
