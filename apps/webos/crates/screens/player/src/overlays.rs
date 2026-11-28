@@ -1,33 +1,32 @@
 //! What shows over the picture besides the controls (`TvPlayerOverlays.kt`,
-//! `TvPlayerExtras.kt`): Skip Intro and Skip Credits, the sleep timer's notice, the Up Next card
-//! and its countdown, the seek badge, "Reconnecting…", the compact Playback details and the
-//! player's toasts.
+//! `TvPlayerExtras.kt`): Skip Intro and Skip Credits, the Up Next card and its countdown, the
+//! seek badge, "Reconnecting…", the compact Playback details and the player's toasts.
 
 use pley_base::{Color, Icon, Point, Rect, Size, TextOpts};
 use pley_i18n::t;
 use pley_kit::Button;
 use pley_kit::look::{mix, shade};
 use pley_player::controller::COUNTDOWN_SECONDS;
-use pley_ui::theme::{self, focus::ControlLook, radius};
+use pley_ui::theme::{self, radius};
 use pley_ui::{Dir, Dirs, Easing, Edge, FocusOpts, Group, Id, Motion, Response, Ui};
 
 use crate::controls::register;
 
-/// Skip and the sleep notice's bottom edge with the controls hidden and shown
-/// (`SKIP_BOTTOM_HIDDEN/SHOWN`: 51 and 185 dp up).
+/// Skip's bottom edge with the controls hidden and shown (`SKIP_BOTTOM_HIDDEN/SHOWN`: 51 and
+/// 185 dp up).
 pub const BOTTOM_HIDDEN: f32 = theme::CANVAS_H - 51.0;
 /// See [`BOTTOM_HIDDEN`].
 pub const BOTTOM_SHOWN: f32 = theme::CANVAS_H - 185.0;
 /// The right edge of Skip and Up Next.
 const RIGHT: f32 = theme::CANVAS_W - theme::SAFE_X;
 
-/// Where Skip and the notice sit as the controls come (`lift` 0 hidden, 1 shown).
+/// Where Skip sits as the controls come (`lift` 0 hidden, 1 shown).
 pub fn bottom(lift: f32) -> f32 {
     BOTTOM_HIDDEN + (BOTTOM_SHOWN - BOTTOM_HIDDEN) * lift.clamp(0.0, 1.0)
 }
 
-/// What a move from Skip or the notice does: nothing, but Down to the scrubber while the controls
-/// show; with them hidden every direction belongs to the player (it seeks or shows them).
+/// What a move from Skip does: nothing, but Down to the scrubber while the controls show; with
+/// them hidden every direction belongs to the player (it seeks or shows them).
 fn corner_group(controls: bool, scrubber: Id) -> Group {
     let down = if controls { Edge::To(scrubber) } else { Edge::Stop };
     let g = Group::row().edge(Dir::Up, Edge::Stop).edge(Dir::Left, Edge::Stop).edge(Dir::Right, Edge::Stop);
@@ -47,53 +46,15 @@ pub fn skip(ui: &mut Ui, group: Id, id: Id, label: &str, bottom: f32, controls: 
     let rect = Rect::new(RIGHT - w, bottom - 40.0, w, 40.0);
     let r = ui.group(group, corner_group(controls, scrubber), |ui| register(ui, id, rect, corner_opts(controls)));
     let (fill, content, edge, width) = if r.focused {
-        (Color::BLACK.alpha(0.6), theme::FG, theme::FG.alpha(0.9), 2.0)
+        (Color::BLACK.alpha(0.6), theme::fg(), theme::fg().alpha(0.9), 2.0)
     } else {
-        (Color::BLACK.alpha(0.45), theme::FG.alpha(0.85), theme::FG.alpha(0.25), 1.0)
+        (Color::BLACK.alpha(0.45), theme::fg().alpha(0.85), theme::fg().alpha(0.25), 1.0)
     };
     ui.fill(rect, fill, radius::CONTROL);
     ui.stroke(rect.expand(-width / 2.0), edge, radius::CONTROL - width / 2.0, width);
     let lh = l.size.h;
     ui.draw_text(Point::new(rect.x + 18.0, rect.y + (40.0 - lh) / 2.0), l, content);
     ui.icon(Rect::new(rect.right() - 18.0 - 18.0, rect.y + 11.0, 18.0, 18.0), Icon::ChevronsRight, content);
-    r
-}
-
-/// The sleep timer's notice: bottom left at the safe area, a Surface3 row (radius 6, padded
-/// 20 · 8 · 8, items 16 apart) of the moon, "Pausing in 28 s" and "Keep watching".
-pub fn sleep_notice(
-    ui: &mut Ui,
-    group: Id,
-    id: Id,
-    seconds: i64,
-    bottom: f32,
-    controls: bool,
-    scrubber: Id,
-) -> Response {
-    let said = t!("player.sleep.pausingIn", seconds = seconds);
-    let l = ui.layout(&said, &theme::LABEL, &TextOpts::default());
-    let keep = ui.layout(t!("player.sleep.keepWatching"), &theme::LABEL, &TextOpts::default());
-    let button = Size::new(keep.size.w + 40.0, keep.size.h + 8.0);
-    let h = button.h + 16.0;
-    let w = 20.0 + theme::ICON_SIZE + 16.0 + l.size.w + 16.0 + button.w + 8.0;
-    let rect = Rect::new(theme::SAFE_X, bottom - h, w, h);
-    ui.fill(rect, theme::SURFACE3, radius::CONTROL);
-    let mut x = rect.x + 20.0;
-    ui.icon(Rect::new(x, rect.y + (h - 20.0) / 2.0, 20.0, 20.0), Icon::Moon, theme::MUTED);
-    x += 20.0 + 16.0;
-    let lw = l.size.w;
-    let lh = l.size.h;
-    ui.draw_text(Point::new(x, rect.y + (h - lh) / 2.0), l, theme::FG);
-    x += lw + 16.0;
-    let b = Rect::new(x, rect.y + 8.0, button.w, button.h);
-    let r = ui.group(group, corner_group(controls, scrubber), |ui| register(ui, id, b, corner_opts(controls)));
-    let look = ControlLook { fill: theme::ON_ART, edge: None, focus_scale: 1.05, ..theme::focus::PILL };
-    let s = shade(ui, &look, &r);
-    let kh = keep.size.h;
-    ui.transform(Point::ZERO, s.scale, b.center(), |ui| {
-        ui.fill(b, s.fill, radius::CONTROL);
-        ui.draw_text(Point::new(b.x + 20.0, b.y + (b.h - kh) / 2.0), keep, s.content);
-    });
     r
 }
 
@@ -119,9 +80,8 @@ pub const CARD_W: f32 = 300.0;
 /// It runs on every tier, as on Android, and while a direction key is held: the sweep follows the
 /// countdown, not the focus.
 const SWEEP_GLIDE: Motion = Motion { held: true, ..Motion::new(1.0, Easing::LINEAR) };
-/// The sweep over Play now at rest, on its faint fill (`PlayNowButton`).
-const SWEEP_REST: Color = theme::alpha(theme::FG, 0.14);
-/// The sweep over a focused Play now, darker on the Accent.
+/// The sweep over a focused Play now, darker on the Accent; at rest it is the theme's Fg at 14 %
+/// on its faint fill (`PlayNowButton`).
 const SWEEP_FOCUSED: Color = theme::alpha(Color::BLACK, 0.18);
 
 /// The Up Next card (`TvPlayerOverlays.kt`): 300 wide, right edge 912, bottom 489, Surface2 at
@@ -135,13 +95,13 @@ pub fn up_next(ui: &mut Ui, group: Id, play_id: Id, cancel_id: Id, card: &Card, 
     let title = ui.layout(card.title, &theme::TITLE, &TextOpts::wrap(inner, 2));
     let h = pad + heading.size.h + title.size.h + pad + 48.0 + pad;
     let rect = Rect::new(RIGHT - CARD_W, BOTTOM_HIDDEN - h, CARD_W, h);
-    ui.fill(rect, theme::SURFACE2.alpha(0.96), radius::DIALOG);
+    ui.fill(rect, theme::surface2().alpha(0.96), radius::DIALOG);
     let mut y = rect.y + pad;
     let hh = heading.size.h;
-    ui.draw_text(Point::new(rect.x + pad, y), heading, theme::MUTED);
+    ui.draw_text(Point::new(rect.x + pad, y), heading, theme::muted());
     y += hh;
     let th = title.size.h;
-    ui.draw_text(Point::new(rect.x + pad, y), title, theme::FG);
+    ui.draw_text(Point::new(rect.x + pad, y), title, theme::fg());
     y += th + pad;
 
     let mut answer = CardAnswer::default();
@@ -173,7 +133,7 @@ fn play_now(ui: &mut Ui, id: Id, at: Point, left: Option<i64>, reduced: bool, an
     let rect = Rect::new(at.x, at.y, w, 48.0);
     let r = register(ui, id, rect, FocusOpts::default());
     answer.play_now = r.activated;
-    let s = shade(ui, &theme::focus::PILL, &r);
+    let s = shade(ui, &theme::focus::pill(), &r);
     let content = s.content;
     let lh = l.size.h;
     ui.transform(Point::ZERO, s.scale, rect.center(), |ui| {
@@ -181,7 +141,7 @@ fn play_now(ui: &mut Ui, id: Id, at: Point, left: Option<i64>, reduced: bool, an
         if let Some(done) = done.filter(|d| *d > 0.0) {
             // The button's own shape in the sweep's color, cut where the countdown stands.
             let swept = Rect::new(rect.x, rect.y, rect.w * done, rect.h);
-            let color = mix(SWEEP_REST, SWEEP_FOCUSED, s.progress);
+            let color = mix(theme::fg().alpha(0.14), SWEEP_FOCUSED, s.progress);
             ui.clip(swept, |ui| ui.fill(rect, color, radius::CONTROL));
         }
         if let Some(edge) = s.edge {
@@ -232,10 +192,10 @@ pub fn seek_badge(ui: &mut Ui, ms: i64) {
     let bias = if ms < 0 { -2.0 / 3.0 } else { 2.0 / 3.0 };
     let x = (theme::CANVAS_W - side) * (1.0 + bias) / 2.0;
     let rect = Rect::new(x, (theme::CANVAS_H - side) / 2.0, side, side);
-    ui.fill(rect, theme::BG.alpha(0.6), radius::CONTROL);
+    ui.fill(rect, theme::bg().alpha(0.6), radius::CONTROL);
     let l = ui.layout(&pley_player::seeker::badge_text(ms), &theme::LABEL, &TextOpts::default());
     let (w, h) = (l.size.w, l.size.h);
-    ui.draw_text(Point::new(rect.center().x - w / 2.0, rect.center().y - h / 2.0), l, theme::FG);
+    ui.draw_text(Point::new(rect.center().x - w / 2.0, rect.center().y - h / 2.0), l, theme::fg());
 }
 
 /// "Reconnecting…" 16 dp under the buffering ring, on Bg 60 % (padded 12 × 6, radius 6).
@@ -243,8 +203,8 @@ pub fn reconnecting(ui: &mut Ui, ring_bottom: f32) {
     let l = ui.layout(pley_player::details::reconnecting(), &theme::LABEL, &TextOpts::default());
     let (w, h) = (l.size.w + 24.0, l.size.h + 12.0);
     let rect = Rect::new((theme::CANVAS_W - w) / 2.0, ring_bottom + 16.0, w, h);
-    ui.fill(rect, theme::BG.alpha(0.6), radius::CONTROL);
-    ui.draw_text(Point::new(rect.x + 12.0, rect.y + 6.0), l, theme::FG);
+    ui.fill(rect, theme::bg().alpha(0.6), radius::CONTROL);
+    ui.draw_text(Point::new(rect.x + 12.0, rect.y + 6.0), l, theme::fg());
 }
 
 /// The compact Playback details over the video (Settings → Playback details): top left in the
@@ -260,11 +220,11 @@ pub fn readout(ui: &mut Ui, lines: &[(String, String)]) {
     let w = values.iter().map(|v| v.size.w).fold(0.0, f32::max) + label_w + 24.0;
     let line_h = theme::CAPTION.line_height;
     let rect = Rect::new(theme::SAFE_X, theme::SAFE_Y, w.min(480.0), lines.len() as f32 * line_h + 16.0);
-    ui.fill(rect, theme::BG.alpha(0.72), radius::CONTROL);
+    ui.fill(rect, theme::bg().alpha(0.72), radius::CONTROL);
     let mut y = rect.y + 8.0;
     for ((label, _), value) in lines.iter().zip(values) {
-        ui.text(Point::new(rect.x + 12.0, y), label, &theme::CAPTION, &TextOpts::line(label_w - 8.0), theme::MUTED);
-        ui.draw_text(Point::new(rect.x + 12.0 + label_w, y), value, theme::FG);
+        ui.text(Point::new(rect.x + 12.0, y), label, &theme::CAPTION, &TextOpts::line(label_w - 8.0), theme::muted());
+        ui.draw_text(Point::new(rect.x + 12.0 + label_w, y), value, theme::fg());
         y += line_h;
     }
 }
@@ -312,9 +272,9 @@ pub fn toast(ui: &mut Ui, toast: &Toast, controls: bool) -> bool {
     let size = Size::new(l.size.w + 40.0, l.size.h + 20.0);
     let top = if controls { 79.0 } else { theme::SAFE_Y };
     let origin = Point::new(RIGHT - size.w, top);
-    let color = if toast.error { theme::DANGER_TEXT } else { theme::FG };
+    let color = if toast.error { theme::danger() } else { theme::fg() };
     ui.opacity(alpha.clamp(0.0, 1.0), |ui| {
-        ui.fill(Rect::from_origin_size(origin, size), theme::SURFACE3, radius::CONTROL);
+        ui.fill(Rect::from_origin_size(origin, size), theme::surface3(), radius::CONTROL);
         ui.draw_text(Point::new(origin.x + 20.0, origin.y + 10.0), l, color);
     });
     true

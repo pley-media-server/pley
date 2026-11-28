@@ -8,8 +8,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The themes and accents, picked under Settings → Appearance and kept for each
+  profile on this TV.
+
 ### Changed
 
+- The profile's avatar at the top of the rail shows its picture, as
+  Settings and Who's watching? do, and every avatar keeps the profile's
+  color under any theme.
 - Up Next's card shows the next title's name without its picture, so it
   covers less of the credits. Its countdown is in Play now: "Play now (7)"
   with a sweep that fills the button.
@@ -17,6 +25,12 @@ describes how they are made.
   or the credits begin, then only with the controls, so they don't sit
   over the picture for the whole segment. Once they go, OK and the arrows
   work as with nothing on screen.
+
+### Removed
+
+- The player's controls no longer say "Ends at" with a time under the
+  clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos and music.
 
 ## [0.1.15] - 2026-11-27
 

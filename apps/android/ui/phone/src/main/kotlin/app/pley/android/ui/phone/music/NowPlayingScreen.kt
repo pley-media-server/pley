@@ -105,8 +105,6 @@ import app.pley.android.player.MusicError
 import app.pley.android.player.MusicRepeat
 import app.pley.android.player.NowPlaying
 import app.pley.android.screens.PleyKey
-import app.pley.android.player.MusicControl
-import app.pley.android.player.sleep.SleepState
 import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.ui.phone.player.CarGap
 import app.pley.android.ui.phone.player.CarScrubKnob
@@ -117,13 +115,11 @@ import app.pley.android.ui.phone.player.ScrubKnobDragged
 import app.pley.android.ui.phone.player.ScrubTrack
 import app.pley.android.ui.phone.player.CarSized
 import app.pley.android.ui.phone.player.LocalCarScreen
-import app.pley.android.ui.phone.player.SleepNotice
 import app.pley.android.ui.phone.player.onCarScreen
 import androidx.compose.foundation.layout.BoxScope
 import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.MutableStateFlow
 import app.pley.android.screens.R as ScreensR
 import app.pley.android.screens.music.NowPlayingState
 import app.pley.android.screens.music.NowPlayingViewModel
@@ -138,10 +134,10 @@ import app.pley.android.ui.phone.shell.LocalPhoneNavigator
  * Now Playing on the phone (design spec §4.10): the art at 80 % of the
  * width over a faint copy of itself, the title, the artist and album, the
  * scrubber with its times, and Shuffle, Previous, Play/Pause, Next and
- * Repeat; the queue, in a sheet, and the sleep timer at the top right. In
- * a short, wide window (a phone on its side, a car's screen) the art sits
- * beside the title, as Android Auto's own Now Playing has it, over the
- * scrubber and the controls, so all of it shows. On a car's screen it is
+ * Repeat; the queue, in a sheet, at the top right. In a short, wide
+ * window (a phone on its side, a car's screen) the art sits beside the
+ * title, as Android Auto's own Now Playing has it, over the scrubber and
+ * the controls, so all of it shows. On a car's screen it is
  * car-sized ([CarSized]): 64 dp buttons and no text under 24 sp.
  *
  * A change of track moves, it doesn't blink: the cover stays until the
@@ -162,9 +158,6 @@ private fun NowPlayingPage() {
     var queue by rememberSaveable { mutableStateOf(false) }
     val now = state.now
     val art = remember(now?.artUrl) { now?.artUrl?.let { ArtworkImage(listOf(it)) } }
-    val music = rememberMusicControl()
-    val noSleep = remember { MutableStateFlow(SleepState()) }
-    val sleep by (music?.sleep ?: noSleep).collectAsStateWithLifecycle()
     val cover = remember { ShownCover() }
     // A track without a cover has no backdrop: not the one of the track before it.
     LaunchedEffect(art) { if (art == null) cover.image = null }
@@ -197,7 +190,7 @@ private fun NowPlayingPage() {
                         Spacer(Modifier.weight(1f))
                     } else {
                         // As much room on the label's left as the buttons take on its right: it stays centered.
-                        if (now != null) Spacer(Modifier.width(if (now.book) 96.dp else 48.dp))
+                        if (now?.book == true) Spacer(Modifier.width(48.dp))
                         Text(
                             stringResource(R.string.music_now_playing),
                             style = MaterialTheme.typography.labelLarge,
@@ -208,14 +201,14 @@ private fun NowPlayingPage() {
                     }
                     if (now?.book == true) {
                         SpeedButton(model)
-                        // A car's targets stand apart, as Queue and the timer do.
+                        // A car's targets stand apart.
                         if (car) Spacer(Modifier.width(CarGap))
                     }
                     if (now != null) {
                         PleyIconButton(PleyIcons.ListMusic, stringResource(R.string.music_queue), onClick = { queue = true }, tint = PleyColors.Muted)
-                        if (car) Spacer(Modifier.width(CarGap))
+                    } else {
+                        Spacer(Modifier.width(48.dp))
                     }
-                    if (music != null && now != null) MusicSleepButton(sleep, music) else Spacer(Modifier.width(48.dp))
                 }
                 if (now == null) {
                     EmptyState(
@@ -233,7 +226,6 @@ private fun NowPlayingPage() {
                 }
             }
         }
-        MusicSleepNotice(sleep, music)
     }
     if (queue) QueueSheet(state, onPick = model::jumpTo, onDismiss = { queue = false })
 }
@@ -392,6 +384,7 @@ private fun BoxScope.CoverArt(art: ArtworkImage?, title: String, book: Boolean, 
  */
 @Composable
 private fun Backdrop(cover: ShownCover, title: String) {
+    val palette = PleyColors.palette
     Box(
         Modifier
             .fillMaxWidth()
@@ -399,7 +392,7 @@ private fun Backdrop(cover: ShownCover, title: String) {
             .graphicsLayer { alpha = BACKDROP_ALPHA }
             .drawWithContent {
                 drawContent()
-                drawRect(Brush.verticalGradient(0.3f to Color.Transparent, 1f to PleyColors.Bg))
+                drawRect(Brush.verticalGradient(0.3f to Color.Transparent, 1f to palette.bg))
             },
     ) {
         val image = cover.image
@@ -421,13 +414,6 @@ private fun Backdrop(cover: ShownCover, title: String) {
             placeholder = false,
         )
     }
-}
-
-/** The sleep timer's notice over Now Playing, under its top bar. */
-@Composable
-private fun BoxScope.MusicSleepNotice(sleep: SleepState, music: MusicControl?) {
-    if (music == null) return
-    SleepNotice(sleep.secondsLeft, music = true, onKeep = music::keepListening, modifier = Modifier.padding(top = 52.dp))
 }
 
 /**
@@ -478,6 +464,7 @@ private fun StatusLine(now: NowPlaying, keepRoom: Boolean = true) {
  */
 @Composable
 private fun Scrubber(now: NowPlaying, model: NowPlayingViewModel, inline: Boolean = false) {
+    val palette = PleyColors.palette
     val car = LocalCarScreen.current
     val playingTrack = now.itemId to now.index
     val reading = rememberMusicPosition(model::position, now.playing, key = trackKey(now))
@@ -552,13 +539,13 @@ private fun Scrubber(now: NowPlaying, model: NowPlayingViewModel, inline: Boolea
             val h = trackHeight.toPx()
             val y = size.height / 2f
             val r = CornerRadius(h / 2f, h / 2f)
-            drawRoundRect(PleyColors.Fg.copy(alpha = 0.25f), Offset(0f, y - h / 2f), Size(size.width, h), r)
-            drawRoundRect(PleyColors.Fg.copy(alpha = 0.45f), Offset(0f, y - h / 2f), Size(size.width * buffered, h), r)
+            drawRoundRect(palette.fg.copy(alpha = 0.25f), Offset(0f, y - h / 2f), Size(size.width, h), r)
+            drawRoundRect(palette.fg.copy(alpha = 0.45f), Offset(0f, y - h / 2f), Size(size.width * buffered, h), r)
             // Under the finger while dragged, else where the thumb has glided to.
             val at = dragging ?: thumbAt.value
-            drawRoundRect(if (enabled) PleyColors.Accent else PleyColors.Disabled, Offset(0f, y - h / 2f), Size(size.width * at, h), r)
+            drawRoundRect(if (enabled) palette.accent else palette.disabled, Offset(0f, y - h / 2f), Size(size.width * at, h), r)
             val thumb = lerp(thumbSize, thumbDragged, grown.value).toPx() / 2f
-            drawCircle(if (enabled) PleyColors.Accent else PleyColors.Disabled, thumb, Offset((size.width * at).coerceIn(thumb, size.width - thumb), y))
+            drawCircle(if (enabled) palette.accent else palette.disabled, thumb, Offset((size.width * at).coerceIn(thumb, size.width - thumb), y))
         }
     val elapsed = formatClockMs(shownMs)
     val left = "−" + formatClockMs((duration - shownMs).coerceAtLeast(0))

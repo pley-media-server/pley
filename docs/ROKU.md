@@ -48,9 +48,10 @@ password is signed in to with a code, choosing it in the browser.
 ### Home
 
 The rail, at the left of Home and every page browsed from it, is the
-Android TV app's: the profile's initial (OK switches profiles), then
-Search, Home, Discover and the requests (where the server has them), Live
-TV, the libraries, Playlists, Collections (every library's collections, a
+Android TV app's: the profile's avatar, its picture or its initial on its
+color as every app draws it ([Profile colors](THEMES.md#profile-colors);
+OK switches profiles), then Search, Home, Discover and the requests
+(where the server has them), Live TV, the libraries, Playlists, Collections (every library's collections, a
 row each), Now Playing while music plays, and Settings, each with its icon
 (a library's by its kind). Every entry is in view, Settings at the
 foot: up to eleven 80 px tall, thirteen at 72 and fourteen at 64, past
@@ -285,7 +286,7 @@ a random order. As on the other TVs, an album's page also has Go to
 artist, and Now playing while music plays.
 
 Now Playing shows the track, its cover and how far along it is, Shuffle,
-Previous, Pause, Next, Stop and the sleep timer, and Up next: the queue,
+Previous, Pause, Next and Stop, and Up next: the queue,
 numbered, the track playing in bold, which stays in view unless the
 focus is on the list. OK on one plays it, and the queue goes on from
 there. Up from the buttons goes to the scrubber, where Left and Right move
@@ -296,15 +297,6 @@ one: each row is a node the Roku draws, and a playlist holds up to
 order; Stop shuffling puts them back in the album's or playlist's order,
 at the same track. Play pauses or goes on; fast forward and rewind go to the next
 track or back.
-
-The sleep timer belongs to the music, not to Now Playing: it runs while
-other screens show. Each OK on its button steps Off, 15, 30, 45, 60 and 90
-min, End of this track, and the button says what is left ("Sleep timer:
-23 min left"). In its last 30 s Now Playing says "Pausing in 12 s" and the
-button is Keep listening, which adds the same time again (or lets this
-track play to its end). Then the music pauses until Play, as on the other
-apps; at the end of a track, the next one waits, paused. Stop, or the
-queue's end, turns the timer off.
 
 ### The player
 
@@ -363,14 +355,14 @@ The controls are Pley's own, as the Android TV player's
 (`components/shared/PlayerControls`); the Video node's are off
 (`enableUI`). They draw in the Video node, as Roku's own do. At the top,
 the title (a show's name over "S1 E2 · Pilot"), how it plays ("Direct
-play", "Direct stream", "Transcoding"), the clock and, while paused, when
-it ends; at the bottom the scrubber, the time played and the time left,
+play", "Direct stream", "Transcoding") and the clock; at the bottom the
+scrubber, the time played and the time left,
 the chapters as gaps in it and "Intro" or "Credits" under the marker
-playing, then a row of buttons: Chapters (for a file with two or more) and
-Sleep timer at the left, Previous, Play/Pause and Next in the middle
-(Previous and Next for an episode, a queue or chapters), Subtitles, Audio
-(where the file has tracks), Quality and Info at the right. The focused
-button fills with the accent and says its name.
+playing, then a row of buttons: Chapters (for a file with two or more) at
+the left, Previous, Play/Pause and Next in the middle (Previous and Next
+for an episode, a queue or chapters), Subtitles, Audio (where the file has
+tracks), Quality and Info at the right. The focused button fills with the
+accent and says its name.
 
 - **Showing them:** OK, Up, Left or Right bring them up on the scrubber,
   Down on Play/Pause; the person's pause brings them up too. They hide 5 s
@@ -396,19 +388,11 @@ button fills with the accent and says its name.
   the server is still making them, the time shows alone.
 - **The panels** each button opens slide in at the right, as on Android
   TV: Subtitles (every track, then Subtitle sync and Find subtitles…),
-  Audio, Quality (each with what it means under it), Chapters, Sleep timer
-  and Info (the playback's details). The choice made is checked; choosing
-  closes the panel, and Back does too, the controls coming back on the
-  button.
+  Audio, Quality (each with what it means under it), Chapters and Info
+  (the playback's details). The choice made is checked; choosing closes
+  the panel, and Back does too, the controls coming back on the button.
 - **Waiting** shows a turning ring half a second in, "Reconnecting…" under
   it while the server is out of reach.
-
-The sleep timer (its button) pauses after 15 to 90 minutes
-or at the end of what plays, as on the other apps. In its last
-30 s it says "Pausing in 12 s" with Keep watching, which adds the same time
-again (or lets this title play to its end). Paused by it for 10 minutes,
-the player leaves; it isn't kept from one time the player opens to the
-next.
 
 ### Audio and subtitles
 
@@ -809,6 +793,8 @@ on a category goes into its rows, Left or Back comes out again.
   there.
 - **Playback:** Quality, and Play the next episode by itself (a switch;
   Up Next counts down only while it is on).
+- **Appearance:** Theme and Accent, each naming the one in use; OK on
+  either opens the Appearance page on it ([Appearance](#appearance)).
 - **Server:** the server's name and address, and Switch server.
 - **Diagnostics:** the page that shows this Roku and what it tells the
   server it plays (`capsLines` in `components/lib/Caps.brs`), with the
@@ -820,8 +806,8 @@ on a category goes into its rows, Left or Back comes out again.
 Android TV's Audio and Subtitles & display are the Roku's own settings,
 so the Roku has no such categories. Rows are as the Android TV app's: an
 icon, the label and the current value under it, a chevron on a row that
-opens something, the accent filling the focused one, square as menus
-are; the category whose rows have the focus keeps a muted fill. A row's
+opens something, the accent filling the focused one, its corners
+slightly round; the category whose rows have the focus keeps a muted fill. A row's
 choices open in a side panel at the right, the current one checked. Each
 category's rows are a list of their own, filled when what they show
 changes, so moving between categories only shows another list.
@@ -837,6 +823,66 @@ the profile; until the Roku knows, the start asks "Who's watching?". A
 profile since gone from the household (deleted, or another account's,
 signed in since) counts as Profile used last, as Settings then shows it.
 It is kept on the Roku for each server.
+
+### Appearance
+
+Pley's nine themes and six accents ([THEMES.md](THEMES.md)), on a page
+of Settings → Appearance laid out as on the other TVs, all on one screen:
+Theme and its hint on one line; the themes, five to a row, each a card
+with a small Pley in that theme's colors, its name and caption; Accent
+and its hint; the accents in a row of chips, each a swatch in the color
+it gives the theme in use and its name, Default (the theme's own) first.
+The theme in use has its card's border in the accent and a check, the
+accent in use its chip filled with the accent and a check for its
+swatch. The focus, the tiles' ring, starts on the theme in use (on the
+accent in use from the Accent row); Up and Down between the cards and
+the chips land on the one in use. OK picks one, and it shows at once:
+the page itself and the rail are drawn again in it, and the pages under
+it are made again as they show again, as for a language
+([Language](#language)). Back on Settings comes back to the row it was
+opened from.
+
+- **Kept for each profile on this TV**, in the registry section
+  `appearance` by the server's address and the profile's id; nothing goes
+  to the server. The pages inside a profile are in its pick (Midnight in
+  its own accent for one that picked none here), at once on a switch.
+  Outside a profile (choosing a server, signing in, "Who's watching?" and
+  its PIN, the server gone at a start) the screens are Midnight in its
+  own accent, and the profile's pick comes back as the app goes back
+  inside it (`themeFor` and `themeOutside` in `components/lib/Themes.brs`).
+  The registry also keeps the pick shown last, the profile's or Midnight,
+  so a start straight into a profile is in its pick before the server has
+  said who is signed in.
+- **The colors** are `packages/themes/themes.json`'s, in
+  `components/lib/ThemeTable.brs`, which `bun run themes` writes from it;
+  `tests/themes.test.brs` holds every theme under every accent, and the
+  players', to the file, and to the contrast the web's `palettes.test.ts`
+  asks. The players (the video player and Live TV's) stay dark: in a
+  light theme they draw in its dark twin's colors.
+- **The themes' own colors, broadcast-safe artwork:** the app's screens
+  draw each theme's exact colors, as the other apps do, so bslint's
+  `color-cert` rule is off (`bslint.json`): it holds every color in the
+  code to Roku's broadcast-safe range, where Roku's certification
+  (requirement 6.4) asks it only of the store artwork and the splash
+  screen. Those stay within it: the home screen's poster artwork and the
+  splash screens are drawn through `scripts/broadcast-safe.mjs`, and
+  `bun run check` fails on a pixel of theirs, or a `splash_color`, whose
+  luma is darker than #161616's or lighter than #EBEBEB's
+  (`scripts/broadcast-check.mjs`).
+- **The logo** on the sign-in screens and the server-gone page, the
+  Android TV app's mark and wordmark, is drawn in the theme's colors, a
+  white picture per shape tinted (`components/shared/Logo`); the front
+  poster's gradient is the front in `brand` under the front again in
+  `brand-light`, fading out along the web's gradient.
+- **Backdrops:** Twilight's sunset, Moonlight's moon, Nightshade's light
+  and Sunshine's bubbles are one picture under every page, the web's
+  `--glow` drawn at half the screen, and Sunshine's rainbow is over the
+  open rail. A title's picture, and the fade from it to the page, cover
+  the backdrop where they are, as the Roku can't mask a picture cheaply.
+- **The Live TV guide** (Roku's TimeGrid) takes pictures, not colors: its
+  boxes, focus and what has aired are drawn in every theme's colors by
+  `bun run images` (`images/guide/`), and the tests check that every theme
+  has its own.
 
 ### Language
 
@@ -908,10 +954,10 @@ the unit tests run against it.
 | Path | What |
 |---|---|
 | `source/main.brs` | Starts the scene |
-| `components/MainScene.*` | The screen stack, the HTTP agent for pictures, sign-in when the server ends it, what the user's remotes cast here |
+| `components/MainScene.*` | The screen stack, the HTTP agent for pictures, sign-in when the server ends it, what the user's remotes cast here, the theme shown |
 | `components/MusicPlayer.*` | The music queue on the scene's Audio node |
 | `components/screens/` | One component per screen |
-| `components/shared/` | Screen helpers (`Ui.brs`), title actions (`Titles.brs`), the language's globe and panel |
+| `components/shared/` | Screen helpers (`Ui.brs`), the theme's colors (`Paint.brs`), title actions (`Titles.brs`), the language's globe and panel, the logo |
 | `components/items/` | Tiles, rows, the player's skip button, the ready-to-watch card |
 | `components/tasks/ApiTask` | The only code that talks to the server |
 | `components/tasks/DiscoveryTask` | `pley?` to UDP port 7539 (`apps/server/src/discovery.rs`) |
@@ -958,7 +1004,17 @@ Rules the code keeps:
   Roku's sockets have no TLS.
 - Settings and views are kept in registry sections: `playback`,
   `subtitleSync`, `libraryViews`, `liveViews`, `household`, `startAs`,
-  `requests`, `searches`, `language`.
+  `requests`, `searches`, `language`, `appearance`.
+- **Colors** are the theme's, never written into a screen as such
+  (`components/shared/Paint.brs`). The markup is written in Midnight's
+  colors, which stand for their tokens: a screen made in another theme is
+  recolored once as the scene makes it, and an item as a list makes it,
+  so Midnight costs nothing. Code takes the theme's (`m.c.accent`), and
+  colors from `components/lib` come in Midnight's for the screen to
+  recolor (`uiThemed`). Black and white are only for what sits on a
+  picture or a video. Pictures are white, tinted (`blendColor`). A theme
+  picked makes the pages again rather than recoloring every node in
+  place, as a language does.
 - Sign-in asks for `library play playlists profiles`, and `requests
   approvals` when the server's metadata lists them in `scopes_supported`
   (an older server refuses scopes it doesn't know). A sign-in from before
@@ -1008,7 +1064,8 @@ bun run check     # bsc's compile check, bslint, the unit tests (CI runs this)
 bun run smoke     # the whole app in brs-node, against a fake server
 bun run bench     # the list work timed in brs-node
 bun run preview   # the app in a browser, the keyboard as its remote
-bun run images    # the nine-patch focus, watched-mark and globe images
+bun run images    # the nine-patch focus, watched-mark and globe images, the guide's in every theme
+bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.json
 ```
 
 - **Preview** serves the app on http://127.0.0.1:8086/. Arrows, Enter
@@ -1036,13 +1093,14 @@ bun run images    # the nine-patch focus, watched-mark and globe images
   of shows, opens a Home row of two libraries' collections together and
   one library's from it, plays an artist's tracks, makes a playlist,
   plays a track from Now Playing's Up next, shuffles the queue and puts
-  its order back, steps the music's sleep timer through its choices,
-  plays a track from under an album's "Disc 2", opens the See all of
-  Search's Discover row,
+  its order back, plays a track from under an album's "Disc 2", opens
+  the See all of Search's Discover row,
   asks for a movie and three seasons from Discover, approves a request,
   opens a title from its ready-to-watch card on Home (which waited while
-  the requests showed), chooses Español in Settings → Language for the
-  account (Home asked for again in it) and Automatic again, and checks
+  the requests showed), picks Twilight and Gold in Settings → Appearance
+  (kept for the profile; the rest of the walk is in them), chooses Español
+  in Settings → Language for the account (Home asked for again in it) and
+  Automatic again, and checks
   that a server
   without requests is asked nothing but the summary, and that one without
   categories (`404`) shows a library's collections as a grid that opens
@@ -1051,7 +1109,7 @@ bun run images    # the nine-patch focus, watched-mark and globe images
   music's don't.
 - **brs-node limits:** its own fonts, no video or audio (Skip intro, Up
   Next and its wait at the end, the title as an item begins, reconnecting,
-  stalls, media that ends short, the sleep timers' ends, picture
+  stalls, media that ends short, picture
   subtitles shown in time and the remote's commands, which a player obeys
   only once it plays, have only unit tests), sockets that connect but send
   nothing (the event stream, and the casts it brings, have only unit
@@ -1060,10 +1118,12 @@ bun run images    # the nine-patch focus, watched-mark and globe images
 - **Images:** `bun run images` runs `scripts/make_images.py` (Python
   standard library). The pictures of the Android TV look (`images/ui`:
   Lucide's icons from the Android app's set, rounded boxes as nine-patch
-  pictures, the scrubber's parts, the player's scrim) come from
+  pictures, the scrubber's parts, the player's scrim, the logo's shapes and
+  the themes' backdrops from the web's `index.css`) come from
   `bun scripts/render-roku-images.mjs` at the repository root, through a
   headless Chrome or Edge, as the Kodi skin's do. The home screen icons and
-  splash screens come from `bun scripts/render-icons.mjs` there too.
+  splash screens come from `bun scripts/render-icons.mjs` there too,
+  within the broadcast-safe range ([Appearance](#appearance)).
 - **Type:** Roboto, the Android app's static files (`fonts/`), in the
   Android TV app's sizes doubled (`components/shared/Type.brs`); Chinese
   in Noto Sans SC or TC, which Roboto and the Roku's own font lack, cut to
