@@ -770,7 +770,7 @@ public sealed class PlayerModel : IDisposable
         var played = !s.Hls && !engineReady
             ? PlaybackPlan.StartingAudio(file)
             : PlayingAudio() ?? PlaybackPlan.PlayedAudio(file, s.AudioIndex);
-        return played != null && PlaybackPlan.AudioPlaysHere(played, sentCaps) ? played.Codec : null;
+        return played != null && PlaybackPlan.AudioListed(played.Codec, sentCaps) ? played.Codec : null;
     }
 
     /// <summary>Does what the recovery ladder says.</summary>

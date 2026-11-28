@@ -2514,6 +2514,7 @@ one of an audiobook library is refused (`400`).
     audio_decode?: string[];      // decoded on the device
     audio_passthrough?: string[]; // sent as they are to a receiver: "ac3", "eac3", "truehd", "dts"
     audio_channels?: number;      // the most channels the output takes: 2, 6, 8
+    audio_max_sample_rate?: number; // the highest sample rate decoded, in Hz (48000); left out, not checked
     subtitle_codecs?: string[];   // shown by the player itself, pictures included ("hdmv_pgs_subtitle")
     picture_subtitles_sideload?: boolean; // shows picture subtitles from their `.mks` next to HLS too
     picture_subtitles_sideload_codecs?: string[]; // the picture codecs it shows so; left out: those in subtitle_codecs
@@ -2860,12 +2861,17 @@ reports still send the version 1 fields: `containers` always counts;
   Dolby Vision + HDR10+ streams change: see
   [Dolby Vision remuxes](#dolby-vision-remuxes).
 - **Audio** plays as it is when its codec is in `audio_decode` or
-  `audio_passthrough`. With `audio_track_switching`, a track other than the
-  file's default needs no HLS: the player switches to it itself. A stream
-  copies AAC, MP3, AC-3 and E-AC-3 the player lists, whatever the `mode`
-  (`transcode` re-encodes only the video). So a player whose decoder fails
-  on a track asks again with that codec left out of both lists: the server
-  then picks another track that plays, or converts this one.
+  `audio_passthrough`. A decoded track above `audio_max_sample_rate`, when
+  the player gives one, is converted, which resamples it to 48 kHz (so a
+  lower limit counts as 48 kHz), and the reason says so ("AAC at 96 kHz is
+  above this device's 48 kHz."); Samsung's TVs garble AAC at 96 kHz without
+  an error. A track passed through to a receiver isn't checked. With
+  `audio_track_switching`, a track other than the file's default needs no
+  HLS: the player switches to it itself. A stream copies AAC, MP3, AC-3 and
+  E-AC-3 the player lists, whatever the `mode` (`transcode` re-encodes only
+  the video). So a player whose decoder fails on a track asks again with
+  that codec left out of both lists: the server then picks another track
+  that plays, or converts this one.
 - **Picture subtitles** (PGS, VobSub, DVB) in `subtitle_codecs` are shown
   by the player when the file plays as it is. When it doesn't, or a
   stream is asked for (`remux`, `transcode`), they are burned in as for
@@ -2883,8 +2889,8 @@ reports still send the version 1 fields: `containers` always counts;
   largest H.264 entry (a 4K file is made in 1080p for a 1080p stick, even
   when a higher quality is picked). HDR video the player can show stays
   HDR, in HEVC Main 10 ([HDR transcodes](#hdr-transcodes)). Audio in AAC,
-  MP3, AC-3 or E-AC-3 that the player takes is copied; anything else is
-  converted to:
+  MP3, AC-3 or E-AC-3 that the player takes, at its sample rate, is
+  copied; anything else is converted to:
   - E-AC-3 5.1 at 640 kbit/s when `audio_channels` is 6 or more, the source
     has more than two channels, and `eac3` is decoded or passed through;
   - else AC-3 5.1 at 640 kbit/s when `ac3` is;

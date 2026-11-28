@@ -211,6 +211,9 @@ describes how they are made.
 
 ### Fixed
 
+- Audio above 48 kHz (AAC 5.1 at 96 kHz, say) plays clean: the TV decodes
+  up to 48 kHz and garbled it without an error, so the server now converts
+  such a track to 48 kHz.
 - Seeking and resuming work in files played as they are on 2019 and older
   sets, and a stream on them keeps its sound.
 - Seeking in a song works when the TV won't seek in its file, and holding

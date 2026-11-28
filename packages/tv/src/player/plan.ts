@@ -118,10 +118,18 @@ export function pictureUrlAt(url: string, atMs: number): string {
   return `${url}${url.indexOf("?") >= 0 ? "&" : "?"}at=${at}`;
 }
 
-/** Whether this TV decodes `stream`'s audio or sends it as it is to the receiver. */
+/**
+ * Whether this TV decodes `stream`'s audio or sends it as it is to the
+ * receiver. As the server judges it, decoded audio above the report's
+ * `audio_max_sample_rate` doesn't play here; a rate not known does.
+ */
 export function audioPlaysHere(stream: MediaStream | null, caps: ClientCaps | null): boolean {
   if (!stream || !caps) return true;
-  return audioListed(stream.codec, caps);
+  const codec = stream.codec.toLowerCase();
+  const has = (list: string[]) => list.some((c) => c.toLowerCase() === codec);
+  if (has(caps.audio_passthrough)) return true;
+  const most = caps.audio_max_sample_rate;
+  return has(caps.audio_codecs.concat(caps.audio_decode)) && (stream.sample_rate == null || most == null || stream.sample_rate <= most);
 }
 
 /** Whether `caps` list the audio `codec` (the server's name), decoded or sent on. */
