@@ -3,8 +3,8 @@
 FFmpeg 9 for Pley's transcoder: FFmpeg's release source with the
 [patches](patches) from
 [jellyfin-ffmpeg](https://github.com/jellyfin/jellyfin-ffmpeg) that keep an
-Intel GPU's transcodes on the GPU. One source and one set of patches,
-built for two places:
+Intel GPU's transcodes on the GPU, and its faster tone mapping on the CPU.
+One source and one set of patches, built for two places:
 
 - **The Docker image** ([Dockerfile](Dockerfile)): FFmpeg and libplacebo,
   built on Debian 13 against its libraries,
@@ -59,6 +59,7 @@ and what changed when it was moved from FFmpeg 8.1 to 9.0.2.
 | Patches | What they bring |
 |---|---|
 | 0007 | `tonemap_opencl` with BT.2390, the stream's own peak, Dolby Vision (`apply_dovi`) and dithering |
+| 0053 | `tonemapx`, tone mapping on the CPU with BT.2390 and Dolby Vision (`apply_dovi`), in NEON on arm64 and SSE4.2 or AVX2 on x86, on all the filter threads |
 | 0009, 0010, 0011, 0012, 0040, 0072 | Quick Sync's and D3D11VA's frames, 10-bit ones too, shared with OpenCL and back to the encoder without a copy |
 | 0013, 0030 | D3D11 on an Intel GPU: the adapter picked by `vendor=`, surfaces laid out as Quick Sync's |
 | 0017, 0019, 0020, 0036, 0059, 0064, 0071, 0099, 0105 | Quick Sync: `vpp_qsv` tone maps HDR without HDR10 metadata and takes `passthrough`, the encoders take frames from OpenCL and leave low-power mode when the GPU refuses it, old Intel drivers start |
