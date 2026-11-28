@@ -129,6 +129,13 @@ on LG:
   fades in from black over 200 ms, at once with Reduce motion. The media
   keys act while a video starts, before its first picture, as in the
   Android TV app; while an error shows, Stop is the only one that acts.
+- **Up Next's countdown** is in Play now, as in the Android TV app: the
+  button reads "Play now (7)" and a sweep crosses it from the left over
+  the 10 s, under the label and inside the button's shape, full as the
+  next title starts. The sweep moves smoothly, a held arrow doesn't stop
+  it, and a countdown that starts again takes it back at once. The button
+  keeps the width it has at 10 as the count shortens. With Reduce motion
+  it reads "Next in 7" and the sweep steps once a second.
 - **Typing** uses the app's own keyboard and pads (a search, a server's
   address, a PIN); the TV's keyboard doesn't open.
 - **On webOS 4**, Home opens as a ribbon over the app, which keeps
@@ -198,6 +205,39 @@ times, numbers and counts follow the language shown (`pley_i18n::number`
 and `decimal`; counts by CLDR's plural forms, one and other in English,
 one, many and other in French and Spanish, only other in Chinese), times
 of day in the TV's 12- or 24-hour clock.
+
+### Appearance
+
+Settings → Appearance picks the theme and accent, as Account → Appearance
+does on the web ([THEMES.md](THEMES.md)). Its two rows, Theme
+and Accent, say what is picked and open the page of choices on either:
+"Theme" and its hint, the nine themes, five to a line, each a card with a
+small Pley in its colors, its name and caption, then "Accent" and its hint
+and the accents, Default (the theme's own) first, each a swatch of the color
+it gives the theme shown. The theme picked has an accent edge and a check
+at its preview's bottom right; the accent picked is filled with the accent.
+Up and Down between the themes and the accents land on what is picked.
+OK shows a choice at once, every color in the same frame. It is kept for
+each profile on this TV, by server and profile (`themes` in its settings),
+and nothing goes to the server: a profile that picked none here shows
+Midnight in its own accent, and switching profile switches the theme at
+once. The pages outside a profile (the servers, an address, the sign-in
+code, "Who's watching?" and the PIN pad) are no profile's: they draw
+Midnight in its own accent, and the profile's pick comes back as the app
+goes into it again. A start with a saved sign-in knows its profile before
+the first frame, so its pages draw that profile's pick from the first
+frame. Delete all local data goes back to Midnight. The players, and what
+shows over them, draw a light theme in its dark twin's colors.
+
+The colors are built in from `packages/themes/themes.json`
+(`crates/ui/src/palette.rs`), whose tests hold every theme under every
+accent to the file. Each frame the shell shows the palette picked, and every
+color the screens draw reads it from there (`pley_ui::theme`). The
+backdrops (Twilight's sunset, Moonlight's moon, Nightshade's light,
+Sunshine's bubbles, and Sunshine's rainbow down the open rail) are a few
+vertex gradients under the page, drawn on Mid- and High-tier TVs; a
+Low-tier TV draws the theme's plain page color. A title's picture fades
+into the page color, so a backdrop shows around pictures, not through them.
 
 ### Audio and subtitles
 
@@ -588,8 +628,8 @@ in the rail. A link on the drive is followed only while it leads somewhere
 on the drive; one leading off it isn't listed, played or read.
 
 A video plays in Pley's player as it is, with no server
-(`crates/local`), so seeking, the panels, the sleep timer and the
-subtitles' look are the same; what only a server does isn't there:
+(`crates/local`), so seeking, the panels and the subtitles' look are
+the same; what only a server does isn't there:
 converting, Quality and Automatic, seek previews (the TV can't make
 them), the next episode, and Find subtitles.
 
@@ -868,7 +908,7 @@ but keeps time, seeks, changes speed, waits and ends as the TV's does.
 | `--data <dir>` | Keep the app's data here (by default `pley-lg-sim` in the temporary folder, or a new folder each run with `--fixtures`); the log is `logs/pley.log` in it |
 | `--drive <dir>` | A folder of the computer's stands in for a USB drive plugged into the TV; `--drive fixtures` makes a sample drive in the data folder (`crates/fixtures`: films that are heads only, with tracks, chapters, HDR10+, Dolby Vision profile 7, a subtitle file, a folder and what a drive holds that is never listed) |
 | `--size <w>x<h>` | The window's size (1280x720; `1920x1080` for the TV's) |
-| `--route <route>` | Open a page: `home`, `item:12`, `library:3`, `search:<query>`, `settings:about`, `storage` (the drive's top) or `storage:<folder>`… |
+| `--route <route>` | Open a page: `home`, `item:12`, `library:3`, `search:<query>`, `settings:about`, `appearance`, `storage` (the drive's top) or `storage:<folder>`… |
 | `--keys "<script>"` | Keys to press once the first page shows: `up down left right ok back menu info play pause playpause stop ff rew next prev chup chdown red green yellow blue`, digits, `hold:<key>:<ms>` (held, repeating as the remote does), `wait:<ms>`, `text:<chars>`, `point:<x>,<y>` (dp), `click`, and `drive:out` and `drive:in` (the drive pulled out and plugged in again) |
 | `--screenshot <file>` | After the keys (and a `wait:` at their end), once the frames go quiet, write the frame as PNG and leave |
 | `--screenshot-after <ms>` | Take the screenshot this long after the keys instead: a playing video never goes quiet, and otherwise the shot comes 15 s after the last key |

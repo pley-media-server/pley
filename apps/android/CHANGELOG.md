@@ -10,6 +10,9 @@ describes how they are made.
 
 ### Added
 
+- Themes: Settings → Appearance on phones and TVs picks one of the nine
+  themes and an accent over it, kept for each profile on this phone or
+  TV.
 - A show whose spoilers are hidden has an eye-off badge on its poster,
   and its page and its seasons' pages say so.
 
@@ -22,6 +25,19 @@ describes how they are made.
 - Skip Intro and Skip Credits show by themselves for 8 seconds, then only
   with the player's controls, instead of over the whole intro or credits.
   On TVs, OK and the arrows act on the video again once Skip has gone.
+- A profile's avatar is in its own color in every theme, the TV's side
+  menu included, with its initial while its picture loads or when it
+  doesn't.
+
+### Removed
+
+- On TVs, the player's controls no longer say "Ends at" with a time under
+  the clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos, music and audiobooks.
+
+### Fixed
+
+- Up Next's countdown stays in Play now when the episode ends during it.
 
 ## [0.1.20] - 2026-11-27
 
