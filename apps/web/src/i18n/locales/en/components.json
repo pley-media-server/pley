@@ -129,6 +129,7 @@
   },
   "connectionBanner": {
     "offline": "Pley is offline",
+    "retrying": "Reconnecting…",
     "downloads": "Downloads"
   },
   "folderPicker": {
@@ -253,8 +254,8 @@
     "yourRequests": "Your requests",
     "waiting": "waiting",
     "playlists": "Playlists",
-    "allPlaylists": "All playlists",
-    "yourPlaylists": "Your playlists"
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
   },
   "sortLibraries": {
     "title": "Sort libraries",

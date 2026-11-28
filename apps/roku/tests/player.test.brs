@@ -96,18 +96,35 @@ end sub
 
 sub test_player_up_next_at_the_credits()
     item = {
-        files: [{ id: 7 }, { id: 8 }],
+        files: [{ id: 7, duration_ms: 3300000 }, { id: 8, duration_ms: 3300000 }, { id: 9, duration_ms: 3300000 }],
         markers: [
             { file_id: 7, kind: "intro", start_ms: 30000, end_ms: 90000, source: "fingerprint" },
             { file_id: 7, kind: "credits", start_ms: 3100000, end_ms: 3300000, source: "fingerprint" },
-            { file_id: 8, kind: "credits", start_ms: 3200000, end_ms: 3300000, source: "chapter" }
+            { file_id: 8, kind: "credits", start_ms: 3200000, end_ms: 3290000, source: "chapter" }
         ]
     }
-    tkEqual(playerUpNextAt(3300000, playerFileMarkers(item, 7)), 3100000)
-    tkEqual(playerUpNextAt(3300000, playerFileMarkers(item, 8)), 3200000)
-    tkEqual(playerUpNextAt(3300000, playerFileMarkers(item, 9)), 3270000, "no credits for this file: 30 s before the end")
-    tkEqual(playerUpNextAt(3300000, []), 3270000)
-    tkEqual(playerUpNextAt(45000, []), -1, "too short")
+    tkEqual(playerUpNextAt(3300000, playerFileMarkers(item, 7)), 3100000, "credits that run to the end")
+    tkEqual(playerUpNextAt(3300000, playerFileMarkers(item, 8)), 3200000, "10 s before the end: a logo, not a scene")
+    tkEqual(playerUpNextAt(3300000, playerFileMarkers(item, 9)), -1, "no credits for this file: at the end")
+    tkEqual(playerUpNextAt(3300000, []), -1)
+end sub
+
+sub test_player_waits_for_the_end_after_credits_something_follows()
+    item = {
+        files: [{ id: 7, duration_ms: 3300000 }, { id: 8 }],
+        markers: [
+            { file_id: 7, kind: "credits", start_ms: 3000000, end_ms: 3240000, source: "fingerprint" },
+            { file_id: 8, kind: "credits", start_ms: 3100000, end_ms: 3300000, source: "fingerprint" }
+        ]
+    }
+    markers = playerFileMarkers(item, 7, 3300000)
+    tkFalse(markers[0].reachesEnd, "a scene in the last minute")
+    tkEqual(playerUpNextAt(3300000, markers), -1, "Up Next comes at the end")
+    tkEqual(playerSkipFor(markers, 3100000, true).kind, "credits", "Skip Credits shows while Up Next is to come")
+    tkFalse(playerFileMarkers(item, 7, 3240000)[0].reachesEnd, "the file's own length first")
+    tkFalse(playerFileMarkers(item, 8)[0].reachesEnd, "a file of unknown length")
+    tkEqual(playerUpNextAt(0, playerFileMarkers(item, 8)), -1)
+    tkTrue(playerFileMarkers(item, 8, 3300000)[0].reachesEnd, "the session's length, when the file's isn't known")
 end sub
 
 sub test_player_takes_the_markers_of_the_file_played()
@@ -121,8 +138,8 @@ sub test_player_takes_the_markers_of_the_file_played()
             "credits"
         ]
     }
-    tkEqual(playerFileMarkers(item, 2), [{ kind: "intro", startMs: 0, endMs: 5000, key: "intro:0" }])
-    tkEqual(playerFileMarkers(item, invalid), [{ kind: "intro", startMs: 10000, endMs: 70000, key: "intro:10000" }], "the first file's, without other kinds or empty parts")
+    tkEqual(playerFileMarkers(item, 2), [{ kind: "intro", startMs: 0, endMs: 5000, key: "intro:0", reachesEnd: false }])
+    tkEqual(playerFileMarkers(item, invalid), [{ kind: "intro", startMs: 10000, endMs: 70000, key: "intro:10000", reachesEnd: false }], "the first file's, without other kinds or empty parts")
     tkEqual(playerFileMarkers({ files: [{ id: 1 }], markers: invalid }, 1), [])
     tkEqual(playerFileMarkers({ files: [], markers: item.markers }, invalid), [], "no file: no markers")
     tkEqual(playerFileMarkers(invalid, 1), [])
@@ -130,7 +147,7 @@ end sub
 
 function skipMarkers() as object
     return playerFileMarkers({
-        files: [{ id: 1 }],
+        files: [{ id: 1, duration_ms: 1300000 }],
         markers: [
             { file_id: 1, kind: "intro", start_ms: 10000, end_ms: 70000, source: "fingerprint" },
             { file_id: 1, kind: "credits", start_ms: 1200000, end_ms: 1300000, source: "fingerprint" }
@@ -156,9 +173,70 @@ end sub
 sub test_player_leaves_an_episodes_credits_to_up_next()
     markers = skipMarkers()
     tkEqual(playerSkipFor(markers, 1250000, false).kind, "credits", "a movie, or an episode without a next one")
-    tkInvalid(playerSkipFor(markers, 1250000, true), "Up Next comes up instead")
+    tkInvalid(playerSkipFor(markers, 1250000, true), "credits to the end: Up Next comes up instead")
     tkEqual(playerSkipFor(markers, 20000, true).kind, "intro")
     tkInvalid(playerSkipFor(markers, 80000, false))
+end sub
+
+sub test_player_shows_skip_alone_for_8_seconds_with_the_focus()
+    markers = skipMarkers()
+    skip = playerSkipNew()
+    tkFalse(playerSkipLook(skip, 0, false).shown, "no marker")
+    tkTrue(playerSkipEnter(skip, playerActiveMarker(markers, 10000)), "the playhead enters the intro")
+    look = playerSkipLook(skip, 5000, false)
+    tkTrue(look.shown, "before it has appeared, its 8 s are all to come")
+    tkTrue(look.focused, "the controls hidden, it has the focus: OK skips")
+    tkTrue(playerSkipShown(skip, 5000), "its 8 s start as it appears")
+    tkFalse(playerSkipShown(skip, 6000), "and don't start again")
+    tkTrue(playerSkipLook(skip, 12999, false).focused, "on the wall clock: 7.999 s after")
+    look = playerSkipLook(skip, 13000, false)
+    tkFalse(look.shown, "8 s after it appeared, it hides by itself")
+    tkFalse(look.focused, "and the focus goes back to the video")
+end sub
+
+sub test_player_shows_skip_with_the_controls_after_its_8_seconds()
+    markers = skipMarkers()
+    skip = playerSkipNew()
+    playerSkipEnter(skip, markers[0])
+    playerSkipShown(skip, 0)
+    look = playerSkipLook(skip, 4000, true)
+    tkTrue(look.shown, "the controls opened in its 8 s")
+    tkFalse(look.focused, "they keep the focus; Up from the scrubber reaches Skip")
+    look = playerSkipLook(skip, 30000, true)
+    tkTrue(look.shown, "past its 8 s, it comes back with the controls")
+    tkFalse(look.focused, "the controls open on the scrubber, not on Skip")
+    tkFalse(playerSkipLook(skip, 30000, false).shown, "and hides with them")
+    skip.dismissed = true
+    tkFalse(playerSkipLook(skip, 30000, true).shown, "skipped, it stays away")
+end sub
+
+sub test_player_gives_skip_a_fresh_8_seconds_on_entering_a_marker_again()
+    markers = skipMarkers()
+    skip = playerSkipNew()
+    playerSkipEnter(skip, playerActiveMarker(markers, 10000))
+    playerSkipShown(skip, 0)
+    tkFalse(playerSkipEnter(skip, playerActiveMarker(markers, 40000)), "a seek inside the intro")
+    tkFalse(playerSkipLook(skip, 9000, false).shown, "keeps the 8 s where they were")
+    tkFalse(playerSkipEnter(skip, playerActiveMarker(markers, 80000)), "leaving it enters nothing")
+    tkFalse(playerSkipLook(skip, 9000, true).shown, "out of the marker, no Skip with the controls either")
+    tkTrue(playerSkipEnter(skip, playerActiveMarker(markers, 20000)), "seeking back in")
+    tkTrue(playerSkipLook(skip, 60000, false).focused, "starts a fresh 8 s")
+    playerSkipShown(skip, 60000)
+    skip.dismissed = true
+    tkTrue(playerSkipEnter(skip, playerActiveMarker(markers, 1250000)), "the credits")
+    tkFalse(skip.dismissed, "a skipped intro doesn't keep Skip Credits away")
+    tkEqual(skip.appearedAt, -1, "their 8 s start when Skip Credits appears")
+end sub
+
+sub test_player_gives_skip_credits_its_8_seconds_after_up_next_is_cancelled()
+    markers = skipMarkers()
+    skip = playerSkipNew()
+    tkFalse(playerSkipEnter(skip, playerSkipFor(markers, 1250000, true)), "Up Next counts down over the credits")
+    tkFalse(playerSkipLook(skip, 0, true).shown)
+    tkTrue(playerSkipEnter(skip, playerSkipFor(markers, 1260000, false)), "Cancel leaves Skip Credits")
+    tkTrue(playerSkipLook(skip, 100000, false).focused, "on its own")
+    playerSkipShown(skip, 100000)
+    tkFalse(playerSkipLook(skip, 108000, false).shown, "for 8 s")
 end sub
 
 sub test_player_skips_to_the_end_of_an_intro_or_credits()

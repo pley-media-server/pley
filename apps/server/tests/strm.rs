@@ -49,6 +49,8 @@ struct Remote {
     /// Requests for the media kept behind a name and password that came
     /// without them.
     unsigned: Arc<AtomicUsize>,
+    /// The media under `/held/` is answered only once this is false again.
+    holding: Arc<AtomicBool>,
 }
 
 fn ranged(bytes: &[u8], headers: &HeaderMap) -> Response {
@@ -93,6 +95,16 @@ async fn start_remote() -> (Remote, String) {
             get(|State(remote): State<Remote>| async move {
                 remote.redirected.fetch_add(1, Ordering::SeqCst);
                 (StatusCode::FOUND, [(header::LOCATION, format!("/dl/{SECRET}/film.mkv"))])
+            }),
+        )
+        .route(
+            "/held/film.mkv",
+            // A look at it lasts as long as a test needs.
+            get(|State(remote): State<Remote>, headers: HeaderMap| async move {
+                while remote.holding.load(Ordering::SeqCst) {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+                ranged(&media(), &headers)
             }),
         )
         .route("/page", get(|headers: HeaderMap| async move { ranged(b"<html>not a film</html>", &headers) }))
@@ -328,6 +340,7 @@ async fn world_with(more: impl FnOnce(&std::path::Path, &str)) -> World {
     });
     app.state.strm.listen_at(&own);
     let admin = app.setup_admin().await;
+    read_strm_files(&app, true).await;
     let movies = app.media.path().join("movies");
     std::fs::create_dir_all(movies.join("Film (2020)")).unwrap();
     std::fs::write(
@@ -344,6 +357,13 @@ async fn world_with(more: impl FnOnce(&std::path::Path, &str)) -> World {
 
 async fn world() -> World {
     world_with(|_, _| {}).await
+}
+
+/// Turns `.strm` files on, as an administrator does (they're off by
+/// default), or off.
+async fn read_strm_files(app: &TestApp, on: bool) {
+    let patch = pley::settings::SettingsPatch { strm_files: Some(on), ..Default::default() };
+    app.state.settings.update(&app.state.db, patch).await.unwrap();
 }
 
 /// A player that plays the media as it is, and one that plays no Matroska.
@@ -723,6 +743,7 @@ async fn a_transcoder_too_old_to_read_an_address_says_so() {
     app.state.transcoder.start();
     assert!(app.state.transcoder.wait_ready(Duration::from_secs(10)).await);
     let admin = app.setup_admin().await;
+    read_strm_files(&app, true).await;
     std::fs::create_dir_all(app.media.path().join("movies")).unwrap();
     std::fs::write(app.media.path().join("movies/Film (2020).strm"), format!("{remote}/dl/x/film.mkv")).unwrap();
     let library = app.library(&admin, "Movies", "movies", "movies").await;
@@ -730,6 +751,22 @@ async fn a_transcoder_too_old_to_read_an_address_says_so() {
     let started = app.post("/api/playback", &admin, json!({"item_id": film, "caps": plays_mkv()})).await;
     assert_eq!(started.status, StatusCode::NOT_IMPLEMENTED, "{}", started.body);
     assert!(fake.probes.lock().is_empty());
+}
+
+#[tokio::test]
+async fn a_server_lists_none_until_they_are_turned_on() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    std::fs::create_dir_all(app.media.path().join("movies")).unwrap();
+    std::fs::write(app.media.path().join("movies/Film (2020).strm"), "http://192.0.2.1/film.mkv").unwrap();
+    let library = app.library(&admin, "Movies", "movies", "movies").await;
+    assert!(app.ids(library, &admin).await.is_empty());
+    assert_eq!(app.get("/api/settings", &admin).await.body["strm_files"], json!(false));
+
+    let on = app.put("/api/settings", &admin, json!({"strm_files": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.body);
+    app.wait_for_scans().await;
+    assert_eq!(app.ids(library, &admin).await.keys().collect::<Vec<_>>(), ["Film"]);
 }
 
 #[tokio::test]
@@ -742,8 +779,7 @@ async fn turned_off_they_leave_the_libraries_and_nothing_asks_their_addresses() 
     assert_eq!(app.call(Method::GET, &relayed, None, None, &[]).await.status, StatusCode::OK);
 
     // Off, before a scan leaves the file out: nothing reads its address.
-    let off = pley::settings::SettingsPatch { strm_files: Some(false), ..Default::default() };
-    app.state.settings.update(&app.state.db, off).await.unwrap();
+    read_strm_files(app, false).await;
     let asked = w.remote.asked.load(Ordering::SeqCst);
     let refused = w.play("Film", plays_mkv()).await;
     assert_eq!(refused.status, StatusCode::NOT_FOUND);
@@ -779,6 +815,176 @@ async fn a_scan_of_every_file_reads_the_media_again() {
     assert_eq!(w.file("Film").await["container"], json!("mkv"));
     assert_eq!(w.fake.probes.lock().len(), 2);
     assert_eq!(*w.fake.urgency.lock(), [false, false], "a page opening waits for no playback's probe");
+}
+
+#[tokio::test]
+async fn a_scan_finds_what_they_play_once_an_administrator_turned_that_on() {
+    let w = world_with(|movies, remote| {
+        std::fs::create_dir_all(movies.join("Page (2021)")).unwrap();
+        std::fs::write(movies.join("Page (2021)/Page (2021).strm"), format!("{remote}/page")).unwrap();
+    })
+    .await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let settings = |probe: bool| pley::settings::SettingsPatch { strm_probe: Some(probe), ..Default::default() };
+    // Off, as by default: a scan that ends asks nothing.
+    assert!(!app.get("/api/settings", admin).await.body["strm_probe"].as_bool().unwrap());
+    assert!(!pley::strm::find_unknown(&app.state, w.library).await);
+    assert_eq!(w.remote.asked.load(Ordering::SeqCst), 0);
+
+    // On: what each file plays is found, without anyone opening it, and
+    // the page then shows it without asking again.
+    app.state.settings.update(&app.state.db, settings(true)).await.unwrap();
+    assert!(pley::strm::find_unknown(&app.state, w.library).await);
+    assert_eq!(w.kept("Film").await, (Some("mkv".into()), media().len() as i64, Some(60_000)));
+    assert_eq!(w.kept("Page").await, (Some("strm".into()), 0, None), "nothing there to find");
+    assert!(w.remote.asked.load(Ordering::SeqCst) > 0);
+    let probes = w.fake.probes.lock().clone();
+    assert_eq!(probes.len(), 2, "one look per file");
+    assert_eq!(*w.fake.urgency.lock(), [false, false], "a scan's look waits for no playback's probe");
+    assert_eq!(w.file("Film").await["container"], json!("mkv"));
+    assert_eq!(w.fake.probes.lock().len(), 2);
+
+    // Again: what is known isn't looked at again, nor is the address that
+    // failed asked again so soon.
+    let asked = w.remote.asked.load(Ordering::SeqCst);
+    assert!(!pley::strm::find_unknown(&app.state, w.library).await);
+    assert_eq!((w.fake.probes.lock().len(), w.remote.asked.load(Ordering::SeqCst)), (2, asked));
+
+    // Off: nothing is asked, not even for the file that failed.
+    app.state.settings.update(&app.state.db, settings(false)).await.unwrap();
+    assert!(!pley::strm::find_unknown(&app.state, w.library).await);
+    assert_eq!(w.remote.asked.load(Ordering::SeqCst), asked);
+}
+
+#[tokio::test]
+async fn a_finished_scan_walks_the_library_and_tells_the_apps_once() {
+    let w = world_with(|movies, remote| {
+        std::fs::create_dir_all(movies.join("Second (2021)")).unwrap();
+        std::fs::write(movies.join("Second (2021)/Second (2021).strm"), format!("{remote}/dl/{SECRET}/film.mkv"))
+            .unwrap();
+    })
+    .await;
+    let app = &w.app;
+    let on = pley::settings::SettingsPatch { strm_probe: Some(true), ..Default::default() };
+    app.state.settings.update(&app.state.db, on).await.unwrap();
+    let mut events = app.state.events.subscribe();
+    // As the server does once started; then the scanner says a scan ended,
+    // and the walk starts by itself.
+    pley::strm::follow_scans(&app.state);
+    let ended = || pley::events::ServerEvent::ScanFinished { library_id: w.library, added: 0, updated: 0, removed: 0 };
+    app.state.events.send(ended());
+    let mut kept = (w.kept("Film").await, w.kept("Second").await);
+    for _ in 0..400 {
+        if kept.0.0.as_deref() == Some("mkv") && kept.1.0.as_deref() == Some("mkv") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+        kept = (w.kept("Film").await, w.kept("Second").await);
+    }
+    assert_eq!((kept.0.0.as_deref(), kept.1.0.as_deref()), (Some("mkv"), Some("mkv")), "found after the scan");
+    // Both found, one word to the apps, at the walk's end: not one a file.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let mut told = 0;
+    while let Ok(event) = events.try_recv() {
+        if matches!(event, pley::events::ServerEvent::LibraryChanged { library_id } if library_id == w.library) {
+            told += 1;
+        }
+    }
+    assert_eq!(told, 1);
+
+    // Another scan's end finds nothing left to ask.
+    let probes = w.fake.probes.lock().len();
+    app.state.events.send(ended());
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(w.fake.probes.lock().len(), probes);
+}
+
+#[tokio::test]
+async fn turning_it_on_finds_what_the_files_listed_play() {
+    let w = world().await;
+    let on = w.app.put("/api/settings", &w.admin, json!({"strm_probe": true})).await;
+    assert_eq!((on.status, &on.body["strm_probe"]), (StatusCode::OK, &json!(true)), "{}", on.body);
+    let mut kept = w.kept("Film").await;
+    for _ in 0..400 {
+        if kept.0.as_deref() == Some("mkv") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+        kept = w.kept("Film").await;
+    }
+    assert_eq!(kept, (Some("mkv".into()), media().len() as i64, Some(60_000)), "found without a scan");
+}
+
+#[tokio::test]
+async fn a_scan_end_the_listener_missed_still_has_the_library_walked() {
+    let w = world().await;
+    let app = &w.app;
+    let on = pley::settings::SettingsPatch { strm_probe: Some(true), ..Default::default() };
+    app.state.settings.update(&app.state.db, on).await.unwrap();
+    pley::strm::follow_scans(&app.state);
+    // A scan ends, then more happens than the listener keeps before it gets
+    // a turn: the scan's end is among what it missed.
+    let ended = pley::events::ServerEvent::ScanFinished { library_id: w.library, added: 0, updated: 0, removed: 0 };
+    app.state.events.send(ended);
+    for _ in 0..1000 {
+        app.state.events.send(pley::events::ServerEvent::LibrariesChanged);
+    }
+    let mut kept = w.kept("Film").await;
+    for _ in 0..400 {
+        if kept.0.as_deref() == Some("mkv") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+        kept = w.kept("Film").await;
+    }
+    assert_eq!(kept, (Some("mkv".into()), media().len() as i64, Some(60_000)), "found all the same");
+}
+
+#[tokio::test]
+async fn what_opening_an_item_finds_while_a_walk_goes_is_told_at_once() {
+    let mut w = world_with(|movies, remote| {
+        std::fs::create_dir_all(movies.join("Held (2021)")).unwrap();
+        std::fs::write(movies.join("Held (2021)/Held (2021).strm"), format!("{remote}/held/film.mkv")).unwrap();
+    })
+    .await;
+    let on = pley::settings::SettingsPatch { strm_probe: Some(true), ..Default::default() };
+    w.app.state.settings.update(&w.app.state.db, on).await.unwrap();
+    let found = async |w: &World, title: &str| {
+        for _ in 0..400 {
+            if w.kept(title).await.0.as_deref() == Some("mkv") {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        false
+    };
+    // A walk finds Film, and looks at Held until its address answers.
+    w.remote.holding.store(true, Ordering::SeqCst);
+    pley::strm::walk(&w.app.state, w.library);
+    assert!(found(&w, "Film").await);
+
+    // A file it didn't list, opened meanwhile: the apps hear of it at once.
+    w.strm("movies/Later (2022)/Later (2022).strm", &format!("{}/dl/{SECRET}/film.mkv", w.remote_base));
+    w.scan(false).await;
+    let mut events = w.app.state.events.subscribe();
+    let told = |events: &mut tokio::sync::broadcast::Receiver<pley::events::ServerEvent>| {
+        let mut told = 0;
+        while let Ok(event) = events.try_recv() {
+            if matches!(event, pley::events::ServerEvent::LibraryChanged { library_id } if library_id == w.library) {
+                told += 1;
+            }
+        }
+        told
+    };
+    assert_eq!(w.file("Later").await["container"], json!("mkv"));
+    assert_eq!(told(&mut events), 1, "not at the walk's end");
+    assert_eq!(w.kept("Held").await.0.as_deref(), Some("strm"), "the walk still goes");
+
+    // What the walk found itself is told once, as it ends.
+    w.remote.holding.store(false, Ordering::SeqCst);
+    assert!(found(&w, "Held").await);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(told(&mut events), 1);
 }
 
 #[tokio::test]

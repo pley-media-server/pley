@@ -1,5 +1,6 @@
 import { useSignal, type Signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { markGlyph } from "pley-placeholder";
 import type { DiscoverDetail, DiscoverList, DiscoverPage, DiscoverTitle, MediaRequest, RequestList } from "../../api/types";
 import { formatNumber, t } from "../../i18n";
 import { Cancel } from "../../net/transport";
@@ -362,6 +363,7 @@ function DiscoverRows(p: { entry: Entry; inRows: boolean; setInRows: (v: boolean
                 name={x.title}
                 subtitle={titleSubtitle(x, r.mixed)}
                 poster={x.poster_url}
+                mark={markGlyph(x.kind)}
                 badge={titleBadge(x)}
                 tone={titleTone(x)}
                 fid={`${r.list}/${titleKey(x)}`}
@@ -401,6 +403,7 @@ function DiscoverRows(p: { entry: Entry; inRows: boolean; setInRows: (v: boolean
               <RequestTile
                 name={r.title}
                 art={[r.backdrop_url, r.poster_url].filter((u): u is string => !!u)}
+                mark={markGlyph(r.kind)}
                 stage={w.text}
                 tone={w.tone}
                 progress={w.progress}
@@ -545,7 +548,7 @@ function DiscoverHero(p: { title: DiscoverTitle; detail: DiscoverDetail | null; 
   );
 }
 
-/** A row's place while its first page comes: its title and grey wells; nothing takes focus. */
+/** A row's place while its first page comes: its title and gray wells; nothing takes focus. */
 export function RowSkeleton(p: { title: string }) {
   const spec = TILES.poster;
   return (
@@ -560,7 +563,7 @@ export function RowSkeleton(p: { title: string }) {
   );
 }
 
-/** Discover while its first list comes (after 300 ms): grey blocks where the hero and the first row go. */
+/** Discover while its first list comes (after 300 ms): gray blocks where the hero and the first row go. */
 function DiscoverSkeleton() {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -630,7 +633,7 @@ function gridProblem(e: unknown, title: string): { title: string; body: string |
 
 /**
  * Titles as a grid of posters, read a page at a time as focus comes near
- * the end, with a row of grey wells while more come; at the end, Show
+ * the end, with a row of gray wells while more come; at the end, Show
  * more when 5 pages brought too few, which reads 5 more, or Retry when a
  * page failed.
  */
@@ -690,6 +693,7 @@ function TitleGrid(p: {
             name={x.title}
             subtitle={titleSubtitle(x, true)}
             poster={x.poster_url}
+            mark={markGlyph(x.kind)}
             badge={titleBadge(x)}
             tone={titleTone(x)}
             fid={`${p.fidPrefix}/${titleKey(x)}`}

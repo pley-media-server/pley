@@ -64,6 +64,7 @@ import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.designsystem.tile.skeleton
 import app.pley.android.model.LiveCategory
 import app.pley.android.model.LiveChannel
+import app.pley.android.model.LiveNames
 import app.pley.android.model.LiveProgram
 import app.pley.android.screens.livetv.ChannelPages
 import app.pley.android.screens.livetv.LiveTv
@@ -108,10 +109,10 @@ private class GuideScroll(initial: Float) {
 }
 
 /**
- * The programme guide (the web's GuideGrid): channels down, time across
+ * The program guide (the web's GuideGrid): channels down, time across
  * from half an hour before now for two days, now marked by a line. Rows
- * scroll up and down, time sideways; programmes are fetched by chunk as
- * they come into view. A channel plays at a tap, a programme opens its
+ * scroll up and down, time sideways; programs are fetched by chunk as
+ * they come into view. A channel plays at a tap, a program opens its
  * details; Now brings the time back.
  */
 @Composable
@@ -124,6 +125,7 @@ internal fun PhoneGuide(
     onWatch: (LiveChannel) -> Unit,
     onDetails: (LiveChannel, LiveProgram) -> Unit,
 ) {
+    val palette = PleyColors.palette
     val metrics = LocalPhoneMetrics.current
     val layout = if (metrics.widthClass == WidthClass.Compact) GuideLayout.Narrow else GuideLayout.Wide
     val density = LocalDensity.current
@@ -154,7 +156,7 @@ internal fun PhoneGuide(
                     .fillMaxWidth()
                     .height(layout.headerHeight)
                     .background(PleyColors.Bg)
-                    .drawBehind { drawLine(PleyColors.Surface4, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1f) },
+                    .drawBehind { drawLine(palette.border, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1f) },
             ) {
                 Box(Modifier.width(layout.channelWidth).fillMaxHeight().padding(start = 12.dp), contentAlignment = Alignment.CenterStart) {
                     Text(dayOf(maxOf(leftEdge, start), now), style = MaterialTheme.typography.labelMedium, color = PleyColors.Fg, maxLines = 1)
@@ -168,7 +170,7 @@ internal fun PhoneGuide(
                             Modifier
                                 .offset { IntOffset((x - scroll.x).roundToInt(), 0) }
                                 .fillMaxHeight()
-                                .drawBehind { drawLine(PleyColors.Surface4, Offset(0f, size.height * 0.3f), Offset(0f, size.height), 1f) }
+                                .drawBehind { drawLine(palette.border, Offset(0f, size.height * 0.3f), Offset(0f, size.height), 1f) }
                                 .padding(start = 8.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
@@ -192,7 +194,7 @@ internal fun PhoneGuide(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
                                 .layout { measurable, constraints ->
-                                    // Centred on the line.
+                                    // Centered on the line.
                                     val chip = measurable.measure(constraints)
                                     layout(chip.width, chip.height) { chip.place((nowX - scroll.x).roundToInt() - chip.width / 2, 0) }
                                 }
@@ -223,7 +225,7 @@ internal fun PhoneGuide(
                         }
                         GuideRow(
                             channel = channel,
-                            name = LiveTv.channelName(channel, category),
+                            name = LiveNames.channelName(channel, category),
                             programs = guide.byChannel[channel.id],
                             loaded = guide.loaded,
                             origin = origin,
@@ -283,7 +285,7 @@ private fun LoadingRow(layout: GuideLayout, skeleton: app.pley.android.designsys
     }
 }
 
-/** One channel's row: its cell (logo, number, name) and its programmes, placed by time. */
+/** One channel's row: its cell (logo, number, name) and its programs, placed by time. */
 @Composable
 private fun GuideRow(
     channel: LiveChannel,
@@ -301,13 +303,14 @@ private fun GuideRow(
     onWatch: () -> Unit,
     onDetails: (LiveProgram) -> Unit,
 ) {
+    val palette = PleyColors.palette
     val density = LocalDensity.current
     val visible = remember(programs, viewFrom, viewTo, start) { LiveTv.between(programs, maxOf(viewFrom, start), viewTo) }
     Row(
         Modifier
             .fillMaxWidth()
             .height(layout.rowHeight)
-            .drawBehind { drawLine(PleyColors.Surface4.copy(alpha = 0.7f), Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1f) },
+            .drawBehind { drawLine(palette.border.copy(alpha = 0.7f), Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1f) },
     ) {
         val watch = stringResource(R.string.livetv_watch, listOfNotNull(channel.number, name).joinToString(" "))
         Row(
@@ -387,8 +390,8 @@ private fun GuideRow(
 }
 
 /**
- * A programme: its title and times, the one on now edged in the accent
- * with how far it is along its foot, those over dimmed. A programme begun
+ * A program: its title and times, the one on now edged in the accent
+ * with how far it is along its foot, those over dimmed. A program begun
  * before the left edge keeps its title in view.
  */
 @Composable
@@ -457,7 +460,7 @@ private fun ProgramCell(
     }
 }
 
-/** Narrower than this, a programme shows no text. */
+/** Narrower than this, a program shows no text. */
 private const val MIN_TEXT_PX = 60f
 
 internal const val LIVE_TV_GUIDE = "pley.live.guide"

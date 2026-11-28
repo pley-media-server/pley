@@ -369,6 +369,12 @@ pub struct PlaybackRequest {
     /// client's other sessions are left to it to end.
     #[serde(default)]
     pub keep_previous: bool,
+    /// With `keep_previous`: asked for ahead of time, to play once what
+    /// plays now ends (music's next track, read ahead so the two play
+    /// without a gap). It isn't listed as playing until its player's first
+    /// progress report ([`Session::is_listed`]).
+    #[serde(default)]
+    pub ahead: bool,
     /// The player can't send the Authorization header with its media
     /// requests (a TV's own player): the session's addresses carry a key
     /// of their own instead ([`Session::media_key`]).
@@ -410,6 +416,12 @@ pub struct PlaybackRequest {
     /// the player.
     #[serde(skip)]
     pub copy_video_only: bool,
+    /// The audio is converted, never copied nor played as it is, nor made
+    /// again in its own codec ([`converted_audio`]): a Jellyfin app asked so
+    /// (`AllowAudioStreamCopy=false`), as its player does once it has failed
+    /// on the track. Set by the server, never read from the player.
+    #[serde(skip)]
+    pub convert_audio: bool,
     /// Which device the session plays on, when the server starts it for a
     /// device that has no sign-in of its own (a Cast device,
     /// [`crate::cast`]). Set by the server, never read from the player.
@@ -846,7 +858,7 @@ fn range_problem(v: &MediaStream, caps: &Caps) -> Option<String> {
             return None;
         }
         if v.is_dolby_vision_only() {
-            // No HDR10/SDR base layer: colours are wrong without DV processing.
+            // No HDR10/SDR base layer: colors are wrong without DV processing.
             return Some(format!("{label} converted to SDR."));
         }
         // Profile 7/8: an HDR10 or HLG base layer plays as plain HDR.
@@ -905,7 +917,7 @@ const DV_BL_BLU_RAY: i64 = 6;
 ///   enhancement layer Media3 can't decode, is repackaged so its HDR10 base
 ///   layer plays; profile 5, with no base layer, is converted like the
 ///   above, never repackaged (an MPEG-TS remux loses the Dolby Vision
-///   signalling, which leaves its colours wrong).
+///   signaling, which leaves its colors wrong).
 ///
 /// Players that read multivariant playlists ([`Caps::master_playlist`])
 /// get Dolby Vision kept in remuxes, named in the playlist's `CODECS`:
@@ -1180,7 +1192,7 @@ pub fn video_range_shown(v: &MediaStream, caps: &Caps, delivery: Delivery) -> Op
             if v.is_dolby_vision_only() {
                 // No base layer of its own: only a direct play the player
                 // insisted on gets here.
-                format!("{dolby_vision} not decoded (wrong colours)")
+                format!("{dolby_vision} not decoded (wrong colors)")
             } else {
                 let direct = delivery == Delivery::Direct;
                 format!(
@@ -1388,13 +1400,17 @@ fn bit_depth(v: &MediaStream) -> i64 {
 /// multichannel output that takes E-AC-3 (decoded or passed through), else
 /// AC-3 5.1, else AAC with as many channels as the output takes (up to
 /// 5.1). Stereo sources, stereo outputs and players that don't say how many
-/// channels they have (the web) get stereo AAC.
-fn converted_audio(caps: &Caps, source: &MediaStream) -> (AudioCodec, u32) {
+/// channels they have (the web) get stereo AAC. A track the player asked to
+/// have converted (`asked`, [`PlaybackRequest::convert_audio`]), as it does
+/// once it has failed on it, isn't made again in its own codec: E-AC-3
+/// becomes AC-3 5.1 or AAC.
+fn converted_audio(caps: &Caps, source: &MediaStream, asked: bool) -> (AudioCodec, u32) {
     let output = caps.audio_channels.unwrap_or(2).max(1);
     let surround = output >= 6 && source.channels.unwrap_or(2) > 2;
-    if surround && caps.plays_audio("eac3") {
+    let takes = |codec: &str| caps.plays_audio(codec) && !(asked && source.codec == codec);
+    if surround && takes("eac3") {
         (AudioCodec::Eac3, 6)
-    } else if surround && caps.plays_audio("ac3") {
+    } else if surround && takes("ac3") {
         (AudioCodec::Ac3, 6)
     } else {
         // The transcoder never makes more channels than the source has.
@@ -1557,7 +1573,7 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
             }
             video_copy_ok = ok;
             // Version 1 remuxes never name Dolby Vision, and a stream with
-            // no base layer of its own shows the wrong colours unnamed: it
+            // no base layer of its own shows the wrong colors unnamed: it
             // plays only as it is, else converted.
             if ok && v.is_dolby_vision_only() {
                 video_copy_ok = false;
@@ -1577,6 +1593,10 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
     };
     let audio_ok = match audio {
         None => true,
+        Some(_) if req.convert_audio => {
+            reasons.push("Audio conversion requested.".into());
+            false
+        }
         Some(a) if caps.plays_audio(&a.codec) && caps.plays_rate(&a.codec, a.sample_rate) => true,
         Some(a) if caps.plays_audio(&a.codec) => {
             reasons.push(format!(
@@ -1722,8 +1742,10 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
     let audio_req = audio.map(|a| {
         // As the choice of the track counted on (streams::fit): a rate above
         // the player's is converted, which resamples it.
-        let copy = crate::streams::AudioOut::stream_copies(caps, &a.codec) && caps.plays_rate(&a.codec, a.sample_rate);
-        let (codec, channels) = converted_audio(caps, a);
+        let copy = !req.convert_audio
+            && crate::streams::AudioOut::stream_copies(caps, &a.codec)
+            && caps.plays_rate(&a.codec, a.sample_rate);
+        let (codec, channels) = converted_audio(caps, a, req.convert_audio);
         AudioRequest {
             stream_index: Some(a.index),
             mode: if copy { AudioMode::Copy } else { AudioMode::Transcode },
@@ -1973,7 +1995,7 @@ pub struct Session {
     /// its player asked for them (`keyed_urls`): 256 random bits that open
     /// this session's media and nothing else, for as long as it lasts.
     pub media_key: Option<String>,
-    /// Serialises job re-creation when the transcoder lost the job.
+    /// Serializes job re-creation when the transcoder lost the job.
     pub recreate: tokio::sync::Mutex<()>,
     /// The video bitrate its player asked for since it started (kbps),
     /// which a recreated job goes on at too.
@@ -1999,6 +2021,9 @@ pub struct Session {
     /// next sign of life wakes it, and a request for media makes a new
     /// transcode (`api::playback::replacement_job`).
     quiet: AtomicBool,
+    /// Asked for ahead of what plays now ([`PlaybackRequest::ahead`]): not
+    /// listed as playing before its player's first report.
+    pub ahead: bool,
 }
 
 impl Session {
@@ -2053,6 +2078,7 @@ impl Session {
             commands: Mutex::new(CommandWindow::default()),
             last_transcoder_touch: AtomicI64::new(now),
             quiet: AtomicBool::new(false),
+            ahead: false,
         }
     }
 
@@ -2081,11 +2107,14 @@ impl Session {
     }
 
     /// Records a progress report; whether the play state (playing, paused,
-    /// stopped) changed, the place jumped (a seek, a skip) or the session
-    /// woke, which the dashboard and the user's remotes hear about at once.
+    /// stopped) changed, the place jumped (a seek, a skip), the session
+    /// woke, or one asked for ahead plays now and is listed
+    /// ([`Self::is_listed`]), which the dashboard and the user's remotes
+    /// hear about at once.
     pub fn update(&self, position_ms: i64, state: &str) -> bool {
         let now_ms = now_ms();
         let mut play = self.play.lock();
+        let shown = self.ahead && play.reported_at_ms.is_none();
         let changed = play.state != state;
         let jumped = play.reported_at_ms.is_some_and(|at| jumped(&play, at, now_ms, position_ms));
         play.position_ms = position_ms;
@@ -2096,7 +2125,7 @@ impl Session {
         play.reported_at_ms = Some(now_ms);
         drop(play);
         let woke = self.quiet.swap(false, Ordering::SeqCst);
-        changed || jumped || woke
+        changed || jumped || woke || shown
     }
 
     /// The tracks its play request picked, which remotes show until its
@@ -2155,6 +2184,15 @@ impl Session {
     pub fn is_active(&self, now: i64) -> bool {
         let play = self.play.lock();
         play.state != "stopped" && now - play.updated_at <= ACTIVE_WINDOW_SECS
+    }
+
+    /// Whether it is listed as playing (the dashboard, the user's remotes,
+    /// the Plex and Jellyfin APIs' sessions): active ([`Self::is_active`]),
+    /// and, asked for ahead of what plays now ([`Self::ahead`]), reported
+    /// by its player since. Until then its player is still on the session
+    /// before, which is listed.
+    pub fn is_listed(&self, now: i64) -> bool {
+        self.is_active(now) && !(self.ahead && self.play.lock().reported_at_ms.is_none())
     }
 
     /// Keep the transcoder job alive while the player reports progress (paused players).
@@ -2272,7 +2310,7 @@ pub struct Stopped {
 }
 
 /// A key for a session's keyed addresses (`/api/media/{key}/…`): 256
-/// random bits, prefixed so a leaked one is easy to recognise.
+/// random bits, prefixed so a leaked one is easy to recognize.
 pub fn new_media_key() -> String {
     format!("pley_mk_{}", crate::auth::new_token())
 }
@@ -2670,6 +2708,12 @@ impl Sessions {
     pub fn active(&self) -> Vec<Arc<Session>> {
         let now = now();
         self.list().into_iter().filter(|s| s.is_active(now)).collect()
+    }
+
+    /// The sessions listed as playing ([`Session::is_listed`]).
+    pub fn listed(&self) -> Vec<Arc<Session>> {
+        let now = now();
+        self.list().into_iter().filter(|s| s.is_listed(now)).collect()
     }
 
     /// Seconds since anything played: 0 while a player is there, counted
@@ -3103,6 +3147,7 @@ mod tests {
             mode: PlaybackMode::Auto,
             client_id: None,
             keep_previous: false,
+            ahead: false,
             keyed_urls: false,
             controls: Controls::new(),
             device_name: None,
@@ -3111,6 +3156,7 @@ mod tests {
             fmp4_segments: false,
             download: false,
             copy_video_only: false,
+            convert_audio: false,
             stream_only: false,
             api: Api::Pley,
             device_id: None,
@@ -3151,7 +3197,7 @@ mod tests {
         let through_hls = PlaybackRequest { stream_only: true, ..req.clone() };
         let d = decide(&f, Some(&i), &i.streams, &through_hls);
         assert_eq!((d.method, d.video.unwrap().mode), (Method::Remux, VideoMode::Copy));
-        // A file never analysed is decided as when its original is asked
+        // A file never analyzed is decided as when its original is asked
         // for: as it is where the player opens it, and else not copied.
         assert_eq!(decide(&f, None, &[], &req).method, Method::Direct);
         let d = decide(&file("mkv", 20_000_000), None, &[], &req);
@@ -4143,6 +4189,23 @@ mod tests {
         let forgotten = ids(sessions.sweep(later).forgotten);
         assert_eq!(forgotten.len(), 4);
         assert!(sessions.list().is_empty());
+    }
+
+    #[test]
+    fn a_session_asked_for_ahead_is_listed_once_its_player_reports() {
+        let sessions = Sessions::default();
+        let playing = sessions.insert(session(1, Some("phone"), false));
+        let mut next = session(1, Some("phone"), false);
+        next.ahead = true;
+        let next = sessions.insert(next);
+        let ids = |list: Vec<Arc<Session>>| list.iter().map(|s| s.id.clone()).collect::<Vec<_>>();
+        // Its player is still on the track before: that one alone is listed, both are active.
+        assert_eq!(ids(sessions.listed()), vec![playing.id.clone()]);
+        assert_eq!(sessions.active().len(), 2);
+        // Its first report lists it, and says so at once.
+        assert!(next.update(0, "playing"));
+        assert!(ids(sessions.listed()).contains(&next.id));
+        assert!(!next.update(0, "playing"), "said once");
     }
 
     #[test]

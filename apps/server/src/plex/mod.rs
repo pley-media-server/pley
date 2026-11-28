@@ -50,7 +50,7 @@ pub use xml::Node;
 /// Plex version reported to clients. Tools gate features on it.
 pub const PLEX_VERSION: &str = concat!("1.41.0.0-pley.", env!("CARGO_PKG_VERSION"));
 
-/// The Plex API as a service: paths are normalised before routing.
+/// The Plex API as a service: paths are normalized before routing.
 pub type Service = MapRequest<Router, fn(Request) -> Request>;
 
 pub fn service(state: AppState) -> Service {
@@ -382,7 +382,7 @@ fn normalize(mut req: Request) -> Request {
 
 // ------------------------------------------------------------------ rendering
 
-/// Handlers return a [`Node`]; it is serialised here once the requested
+/// Handlers return a [`Node`]; it is serialized here once the requested
 /// format (XML or JSON) is known.
 #[derive(Clone)]
 struct NodeBody(Arc<Node>);
@@ -448,6 +448,14 @@ pub enum PlexError {
 }
 
 pub type PlexResult<T> = Result<T, PlexError>;
+
+/// `404` for an item in a library this request doesn't get, as reading it
+/// answers: an audiobook library, which other apps don't see
+/// ([`crate::auth::AuthUser::audiobooks`]). Nothing here changes such an
+/// item either. Collections are only in movie and TV libraries.
+pub(crate) async fn reachable(state: &AppState, user: &AuthUser, library_id: i64) -> PlexResult<()> {
+    if crate::access::withholds(&state.db, user, library_id).await? { Err(PlexError::NotFound) } else { Ok(()) }
+}
 
 impl From<AppError> for PlexError {
     fn from(err: AppError) -> Self {
@@ -548,6 +556,11 @@ impl FromRequestParts<AppState> for PlexUser {
                 let user =
                     state.auth.validate_compatibility(&token, Some(&used)).await.ok_or(PlexError::Unauthorized)?;
                 parts.extensions.insert(user.clone());
+                if let Ok(client) = ClientInfo::from_request_parts(parts, state).await {
+                    crate::traffic::name(&parts.extensions, &user.username, || {
+                        client.shown_device().unwrap_or_default()
+                    });
+                }
                 user
             }
         };
@@ -663,6 +676,14 @@ pub struct ClientInfo {
     pub device: Option<String>,
     pub device_name: Option<String>,
     pub address: Option<String>,
+}
+
+impl ClientInfo {
+    /// Its device as Now playing shows it: the device's name, or else the
+    /// app's.
+    pub fn shown_device(&self) -> Option<String> {
+        self.device_name.as_deref().or(self.product.as_deref()).and_then(crate::oauth::clients::clean_name)
+    }
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for ClientInfo {

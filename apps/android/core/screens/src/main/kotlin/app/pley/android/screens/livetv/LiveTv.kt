@@ -88,35 +88,6 @@ object LiveTv {
     /** At most this many groups show for a search. */
     const val FOUND_GROUPS = 12
 
-    /**
-     * A name's region and the rest, when it begins with one the way
-     * providers write them ("UK| Sport", "[UK] Sport", "UK: Sport"), as the
-     * server splits group names.
-     */
-    fun splitRegion(name: String): Pair<String, String>? {
-        val n = name.trim().replace(LEADING_BARS, "")
-        val m = BRACKETED.matchEntire(n) ?: BARRED.matchEntire(n) ?: COLON.matchEntire(n) ?: return null
-        val region = m.groupValues[1].trim()
-        val rest = m.groupValues[2].replace(LEADING_MARKS, "").trim()
-        return if (region.isNotEmpty() && rest.isNotEmpty()) region to rest else null
-    }
-
-    /**
-     * A channel's name as a list shows it: in a group, without the region
-     * the group already says ("Sky Sports 1" in UK · Sport, not "UK| Sky
-     * Sports 1").
-     */
-    fun channelName(channel: LiveChannel, category: LiveCategory?): String {
-        if (category !is LiveCategory.Group) return channel.name
-        val name = splitRegion(channel.name) ?: return channel.name
-        val group = splitRegion(channel.group) ?: return channel.name
-        return if (name.first.equals(group.first, ignoreCase = true)) name.second else channel.name
-    }
-
-    /** "UK · Sport" for a group of a region; its name otherwise. */
-    fun groupName(group: LiveGroup?, name: String): String =
-        if (group?.region != null) "${group.region} · ${group.label}" else group?.label ?: name
-
     /** Where the guide starts for [now] (unix seconds): the start of the half hour before the one it is in. */
     fun guideStart(now: Long): Long = Math.floorDiv(now, SLOT_S) * SLOT_S - SLOT_S
 
@@ -133,7 +104,7 @@ object LiveTv {
         return (first..last step size).filter { it >= floor && it < start + GUIDE_SPAN_S }
     }
 
-    /** The programmes of [guides] by channel, each list by start, one programme per start. */
+    /** The programs of [guides] by channel, each list by start, one program per start. */
     fun merge(guides: List<LiveGuide>): Map<Long, List<LiveProgram>> {
         val out = HashMap<Long, MutableMap<Long, LiveProgram>>()
         for (guide in guides) {
@@ -145,11 +116,11 @@ object LiveTv {
         return out.mapValues { (_, byStart) -> byStart.values.sortedBy { it.start } }
     }
 
-    /** The programmes that show between [from] and [to] (unix seconds). */
+    /** The programs that show between [from] and [to] (unix seconds). */
     fun between(programs: List<LiveProgram>?, from: Long, to: Long): List<LiveProgram> =
         programs.orEmpty().filter { it.stop > from && it.start < to }
 
-    /** A programme's rest at [now], as hours and minutes ("1 h 5 min left"). */
+    /** A program's rest at [now], as hours and minutes ("1 h 5 min left"). */
     fun left(program: LiveProgram, now: Long): Pair<Int, Int> {
         val minutes = maxOf(1, Math.round((program.stop - now) / 60.0).toInt())
         return minutes / 60 to minutes % 60
@@ -162,12 +133,6 @@ object LiveTv {
      */
     fun daysApart(seconds: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
         ChronoUnit.DAYS.between(Instant.ofEpochSecond(now).atZone(zone).toLocalDate(), Instant.ofEpochSecond(seconds).atZone(zone).toLocalDate())
-
-    private val LEADING_BARS = Regex("^\\|+\\s*")
-    private val BRACKETED = Regex("^\\[([^\\]]{1,16})]\\s*(.+)$")
-    private val BARRED = Regex("^([^|]{1,16})\\|\\s*(.+)$")
-    private val COLON = Regex("^([A-Z]{1,4}):\\s*(.+)$")
-    private val LEADING_MARKS = Regex("^[|:\\-\\s]+")
 }
 
 /**
@@ -268,7 +233,7 @@ class ChannelPaging(
 }
 
 /**
- * Where Live TV's changes run (a favourite set): to their end on the main
+ * Where Live TV's changes run (a favorite set): to their end on the main
  * thread's loop, whatever happens to the screen that asked.
  */
 internal val LiveWork: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

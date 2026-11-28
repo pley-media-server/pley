@@ -56,12 +56,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -81,10 +83,9 @@ import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.PleyTv
 import app.pley.android.designsystem.PleyType
 import app.pley.android.designsystem.TvSafeArea
+import app.pley.android.designsystem.countdownFill
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
-import app.pley.android.designsystem.image.Artwork
-import app.pley.android.designsystem.image.ArtworkImage
 import app.pley.android.designsystem.image.GradientBitmaps
 import app.pley.android.designsystem.image.drawStretched
 import app.pley.android.designsystem.reducedMotion
@@ -100,7 +101,8 @@ import kotlinx.coroutines.delay
  * What shows over the video besides the controls (design spec §2.7): the
  * title as an item begins, Skip, Up Next, the seek badge, buffering, the
  * refresh-rate switch, errors and toasts. With the controls hidden, only
- * Skip's and Up Next's countdowns move, once a second (§6).
+ * Up Next's countdown moves: its sweep, of which only the drawing follows,
+ * and its number once a second (§6).
  */
 
 /**
@@ -155,9 +157,10 @@ private val TitleBand by lazy {
  * Skip Intro / Skip Credits: a quiet button, its right edge at x = 912, its
  * bottom at y = 489 (or 355 with the controls shown). Dark and see-through
  * with a faint outline over the picture; with the focus, which the screen
- * gives it, only its outline firms up: no fill of the accent, no growing,
- * no countdown. It fades out over 150 ms when the marker ends. [visible]
- * says whether it shows.
+ * gives it while it shows by itself, only its outline firms up: no fill of
+ * the accent, no growing, no countdown. It fades out over 150 ms when the
+ * marker ends, and after its first 8 s by itself, coming back with the
+ * controls. [visible] says whether it shows.
  */
 @Composable
 internal fun BoxScope.TvSkipButton(
@@ -220,10 +223,10 @@ internal fun BoxScope.TvSkipButton(
 
 /**
  * Up Next (design spec §2.7): a 300 dp card, right edge at x = 912 and
- * bottom at y = 489, on surface2 at 96 %: the next one's still, "Up next ·
- * S2 · E6" and its title, then "Play now" with a ring filling over the
- * countdown (stepped once a second; "Next in 7" with reduced motion) and
- * Cancel.
+ * bottom at y = 489, on surface2 at 96 %: "Up next · S2 · E6" and the next
+ * one's title, then "Play now (7)" with a sweep filling it smoothly over
+ * the countdown ("Next in 7", stepped, with reduced motion) and Cancel. No
+ * still: the card stays small over the credits.
  */
 @Composable
 internal fun BoxScope.TvUpNextCard(card: UpNextUi?, ui: TvPlayerUi, onPlay: () -> Unit, onCancel: () -> Unit) {
@@ -247,17 +250,14 @@ internal fun BoxScope.TvUpNextCard(card: UpNextUi?, ui: TvPlayerUi, onPlay: () -
                 .then(if (tier != Tier.T0) Modifier.shadow(16.dp, PleyShape.Dialog, ambientColor = Color.Black, spotColor = Color.Black) else Modifier)
                 .clip(PleyShape.Dialog)
                 .background(PleyColors.Surface2.copy(alpha = 0.96f))
-                .testTag(TAG_UP_NEXT)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .testTag(TAG_UP_NEXT),
         ) {
-            Artwork(
-                shown.imageUrl?.let { ArtworkImage(listOf(it), maxWidth = UP_NEXT_IMAGE_WIDTH) },
-                title = shown.title,
-                modifier = Modifier.fillMaxWidth().height(UP_NEXT_IMAGE_HEIGHT),
-            )
             Column(Modifier.padding(16.dp)) {
-                BasicText(TvPlayerText.episodeLine(shown.heading) ?: shown.heading, style = PleyType.Tv.Caption.copy(color = PleyColors.Muted), maxLines = 1)
-                BasicText(shown.title, style = PleyType.Tv.Title.copy(color = PleyColors.Fg), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // Announced once, as the card shows: not Play now's seconds, every one of them.
+                Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                    BasicText(TvPlayerText.episodeLine(shown.heading) ?: shown.heading, style = PleyType.Tv.Caption.copy(color = PleyColors.Muted), maxLines = 1)
+                    BasicText(shown.title, style = PleyType.Tv.Title.copy(color = PleyColors.Fg), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PlayNowButton(shown.secondsLeft, reduced, ui, onPlay)
@@ -280,17 +280,30 @@ internal fun BoxScope.TvUpNextCard(card: UpNextUi?, ui: TvPlayerUi, onPlay: () -
     }
 }
 
-/** "Play now", focused when the card shows, with the countdown's ring (or words) inside it. */
+/**
+ * "Play now", focused when the card shows, with the countdown in it as on
+ * phones: "Play now (7)" and a sweep across the button, moving smoothly
+ * ("Next in 7" and a step each second with reduced motion). The button
+ * keeps the width of the countdown's first second as the count shortens.
+ */
 @Composable
 private fun PlayNowButton(secondsLeft: Int?, reduced: Boolean, ui: TvPlayerUi, onPlay: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
-    val content = if (focused) PleyColors.OnAccent else PleyColors.Fg
+    val label = playNowLabel(secondsLeft, reduced)
+    val widest = playNowLabel(secondsLeft?.let { COUNTDOWN_S }, reduced)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelWidth = remember(widest, measurer, density) {
+        with(density) { measurer.measure(widest, PleyType.Tv.Label, maxLines = 1).size.width.toDp() }
+    }
+    val done = countdownFill(secondsLeft, COUNTDOWN_S, smooth = !reduced)
+    // Darker over the accent of a focused button, as on phones; lighter over the faint fill it has at rest.
+    val sweep = if (focused) Color.Black.copy(alpha = 0.18f) else PleyColors.Fg.copy(alpha = 0.14f)
     Button(
         onClick = onPlay,
         interactionSource = interactions,
         modifier = Modifier
-            .heightIn(min = UP_NEXT_BUTTON)
             .testTag(TAG_PLAY_NOW)
             .focusRequester(ui.requester(PlayerFocus.UpNext))
             .onFocusChanged { if (it.isFocused) ui.focused = PlayerFocus.UpNext }
@@ -315,43 +328,39 @@ private fun PlayNowButton(secondsLeft: Int?, reduced: Boolean, ui: TvPlayerUi, o
             focusedBorder = Border.None,
             pressedBorder = Border.None,
         ),
-        contentPadding = PaddingValues(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+        // The row inside takes the padding, so its sweep reaches the button's edges.
+        contentPadding = PaddingValues(0.dp),
     ) {
-        Icon(PleyIcons.Play, contentDescription = null, size = 22.dp, tint = LocalContentColor.current)
-        Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.tv_player_play_now), style = PleyType.Tv.Label)
-        if (secondsLeft != null) {
-            Spacer(Modifier.width(12.dp))
-            if (reduced) {
-                Text(stringResource(R.string.tv_player_next_in, secondsLeft), style = PleyType.Tv.Caption)
-            } else {
-                CountdownRing(secondsLeft, content)
-            }
+        Row(
+            Modifier
+                .heightIn(min = UP_NEXT_BUTTON)
+                // Under the label, inside the button's shape and its growing with the focus. Only this
+                // drawing follows the fill ([countdownFill]).
+                .drawBehind {
+                    val swept = done.value
+                    if (swept > 0f) drawRect(sweep, size = Size(size.width * swept, size.height))
+                }
+                .padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(PleyIcons.Play, contentDescription = null, size = 22.dp, tint = LocalContentColor.current)
+            Spacer(Modifier.width(10.dp))
+            Text(label, style = PleyType.Tv.Label, maxLines = 1, modifier = Modifier.widthIn(min = labelWidth))
         }
     }
 }
 
-/** A 22 dp ring filling over the 10 s countdown, redrawn as the seconds change. */
+/** Play now's words: with the seconds left while a countdown runs, as the phone's card has them. */
 @Composable
-private fun CountdownRing(secondsLeft: Int, color: Color) {
-    val stroke = 3.dp
-    Box(
-        Modifier
-            .size(22.dp)
-            .drawBehind {
-                val w = stroke.toPx()
-                val inset = w / 2f
-                val arcSize = Size(size.width - w, size.height - w)
-                drawArc(color.copy(alpha = 0.25f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(w))
-                val done = ((COUNTDOWN_S - secondsLeft).toFloat() / COUNTDOWN_S).coerceIn(0f, 1f)
-                drawArc(color, -90f, 360f * done, false, Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round))
-            },
-    )
+private fun playNowLabel(secondsLeft: Int?, reduced: Boolean): String = when {
+    secondsLeft == null -> stringResource(R.string.tv_player_play_now)
+    reduced -> stringResource(R.string.tv_player_next_in, secondsLeft)
+    else -> stringResource(R.string.tv_player_play_now_in, secondsLeft)
 }
 
 /**
  * The seek badge with the controls hidden (design spec §2.7): a 64 dp `bg`
- * 60 % circle with "−10 s" or "+30 s", centred in the left or right third.
+ * 60 % circle with "−10 s" or "+30 s", centered in the left or right third.
  */
 @Composable
 internal fun BoxScope.TvSeekBadge(deltaMs: Long?) {
@@ -376,7 +385,7 @@ private val BiasCentreRightThird = androidx.compose.ui.BiasAlignment(2f / 3f, 0f
 
 /**
  * Buffering (design spec §2.7): after 500 ms of waiting, a 40 dp ring, a
- * 2 dp fg stroke with a turning accent arc, centred. The one thing that
+ * 2 dp fg stroke with a turning accent arc, centered. The one thing that
  * moves with the controls hidden besides the countdowns, and only while
  * playback waits; 2.5 s while the last picture stands in for a stream made
  * ready beside it ([handoff]). While the server is out of reach ([reconnecting]),
@@ -385,6 +394,7 @@ private val BiasCentreRightThird = androidx.compose.ui.BiasAlignment(2f / 3f, 0f
  */
 @Composable
 internal fun BoxScope.TvBufferingRing(waiting: Boolean, reconnecting: Boolean, handoff: Boolean = false) {
+    val palette = PleyColors.palette
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(waiting, handoff) {
         show = false
@@ -407,8 +417,8 @@ internal fun BoxScope.TvBufferingRing(waiting: Boolean, reconnecting: Boolean, h
                 val w = 2.dp.toPx()
                 val inset = w / 2f
                 val arcSize = Size(size.width - w, size.height - w)
-                drawArc(PleyColors.Fg, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(w))
-                drawArc(PleyColors.Accent, angle - 90f, 90f, false, Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round))
+                drawArc(palette.fg, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(w))
+                drawArc(palette.accent, angle - 90f, 90f, false, Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round))
             },
     )
     if (reconnecting) {
@@ -429,7 +439,7 @@ internal fun BoxScope.TvBufferingRing(waiting: Boolean, reconnecting: Boolean, h
 
 private val RING_SIZE = 40.dp
 
-/** Lays the label [gap] under the ring, centred on the screen as the ring is: the ring stays where it is. */
+/** Lays the label [gap] under the ring, centered on the screen as the ring is: the ring stays where it is. */
 private fun Modifier.underRing(gap: Dp): Modifier = layout { measurable, constraints ->
     val label = measurable.measure(constraints)
     layout(label.width, label.height) { label.place(0, (RING_SIZE / 2 + gap).roundToPx() + label.height / 2) }
@@ -452,7 +462,7 @@ internal fun BoxScope.TvSwitchingCover() {
 
 /**
  * A playback that stopped (design spec §8): "Can't play this item", the
- * reason, "Try again" (focused) when it may help, and Back, centred on
+ * reason, "Try again" (focused) when it may help, and Back, centered on
  * black.
  */
 @Composable
@@ -522,7 +532,7 @@ internal fun BoxScope.TvPlayerToast(toast: PlayerToast?, controlsShown: Boolean,
     }
 }
 
-/** The video's own focus holder while the controls are hidden: Left, Right, Centre and the rest arrive through it. */
+/** The video's own focus holder while the controls are hidden: Left, Right, Center and the rest arrive through it. */
 internal fun Modifier.videoFocus(ui: TvPlayerUi, enabled: Boolean, label: String): Modifier = this
     .focusRequester(ui.requester(PlayerFocus.Video))
     .onFocusChanged { if (it.isFocused) ui.focused = PlayerFocus.Video else if (ui.focused == PlayerFocus.Video) ui.focused = null }
@@ -533,9 +543,7 @@ internal fun Modifier.videoFocus(ui: TvPlayerUi, enabled: Boolean, label: String
 private const val SKIP_FADE_MS = 150
 private const val COUNTDOWN_S = 10
 private const val BUFFERING_DELAY_MS = 500L
-private const val UP_NEXT_IMAGE_WIDTH = 640
 private val UP_NEXT_WIDTH = 300.dp
-private val UP_NEXT_IMAGE_HEIGHT = 169.dp
 
 /** Play now and Cancel: taller than a page's buttons, as the controls' Play is. */
 private val UP_NEXT_BUTTON = 44.dp

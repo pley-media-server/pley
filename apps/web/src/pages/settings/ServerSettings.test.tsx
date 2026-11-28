@@ -16,6 +16,7 @@ const SETTINGS = {
   tvdb_api_key: "",
   tvdb_pin: "",
   music_metadata: true,
+  book_metadata: true,
   hwaccel: "auto",
   hardware_decoding: true,
   tonemapping: "auto",
@@ -112,25 +113,53 @@ describe("ServerSettings", () => {
     expect(screen.queryByRole("switch", { name: "Read NFO files" })).not.toBeInTheDocument();
   });
 
-  it("turns .strm files off, and has no switch for a server before them", async () => {
+  it("turns .strm files on, and has no switch for a server before them", async () => {
     const user = userEvent.setup();
     const requests = mockApi({
-      "GET /api/settings": () => ({ ...SETTINGS, strm_files: true }),
+      "GET /api/settings": () => ({ ...SETTINGS, strm_files: false }),
       "GET /api/system": () => ({}),
-      "PUT /api/settings": (req) => ({ ...SETTINGS, strm_files: true, ...(req.body as Partial<Settings>) }),
+      "PUT /api/settings": (req) => ({ ...SETTINGS, strm_files: false, ...(req.body as Partial<Settings>) }),
     });
     const first = renderWithProviders(<ServerSettings />);
     const toggle = await screen.findByRole("switch", { name: "Read .strm files" });
-    expect(toggle).toBeChecked();
+    expect(toggle).not.toBeChecked();
     await user.click(toggle);
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ strm_files: false }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ strm_files: true }));
     first.unmount();
 
     mockApi({ "GET /api/settings": () => SETTINGS, "GET /api/system": () => ({}) });
     renderWithProviders(<ServerSettings />);
     expect(await screen.findByLabelText("Server name")).toHaveValue("Den");
     expect(screen.queryByRole("switch", { name: "Read .strm files" })).not.toBeInTheDocument();
+  });
+
+  it("finds what .strm files play after a scan, once .strm files are read", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/settings": () => ({ ...SETTINGS, strm_files: true, strm_probe: false }),
+      "GET /api/system": () => ({}),
+      "PUT /api/settings": (req) => ({ ...SETTINGS, strm_files: true, strm_probe: false, ...(req.body as Partial<Settings>) }),
+    });
+    const first = renderWithProviders(<ServerSettings />);
+    const toggle = await screen.findByRole("switch", { name: "Preload media info from .strm files" });
+    expect(toggle).toBeEnabled();
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ strm_probe: true }));
+    first.unmount();
+
+    // .strm files not read: nothing to find, so no switch for it, until they are.
+    mockApi({
+      "GET /api/settings": () => ({ ...SETTINGS, strm_files: false, strm_probe: false }),
+      "GET /api/system": () => ({}),
+    });
+    renderWithProviders(<ServerSettings />);
+    const reading = await screen.findByRole("switch", { name: "Read .strm files" });
+    expect(screen.queryByRole("switch", { name: "Preload media info from .strm files" })).not.toBeInTheDocument();
+    await user.click(reading);
+    expect(await screen.findByRole("switch", { name: "Preload media info from .strm files" })).not.toBeChecked();
   });
 
   it("requires two-step sign-in only from an administrator who uses it", async () => {
@@ -219,7 +248,7 @@ describe("ServerSettings", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
-  it("greys out previews for whole libraries without seek previews", async () => {
+  it("grays out previews for whole libraries without seek previews", async () => {
     const user = userEvent.setup();
     mockApi({ "GET /api/settings": () => SETTINGS, "GET /api/system": () => ({}) });
     renderWithProviders(<ServerSettings />);
@@ -231,14 +260,14 @@ describe("ServerSettings", () => {
     expect(screen.getByText("Needs Seek previews.")).toBeInTheDocument();
   });
 
-  it("greys out intro detection when the transcoder's FFmpeg has no Chromaprint, and says why", async () => {
+  it("grays out intro detection when the transcoder's FFmpeg has no Chromaprint, and says why", async () => {
     mockApi({
       "GET /api/settings": () => SETTINGS,
       "GET /api/system": () => ({ os: "windows", transcoder: { available: true, managed: true, encoders: ["libx264"], accels: [], chromaprint: false } }),
     });
     renderWithProviders(<ServerSettings />);
     const detect = await screen.findByRole("switch", { name: "Detect intros and credits" });
-    // The current value stays, greyed out with the reason.
+    // The current value stays, grayed out with the reason.
     expect(detect).toBeDisabled();
     expect(detect).toBeChecked();
     expect(screen.getByText(/lacks Chromaprint/)).toBeInTheDocument();
@@ -276,7 +305,7 @@ describe("ServerSettings", () => {
     );
   });
 
-  it("leaves library work out on a server before it, and greys it out with nothing to run", async () => {
+  it("leaves library work out on a server before it, and grays it out with nothing to run", async () => {
     const user = userEvent.setup();
     mockApi({ "GET /api/settings": () => SETTINGS, "GET /api/system": () => ({}) });
     const first = renderWithProviders(<ServerSettings />);

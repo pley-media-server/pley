@@ -1,16 +1,17 @@
 sub init()
+    m.c = uiColors()
+    uiRecolor(m.top, m.c)
     m.background = m.top.findNode("background")
     m.bar = m.top.findNode("bar")
     m.title = m.top.findNode("title")
     m.subtitle = m.top.findNode("subtitle")
     m.duration = m.top.findNode("duration")
-    ' A disc's heading (kind "disc"; QueueRow has none): its words alone,
-    ' never drawn focused.
+    ' A disc's heading (kind "disc"): its words alone, never drawn focused.
     m.heading = m.top.findNode("heading")
     m.isHeading = false
-    ' Up next's track playing (current; an album's tracks have none): in
-    ' bold, in the accent.
-    m.isCurrent = false
+    ' Pley's type where the markup names Roku's (a list's items are made
+    ' after the scene restyled the screen).
+    uiRestyle(m.top)
 end sub
 
 sub onContent()
@@ -22,9 +23,7 @@ sub onContent()
         m.heading.text = ""
         if m.isHeading then m.heading.text = track.title
     end if
-    m.isCurrent = track.hasField("current") and track.current = true
-    m.title.font = "font:SmallSystemFont"
-    if m.isCurrent then m.title.font = "font:SmallBoldSystemFont"
+    m.title.font = uiSystemFont(33)
     m.background.visible = not m.isHeading
     m.title.visible = not m.isHeading
     m.title.text = track.title
@@ -37,11 +36,10 @@ sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus and not m.isHeading
     m.bar.visible = focused
     if focused
-        m.background.color = "0x2E3440FF"
-        m.title.color = "0x7DD3FCFF"
+        m.background.color = m.c.surface3
+        m.title.color = m.c.accentHover
     else
-        m.background.color = "0x1E222AFF"
-        m.title.color = "0xEBEBEBFF"
-        if m.isCurrent then m.title.color = "0x38BDF8FF"
+        m.background.color = m.c.surface
+        m.title.color = m.c.fg
     end if
 end sub

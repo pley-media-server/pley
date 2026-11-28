@@ -95,6 +95,12 @@ pub fn playing_audio(file: Option<&MediaFile>, info: &PlaybackInfo) -> Option<Me
         .map(|s| (*s).clone())
 }
 
+/// The audio track a file starts with, before the player switches: its default, else its first.
+pub fn starting_audio(file: Option<&MediaFile>) -> Option<MediaStream> {
+    let audio = audio_streams(file);
+    audio.iter().find(|s| s.default).or(audio.first()).map(|s| (*s).clone())
+}
+
 /// The subtitles to start with: as asked (-1: none, as the title's page or a cast asks), else the
 /// profile's choice; none is off, whatever the file flags.
 pub fn initial_subtitle(file: Option<&MediaFile>, requested: Option<i64>) -> Option<MediaStream> {
@@ -152,6 +158,17 @@ pub fn audio_plays_here(stream: Option<&MediaStream>, caps: Option<&ClientCaps>)
         (Some(s), Some(c)) => c.plays_audio(&s.codec),
         _ => true,
     }
+}
+
+/// `caps` without the audio `codecs` (the server's names), decoded or sent
+/// on: the TV failed to play them, so the server picks another track or
+/// converts them.
+pub fn without_audio(caps: Option<&ClientCaps>, codecs: &[String]) -> Option<ClientCaps> {
+    let mut caps = caps?.clone();
+    for list in [&mut caps.audio_codecs, &mut caps.audio_decode, &mut caps.audio_passthrough] {
+        list.retain(|c| !codecs.iter().any(|r| r.eq_ignore_ascii_case(c)));
+    }
+    Some(caps)
 }
 
 /// Whether this TV opens `file`'s container as it is.
@@ -243,8 +260,8 @@ pub fn mime_type_of(container: Option<&str>) -> Option<&'static str> {
 }
 
 /// The Dolby Vision guards (the Android app's `DvGuards`): a session that
-/// would show wrong colours is asked for again another way. A remux of
-/// profile 5 loses its signalling in MPEG-TS on a TV that doesn't read the
+/// would show wrong colors is asked for again another way. A remux of
+/// profile 5 loses its signaling in MPEG-TS on a TV that doesn't read the
 /// master playlist's Dolby Vision codecs: transcode it. Direct play of
 /// profile 7 on a TV that doesn't decode it: its HDR10 base layer.
 pub fn dv_retry_mode(info: &PlaybackInfo, file: Option<&MediaFile>, caps: Option<&ClientCaps>) -> Option<PlaybackMode> {
@@ -321,6 +338,24 @@ mod tests {
             picture_url_at("/api/media/k/subtitles-3.mks?x=1", 90_000),
             "/api/media/k/subtitles-3.mks?x=1&at=90000"
         );
+    }
+
+    #[test]
+    fn audio_refused_after_it_failed_leaves_the_caps_decoded_or_passed_through() {
+        let words = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let caps = ClientCaps {
+            audio_codecs: words(&["aac", "ac3", "eac3"]),
+            audio_decode: words(&["aac", "AC3", "eac3"]),
+            audio_passthrough: words(&["ac3", "eac3", "truehd"]),
+            ..ClientCaps::default()
+        };
+        let refused = without_audio(Some(&caps), &words(&["ac3", "truehd"])).unwrap();
+        assert_eq!(refused.audio_codecs, ["aac", "eac3"]);
+        assert_eq!(refused.audio_decode, ["aac", "eac3"]);
+        assert_eq!(refused.audio_passthrough, ["eac3"]);
+        assert!(!refused.plays_audio("ac3"));
+        assert_eq!(without_audio(Some(&caps), &[]), Some(caps));
+        assert_eq!(without_audio(None, &words(&["ac3"])), None);
     }
 
     #[test]

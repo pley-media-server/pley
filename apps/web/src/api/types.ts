@@ -195,6 +195,8 @@ export interface Library {
   scanning: boolean;
   /** A Plex import is bringing Plex's labels to it: profiles with labels they never see don't see it yet. */
   labels_pending?: boolean;
+  /** Pley makes collections from TMDB in it (a movie library's); missing from servers older than the switch. */
+  tmdb_collections?: boolean;
 }
 
 export type ItemKind =
@@ -302,6 +304,10 @@ export interface Book {
   series: string | null;
   /** The book's place in its series: 2, or 2.5 between two books. */
   series_index: number | null;
+  /** The Open Library work it is matched to ("OL21745884W"). */
+  openlibrary_id?: string;
+  /** The Audible recording it is matched to ("B08G9PRS1K"). */
+  asin?: string;
 }
 
 export type CreditRole = "actor" | "creator" | "director" | "writer" | "producer";
@@ -765,7 +771,7 @@ export interface PlayingSession {
   /** What plays (kind "item"). */
   item: ItemSummary | null;
   /**
-   * The channel watched (kind "live"): `now`, the programme on, from
+   * The channel watched (kind "live"): `now`, the program on, from
    * `now_start` to `now_stop` (unix seconds), and `next`, the one after it.
    * The times and `next` are absent from servers before them.
    */
@@ -1026,7 +1032,7 @@ export type ServerEvent =
 type TitleKindName = "movie" | "show";
 
 /** `vulkan` (h264_vulkan) isn't offered: it can only be set through the API. */
-export type HwAccel = "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "vulkan";
+export type HwAccel = "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "vulkan" | "rkmpp";
 /** `auto`: the transcoder picks one from its load and how far ahead of the player it is, and changes it as they change. */
 export type TranscodePreset = "auto" | "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium";
 export type ToneMapping = "auto" | "libplacebo" | "opencl" | "zscale" | "none";
@@ -1053,6 +1059,8 @@ export interface Settings {
   tvdb_pin: string;
   /** Artists and albums from MusicBrainz, covers from the Cover Art Archive. */
   music_metadata: boolean;
+  /** Audiobooks from Open Library, and Audnexus for those with an ASIN. Absent from servers before it. */
+  book_metadata?: boolean;
   /**
    * Ids and details from the NFO files next to movies, shows, seasons and
    * episodes, over the online source's. Absent from servers before it.
@@ -1063,6 +1071,12 @@ export interface Settings {
    * name. Off: scans leave them out. Absent from servers before it.
    */
   strm_files?: boolean;
+  /**
+   * After a scan, find what each `.strm` file's media is (its size, its
+   * tracks) before anyone opens it. Of no use while `strm_files` is off.
+   * Absent from servers before it.
+   */
+  strm_probe?: boolean;
   hwaccel: HwAccel;
   hardware_decoding: boolean;
   tonemapping: ToneMapping;
@@ -1165,7 +1179,7 @@ export interface Settings {
 export type MinimumAvailability = "announced" | "in_cinemas" | "released";
 
 /** A service the settings can test (`POST /api/settings/test`). */
-export type TestedService = "tmdb" | "tvdb" | "tvmaze" | "musicbrainz" | "transcoder" | "opensubtitles";
+export type TestedService = "tmdb" | "tvdb" | "tvmaze" | "musicbrainz" | "audiobooks" | "transcoder" | "opensubtitles";
 
 export interface ServiceTest {
   service: TestedService;
@@ -1209,6 +1223,8 @@ export interface TranscoderInfo {
   chromaprint: boolean;
   /** FFmpeg can hold transcodes back (6.1 and newer). */
   throttling: boolean;
+  /** Rockchip's MPP can't read the device tree it tells the chip by (a container that hides it): H.264 only. Absent from servers before it. */
+  rockchip_chip_unknown?: boolean;
   /** Whether segments can be kept in memory, and how much; `null` while the transcoder is unavailable. */
   memory?: TranscoderMemory | null;
   max_jobs: number;
@@ -1222,6 +1238,8 @@ export interface AccelUse {
   hardware_decoding: boolean;
   /** What it leaves to software encoders (`hdr`: HEVC in 10 bits, for transcodes that keep HDR), where one works. */
   software: ("h264" | "hevc" | "hdr")[];
+  /** HDR converted for playback is tone mapped with it, though the transcoder could keep it: only software encodes HEVC in 10 bits, a GPU encodes H.264 and a tone mapper works. Not with tone mapping turned off, which keeps it. Downloads keep it. Absent from servers before it. */
+  hdr_to_sdr?: boolean;
   /** The tone mappers that work with it, where the transcoder tried them (VAAPI); `null`: every one it has. */
   tonemappers?: string[] | null;
 }
@@ -1389,6 +1407,21 @@ export interface ResourceSample {
   /** Bytes in use. */
   memory: number;
   pley_memory: number;
+  /** Bytes a second the machine's network adapters received and sent. */
+  net_in: number;
+  net_out: number;
+  /** Bytes a second Pley sent its clients. */
+  pley_out: number;
+}
+
+/** A client Pley is sending to now. */
+export interface ResourceClient {
+  /** The account it signed in as, and its device ("Chrome on Windows"). */
+  user: string | null;
+  device: string | null;
+  address: string | null;
+  /** Bytes a second, over the last few seconds. */
+  sent: number;
 }
 
 export interface Resources {
@@ -1398,6 +1431,8 @@ export interface Resources {
   memory_total: number;
   /** Oldest first, the last five minutes. */
   samples: ResourceSample[];
+  /** Who Pley is sending to now, the busiest first. */
+  clients: ResourceClient[];
 }
 
 export interface FsEntry {

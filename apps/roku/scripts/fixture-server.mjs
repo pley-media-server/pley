@@ -196,21 +196,21 @@ const trailer = {
 // shows, over six buttons: the page near its fullest.
 movies[11].summary = "A linguist is called in when twelve ships come to rest above the earth, and she must find a way to speak with those inside before the nations watching them lose patience. As she learns their language, her memories start to come loose from time, and what she remembers of her daughter changes what she will choose to do.";
 const items = new Map([...movies, show, ...seasons, ...episodes, artist, album, newerAlbum, ...tracks, trailer].map((item) => [item.id, item]));
-// Collections: TMDB's of five movies, under Franchises; a smart one a
+// Collections: TMDB's of five movies, under Box sets; a smart one a
 // filter fills with the show, under Highlights; and one of each library
-// called Fixture Favourites, under Other (the category the server gives
-// one without), one row on Home. Other comes before Franchises, as on a
+// called Fixture Favorites, under Other (the category the server gives
+// one without), one row on Home. Other comes before Box sets, as on a
 // new server.
 const categories = [
   { id: 1, key: "highlights", title: "Highlights", from_label: null, position: 0 },
   { id: 3, key: "other", title: "Other", from_label: null, position: 1 },
-  { id: 2, key: "franchises", title: "Franchises", from_label: null, position: 2 },
+  { id: 2, key: "box_sets", title: "Box sets", from_label: null, position: 2 },
 ];
 const collections = [
   { id: 1, library_id: 1, title: "Fixture Collection", summary: "Five films of the fake server, in the order they came out.", automatic: true, sort: "release", smart_filter: null, category: categories[2], poster_url: "", backdrop_url: "", created_at: 0, updated_at: 0, items: movies.slice(0, 5) },
   { id: 2, library_id: 2, title: "Fixture Dramas", summary: null, automatic: false, sort: "release", smart_filter: "type=2&genre=Drama&sort=year%3Adesc", category: categories[0], poster_url: "", backdrop_url: "", created_at: 0, updated_at: 0, items: [show] },
-  { id: 3, library_id: 2, title: "Fixture Favourites", summary: null, automatic: false, sort: "custom", smart_filter: null, category: categories[1], poster_url: "", backdrop_url: "", created_at: 0, updated_at: 0, items: [show] },
-  { id: 4, library_id: 1, title: "Fixture Favourites", summary: null, automatic: false, sort: "custom", smart_filter: null, category: categories[1], poster_url: "", backdrop_url: "", created_at: 0, updated_at: 0, items: movies.slice(5, 7) },
+  { id: 3, library_id: 2, title: "Fixture Favorites", summary: null, automatic: false, sort: "custom", smart_filter: null, category: categories[1], poster_url: "", backdrop_url: "", created_at: 0, updated_at: 0, items: [show] },
+  { id: 4, library_id: 1, title: "Fixture Favorites", summary: null, automatic: false, sort: "custom", smart_filter: null, category: categories[1], poster_url: "", backdrop_url: "", created_at: 0, updated_at: 0, items: movies.slice(5, 7) },
 ];
 const collectionOf = ({ items: held, ...collection }) => ({ ...collection, item_count: held.length });
 
@@ -344,7 +344,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
     const language = req.headers["accept-language"] ?? "";
     requests.push({ method: req.method, path: url.pathname + url.search, agent, auth: auth ? auth.slice(0, 20) : "", language, at: Date.now() });
     // The API task's requests (JSON) say the language the app shows.
-    if (req.headers.accept === "application/json" && !/^(en|fr|es)$/.test(language)) problems.push(`${req.method} ${url.pathname}: Accept-Language ${JSON.stringify(language)}`);
+    if (req.headers.accept === "application/json" && !/^(en|fr|es|zh-CN|zh-TW)$/.test(language)) problems.push(`${req.method} ${url.pathname}: Accept-Language ${JSON.stringify(language)}`);
     if (!USER_AGENT.test(agent)) problems.push(`${req.method} ${url.pathname}: User-Agent ${JSON.stringify(agent)}`);
     if (url.searchParams.has("token")) problems.push(`${req.method} ${url.pathname}: a token in the address`);
 
@@ -487,9 +487,13 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
       res.writeHead(answered.status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...answered.headers });
       return res.end(JSON.stringify(answered.body));
     }
-    const me = () => ({ id: 1, username: "anna", name: "Anna", ...fixture.trackDefaults, language: fixture.language });
+    // The profile signed in: Anna until a switch to another of the household.
+    const me = () => {
+      const current = fixture.household.find((p) => p.current) ?? fixture.household[0];
+      return { id: current.id, username: current.name.toLowerCase(), name: current.name, avatar_url: current.avatar_url, avatar_color: current.avatar_color, ...fixture.trackDefaults, language: fixture.language };
+    };
     if (path === "/api/auth/me") return json(200, me());
-    // The account's language (docs/API.md, "Language"): one of the three,
+    // The account's language (docs/API.md, "Language"): one of the five,
     // or null for Automatic.
     if (path === "/api/me/language" && req.method === "PUT") {
       const asked = JSON.parse(body);
@@ -499,7 +503,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
         return json(404, { code: "not_found", message: "Not found" });
       }
       fixture.languagesSaved.push(asked.language);
-      if (asked.language !== null && !["en", "fr", "es"].includes(asked.language)) return json(400, { code: "bad_request", message: "no such language" });
+      if (asked.language !== null && !["en", "fr", "es", "zh-CN", "zh-TW"].includes(asked.language)) return json(400, { code: "bad_request", message: "no such language" });
       fixture.language = asked.language;
       return json(200, me());
     }
@@ -566,7 +570,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
           { key: "recently_added:1", title: "Recently Added in Movies", library_id: 1, items: movies.slice(0, 20) },
           { key: "recently_added:2", title: "Recently Added in TV Shows", library_id: 2, items: [show] },
           { key: "recently_added:3", title: "Recently Added in Music", library_id: 3, collection_ids: [], items: [album] },
-          { key: "collections:4,3", title: "Fixture Favourites", library_id: null, collection_ids: [4, 3], items: [...collections[3].items, ...collections[2].items] },
+          { key: "collections:4,3", title: "Fixture Favorites", library_id: null, collection_ids: [4, 3], items: [...collections[3].items, ...collections[2].items] },
         ],
       });
     }
@@ -886,7 +890,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
       res.writeHead(200, { "Content-Type": "image/png" });
       return res.end(STILL);
     }
-    // A channel with what's on now: the player asks once its programme ends.
+    // A channel with what's on now: the player asks once its program ends.
     if ((match = path.match(/^\/api\/live\/channels\/(\d+)$/)) && req.method === "GET") {
       const channel = liveChannels().find((c) => c.id === Number(match[1]));
       return channel ? json(200, channel) : json(404, { code: "not_found", message: "No such channel." });
@@ -921,6 +925,14 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
       fixture.livePlaylists.push(match[1]);
       res.writeHead(200, { "Content-Type": "application/vnd.apple.mpegurl" });
       return res.end("#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:2.000000,\ns0.ts\n");
+    }
+    // What the channel is and what the server makes of it: an HEVC one
+    // made H.264, its sound made AAC.
+    if ((match = path.match(/^\/api\/live\/sessions\/(\w+)\/plan$/)) && req.method === "GET") {
+      if (!fixture.liveSessions.has(match[1])) return json(404, { code: "not_found", message: "not watching" });
+      fixture.livePlans.push(match[1]);
+      return json(200, { video_codec: "hevc", width: 3840, height: 2160, frame_rate: 50, interlaced: false, bit_depth: 10, audio_codec: "eac3", audio_channels: 6,
+        video: "libx264", audio: "aac", out_height: 1080, video_kbps: 8000, kbps: 12300 });
     }
     if ((match = path.match(/^\/api\/live\/sessions\/(\w+)$/)) && req.method === "DELETE") {
       fixture.liveLeft.push(match[1]);
@@ -981,7 +993,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
   const fixture = { issuer: "", down: false, qr: true, proofs: 0, requestScopes: true, requestsOn: true, twoStep: false, scopesAsked: [], playbackDelayMs: 0, refreshes: 0, playbacks: [], libraryOrder: [1, 2, 3], orders: [], trackDefaults: { audio_language: null, subtitle_language: null, subtitle_mode: "forced" }, trackDefaultsSaved: [], serverLanguage: "en", language: null, languagesSaved: [], languageRoute: true, languagesRefused: [], categories: true, streams: [], picks: new Map(), ratings: [], myList: [1003], marks: [], playlistEntries: [[1, 1000], [2, 101], [3, 102]], playlistRemoved: [], playlistOrders: [], playlistsAsked: [], playlistsMade: [], smartPlaylists: [], nextPlaylist: 2,
     household: [{ id: 1, name: "Anna", avatar_url: null, avatar_color: "#38bdf8", current: true, needs: "none" }, { id: 2, name: "Ben", avatar_url: null, avatar_color: "#f472b6", current: false, needs: "none" }],
     switched: [], subtitlesAdded: [], picturesMissing: false, picturesAsked: [], picturesFetched: [], probed: false, networkTold: [], speedTests: [], requestsAsked: [], requestsActed: [], discoverPictures: [], problems, requests, progress, videoReports: 0, closed, close: () => server.close(),
-    liveRecent: [2], liveBrowses: [], liveFavorites: [], liveFavoriteChanges: [], liveGuides: [], liveWatches: [], liveSessions: new Map(), livePlaylists: [], liveLeft: [] };
+    liveRecent: [2], liveBrowses: [], liveFavorites: [], liveFavoriteChanges: [], liveGuides: [], liveWatches: [], liveSessions: new Map(), livePlaylists: [], livePlans: [], liveLeft: [] };
   // The channels, each with what's on now and next, by the half hour.
   function liveProgram(channelId, start) {
     const titles = { 1: ["Fixture Morning", "Fixture at One"], 2: ["Match Day", "Tennis Live"] }[channelId];

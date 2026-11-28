@@ -1,6 +1,6 @@
 ' A page of text from Settings (its route says which): Diagnostics, the
 ' app and this Roku, then what the Roku tells the server it plays, as it
-' asks for each title (lib/Caps.brs); or the open-source licences: Pley's
+' asks for each title (lib/Caps.brs); or the open-source licenses: Pley's
 ' own, then the notices of what the package bundles (licenses/).
 
 sub init()
@@ -32,5 +32,9 @@ end function
 
 function licences() as string
     own = t("settings.licence")
-    return own + Chr(10) + Chr(10) + ReadAsciiFile("pkg:/licenses/bslib.txt")
+    out = own
+    for each name in ["bslib", "roboto", "noto-sans", "lucide"]
+        out = out + Chr(10) + Chr(10) + ReadAsciiFile("pkg:/licenses/" + name + ".txt")
+    end for
+    return out
 end function

@@ -77,7 +77,7 @@ pub struct Inner {
     /// The processors' and memory's use, for the dashboard.
     pub resources: Arc<crate::resources::Monitor>,
     pub started_at: Instant,
-    /// Cancelled when the server starts shutting down (the tray's Quit
+    /// Canceled when the server starts shutting down (the tray's Quit
     /// cancels it to ask for that). Responses that never end on their own,
     /// such as the event stream, end with it.
     pub stopping: CancellationToken,
@@ -292,6 +292,9 @@ impl AppState {
                 }
             }
         });
+        // What `.strm` files' media is, once a scan is done, for those it
+        // isn't known for yet.
+        crate::strm::follow_scans(self);
         // Fingerprints of files scanned by older versions (then previews of
         // what lacks them), and a daily clean-up.
         let (store, trickplay) = (self.store.clone(), self.trickplay.clone());

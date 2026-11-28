@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A playback stopped by the server, Live TV's details and what a remote did, shared by the phone and the TV. -->
+<resources>
+    <!-- A playback the server stopped (docs/API.md, DELETE /api/sessions/{id}). -->
+    <string name="session_stopped_by_admin">播放已被伺服器管理員停止。</string>
+    <string name="session_stopped_elsewhere">播放已被另一臺裝置停止。</string>
+    <string name="live_stopped_by_admin">直播電視已被伺服器管理員停止。</string>
+    <string name="live_stopped_elsewhere">直播電視已被另一臺裝置停止。</string>
+    <!-- Who stopped it, then their message on its own line. -->
+    <string name="session_stopped_message" translatable="false">%1$s\n%2$s</string>
+    <!-- A channel's stream refused with no sentence of the server's: its HTTP status, "The server answered 503." -->
+    <string name="live_server_answered">伺服器回傳 %1$d。</string>
+    <!-- Why a channel isn't played as its provider sends it, in its Playback details (docs/API.md, "Live TV"). -->
+    <string name="live_why_interlaced">隔行掃描影片會轉換為逐行掃描。</string>
+    <!-- The video's codec, with its bit depth above 8: "This device doesn't play HEVC 10-bit video." -->
+    <string name="live_why_video">此裝置無法播放 %1$s 影片。</string>
+    <!-- The sound's codec: "This device doesn't play EAC3 audio." -->
+    <string name="live_why_audio">此裝置無法播放 %1$s 音訊。</string>
+    <!-- After a channel's video in its Playback details: "MPEG-2 · 720×576 · 25 fps · interlaced". -->
+    <string name="live_details_interlaced">隔行掃描</string>
+
+    <!-- Something another of the profile's devices sent here (Play on…), said a few seconds as it starts: the device. -->
+    <string name="cast_playing_from">正在播放來自 %1$s 的內容</string>
+    <string name="cast_playing_from_another">正在播放來自另一臺裝置的內容</string>
+    <!-- Sent from a remote on another profile of the household, which this device couldn't switch to: nothing plays. -->
+    <string name="cast_switch_failed">無法切換到遙控器所在的設定檔</string>
+
+    <!-- What the profile's remote, on another device, just did here, said for a moment in place of the controls. -->
+    <string name="session_remote_paused">已暫停</string>
+    <string name="session_remote_playing">正在播放</string>
+    <!-- A skip by the remote, as far as it asked: "+30 s", "−10 s" (a true minus sign). -->
+    <string name="session_remote_skipped_forward">+%1$d 秒</string>
+    <string name="session_remote_skipped_back">−%1$d 秒</string>
+    <!-- A seek by the remote: where it went, "Jumped to 12:34". -->
+    <string name="session_remote_jumped">已跳至 %1$s</string>
+    <!-- A track or quality the remote picked, as the player's menu names it. -->
+    <string name="session_remote_audio">音訊：%1$s</string>
+    <string name="session_remote_subtitles">字幕：%1$s</string>
+    <string name="session_remote_subtitles_off">關閉字幕</string>
+    <string name="session_remote_quality">畫質：%1$s</string>
+</resources>

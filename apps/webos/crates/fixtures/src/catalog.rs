@@ -1,4 +1,4 @@
-//! The catalogue, made the same on every run (a port of the Android app's
+//! The catalog, made the same on every run (a port of the Android app's
 //! fixture server's `Catalog`, with the same seed, so both have the same
 //! titles): three libraries, their items with files, streams, chapters,
 //! markers, extras and credits, the people credited, and the collections.
@@ -69,12 +69,12 @@ pub(crate) struct Collection {
     pub created_at: i64,
 }
 
-/// The categories of collections, in their order (Other just before Franchises, as a new server
+/// The categories of collections, in their order (Other just before Box sets, as a new server
 /// has them): `(id, key, title)`.
 pub(crate) const CATEGORIES: [(i64, Option<&str>, &str); 4] = [
     (ids::CATEGORY_HIGHLIGHTS, Some("highlights"), "Highlights"),
     (ids::CATEGORY_OTHER, Some("other"), "Other"),
-    (ids::CATEGORY_FRANCHISES, Some("franchises"), "Franchises"),
+    (ids::CATEGORY_BOX_SETS, Some("box_sets"), "Box sets"),
     (ids::CATEGORY_SEASONAL, None, "Seasonal"),
 ];
 
@@ -88,7 +88,7 @@ enum Range {
     DolbyVision81,
 }
 
-/// The fixture server's catalogue.
+/// The fixture server's catalog.
 pub(crate) struct Catalog {
     pub libraries: Vec<Library>,
     items: Vec<ItemDetail>,
@@ -110,7 +110,7 @@ pub(crate) struct Catalog {
 }
 
 impl Catalog {
-    /// The catalogue, with the clips' sizes in bytes.
+    /// The catalog, with the clips' sizes in bytes.
     pub fn new(sdr_size: i64, hdr_size: i64) -> Catalog {
         let mut catalog = Catalog {
             libraries: Vec::new(),
@@ -618,9 +618,9 @@ impl Catalog {
                 automatic: c % 2 == 0,
                 sort: if c % 3 == 0 { "custom" } else { "release" },
                 smart_filter: None,
-                // TMDB's are Franchises; of the others, a few are Seasonal and the rest Other.
+                // TMDB's are Box sets; of the others, a few are Seasonal and the rest Other.
                 category_id: match c % 4 {
-                    0 | 2 => Some(ids::CATEGORY_FRANCHISES),
+                    0 | 2 => Some(ids::CATEGORY_BOX_SETS),
                     1 => Some(ids::CATEGORY_SEASONAL),
                     _ => None,
                 },
@@ -657,7 +657,7 @@ impl Catalog {
             self.add_collection(Collection {
                 id,
                 library_id: library,
-                title: "Holiday Favourites".to_string(),
+                title: "Holiday Favorites".to_string(),
                 summary: None,
                 automatic: false,
                 sort: "release",

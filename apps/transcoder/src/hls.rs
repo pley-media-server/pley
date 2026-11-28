@@ -413,6 +413,7 @@ mod tests {
             placebo_fallback_peak: false,
             amf_upload: false,
             vui_primaries: None,
+            sample_aspect: None,
             hw_decode: None,
             qsv_fallback_decode: None,
             gpu_scale: None,
@@ -431,6 +432,7 @@ mod tests {
         AudioOut {
             stream_index: 1,
             copy,
+            copied_aac: copy && codec == AudioCodec::Aac,
             codec,
             channels: 6,
             bitrate_kbps: 640,

@@ -21,12 +21,12 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The remote offers Skip Intro and Skip Credits while what a device plays
   is in an intro or the credits, and its back button goes 30 seconds, as far
   as forward.
-- Pley in French and Spanish, as well as English: your account's language
-  from Settings → Language, else the one picked with the globe before you
-  sign in, else your device's, else your server's. Every screen on iPhone,
-  iPad, Mac and Apple TV is in it, and so are dates, times, counts, the
-  names of audio and subtitle languages, and errors. It changes at once,
-  without starting again.
+- Pley in French, Spanish and Simplified and Traditional Chinese, as well
+  as English: your account's language from Settings → Language, else the
+  one picked with the globe before you sign in, else your device's, else
+  your server's. Every screen on iPhone, iPad, Mac and Apple TV is in it,
+  and so are dates, times, counts, the names of audio and subtitle
+  languages, and errors. It changes at once, without starting again.
 - Finds Pley servers on your network, keeps the ones you opened, and adds
   one by its address.
 - Sign in with your browser on iPhone, iPad and Mac, or with a code and its
@@ -77,24 +77,23 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   conversion, and a heavy one never holds up the screen or the remote.
   Find Subtitles… in the player searches online through your server and
   adds the subtitles you choose, which show at once.
-- Playback speed from 0.5× to 2×, and a sleep timer for videos with Keep
-  watching in its last 30 seconds.
+- Playback speed from 0.5× to 2×.
 - Picture in Picture on iPhone, iPad, Apple TV and Mac: from the player's
   button, and by itself when you leave the app on iPhone and iPad; its ✕
   ends the playback.
 - Live TV on iPhone, iPad, Mac and Apple TV: the categories, the guide and
-  the channel cards, favourites and recently watched, a programme's
+  the channel cards, favorites and recently watched, a program's
   details, and the live player with channel up and down, a channel number
   typed or on Apple TV's number pad, AirPlay, and Watch here instead when
   every connection is in use. Search shows the channels it finds. Live TV
   stopped from another device, or its connection taken, stops at once and
-  says why.
+  says why. Details say how a channel plays.
 - Music: Play and Shuffle on albums, artists and music playlists, a track
   plays its album from there, and it plays on in the background and with
   the screen locked. A mini player and Now Playing (a window on the Mac,
-  a tab on Apple TV) with Up next, Shuffle, a sleep timer and AirPlay; the
-  lock screen, Control Center, headphones and the Mac's media keys play,
-  pause and skip music and videos.
+  a tab on Apple TV) with Up next, Shuffle and AirPlay; the lock screen,
+  Control Center, headphones and the Mac's media keys play, pause and
+  skip music and videos.
 - Download movies, episodes and whole seasons on iPhone, iPad and Mac to
   watch without your server: as they are, or smaller (Settings →
   Downloads), in the background, on Wi-Fi unless you allow mobile data.
@@ -147,7 +146,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   to an iPhone, iPad or Apple TV no longer waits behind a sheet open on it.
 - The remote on iPhone, iPad and Mac: Audio, Subtitles and a new Quality
   are symbols beside Stop, which now asks first. Live TV shows how far
-  along the programme is, its times and what's next, with a channel
+  along the program is, its times and what's next, with a channel
   rocker in place of the seek bar and skips. A device playing nothing says
   "Send something here with Play on…"
 - When the server has video transcoding turned off, the Quality menu
@@ -155,6 +154,19 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Skip Intro and Skip Credits show by themselves for 8 seconds as an intro
+  or the credits begin, then only with the player's controls, so they no
+  longer sit over the picture, or hold Apple TV's focus, for the whole
+  segment. Seeking back into one shows Skip again for 8 seconds.
+- Up Next's card shows the next episode's name without its picture, so it
+  covers less of the credits.
+- Movies, shows and music without a picture, or whose picture doesn't
+  load, show their title's colors with Pley's mark, as the other apps do,
+  in place of a gray box, on tiles, an item's page, playlists and
+  history, where their name is beside or under the picture. The mark
+  shows what they are: a clapperboard for movies, a TV for shows, notes
+  for music.
+- English words are spelled the American way: color, favorite, program.
 - A library's Recommended tab no longer ends with a row of every collection.
 - Requests: a sign-in from before the app could ask says "Sign in again to ask for movies
   and shows" without a second line, and its button reads Sign in.
@@ -164,3 +176,15 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Version picker shows; Version names the edition, with the picture, codec
   and size in its menu; and Audio and Subtitles show their choice on one
   line.
+
+### Fixed
+
+- Music playing here pauses once Play on… sends something to another
+  device, rather than playing in both places.
+- Up Next no longer comes during credits that something follows (an
+  after-credits scene, a show's last minutes); it comes at the end
+  instead.
+- Traditional Chinese uses the words people use in Taiwan, such as 影集 for
+  a show, 單集 for an episode, 藝人 for an artist, 類型 for a genre, 項目
+  for an item and 設定檔 for a Dolby Vision profile, and quotes with 「」.
+- Simplified Chinese calls an artist 艺人 everywhere.

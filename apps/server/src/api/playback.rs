@@ -185,13 +185,17 @@ pub async fn start(
     if !master_ok && let Some(hls) = req.caps.hls.as_mut() {
         hls.master_playlist = false;
     }
-    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10).
-    req.hdr_transcodes = state.transcoder.info().is_some_and(|info| info.capabilities.hdr_transcode);
+    let settings = state.settings.get();
+    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10),
+    // where its encoder for it keeps up (`settings::keeps_hdr`).
+    req.hdr_transcodes = state
+        .transcoder
+        .info()
+        .is_some_and(|info| crate::settings::keeps_hdr(&info.capabilities, settings.hwaccel, settings.tonemapping));
     // fMP4 segments only from a transcoder that makes them.
     req.fmp4_segments = state.transcoder.info().is_some_and(|info| info.capabilities.fmp4_segments);
-    let settings = state.settings.get();
     // Music and audiobooks have no video: a track or part is converted as
-    // ever, also one never analysed, whose streams aren't known to be sound
+    // ever, also one never analyzed, whose streams aren't known to be sound
     // alone.
     req.copy_video_only = !settings.transcode_video && !matches!(row.kind.as_str(), "track" | "part");
     if !matches!(row.kind.as_str(), "movie" | "episode" | "track" | "part" | "extra") {
@@ -274,6 +278,7 @@ pub async fn start(
         session.app_grant = user.app.as_ref().map(|app| app.grant_id);
         session.compatibility_token = user.compatibility.map(|c| c.token_id);
         session.media_key = req.keyed_urls.then(new_media_key);
+        session.ahead = req.ahead && req.keep_previous;
         session.controls = req.controls.clone();
         session.api = req.api;
         session.device = device;
@@ -402,6 +407,7 @@ pub async fn start(
     session.app_grant = user.app.as_ref().map(|app| app.grant_id);
     session.compatibility_token = user.compatibility.map(|c| c.token_id);
     session.media_key = req.keyed_urls.then(new_media_key);
+    session.ahead = req.ahead && req.keep_previous;
     session.controls = req.controls.clone();
     session.api = req.api;
     session.device = device;
@@ -865,6 +871,8 @@ pub async fn convert(
         return Err(AppError::bad_request("only movies, episodes and extras are downloaded"));
     }
     let transcoder = state.transcoder.info();
+    // A download needn't keep up with a player: x265 keeps HDR where no GPU
+    // encodes HEVC Main 10.
     req.hdr_transcodes = transcoder.as_ref().is_some_and(|info| info.capabilities.hdr_transcode);
     req.download = true;
     req.copy_video_only = !state.settings.get().transcode_video;
@@ -1121,6 +1129,9 @@ pub async fn keyed_media(
         });
     };
     let gone = || AppError::not_found("playback session expired");
+    if let Some(slot) = request.extensions().get::<Arc<crate::traffic::Slot>>() {
+        slot.name(&session.username, || session.device.clone().unwrap_or_default());
+    }
     let mut user = AuthUser::load(&state.db, session.user_id).await?.ok_or_else(gone)?;
     if let Some(grant) = session.app_grant {
         // Signed out since: the key goes with the token.

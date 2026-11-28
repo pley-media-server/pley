@@ -524,6 +524,7 @@ mod tests {
             placebo_fallback_peak: false,
             amf_upload: false,
             vui_primaries: None,
+            sample_aspect: None,
             hw_decode: None,
             qsv_fallback_decode: None,
             gpu_scale: None,
@@ -539,6 +540,7 @@ mod tests {
         let audio = AudioOut {
             stream_index: 1,
             copy: false,
+            copied_aac: false,
             codec: pley_transcoder_api::AudioCodec::Aac,
             channels: 2,
             bitrate_kbps: 192,

@@ -179,7 +179,7 @@ def group(id_, left, top, width, height, children, visible=None, animations=()):
 def grouplist(id_, left, top, width, height, children, orientation="horizontal", gap=0, align=None, visible=None, navigation=None, animations=()):
     # A round button is a group (the button and its label). Kodi moves focus
     # by the focused control's own navigation, which a grouplist gives only
-    # its children: the button inside gets its group's, the neighbours by id
+    # its children: the button inside gets its group's, the neighbors by id
     # (a hidden one passes focus on along the grouplist's chain).
     ids = [child.get("id") for child in children if child is not None]
     around = navigation or {}
@@ -381,7 +381,7 @@ def quality_badges(h: int) -> list:
 
 
 def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
-    """What a tile draws (ArtworkTile): its placeholder and title, its art,
+    """What a tile draws (ArtworkTile): its placeholder and Pley's mark, its art,
     progress, watched tick or unwatched count, and the caption under it.
     Focused, it grows and takes the ring, and its title is bold."""
     w, h, m = shape.width, shape.height, L.LIST_MARGIN
@@ -397,10 +397,14 @@ def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
             image(32, 24, w - 64, h - 48, "$INFO[ListItem.Art(tile)]", aspect="keep", fade=150, background="true"),
         ]
     else:
+        # Pley's mark on the placeholder, 40 % of its shorter side, and not the
+        # title: the caption names the tile. Its glyph is the title's library's
+        # (tiles.placeholder). Kodi can't tell a picture that loads from one
+        # that won't come, so the mark is under the picture.
+        side = round(min(w, h) * 0.4)
         well = [
             image(0, 0, w, h, "$INFO[ListItem.Property(ph)]", diffuse=mask, visible=plain),
-            # The title over the placeholder, on two lines (list labels keep to one).
-            control("textbox", left=16, top=h // 2 - 46, width=w - 32, height=92, visible=plain, font=L.FONT_TITLE, textcolor=L.FG, align="center", autoscroll="false", label="$INFO[ListItem.Label]"),
+            image((w - side) // 2, (h - side) // 2, side, side, "$INFO[ListItem.Property(mark)]", visible=plain),
             image(0, 0, w, h, "$INFO[ListItem.Art(tile)]", diffuse=mask, aspect="scale", fade=150, background="true", visible=plain),
         ]
     if not shape.round:
@@ -574,9 +578,9 @@ def rail() -> list:
         i = order.index(entry)
         return nav(onup=str(order[i - 1]) if i else None, ondown=str(order[i + 1]) if i + 1 < len(order) else None)
 
-    # The avatar: the profile's initial on its colour, or its picture; open,
-    # its name and the server. The window colours the circle and the initial
-    # itself: Kodi reads a colour's $INFO in the window on top, a dialog's
+    # The avatar: the profile's initial on its color, or its picture; open,
+    # its name and the server. The window colors the circle and the initial
+    # itself: Kodi reads a color's $INFO in the window on top, a dialog's
     # while one is open.
     avatar = L.RAIL_AVATAR
     focused = "Control.HasFocus(%d)" % avatar
@@ -1115,7 +1119,7 @@ def libraries_page() -> ET.Element:
     """Every library (TvLibrariesScreen): the title, Sort libraries at the
     row's other end, and a card for each library, three to a row. A card
     (LibraryCard) is surface2 with its kind's icon in a box of the text's
-    colour at 12 %, its name and how much it holds; focused, the accent with
+    color at 12 %, its name and how much it holds; focused, the accent with
     on-accent content, at 1.05."""
     width, height = L.LIBRARIES_CARD
     margin = 16  # room for a focused card's zoom inside the list

@@ -189,10 +189,10 @@ fn home_search_and_collections() {
             "collections:30,31"
         ]
     );
-    // Holiday Favourites: both libraries' collections, one row opened as the merged page.
+    // Holiday Favorites: both libraries' collections, one row opened as the merged page.
     assert_eq!(hubs["hubs"][5]["collection_ids"], json!([ids::HOLIDAY_MOVIES, ids::HOLIDAY_SHOWS]));
     let merged = api.get(&format!("/api/collections/merged?ids={},{}", ids::HOLIDAY_MOVIES, ids::HOLIDAY_SHOWS)).json();
-    assert_eq!(merged["title"], "Holiday Favourites");
+    assert_eq!(merged["title"], "Holiday Favorites");
     assert_eq!(merged["collections"][1]["library_id"], ids::SHOWS);
     assert_eq!(merged["items"], hubs["hubs"][5]["items"]);
     assert_eq!(hubs["hubs"][0]["items"][0]["id"], 7, "the last played first");
@@ -230,7 +230,7 @@ fn home_search_and_collections() {
     let categories = api.get("/api/collection-categories").json();
     let titles: Vec<&str> =
         categories["categories"].as_array().unwrap().iter().map(|c| c["title"].as_str().unwrap()).collect();
-    assert_eq!(titles, ["Highlights", "Other", "Franchises", "Seasonal"]);
+    assert_eq!(titles, ["Highlights", "Other", "Box sets", "Seasonal"]);
     // One without a category comes with Other as its category, never none.
     assert!(list.iter().all(|c| c["category"]["id"].is_i64()));
     assert!(list.iter().any(|c| c["category"]["key"] == "other"));
@@ -245,7 +245,7 @@ fn playlists_made_changed_and_reordered() {
     let server = FixtureServer::start();
     let api = Api::alex(&server);
     let list = api.get("/api/playlists").json();
-    assert_eq!(titles(&list["playlists"]), ["Favourites", "Road Trip", "Unwatched Comedies"]);
+    assert_eq!(titles(&list["playlists"]), ["Favorites", "Road Trip", "Unwatched Comedies"]);
     let audio = api.get(&format!("/api/playlists/{}", ids::PLAYLIST_AUDIO)).json();
     assert_eq!(audio["kind"], "audio");
     assert_eq!(audio["entries"].as_array().unwrap().len(), 20);

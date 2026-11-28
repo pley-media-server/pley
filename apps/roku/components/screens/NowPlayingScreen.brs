@@ -2,20 +2,18 @@
 ' the queue with the track playing marked (Music.brs lists a long one a
 ' part at a time): OK on one plays it, and the queue goes on from there.
 ' Shuffle plays the other tracks after this one in a random order; Stop
-' shuffling puts the order back. The sleep timer's button steps through
-' its choices, and in the timer's last 30 s, while a line counts down, it
-' is Keep listening. The remote's play pauses or goes on, fast forward and
-' rewind go to the next track or back. Down goes from the buttons to Up
-' next, Up from its first track back; Up from the buttons goes to the
-' scrubber, where Left and Right move 10 s, as on Android TV. Its fields
-' are followed only while this screen shows.
+' shuffling puts the order back. The remote's play pauses or goes on, fast
+' forward and rewind go to the next track or back. Down goes from the
+' buttons to Up next, Up from its first track back; Up from the buttons
+' goes to the scrubber, where Left and Right move 10 s, as on Android TV.
+' Its fields are followed only while this screen shows.
 
 sub init()
+    m.c = uiColors()
     m.backdrop = m.top.findNode("backdrop")
     m.cover = m.top.findNode("cover")
     m.title = m.top.findNode("title")
-    m.artist = m.top.findNode("artist")
-    m.album = m.top.findNode("album")
+    m.line = m.top.findNode("line")
     m.track = m.top.findNode("track")
     m.fill = m.top.findNode("fill")
     m.scrubber = m.top.findNode("scrubber")
@@ -27,13 +25,13 @@ sub init()
     m.message = m.top.findNode("message")
     m.upNextTitle = m.top.findNode("upNextTitle")
     m.upNext = m.top.findNode("upNext")
-    m.top.findNode("heading").text = t("player.nowPlaying.title")
+    m.lower = m.top.findNode("lower")
     m.upNextTitle.text = t("player.upNext.title")
+    ' A small grey heading, as Android TV's.
+    m.upNextTitle.font = uiType("label")
     m.watching = false
     m.labels = []
-    ' The buttons' words, and how wide each is: wide enough for either of
-    ' its words, as wide as English's at least, so the row stays still as
-    ' they change; the sleep timer's, as wide as what it says.
+    ' The buttons' names, under each round button while it has the focus.
     m.words = {
         shuffle: t("player.nowPlaying.shuffle"),
         unshuffle: t("player.nowPlaying.stopShuffling"),
@@ -43,14 +41,6 @@ sub init()
         nextTrack: t("player.nowPlaying.next"),
         stopAll: t("player.nowPlaying.stop")
     }
-    m.widths = [
-        chipWidth([m.words.shuffle, m.words.unshuffle], 300),
-        chipWidth([m.words.previousTrack], 220),
-        chipWidth([m.words.pause, m.words.play], 180),
-        chipWidth([m.words.nextTrack], 160),
-        chipWidth([m.words.stopAll], 160),
-        0
-    ]
     ' Up next: the queue it lists (its queueId) and its tracks, read once,
     ' the part of it listed ({ first, last }, invalid before any), its
     ' rows, and the track marked as playing (-1 for none).
@@ -59,8 +49,6 @@ sub init()
     m.part = invalid
     m.rows = CreateObject("roSGNode", "ContentNode")
     m.marked = -1
-    ' Whether the sleep timer's last 30 s were counting down.
-    m.noticing = false
     showButtons()
     m.buttons.focusIndex = 2
     m.buttons.observeField("chosen", "onButton")
@@ -72,7 +60,7 @@ sub onActive()
     music = m.global.music
     if not m.top.active
         if m.watching
-            for each field in ["track", "at", "state", "shuffled", "sleep", "positionMs", "message"]
+            for each field in ["track", "at", "state", "shuffled", "positionMs", "message"]
                 music.unobserveFieldScoped(field)
             end for
             m.watching = false
@@ -84,7 +72,6 @@ sub onActive()
         music.observeFieldScoped("at", "onAt")
         music.observeFieldScoped("state", "onMusicState")
         music.observeFieldScoped("shuffled", "showButtons")
-        music.observeFieldScoped("sleep", "onSleep")
         music.observeFieldScoped("positionMs", "onPosition")
         music.observeFieldScoped("message", "showStatus")
         m.watching = true
@@ -92,7 +79,7 @@ sub onActive()
     onTrack()
     onAt()
     onMusicState()
-    onSleep()
+    showStatus()
     onPosition()
     m.buttons.setFocus(true)
 end sub
@@ -101,8 +88,11 @@ sub onTrack()
     track = m.global.music.track
     if track = invalid then return
     m.title.text = track.title
-    m.artist.text = track.artist
-    m.album.text = track.album
+    parts = []
+    if track.artist <> "" then parts.Push(track.artist)
+    if track.album <> "" then parts.Push(track.album)
+    m.line.text = parts.Join(" · ")
+    placeControls()
     if m.cover.uri <> track.image
         agent = m.top.getScene().getHttpAgent()
         m.cover.setHttpAgent(agent)
@@ -110,6 +100,23 @@ sub onTrack()
         m.backdrop.setHttpAgent(agent)
         m.backdrop.uri = track.image
     end if
+end sub
+
+' The scrubber and the buttons 32 px under the track's lines (lower by a
+' title's second line), and as many rows of Up next as end above the
+' title-safe area's foot (1026).
+sub placeControls()
+    lines = 116 + 16 + 8 + 36
+    for each label in [m.title, m.line]
+        lines += label.boundingRect().height
+    end for
+    dy = Int(lines + 32 - 330)
+    if dy < 0 then dy = 0
+    if m.lower.translation[1] <> dy then m.lower.translation = [0, dy]
+    rows = Int((1026 - 620 - dy + 6) / 102)
+    if rows < 2 then rows = 2
+    if rows > 4 then rows = 4
+    if m.upNext.numRows <> rows then m.upNext.numRows = rows
 end sub
 
 ' Another track, or another queue: Up next marks the track playing. Moved
@@ -155,7 +162,7 @@ sub markRow(at as integer, current as boolean)
     row = m.rows.getChild(index)
     if row = invalid then return
     fresh = CreateObject("roSGNode", "ContentNode")
-    nodesFill(fresh, { title: row.title, subtitle: row.subtitle, duration: row.duration, current: current })
+    nodesFill(fresh, { number: row.number, title: row.title, subtitle: row.subtitle, duration: row.duration, current: current })
     m.rows.replaceChild(fresh, index)
 end sub
 
@@ -179,9 +186,9 @@ sub onMusicState()
     showButtons()
 end sub
 
-' Shuffle (or Stop shuffling), Previous, Pause (or Play, paused), Next and
-' Stop side by side, each wide enough for either of its words, then the
-' sleep timer's button, as wide as what it says.
+' Shuffle (or Stop shuffling), Previous, Pause (or Play, paused), Next
+' and Stop, as Android TV's Now Playing: round icons, each named under it
+' while focused.
 sub showButtons()
     music = m.global.music
     words = m.words
@@ -189,34 +196,18 @@ sub showButtons()
     if music.shuffled then shuffle = words.unshuffle
     toggle = words.pause
     if music.state = "paused" then toggle = words.play
-    sleep = t("player.sleep.title")
-    if music.sleep <> invalid then sleep = music.sleep.button
-    labels = [shuffle, words.previousTrack, toggle, words.nextTrack, words.stopAll, sleep]
+    labels = [shuffle, words.previousTrack, toggle, words.nextTrack, words.stopAll]
     if FormatJson(labels) = FormatJson(m.labels) then return
     m.labels = labels
+    playIcon = "pause"
+    if music.state = "paused" then playIcon = "play"
+    icons = ["shuffle", "skip-back", playIcon, "skip-forward", "square"]
     chips = []
     for i = 0 to labels.Count() - 1
-        chips.Push({ label: labels[i], width: m.widths[i] })
+        chips.Push({ label: "", icon: icons[i], name: labels[i], width: 0 })
     end for
     m.buttons.chips = chips
 end sub
-
-' A chip as wide as the longest of words needs (as ChipRow draws them, with
-' 20 pixels either side), least at least.
-function chipWidth(words as object, least as integer) as integer
-    if m.measure = invalid
-        m.measure = m.top.createChild("Label")
-        m.measure.font = "font:SmallSystemFont"
-        m.measure.opacity = 0
-    end if
-    width = least
-    for each text in words
-        m.measure.text = text
-        need = Int(m.measure.boundingRect().width) + 40
-        if need > width then width = need
-    end for
-    return width
-end function
 
 sub onPosition()
     music = m.global.music
@@ -228,35 +219,17 @@ sub onPosition()
     if duration > 0 then m.left.text = "-" + fmtClock(duration - position)
 end sub
 
-' The sleep timer: its button says what is left. Keep listening takes the
-' focus as the last 30 s begin, while the buttons have it.
-sub onSleep()
-    sleep = m.global.music.sleep
-    noticing = sleep <> invalid and sleep.secondsLeft >= 0
-    showButtons()
-    if noticing and not m.noticing and m.buttons.hasFocus() then m.buttons.focusIndex = 5
-    m.noticing = noticing
-    showStatus()
-end sub
-
-' The line under the album: "Pausing in 12 s" in the sleep timer's last
-' 30 s, else what went wrong with a track before.
+' The line under the album: what went wrong with a track before.
 sub showStatus()
-    music = m.global.music
-    if m.noticing
-        m.message.text = t("player.sleep.pausingIn", { seconds: music.sleep.secondsLeft })
-        m.message.color = "0xA1A9B6FF"
-    else
-        m.message.text = music.message
-        m.message.color = "0xEB6B70FF"
-    end if
+    m.message.text = m.global.music.message
+    m.message.color = m.c.danger
 end sub
 
 sub onButton(event as object)
     music = m.global.music
     shuffle = "shuffle"
     if music.shuffled then shuffle = "unshuffle"
-    actions = [shuffle, "previous", "toggle", "next", "stop", "sleep"]
+    actions = [shuffle, "previous", "toggle", "next", "stop"]
     music.control = actions[event.getData()]
 end sub
 

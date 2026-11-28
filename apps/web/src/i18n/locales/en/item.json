@@ -111,6 +111,7 @@
       "match": "Fix match…",
       "thumb": "Choose thumbnail…",
       "poster": "Choose poster…",
+      "cover": "Choose cover…",
       "backdrop": "Choose background…"
     },
     "details": {
@@ -118,6 +119,7 @@
       "hint": "Edited fields are locked <lock/> so metadata refreshes keep them. Unlock a field to let the next refresh fill it again.",
       "nfoHint": "Fields from the NFO file next to it win over the metadata source; an edit here wins over them.",
       "genresPlaceholder": "Drama, Thriller",
+      "namesPlaceholder": "One name per line",
       "locked": "Locked: click to unlock",
       "willUnlock": "Will be unlocked",
       "ratingCountry": "Country: {{country}}",
@@ -128,6 +130,10 @@
         "title": "Title",
         "sort_title": "Sort title",
         "original_title": "Original title",
+        "authors": "Authors",
+        "narrators": "Narrators",
+        "series": "Series",
+        "series_index": "Book in series",
         "year": "Year",
         "release_date": "Release date",
         "content_rating": "Content rating",
@@ -143,15 +149,22 @@
     "match": {
       "title": "Fix match",
       "byHand": "Matched here by hand. An NFO file next to it doesn't change this match until you undo it.",
+      "bookByHand": "Matched here by hand. Refreshes and the book’s files don’t change this match until you undo it.",
       "undo": "Undo Fix Match",
       "undone": "Fix Match undone",
       "matched": "Matched to “{{title}}”",
       "noMatches": "No matches. Try another title or no year.",
-      "current": "Current"
+      "current": "Current",
+      "bookTitle": "Title, or an Audible ASIN",
+      "author": "Author",
+      "noBookMatches": "No matches. Try another title, no author, or the book’s ASIN.",
+      "audible": "Audible · {{asin}}",
+      "openLibrary": "Open Library · {{id}}"
     },
     "artwork": {
       "titles": {
         "poster": "Choose poster",
+        "cover": "Choose cover",
         "backdrop": "Choose background",
         "thumb": "Choose thumbnail"
       },
@@ -161,7 +174,8 @@
       "upload": "Upload a picture…",
       "uploading": "Uploading…",
       "loadError": "{{error}} You can still upload a picture.",
-      "none": "TMDB has no other artwork for this item."
+      "none": "TMDB has no other artwork for this item.",
+      "noCovers": "Open Library and Audible have no covers for this book. If it’s matched to the wrong book, fix the match first."
     }
   },
   "request": {
@@ -263,6 +277,71 @@
     "categoryHint": "Collections are grouped by category on the Collections tab.",
     "onRecommended": "Show on the library's Recommended tab",
     "onHome": "Show on Home"
+  },
+  "collectionPoster": {
+    "title": "Change poster",
+    "background": "Background",
+    "posters": "Posters",
+    "custom": "Picture",
+    "customHint": "Upload a picture to use as this collection's poster.",
+    "customHas": "This collection uses a picture you uploaded. Upload another to replace it.",
+    "postersHint": "Up to its first four posters in a grid, or its poster alone when it has just one.",
+    "postersTmdb": "TMDB's poster for this collection, or its first posters when TMDB has none.",
+    "postersIconHint": "Its first four posters in a grid, with its icon on a band of color at the bottom.",
+    "colorHint": "Its icon on a color of its own.",
+    "color": "Color",
+    "iconLabel": "Icon",
+    "noIcon": "No icon",
+    "noIconOnColor": "A color background needs an icon",
+    "saved": "Poster updated",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "amber": "Amber",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "violet": "Violet",
+      "pink": "Pink",
+      "slate": "Slate"
+    },
+    "icons": {
+      "star": "Star",
+      "clock": "Clock",
+      "calendar": "Calendar",
+      "eye-off": "Unwatched",
+      "heart": "Heart",
+      "flame": "Flame",
+      "trophy": "Trophy",
+      "award": "Award",
+      "sparkles": "Sparkles",
+      "ghost": "Ghost",
+      "rocket": "Rocket",
+      "wand-sparkles": "Magic wand",
+      "drama": "Theater masks",
+      "face-grinning": "Smile",
+      "swords": "Swords",
+      "zap": "Lightning",
+      "fingerprint": "Fingerprint",
+      "mountain-snow": "Mountain",
+      "globe": "Globe",
+      "landmark": "Monument",
+      "video": "Video camera",
+      "dog": "Dog",
+      "baby": "Baby",
+      "users": "People",
+      "popcorn": "Popcorn",
+      "book-open": "Book",
+      "snowflake": "Snowflake",
+      "sun": "Sun",
+      "leaf": "Leaf",
+      "tree-pine": "Pine tree",
+      "clapperboard": "Clapperboard",
+      "tv": "TV",
+      "music": "Music",
+      "book-headphones": "Audiobook",
+      "layers": "Layers"
+    }
   },
   "collections": {
     "loadError": "Couldn't load collections",

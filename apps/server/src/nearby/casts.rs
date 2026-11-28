@@ -389,7 +389,7 @@ struct Attempt<'a> {
     /// ([`start_session`]).
     stream: bool,
     base: &'a str,
-    /// Cancelled when a newer cast to the device takes this one's place.
+    /// Canceled when a newer cast to the device takes this one's place.
     ours: &'a CancellationToken,
     /// When the cast's time to start runs out ([`CAST_WITHIN`]).
     deadline: tokio::time::Instant,
@@ -1264,6 +1264,7 @@ mod tests {
             max_age: None,
             app: None,
             compatibility: None,
+            shows_audiobooks: false,
         };
         let tv = Found {
             id: "a1b2c3d4e5f6".into(),

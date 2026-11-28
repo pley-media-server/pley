@@ -1,4 +1,5 @@
 sub init()
+    m.c = uiColors()
     m.title = m.top.findNode("title")
     m.server = m.top.findNode("server")
     m.intro = m.top.findNode("intro")
@@ -182,7 +183,7 @@ sub hideQr()
 end sub
 
 ' Drawn at a whole multiple of its size (the server draws 8 pixels a
-' module), so its modules stay sharp, centred in its column.
+' module), so its modules stay sharp, centered in its column.
 sub onQrStatus()
     ready = m.qr.loadStatus = "ready" and m.qr.uri <> ""
     if ready and m.qr.bitmapWidth > 0
@@ -299,9 +300,9 @@ sub showStatus()
     if words.key <> "" then text = t(words.key, words.values)
     m.status.text = text
     if words.problem
-        m.status.color = uiColors().danger
+        m.status.color = m.c.danger
     else
-        m.status.color = uiColors().muted
+        m.status.color = m.c.muted
     end if
 end sub
 

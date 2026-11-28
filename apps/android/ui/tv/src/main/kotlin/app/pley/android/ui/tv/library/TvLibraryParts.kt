@@ -146,7 +146,7 @@ internal fun TvRecommendedTab(
         )
         else -> {
             val seeAll = stringResource(R.string.tv_library_see_all)
-            // A tile its actions took away (Remove from Continue Watching): focus comes back to its neighbour.
+            // A tile its actions took away (Remove from Continue Watching): focus comes back to its neighbor.
             memory.settle { key -> hasTile(rows, key) }
             TvRowColumn(
                 modifier = modifier.fillMaxSize(),
@@ -286,7 +286,7 @@ internal fun TvLibraryPanel(
                     val on = params.watched == watched
                     PanelRow(stringResource(label), checked = on, onClick = { vm.watched(watched) }, modifier = Modifier.chosenIf(on))
                 }
-                if (state.kind != LibraryKind.Music) {
+                if (state.kind?.audio != true) {
                     item(key = "genre", contentType = PANEL_ROW) {
                         PanelRow(
                             stringResource(R.string.tv_library_genre),

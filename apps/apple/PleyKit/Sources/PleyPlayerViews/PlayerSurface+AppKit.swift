@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// - Its action menu (the controls' "…") has Quality, each choice with its
 ///   second line, Audio, Subtitles (Find Subtitles… last), Subtitle sync,
-///   Speed, Sleep Timer, Chapters and Details.
+///   Speed, Chapters and Details.
 /// - Picture in Picture is the controls' own button; restoring it brings
 ///   the player's window to the front. The window stays open meanwhile,
 ///   and closing it ends the playback and Picture in Picture.
@@ -22,6 +22,8 @@ import SwiftUI
 ///   (`SubtitleView`), placed in the video's bounds.
 /// - Automatic plays no stream size bigger than the view, in pixels.
 /// - The web player's keys work while its window is key (`PlayerKeys`).
+/// - The pointer moving over it, or leaving it, is told (`onPointer`), so
+///   Skip, after its first 8 seconds, shows with the floating controls.
 /// - When its window moves to another screen, or the screens change, the
 ///   device's caps are read again for that screen (its size and HDR), for
 ///   the next session.
@@ -32,13 +34,17 @@ public struct PlayerSurface: NSViewRepresentable {
     let caps: DeviceCaps?
     /// Find Subtitles…: the window opens the search.
     let onFindSubtitles: (@MainActor () -> Void)?
+    /// The pointer moved over the player (`true`) or left it: the floating
+    /// controls show and hide with it, and Skip after its first 8 seconds too.
+    let onPointer: (@MainActor (Bool) -> Void)?
 
     public init(controller: PlaybackController, state: PlayerState, caps: DeviceCaps?,
-                onFindSubtitles: (@MainActor () -> Void)? = nil) {
+                onFindSubtitles: (@MainActor () -> Void)? = nil, onPointer: (@MainActor (Bool) -> Void)? = nil) {
         self.controller = controller
         self.state = state
         self.caps = caps
         self.onFindSubtitles = onFindSubtitles
+        self.onPointer = onPointer
     }
 
     public func makeNSView(context: Context) -> PleyPlayerView {
@@ -53,11 +59,13 @@ public struct PlayerSurface: NSViewRepresentable {
         view.updatesNowPlayingInfoCenter = false
         view.addSubtitles()
         view.addActionMenu()
+        view.followPointer()
         return view
     }
 
     public func updateNSView(_ view: PleyPlayerView, context: Context) {
         view.controller = controller
+        view.onPointer = onPointer
         view.caps = caps
         view.actionMenuSource.findSubtitles = onFindSubtitles
         if view.player !== controller.player { view.player = controller.player }
@@ -78,6 +86,9 @@ public final class PleyPlayerView: AVPlayerView, AVPlayerViewPictureInPictureDel
         didSet { actionMenuSource.controller = controller }
     }
     weak var caps: DeviceCaps?
+    /// Told when the pointer moves over the view (`true`) or leaves it.
+    var onPointer: (@MainActor (Bool) -> Void)?
+    private var pointerArea: NSTrackingArea?
     private(set) var subtitles: SubtitleView?
     /// Makes the action menu's items when it opens.
     let actionMenuSource = ActionMenuSource()
@@ -127,6 +138,33 @@ public final class PleyPlayerView: AVPlayerView, AVPlayerViewPictureInPictureDel
         boundsWatch = observe(\.videoBounds, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in self?.placeSubtitles() }
         }
+    }
+
+    /// Watches the pointer over the whole view, as the floating controls
+    /// do, set once: the area follows the view's size (`inVisibleRect`).
+    func followPointer() {
+        guard pointerArea == nil else { return }
+        let area = NSTrackingArea(rect: .zero,
+                                  options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        pointerArea = area
+    }
+
+    public override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        onPointer?(true)
+    }
+
+    public override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        // AVKit's own areas tell this view too: only the whole view's counts.
+        if event.trackingArea === pointerArea { onPointer?(true) }
+    }
+
+    public override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        if event.trackingArea === pointerArea { onPointer?(false) }
     }
 
     /// The action menu, set once: its delegate fills it as it opens.
@@ -254,7 +292,7 @@ public final class ActionMenuSource: NSObject, NSMenuDelegate {
 public enum PlayerMenus {
     /// Quality (the one playing checked), Audio (when there is a choice),
     /// Subtitles and their sync (when the file has some), their style
-    /// (while text subtitles show), Speed, Sleep Timer, Chapters and Details.
+    /// (while text subtitles show), Speed, Chapters and Details.
     @MainActor
     public static func actionMenu(_ state: PlayerState, controller: PlaybackController?,
                                   findSubtitles: (@MainActor () -> Void)? = nil) -> NSMenu {
@@ -300,7 +338,6 @@ public enum PlayerMenus {
             if let style = styleMenu(state, controller: controller) { menu.addItem(style) }
         }
         menu.addItem(speedMenu(state, controller: controller))
-        menu.addItem(sleepMenu(state, controller: controller))
         if !state.chapters.isEmpty {
             menu.addItem(submenu(localized("Chapters"), state.chapters.map { chapter in
                 let item = ClosureMenuItem(title: chapter.label) { [weak controller] in
@@ -386,28 +423,6 @@ public enum PlayerMenus {
             return item
         })
         item.subtitle = state.speedLabel
-        return item
-    }
-
-    /// Sleep Timer: Off, the minutes and the end of this episode, the one
-    /// running checked, what is left as its second line, and Keep Watching
-    /// in its last 30 s.
-    @MainActor
-    public static func sleepMenu(_ state: PlayerState, controller: PlaybackController?) -> NSMenuItem {
-        var items: [NSMenuItem] = state.sleepChoices.map { choice in
-            let item = ClosureMenuItem(title: choice.label) { [weak controller] in
-                if let sleep = SleepChoice(id: choice.id) { controller?.setSleep(sleep) }
-            }
-            item.state = choice.selected ? .on : .off
-            return item
-        }
-        if state.sleep.secondsLeft != nil {
-            items += [.separator(), ClosureMenuItem(title: localized("Keep Watching")) { [weak controller] in
-                controller?.keepWatching()
-            }]
-        }
-        let item = submenu(localized("Sleep Timer"), items)
-        item.subtitle = state.sleepSummary
         return item
     }
 

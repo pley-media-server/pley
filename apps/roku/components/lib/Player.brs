@@ -110,48 +110,66 @@ function playerStoppedMessage(body as dynamic) as string
     return text
 end function
 
+' Credits ending this close to the end of their file run to it, as the
+' server's Marker::reaches_end says: what is left is a studio's logo or
+' black, not a scene.
+function playerCreditsTailMs() as integer
+    return 15000
+end function
+
 ' The intro and credits of the file being played (the item's first file
-' when the session doesn't say), as { kind, startMs, endMs, key }: markers
-' belong to a file, since versions can be different cuts.
-function playerFileMarkers(item as dynamic, fileId as dynamic) as object
+' when the session doesn't say), as { kind, startMs, endMs, key,
+' reachesEnd }: markers belong to a file, since versions can be different
+' cuts. reachesEnd is true for credits that run to the end of the file,
+' by its length in the item's files, else durationMs (the session's); a
+' file of unknown length has none.
+function playerFileMarkers(item as dynamic, fileId as dynamic, durationMs = 0 as dynamic) as object
     found = []
     data = httpObject(item)
     if data = invalid then return found
+    files = httpArray(data.files)
     wanted = httpNumber(fileId, -1)
     if wanted = -1
-        files = httpArray(data.files)
         if files.Count() > 0 and GetInterface(files[0], "ifAssociativeArray") <> invalid then wanted = httpNumber(files[0].id, -1)
     end if
+    duration = Int(httpNumber(durationMs, 0))
+    for each file in files
+        if GetInterface(file, "ifAssociativeArray") <> invalid and httpNumber(file.id, -2) = wanted and httpNumber(file.duration_ms, 0) > 0 then duration = Int(file.duration_ms)
+    end for
     for each marker in httpArray(data.markers)
         if GetInterface(marker, "ifAssociativeArray") <> invalid and httpNumber(marker.file_id, -2) = wanted
             kind = httpString(marker.kind)
             startMs = Int(httpNumber(marker.start_ms, -1))
             endMs = Int(httpNumber(marker.end_ms, -1))
             if (kind = "intro" or kind = "credits") and startMs >= 0 and endMs > startMs
-                found.Push({ kind: kind, startMs: startMs, endMs: endMs, key: kind + ":" + startMs.ToStr() })
+                reachesEnd = kind = "credits" and duration > 0 and duration - endMs <= playerCreditsTailMs()
+                found.Push({ kind: kind, startMs: startMs, endMs: endMs, key: kind + ":" + startMs.ToStr(), reachesEnd: reachesEnd })
             end if
         end if
     end for
     return found
 end function
 
-' When Up Next shows, in ms into the file: where its credits start, else
-' 30 s before the end; -1 for a file too short for it. markers are the
-' file's (playerFileMarkers).
+' When Up Next shows, in ms into the file: where its credits start when
+' they run to the end of the file; -1 otherwise, for Up Next at the end
+' (the player's ended). Credits that something follows (an after-credits
+' scene, a show's last minutes) only bring Skip Credits, so the countdown
+' doesn't skip what comes after them, and a file without credits can end
+' on a scene too. markers are the file's (playerFileMarkers).
 function playerUpNextAt(durationMs as dynamic, markers as object) as integer
     duration = Int(httpNumber(durationMs, 0))
     credits = -1
     for each marker in markers
-        if marker.kind = "credits" and marker.startMs > 0 and (credits = -1 or marker.startMs < credits) then credits = marker.startMs
+        if marker.kind = "credits" and marker.reachesEnd and marker.startMs > 0 and (credits = -1 or marker.startMs < credits) then credits = marker.startMs
     end for
     if credits > 0 and (duration <= 0 or credits < duration) then return credits
-    if duration > 60000 then return duration - 30000
     return -1
 end function
 
 ' Skip Intro and Skip Credits, as in the web player
 ' (apps/web/src/player/SkipButton.tsx): a button from a marker's start
-' until a second before its end.
+' until a second before its end, on its own for 8 s, then with the
+' controls.
 function playerSkipTailMs() as integer
     return 1000
 end function
@@ -164,13 +182,57 @@ function playerActiveMarker(markers as object, positionMs as integer) as dynamic
     return invalid
 end function
 
-' The marker whose button shows at positionMs, or invalid: credits leave
-' the screen to Up Next when an episode has a next one to offer.
+' The marker whose button shows at positionMs, or invalid: credits that
+' run to the end leave the screen to Up Next when there is a next one to
+' offer. Credits that something follows keep Skip Credits: Up Next waits
+' for the end.
 function playerSkipFor(markers as object, positionMs as integer, upNextComing as boolean) as dynamic
     marker = playerActiveMarker(markers, positionMs)
     if marker = invalid then return invalid
-    if marker.kind = "credits" and upNextComing then return invalid
+    if marker.kind = "credits" and marker.reachesEnd and upNextComing then return invalid
     return marker
+end function
+
+' How long Skip shows on its own once it appears, in ms; after that, only
+' with the controls, while the playhead is still in the marker.
+function playerSkipAloneMs() as integer
+    return 8000
+end function
+
+' Skip for the marker the playhead is in: its key ("" for none), when it
+' first showed for it (-1 not yet), and whether it was pressed.
+function playerSkipNew() as object
+    return { key: "", appearedAt: -1, dismissed: false }
+end function
+
+' Moves skip on to marker (invalid: none). Entering a marker, another one
+' or the same one again after leaving it, starts afresh: true. Moving
+' inside the same one keeps its 8 s where they are: false.
+function playerSkipEnter(skip as object, marker as dynamic) as boolean
+    key = ""
+    if marker <> invalid then key = marker.key
+    if key = skip.key then return false
+    skip.key = key
+    skip.appearedAt = -1
+    skip.dismissed = false
+    return key <> ""
+end function
+
+' Whether Skip shows at nowMs (the wall clock), and whether it takes the
+' focus: on its own for its first 8 s, with the focus so OK skips; then
+' only with the controls, which keep the focus (Up from the scrubber
+' reaches it). Before it has appeared, its 8 s are all to come.
+function playerSkipLook(skip as object, nowMs as dynamic, controlsShown as boolean) as object
+    alone = skip.appearedAt < 0 or nowMs - skip.appearedAt < playerSkipAloneMs()
+    shown = skip.key <> "" and not skip.dismissed and (alone or controlsShown)
+    return { shown: shown, focused: shown and not controlsShown }
+end function
+
+' Skip showed at nowMs: its 8 s start the first time (true), not again.
+function playerSkipShown(skip as object, nowMs as dynamic) as boolean
+    if skip.appearedAt >= 0 then return false
+    skip.appearedAt = nowMs
+    return true
 end function
 
 function playerSkipLabel(marker as object) as string

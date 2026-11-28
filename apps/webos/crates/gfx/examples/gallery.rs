@@ -1,5 +1,5 @@
 //! The renderer's test page: every type style of the design system in its
-//! colours, fills, outlines and radii, a focused tile with its ring, a
+//! colors, fills, outlines and radii, a focused tile with its ring, a
 //! backdrop with its scrims, the brand glow, every icon, a picture from a file
 //! and a punched-through rectangle.
 //!
@@ -152,6 +152,7 @@ fn page(text: &TextEngine, images: &mut ImageCache, picture: &str, scale: f32) -
         rect: Rect::new(0.0, 0.0, 960.0, 540.0),
         center: Point::new(960.0, 540.0),
         radius: 576.0,
+        squash: 1.0,
         inner: BRAND_DEEP.alpha(0.18),
         outer: Color::TRANSPARENT,
     });

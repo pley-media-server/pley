@@ -1,5 +1,5 @@
 //! The vocabulary the crates of Pley for LG TV share: geometry on the 960×540
-//! canvas, colours, remote keys and the pointer, the display list a frame is
+//! canvas, colors, remote keys and the pointer, the display list a frame is
 //! drawn from, and the contracts through which the interface measures text,
 //! asks for pictures and wakes the main loop.
 //!
@@ -12,6 +12,7 @@ pub mod geom;
 pub mod icon;
 pub mod image;
 pub mod input;
+pub mod mark;
 pub mod text;
 pub mod tier;
 pub mod time;
@@ -23,6 +24,7 @@ pub use geom::{Insets, Point, Rect, Size};
 pub use icon::Icon;
 pub use image::{Fetch, FetchError, ImageId, ImageProvider, ImageRequest, ImageState, Priority, RgbaImage};
 pub use input::{Key, KeyEvent, PointerEvent};
+pub use mark::MarkGlyph;
 pub use text::{Align, Family, Glyph, TextLayout, TextLine, TextOpts, TextShaper, TextStyle, Weight};
 pub use tier::Tier;
 pub use wake::Waker;

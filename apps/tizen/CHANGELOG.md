@@ -10,6 +10,10 @@ describes how they are made.
 
 ### Added
 
+- Settings › Playback › Player can play everything on AVPlay instead of
+  choosing a player for each file.
+- Themes and accents, under Settings → Appearance, kept for each profile
+  on the TV.
 - A library's Collections are grouped by category, and can be narrowed
   to one category; a collection's page shows its category.
 - A row's See all opens the collection it shows, and a Home row of
@@ -21,8 +25,10 @@ describes how they are made.
   anything. Continue Watching is the first row under it.
 - A globe at the bottom right of Choose your server and the address
   screen, and at the top right of the sign-in code, picks the TV's language before anyone signs in:
-  Automatic (the TV's own), English, Français or Español. The TV keeps the
+  Automatic (the TV's own), English, Français, Español, 简体中文 or 繁體中文. The TV keeps the
   choice, and a profile set to Automatic uses it.
+- Pley is also in Simplified and Traditional Chinese, picked with the globe
+  or under Settings → Profile → Language.
 - Someone else in your household can cast to the TV from their phone or
   browser while it is on your profile: the TV switches to their profile
   (their phone or browser asks their PIN, not the TV) and plays what they
@@ -35,9 +41,21 @@ describes how they are made.
   a key is pressed on the TV.
 - When the server has video transcoding turned off, the Quality menu
   offers only Original.
+- Live TV's player shows how a channel plays, as a film's player does.
 
 ### Changed
 
+- The avatar at the top of the rail shows the profile's picture, or its
+  own color, under every theme.
+- Up Next's card shows the next title's name without its picture, so it
+  covers less of the credits. Its countdown is in Play now: "Play now (7)"
+  with a sweep that fills the button.
+- Playback details name Rockchip MPP when a Rockchip server's video
+  engines made the transcode.
+- Movies, shows and music without a picture show Pley's mark on their
+  placeholder instead of their title, which the caption under it shows,
+  with a clapperboard, a TV or notes in it for their kind of library.
+- English words are spelled the American way: color, favorite, program.
 - Recommended no longer ends with a row of every collection: it shows
   the rows administrators chose.
 - The TV starts straight into Home as the profile it was left on when it
@@ -45,6 +63,10 @@ describes how they are made.
   watching?" each time. A profile with a PIN still asks first, and Switch
   profile still shows every profile. Settings' Always start as
   calls this Profile used last, where it said Ask who's watching.
+- Skip Intro and Skip Credits show on their own for 8 seconds as an intro
+  or the credits begin, then only with the controls, so they don't sit
+  over the picture for the whole segment. Once they go, OK and the arrows
+  work as with nothing on screen.
 
 ### Security
 
@@ -93,7 +115,7 @@ describes how they are made.
   stopped from another device, or by the server's administrator, stops
   on the TV and says who, with their message.
 - Live TV, where the server has IPTV channels for the profile, by
-  category: Favourites, Recently watched, All
+  category: Favorites, Recently watched, All
   channels, the regions in alphabetical order, each opening to its
   groups, and the other groups; one search, with the TV's keyboard, of
   every channel by name, number or what's on and of the groups; a guide that
@@ -173,9 +195,9 @@ describes how they are made.
 - Search's rows hold every result, up to 200 titles, 200 people and 200
   Live TV channels, where they stopped at 60 titles and 12 people and
   channels.
-- A programme's details in Live TV have Watch and the favourite side by
-  side, the favourite a star as in the live player, filled for a
-  favourite, where Watch and Add to or Remove from favourites were rows of
+- A program's details in Live TV have Watch and the favorite side by
+  side, the favorite a star as in the live player, filled for a
+  favorite, where Watch and Add to or Remove from favorites were rows of
   the panel. In the live player, the star no longer shows its words under
   it, which ran under Channels.
 
@@ -183,12 +205,24 @@ describes how they are made.
 
 - The player's Back 10 seconds and Forward 10 seconds buttons. Left and
   Right still seek.
+- The player's controls no longer say "Ends at" with a time under the
+  clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos and music.
 
 ### Fixed
 
 - Audio above 48 kHz (AAC 5.1 at 96 kHz, say) plays clean: the TV decodes
   up to 48 kHz and garbled it without an error, so the server now converts
   such a track to 48 kHz.
+- Seeking and resuming work in files played as they are on 2019 and older
+  sets, and a stream on them keeps its sound.
+- Seeking in a song works when the TV won't seek in its file, and holding
+  a key on Now Playing seeks once.
+- A title whose size isn't known yet shows none, not "0 B".
+- Up Next no longer comes during credits that something follows (an
+  after-credits scene, a show's last minutes); it comes at the end instead.
+- A video whose audio the TV can't decode plays with the audio converted
+  by the server, or another track, instead of failing after a transcode.
 - A collection's page shows its titles under Play and Shuffle, where they
   were drawn below the screen.
 - Live TV's channel up or down, still finding the next channel when another
@@ -227,7 +261,7 @@ describes how they are made.
   the last 2 minutes, or, where it measured nothing, the second such wait
   within 5 minutes.
 - Live TV's guide says Today, Tomorrow and Yesterday on the days daylight
-  saving starts or ends too: a programme just after midnight tomorrow
+  saving starts or ends too: a program just after midnight tomorrow
   showed its date, or the day after tomorrow showed as Tomorrow.
 - The search field no longer shows a small cross at its end while you
   type, one the remote's arrows can't reach.
@@ -237,6 +271,9 @@ describes how they are made.
   its page as from Home and Continue Watching: the one this TV plays
   best, unless you pick another. The page's badges and tracks are that
   version's.
+- Traditional Chinese uses the words people use in Taiwan, such as 影集 for
+  a show, 單集 for an episode, 藝人 for an artist, 類型 for a genre, 項目
+  for an item and 設定檔 for a Dolby Vision profile, and quotes with 「」.
 
 ## [0.0.1] - 2026-10-29
 

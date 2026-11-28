@@ -8,7 +8,7 @@
 //! keep a small state the screen owns ([`RowState`], …), so a page drawn again after Back opens
 //! where it was left; they draw only what is near the screen and call back for each tile or row.
 //!
-//! Geometry is in dp on the 960×540 canvas, colours and type come from [`pley_ui::theme`], and
+//! Geometry is in dp on the 960×540 canvas, colors and type come from [`pley_ui::theme`], and
 //! motion from [`pley_ui::Motion`] (snapping while a key is held, with Reduce motion and, for some,
 //! on Low-tier TVs). Where a number comes from is said beside it: the Android TV app's files
 //! (`apps/android/ui/tv/...`, its design system under `apps/android/core/designsystem/...`) and the
@@ -22,6 +22,7 @@ pub mod button;
 pub mod column;
 pub mod feedback;
 pub mod gallery;
+pub mod glow;
 pub mod grid;
 pub mod keyboard;
 pub mod list;
@@ -43,6 +44,7 @@ pub use feedback::{
     skeleton_block, skeleton_row, toast,
 };
 pub use gallery::{GalleryState, gallery};
+pub use glow::{sidebar_glow, theme_glow};
 pub use grid::{GRID_END, GridResponse, GridState, JUMP_LETTERS, JUMP_X, JumpControl, JumpResponse, PosterGrid};
 pub use keyboard::{Keyboard, KeyboardPage, KeyboardResponse, KeyboardState, TextEdit, TextField};
 pub use list::{Heading, List, ListResponse, ListRow, ListSlot, ListState, Stepper, StepperResponse, Trailing, switch};
