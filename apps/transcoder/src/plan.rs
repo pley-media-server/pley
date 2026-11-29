@@ -1913,14 +1913,23 @@ impl Plan {
             }
             _ => 0,
         };
+        // Where that reading ends, for a process that ends before the file
+        // does (segments made before come after it).
+        let sound_ends_ms = (lead_ms > 0 && end < self.segment_count()).then(|| end_ms - seek_ms - lead_ms);
         let audio_input = if lead_ms > 0 {
             throttle(&mut a);
-            if self.audio.as_ref().is_some_and(|au| !au.copy) {
+            let copied = self.audio.as_ref().is_some_and(|au| au.copy);
+            if !copied {
                 a.push("-noaccurate_seek");
             }
             a.push_all(["-ss", &secs(seek_ms - lead_ms), "-itsoffset", &format!("-{}", secs(lead_ms))]);
-            if end < self.segment_count() {
-                a.push_all(["-t", &secs(end_ms - seek_ms)]);
+            // Copied, the reading is that long. Converted, its trim ends it
+            // (below): without an accurate seek FFmpeg counts a reading's
+            // length from the keyframe the seek landed on, seconds before
+            // in a file with few of them, and the sound would end as much
+            // too soon.
+            if let Some(ends_ms) = sound_ends_ms.filter(|_| copied) {
+                a.push_all(["-t", &secs(ends_ms)]);
             }
             partial_decode(&mut a);
             a.push_all(input_options(ctx.input).iter().copied());
@@ -1981,7 +1990,10 @@ impl Plan {
                         a.push_all(["-copypriorss:a", "0"]);
                     }
                 } else {
-                    let trim = (lead_ms > 0).then(|| format!("atrim=start=-{}", secs(lead_ms)));
+                    let trim = (lead_ms > 0).then(|| {
+                        let ends = sound_ends_ms.map(|ms| format!(":end={}", secs(ms))).unwrap_or_default();
+                        format!("atrim=start=-{}{ends}", secs(lead_ms))
+                    });
                     let filters: Vec<&str> = trim.as_deref().into_iter().chain(au.downmix).collect();
                     if !filters.is_empty() {
                         a.push_all(["-af", &filters.join(",")]);
@@ -3125,20 +3137,29 @@ mod tests {
         let plan = Plan::build(&req, &film, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
         // Two frames at 24 a second: 83 ms. Converted, the sound from there
         // on.
+        // It ends before the file does (segments made before come after
+        // it): its own trim ends the sound as much before that, where a
+        // length given to the reading would count from the keyframe the
+        // seek landed on.
         let args = args_string(&plan, 3, 6);
-        assert!(args.contains("-noaccurate_seek -ss 11.917 -itsoffset -0.083 -t 12.000 "), "{args}");
-        assert!(args.contains("-map 1:1 ") && args.contains("-af atrim=start=-0.083"), "{args}");
+        assert!(args.contains("-noaccurate_seek -ss 11.917 -itsoffset -0.083 "), "{args}");
+        assert!(!args.contains("-itsoffset -0.083 -t "), "{args}");
+        assert!(args.contains("-map 1:1 ") && args.contains("-af atrim=start=-0.083:end=11.917"), "{args}");
         assert!(args.contains("-output_ts_offset 12.000") && !args.contains("copypriorss"), "{args}");
         // Copied, its packets from there on.
         let mut copied = req.clone();
         copied.audio = Some(AudioRequest { mode: AudioMode::Copy, ..Default::default() });
         let plan_copied = Plan::build(&copied, &film, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
         let args = args_string(&plan_copied, 3, 6);
-        assert!(args.contains("-ss 11.917 -itsoffset -0.083 ") && !args.contains("-noaccurate_seek"), "{args}");
+        assert!(
+            args.contains("-ss 11.917 -itsoffset -0.083 -t 11.917 ") && !args.contains("-noaccurate_seek"),
+            "{args}"
+        );
         assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)"), "{args}");
         assert!(!args.contains("copypriorss"), "{args}");
         let to_end = args_string(&plan, 3, plan.segment_count());
         assert!(to_end.contains("-ss 11.917 -itsoffset -0.083 ") && !to_end.contains("-t "), "{to_end}");
+        assert!(to_end.contains("-af atrim=start=-0.083") && !to_end.contains(":end="), "{to_end}");
         // From the beginning, the sound starts with the video.
         assert!(!args_string(&plan, 0, 3).contains("-itsoffset"));
         // x264's own ultrafast, asked for, holds no frame back.

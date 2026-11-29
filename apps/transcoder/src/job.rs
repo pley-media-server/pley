@@ -5234,6 +5234,13 @@ mod tests {
             let hole = first_starts - before_ends;
             let (least, most) = if mode == AudioMode::Copy { (-0.001, 0.001) } else { (-0.045, 0.001) };
             assert!(hole > least && hole < most, "{mode:?}: {before_ends:.3} to {first_starts:.3}");
+            // A process held between two stretches made before (a skip back
+            // after a seek, here one segment long) ends its sound where the
+            // next segment's starts, however far before its start the seek
+            // landed (on this file's keyframe 2 s before).
+            let (_, held_ends) = sound(&jobs.segment(&started, 2).await.unwrap());
+            let hole = first_starts - held_ends;
+            assert!(hole > least && hole < most, "{mode:?}, held: {held_ends:.3} to {first_starts:.3}");
             jobs.remove(&through.id).await;
             jobs.remove(&started.id).await;
         }

@@ -663,7 +663,11 @@ A segment that exists is served from disk or memory. Otherwise:
   second), which players stop at (hls.js does past 0.1 s). Copied, its
   packets from there on (the `noise` filter's `drop`, as FFmpeg would drop
   all those under the video's first); converted, the sound from there on
-  (`atrim`), the encoder's first frame over the last.
+  (`atrim`), the encoder's first frame over the last. A process that stops
+  before a segment made earlier ends its sound that much before its end
+  too: copied, by the length of that reading (`-t`); converted, by the
+  same `atrim`, since FFmpeg counts a reading's length from the keyframe
+  the seek landed on when the seek isn't accurate.
 - **Remux seeks** use `-noaccurate_seek`, so converted audio starts at the
   keyframe like the copied video. They land 140 ms past the boundary
   keyframe (at most halfway to the next) where FFmpeg moves B-frame seeks
