@@ -492,13 +492,18 @@ export function useServerEvents(userId: Id | null) {
     // HTTP/1.1 a browser opens six connections to a server, so a few pages
     // kept would leave the next one none for its requests until the browser
     // let one go. The stream closes as the page is left, and opens again if
-    // the page is shown again, caught up as after any reconnect.
+    // the page is shown again, caught up as after any reconnect (also a
+    // page left before its stream first opened: it was away since).
     const left = () => {
       window.clearTimeout(retryTimer);
       window.clearTimeout(lostTimer);
       lostTimer = undefined;
       es?.close();
       es = null;
+      connectedBefore = true;
+      // Not `live(false)`, which fetches: a page still in use without its
+      // stream asks again now and then, as with any stream that is down.
+      setEventsLive(false);
     };
     const shown = () => {
       if (closed || es) return;
