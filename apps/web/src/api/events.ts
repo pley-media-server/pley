@@ -487,9 +487,31 @@ export function useServerEvents(userId: Id | null) {
       connect();
     };
     receiverChanged.add(reopen);
+    // A page left for another address may be kept whole by the browser, to
+    // show again on Back, and its stream would stay open with it: over
+    // HTTP/1.1 a browser opens six connections to a server, so a few pages
+    // kept would leave the next one none for its requests until the browser
+    // let one go. The stream closes as the page is left, and opens again if
+    // the page is shown again, caught up as after any reconnect.
+    const left = () => {
+      window.clearTimeout(retryTimer);
+      window.clearTimeout(lostTimer);
+      lostTimer = undefined;
+      es?.close();
+      es = null;
+    };
+    const shown = () => {
+      if (closed || es) return;
+      window.clearTimeout(retryTimer);
+      connect();
+    };
+    window.addEventListener("pagehide", left);
+    window.addEventListener("pageshow", shown);
     return () => {
       closed = true;
       receiverChanged.delete(reopen);
+      window.removeEventListener("pagehide", left);
+      window.removeEventListener("pageshow", shown);
       es?.close();
       window.clearTimeout(retryTimer);
       window.clearTimeout(flushTimer);

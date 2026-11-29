@@ -3969,7 +3969,11 @@ the client connects again with a valid token; one whose account became an
 administrator, or stopped being one, follows that, an app's too. One token
 may keep 16 streams open; another answers `429`. A stream that names its
 device as a `receiver` makes the device one the user's remotes cast to,
-while it is open ([Casting](#casting)).
+while it is open ([Casting](#casting)). The web app closes its stream as
+its page is left (`pagehide`) and opens it again if the browser shows the
+page again (`pageshow`): a page the browser keeps for Back would keep its
+stream, one of the six connections a browser opens to a server over
+HTTP/1.1.
 
 ### Stopping a stream
 

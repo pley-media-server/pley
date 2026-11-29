@@ -9,6 +9,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- The web app no longer stops loading, for up to a minute, after Pley's
+  address is opened several times in a row in one browser: each page the
+  browser kept for Back held one of the six connections it opens to a
+  server.
+
 ## [0.1.19] - 2026-11-28
 
 ### Added

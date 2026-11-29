@@ -324,6 +324,65 @@ describe("useServerEvents", () => {
     expect(FakeEventSource.all).toHaveLength(3);
   });
 
+  it("closes the stream as the page is left, and opens it again, caught up, if the page is shown again", () => {
+    const { client, source } = setup();
+    client.setQueryData(keys.item(5), { id: 5 });
+    const first = source();
+    act(() => first.open());
+
+    // The browser may keep the page, to show again on Back.
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(first.readyState).toBe(FakeEventSource.CLOSED);
+    expect(FakeEventSource.all).toHaveLength(1);
+
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(FakeEventSource.all).toHaveLength(2);
+    expect(source().url).toBe("/api/events");
+    expect(invalidated(client, keys.item(5))).toBe(false);
+    act(() => source().open());
+    expect(invalidated(client, keys.item(5))).toBe(true);
+  });
+
+  it("keeps the one stream when the page is first shown", () => {
+    const { source } = setup();
+    act(() => source().open());
+
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(FakeEventSource.all).toHaveLength(1);
+    expect(source().readyState).toBe(FakeEventSource.OPEN);
+  });
+
+  it("neither reconnects nor says the server is out of reach from a page that was left", async () => {
+    const health = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
+    vi.stubGlobal("fetch", health);
+    const { source, unmount } = setup();
+    act(() => source().open());
+    act(() => source().fail());
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(FakeEventSource.all).toHaveLength(1);
+    expect(health).not.toHaveBeenCalled();
+    expect(connectionLost()).toBe(false);
+
+    // Signed out since: a page shown again opens nothing.
+    unmount();
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(FakeEventSource.all).toHaveLength(1);
+  });
+
   it("refreshes the user's own sessions and devices, for the remote, as sessions change or stop", () => {
     const { client, source } = setup();
     client.setQueryData(keys.sessions, []);
