@@ -4,6 +4,8 @@
 //! FFmpeg, so that a GPU given later (a Docker add-on, a driver installed) is
 //! tried.
 
+use std::io::ErrorKind;
+use std::path::Path;
 use std::sync::OnceLock;
 
 /// The render node when nothing better is known.
@@ -66,13 +68,50 @@ fn pick_intel_node(nodes: &[(String, Option<String>)]) -> Option<String> {
 /// has. In a container it points into `/sys/firmware`, which Docker hides.
 pub const DEVICE_TREE_CHIP: &str = "/proc/device-tree/compatible";
 
+/// Why Rockchip's MPP can't read [`DEVICE_TREE_CHIP`]: each cause has its
+/// own Docker option, which the log names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChipHidden {
+    /// The file is missing or empty, as where Docker hides `/sys/firmware`
+    /// (without `systempaths=unconfined`). That also hides whether AppArmor
+    /// would refuse it.
+    Masked,
+    /// The file is there and reading it is refused, as AppArmor's profile
+    /// for Docker does (`deny /sys/firmware/** rwklx`).
+    Denied,
+}
+
 /// Rockchip's video engines are here, but MPP can't read which chip they
-/// are on ([`DEVICE_TREE_CHIP`]): it then takes the chip for one with H.264
-/// and none of HEVC, VP9 or AV1.
-pub fn rockchip_chip_hidden() -> bool {
-    cfg!(target_os = "linux")
-        && std::path::Path::new("/dev/mpp_service").exists()
-        && std::fs::read(DEVICE_TREE_CHIP).is_err()
+/// are on ([`DEVICE_TREE_CHIP`]), and why: it then takes the chip for one
+/// with H.264 and none of HEVC, VP9 or AV1.
+pub fn rockchip_chip_hidden() -> Option<ChipHidden> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    chip_hidden(Path::new("/dev/mpp_service"), Path::new(DEVICE_TREE_CHIP))
+}
+
+/// [`rockchip_chip_hidden`] with MPP's device at `mpp` and the chip's name
+/// in `tree`. An empty file tells MPP no more than a missing one.
+fn chip_hidden(mpp: &Path, tree: &Path) -> Option<ChipHidden> {
+    if !mpp.exists() {
+        return None;
+    }
+    match std::fs::read(tree) {
+        Ok(name) if !name.is_empty() => None,
+        Ok(_) => Some(ChipHidden::Masked),
+        Err(e) => Some(hidden_by(e.kind())),
+    }
+}
+
+/// What kept the chip's name from being read, by the error: a refusal is
+/// AppArmor's, and anything else is taken for Docker's mask, whose fix
+/// names both options.
+fn hidden_by(error: ErrorKind) -> ChipHidden {
+    match error {
+        ErrorKind::PermissionDenied => ChipHidden::Denied,
+        _ => ChipHidden::Masked,
+    }
 }
 
 /// What detection's results depend on besides FFmpeg: the render nodes and
@@ -86,7 +125,7 @@ pub fn stamp() -> String {
         .ok()
         .and_then(|text| text.lines().next().map(str::to_owned))
         .unwrap_or_default();
-    let present = |path: &str| if std::path::Path::new(path).exists() { "1" } else { "0" };
+    let present = |path: &str| if Path::new(path).exists() { "1" } else { "0" };
     format!(
         "{}|vaapi={}|nvidia={}:{nvidia}|dxg={}|rkmpp={}{}{}",
         nodes.join(","),
@@ -95,7 +134,7 @@ pub fn stamp() -> String {
         present("/dev/dxg"),
         present("/dev/mpp_service"),
         present("/dev/rga"),
-        if rockchip_chip_hidden() { ":chip-hidden" } else { "" }
+        if rockchip_chip_hidden().is_some() { ":chip-hidden" } else { "" }
     )
 }
 
@@ -195,6 +234,56 @@ mod tests {
         // …not where it is the AMD card VAAPI was pointed at.
         assert_eq!(pick("/dev/dri/renderD128").as_deref(), Some("/dev/dri/renderD129"));
         assert_eq!(pick_qsv_node(&both, None).as_deref(), Some("/dev/dri/renderD129"));
+    }
+
+    #[test]
+    fn a_chip_is_hidden_where_mpp_cant_read_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mpp, tree) = (dir.path().join("mpp_service"), dir.path().join("compatible"));
+        // No MPP, so no Rockchip engines to name: whatever the device tree.
+        assert_eq!(chip_hidden(&mpp, &tree), None);
+        std::fs::write(&tree, b"").unwrap();
+        assert_eq!(chip_hidden(&mpp, &tree), None);
+        std::fs::write(&tree, b"radxa,rock-5b\0rockchip,rk3588\0").unwrap();
+        assert_eq!(chip_hidden(&mpp, &tree), None);
+
+        // MPP's device, and the name it reads.
+        std::fs::write(&mpp, b"").unwrap();
+        assert_eq!(chip_hidden(&mpp, &tree), None);
+        // Nothing in it: MPP learns no chip from that.
+        std::fs::write(&tree, b"").unwrap();
+        assert_eq!(chip_hidden(&mpp, &tree), Some(ChipHidden::Masked));
+        // Docker's mask leaves /sys/firmware empty: the file isn't there.
+        std::fs::remove_file(&tree).unwrap();
+        assert_eq!(chip_hidden(&mpp, &tree), Some(ChipHidden::Masked));
+    }
+
+    #[test]
+    fn a_refused_read_is_told_from_a_masked_file() {
+        // AppArmor refuses the read of a file that is there.
+        assert_eq!(hidden_by(ErrorKind::PermissionDenied), ChipHidden::Denied);
+        // Anything else is taken for the mask.
+        for other in [ErrorKind::NotFound, ErrorKind::InvalidInput, ErrorKind::Other] {
+            assert_eq!(hidden_by(other), ChipHidden::Masked, "{other:?}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_chip_whose_name_may_not_be_read_is_denied() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let (mpp, tree) = (dir.path().join("mpp_service"), dir.path().join("compatible"));
+        std::fs::write(&mpp, b"").unwrap();
+        std::fs::write(&tree, b"radxa,rock-5b\0rockchip,rk3588\0").unwrap();
+        std::fs::set_permissions(&tree, std::fs::Permissions::from_mode(0o000)).unwrap();
+        // Root reads a file whatever its mode, so nothing is refused where
+        // the tests run as root, as in Docker.
+        if std::fs::read(&tree).is_ok() {
+            return;
+        }
+        assert_eq!(chip_hidden(&mpp, &tree), Some(ChipHidden::Denied));
     }
 
     #[cfg(target_os = "linux")]

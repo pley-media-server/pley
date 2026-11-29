@@ -9,6 +9,28 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Where Rockchip's MPP can't read the device tree, the log's warning names
+  the Docker option that is missing: `systempaths=unconfined` where Docker
+  hides it, `apparmor=unconfined` where AppArmor refuses it.
+- The Docker image warns in its log when Pley runs as the host's root
+  (`PUID=0` outside rootless Docker) where it could change the host's
+  kernel settings: with Rockchip's add-on, or in a privileged container.
+
+### Fixed
+
+- Rockchip in Docker decodes HEVC, VP9 and AV1 on the chip on a host with
+  AppArmor too, Ubuntu among them: Docker's AppArmor profile denies reading
+  the device tree that `compose.rockchip.yaml` shows, and
+  `compose.rockchip.apparmor.yaml` runs Pley without that profile.
+  `setup.sh` adds it on a first run; an installation set up before adds it
+  to `COMPOSE_FILE` in `.env` (`setup.sh` says when).
+- The web app no longer stops loading, for up to a minute, after Pley's
+  address is opened several times in a row in one browser: each page the
+  browser kept for Back held one of the six connections it opens to a
+  server.
+
 ## [0.1.19] - 2026-11-28
 
 ### Added

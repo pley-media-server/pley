@@ -324,6 +324,134 @@ describe("useServerEvents", () => {
     expect(FakeEventSource.all).toHaveLength(3);
   });
 
+  it("closes the stream as the page is left, and opens it again, caught up, if the page is shown again", () => {
+    const { client, source } = setup();
+    client.setQueryData(keys.item(5), { id: 5 });
+    const first = source();
+    act(() => first.open());
+
+    // The browser may keep the page, to show again on Back.
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(first.readyState).toBe(FakeEventSource.CLOSED);
+    expect(FakeEventSource.all).toHaveLength(1);
+    // Without its stream, a page asks again now and then.
+    expect(eventsLive()).toBe(false);
+
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(FakeEventSource.all).toHaveLength(2);
+    expect(source().url).toBe("/api/events");
+    expect(invalidated(client, keys.item(5))).toBe(false);
+    act(() => source().open());
+    expect(invalidated(client, keys.item(5))).toBe(true);
+    expect(eventsLive()).toBe(true);
+  });
+
+  it("catches up a page that was left before its stream first opened", () => {
+    const { client, source } = setup();
+    client.setQueryData(keys.item(5), { id: 5 });
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    act(() => source().open());
+    expect(invalidated(client, keys.item(5))).toBe(true);
+  });
+
+  it("opens one stream when the page is shown while a reconnect is waiting", () => {
+    const { source } = setup();
+    act(() => source().fail());
+    expect(FakeEventSource.all).toHaveLength(1);
+
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(FakeEventSource.all).toHaveLength(2);
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(FakeEventSource.all).toHaveLength(2);
+  });
+
+  it("says the server is out of reach on a page shown again while it is away", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
+    const { source } = setup();
+    act(() => source().open());
+    // Left a moment after the stream dropped, before the page said so.
+    act(() => source().fail());
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new Event("pageshow"));
+    });
+
+    act(() => source().fail());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOST_AFTER_MS);
+    });
+    await vi.waitFor(() => expect(connectionLost()).toBe(true));
+  });
+
+  it("opens again as a receiver of casts on a page shown again", () => {
+    const { source } = setup();
+    act(() => source().open());
+    act(() => setReceiver("receiver=desktop-1&casts=item"));
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(source().readyState).toBe(FakeEventSource.CLOSED);
+    // Taking casts or no longer while it is away opens nothing.
+    const count = FakeEventSource.all.length;
+    act(() => setReceiver("receiver=desktop-1&casts=item,live"));
+    expect(FakeEventSource.all).toHaveLength(count);
+
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(source().url).toBe("/api/events?receiver=desktop-1&casts=item,live");
+    act(() => setReceiver(null));
+  });
+
+  it("keeps the one stream when the page is first shown", () => {
+    const { source } = setup();
+    act(() => source().open());
+
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(FakeEventSource.all).toHaveLength(1);
+    expect(source().readyState).toBe(FakeEventSource.OPEN);
+  });
+
+  it("neither reconnects nor says the server is out of reach from a page that was left", async () => {
+    const health = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
+    vi.stubGlobal("fetch", health);
+    const { source, unmount } = setup();
+    act(() => source().open());
+    act(() => source().fail());
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(FakeEventSource.all).toHaveLength(1);
+    expect(health).not.toHaveBeenCalled();
+    expect(connectionLost()).toBe(false);
+
+    // Signed out since: a page shown again opens nothing.
+    unmount();
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(FakeEventSource.all).toHaveLength(1);
+  });
+
   it("refreshes the user's own sessions and devices, for the remote, as sessions change or stop", () => {
     const { client, source } = setup();
     client.setQueryData(keys.sessions, []);

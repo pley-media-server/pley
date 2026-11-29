@@ -2942,7 +2942,9 @@ doesn't show) stays HDR when:
   Main 10 (Rockchip's chips, older graphics), HDR is tone mapped into the
   GPU's H.264, which keeps up where x265 fell far behind, unless nothing
   would tone map it (Settings → Transcoder → Tone mapping turned off, or
-  no tone mapper works). A download keeps HDR whatever encodes it;
+  no tone mapper works). With Vulkan chosen, which encodes H.264 on the
+  GPU only inside its tone-mapping pipeline, no GPU counts as encoding
+  H.264 and HDR stays. A download keeps HDR whatever encodes it;
 - no picture subtitles are burned in.
 
 The video is then HEVC Main 10, no bigger than the largest such decoder
@@ -3969,7 +3971,11 @@ the client connects again with a valid token; one whose account became an
 administrator, or stopped being one, follows that, an app's too. One token
 may keep 16 streams open; another answers `429`. A stream that names its
 device as a `receiver` makes the device one the user's remotes cast to,
-while it is open ([Casting](#casting)).
+while it is open ([Casting](#casting)). The web app closes its stream as
+its page is left (`pagehide`) and opens it again if the browser shows the
+page again (`pageshow`): a page the browser keeps for Back would keep its
+stream, one of the six connections a browser opens to a server over
+HTTP/1.1.
 
 ### Stopping a stream
 

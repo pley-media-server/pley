@@ -73,6 +73,7 @@ All in `.env`; [.env.example](.env.example) explains each one.
 | `compose.vaapi.yaml` | Intel or AMD hardware transcoding |
 | `compose.nvidia.yaml` | NVIDIA hardware transcoding |
 | `compose.rockchip.yaml` | Rockchip hardware transcoding (arm64) |
+| `compose.rockchip.apparmor.yaml` | With `compose.rockchip.yaml`, on a host with AppArmor: Rockchip's HEVC, VP9 and AV1 |
 | `compose.proxy.yaml` | A reverse proxy in Docker: no published port |
 | `compose.plex.yaml` | The [Plex-compatible API](../../docs/COMPATIBILITY.md) on port 32400 (without it, it answers on Pley's port) |
 | `compose.jellyfin.yaml` | The [Jellyfin-compatible API](../../docs/COMPATIBILITY.md) on port 8096 (without it, it answers on Pley's port) |
@@ -105,7 +106,7 @@ later runs points out one Pley doesn't use yet.
 |---|---|---|
 | Intel, AMD | VAAPI, Quick Sync (Intel 11th generation and newer), Vulkan tone mapping | Add `compose.vaapi.yaml`, and set `PLEY_RENDER_GID` to `stat -c %g /dev/dri/renderD128`. With several GPUs, `PLEY_RENDER_DEVICE` picks one (`ls -l /dev/dri/by-path` names them) |
 | NVIDIA | NVENC, NVDEC, CUDA scaling, Vulkan tone mapping | Install the driver and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then add `compose.nvidia.yaml` |
-| Rockchip (RK3588, RK3568 and the like) | MPP decoding and encoding, RGA scaling | On Rockchip's kernel, add `compose.rockchip.yaml`, and set `PLEY_ROCKCHIP_GID` to `stat -c %g /dev/mpp_service` |
+| Rockchip (RK3588, RK3568 and the like) | MPP decoding and encoding, RGA scaling | On Rockchip's kernel, add `compose.rockchip.yaml`, and set `PLEY_ROCKCHIP_GID` to `stat -c %g /dev/mpp_service`. On a host with AppArmor, add `compose.rockchip.apparmor.yaml` after it |
 
 - Intel's drivers are in the amd64 image only, and work from the 5th
   generation (Broadwell) on.
@@ -115,10 +116,16 @@ later runs points out one Pley doesn't use yet.
   `/dev/mpp_service`, add it under `group_add` in `compose.override.yaml`.
 - Rockchip's MPP knows which chip it runs on, and so which codecs it has,
   only from the device tree, which Docker hides. `compose.rockchip.yaml`
-  shows it (`security_opt: systempaths=unconfined`); without it, MPP knows
-  H.264 and none of HEVC, VP9 or AV1, and Settings → Transcoder says so.
-  A host with AppArmor also needs `apparmor=unconfined` there (Podman:
-  `unmask=/sys/firmware` instead).
+  shows it (`security_opt: systempaths=unconfined`; Podman:
+  `unmask=/sys/firmware` instead); without it, MPP knows H.264 and none of
+  HEVC, VP9 or AV1, and Settings → Transcoder says so.
+- On a host with AppArmor (`docker info` lists `apparmor` among its
+  security options, as on Ubuntu), Docker's AppArmor profile denies
+  reading the device tree as well. `compose.rockchip.apparmor.yaml` runs
+  Pley without that profile (`security_opt: apparmor=unconfined`), since
+  Docker can't lift one rule of it; [Security](#security) says what that
+  gives up. `setup.sh` adds it with `compose.rockchip.yaml` at its first
+  run and says so; on later runs it says when it is missing.
 - **Docker Desktop on Windows** can't hand Pley the GPU in a way it can use
   for HDR: install [Pley for Windows](../windows/README.md) instead.
 
@@ -197,8 +204,10 @@ docker run -d --name pley -p 7539:7539 --shm-size 2g \
 
 For NVIDIA, use `--gpus all` instead of `--device /dev/dri`; for Rockchip,
 add `--device` for `/dev/mpp_service`, `/dev/rga` and `/dev/dma_heap`, and
-`--security-opt systempaths=unconfined` ([above](#hardware-transcoding);
-never with `PUID=0`, see [Security](#security)). For
+`--security-opt systempaths=unconfined`, with
+`--security-opt apparmor=unconfined` on a host with AppArmor
+([above](#hardware-transcoding); never with `PUID=0`, see
+[Security](#security)). For
 the Plex-compatible API on Plex's port, add
 `-p 32400:32400 -e PLEY_PLEX_BIND=0.0.0.0:32400`; it answers on Pley's port
 without them.
@@ -226,9 +235,18 @@ work.
   render node; NVIDIA's goes through the toolkit; Rockchip's hands over
   its video engines' devices and `/dev/dri`, and shows the hidden system
   files, the device tree among them, which a user without capabilities
-  can read but not change. Root could change them, the host's kernel
-  settings among them: with Rockchip, never run Pley as root (`PLEY_UID=0`
-  or `PUID=0`) outside rootless Docker.
+  can read but not change. On a host with AppArmor,
+  `compose.rockchip.apparmor.yaml` also takes Docker's whole AppArmor
+  profile off Pley, not only its rule for the device tree: the profile
+  keeps a container from mounting and from writing the kernel's settings.
+  Pley is still not root, has no capabilities and can gain none, so it
+  can do neither, and its image stays read-only. The profile is also the
+  layer that would still hold if Pley ran as root, and root could change
+  the host's kernel settings: with Rockchip, never run Pley as root
+  (`PLEY_UID=0` or `PUID=0`) outside rootless Docker. The image warns in
+  its log when it starts as the host's root where Docker hasn't mounted
+  the kernel's settings read-only, as it hasn't in a privileged container
+  either.
 - **Bounded.** Processes are capped and Docker's log is rotated. On a machine
   that does other work, also cap memory and CPU in `compose.override.yaml`
   (`mem_limit: 8g`, `cpus: 6`; each transcode takes about 1 GB).
@@ -249,5 +267,5 @@ Debian's security fixes).
 | `bind source path does not exist` | A folder in `.env` is missing. Create it: Compose doesn't, as it would belong to root |
 | `port is already allocated` | Something else uses 7539: change `PLEY_LISTEN` (`127.0.0.1:7600`) and your proxy |
 | Transcodes stay on the CPU | The log's `detected` line lists the encoders found. Intel/AMD: `docker compose exec pley ls -l /dev/dri` should list `renderD128`. NVIDIA: `docker compose exec pley nvidia-smi` should list the GPU. Rockchip: `docker compose exec pley ls -l /dev/mpp_service /dev/rga` should list both (missing on the host: not Rockchip's kernel) |
-| Rockchip transcodes H.264 on the chip, but not HEVC, VP9 or AV1 | MPP can't read the device tree (the log warns "Rockchip's MPP can't read the device tree"): the container needs `security_opt: systempaths=unconfined` ([Hardware transcoding](#hardware-transcoding)), and `apparmor=unconfined` with AppArmor |
+| Rockchip transcodes H.264 on the chip, but not HEVC, VP9 or AV1 | MPP can't read the device tree (the log warns "Rockchip's MPP can't read the device tree"): the container needs `security_opt: systempaths=unconfined`, which `compose.rockchip.yaml` has, and on a host with AppArmor `compose.rockchip.apparmor.yaml` too ([Hardware transcoding](#hardware-transcoding)) |
 | Rootless Docker | `PLEY_UID=0` and `PLEY_GID=0` (what `setup.sh` picks): root in the container is you. The host's render group doesn't carry over, so Intel and AMD transcoding stays off |

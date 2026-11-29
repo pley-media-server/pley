@@ -765,8 +765,10 @@ pub struct Capabilities {
     pub hevc_metadata: bool,
     /// Rockchip's video engines are here, but their library (MPP) can't
     /// read the device tree it tells the chip by: a container that hides it
-    /// (Docker, without `systempaths=unconfined`). MPP then takes the chip
-    /// for one with H.264 and none of HEVC, VP9 or AV1.
+    /// (Docker, without `systempaths=unconfined`), or one whose AppArmor
+    /// profile refuses reading it (Docker's, without
+    /// `apparmor=unconfined`). MPP then takes the chip for one with H.264
+    /// and none of HEVC, VP9 or AV1.
     #[serde(default)]
     pub rockchip_chip_unknown: bool,
     /// Live channels: an MPEG-TS stream sent in as it comes made into a
