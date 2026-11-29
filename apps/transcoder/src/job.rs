@@ -3775,6 +3775,7 @@ mod tests {
             catchup: false,
             warnings: vec![],
             segment_format: Default::default(),
+            sound_read_apart: true,
         };
         let job = Job::new(
             "test".into(),

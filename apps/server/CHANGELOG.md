@@ -72,7 +72,8 @@ describes how they are made.
   longer, now and then, writes again a segment a player is fetching.
 - A transcode that moves to another preset, bitrate or GPU share as it
   plays leaves no gap in the sound where its new process takes over, which
-  made the web player stop for a moment.
+  made the web player stop for a moment. MPEG-TS files and `.strm` media
+  are read as before.
 
 ## [0.1.18] - 2026-11-27
 

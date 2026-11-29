@@ -745,6 +745,14 @@ pub struct Plan {
     pub warnings: Vec<String>,
     /// How its segments are packaged (see [`Plan::build`]).
     pub segment_format: SegmentFormat,
+    /// Whether a process that starts past the beginning may read its sound
+    /// from an input of its own (see [`Plan::ffmpeg_args`]). Not from an
+    /// address ([`crate::source`]): it would be asked twice at once, where
+    /// whoever relays the media keeps one connection to it. Nor from a file
+    /// whose timestamps may jump ([`timestamps_jump`]): FFmpeg sets a jump
+    /// right an input at a time, by the stream that meets it, and the
+    /// sound read apart would come loose from the picture.
+    pub sound_read_apart: bool,
 }
 
 impl Plan {
@@ -1229,6 +1237,7 @@ impl Plan {
             catchup: req.options.throttle && ff.caps.readrate && ff.caps.readrate_catchup,
             warnings,
             segment_format,
+            sound_read_apart: !crate::source::is_remote(Path::new(&req.input)) && !timestamps_jump(media),
         })
     }
 
@@ -1906,9 +1915,13 @@ impl Plan {
         // that much below the video's: copied, the packets from there on
         // (FFmpeg would drop all those under the video's first as before the
         // seek point); converted, the sound from there on, as the seek's
-        // own trim would leave out the same.
+        // own trim would leave out the same. Not where the input can't be
+        // read twice alike ([`Plan::sound_read_apart`]): there the sound
+        // starts with the video, as it did.
         let lead_ms = match (&self.video, encoder, &self.audio) {
-            (Some(v), Some(enc), Some(_)) if seek_ms > 0 && !copy && self.segment_format == SegmentFormat::Ts => {
+            (Some(v), Some(enc), Some(_))
+                if seek_ms > 0 && !copy && self.segment_format == SegmentFormat::Ts && self.sound_read_apart =>
+            {
                 reorder_ms(enc, v, ctx.preset).min(seek_ms)
             }
             _ => 0,
@@ -2451,6 +2464,16 @@ pub fn sample_aspect_at(num: i64, den: i64) -> Option<(i64, i64)> {
         (n, d) = (n / g, d / g);
     }
     (n != d).then_some((n, d))
+}
+
+/// Whether FFmpeg sets jumps in this file's timestamps right as it reads
+/// it: it does for the formats that say theirs may jump (MPEG-TS, MPEG-PS
+/// and Ogg, of those Pley reads), recordings and joined files above all.
+fn timestamps_jump(media: &MediaInfo) -> bool {
+    match media.format_name.as_deref() {
+        Some(name) => name.split(',').any(|n| matches!(n, "mpegts" | "mpegtsraw" | "mpeg" | "ogg")),
+        None => matches!(media.container.as_deref(), Some("ts" | "mpeg" | "ogg")),
+    }
 }
 
 /// A video stream's frames a second: 24 where it doesn't say, 120 at most.
@@ -3173,6 +3196,41 @@ mod tests {
         assert!(args.contains("h264_nvenc") && !args.contains("-itsoffset"), "{args}");
     }
 
+    /// The sound is read with the video, as it was, where reading the input
+    /// twice wouldn't do: an address is asked once at a time, and FFmpeg sets
+    /// a jump in an MPEG-TS file's timestamps right for each reading by
+    /// itself, which would leave the sound apart from the picture.
+    #[test]
+    fn an_address_or_a_file_whose_timestamps_jump_is_read_once() {
+        let ff = ffmpeg_with(vec![x264()], vec![]);
+        let mut req = request();
+        req.options.preset = Some(AUTO.into());
+        let film = media(DynamicRange::Sdr, None);
+        let inputs = |args: &str| args.split(' ').filter(|arg| *arg == "-i").count();
+        let plan = Plan::build(&req, &film, &ff, None).unwrap();
+        assert!(plan.sound_read_apart);
+        assert_eq!(inputs(&args_string(&plan, 3, 6)), 2);
+
+        let mut recording = film.clone();
+        for (format, container) in [(Some("mpegts"), "ts"), (Some("mpeg"), "mpeg"), (Some("ogg"), "ogg"), (None, "ts")]
+        {
+            recording.format_name = format.map(String::from);
+            recording.container = Some(container.into());
+            let plan = Plan::build(&req, &recording, &ff, None).unwrap();
+            assert!(!plan.sound_read_apart, "{format:?} {container}");
+            let args = args_string(&plan, 3, 6);
+            assert_eq!(inputs(&args), 1, "{args}");
+            assert!(args.contains("-ss 12.000") && !args.contains("-itsoffset") && !args.contains("atrim"), "{args}");
+        }
+
+        req.input = "http://127.0.0.1:7539/api/strm/0123456789abcdef/media.mkv".into();
+        let plan = Plan::build(&req, &film, &ff, None).unwrap();
+        assert!(!plan.sound_read_apart);
+        let args = args_string(&plan, 3, 6);
+        assert_eq!(inputs(&args), 1, "{args}");
+        assert!(!args.contains("-itsoffset"), "{args}");
+    }
+
     #[test]
     fn a_conversion_to_mp4_makes_text_subtitles_its_own_and_tags_hevc_for_quicktime() {
         let ff = ffmpeg_with(vec![x264()], vec![]);
@@ -3279,6 +3337,7 @@ mod tests {
             catchup: false,
             warnings: vec![],
             segment_format: SegmentFormat::Ts,
+            sound_read_apart: true,
         };
         assert_eq!(plan.segment_for(0), 0);
         assert_eq!(plan.segment_for(3_999), 0);
