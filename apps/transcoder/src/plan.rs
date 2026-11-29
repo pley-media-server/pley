@@ -1926,8 +1926,13 @@ impl Plan {
             }
             _ => 0,
         };
-        // Where that reading ends, for a process that ends before the file
-        // does (segments made before come after it).
+        // Where that sound ends, for a process that ends before the file
+        // does (segments made before come after it): before the video's
+        // first frame where the lead is longer than the process, at a frame
+        // every second or fewer. Neither sound ends by a length given to
+        // the reading (`-t`): FFmpeg takes none under zero, and without an
+        // accurate seek counts it from the keyframe the seek landed on,
+        // seconds before in a file with few of them.
         let sound_ends_ms = (lead_ms > 0 && end < self.segment_count()).then(|| end_ms - seek_ms - lead_ms);
         let audio_input = if lead_ms > 0 {
             throttle(&mut a);
@@ -1936,14 +1941,6 @@ impl Plan {
                 a.push("-noaccurate_seek");
             }
             a.push_all(["-ss", &secs(seek_ms - lead_ms), "-itsoffset", &format!("-{}", secs(lead_ms))]);
-            // Copied, the reading is that long. Converted, its trim ends it
-            // (below): without an accurate seek FFmpeg counts a reading's
-            // length from the keyframe the seek landed on, seconds before
-            // in a file with few of them, and the sound would end as much
-            // too soon.
-            if let Some(ends_ms) = sound_ends_ms.filter(|_| copied) {
-                a.push_all(["-t", &secs(ends_ms)]);
-            }
             partial_decode(&mut a);
             a.push_all(input_options(ctx.input).iter().copied());
             a.push("-i");
@@ -1988,7 +1985,10 @@ impl Plan {
             Some(au) => {
                 a.push_all(["-map", &format!("{audio_input}:{}", au.stream_index)]);
                 if au.copy && lead_ms > 0 {
-                    a.push_all(["-c:a", "copy", "-bsf:a", &format!("noise=drop=lt(pts*tb\\,-{})", secs(lead_ms))]);
+                    let ends =
+                        sound_ends_ms.map(|ms| format!("+gte(pts*tb\\,{})", signed_secs(ms))).unwrap_or_default();
+                    let drop = format!("noise=drop=lt(pts*tb\\,-{}){ends}", secs(lead_ms));
+                    a.push_all(["-c:a", "copy", "-bsf:a", &drop]);
                 } else if au.copy {
                     a.push_all(["-c:a", "copy"]);
                     // FFmpeg copies the packets the demuxer's seek landed
@@ -2004,7 +2004,7 @@ impl Plan {
                     }
                 } else {
                     let trim = (lead_ms > 0).then(|| {
-                        let ends = sound_ends_ms.map(|ms| format!(":end={}", secs(ms))).unwrap_or_default();
+                        let ends = sound_ends_ms.map(|ms| format!(":end={}", signed_secs(ms))).unwrap_or_default();
                         format!("atrim=start=-{}{ends}", secs(lead_ms))
                     });
                     let filters: Vec<&str> = trim.as_deref().into_iter().chain(au.downmix).collect();
@@ -2464,6 +2464,11 @@ pub fn sample_aspect_at(num: i64, den: i64) -> Option<(i64, i64)> {
         (n, d) = (n / g, d / g);
     }
     (n != d).then_some((n, d))
+}
+
+/// [`secs`] of a time that may be before zero.
+fn signed_secs(ms: i64) -> String {
+    if ms < 0 { format!("-{}", secs(-ms)) } else { secs(ms) }
 }
 
 /// Whether FFmpeg sets jumps in this file's timestamps right as it reads
@@ -3174,15 +3179,27 @@ mod tests {
         copied.audio = Some(AudioRequest { mode: AudioMode::Copy, ..Default::default() });
         let plan_copied = Plan::build(&copied, &film, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
         let args = args_string(&plan_copied, 3, 6);
-        assert!(
-            args.contains("-ss 11.917 -itsoffset -0.083 -t 11.917 ") && !args.contains("-noaccurate_seek"),
-            "{args}"
-        );
-        assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)"), "{args}");
+        assert!(args.contains("-ss 11.917 -itsoffset -0.083 ") && !args.contains("-noaccurate_seek"), "{args}");
+        assert!(!args.contains("-itsoffset -0.083 -t "), "{args}");
+        assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)+gte(pts*tb\\,11.917) "), "{args}");
         assert!(!args.contains("copypriorss"), "{args}");
         let to_end = args_string(&plan, 3, plan.segment_count());
         assert!(to_end.contains("-ss 11.917 -itsoffset -0.083 ") && !to_end.contains("-t "), "{to_end}");
         assert!(to_end.contains("-af atrim=start=-0.083") && !to_end.contains(":end="), "{to_end}");
+        let copied_to_end = args_string(&plan_copied, 3, plan_copied.segment_count());
+        assert!(copied_to_end.contains("noise=drop=lt(pts*tb\\,-0.083) "), "{copied_to_end}");
+        // A frame every four seconds: the lead's two frames are longer than
+        // a process of one segment, whose sound ends before its video
+        // starts.
+        let mut slides = film.clone();
+        slides.streams[0].frame_rate = Some(0.25);
+        let plan = Plan::build(&req, &slides, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
+        let args = args_string(&plan, 3, 4);
+        assert!(args.contains("-ss 4.000 -itsoffset -8.000 ") && !args.contains("-itsoffset -8.000 -t "), "{args}");
+        assert!(args.contains("-af atrim=start=-8.000:end=-4.000"), "{args}");
+        let plan = Plan::build(&copied, &slides, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
+        let args = args_string(&plan, 3, 4);
+        assert!(args.contains("noise=drop=lt(pts*tb\\,-8.000)+gte(pts*tb\\,-4.000) "), "{args}");
         // From the beginning, the sound starts with the video.
         assert!(!args_string(&plan, 0, 3).contains("-itsoffset"));
         // x264's own ultrafast, asked for, holds no frame back.
@@ -5591,7 +5608,10 @@ mod tests {
         assert!(plan.audio.as_ref().unwrap().copy && !plan.video.as_ref().unwrap().copy);
         let args = args_string(&plan, 3, 8);
         assert!(args.contains("-ss 11.917 -itsoffset -0.083"), "{args}");
-        assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083) -map_metadata"), "{args}");
+        assert!(
+            args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)+gte(pts*tb\\,19.917) -map_metadata"),
+            "{args}"
+        );
         req.options.preset = Some("ultrafast".into());
         let plan = Plan::build(&req, &media(DynamicRange::Sdr, None), &ff, None).unwrap();
         let args = args_string(&plan, 3, 8);

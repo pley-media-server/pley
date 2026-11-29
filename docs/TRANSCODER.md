@@ -665,14 +665,15 @@ A segment that exists is served from disk or memory. Otherwise:
   all those under the video's first); converted, the sound from there on
   (`atrim`), the encoder's first frame over the last. A process that stops
   before a segment made earlier ends its sound that much before its end
-  too: copied, by the length of that reading (`-t`); converted, by the
-  same `atrim`, since FFmpeg counts a reading's length from the keyframe
-  the seek landed on when the seek isn't accurate. Two inputs take the
-  sound with the video as before, hole included: an address
-  ([Remote inputs](#remote-inputs)), which would be asked twice at once,
-  and an MPEG-TS, MPEG-PS or Ogg file, where FFmpeg sets a jump in the
-  timestamps right for each reading by itself and the sound would come
-  apart from the picture.
+  too: copied, by the same `noise` filter; converted, by the same `atrim`.
+  Not by a length given to that reading (`-t`): FFmpeg counts one from the
+  keyframe the seek landed on when the seek isn't accurate, and takes none
+  under zero, which a video of a frame a second or fewer would need. Two
+  kinds of input take the sound with the video as before, hole included:
+  an address ([Remote inputs](#remote-inputs)), which would be asked twice
+  at once, and an MPEG-TS, MPEG-PS or Ogg file, where FFmpeg sets a jump
+  in the timestamps right for each reading by itself and the sound would
+  come apart from the picture.
 - **Remux seeks** use `-noaccurate_seek`, so converted audio starts at the
   keyframe like the copied video. They land 140 ms past the boundary
   keyframe (at most halfway to the next) where FFmpeg moves B-frame seeks
@@ -779,7 +780,8 @@ server, on by default), and FFmpeg supports `readrate`.
   resumed. A job's status reports it, with the frames a second that speed
   makes, and 1× for a process held to the read rate. A paused process (far
   ahead, or making way for a start) reports neither, nor does one that just
-  resumed until 2 s are measured.
+  resumed until 2 s are measured. Where a process can't be suspended (macOS)
+  it goes on, and goes on reporting.
 
 ### The automatic preset
 

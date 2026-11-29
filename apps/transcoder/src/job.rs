@@ -2310,8 +2310,8 @@ impl Job {
             return None;
         }
         // A process that stands still (its input stopped coming: a disk
-        // waking, a share that hangs) has no wait to count, and one started
-        // in its place would stand as still.
+        // waking, a share that hangs) has no wait to count: the request
+        // waits for it, as long as any request waits for a segment.
         let speed = p.pace.lock().speed().filter(|speed| *speed > 0.0)?;
         let held = self.plan.throttle
             && bounds[next] - bounds[p.start as usize] >= READRATE_BURST_MS
