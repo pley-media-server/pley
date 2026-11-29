@@ -2942,7 +2942,9 @@ doesn't show) stays HDR when:
   Main 10 (Rockchip's chips, older graphics), HDR is tone mapped into the
   GPU's H.264, which keeps up where x265 fell far behind, unless nothing
   would tone map it (Settings → Transcoder → Tone mapping turned off, or
-  no tone mapper works). A download keeps HDR whatever encodes it;
+  no tone mapper works). With Vulkan chosen, which encodes H.264 on the
+  GPU only inside its tone-mapping pipeline, no GPU counts as encoding
+  H.264 and HDR stays. A download keeps HDR whatever encodes it;
 - no picture subtitles are burned in.
 
 The video is then HEVC Main 10, no bigger than the largest such decoder

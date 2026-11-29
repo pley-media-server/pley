@@ -1086,14 +1086,20 @@ the start-up test.
 - **The chip's name.** MPP tells which chip it runs on, and so which
   codecs it has, only from `/proc/device-tree/compatible`, which points
   into `/sys/firmware`: Docker hides it unless the container has
-  `security_opt: systempaths=unconfined`
+  `security_opt: systempaths=unconfined`, and on a host with AppArmor
+  Docker's profile refuses reading it unless the container has
+  `apparmor=unconfined` too
   ([deploy/docker](../deploy/docker/README.md#hardware-transcoding)).
   Without it, MPP takes the chip for one with H.264 and none of HEVC, VP9
   or AV1, whose tests then fail. Where `/dev/mpp_service` is there and the
   file can't be read, the log warns at every start and capabilities say
-  `rockchip_chip_unknown` (Settings → Transcoder shows it). Whether the
-  file can be read is part of the cached capabilities' key, so they are
-  tested again once it can.
+  `rockchip_chip_unknown` (Settings → Transcoder shows it). The warning
+  names what is missing. Where the file is missing or empty, that is
+  `systempaths=unconfined`, and `apparmor=unconfined` with it for a host
+  with AppArmor, whose refusal Docker's mask hides. Where the file is
+  there and reading it is refused, as AppArmor's profile for Docker does,
+  it is `apparmor=unconfined` alone. Whether the file can be read is part
+  of the cached capabilities' key, so they are tested again once it can.
 - A transcoder with Rockchip MPP needs a server that knows it: update the
   server first.
 

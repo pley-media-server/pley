@@ -17,16 +17,17 @@ namespace Pley.Tv.Tizen.Screens;
 
 /// <summary>
 /// A button of the player (design spec §2.5): its glyph alone on the scrim; focused, the accent
-/// fills a control square behind it, 1.08 larger, and its label fades in 8 dp below.
+/// fills a control square behind it, 1.08 larger, and its label fades in 8 dp below. Previous,
+/// Play/Pause and Next are not <c>named</c>: their glyphs say what they are.
 /// </summary>
 sealed class PlayerButton : View
 {
     readonly View box;
     readonly float iconSize;
     ImageView icon;
-    readonly TextLabel label;
+    readonly TextLabel? label;
 
-    public PlayerButton(string text, string iconName, float size, float iconSize, Action onClick)
+    public PlayerButton(string text, string iconName, float size, float iconSize, Action onClick, bool named = true)
     {
         this.iconSize = iconSize;
         SizeDp = size;
@@ -42,11 +43,14 @@ sealed class PlayerButton : View
         icon = Glyph(iconName);
         box.Add(icon);
         Add(box);
-        label = Text.Label(text, PleyType.Caption, PleyColors.Fg, width: 200);
-        label.HorizontalAlignment = HorizontalAlignment.Center;
-        label.Position = new Position(Ui.Dp(size / 2 - 100), Ui.Dp(size + 8));
-        label.Opacity = 0;
-        Add(label);
+        if (named)
+        {
+            label = Text.Label(text, PleyType.Caption, PleyColors.Fg, width: 200);
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            label.Position = new Position(Ui.Dp(size / 2 - 100), Ui.Dp(size + 8));
+            label.Opacity = 0;
+            Add(label);
+        }
         Item.FocusChanged += Look;
     }
 
@@ -65,7 +69,7 @@ sealed class PlayerButton : View
     public void Set(string text, string iconName)
     {
         if (Disposed) return;
-        label.Text = text;
+        if (label != null) label.Text = text;
         box.Remove(icon);
         icon.Dispose();
         icon = Glyph(iconName);
@@ -80,7 +84,7 @@ sealed class PlayerButton : View
         icon.Color = focused ? PleyColors.OnAccent : PleyColors.Fg;
         var scale = focused ? PleyShape.RoundScale : 1f;
         box.Scale = new Vector3(scale, scale, 1);
-        label.Opacity = focused ? 1 : 0;
+        if (label != null) label.Opacity = focused ? 1 : 0;
     }
 }
 

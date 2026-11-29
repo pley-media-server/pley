@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 
-use crate::devices;
+use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
@@ -218,15 +218,38 @@ fn gpu_summary(caps: &Capabilities) -> String {
 
 /// At every start, as long as Rockchip's MPP can't tell the chip
 /// ([`Capabilities::rockchip_chip_unknown`]), what that costs and the fix.
+/// What hides the chip is asked now, not kept with the capabilities: it
+/// changes once one of the two options is given, and the cache's key
+/// doesn't.
 fn warn_of_unknown_chip(caps: &Capabilities) {
-    if caps.rockchip_chip_unknown {
-        tracing::warn!(
-            "Rockchip's MPP can't read the device tree ({}), so it decodes and encodes H.264 but not HEVC, VP9 or \
-             AV1: give the container `security_opt: systempaths=unconfined` (and `apparmor=unconfined` where \
-             AppArmor runs)",
-            devices::DEVICE_TREE_CHIP
-        );
+    if caps.rockchip_chip_unknown
+        && let Some(cause) = devices::rockchip_chip_hidden()
+    {
+        tracing::warn!("{}", unknown_chip_warning(cause));
     }
+}
+
+/// [`warn_of_unknown_chip`]'s words: the Docker option that is missing, by
+/// what hides the chip, and the compose add-on that has it.
+fn unknown_chip_warning(cause: ChipHidden) -> String {
+    let fix = match cause {
+        // Docker's mask hides AppArmor's refusal too: naming both options
+        // spares a host with AppArmor a second round.
+        ChipHidden::Masked => {
+            "The file is missing or empty, as where Docker hides it: give the container `security_opt: \
+             systempaths=unconfined` (compose.rockchip.yaml), and `apparmor=unconfined` too on a host with AppArmor \
+             (compose.rockchip.apparmor.yaml)"
+        }
+        ChipHidden::Denied => {
+            "The file is there but reading it is refused, as AppArmor's profile for Docker does: give the container \
+             `security_opt: apparmor=unconfined` (compose.rockchip.apparmor.yaml)"
+        }
+    };
+    format!(
+        "Rockchip's MPP can't read the device tree ({}), so it decodes and encodes H.264 but not HEVC, VP9 or AV1. \
+         {fix}",
+        devices::DEVICE_TREE_CHIP
+    )
 }
 
 fn tonemapper_names(caps: &Capabilities) -> String {
@@ -723,7 +746,8 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         .filter(|l| !l.is_empty())
         .map(str::to_owned)
         .collect();
-    caps.rockchip_chip_unknown = caps.hwaccels.iter().any(|h| h == "rkmpp") && devices::rockchip_chip_hidden();
+    caps.rockchip_chip_unknown =
+        caps.hwaccels.iter().any(|h| h == "rkmpp") && devices::rockchip_chip_hidden().is_some();
 
     // Run the (slow) test encodes concurrently, a few at a time.
     let limiter = Arc::new(Semaphore::new(6));
@@ -1414,6 +1438,22 @@ fn lists_option(help: &str, name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_unknown_chip_warning_names_the_option_that_is_missing() {
+        let masked = unknown_chip_warning(ChipHidden::Masked);
+        let denied = unknown_chip_warning(ChipHidden::Denied);
+        for warning in [&masked, &denied] {
+            // deploy/docker/README.md's troubleshooting quotes these words.
+            assert!(warning.starts_with("Rockchip's MPP can't read the device tree (/proc/device-tree/compatible)"));
+            assert!(warning.contains("apparmor=unconfined"), "{warning}");
+            assert!(warning.contains("(compose.rockchip.apparmor.yaml)"), "{warning}");
+        }
+        // Docker's mask hides whether AppArmor refuses too: both options.
+        assert!(masked.contains("`security_opt: systempaths=unconfined` (compose.rockchip.yaml)"), "{masked}");
+        // The file is shown already: AppArmor's option alone.
+        assert!(!denied.contains("systempaths") && !denied.contains("compose.rockchip.yaml"), "{denied}");
+    }
 
     #[test]
     fn a_quality_whose_runs_failed_stays_unmeasured() {

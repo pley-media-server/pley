@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-11-28
+
 ### Added
 
 - The window's title bar and icon follow the theme and accent the server's
@@ -162,7 +164,8 @@ On a Mac:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-27...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-28...HEAD
+[0.1.11]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.10]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
 [0.1.9]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
 [0.1.8]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24

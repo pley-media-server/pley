@@ -413,6 +413,8 @@ internal data class RowOptions(
  * Chapters (their cards over the scrubber, [onChapters]), when the file has
  * them, and Speed at the left one. Up goes back to the scrubber. As in
  * streaming apps' players, the icons stand on the scrim alone until focused.
+ * Previous, Play/Pause and Next stay unnamed when focused: their icons say
+ * what they are, where the others' name them less plainly.
  */
 @Composable
 internal fun BoxScope.TvControlRow(
@@ -453,7 +455,7 @@ internal fun BoxScope.TvControlRow(
             horizontalArrangement = Arrangement.spacedBy(TRANSPORT_GAP),
         ) {
             if (options.previousNext) {
-                PlayerRoundButton(stringResource(R.string.tv_player_previous), PleyIcons.SkipBack, onPrevious, beside, ui, null, iconSize = TRANSPORT_ICON)
+                PlayerRoundButton(stringResource(R.string.tv_player_previous), PleyIcons.SkipBack, onPrevious, beside, ui, null, iconSize = TRANSPORT_ICON, named = false)
             }
             PlayerRoundButton(
                 stringResource(if (playing) R.string.tv_player_pause else R.string.tv_player_play),
@@ -464,9 +466,10 @@ internal fun BoxScope.TvControlRow(
                 PlayerFocus.PlayPause,
                 size = PLAY_BUTTON,
                 iconSize = PLAY_ICON,
+                named = false,
             )
             if (options.previousNext) {
-                PlayerRoundButton(stringResource(R.string.tv_player_next), PleyIcons.SkipForward, onNext, beside, ui, null, iconSize = TRANSPORT_ICON)
+                PlayerRoundButton(stringResource(R.string.tv_player_next), PleyIcons.SkipForward, onNext, beside, ui, null, iconSize = TRANSPORT_ICON, named = false)
             }
         }
         Row(
@@ -490,9 +493,9 @@ internal fun BoxScope.TvControlRow(
 /**
  * A button of the player (design spec §2.5): its [icon], [iconSize] square,
  * alone on the scrim, in fg; focused, the accent fills a
- * [control][PleyShape.Control] square behind it, 1.08 larger, and its label
- * fades in 8 dp below (always there for screen readers). [target] names it
- * for focus requests.
+ * [control][PleyShape.Control] square behind it, 1.08 larger, and, when
+ * [named], its label fades in 8 dp below (always there for screen readers).
+ * [target] names it for focus requests.
  */
 @Composable
 private fun PlayerRoundButton(
@@ -504,10 +507,10 @@ private fun PlayerRoundButton(
     target: PlayerFocus?,
     size: Dp = BUTTON,
     iconSize: Dp = ICON,
+    named: Boolean = true,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
-    val labelAlpha by animateFloatAsState(if (focused) 1f else 0f, PleyMotion.reveal(), label = "label")
     Box(modifier.width(size), contentAlignment = Alignment.TopCenter) {
         IconButton(
             onClick = onClick,
@@ -538,20 +541,23 @@ private fun PlayerRoundButton(
         ) {
             Icon(icon, contentDescription = null, size = iconSize, tint = androidx.tv.material3.LocalContentColor.current)
         }
-        BasicText(
-            label,
-            style = PleyType.Tv.Caption.copy(color = PleyColors.Fg, textAlign = TextAlign.Center),
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .padding(top = size + 8.dp)
-                .graphicsLayer { alpha = labelAlpha }
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
-                    val width = constraints.constrainWidth(placeable.width)
-                    layout(width, placeable.height) { placeable.place((width - placeable.width) / 2, 0) }
-                },
-        )
+        if (named) {
+            val labelAlpha by animateFloatAsState(if (focused) 1f else 0f, PleyMotion.reveal(), label = "label")
+            BasicText(
+                label,
+                style = PleyType.Tv.Caption.copy(color = PleyColors.Fg, textAlign = TextAlign.Center),
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .padding(top = size + 8.dp)
+                    .graphicsLayer { alpha = labelAlpha }
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+                        val width = constraints.constrainWidth(placeable.width)
+                        layout(width, placeable.height) { placeable.place((width - placeable.width) / 2, 0) }
+                    },
+            )
+        }
     }
 }
 
