@@ -684,10 +684,12 @@ impl Proc {
         *self.pause.borrow()
     }
 
-    /// Whether it makes nothing now: paused far ahead of its player, or
-    /// suspended while another player's start has the processor.
+    /// Whether it makes nothing now: its task holds it suspended, far ahead
+    /// of its player or while another player's start has the processor.
+    /// Where a process can't be suspended (macOS), one meant to pause goes
+    /// on at the read rate, and counts as going.
     fn halted(&self) -> bool {
-        self.paused() || self.suspended.load(Relaxed)
+        self.suspended.load(Relaxed)
     }
 
     /// Pauses or resumes the process; whether that changed anything. Its
@@ -3642,10 +3644,11 @@ mod tests {
         (job.plan.segment_seconds, job.plan.throttle) = (2.0, true);
         job.runtime.lock().process = Some(ProcessStatus { speed: Some(3.8), fps: Some(91.0), ..Default::default() });
         let (p, _exit) = going(60_000, 3.8);
-        // Paused by the reader of its segments, the moment it is far ahead:
-        // nothing comes from FFmpeg while it stands still, and its status
-        // doesn't go on saying 3.8×.
+        // Paused by the reader of its segments once it is far ahead, and
+        // suspended by its task: nothing comes from FFmpeg while it stands
+        // still, and its status doesn't go on saying 3.8×.
         p.pause.send_replace(true);
+        p.suspended.store(true, Relaxed);
         *job.process.try_lock().unwrap() = Some(p);
         let process = job.status().process.unwrap();
         assert_eq!((process.speed, process.fps), (None, None));
@@ -3654,8 +3657,14 @@ mod tests {
         let measured = job.measured(guard.as_ref().unwrap()).map(|(_, of_its_preset, _)| of_its_preset);
         assert_eq!(measured, Some(adaptive::Measured::Exactly(3.8)));
         guard.as_ref().unwrap().pause.send_replace(false);
+        guard.as_ref().unwrap().suspended.store(false, Relaxed);
         drop(guard);
         assert_eq!(job.status().process.unwrap().speed, Some(3.8));
+        // Where a process can't be suspended (macOS), one meant to pause
+        // goes on at the read rate, and its status goes on saying so.
+        job.process.try_lock().unwrap().as_ref().unwrap().pause.send_replace(true);
+        let process = job.status().process.unwrap();
+        assert_eq!((process.speed, process.fps), (Some(3.8), Some(91.0)));
     }
 
     #[test]
