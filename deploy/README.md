@@ -63,8 +63,10 @@ docker logs pley    # the setup link
   `--gpus all` (needs the NVIDIA Container Toolkit). **Rockchip:** add
   `--device` for `/dev/dri`, `/dev/mpp_service`, `/dev/rga` and
   `/dev/dma_heap`, and `--security-opt systempaths=unconfined`, which
-  shows MPP the device tree it names the chip by; never with `PUID=0`,
-  as root could then change the host's kernel settings.
+  shows MPP the device tree it names the chip by, with
+  `--security-opt apparmor=unconfined` on a host with AppArmor, which
+  denies reading it; never with `PUID=0`, as root could then change the
+  host's kernel settings (the log warns of it).
 - **Intel's Quick Sync** works in the image on 11th-generation Core
   (Tiger Lake) and later, Arc and the N100 family: Debian 13 has only
   Intel's current runtime (`libmfx-gen1.2`). Older Intel graphics transcode

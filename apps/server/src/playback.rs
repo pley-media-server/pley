@@ -371,8 +371,10 @@ pub struct PlaybackRequest {
     /// this server doesn't know is left out rather than refused.
     #[serde(default, deserialize_with = "known_device_kind")]
     pub device_kind: Option<DeviceKind>,
-    /// The transcoder keeps HDR in transcodes (its `hdr_transcode`
-    /// capability): set by the server, never read from the player.
+    /// Transcodes keep HDR: for playback, where the transcoder can and its
+    /// encoder for it keeps up ([`crate::settings::keeps_hdr`]); for a
+    /// download, wherever it can (its `hdr_transcode` capability). Set by
+    /// the server, never read from the player.
     #[serde(skip)]
     pub hdr_transcodes: bool,
     /// The transcoder makes fMP4 segments (its `fmp4_segments`
