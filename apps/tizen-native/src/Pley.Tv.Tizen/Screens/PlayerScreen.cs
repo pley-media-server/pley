@@ -267,9 +267,9 @@ sealed class PlayerScreen : Sheet
         // Subtitles · Audio · Quality · Info at the right.
         chapters = new PlayerButton(PlayerText.Chapters, "list-video", Button, PleyTv.IconSize, OpenChapters);
         speed = new PlayerButton(PlayerText.Speed, "fast-forward", Button, PleyTv.IconSize, () => OpenPanel(PlayerPanelKind.Speed));
-        previous = new PlayerButton(PlayerText.Previous, "skip-back", Button, TransportIcon, () => model.Previous(seeker.Target ?? model.LivePositionMs()));
-        playPause = new PlayerButton(PlayerText.Pause, "pause", PlayButton, PlayIcon, PlayPause);
-        next = new PlayerButton(PlayerText.Next, "skip-forward", Button, TransportIcon, () => model.Next(seeker.Target ?? model.LivePositionMs()));
+        previous = new PlayerButton(PlayerText.Previous, "skip-back", Button, TransportIcon, () => model.Previous(seeker.Target ?? model.LivePositionMs()), named: false);
+        playPause = new PlayerButton(PlayerText.Pause, "pause", PlayButton, PlayIcon, PlayPause, named: false);
+        next = new PlayerButton(PlayerText.Next, "skip-forward", Button, TransportIcon, () => model.Next(seeker.Target ?? model.LivePositionMs()), named: false);
         subtitlesButton = new PlayerButton(PlayerText.Subtitles, "captions", Button, PleyTv.IconSize, () => OpenPanel(PlayerPanelKind.Subtitles));
         audio = new PlayerButton(PlayerText.Audio, "audio-lines", Button, PleyTv.IconSize, () => OpenPanel(PlayerPanelKind.Audio));
         quality = new PlayerButton(PlayerText.Quality, "gauge", Button, PleyTv.IconSize, () => OpenPanel(PlayerPanelKind.Quality));

@@ -123,6 +123,17 @@ class TvPlayerScreenTest {
     }
 
     @Test
+    fun `Previous, Play or Pause and Next have no name under them, and the other buttons do`() {
+        show(playing())
+        press(Key.DirectionDown)
+        // Still named for a screen reader.
+        compose.onNodeWithTag(TAG_PLAY_PAUSE, useUnmergedTree = true).assertIsFocused().assert(hasContentDescription("Pause"))
+        for (name in listOf("Previous", "Pause", "Next")) compose.onNodeWithText(name).assertDoesNotExist()
+        compose.onNodeWithText("Subtitles").assertExists()
+        compose.onNodeWithText("Info").assertExists()
+    }
+
+    @Test
     fun `Centre with the controls hidden shows them on the scrubber, where it pauses and plays`() {
         val controller = playing()
         show(controller)

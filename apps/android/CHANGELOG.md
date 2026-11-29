@@ -8,6 +8,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- On TVs, the player's Previous, Play/Pause and Next show no name under
+  them when focused: their icons say what they do. The other buttons
+  keep theirs.
+
+## [0.1.21] - 2026-11-28
+
 ### Added
 
 - Themes: Settings → Appearance on phones and TVs picks one of the nine
@@ -1084,7 +1092,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-27...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-28...HEAD
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24

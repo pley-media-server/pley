@@ -351,7 +351,7 @@ pub enum Btn {
 }
 
 impl Btn {
-    /// What it says under itself when focused (and to screen readers).
+    /// What it is called: shown under it when focused, if it is [`named`](Self::named).
     pub fn label(self, playing: bool) -> &'static str {
         match self {
             Btn::Chapters => t!("player.controls.chapters"),
@@ -365,6 +365,12 @@ impl Btn {
             Btn::Quality => t!("player.controls.quality"),
             Btn::Info => t!("player.controls.info"),
         }
+    }
+
+    /// Whether its label shows under it when focused: Previous, Play/Pause and Next say what
+    /// they are by their glyphs alone, where the others' name them less plainly.
+    pub fn named(self) -> bool {
+        !matches!(self, Btn::Previous | Btn::PlayPause | Btn::Next)
     }
 }
 
@@ -483,8 +489,9 @@ fn look() -> ControlLook {
     }
 }
 
-/// One button of the row, its label fading in 8 dp under it while focused: centered under it, but
-/// kept inside the safe area, where a long label under a button at either end would run off.
+/// One button of the row, its label fading in 8 dp under it while focused if it is
+/// [`named`](Btn::named): centered under it, but kept inside the safe area, where a long label
+/// under a button at either end would run off.
 fn button(ui: &mut Ui, id: Id, rect: Rect, b: Btn, playing: bool) -> Response {
     let r = register(ui, id, rect, FocusOpts::default());
     let s = shade(ui, &look(), &r);
@@ -492,7 +499,8 @@ fn button(ui: &mut Ui, id: Id, rect: Rect, b: Btn, playing: bool) -> Response {
         ui.fill(rect, s.fill, radius::CONTROL);
         glyph(ui, rect, b, playing, s.content);
     });
-    let shown = ui.animate(id.with("label"), if r.focused { 1.0 } else { 0.0 }, Motion::REVEAL);
+    let shown =
+        if b.named() { ui.animate(id.with("label"), if r.focused { 1.0 } else { 0.0 }, Motion::REVEAL) } else { 0.0 };
     if shown > 0.0 {
         let l = ui.layout(b.label(playing), &theme::CAPTION, &TextOpts::default());
         let x = (rect.center().x - l.size.w / 2.0).min(theme::CANVAS_W - theme::SAFE_X - l.size.w).max(theme::SAFE_X);
@@ -565,6 +573,32 @@ mod tests {
         let bare = layout_row(&RowOptions::default());
         let names: Vec<Btn> = bare.iter().map(|(b, _)| *b).collect();
         assert_eq!(names, [Btn::Speed, Btn::PlayPause, Btn::Info]);
+    }
+
+    #[test]
+    fn the_transport_buttons_show_no_name_and_the_others_theirs() {
+        use pley_base::Key;
+        use pley_ui::testing::Step;
+
+        let mut h = Harness::new();
+        let mut draw = |ui: &mut Ui| {
+            let group = ui.id("row");
+            let scrubber = ui.id("bar");
+            let buttons = ui.id("buttons");
+            let ids = move |b: Btn| buttons.with(b);
+            ui.initial_focus(ids(Btn::PlayPause));
+            row(ui, group, &ids, &all(), true, scrubber);
+        };
+        // Play/Pause, then Next: nothing fades in under either.
+        let f = h.step(Step::Wait(0.5), &mut draw);
+        assert_eq!(texts(&f.list), Vec::<String>::new());
+        h.step(Step::Press(Key::Right), &mut draw);
+        let f = h.step(Step::Wait(0.5), &mut draw);
+        assert_eq!(texts(&f.list), Vec::<String>::new());
+        // Subtitles' icon names it less plainly: its name shows under it.
+        h.step(Step::Press(Key::Right), &mut draw);
+        let f = h.step(Step::Wait(0.5), &mut draw);
+        assert_eq!(texts(&f.list), ["Subtitles"]);
     }
 
     #[test]
