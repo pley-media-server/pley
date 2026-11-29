@@ -1776,8 +1776,9 @@ impl JobManager {
         // ahead of the player (another preset, bitrate or share of the GPU):
         // processes far ahead of their players pause only for the first (see
         // `Job::yields`). Asked by the request itself: early on, a player
-        // has every segment made and a hand-over still keeps it waiting for
-        // none.
+        // has every segment made, and a hand-over keeps it waiting for none
+        // unless it goes on asking for the one being made (see
+        // `Job::ahead_of_player`).
         let awaited = job.is_awaited(|m| m == start);
         let starting = match awaited {
             true => self.background.start_waited(),
@@ -1827,7 +1828,9 @@ impl JobManager {
             place,
             next: next.clone(),
             spawned,
-            awaited,
+            // A move to another preset isn't what a request's restart
+            // costs, whoever asks for its first segment meanwhile.
+            awaited: awaited && preset.is_none(),
             starting: Some(starting),
             metrics: self.metrics.clone(),
             pause: pause_tx.clone(),
@@ -2427,10 +2430,16 @@ impl Job {
     /// `p` at segment `next`: more than [`Self::lead_secs`] says early in
     /// the process, while the player asks for each segment as it comes. The
     /// player was at most a segment into where `p` started, and has played
-    /// since at [`FASTEST_PLAYBACK`] at most.
+    /// since at [`FASTEST_PLAYBACK`] at most. One that asks for the segment
+    /// being made, or for the one after it with it (FFmpeg's HLS reader
+    /// fetches two at once), is taken to have all that was made before:
+    /// with a buffer longer than the read rate's burst it asks so for as
+    /// long as it plays. A skip forward that lands on one of those two is
+    /// taken for it, and may wait for a hand-over once. A request further
+    /// on is a skip forward: nothing hands over while that player waits.
     fn ahead_of_player(&self, p: &Proc, next: u32) -> f64 {
         let lead = self.lead_secs(next);
-        if lead < 0.0 {
+        if self.last_requested.load(Relaxed) > next.saturating_add(1) {
             return lead;
         }
         let made = f64::from(next.saturating_sub(p.start + 1)) * self.plan.segment_seconds;
@@ -2925,7 +2934,8 @@ struct SegmentsMade {
     place: Place,
     next: Arc<AtomicU32>,
     spawned: Instant,
-    /// Whether it was started for a request waiting for its first segment.
+    /// Whether it was started for a request waiting for its first segment,
+    /// by that request.
     awaited: bool,
     /// Held until it made [`STARTED_AFTER`] segments.
     starting: Option<Starting>,
@@ -2940,7 +2950,7 @@ impl SegmentsMade {
         let job = &self.job;
         tracing::trace!(job = %job.id, "segment {n} ready");
         // What a restart for a waiting request costs (see
-        // `Job::restart_wait`): not one ahead of the player, at another preset.
+        // `Job::restart_wait`): not a move to another preset.
         if self.count == 0 && self.awaited {
             job.runtime.lock().start_cost = Some(self.spawned.elapsed());
         }
@@ -3635,6 +3645,34 @@ mod tests {
             let _ = exit_tx.send(true);
         });
         assert_eq!(p.stop().await, 6);
+    }
+
+    /// What a player has ahead of it early in a process: all that was made
+    /// since the process started, less what it can have played, for as long
+    /// as it asks for each segment as it comes.
+    #[test]
+    fn a_player_asking_for_each_segment_as_it_comes_has_what_was_made() {
+        let dir = crate::testing::tempdir();
+        let mut job = job(dir.path(), (0..=500).map(|i| i * 2_000).collect());
+        job.plan.segment_seconds = 2.0;
+        // From segment 0, 3 s ago, 20 segments made: 38 s past its first,
+        // of which a player has played 6 s at most.
+        let (mut p, _exit) = going(40_000, 8.0);
+        p.started = p.started.checked_sub(Duration::from_secs(3)).unwrap();
+        let ahead = |p: &Proc, asked: u32| {
+            job.last_requested.store(asked, Relaxed);
+            job.ahead_of_player(p, 20)
+        };
+        let has_it_all = |ahead: f64| (ahead - 32.0).abs() < 0.5;
+        assert!(has_it_all(ahead(&p, 19)), "the last one made");
+        assert!(has_it_all(ahead(&p, 20)), "the one being made");
+        assert!(has_it_all(ahead(&p, 21)), "and the one after it, fetched with it");
+        assert_eq!(ahead(&p, 22), -6.0, "past those two, a skip forward: that player waits");
+        assert_eq!(ahead(&p, 24), -10.0);
+        // Long in the process, what is ready past the segment it asked for.
+        p.started = p.started.checked_sub(Duration::from_secs(60)).unwrap();
+        assert_eq!(ahead(&p, 9), 20.0);
+        assert_eq!(ahead(&p, 20), -2.0, "nothing to spare: it waits for the one being made");
     }
 
     #[test]

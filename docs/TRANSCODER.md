@@ -847,10 +847,15 @@ N of them use the slowest that makes 2 N times real time alone.
   - It hands over to the steady preset (below) as soon as the process's
     speed is known, about 2 s in, once 10 s are ready past where the player
     can be: from where the process started, playing at up to twice real
-    time. Before anything is measured, it hands over to the processors'
-    preset. A process paused far ahead before it handed over (a quick
-    preset on a big computer makes a minute and a half in seconds) hands
-    over by the speed it made before the pause.
+    time. A player asking for the segment being made, or for that one and
+    the next at once, counts as having all that was made before (FFmpeg's
+    HLS reader, with a buffer longer than the burst, asks so for as long
+    as it plays); a request further on is a skip forward, and the process
+    doesn't hand over while that player waits. Before anything is
+    measured, it hands over to the processors' preset. A process paused
+    far ahead before it handed over (a quick preset on a big computer
+    makes a minute and a half in seconds) hands over by the speed it made
+    before the pause.
   - In the process's first minute, the hand-over doesn't wait for the
     number of encodes to settle: it moves this job alone.
 - **Before anything is measured**, a job starts by the processors each
