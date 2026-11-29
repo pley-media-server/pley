@@ -2307,7 +2307,10 @@ impl Job {
         if n < next || n + 1 >= bounds.len() || next + 1 >= bounds.len() {
             return None;
         }
-        let speed = p.pace.lock().speed()?;
+        // A process that stands still (its input stopped coming: a disk
+        // waking, a share that hangs) has no wait to count, and one started
+        // in its place would stand as still.
+        let speed = p.pace.lock().speed().filter(|speed| *speed > 0.0)?;
         let held = self.plan.throttle
             && bounds[next] - bounds[p.start as usize] >= READRATE_BURST_MS
             && (speed - READRATE).abs() <= READRATE * 0.1;
@@ -3711,6 +3714,9 @@ mod tests {
         assert_eq!(job.restart_wait(&p, 71), None, "4.3 s to wait, but a skip passes a segment at least");
         going(8.0);
         assert_eq!(job.restart_wait(&p, 72), None, "0.6 s to wait at 8× real time");
+        // Standing still (its input stopped coming): no wait to count.
+        going(0.0);
+        assert_eq!(job.restart_wait(&p, 72), None);
         going(1.05);
         // (c) A restart costing more than the wait.
         job.runtime.lock().start_cost = Some(Duration::from_secs(6));
