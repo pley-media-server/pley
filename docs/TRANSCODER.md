@@ -1011,8 +1011,12 @@ Each candidate encoder is test-encoded at start, not just listed:
 - Forced keyframes are IDR frames, so every segment decodes on its own.
 - Results are cached in `capabilities.json`, keyed by the FFmpeg binary's
   size and modification time and by the GPUs present (render nodes and their
-  drivers, NVIDIA's driver), so a GPU added later is tested. `--redetect`
-  ignores the cache.
+  drivers, NVIDIA's driver, Rockchip's devices, and the Mali GPU's device:
+  its mode, its group and whether Pley may open it, checked without
+  opening it) and OpenCL's drivers (those `/etc/OpenCL/vendors` lists, or
+  the one `OCL_ICD_VENDORS` names, with its size and modification time), so
+  a GPU or a driver added, swapped or given its group later is tested.
+  `--redetect` ignores the cache.
 - Quick Sync's encoders are also test-encoded in low-power mode (Intel's
   fixed-function encoder, `-low_power 1`), Main 10 too for HEVC; where that
   passes (`EncoderInfo.low_power`), jobs and Live TV encode that way. It
@@ -1097,6 +1101,15 @@ the start-up test.
   pixels wide), interlaced video, Dolby Vision or HDR10+ that libplacebo
   or OpenCL reads, and Dolby Vision profile 5 that `tonemapx` reshapes.
   MPP still encodes.
+- **Tone mapping** is on the Mali GPU (`tonemap_opencl`) where OpenCL
+  works with it: the Mali GPU's vendor driver (`/dev/mali0`) and Arm's
+  user-space driver, libmali, which the Docker image doesn't carry; an
+  add-on hands over the host's
+  ([deploy/docker](../deploy/docker/README.md#hardware-transcoding)),
+  which OpenCL's loader takes alone (`OCL_ICD_VENDORS`). Otherwise the CPU
+  tone maps (`tonemapx`, else zimg's). Where `/dev/mali0` is there and
+  FFmpeg has `tonemap_opencl` but it isn't among the tone mappers that
+  work, the log says what it needs at every start.
 - **Pixel shape.** MPP writes no sample aspect ratio, so `h264_metadata` or
   `hevc_metadata` writes the source's (`MediaStream.sample_aspect_ratio`).
   Video under 1920 pixels wide probed before this is probed again.

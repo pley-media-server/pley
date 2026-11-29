@@ -39,6 +39,10 @@ struct CacheFile {
     key: String,
     caps: Capabilities,
     segment_times_relative: bool,
+    /// FFmpeg has `tonemap_opencl`, whether OpenCL works or not
+    /// ([`hint_at_mali`]).
+    #[serde(default)]
+    tonemap_opencl: bool,
 }
 
 impl Ffmpeg {
@@ -55,11 +59,12 @@ impl Ffmpeg {
                 tonemapper_names(&cached.caps),
             );
             warn_of_unknown_chip(&cached.caps);
+            hint_at_mali(&cached.caps, cached.tonemap_opencl);
             return Self { ffmpeg, ffprobe, caps: cached.caps, segment_times_relative: cached.segment_times_relative };
         }
 
         let started = Instant::now();
-        let (caps, relative) = detect_capabilities(&ffmpeg, &ffprobe).await;
+        let (caps, relative, tonemap_opencl) = detect_capabilities(&ffmpeg, &ffprobe).await;
         if caps.ffmpeg_available {
             tracing::info!(
                 "ffmpeg {} detected in {:.1}s: encoders [{}], tone mapping [{}], dolby vision: {}{}",
@@ -71,7 +76,8 @@ impl Ffmpeg {
                 gpu_summary(&caps),
             );
             warn_of_unknown_chip(&caps);
-            let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative };
+            hint_at_mali(&caps, tonemap_opencl);
+            let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative, tonemap_opencl };
             if let Ok(json) = serde_json::to_vec_pretty(&file) {
                 let _ = std::fs::write(cache_path, json);
             }
@@ -274,6 +280,17 @@ fn unknown_chip_warning(cause: ChipHidden) -> String {
 /// else plays with off colors, as it did with zimg's chain.
 pub fn reshapes_on_the_cpu(caps: &Capabilities) -> bool {
     caps.tonemapx && caps.ffmpeg_version.as_deref().is_some_and(|v| v.ends_with("-pley"))
+}
+
+/// At every start, as long as a Mali GPU is here but OpenCL doesn't tone
+/// map on it with an FFmpeg that has `tonemap_opencl` ([`devices::mali_hint`]),
+/// what it needs.
+fn hint_at_mali(caps: &Capabilities, tonemap_opencl: bool) {
+    let mali = cfg!(target_os = "linux") && Path::new(devices::MALI_DEVICE).exists();
+    let works = caps.tonemappers.contains(&Tonemapper::Opencl);
+    if let Some(hint) = devices::mali_hint(mali, tonemap_opencl, works) {
+        tracing::warn!("{hint}");
+    }
 }
 
 fn tonemapper_names(caps: &Capabilities) -> String {
@@ -807,7 +824,9 @@ async fn test_segment_semantics(ffmpeg: &Path) -> bool {
     }
 }
 
-async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bool) {
+/// The capabilities, whether `-segment_times` are relative, and whether
+/// FFmpeg has `tonemap_opencl` at all ([`hint_at_mali`]).
+async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bool, bool) {
     let mut caps = Capabilities {
         ffmpeg_path: ffmpeg.display().to_string(),
         ffprobe_path: ffprobe.display().to_string(),
@@ -826,7 +845,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_opencl"], timeout),
     );
     let Some(version) = version.filter(|o| o.success) else {
-        return (caps, true);
+        return (caps, true, false);
     };
     caps.ffmpeg_available = true;
     caps.ffprobe_available = probe.is_some_and(|o| o.success);
@@ -1059,7 +1078,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     if libplacebo && libplacebo_on_gpu {
         caps.tonemap_speed = measure_tonemap_speed(ffmpeg).await;
     }
-    (caps, relative)
+    (caps, relative, filter_names.contains("tonemap_opencl"))
 }
 
 fn hwaccel_listed(caps: &Capabilities, name: &str) -> bool {

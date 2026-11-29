@@ -103,7 +103,10 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
   `/usr/share/doc/intel-media-va-driver-non-free/copyright`. On arm64 it
   also has Rockchip's MPP (Apache-2.0 and MIT) and RGA (Apache-2.0), so
   that FFmpeg is GPLv3 (`--enable-version3`); their licenses and sources
-  are in `/usr/share/doc/rockchip-mpp` and `/usr/share/doc/librga`.
+  are in `/usr/share/doc/rockchip-mpp` and `/usr/share/doc/librga`. It
+  carries no Mali GPU driver: Arm's libmali, under Arm's own license,
+  stays the host's, which `compose.mali.yaml` mounts into the container
+  for OpenCL; Pley doesn't distribute it.
 - **The Windows installer** carries pley-ffmpeg's Windows build
   ([deploy/ffmpeg](deploy/ffmpeg/README.md)): the same FFmpeg and patches as
   the Docker image's, with its libraries built in (`--enable-gpl

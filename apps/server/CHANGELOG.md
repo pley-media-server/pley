@@ -13,6 +13,11 @@ describes how they are made.
 
 - The dashboard shows the quality a transcode's HDR is tone mapped at
   (high, balanced or fast).
+- Rockchip boards in Docker can tone map HDR on their Mali GPU with
+  `compose.mali.yaml`, which hands Pley the system's own Mali driver. It
+  stays off unless turned on (`deploy/docker/README.md` says why), and
+  the log says what is missing where the GPU is there but OpenCL doesn't
+  work with it.
 
 ### Changed
 

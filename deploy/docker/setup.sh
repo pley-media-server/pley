@@ -89,6 +89,28 @@ if [ "$os" = linux ] && [ -c /dev/mpp_service ]; then
         rockchip_skipped="/dev/mpp_service belongs to root's group"
     fi
 fi
+# Rockchip's Mali GPU, on its vendor driver: compose.mali.yaml tone maps HDR
+# on it with this system's Mali driver. Pointed out beside Rockchip's add-on,
+# never turned on: it hands Pley a kernel driver with flaws attackers have
+# used (README.md, Security). Its group, where it isn't MPP's (and isn't
+# root's, unless anyone may open it), and the driver, where it isn't where
+# the add-on looks; neither where .env already sets it.
+mali='' mali_also=''
+if [ -n "$rockchip" ] && [ -z "$rockchip_skipped" ] && [ -c /dev/mali0 ]; then
+    mali_gid=$(stat -c %g /dev/mali0)
+    if [ "$mali_gid" != 0 ]; then
+        mali=1
+        [ "$mali_gid" = "$(stat -c %g /dev/mpp_service)" ] || [ -n "$(setting PLEY_MALI_GID '')" ] ||
+            mali_also=" and PLEY_MALI_GID=$mali_gid to .env"
+    elif [ $((0$(stat -c %a /dev/mali0) & 6)) = 6 ]; then
+        mali=1
+    fi
+    [ -e /usr/lib/aarch64-linux-gnu/libmali.so.1 ] || [ -n "$(setting PLEY_MALI_LIBRARY '')" ] ||
+        mali_also="$mali_also, and set PLEY_MALI_LIBRARY to this system's libmali.so.1"
+fi
+mali_hint() {
+    say "Found Rockchip's Mali GPU (/dev/mali0), left off: it can tone map HDR with this system's Mali driver, but hands Pley a kernel driver with flaws attackers have used (README.md, Security). To turn it on, add compose.mali.yaml to COMPOSE_FILE$mali_also."
+}
 
 # ---- .env, on the first run ------------------------------------------------
 if [ ! -f .env ]; then
@@ -125,6 +147,7 @@ if [ ! -f .env ]; then
             files="$files${sep}compose.rockchip.apparmor.yaml"
             say "Docker uses AppArmor here, which keeps Rockchip's MPP from the device tree it tells the chip by: Pley runs without Docker's AppArmor profile (compose.rockchip.apparmor.yaml)."
         fi
+        [ -z "$mali" ] || mali_hint
     elif [ -n "$rockchip" ]; then
         say "Found Rockchip's video engines (/dev/mpp_service), left off: $rockchip_skipped (README.md, Hardware transcoding)."
     fi
@@ -161,6 +184,10 @@ else
                     *) say "Docker uses AppArmor here, which keeps Rockchip's MPP from the device tree it tells the chip by, so it transcodes H.264 only: add compose.rockchip.apparmor.yaml to COMPOSE_FILE in .env (Pley then runs without Docker's AppArmor profile; README.md, Hardware transcoding)." ;;
                 esac
             fi
+            case $files in
+                *compose.mali.yaml*) ;;
+                *) [ -z "$mali" ] || mali_hint ;;
+            esac
             ;;
         *)
             [ -z "$rockchip" ] || [ -n "$rockchip_skipped" ] ||
