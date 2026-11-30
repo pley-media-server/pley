@@ -12,8 +12,8 @@ Type=simple
 User=pley
 Group=pley
 # Intel's and AMD's hardware transcoding opens /dev/dri, Rockchip's also
-# /dev/mpp_service, /dev/rga and /dev/dma_heap: the render and video groups
-# may use them.
+# /dev/mpp_service, /dev/rga and /dev/dma_heap, and its Mali GPU's tone
+# mapping /dev/mali0: the render and video groups may use them.
 # SupplementaryGroups=render video
 Environment=PLEY_DATA_DIR=/var/lib/pley
 # An FFmpeg that isn't on PATH, such as jellyfin-ffmpeg:

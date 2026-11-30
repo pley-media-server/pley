@@ -207,9 +207,10 @@ pub struct JobManager {
     /// goes there. A file that can't be read fails there too.
     opencl_failed: Mutex<HashMap<String, Instant>>,
     /// Whether the video of files probed before probes looked for HDR10's
-    /// static metadata carries it, as their first frames said, by path, size
-    /// and time of change: read once a file rather than at each job's start.
-    hdr10_metadata: Mutex<HashMap<PathBuf, (FileStamp, Option<bool>)>>,
+    /// static metadata carries it, and the brightness it gives, as their
+    /// first frames said, by path and video stream, with the file's size and
+    /// time of change: read once a file rather than at each job's start.
+    hdr10_metadata: Mutex<HashMap<(PathBuf, i64), (FileStamp, Hdr10Said)>>,
     /// Whether the CPU may decode for a GPU that falls behind (see
     /// [`crate::share`]).
     cpu_decode: AtomicBool,
@@ -531,6 +532,15 @@ struct Runtime {
     /// as the GPU's load and failed decoders left it: what its preset's
     /// speeds are kept under.
     kind: Option<String>,
+    /// Its kind with the CPU decoding in the GPU's place
+    /// ([`Plan::without_gpu_decoding`]): what `kind` becomes once FFmpeg
+    /// says it couldn't decode the video there ([`Job::gpu_decoding_failed`]).
+    kind_on_cpu: Option<String>,
+    /// The kind of the process FFmpeg last said couldn't decode the video on
+    /// the GPU: a later one of that kind asks for the same decoder and
+    /// decodes on the CPU too, so it is kept under its kind there from its
+    /// start.
+    fell_back: Option<String>,
     /// What the latest process does on the GPU, when libplacebo tone maps
     /// (see [`crate::share`]).
     share: Option<Share>,
@@ -554,6 +564,10 @@ const LATCH_HOLDS: Duration = Duration::from_secs(30 * 60);
 
 /// A file's size and time of change: what tells it changed.
 type FileStamp = (u64, Option<SystemTime>);
+
+/// What a video's first frames said of HDR10's static metadata: whether
+/// they carry it, and the brightness it gives ([`MediaStream::hdr10_peak`]).
+type Hdr10Said = (Option<bool>, Option<u32>);
 
 /// What a job warns of once FFmpeg said its GPU couldn't decode the video.
 const GPU_DECODING_FAILED: &str = "GPU decoding failed, using the CPU";
@@ -853,11 +867,12 @@ impl JobManager {
         // Media info from before probes looked for HDR10's static metadata:
         // Quick Sync's tone mapping does nothing without it (see
         // `Plan::quick_sync_could_tonemap`), so the first frames say now.
-        let unknown = |v: &MediaStream| v.has_hdr10_base() && v.hdr10_metadata.is_none();
-        let media = if self.ff.caps.qsv_tonemap && !wants_copy && media.video().is_some_and(unknown) {
-            Arc::new(self.with_hdr10_metadata(&input, &media).await)
-        } else {
-            media
+        let unknown = |v: &&MediaStream| v.has_hdr10_base() && v.hdr10_metadata.is_none();
+        let media = match media.video().filter(unknown).map(|v| v.index) {
+            Some(stream) if self.ff.caps.qsv_tonemap && !wants_copy => {
+                Arc::new(self.with_hdr10_metadata(&input, &media, stream).await)
+            }
+            _ => media,
         };
         // Media info from before probes read the pixels' shape, which
         // Rockchip's encoder leaves out of its stream and Pley writes in.
@@ -880,6 +895,18 @@ impl JobManager {
         let indexed = indexing.elapsed();
         let mut plan = Plan::build(&req, &media, &self.ff, keyframes.as_deref().map(Vec::as_slice))
             .map_err(ApiError::BadRequest)?;
+        // tonemapx reads no HDR10 metadata: it is told the peak, which media
+        // info from before probes read it lacks, so the first frames say it
+        // now (see `Plan::wants_hdr10_peak`).
+        let media = match plan.wants_hdr10_peak(&media) {
+            Some(stream) => {
+                let read = Arc::new(self.with_hdr10_metadata(&input, &media, stream).await);
+                plan = Plan::build(&req, &read, &self.ff, keyframes.as_deref().map(Vec::as_slice))
+                    .map_err(ApiError::BadRequest)?;
+                read
+            }
+            None => media,
+        };
         // libplacebo shares the GPU with the jobs tone mapping on it now.
         plan.share_tonemapping(&self.ff.caps, &media, self.tonemapping_load());
 
@@ -1431,10 +1458,12 @@ impl JobManager {
         Some(Share { quality, cpu_decode, quick_sync, base_layer, opencl })
     }
 
-    /// `media` with whether its video carries HDR10's static metadata, from
-    /// its first frames: read once a file (as long as it doesn't change),
-    /// since the server keeps the media info it was given.
-    async fn with_hdr10_metadata(&self, input: &Path, media: &MediaInfo) -> MediaInfo {
+    /// `media` with whether its video stream `stream` carries HDR10's static
+    /// metadata, and the brightness it gives ([`MediaStream::hdr10_peak`]),
+    /// from its first frames: read once a file and stream (as long as the
+    /// file doesn't change), since the server keeps the media info it was
+    /// given.
+    async fn with_hdr10_metadata(&self, input: &Path, media: &MediaInfo, stream: i64) -> MediaInfo {
         let mut known = media.clone();
         // An address names the version of its media itself.
         let stamp = if crate::source::is_remote(input) {
@@ -1442,33 +1471,37 @@ impl JobManager {
         } else {
             tokio::fs::metadata(input).await.ok().map(|m| (m.len(), m.modified().ok()))
         };
+        let key = (input.to_path_buf(), stream);
         let read_before = stamp.and_then(|stamp| {
             let cache = self.hdr10_metadata.lock();
-            cache.get(input).filter(|(was, _)| *was == stamp).map(|(_, has)| *has)
+            cache.get(&key).filter(|(was, _)| *was == stamp).map(|(_, said)| *said)
         });
-        let has = match read_before {
-            Some(has) => has,
+        let said = match read_before {
+            Some(said) => Some(said),
             None => {
                 // Only this of what the frames say: the rest stays as the
                 // server has it, which is all the file's later jobs get.
-                let mut read = media.clone();
-                self.prober.read_first_frames(input, &mut read).await;
-                let has = read.video().and_then(|v| v.hdr10_metadata);
                 // A read that found no frames (a share that didn't answer in
-                // time) is tried again by the file's next job.
-                if let Some(stamp) = stamp.filter(|_| has.is_some()) {
+                // time) leaves it as it was, and the file's next job tries
+                // again.
+                let mut read = media.clone();
+                let found = self.prober.read_first_frames_of(input, &mut read, stream).await;
+                let said = read.stream(stream).filter(|_| found).map(|v| (v.hdr10_metadata, v.hdr10_peak));
+                if let (Some(stamp), Some(said)) = (stamp, said) {
                     let mut cache = self.hdr10_metadata.lock();
                     // A library's worth, then started again.
                     if cache.len() >= 4096 {
                         cache.clear();
                     }
-                    cache.insert(input.to_path_buf(), (stamp, has));
+                    cache.insert(key, (stamp, said));
                 }
-                has
+                said
             }
         };
-        if let Some(video) = known.streams.iter_mut().find(|s| s.kind == pley_transcoder_api::StreamKind::Video) {
-            video.hdr10_metadata = has;
+        let video =
+            known.streams.iter_mut().find(|s| s.index == stream && s.kind == pley_transcoder_api::StreamKind::Video);
+        if let (Some(video), Some((has, peak))) = (video, said) {
+            (video.hdr10_metadata, video.hdr10_peak) = (has, peak);
         }
         known
     }
@@ -1735,8 +1768,9 @@ impl JobManager {
             plan
         });
         // What kind of encode it is, as it runs: what its preset's speeds
-        // are kept under.
-        let kind = adjusted.as_ref().unwrap_or(plan).encode_kind(&job.media);
+        // are kept under. A process asks for the GPU's decoder again where
+        // it couldn't decode this video, and FFmpeg decodes on the CPU again.
+        let (kind, kind_on_cpu) = job.encode_kinds(adjusted.as_ref().unwrap_or(plan));
         // The software encoder's preset: the planned one, or the automatic
         // one, which starts fast enough for the player to wait little when
         // nothing is ready ahead.
@@ -1805,6 +1839,7 @@ impl JobManager {
             rt.preset = chosen.map(|i| (i, Instant::now()));
             rt.quick = quick;
             rt.kind = kind;
+            rt.kind_on_cpu = kind_on_cpu;
             rt.share = share;
             rt.process = Some(ProcessStatus {
                 pid: child.id(),
@@ -1851,7 +1886,7 @@ impl JobManager {
                 None
             })
         };
-        tokio::spawn(read_progress(job.clone(), stderr, start_ms, tail.clone(), pace.clone()));
+        tokio::spawn(read_progress(job.clone(), stderr, start_ms, tail.clone(), pace.clone(), generation));
 
         let (exit_tx, exit_rx) = watch::channel(false);
         let (kill_tx, mut kill_rx) = oneshot::channel::<()>();
@@ -2550,6 +2585,36 @@ impl Job {
         }
     }
 
+    /// FFmpeg said process `generation` couldn't decode the video on the
+    /// GPU ([`Job::decoded_in_software`]). Where that is the latest
+    /// process, its preset's speeds are kept under its kind on the CPU from
+    /// then on: it says so as its decoder starts, before anything is
+    /// measured. One stopped since changes no other's kind.
+    fn gpu_decoding_failed(&self, generation: u64) {
+        {
+            let mut guard = self.runtime.lock();
+            let rt = &mut *guard;
+            if rt.generation == generation && rt.kind != rt.kind_on_cpu {
+                rt.fell_back = std::mem::replace(&mut rt.kind, rt.kind_on_cpu.clone());
+            }
+        }
+        self.decoded_in_software();
+    }
+
+    /// What kind of software encode a process of this job running `plan` is
+    /// ([`Plan::encode_kind`]), and its kind once FFmpeg decodes the video
+    /// on the CPU in the GPU's place ([`Plan::without_gpu_decoding`]): the
+    /// latter from the start where an earlier process of that kind did
+    /// ([`Runtime::fell_back`]).
+    fn encode_kinds(&self, plan: &Plan) -> (Option<String>, Option<String>) {
+        let kind = plan.encode_kind(&self.media);
+        let on_cpu = plan.without_gpu_decoding().encode_kind(&self.media);
+        if kind.is_some() && kind == self.runtime.lock().fell_back {
+            return (on_cpu.clone(), on_cpu);
+        }
+        (kind, on_cpu)
+    }
+
     pub fn record_served(&self, bytes: u64) {
         self.served_segments.fetch_add(1, Relaxed);
         self.served_bytes.fetch_add(bytes, Relaxed);
@@ -3218,12 +3283,15 @@ fn segment_written(job: &Job, next: &AtomicU32, n: u32, place: Place) {
     job.notify.notify_waiters();
 }
 
+/// Reads the log and progress of process `generation` of `job`, started at
+/// `start_ms`.
 async fn read_progress(
     job: Arc<Job>,
     stderr: impl AsyncRead + Unpin,
     start_ms: i64,
     tail: Arc<Mutex<VecDeque<String>>>,
     pace: Arc<Mutex<Pace>>,
+    generation: u64,
 ) {
     const PROGRESS_KEYS: [&str; 12] = [
         "frame",
@@ -3275,7 +3343,7 @@ async fn read_progress(
         }
         let line = line.trim();
         if crate::ffmpeg::hardware_decoder_failed(line) {
-            job.decoded_in_software();
+            job.gpu_decoding_failed(generation);
         }
         if !line.is_empty() {
             let mut tail = tail.lock();
@@ -3890,18 +3958,36 @@ mod tests {
 
         // No ffprobe here: nothing read, so nothing remembered, and the
         // next job reads again.
-        let read = mgr.with_hdr10_metadata(&input, &media).await;
+        let read = mgr.with_hdr10_metadata(&input, &media, 0).await;
         assert_eq!(read.video().unwrap().hdr10_metadata, None);
         assert!(mgr.hdr10_metadata.lock().is_empty());
-        // What a read said is what the next job gets, unread.
+        // Nor where the media info said the metadata is there but not the
+        // peak, from before that was read: it stays as it was, unremembered.
+        let mut before_peak = media.clone();
+        let video = &mut before_peak.streams[0];
+        (video.codec, video.dynamic_range, video.hdr10_metadata) =
+            ("hevc".into(), Some(pley_transcoder_api::DynamicRange::Hdr10), Some(true));
+        let read = mgr.with_hdr10_metadata(&input, &before_peak, 0).await;
+        assert_eq!(read, before_peak);
+        assert!(mgr.hdr10_metadata.lock().is_empty());
+        // What a read said is what the next job gets, unread: the peak too.
         let file = std::fs::metadata(&input).unwrap();
-        mgr.hdr10_metadata.lock().insert(input.clone(), ((file.len(), file.modified().ok()), Some(true)));
-        let again = mgr.with_hdr10_metadata(&input, &media).await;
+        let said = ((file.len(), file.modified().ok()), (Some(true), Some(4000)));
+        mgr.hdr10_metadata.lock().insert((input.clone(), 0), said);
+        let again = mgr.with_hdr10_metadata(&input, &media, 0).await;
         assert_eq!(again.video().unwrap().hdr10_metadata, Some(true));
+        assert_eq!(again.video().unwrap().hdr10_peak, Some(4000));
+        // The file's other video stream is its own: read for itself, and
+        // the first left as it was.
+        let mut two = media.clone();
+        two.streams.push(MediaStream { index: 1, kind: pley_transcoder_api::StreamKind::Video, ..Default::default() });
+        let other = mgr.with_hdr10_metadata(&input, &two, 1).await;
+        assert_eq!(other, two);
         // A changed file is read again.
         std::fs::write(&input, b"another film, longer than the first").unwrap();
-        let changed = mgr.with_hdr10_metadata(&input, &media).await;
+        let changed = mgr.with_hdr10_metadata(&input, &media, 0).await;
         assert_eq!(changed.video().unwrap().hdr10_metadata, None);
+        assert_eq!(changed.video().unwrap().hdr10_peak, None);
     }
 
     #[tokio::test]
@@ -4037,6 +4123,7 @@ mod tests {
             accel,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
@@ -4072,6 +4159,86 @@ mod tests {
         assert!(status.warnings.iter().any(|w| w.contains("hardware encoder failed")), "{:?}", status.warnings);
         assert_eq!(status.process.map(|p| p.hardware), Some(false));
         assert_eq!(jobs.hardware_failures.load(Relaxed), 1);
+        jobs.remove(&created.id).await;
+    }
+
+    /// HDR10 tone mapped on the CPU by tonemapx comes out SDR: 8-bit H.264
+    /// in BT.709. Media info from before probes read HDR10's peak, as the
+    /// server keeps it, has the first frames read for it, and tonemapx is
+    /// told it. Needs FFmpeg with libx264, libx265 and tonemapx (Pley's
+    /// FFmpeg) on the PATH, and is skipped without tonemapx either way.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn hdr10_tone_mapped_by_tonemapx_comes_out_sdr() {
+        use pley_transcoder_api::{EncoderInfo, HwAccel, StreamKind, Tonemapper, VideoRequest};
+        if !crate::testing::has_encoder("libx264")
+            || !crate::testing::has_encoder("libx265")
+            || !crate::testing::has_build_filter("tonemapx")
+        {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let input = dir.path().join("hdr10.mkv");
+        // Mastered at 4000 cd/m², its brightest pixel at 1500.
+        let x265 = "log-level=error:keyint=25:min-keyint=25:scenecut=0:hdr10=1:repeat-headers=1:colorprim=bt2020:\
+                    transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)\
+                    WP(15635,16450)L(40000000,50):max-cll=1500,400";
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i"])
+            .arg("testsrc2=size=640x360:rate=25:duration=6")
+            .args(["-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le", "-x265-params", x265])
+            .arg(&input)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let x264 = EncoderInfo {
+            name: "libx264".into(),
+            codec: VideoCodec::H264,
+            hardware: false,
+            accel: HwAccel::None,
+            main10: false,
+            low_power: false,
+            reorder_frames: None,
+        };
+        let caps = pley_transcoder_api::Capabilities {
+            ffmpeg_available: true,
+            ffprobe_available: true,
+            encoders: vec![x264],
+            tonemappers: vec![Tonemapper::Zscale],
+            tonemapx: true,
+            ..Default::default()
+        };
+        let ff = Ffmpeg { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into(), caps, segment_times_relative: true };
+        let jobs = manager_with(dir.path(), ff);
+        let mut media = (*jobs.prober.probe(&input).await.unwrap()).clone();
+        let video = media.streams.iter_mut().find(|s| s.kind == StreamKind::Video).unwrap();
+        assert_eq!((video.hdr10_metadata, video.hdr10_peak), (Some(true), Some(1500)), "MaxCLL before the master's");
+        video.hdr10_peak = None;
+        let created = jobs
+            .create(JobRequest {
+                input: input.to_string_lossy().into_owned(),
+                media: Some(media),
+                video: Some(VideoRequest { max_height: Some(360), ..Default::default() }),
+                segment_seconds: Some(2.0),
+                ..Default::default()
+            })
+            .await
+            .unwrap();
+        let plan = created.video.as_ref().unwrap();
+        assert_eq!((plan.tonemap, plan.tonemapx), (Some(Tonemapper::Zscale), true));
+        let job = jobs.get(&created.id).unwrap();
+        let tonemapx = job.plan.video.as_ref().and_then(|v| v.tonemapx);
+        assert_eq!(tonemapx.map(|t| (t.peak, t.reshape)), Some((Some(1500), false)));
+        let segment = jobs.segment(&job, 0).await.unwrap();
+        let out = std::process::Command::new("ffprobe")
+            .args(["-v", "error", "-select_streams", "v:0", "-show_entries"])
+            .arg("stream=codec_name,pix_fmt,color_transfer,color_primaries,color_space")
+            .args(["-of", "csv=p=0"])
+            .arg(&segment)
+            .output()
+            .unwrap();
+        let shown = String::from_utf8_lossy(&out.stdout);
+        // MPEG-TS lists the stream under its program too.
+        assert!(shown.lines().any(|l| l.trim() == "h264,yuv420p,bt709,bt709,bt709"), "{shown}");
         jobs.remove(&created.id).await;
     }
 
@@ -4129,6 +4296,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let caps = pley_transcoder_api::Capabilities {
             ffmpeg_available: true,
@@ -4516,13 +4684,13 @@ mod tests {
         let stderr: &[u8] = b"frame=1\nprogress=continue\n\
             [hevc @ 000001c1] Failed setup for format vulkan: hwaccel initialisation returned error.\n\
             frame=2\nprogress=continue\n";
-        read_progress(job.clone(), stderr, 0, tail.clone(), pace).await;
+        read_progress(job.clone(), stderr, 0, tail.clone(), pace, 0).await;
         assert!(job.runtime.lock().decoded_in_software);
         assert_eq!(job.status().warnings, ["GPU decoding failed, using the CPU"]);
         assert_eq!(tail.lock().len(), 1, "the line is kept for a failure's message too");
 
         let fine = Arc::new(self::job(dir.path(), vec![0, 4_000]));
-        read_progress(fine.clone(), &b"frame=1\nprogress=continue\n"[..], 0, tail, Arc::default()).await;
+        read_progress(fine.clone(), &b"frame=1\nprogress=continue\n"[..], 0, tail, Arc::default(), 0).await;
         assert!(!fine.runtime.lock().decoded_in_software && fine.status().warnings.is_empty());
     }
 
@@ -4537,6 +4705,7 @@ mod tests {
             accel: HwAccel::Nvenc,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
@@ -4573,6 +4742,114 @@ mod tests {
         assert_eq!(shown(&job), (Some("cpu".into()), Some("hybrid".into())));
     }
 
+    /// Where FFmpeg decodes on the CPU a video the GPU couldn't (NVIDIA's,
+    /// beside a software encode on the automatic preset), what its process
+    /// makes is kept under the kind of encode it is there, from the moment
+    /// it says so, and the job's next process of that kind starts under it.
+    /// A process stopped since changes no other's kind.
+    #[tokio::test]
+    async fn speeds_made_where_the_gpu_couldnt_decode_are_kept_as_the_cpus() {
+        use pley_transcoder_api::{EncoderInfo, HwAccel, MediaStream, StreamKind, VideoRequest};
+        let dir = crate::testing::tempdir();
+        let ff = || {
+            let encoder = |name: &str, accel: HwAccel| EncoderInfo {
+                name: name.into(),
+                codec: VideoCodec::H264,
+                hardware: accel != HwAccel::None,
+                accel,
+                main10: false,
+                low_power: false,
+                reorder_frames: None,
+            };
+            Ffmpeg {
+                ffmpeg: dir.path().join("no-ffmpeg"),
+                ffprobe: dir.path().join("no-ffprobe"),
+                caps: pley_transcoder_api::Capabilities {
+                    ffmpeg_available: true,
+                    encoders: vec![encoder("h264_nvenc", HwAccel::Nvenc), encoder("libx264", HwAccel::None)],
+                    hwaccels: vec!["cuda".into()],
+                    ..Default::default()
+                },
+                segment_times_relative: true,
+            }
+        };
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "h264".into(),
+            width: Some(1920),
+            height: Some(1080),
+            frame_rate: Some(24.0),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(60_000), streams: vec![video], ..Default::default() };
+        let mut req =
+            JobRequest { input: "/media/movie.mkv".into(), video: Some(VideoRequest::default()), ..Default::default() };
+        req.options.hwaccel = HwAccel::None;
+        req.options.preset = Some(adaptive::AUTO.into());
+        let plan = Plan::build(&req, &media, &ff(), None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.hw_decode.as_deref(), v.encoder.as_ref().map(|e| e.hardware)), (Some("cuda"), Some(false)));
+        // On the CPU, it is what a job planned to decode there is.
+        let (on_gpu, on_cpu) = (plan.encode_kind(&media), plan.without_gpu_decoding().encode_kind(&media));
+        req.options.hardware_decoding = false;
+        assert_eq!(on_cpu, Plan::build(&req, &media, &ff(), None).unwrap().encode_kind(&media));
+        assert!(on_gpu.is_some() && on_gpu != on_cpu, "{on_gpu:?}");
+
+        let mut job = job(dir.path(), plan.boundaries.clone());
+        (job.plan, job.media) = (plan.clone(), Arc::new(media));
+        let job = Arc::new(job);
+        // Its second process, as started: at `faster`, on the GPU's kind.
+        let (kind, kind_on_cpu) = job.encode_kinds(&plan);
+        assert_eq!((&kind, &kind_on_cpu), (&on_gpu, &on_cpu));
+        {
+            let mut rt = job.runtime.lock();
+            (rt.generation, rt.kind, rt.kind_on_cpu) = (2, kind, kind_on_cpu);
+            rt.state = JobState::Running;
+            rt.process = Some(ProcessStatus::default());
+            rt.preset = Some((3, Instant::now()));
+        }
+        let fell_back = |generation: u64| {
+            let stderr: &[u8] =
+                b"[h264 @ 0x55d0] Failed setup for format cuda: hwaccel initialisation returned error.\n";
+            read_progress(job.clone(), stderr, 0, Arc::default(), Arc::default(), generation)
+        };
+        // Said by the process before it: the job says so, its kind stays.
+        fell_back(1).await;
+        assert!(job.runtime.lock().decoded_in_software);
+        assert_eq!(job.runtime.lock().kind, on_gpu);
+        // Said by its own: the CPU's kind from then on, and from the start
+        // for the next process of the GPU's.
+        fell_back(2).await;
+        assert_eq!(job.runtime.lock().kind, on_cpu);
+        assert_eq!(job.encode_kinds(&plan), (on_cpu.clone(), on_cpu.clone()));
+
+        // It makes three times real time: learned for the CPU's kind alone.
+        let jobs = manager_with(dir.path(), ff());
+        jobs.jobs.lock().insert(job.id.clone(), job.clone());
+        let pace = Arc::new(Mutex::new(Pace::default()));
+        let (now, from) = (Instant::now(), job.plan.boundaries[2]);
+        pace.lock().record(now.checked_sub(Duration::from_secs(3)).unwrap(), from);
+        pace.lock().record(now, from + 9_000);
+        *job.process.lock().await = Some(Proc {
+            start: 2,
+            end: 10,
+            place: Place::Disk,
+            started: Instant::now(),
+            next: Arc::new(AtomicU32::new(2)),
+            lookahead: 3,
+            pace,
+            exited: watch::channel(false).1,
+            kill: None,
+            pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
+        });
+        jobs.adapt().await;
+        let speeds = jobs.preset_speeds.lock();
+        let at_faster = |kind: &Option<String>| speeds.get(kind.as_ref().unwrap()).and_then(|s| s.expect(3, now));
+        assert!(at_faster(&on_cpu).is_some_and(|speed| (speed - 3.0).abs() < 0.01), "{:?}", speeds.keys());
+        assert_eq!(at_faster(&on_gpu), None, "{:?}", speeds.keys());
+    }
+
     /// What an Iris Xe passes at start-up on Windows with Pley's FFmpeg:
     /// Quick Sync's encoder, its pipeline and its tone mapping, libplacebo
     /// at the speeds it measures, and OpenCL's tone mapping of Dolby Vision.
@@ -4585,6 +4862,7 @@ mod tests {
             accel: HwAccel::Qsv,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         Ffmpeg {
             ffmpeg: dir.join("no-ffmpeg"),
@@ -4828,6 +5106,7 @@ mod tests {
             accel: HwAccel::Rkmpp,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: dir.path().join("no-ffmpeg"),
@@ -5791,6 +6070,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let caps = pley_transcoder_api::Capabilities {
             ffmpeg_available: true,

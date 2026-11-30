@@ -9,6 +9,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The dashboard shows the quality a transcode's HDR is tone mapped at
+  (high, balanced or fast).
+- Rockchip boards in Docker can tone map HDR on their Mali GPU with
+  `compose.mali.yaml`, which hands Pley the system's own Mali driver. It
+  stays off unless turned on (`deploy/docker/README.md` says why), and
+  the log says what is missing where the GPU is there but OpenCL doesn't
+  work with it.
+
 ### Changed
 
 - Where Rockchip's MPP can't read the device tree, the log's warning names
@@ -17,6 +27,18 @@ describes how they are made.
 - The Docker image warns in its log when Pley runs as the host's root
   (`PUID=0` outside rootless Docker) where it could change the host's
   kernel settings: with Rockchip's add-on, or in a privileged container.
+- With the software encoder's preset on automatic, a transcode starts and
+  seeks on a quick preset, so the picture comes sooner, then moves to the
+  best-looking one the computer is measured to encode at twice real time,
+  up to `faster`. Several transcodes at once leave room for each other.
+- A playback or a seek starts sooner while other transcodes run: those
+  well ahead of their players pause for that moment.
+- A skip forward to just past what a transcode has made starts at once,
+  rather than waiting for the transcode to get there.
+- HDR tone mapped to SDR on the processor is about twice as fast, so a
+  computer without a GPU tone mapper (a Rockchip board, say) keeps up
+  better, and it looks as it does tone mapped on a GPU. Dolby Vision
+  profile 5 keeps its colors there too.
 
 ### Fixed
 
@@ -30,6 +52,21 @@ describes how they are made.
   address is opened several times in a row in one browser: each page the
   browser kept for Back held one of the six connections it opens to a
   server.
+- A software transcode at 50 or 60 frames a second starts quickly on a
+  small computer.
+- A transcode tone mapping HDR on the GPU goes back to its best quality
+  once the others beside it end.
+- The dashboard shows no speed for a transcode paused ahead of its player,
+  and the frames a second it makes now.
+- A transcode whose bitrate changes as it plays (Samsung, LG, Kodi and Roku
+  on Automatic) shows the bitrate it is made at.
+- A transcode moving to another preset or tone mapping as it plays no
+  longer, now and then, writes again a segment a player is fetching.
+- A transcode that moves to another preset, bitrate or GPU share as it
+  plays leaves no gap in the sound where its new process takes over,
+  whether the CPU or the GPU encodes it, which made the web player stop
+  for a moment. MPEG-TS, MPEG-PS and Ogg files and `.strm` media
+  are read as before.
 
 ## [0.1.19] - 2026-11-28
 
@@ -40,8 +77,6 @@ describes how they are made.
   or Blacklight (black and white), and an accent over any of them (Sky,
   Violet, Miami, Gold, Mint or Amber) that colors the logo too, kept for
   each profile on each device.
-- The dashboard shows the quality a transcode's HDR is tone mapped at
-  (high, balanced or fast).
 
 ### Changed
 
@@ -62,14 +97,6 @@ describes how they are made.
   older Intel and NVIDIA graphics) has it tone mapped to SDR, which keeps
   up, rather than encoded on the CPU, which fell far behind. Settings →
   Transcoder says so; downloads still keep HDR.
-- With the software encoder's preset on automatic, a transcode starts and
-  seeks on a quick preset, so the picture comes sooner, then moves to the
-  best-looking one the computer is measured to encode at twice real time,
-  up to `faster`. Several transcodes at once leave room for each other.
-- A playback or a seek starts sooner while other transcodes run: those
-  well ahead of their players pause for that moment.
-- A skip forward to just past what a transcode has made starts at once,
-  rather than waiting for the transcode to get there.
 
 ### Removed
 
@@ -82,20 +109,6 @@ describes how they are made.
   it tells the chip by (`security_opt: systempaths=unconfined`), which
   Docker hides. An installation set up before needs the new file; until
   then Settings → Transcoder says what is missing.
-- A software transcode at 50 or 60 frames a second starts quickly on a
-  small computer.
-- A transcode tone mapping HDR on the GPU goes back to its best quality
-  once the others beside it end.
-- The dashboard shows no speed for a transcode paused ahead of its player,
-  and the frames a second it makes now.
-- A transcode whose bitrate changes as it plays (Samsung, LG, Kodi and Roku
-  on Automatic) shows the bitrate it is made at.
-- A transcode moving to another preset or tone mapping as it plays no
-  longer, now and then, writes again a segment a player is fetching.
-- A transcode that moves to another preset, bitrate or GPU share as it
-  plays leaves no gap in the sound where its new process takes over, which
-  made the web player stop for a moment. MPEG-TS, MPEG-PS and Ogg files
-  and `.strm` media are read as before.
 
 ## [0.1.18] - 2026-11-27
 

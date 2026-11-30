@@ -114,10 +114,108 @@ fn hidden_by(error: ErrorKind) -> ChipHidden {
     }
 }
 
+/// The device of a Mali GPU's vendor driver (Rockchip's RK3588 and the
+/// like), which tone maps HDR through OpenCL with Arm's driver, libmali.
+pub const MALI_DEVICE: &str = "/dev/mali0";
+
+/// Where OpenCL's loader (ocl-icd) lists its drivers, a `.icd` file each.
+const OPENCL_VENDORS: &str = "/etc/OpenCL/vendors";
+
+/// What to say where a Mali GPU is here ([`MALI_DEVICE`]) and FFmpeg has
+/// OpenCL's tone mapper, but it doesn't work: the Mali driver is missing,
+/// or doesn't load. An FFmpeg without it says nothing of the driver.
+pub fn mali_hint(mali_present: bool, ffmpeg_has_opencl: bool, opencl_works: bool) -> Option<&'static str> {
+    (mali_present && ffmpeg_has_opencl && !opencl_works).then_some(
+        "a Mali GPU (/dev/mali0) is here, but OpenCL doesn't work with it, so it doesn't tone map HDR: OpenCL \
+         needs the Mali driver (libmali); in Docker, compose.mali.yaml hands over the host's \
+         (deploy/docker/README.md)",
+    )
+}
+
+/// The Mali GPU's device as this process finds it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct MaliAccess {
+    /// Its permission bits.
+    mode: u32,
+    /// Its group.
+    gid: u32,
+    /// This process may open it for reading and writing, as OpenCL does:
+    /// its group fixed, or the device's mode changed, it is tested again.
+    open: bool,
+}
+
+/// The part of [`stamp`] OpenCL's drivers make: the Mali GPU's device
+/// ([`MaliAccess`], `None` where there is none), the driver
+/// `OCL_ICD_VENDORS` names in place of the loader's list with its size and
+/// modification time where it is there (as a Docker add-on hands over the
+/// host's Mali driver), and the drivers the loader lists, in order. A driver
+/// installed, handed over or swapped later is then tested; nothing changed,
+/// the stamp stays the same.
+fn opencl_stamp(
+    mali: Option<MaliAccess>,
+    vendors: Option<(&str, Option<(u64, u64)>)>,
+    mut icds: Vec<String>,
+) -> String {
+    icds.sort();
+    let mali = match mali {
+        None => "0".to_owned(),
+        Some(m) => format!("{:o}:{}:{}", m.mode, m.gid, if m.open { "rw" } else { "no" }),
+    };
+    let vendors = match vendors {
+        None => String::new(),
+        Some((path, Some((len, mtime)))) => format!("{path}:{len}:{mtime}"),
+        Some((path, None)) => format!("{path}:missing"),
+    };
+    format!("|mali={mali}|ocl={vendors}|icd={}", icds.join(","))
+}
+
+/// [`opencl_stamp`] for this computer.
+fn opencl_state() -> String {
+    let vendors = std::env::var("OCL_ICD_VENDORS").ok().filter(|v| !v.is_empty());
+    let icds = std::fs::read_dir(OPENCL_VENDORS)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|name| name.ends_with(".icd"))
+                .collect()
+        })
+        .unwrap_or_default();
+    opencl_stamp(mali_access(), vendors.as_deref().map(|v| (v, size_and_mtime(v))), icds)
+}
+
+/// A file's size and modification time (whole seconds), as the cache's key
+/// has FFmpeg's.
+fn size_and_mtime(path: &str) -> Option<(u64, u64)> {
+    let meta = std::fs::metadata(path).ok()?;
+    let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+    Some((meta.len(), mtime.map_or(0, |d| d.as_secs())))
+}
+
+/// [`MaliAccess`] for [`MALI_DEVICE`], from its metadata and `access(2)`,
+/// which checks the process's user and groups without opening the device.
+#[cfg(target_os = "linux")]
+fn mali_access() -> Option<MaliAccess> {
+    use std::os::unix::fs::MetadataExt;
+
+    let meta = std::fs::metadata(MALI_DEVICE).ok()?;
+    let path = std::ffi::CString::new(MALI_DEVICE).ok()?;
+    // SAFETY: a NUL-terminated path; nothing is opened. Pley's real and
+    // effective ids are the same, so access(2)'s real ones are what an open
+    // would check.
+    let open = unsafe { libc::access(path.as_ptr(), libc::R_OK | libc::W_OK) } == 0;
+    Some(MaliAccess { mode: meta.mode() & 0o7777, gid: meta.gid(), open })
+}
+
+#[cfg(not(target_os = "linux"))]
+fn mali_access() -> Option<MaliAccess> {
+    None
+}
+
 /// What detection's results depend on besides FFmpeg: the render nodes and
-/// their drivers, NVIDIA's driver, WSL's GPU, and Rockchip's video engines
+/// their drivers, NVIDIA's driver, WSL's GPU, Rockchip's video engines
 /// (MPP's and RGA's devices, which a Docker add-on hands over, and whether
-/// MPP can read the chip's name).
+/// MPP can read the chip's name), and OpenCL's drivers ([`opencl_stamp`]).
 pub fn stamp() -> String {
     let nodes: Vec<String> =
         render_nodes().iter().map(|(node, driver)| format!("{node}={}", driver.as_deref().unwrap_or("?"))).collect();
@@ -127,14 +225,15 @@ pub fn stamp() -> String {
         .unwrap_or_default();
     let present = |path: &str| if Path::new(path).exists() { "1" } else { "0" };
     format!(
-        "{}|vaapi={}|nvidia={}:{nvidia}|dxg={}|rkmpp={}{}{}",
+        "{}|vaapi={}|nvidia={}:{nvidia}|dxg={}|rkmpp={}{}{}{}",
         nodes.join(","),
         vaapi_device(),
         present("/dev/nvidia0"),
         present("/dev/dxg"),
         present("/dev/mpp_service"),
         present("/dev/rga"),
-        if rockchip_chip_hidden().is_some() { ":chip-hidden" } else { "" }
+        if rockchip_chip_hidden().is_some() { ":chip-hidden" } else { "" },
+        opencl_state()
     )
 }
 
@@ -284,6 +383,51 @@ mod tests {
             return;
         }
         assert_eq!(chip_hidden(&mpp, &tree), Some(ChipHidden::Denied));
+    }
+
+    #[test]
+    fn opencl_drivers_given_later_are_tested() {
+        let icds = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        // The image as it is: NVIDIA's driver listed, no Mali GPU.
+        let image = opencl_stamp(None, None, icds(&["nvidia.icd"]));
+        assert_eq!(image, "|mali=0|ocl=|icd=nvidia.icd");
+        // The Mali add-on: its device, and the host's driver in place of the list.
+        let lib = "/usr/lib/pley/mali/libmali.so.1";
+        let device = MaliAccess { mode: 0o660, gid: 44, open: true };
+        let driver = Some((1_234_567, 1_700_000_000));
+        let stamp = |device, driver| opencl_stamp(Some(device), Some((lib, driver)), icds(&["nvidia.icd"]));
+        let added = stamp(device, driver);
+        assert_eq!(added, "|mali=660:44:rw|ocl=/usr/lib/pley/mali/libmali.so.1:1234567:1700000000|icd=nvidia.icd");
+        // The same at every start while nothing changes.
+        assert_eq!(stamp(device, driver), added);
+        // The driver named but not there (its bind mount missing), or another
+        // put in its place (a GBM build for an X11 one).
+        assert_ne!(stamp(device, None), added);
+        assert_ne!(stamp(device, Some((2_345_678, 1_700_000_000))), added);
+        assert_ne!(stamp(device, Some((1_234_567, 1_700_000_001))), added);
+        // The device out of reach, then its group fixed (PLEY_MALI_GID), or
+        // its mode changed.
+        assert_ne!(stamp(MaliAccess { open: false, ..device }, driver), added);
+        assert_ne!(stamp(MaliAccess { gid: 45, ..device }, driver), added);
+        assert_ne!(stamp(MaliAccess { mode: 0o666, ..device }, driver), added);
+        // A driver installed on the host, in whatever order the folder lists them.
+        assert_eq!(
+            opencl_stamp(None, None, icds(&["nvidia.icd", "mali.icd"])),
+            opencl_stamp(None, None, icds(&["mali.icd", "nvidia.icd"]))
+        );
+        assert_ne!(opencl_stamp(None, None, icds(&["mali.icd", "nvidia.icd"])), image);
+    }
+
+    #[test]
+    fn a_mali_gpu_without_opencl_is_pointed_out() {
+        let hint = mali_hint(true, true, false).expect("a Mali GPU OpenCL doesn't work with");
+        assert!(hint.contains("compose.mali.yaml") && hint.contains("libmali"), "{hint}");
+        // OpenCL tone maps on it, or there's no Mali GPU: nothing to say.
+        assert_eq!(mali_hint(true, true, true), None);
+        assert_eq!(mali_hint(false, true, false), None);
+        assert_eq!(mali_hint(false, true, true), None);
+        // An FFmpeg without OpenCL's tone mapper: the driver isn't to blame.
+        assert_eq!(mali_hint(true, false, false), None);
     }
 
     #[cfg(target_os = "linux")]

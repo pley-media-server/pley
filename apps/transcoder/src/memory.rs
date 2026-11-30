@@ -523,6 +523,7 @@ mod tests {
             opencl_bt2390: false,
             unknown_peak: false,
             placebo_fallback_peak: false,
+            tonemapx: None,
             amf_upload: false,
             vui_primaries: None,
             sample_aspect: None,
