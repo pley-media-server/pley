@@ -28,6 +28,16 @@ My List.
 - Emulators reach the server at `10.0.2.2:17560`.
 - Take phone screenshots at 1080 × 1920 (`adb shell wm size 1080x1920`):
   Google Play takes nothing longer than 2:1.
+- Take the Samsung web app's screenshots in Samsung's TV web simulator at
+  1920 × 1080, and the LG app's in its simulator
+  (`--size 1920x1080 --screenshot`, [LG.md](../../docs/LG.md#the-simulator)).
+  The LG simulator draws no video. Its frame is transparent where the TV
+  shows the video, so for the player, lay the frame over the episode's
+  picture at the time the player shows:
+
+  ```sh
+  ffmpeg -ss 25:58 -i <episode> -i shot.png -filter_complex "[0:v]scale=1920:1080[v];[v][1:v]overlay" -frames:v 1 player.png
+  ```
 - `bun scripts/store-library/devices.mjs <tv.png> <phone.png>` draws the
   README's picture (`docs/images/apps.webp`) from screenshots of the TV and
   phone apps on Home, the phone at `pley_test`'s own 1080 × 2280. It needs

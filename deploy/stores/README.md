@@ -1,7 +1,8 @@
 # Store listings
 
 What Google Play and the Amazon Appstore ask for besides the Android app
-itself: pictures, screenshots and the listing's text.
+itself: pictures, screenshots and the listing's text. Screenshots of the
+Samsung and LG apps are here too.
 
 ## Pictures
 
@@ -32,6 +33,12 @@ recreates.
 | `phone-5-episodes` A season's episodes, with downloads | `tv-5-player` The player |
 | `phone-6-player` The player | |
 | `phone-7-downloads` Downloads, for watching offline | |
+
+`samsung-1-home` to `samsung-5-player` and `lg-1-home` to `lg-5-player`
+show the same five TV screens in the Samsung web app and the LG app.
+Neither is in a store: the Samsung app isn't listed yet
+([TV_PLATFORMS.md](../../docs/TV_PLATFORMS.md)), and LG's store takes no
+native apps ([LG.md](../../docs/LG.md#known-limits)).
 
 ## The app
 
