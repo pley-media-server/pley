@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- macOS no longer says Pley is damaged when it is opened after it is
+  downloaded; it asks once, under Privacy & Security, to open it anyway.
+
 ## [0.1.11] - 2026-11-28
 
 ### Added

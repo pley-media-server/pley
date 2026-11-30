@@ -42,6 +42,8 @@ describes how they are made.
 
 ### Fixed
 
+- The desktop app no longer stops on an error once signed in to a server
+  at an http address.
 - Rockchip in Docker decodes HEVC, VP9 and AV1 on the chip on a host with
   AppArmor too, Ubuntu among them: Docker's AppArmor profile denies reading
   the device tree that `compose.rockchip.yaml` shows, and
