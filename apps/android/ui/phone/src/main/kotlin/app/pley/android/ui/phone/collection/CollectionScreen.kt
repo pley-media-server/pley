@@ -99,7 +99,7 @@ import app.pley.android.ui.phone.theme.LocalPhoneMetrics
 /**
  * A collection's page on the phone (design spec §4.9, the web's
  * CollectionPage): the backdrop fading into the page under a clear top
- * bar, "Collection" with its TMDB or Smart badge, the title, what it holds
+ * bar, "Collection" with its TMDB or Smart badge and its category, the title, what it holds
  * in words, Play and Shuffle, the summary, then its titles in a grid.
  */
 @Composable
@@ -125,6 +125,7 @@ internal fun CollectionScreen(key: PleyKey.Collection) {
 
 @Composable
 private fun CollectionContent(state: Loadable<CollectionPage<ArtworkTileModel>>, vm: CollectionViewModel<ArtworkTileModel>) {
+    val palette = PleyColors.palette
     val navigator = LocalPhoneNavigator.current
     val metrics = LocalPhoneMetrics.current
     val skeleton = rememberSkeleton(animated = true)
@@ -179,7 +180,7 @@ private fun CollectionContent(state: Loadable<CollectionPage<ArtworkTileModel>>,
                 .fillMaxWidth()
                 .height(TOP_SCRIM)
                 .drawWithCache {
-                    val brush = Brush.verticalGradient(listOf(PleyColors.Bg.copy(alpha = 0.6f), Color.Transparent))
+                    val brush = Brush.verticalGradient(listOf(palette.bg.copy(alpha = 0.6f), Color.Transparent))
                     onDrawBehind { drawRect(brush) }
                 },
         )
@@ -202,6 +203,7 @@ private fun LazyGridScope.header(page: CollectionPage<ArtworkTileModel>?, vm: Co
 
 @Composable
 private fun Header(page: CollectionPage<ArtworkTileModel>?, vm: CollectionViewModel<ArtworkTileModel>) {
+    val palette = PleyColors.palette
     val metrics = LocalPhoneMetrics.current
     val resources = LocalResources.current
     val skeleton = rememberSkeleton(animated = true)
@@ -222,7 +224,7 @@ private fun Header(page: CollectionPage<ArtworkTileModel>?, vm: CollectionViewMo
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithCache {
-                        val fade = Brush.verticalGradient(0.35f to Color.Transparent, 1f to PleyColors.Bg)
+                        val fade = Brush.verticalGradient(0.35f to Color.Transparent, 1f to palette.bg)
                         onDrawWithContent {
                             drawContent()
                             drawRect(fade)
@@ -244,6 +246,8 @@ private fun Header(page: CollectionPage<ArtworkTileModel>?, vm: CollectionViewMo
                 Text(stringResource(R.string.collection_label), style = MaterialTheme.typography.labelMedium, color = PleyColors.Muted)
                 if (page.automatic) QualityBadge(stringResource(R.string.collection_tmdb), TileStyle.Phone)
                 if (page.smart) SmartBadge(stringResource(R.string.collection_smart))
+                // Last, as on the web, and shortened to the room left: an administrator's category can be long.
+                page.category?.let { QualityBadge(it, TileStyle.Phone, Modifier.weight(1f, fill = false)) }
             }
             Spacer(Modifier.height(8.dp))
             Text(

@@ -6,7 +6,7 @@ import { Listing } from "../src/ui/screens/library-data";
 
 const tokens = { accessToken: () => Promise.resolve("token"), doubtServer: () => {} } as unknown as Tokens;
 
-/** A transport whose answers the test decides: `null` never answers, so the request times out (as XHR does) unless cancelled first. */
+/** A transport whose answers the test decides: `null` never answers, so the request times out (as XHR does) unless canceled first. */
 function transport(answer: (req: HttpRequest) => Promise<HttpResponse> | null) {
   const asked: string[] = [];
   const http = (req: HttpRequest): Promise<HttpResponse> => {
@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe("a request nothing answers", () => {
-  it("has the next token wait for the server to prove itself again, unless it was cancelled", async () => {
+  it("has the next token wait for the server to prove itself again, unless it was canceled", async () => {
     const doubtServer = vi.fn();
     const watched = { accessToken: () => Promise.resolve("token"), doubtServer } as unknown as Tokens;
     const unanswered = new Api("http://192.168.1.20:7539", watched, () => Promise.reject(new NetworkError("nothing answers")));
@@ -154,6 +154,23 @@ describe("a live session", () => {
     expect(await api.whyLiveEnded("s2")).toBe("");
     expect(await api.whyLiveEnded("s3")).toBeNull();
   });
+
+  it("reads its plan for the player's details, and what an older server leaves out as not known", async () => {
+    const sent = { video_codec: "hevc", width: 3840, height: 2160, frame_rate: 50, interlaced: false, audio_codec: "eac3", audio_channels: 6, video: "h264_nvenc", audio: "aac" };
+    const answers: Record<string, unknown> = {
+      "/api/live/sessions/s1/plan": { ...sent, bit_depth: 10, out_height: 1080, video_kbps: 8000, kbps: 12_300 },
+      "/api/live/sessions/s2/plan": sent,
+      "/api/live/sessions/s3/plan": null,
+    };
+    const t = transport((req) => ok(answers[req.url.replace(/^https?:\/\/[^/]+/, "")]));
+    const api = new Api("https://pley.example.com", tokens, t.http);
+    expect(await api.livePlan("s1")).toEqual({ ...sent, bit_depth: 10, out_height: 1080, video_kbps: 8000, kbps: 12_300 });
+    // An older server: no bit depth, no transcode's size or bitrate, and no bitrate now.
+    expect(await api.livePlan("s2")).toEqual({ ...sent, bit_depth: null, out_height: null, video_kbps: null, kbps: 0 });
+    // Not known in time.
+    expect(await api.livePlan("s3")).toBeNull();
+    expect(t.asked).toEqual(["GET /api/live/sessions/s1/plan", "GET /api/live/sessions/s2/plan", "GET /api/live/sessions/s3/plan"]);
+  });
 });
 
 describe("what plays here", () => {
@@ -193,7 +210,7 @@ describe("what plays here", () => {
 });
 
 describe("no answer", () => {
-  it("is a failed connection, a timeout or a gateway with nothing behind it, never a cancelled request", () => {
+  it("is a failed connection, a timeout or a gateway with nothing behind it, never a canceled request", () => {
     expect(unreachable(new NetworkError("Can't reach the server"))).toBe(true);
     expect(unreachableReason(new NetworkError("Can't reach the server"))).toBe("Nothing answers there.");
     expect(unreachable(new NetworkError("cancelled", true))).toBe(false);

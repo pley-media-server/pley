@@ -127,7 +127,6 @@
     "switchFailed": "Impossible de passer au profil de la télécommande"
   },
   "collectionCard": {
-    "collections": "Collections",
     "movies_one": "{{count, number}} film",
     "movies_many": "{{count, number}} de films",
     "movies_other": "{{count, number}} films",
@@ -137,6 +136,7 @@
   },
   "connectionBanner": {
     "offline": "Pley est hors ligne",
+    "retrying": "Reconnexion…",
     "downloads": "Téléchargements"
   },
   "folderPicker": {
@@ -264,8 +264,8 @@
     "yourRequests": "Vos demandes",
     "waiting": "en attente",
     "playlists": "Playlists",
-    "allPlaylists": "Toutes les playlists",
-    "yourPlaylists": "Vos playlists"
+    "collapse": "Réduire la barre latérale",
+    "expand": "Développer la barre latérale"
   },
   "sortLibraries": {
     "title": "Trier les bibliothèques",

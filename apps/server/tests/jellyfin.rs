@@ -5,10 +5,13 @@
 mod common;
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
-use axum::http::{Method, StatusCode, header};
+use axum::body::Body;
+use axum::http::{Method, Request, StatusCode, header};
 use futures::{SinkExt, StreamExt};
 use serde_json::{Value, json};
+use tower::ServiceExt;
 
 use common::{Reply, TestApp, jf_names};
 
@@ -416,7 +419,7 @@ async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
     item["Name"] = json!("Alpha Redux");
     item["Overview"] = json!("A new summary.");
     item["Genres"] = json!(["Drama", "Mystery"]);
-    item["Tags"] = json!(["Favourites"]);
+    item["Tags"] = json!(["Favorites"]);
     item["OfficialRating"] = json!("PG-13");
     item["ProductionYear"] = json!(1980);
     let player = app.jf(Method::POST, &format!("/Items/{film}"), admin, Some(item.clone())).await;
@@ -425,7 +428,7 @@ async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
     assert_eq!(edited.status, StatusCode::NO_CONTENT, "{}", edited.text());
     let item = as_manager(Method::GET, format!("/Items/{film}"), None).await.body;
     assert_eq!((&item["Name"], &item["Overview"]), (&json!("Alpha Redux"), &json!("A new summary.")));
-    assert_eq!((&item["Genres"], &item["Tags"]), (&json!(["Drama", "Mystery"]), &json!(["Favourites"])));
+    assert_eq!((&item["Genres"], &item["Tags"]), (&json!(["Drama", "Mystery"]), &json!(["Favorites"])));
     assert_eq!((&item["OfficialRating"], &item["ProductionYear"]), (&json!("PG-13"), &json!(1980)));
     // Edits are locked, as Pley's editor locks them.
     assert_eq!(item["LockedFields"], json!(["Name", "Overview", "Genres", "OfficialRating"]));
@@ -479,6 +482,45 @@ async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
     }
     let refresh = as_manager(Method::POST, format!("/Items/{}/Refresh", app.jf_library(w.movies)), None).await;
     assert_eq!(refresh.status, StatusCode::NO_CONTENT, "{}", refresh.text());
+}
+
+/// Audiobooks, which this API doesn't show, aren't edited through it either:
+/// not their fields, their pictures or their metadata.
+#[tokio::test]
+async fn audiobooks_are_not_edited() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.media_file("books/Imogen Vale/Small Hours/01.mp3", 2048);
+    let books = app.library(admin, "Books", "audiobooks", "books").await;
+    let id = app.ids(books, admin).await["Small Hours"];
+    let book = app.jf_item(id);
+    let manager = app.compatibility_token(admin, "manage").await;
+    let as_manager = |method: Method, uri: String, body: Option<Value>| {
+        let token = manager.clone();
+        async move { app.jf_raw(method, &uri, &[("x-emby-token", &token)], body).await }
+    };
+    assert_eq!(as_manager(Method::GET, format!("/Items/{book}"), None).await.status, StatusCode::NOT_FOUND);
+
+    let edit = json!({"Name": "Small Hours", "Overview": "Edited", "LockedFields": ["Overview"]});
+    assert_eq!(as_manager(Method::POST, format!("/Items/{book}"), Some(edit)).await.status, StatusCode::NOT_FOUND);
+    for (method, uri) in [
+        (Method::POST, format!("/Items/{book}/Refresh")),
+        (Method::GET, format!("/Items/{book}/MetadataEditor")),
+        (Method::GET, format!("/Items/{book}/RemoteImages")),
+        (Method::DELETE, format!("/Items/{book}/Images/Primary")),
+    ] {
+        assert_eq!(as_manager(method, uri.clone(), None).await.status, StatusCode::NOT_FOUND, "{uri}");
+    }
+    let mut png = Vec::new();
+    image::RgbImage::from_pixel(4, 6, image::Rgb([30, 200, 30]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let uri = format!("/Items/{book}/Images/Primary");
+    assert_eq!(jf_upload(app, &uri, &manager, "image/png", png).await, StatusCode::NOT_FOUND);
+
+    let edited = app.get(&format!("/api/items/{id}"), admin).await.body;
+    assert_ne!(edited["summary"], json!("Edited"), "{edited}");
+    assert_eq!(edited["locked_fields"], json!([]), "{edited}");
 }
 
 #[tokio::test]
@@ -1097,15 +1139,7 @@ async fn on_pleys_port_its_requests_go_to_it_and_the_rest_to_pley() {
     let token = app.jellyfin_token(&admin).await;
     let product = |reply: &Reply| reply.body["ProductName"].clone();
 
-    // Off by default: Pley's port answers as Pley.
-    let off = app.call(Method::GET, "/System/Info/Public", None, None, &[]).await;
-    assert_eq!(product(&off), Value::Null);
-
-    // A port nothing listens on: this app serves no port of its own.
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let web = format!("127.0.0.1:{port}");
-    let on = json!({"web": [&web], "jellyfin": [], "jellyfin_on_web": true, "discovery": false});
-    assert_eq!(app.put("/api/network", &admin, on).await.status, StatusCode::OK);
+    // On by default.
     for path in ["/System/Info/Public", "/system/info/public"] {
         let reply = app.call(Method::GET, path, None, None, &[]).await;
         assert_eq!(product(&reply), json!("Jellyfin Server"), "{path}");
@@ -1124,15 +1158,22 @@ async fn on_pleys_port_its_requests_go_to_it_and_the_rest_to_pley() {
     assert_eq!(health.status, StatusCode::OK);
     assert_eq!(app.call(Method::GET, "/api/auth/me", None, None, &emby).await.status, StatusCode::UNAUTHORIZED);
 
-    // Off again.
+    // Turned off, Pley's port answers as Pley. A port nothing listens on:
+    // this app serves no port of its own.
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let web = format!("127.0.0.1:{port}");
     let off = json!({"web": [&web], "jellyfin": [], "jellyfin_on_web": false, "discovery": false});
     assert_eq!(app.put("/api/network", &admin, off).await.status, StatusCode::OK);
     assert_eq!(product(&app.call(Method::GET, "/System/Info/Public", None, None, &[]).await), Value::Null);
+    // And on again.
+    let on = json!({"web": [&web], "jellyfin": [], "jellyfin_on_web": true, "discovery": false});
+    assert_eq!(app.put("/api/network", &admin, on).await.status, StatusCode::OK);
+    assert_eq!(product(&app.call(Method::GET, "/System/Info/Public", None, None, &[]).await), json!("Jellyfin Server"));
 }
 
 #[tokio::test]
 async fn every_part_of_the_api_is_reached_on_pleys_port() {
-    let app = TestApp::with_config(|config| config.jellyfin_on_web = true).await;
+    let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let token = app.jellyfin_token(&admin).await;
     let x = "00000000000000000000000000000000";
@@ -1256,4 +1297,94 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
     assert_eq!(edited.status, StatusCode::FORBIDDEN);
     let refreshed = app.jf_raw(Method::POST, &format!("{film}/Refresh"), &headers, None).await;
     assert_eq!(refreshed.status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn latest_counts_a_show_from_its_newest_episode() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    // The show came first, the films after it, then the show's second
+    // episode, the newest of all.
+    let db = &app.state.db.write;
+    sqlx::query("UPDATE items SET added_at = CASE WHEN kind = 'movie' THEN 2000 ELSE 1000 END")
+        .execute(db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE items SET added_at = 3000 WHERE title = 'Second'").execute(db).await.unwrap();
+    for uri in ["/Items/Latest", "/Items/Suggestions"] {
+        let names = jf_names(&app.jf_json(uri, admin).await);
+        assert_eq!((names.len(), names.first().map(String::as_str)), (4, Some("Show")), "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn date_episode_added_sorts_series_by_their_newest_episode() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 1024);
+    app.media_file("tv/Old (2010)/Season 01/Old - S01E01 - Pilot.mkv", 1024);
+    app.media_file("tv/New (2012)/Season 01/New - S01E01 - Pilot.mkv", 1024);
+    app.library(&admin, "Movies", "movies", "movies").await;
+    app.library(&admin, "TV", "shows", "tv").await;
+    // The old series came first and got an episode last; the film came
+    // between the new series and that episode.
+    let db = &app.state.db.write;
+    sqlx::query("UPDATE items SET added_at = CASE title WHEN 'Old' THEN 1000 WHEN 'Film' THEN 2500 ELSE 2000 END")
+        .execute(db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE items SET added_at = 3000
+         WHERE kind = 'episode' AND grandparent_id = (SELECT id FROM items WHERE title = 'Old')",
+    )
+    .execute(db)
+    .await
+    .unwrap();
+    let (app, admin) = (&app, admin.as_str());
+    let names = |query: &str| {
+        let uri = format!("/Items?Recursive=true&SortOrder=Descending&{query}");
+        async move { jf_names(&app.jf_json(&uri, admin).await) }
+    };
+    assert_eq!(names("IncludeItemTypes=Series&SortBy=DateLastContentAdded").await, ["Old", "New"]);
+    // The date a series was added stays its own.
+    assert_eq!(names("IncludeItemTypes=Series&SortBy=DateCreated").await, ["New", "Old"]);
+    // Merged across libraries, a film by its own date.
+    assert_eq!(names("IncludeItemTypes=Series,Movie&SortBy=DateLastContentAdded").await, ["Old", "Film", "New"]);
+    assert_eq!(names("IncludeItemTypes=Series,Movie&SortBy=DateCreated").await, ["Film", "New", "Old"]);
+}
+
+/// What a request is counted for on the dashboard's list of clients
+/// (src/traffic.rs): the account and device its slot names once answered.
+async fn counted_for(app: &TestApp, uri: &str, headers: &[(&str, &str)]) -> Option<(String, String)> {
+    let slot = Arc::new(pley::traffic::Slot::default());
+    let mut req = Request::builder().uri(uri);
+    for (name, value) in headers {
+        req = req.header(*name, *value);
+    }
+    let mut req = req.body(Body::empty()).unwrap();
+    req.extensions_mut().insert(slot.clone());
+    let status = app.jellyfin.clone().oneshot(req).await.unwrap().status();
+    assert!(status.is_success(), "{uri}: {status}");
+    slot.named()
+}
+
+#[tokio::test]
+async fn the_dashboard_lists_an_app_by_its_account_and_device() {
+    let w = world().await;
+    let app = &w.app;
+    let signed_in = sign_in(app, json!({"Username": "admin", "Pw": "secret-one"})).await;
+    let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
+    let authorization = format!(r#"{FINDROID}, Token="{token}""#);
+    let me = counted_for(app, "/Users/Me", &[("authorization", &authorization)]).await;
+    assert_eq!(me, Some(("admin".to_owned(), "Phone".to_owned())));
+
+    // Its player opens the stream by the source's id and names no device:
+    // the dashboard takes the name the app's other requests give.
+    let film = app.jf_item(w.film);
+    let info = app
+        .jf_raw(Method::POST, &format!("/Items/{film}/PlaybackInfo"), &[("x-emby-token", &token)], Some(json!({})))
+        .await;
+    let source = info.body["MediaSources"][0]["Id"].as_str().unwrap().to_owned();
+    let stream = format!("/Videos/{film}/stream.mkv?static=true&MediaSourceId={source}");
+    assert_eq!(counted_for(app, &stream, &[]).await, Some(("admin".to_owned(), String::new())));
 }

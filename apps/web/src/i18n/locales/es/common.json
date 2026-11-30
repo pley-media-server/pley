@@ -41,7 +41,6 @@
     "loading": "Cargando…",
     "saved": "Guardado",
     "none": "Ninguno",
-    "off": "Desactivado",
     "on": "Activado",
     "unknown": "Desconocido",
     "somethingWentWrong": "Algo salió mal"
@@ -51,7 +50,9 @@
     "names": {
       "en": "English",
       "fr": "Français",
-      "es": "Español"
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文"
     },
     "accountHint": "El idioma de Pley para ti, en todos los dispositivos en los que inicies sesión. Automático sigue el idioma de cada dispositivo.",
     "serverHint": "El idioma de los textos del propio servidor, y de los dispositivos en un idioma que Pley aún no tiene. Cada persona puede elegir el suyo en su página Cuenta.",
@@ -157,7 +158,8 @@
     "nothing": "No hay nada que reproducir",
     "nothingYet": "Aún no hay nada que reproducir",
     "albumEmpty": "Este álbum no tiene pistas",
-    "artistEmpty": "No se encontraron pistas de este artista"
+    "artistEmpty": "No se encontraron pistas de este artista",
+    "bookEmpty": "Este audiolibro no tiene partes"
   },
   "remote": {
     "unknownDevice": "Dispositivo desconocido",
@@ -169,6 +171,7 @@
     "tooMany": "Demasiadas solicitudes a la vez: vuelve a intentarlo en un momento",
     "castUnreachable": "{{device}} no puede conectarse a este servidor",
     "castFailed": "{{device}} no lo reprodujo",
+    "connectionsFull": "{{device}} no puede reproducir el canal: todas las conexiones de TV en vivo están en uso",
     "pairingFailed": "{{device}} no se vinculó",
     "pairFirst": "Primero hay que vincular {{device}}: elígelo de nuevo en Reproducir en…",
     "wrongDevicePin": "Ese no es el código que muestra {{device}}",
@@ -187,7 +190,8 @@
       "profiles": "Perfiles",
       "requests": "Solicitar películas y series",
       "approvals": "Aprobar solicitudes",
-      "activity": "Lo que se reproduce"
+      "activity": "Lo que se reproduce",
+      "server": "Gestionar el servidor"
     }
   },
   "tokens": {

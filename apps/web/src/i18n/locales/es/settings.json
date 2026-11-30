@@ -56,12 +56,16 @@
       "musicHint": "Géneros y fechas de lanzamiento de <a>MusicBrainz</a>, y portadas del Cover Art Archive para los álbumes que no tienen. Las etiquetas de los archivos tienen prioridad. No hace falta clave; la primera búsqueda tarda alrededor de un segundo por álbum.",
       "musicToggle": "Metadatos de música de MusicBrainz",
       "testMusicBrainz": "Probar MusicBrainz",
+      "books": "Metadatos de audiolibros",
+      "booksHint": "Sinopsis, años y portadas de <openlibrary>Open Library</openlibrary>, por título y autor. Para los libros cuyos archivos llevan un ASIN de Audible, como lo escriben Libation y OpenAudible, también narradores, series y géneros, de <audnexus>Audnexus</audnexus>. Las etiquetas de los archivos tienen prioridad. No hace falta clave.",
+      "booksToggle": "Metadatos de audiolibros de Open Library y Audnexus",
+      "testBooks": "Probar Open Library y Audnexus",
       "nfo": "Archivos NFO",
       "nfoHint": "Los archivos NFO que Kodi, Jellyfin, Radarr y Sonarr guardan junto a las películas y series: sus identificadores deciden la coincidencia y sus datos prevalecen sobre los de la fuente de metadatos. Tus cambios prevalecen sobre ellos. Pley nunca los modifica.",
       "nfoToggle": "Leer los archivos NFO",
       "language": "Títulos y resúmenes",
       "languageHint": "Para TMDB y TheTVDB. TVmaze está en inglés.",
-      "attribution": "Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Metadatos de TV de <tvdb>TheTVDB</tvdb>. Los datos de TV de TVmaze tienen licencia <license>CC BY-SA</license>; los datos de música de MusicBrainz son de dominio público."
+      "attribution": "Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Metadatos de TV de <tvdb>TheTVDB</tvdb>. Los datos de TV de TVmaze tienen licencia <license>CC BY-SA</license>; los datos de música de MusicBrainz y los de audiolibros de Open Library son de dominio público; los datos y las portadas de audiolibros de Audnexus pertenecen a sus titulares."
     },
     "subtitles": {
       "title": "Subtítulos",
@@ -82,6 +86,12 @@
       "watch": "Vigilar cambios en las carpetas",
       "watchHint": "Detecta automáticamente los archivos nuevos, modificados y eliminados.",
       "watchToggle": "Vigilar carpetas",
+      "strm": "Archivos .strm",
+      "strmHint": "Usa los archivos .strm para reproducir videos desde direcciones web.",
+      "strmToggle": "Leer los archivos .strm",
+      "strmProbe": "Precargar la información multimedia de los archivos .strm",
+      "strmProbeHint": "Tras cada análisis de la biblioteca, consultar la dirección de cada archivo .strm nuevo y guardar la información multimedia del video (pistas, duración, tamaño).",
+      "strmProbeToggle": "Precargar la información multimedia de los archivos .strm",
       "markers": "Detectar intros y créditos",
       "markersHint": "Compara el audio de los episodios en segundo plano para ofrecer Saltar intro y Saltar créditos. Los capítulos llamados Intro o Credits se usan siempre.",
       "noChromaprint": "Este FFmpeg no tiene Chromaprint, así que solo los capítulos pueden marcar las intros y los créditos.",
@@ -171,6 +181,7 @@
       "detected": "Codificadores detectados: {{encoders}}",
       "accelHint": "Codificador usado para transcodificar el video.",
       "softwareInstead": "{{reason}}: las transcodificaciones se codifican por software en su lugar.",
+      "rockchipChipUnknown": "Los motores de video de Rockchip no pueden leer en qué chip están, así que decodifican y codifican H.264, pero no HEVC, VP9 ni AV1. En Docker, añade al contenedor security_opt: systempaths=unconfined, y apparmor=unconfined si AppArmor está activo.",
       "decoding": "Decodificación por hardware",
       "decodingHint": "Decodificar en la GPU cuando sea posible.",
       "decodedOnCpu": "{{reason}}: los videos se decodifican en la CPU.",
@@ -192,9 +203,10 @@
       "felFullUnavailable": "Necesita el FFmpeg propio de Pley, que sabe leer la capa de mejora.",
       "experimental": "Experimental",
       "builds": {
-        "windows": "<gyan>la versión completa de gyan.dev</gyan> o <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "windows": "el que trae el instalador de Pley para Windows, <gyan>la versión completa de gyan.dev</gyan> o <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "linux": "el que trae la imagen Docker de Pley, o <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "macos": "ffmpeg-full de Homebrew",
-        "any": "<gyan>la versión completa de gyan.dev</gyan> en Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> en Windows y Linux, o ffmpeg-full de Homebrew en un Mac"
+        "any": "el que traen la imagen Docker o el instalador para Windows de Pley, <gyan>la versión completa de gyan.dev</gyan> en Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> en Windows y Linux, o ffmpeg-full de Homebrew en un Mac"
       }
     },
     "load": {
@@ -229,7 +241,8 @@
       "qsv": "necesita un chip gráfico Intel",
       "amf": "necesita una tarjeta gráfica AMD",
       "vaapi": "necesita un chip gráfico Intel o AMD",
-      "videotoolbox": "necesita un FFmpeg con VideoToolbox"
+      "videotoolbox": "necesita un FFmpeg con VideoToolbox",
+      "rkmpp": "necesita un chip Rockchip y el kernel de Rockchip"
     },
     "tonemapNeeds": {
       "libplacebo": "necesita libplacebo y una GPU con Vulkan",
@@ -246,6 +259,8 @@
     "fitDecoding": "Activada: {{accel}} decodifica en la GPU.",
     "presetHevc": "{{name}} codifica H.264 aquí: esto se aplica a HEVC y cuando el software codifica en su lugar.",
     "presetHdr": "{{name}} codifica aquí: esto se aplica a las transcodificaciones que conservan el HDR y cuando el software codifica en su lugar.",
+    "presetHdrDownloads": "{{name}} codifica aquí: esto se aplica a las descargas que conservan el HDR y cuando el software codifica en su lugar.",
+    "hdrToSdr": "{{name}} no codifica HEVC de 10 bits aquí: al reproducir, el HDR se convierte a SDR, también en pantallas HDR, en lugar de conservarlo con el codificador por software, mucho más lento. Las descargas lo conservan.",
     "presetSoftware": "{{name}} codifica aquí: esto solo se aplica cuando el software codifica en su lugar.",
     "newerTranscoder": "necesita un transcodificador más reciente",
     "notAvailableHere": "no disponible aquí",
@@ -380,7 +395,10 @@
       "shows_other": "{{count, number}} series",
       "music_one": "{{count, number}} artista",
       "music_many": "{{count, number}} de artistas",
-      "music_other": "{{count, number}} artistas"
+      "music_other": "{{count, number}} artistas",
+      "audiobooks_one": "{{count, number}} libro",
+      "audiobooks_many": "{{count, number}} de libros",
+      "audiobooks_other": "{{count, number}} libros"
     },
     "scanned": "analizada {{when}}",
     "neverScanned": "nunca analizada",
@@ -422,6 +440,11 @@
         "label": "Música",
         "layout": "Artista/Álbum/01 - Pista.flac",
         "defaultName": "Música"
+      },
+      "audiobooks": {
+        "label": "Audiolibros",
+        "layout": "Autor/Título del libro/01 - Capítulo.mp3",
+        "defaultName": "Audiolibros"
       }
     },
     "form": {
@@ -439,6 +462,10 @@
       "typePath": "…o escribe la ruta de una carpeta",
       "folderPath": "Ruta de la carpeta",
       "layout": "Estructura recomendada: <path>{{layout}}</path>",
+      "tmdbCollections": "Crear colecciones desde TMDB",
+      "tmdbCollectionsHint": "Agrupa las películas en colecciones de TMDB. Desactiva esta opción si usas una herramienta externa para gestionar las colecciones, como Kometa.",
+      "tmdbCollectionsOffTitle": "¿Quitar las colecciones de TMDB?",
+      "tmdbCollectionsOffMessage": "Se eliminarán las colecciones de TMDB de <name>{{name}}</name>, incluidos los cambios que les hayas hecho.",
       "nothingMounted": "Pley se ejecuta en un contenedor sin ninguna carpeta de medios montada todavía. Monta la tuya en <path>/media</path> (con Docker, <path>-v /tus/medios:/media:ro</path>) y reinicia el contenedor."
     }
   },
@@ -750,7 +777,12 @@
       "restarts_other": "{{count}} reinicios",
       "burnIn": "subtítulos incrustados",
       "copied": "{{codec}} (copia)",
-      "preset": "preajuste {{preset}}"
+      "preset": "preajuste {{preset}}",
+      "tonemapQuality": {
+        "high": "calidad alta",
+        "balanced": "calidad equilibrada",
+        "fast": "calidad rápida"
+      }
     },
     "live": {
       "runningJobs": "Tareas en curso",
@@ -825,7 +857,18 @@
     "processors_many": "{{count}} de procesadores",
     "processors_other": "{{count}} procesadores",
     "memory": "Memoria",
-    "inAll": "{{size}} en total"
+    "inAll": "{{size}} en total",
+    "network": "Red",
+    "fastest": "Máximo: {{speed}}",
+    "pleyNetworkHint": "Lo que Pley envía a sus aplicaciones y navegadores",
+    "upload": "Subida",
+    "download": "Bajada",
+    "clients": "Clientes",
+    "clientCount_one": "{{count}} ahora",
+    "clientCount_many": "{{count}} ahora",
+    "clientCount_other": "{{count}} ahora",
+    "noClients": "Pley no está enviando nada ahora mismo.",
+    "others": "Otros"
   },
   "storage": {
     "title": "Almacenamiento",
@@ -954,7 +997,7 @@
       "watchHistory": "Historial de visionado",
       "watchHistoryHint": "Títulos vistos, puntos de reanudación, valoraciones y cada reproducción.",
       "collections": "Colecciones y listas de reproducción",
-      "collectionsHint": "Las colecciones en su orden, con sus etiquetas, y las listas de reproducción de cada uno. Las inteligentes se quedan en Plex.",
+      "collectionsHint": "Las colecciones en su orden, con sus etiquetas, y las listas de reproducción de cada uno. Las colecciones inteligentes también vienen cuando Pley puede seguir sus reglas; las listas de reproducción inteligentes se quedan en Plex.",
       "edits": "Coincidencias y ediciones",
       "editsHint": "Los títulos asociados como en Plex, y los campos editados en Plex como ediciones en Pley. Kometa bloquea los campos que define, así que sus cambios también se traen.",
       "start": "Empezar la importación"
@@ -1104,6 +1147,10 @@
       "hideSteps": "Ocultar los pasos",
       "report": "Ver lo que se trajo"
     }
+  },
+  "castDevices": {
+    "label": "Reproducir en dispositivos Google Cast y AirPlay",
+    "hint": "Reproducir en… ofrece al hogar los Chromecast, Google TV, Apple TV y otros dispositivos Google Cast y AirPlay de la red del servidor, y Pley reproduce en ellos. Desactivado, Pley no los busca."
   },
   "airplay": {
     "title": "Dispositivos AirPlay",

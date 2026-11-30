@@ -7,7 +7,7 @@ import { Button, Field, IconButton, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 /** Each kind's label, recommended layout and default name are in `libraries.kinds`. */
-export const KINDS: LibraryKind[] = ["movies", "shows", "music"];
+export const KINDS: LibraryKind[] = ["movies", "shows", "music", "audiobooks"];
 
 /** A library being added or edited, as its fields show it. */
 export interface LibraryDraft {
@@ -100,7 +100,7 @@ export function LibraryFields({
           </p>
         ) : null}
         {draft.paths.length ? (
-          <ul className="mb-2 divide-y divide-white/[0.05] rounded-md border border-border">
+          <ul className="mb-2 divide-y divide-fg/[0.05] rounded-md border border-border">
             {draft.paths.map((p) => (
               <li key={p} className="flex items-center gap-2 px-3 py-1.5">
                 <span className="min-w-0 flex-1 truncate font-mono text-xs" title={p}>

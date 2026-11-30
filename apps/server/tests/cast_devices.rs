@@ -166,7 +166,8 @@ async fn serve(
                     Some(reply("web-5", "media", json!({"type": "LOAD_FAILED", "requestId": id})))
                 }
                 Some("LOAD") => {
-                    at = payload["currentTime"].as_f64().unwrap();
+                    // A live stream names no place: it starts at its edge.
+                    at = payload["currentTime"].as_f64().unwrap_or(0.0);
                     Some(reply("web-5", "media", status(&id, "PLAYING", at)))
                 }
                 Some("GET_STATUS") if message.destination == "web-5" => {
@@ -237,6 +238,9 @@ async fn world_where(adjust: impl FnOnce(&mut pley::config::Config)) -> World {
     })
     .await;
     let admin = app.setup_admin().await;
+    // Off until the administrator turns it on.
+    let on = app.put("/api/settings", &admin, json!({"cast_devices": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
     app.media_file("movies/Film (2001)/Film (2001).mp4", 2048);
     let movies = app.library(&admin, "Movies", "movies", "movies").await;
     let film = app.ids(movies, &admin).await["Film"];
@@ -284,7 +288,7 @@ async fn home_members_see_cast_devices_and_others_dont() {
     let cast = devices.body.as_array().unwrap().iter().find(|d| d["receiver_id"] == "cast:dev").cloned();
     let cast = cast.expect("the Cast device is listed");
     assert_eq!((cast["device_id"].clone(), cast["protocol"].clone()), (json!("cast:dev"), json!("cast")));
-    assert_eq!((cast["kind"].clone(), cast["casts"].clone()), (json!("tv"), json!(["item"])));
+    assert_eq!((cast["kind"].clone(), cast["casts"].clone()), (json!("tv"), json!(["item", "live"])));
 
     let (friend, _) = w.app.user(&w.admin, "friend", json!({"home": false})).await;
     let theirs = w.app.get("/api/remote/devices?nearby=1", &friend).await;
@@ -294,6 +298,43 @@ async fn home_members_see_cast_devices_and_others_dont() {
     // A device no look found is as unknown.
     let unknown = w.app.post("/api/remote/devices/cast:elsewhere/cast", &w.admin, json!({"item_id": w.film})).await;
     assert_eq!(unknown.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn devices_are_listed_and_cast_to_only_while_the_administrator_has_them_on() {
+    let w = world().await;
+    assert!(lists_cast(&w, &w.admin, "/api/remote/devices?nearby=1").await);
+    let off = w.app.put("/api/settings", &w.admin, json!({"cast_devices": false})).await;
+    assert_eq!((off.status, off.body["cast_devices"].clone()), (StatusCode::OK, json!(false)));
+    // Off: the device the server knew of is gone from the lists, and as
+    // unknown to a remote that listed it before.
+    assert!(!lists_cast(&w, &w.admin, "/api/remote/devices?nearby=1").await);
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NOT_FOUND, "{}", cast.text());
+    let pairing = w.app.post("/api/remote/devices/cast:dev/pairing", &w.admin, json!({})).await;
+    assert_eq!(pairing.status, StatusCode::NOT_FOUND, "{}", pairing.text());
+    // Only an administrator turns it on.
+    let (member, _) = w.app.user(&w.admin, "member", json!({"home": true})).await;
+    let refused = w.app.put("/api/settings", &member, json!({"cast_devices": true})).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    let on = w.app.put("/api/settings", &w.admin, json!({"cast_devices": true})).await;
+    assert_eq!(on.status, StatusCode::OK);
+    assert!(lists_cast(&w, &member, "/api/remote/devices?nearby=1").await);
+}
+
+#[tokio::test]
+async fn a_new_server_casts_to_no_device() {
+    let (address, ..) = fake_device().await;
+    let app = TestApp::with_config(|config| {
+        config.cast_fixed.device = Some(address);
+        config.cast_fixed.server = Some("http://pley.test:7539".into());
+        config.cast_fixed.setup = None;
+    })
+    .await;
+    let admin = app.setup_admin().await;
+    assert_eq!(app.get("/api/settings", &admin).await.body["cast_devices"], json!(false));
+    let devices = app.get("/api/remote/devices?nearby=1", &admin).await;
+    assert!(devices.body.as_array().unwrap().iter().all(|d| d["protocol"].is_null()), "{}", devices.text());
 }
 
 /// An event stream of `token`'s, as receiver `query` describes, connected
@@ -344,6 +385,28 @@ async fn a_pley_app_on_the_tv_stands_for_its_cast_device() {
 }
 
 #[tokio::test]
+async fn devices_that_cant_reach_pley_arent_listed() {
+    // Pley's web port listens on no address the device reaches, as when it
+    // listens on this computer alone, behind a reverse proxy.
+    let w = world_where(|config| config.cast_fixed.server = None).await;
+    assert!(!lists_cast(&w, &w.admin, "/api/remote/devices?nearby=1").await);
+    // A remote that listed it before is told why it can't cast there.
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!((cast.status, cast.body["code"].as_str()), (StatusCode::CONFLICT, Some("cast_unreachable")));
+    // At once, without looking for the device: a device no look would find
+    // is told the same, and a pairing finds none.
+    let body = json!({"item_id": w.film});
+    let elsewhere = w.app.post("/api/remote/devices/cast:elsewhere/cast", &w.admin, body).await;
+    assert_eq!((elsewhere.status, elsewhere.body["code"].as_str()), (StatusCode::CONFLICT, Some("cast_unreachable")));
+    let pairing = w.app.post("/api/remote/devices/cast:dev/pairing", &w.admin, json!({})).await;
+    assert_eq!(pairing.status, StatusCode::NOT_FOUND, "{}", pairing.text());
+    // Someone who may not reach the devices learns nothing more.
+    let (friend, _) = w.app.user(&w.admin, "friend", json!({"home": false})).await;
+    let refused = w.app.post("/api/remote/devices/cast:dev/cast", &friend, json!({"item_id": w.film})).await;
+    assert_eq!(refused.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn only_airplay_devices_pair_and_only_administrators_list_pairings() {
     let w = world().await;
     w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
@@ -361,7 +424,7 @@ async fn only_airplay_devices_pair_and_only_administrators_list_pairings() {
 }
 
 #[tokio::test]
-async fn only_movies_and_episodes_are_cast() {
+async fn only_movies_episodes_and_channels_are_cast() {
     let w = world().await;
     w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
     let playlist = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"playlist_id": 1})).await;
@@ -462,6 +525,123 @@ async fn a_cast_plays_on_the_device_as_a_session_the_remotes_control() {
     tokio::time::timeout(Duration::from_secs(5), kept).await.expect("the last place is kept");
     let (to, close) = next(&mut w.sent, "STOP").await;
     assert_eq!((to.as_str(), close["sessionId"].clone()), ("receiver-0", json!("s-1")));
+}
+
+/// A stand-in IPTV provider: two News channels and one of Sport, each
+/// sending MPEG-TS packets for as long as it is read.
+async fn provider() -> String {
+    use axum::routing::get;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let playlist = format!(
+        "#EXTM3U\n\
+         #EXTINF:-1 tvg-chno=\"1\" group-title=\"News\",One\n{base}/live/1.ts\n\
+         #EXTINF:-1 tvg-chno=\"2\" group-title=\"Sport\",Sport\n{base}/live/2.ts\n\
+         #EXTINF:-1 tvg-chno=\"3\" group-title=\"News\",Three\n{base}/live/3.ts\n"
+    );
+    let app = axum::Router::new().route("/list.m3u", get(move || async move { playlist })).route(
+        "/live/{n}",
+        get(|| async {
+            let packets = futures::stream::unfold((), |()| async {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+                let mut chunk = vec![0u8; 188 * 10];
+                for packet in chunk.chunks_mut(188) {
+                    packet[0] = 0x47;
+                }
+                Some((Ok::<_, std::io::Error>(bytes::Bytes::from(chunk)), ()))
+            });
+            ([(axum::http::header::CONTENT_TYPE, "video/mp2t")], axum::body::Body::from_stream(packets))
+        }),
+    );
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    base
+}
+
+/// The world's Live TV channels, by name, read from a stand-in provider.
+async fn channels(w: &World) -> std::collections::HashMap<String, i64> {
+    let base = provider().await;
+    let source = json!({"name": "Provider", "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 1});
+    let added = w.app.post("/api/live/sources", &w.admin, source).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{}", added.text());
+    let read = async {
+        loop {
+            let channels = w.app.get("/api/live/channels", &w.admin).await.body;
+            if channels.as_array().is_some_and(|c| c.len() == 3) {
+                let named = channels.as_array().unwrap().iter();
+                return named.map(|c| (c["name"].as_str().unwrap().to_owned(), c["id"].as_i64().unwrap())).collect();
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), read).await.expect("the channels are read")
+}
+
+/// The Live TV session on the device, once it watches `channel`.
+async fn watching(w: &World, channel: i64) -> Value {
+    let found = async {
+        loop {
+            let live = sessions(w).await.into_iter().find(|s| s["kind"] == "live" && s["channel"]["id"] == channel);
+            if let Some(live) = live {
+                return live;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), found).await.expect("the device watches the channel")
+}
+
+#[tokio::test]
+async fn a_channel_plays_on_the_device_and_the_remote_changes_it() {
+    let mut w = world().await;
+    let channels = channels(&w).await;
+    let (one, three) = (channels["One"], channels["Three"]);
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"channel_id": one})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+
+    // Google's player is given the channel's keyed live playlist, from its
+    // live edge.
+    let (_, load) = next(&mut w.sent, "LOAD").await;
+    let url = load["media"]["contentId"].as_str().unwrap();
+    assert!(url.starts_with("http://pley.test:7539/api/live/media/pley_mk_") && url.ends_with("/index.m3u8"), "{url}");
+    assert_eq!(load["media"]["streamType"], "LIVE");
+    assert_eq!(load["media"]["metadata"]["title"], "One");
+    assert!(load.get("currentTime").is_none(), "{load}");
+
+    // The remotes see the channel on the device: channel up and down and
+    // the volume, no pause.
+    let session = watching(&w, one).await;
+    assert_eq!((session["device_id"].clone(), session["device_kind"].clone()), (json!("cast:dev"), json!("tv")));
+    assert_eq!(session["controls"], json!(["next", "previous", "volume"]));
+    let id = session["session_id"].as_str().unwrap().to_owned();
+    let pause = w.app.post(&format!("/api/sessions/{id}/command"), &w.admin, json!({"command": "pause"})).await;
+    assert_eq!(pause.status, StatusCode::CONFLICT);
+
+    // Channel up goes to the next News channel, past the Sport one, on the
+    // source's one connection: the one before ends as it starts.
+    let up = w.app.post(&format!("/api/sessions/{id}/command"), &w.admin, json!({"command": "next"})).await;
+    assert_eq!(up.status, StatusCode::ACCEPTED);
+    let (_, load) = next(&mut w.sent, "LOAD").await;
+    assert_eq!(load["media"]["metadata"]["title"], "Three");
+    let session = watching(&w, three).await;
+    let settled = async {
+        while sessions(&w).await.len() != 1 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), settled).await.expect("one channel on the device");
+
+    // Channel up again goes round to the first.
+    let id = session["session_id"].as_str().unwrap().to_owned();
+    w.app.post(&format!("/api/sessions/{id}/command"), &w.admin, json!({"command": "next"})).await;
+    assert_eq!(next(&mut w.sent, "LOAD").await.1["media"]["metadata"]["title"], "One");
+    let session = watching(&w, one).await;
+
+    // Stopped in Pley: the device stops at once.
+    let id = session["session_id"].as_str().unwrap().to_owned();
+    let stopped = w.app.delete(&format!("/api/sessions/{id}"), &w.admin).await;
+    assert!(stopped.status.is_success(), "{}", stopped.text());
+    next(&mut w.sent, "STOP").await;
 }
 
 #[tokio::test]
@@ -575,6 +755,29 @@ async fn a_new_cast_that_fails_leaves_the_one_playing_be() {
 }
 
 #[tokio::test]
+async fn a_cast_the_server_cant_stream_leaves_one_played_as_its_file_be() {
+    let mut w = world().await;
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    next(&mut w.sent, "LOAD").await;
+    let playing = sessions(&w).await[0]["session_id"].clone();
+    // HEVC, which the device gets transcoded, with no transcoder running:
+    // the next cast doesn't start, and the one playing, which holds no
+    // stream of the server's, plays on.
+    film_in(&w.app, w.film, "hevc").await;
+    let failed = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(failed.status, StatusCode::SERVICE_UNAVAILABLE, "{}", failed.text());
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let listed = sessions(&w).await;
+    assert_eq!(listed.len(), 1, "{listed:?}");
+    assert_eq!(listed[0]["session_id"], playing);
+    while let Ok((_, payload)) = w.sent.try_recv() {
+        assert_ne!(payload["type"], "STOP", "{payload}");
+    }
+}
+
+#[tokio::test]
 async fn a_cast_that_fails_closes_the_player_it_opened() {
     let mut w = world().await;
     w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
@@ -645,8 +848,67 @@ async fn a_newer_cast_keeps_the_player_a_failed_one_was_closing() {
 /// make a job: its address.
 async fn stuck_transcoder() -> String {
     use axum::routing::{get, post};
+    let info = transcoder_info();
+    let app = axum::Router::new()
+        .route("/v1/info", get(move || async move { axum::Json(info) }))
+        .route("/v1/jobs", post(std::future::pending::<StatusCode>));
+    serve_transcoder(app).await
+}
+
+/// A transcoder that makes every job at once, and is never asked for its
+/// segments here (the fake device doesn't fetch them): its address.
+async fn making_transcoder() -> String {
+    making_transcoder_until(Arc::default()).await
+}
+
+/// [`making_transcoder`], which takes no new job once `busy` is set: it
+/// answers `503`, as a transcoder that can't take one now does.
+async fn making_transcoder_until(busy: Arc<AtomicBool>) -> String {
+    use axum::Json;
+    use axum::response::IntoResponse;
+    use axum::routing::{delete, get, post};
+    use pley_transcoder_api::{AudioPlan, JobCreated, JobRequest, VideoPlan};
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+    let info = transcoder_info();
+    let app = axum::Router::new()
+        .route("/v1/info", get(move || async move { Json(info) }))
+        .route(
+            "/v1/jobs",
+            post(move |Json(job): Json<JobRequest>| {
+                let busy = busy.load(Ordering::SeqCst);
+                async move {
+                    if busy {
+                        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+                    }
+                    Json(JobCreated {
+                        id: format!("job{}", MADE.fetch_add(1, Ordering::SeqCst)),
+                        duration_ms: LENGTH_MS,
+                        segment_seconds: 4.0,
+                        segment_count: 1800,
+                        video: job.video.as_ref().map(|v| VideoPlan { mode: v.mode, ..Default::default() }),
+                        audio: job.audio.as_ref().map(|a| AudioPlan { mode: a.mode, ..Default::default() }),
+                        segment_format: job.segment_format,
+                        ..Default::default()
+                    })
+                    .into_response()
+                }
+            }),
+        )
+        .route("/v1/jobs/{id}", delete(|| async { StatusCode::NO_CONTENT }));
+    serve_transcoder(app).await
+}
+
+async fn serve_transcoder(app: axum::Router) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    format!("http://{address}")
+}
+
+/// What the transcoders here say they can do: H.264 by software.
+fn transcoder_info() -> pley_transcoder_api::TranscoderInfo {
     use pley_transcoder_api::{API_VERSION, Capabilities, EncoderInfo, HwAccel, Limits, TranscoderInfo, VideoCodec};
-    let info = TranscoderInfo {
+    TranscoderInfo {
         name: "pley-transcoder".into(),
         version: "9.9.9".into(),
         api_version: API_VERSION,
@@ -661,19 +923,179 @@ async fn stuck_transcoder() -> String {
                 accel: HwAccel::None,
                 main10: false,
                 low_power: false,
+                reorder_frames: None,
             }],
             ..Default::default()
         },
         limits: Limits { max_jobs: 8, max_hw_jobs: 0 },
         ..Default::default()
-    };
-    let app = axum::Router::new()
-        .route("/v1/info", get(move || async move { axum::Json(info) }))
-        .route("/v1/jobs", post(std::future::pending::<StatusCode>));
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    format!("http://{address}")
+    }
+}
+
+/// The world, with the transcoder at `transcoder`, ready.
+async fn world_transcoding(transcoder: String) -> World {
+    let w = world_where(|config| {
+        config.transcoder_url = Some(transcoder);
+        config.transcoder_token = Some("secret".into());
+    })
+    .await;
+    w.app.state.transcoder.start();
+    assert!(w.app.state.transcoder.wait_ready(Duration::from_secs(10)).await);
+    w
+}
+
+/// A phone of the admin's plays the film, taking H.264 alone: a video
+/// transcode of the server's while the film is HEVC.
+async fn phone_plays(w: &World) {
+    let caps = json!({"containers": ["mp4"], "video_codecs": ["h264"], "audio_codecs": ["aac"]});
+    let body = json!({"item_id": w.film, "caps": caps, "client_id": "phone"});
+    let phone = w.app.post("/api/playback", &w.admin, body).await;
+    assert_eq!(phone.status, StatusCode::OK, "{}", phone.text());
+}
+
+/// The session of the cast playing on the device: its id.
+async fn on_the_device(w: &World) -> Value {
+    let listed = sessions(w).await;
+    let cast = listed.iter().find(|s| s["device_id"] == "cast:dev");
+    cast.unwrap_or_else(|| panic!("no cast plays: {listed:?}"))["session_id"].clone()
+}
+
+/// The cast of session `playing` plays on, a moment later: its session is
+/// there, and nothing stopped the device.
+async fn plays_on(w: &mut World, playing: &Value) {
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(&on_the_device(w).await, playing);
+    while let Ok((_, payload)) = w.sent.try_recv() {
+        assert_ne!(payload["type"], "STOP", "{payload}");
+    }
+}
+
+#[tokio::test]
+async fn a_cast_past_the_limit_on_streams_ends_the_stream_the_device_plays() {
+    let mut w = world_transcoding(making_transcoder().await).await;
+    let one = w.app.put("/api/settings", &w.admin, json!({"max_transcodes": 1, "seek_previews": false})).await;
+    assert_eq!(one.status, StatusCode::OK, "{}", one.text());
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    // HEVC, which the device gets transcoded: the server's one stream, in
+    // another home member's cast.
+    film_in(&w.app, w.film, "hevc").await;
+    let (member, _) = w.app.user(&w.admin, "member", json!({"home": true})).await;
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &member, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    next(&mut w.sent, "LOAD").await;
+    let theirs = || async { w.app.get("/api/sessions", &member).await.body.as_array().unwrap().len() };
+    assert_eq!(theirs().await, 1);
+    // The next cast to the device takes its stream over.
+    let body = json!({"item_id": w.film, "start_ms": 600_000});
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, body).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    assert_eq!(next(&mut w.sent, "LOAD").await.1["currentTime"], 600.0);
+    assert_eq!(theirs().await, 0, "the member's cast ended");
+    assert_eq!(sessions(&w).await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_cast_past_the_video_limit_leaves_a_copy_the_device_plays_be() {
+    let mut w = world_transcoding(making_transcoder().await).await;
+    let limits = json!({"max_transcodes": 4, "max_video_transcodes": 1, "seek_previews": false});
+    assert_eq!(w.app.put("/api/settings", &w.admin, limits).await.status, StatusCode::OK);
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    // A phone transcodes HEVC: the server's one video transcode.
+    film_in(&w.app, w.film, "hevc").await;
+    phone_plays(&w).await;
+    // The device plays H.264 from Matroska, copied into a stream.
+    film_in(&w.app, w.film, "h264").await;
+    sqlx::query("UPDATE media_files SET container = 'mkv'").execute(&w.app.state.db.write).await.unwrap();
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    next(&mut w.sent, "LOAD").await;
+    assert_eq!(sessions(&w).await.len(), 2);
+    // A cast that needs a video transcode finds none free; the copy, which
+    // holds no video transcode's slot, plays on.
+    film_in(&w.app, w.film, "hevc").await;
+    let failed = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(failed.status, StatusCode::SERVICE_UNAVAILABLE, "{}", failed.text());
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(sessions(&w).await.len(), 2);
+    while let Ok((_, payload)) = w.sent.try_recv() {
+        assert_ne!(payload["type"], "STOP", "{payload}");
+    }
+}
+
+#[tokio::test]
+async fn a_cast_that_wouldnt_fit_with_the_devices_stream_gone_leaves_it_be() {
+    let mut w = world_transcoding(making_transcoder().await).await;
+    // Two streams, one of which may transcode video.
+    let limits = json!({"max_transcodes": 2, "max_video_transcodes": 1, "seek_previews": false});
+    assert_eq!(w.app.put("/api/settings", &w.admin, limits).await.status, StatusCode::OK);
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    // A phone transcodes HEVC, and the device plays H.264 from Matroska,
+    // copied into a stream: both streams are taken.
+    film_in(&w.app, w.film, "hevc").await;
+    phone_plays(&w).await;
+    film_in(&w.app, w.film, "h264").await;
+    sqlx::query("UPDATE media_files SET container = 'mkv'").execute(&w.app.state.db.write).await.unwrap();
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    next(&mut w.sent, "LOAD").await;
+    let playing = on_the_device(&w).await;
+    // A cast that needs a video transcode finds no stream free, and with the
+    // copy ended it would still find the phone's video transcode: the copy
+    // plays on.
+    film_in(&w.app, w.film, "hevc").await;
+    let failed = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(failed.status, StatusCode::SERVICE_UNAVAILABLE, "{}", failed.text());
+    plays_on(&mut w, &playing).await;
+    assert_eq!(sessions(&w).await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_cast_past_a_limit_lowered_under_the_streams_playing_leaves_the_devices_be() {
+    let mut w = world_transcoding(making_transcoder().await).await;
+    let previews = json!({"seek_previews": false});
+    assert_eq!(w.app.put("/api/settings", &w.admin, previews).await.status, StatusCode::OK);
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    // A phone and the device each transcode HEVC.
+    film_in(&w.app, w.film, "hevc").await;
+    phone_plays(&w).await;
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    next(&mut w.sent, "LOAD").await;
+    let playing = on_the_device(&w).await;
+    // An administrator lowers the limit to one stream while both play: with
+    // the device's ended, the phone's would still reach it.
+    let one = w.app.put("/api/settings", &w.admin, json!({"max_transcodes": 1})).await;
+    assert_eq!(one.status, StatusCode::OK, "{}", one.text());
+    let body = json!({"item_id": w.film, "start_ms": 600_000});
+    let failed = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, body).await;
+    assert_eq!(failed.status, StatusCode::SERVICE_UNAVAILABLE, "{}", failed.text());
+    plays_on(&mut w, &playing).await;
+    assert_eq!(sessions(&w).await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_cast_the_transcoder_refuses_leaves_the_devices_stream_be() {
+    let busy = Arc::new(AtomicBool::new(false));
+    let mut w = world_transcoding(making_transcoder_until(busy.clone()).await).await;
+    let limits = json!({"max_transcodes": 4, "max_video_transcodes": 1, "seek_previews": false});
+    assert_eq!(w.app.put("/api/settings", &w.admin, limits).await.status, StatusCode::OK);
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    // The device transcodes HEVC: the server's one video transcode.
+    film_in(&w.app, w.film, "hevc").await;
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    next(&mut w.sent, "LOAD").await;
+    let playing = on_the_device(&w).await;
+    // The transcoder takes no new job now. A cast it would only copy is
+    // refused for that, not for the limit, which ending the device's stream
+    // wouldn't change: it plays on.
+    busy.store(true, Ordering::SeqCst);
+    film_in(&w.app, w.film, "h264").await;
+    sqlx::query("UPDATE media_files SET container = 'mkv'").execute(&w.app.state.db.write).await.unwrap();
+    let failed = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(failed.status, StatusCode::SERVICE_UNAVAILABLE, "{}", failed.text());
+    plays_on(&mut w, &playing).await;
+    assert_eq!(sessions(&w).await.len(), 1);
 }
 
 #[tokio::test]
@@ -824,4 +1246,46 @@ async fn the_remote_sets_the_devices_volume() {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     panic!("the session's volume didn't follow the device's");
+}
+
+#[tokio::test]
+async fn a_channel_cast_says_when_every_connection_is_in_use() {
+    let w = world().await;
+    let channels = channels(&w).await;
+    // The source's one connection is watched here, on Sport.
+    let watch = w.app.post(&format!("/api/live/channels/{}/watch", channels["Sport"]), &w.admin, json!({})).await;
+    assert_eq!(watch.status, StatusCode::OK, "{}", watch.text());
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"channel_id": channels["One"]})).await;
+    // A cast takes no connection over: Play on… says they are all in use.
+    assert_eq!(cast.status, StatusCode::CONFLICT, "{}", cast.text());
+    assert_eq!(cast.body["code"], "connections_full");
+}
+
+#[tokio::test]
+async fn a_refused_channel_cast_leaves_a_cast_loading_on_the_device_be() {
+    let mut w = world().await;
+    let channels = channels(&w).await;
+    // The source's one connection is watched here, on Sport.
+    let watch = w.app.post(&format!("/api/live/channels/{}/watch", channels["Sport"]), &w.admin, json!({})).await;
+    assert_eq!(watch.status, StatusCode::OK, "{}", watch.text());
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    // A film loads, the device taking its time to answer; meanwhile casts
+    // of a channel that isn't there, and of one with no connection free,
+    // are refused without stopping it.
+    w.fake.slow_status_ms.store(3_000, Ordering::SeqCst);
+    let (app, admin, film, sent) = (&w.app, w.admin.as_str(), w.film, &mut w.sent);
+    let (loaded, (gone, full)) =
+        tokio::join!(app.post("/api/remote/devices/cast:dev/cast", admin, json!({"item_id": film})), async {
+            assert_eq!(next(sent, "GET_STATUS").await.0, "receiver-0");
+            let gone = app.post("/api/remote/devices/cast:dev/cast", admin, json!({"channel_id": 999_999})).await;
+            let full =
+                app.post("/api/remote/devices/cast:dev/cast", admin, json!({"channel_id": channels["One"]})).await;
+            (gone, full)
+        });
+    assert_eq!(gone.status, StatusCode::NOT_FOUND, "{}", gone.text());
+    assert_eq!((full.status, full.body["code"].clone()), (StatusCode::CONFLICT, json!("connections_full")));
+    assert_eq!(loaded.status, StatusCode::NO_CONTENT, "{}", loaded.text());
+    let film_on_device = sessions(&w).await.into_iter().any(|s| s["device_id"] == "cast:dev" && s["kind"] != "live");
+    assert!(film_on_device, "the film plays on");
 }

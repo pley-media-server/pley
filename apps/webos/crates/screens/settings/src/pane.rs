@@ -7,9 +7,13 @@ use pley_core::model::{QUALITY_PRESETS, SubtitleMode, TrackDefaults, quality_pre
 use pley_core::requests::tmdb_notice;
 use pley_core::store::{
     PassthroughChoice, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize,
+    ThemePick,
 };
 use pley_i18n::{Language, t};
 use pley_shell::SettingsSection;
+use pley_ui::theme::{Accent, Theme};
+
+use crate::appearance::{accent_name, theme_name};
 
 /// The languages a profile's defaults offer (ISO 639-2/B, `MeViewModel.kt:213-225`). The panel
 /// names them in the language shown and lists them by those names ([`languages`]).
@@ -45,6 +49,7 @@ pub fn category_look(c: SettingsSection) -> (&'static str, Icon) {
         SettingsSection::Playback => Icon::Play,
         SettingsSection::Audio => Icon::AudioLines,
         SettingsSection::SubtitlesAndDisplay => Icon::Captions,
+        SettingsSection::Appearance => Icon::Palette,
         SettingsSection::Server => Icon::Server,
         SettingsSection::Diagnostics => Icon::Activity,
         SettingsSection::About => Icon::Info,
@@ -130,7 +135,7 @@ pub fn mode_hint(mode: SubtitleMode) -> &'static str {
 /// Everything a pane needs to know, gathered from the app's state when it changes.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
-    /// The profile's name, picture and colour, once known.
+    /// The profile's name, picture and color, once known.
     pub profile: Option<ProfileFacts>,
     /// The profile's audio and subtitle defaults as they show now (a change shows at once).
     pub defaults: Option<TrackDefaults>,
@@ -146,13 +151,15 @@ pub struct Facts {
     pub always_start_as: Option<i64>,
     /// This TV's settings.
     pub settings: Settings,
+    /// The profile's theme and accent on this TV.
+    pub theme: ThemePick,
     /// The server in use, as `host:port`.
     pub server: Option<String>,
     /// The device's facts for the Diagnostics category, label and value.
     pub device: Vec<(String, String)>,
     /// The app's version as About shows it ([`build_label`]).
     pub version: String,
-    /// The open-source parts the app is built from (name, licence), once read; `None` while
+    /// The open-source parts the app is built from (name, license), once read; `None` while
     /// reading, an empty list when the app carries no NOTICES.txt.
     pub licences: Option<Vec<(String, String)>>,
     /// The account's own language, or on a server that keeps none the one picked on this TV;
@@ -209,7 +216,7 @@ pub enum RowAction {
     SignOut,
     /// Asks before deleting everything the app keeps.
     DeleteData,
-    /// Opens the licence of the part at this place in NOTICES.txt.
+    /// Opens the license of the part at this place in NOTICES.txt.
     Licence(usize),
 }
 
@@ -279,7 +286,7 @@ pub enum Item {
     Profile,
     /// A paragraph before the rows (`Tv.Body` Muted).
     Intro(String),
-    /// A heading inside the pane ("Open-source licences").
+    /// A heading inside the pane ("Open-source licenses").
     Heading(&'static str),
     /// The device's facts, label and value, in `Tv.Caption`.
     Facts(Vec<(String, String)>),
@@ -294,7 +301,7 @@ impl Item {
     }
 
     /// What names a row in its pane wherever it is: its label, and its part's place for a
-    /// licence. Focus stays on the row so named when rows come or go above it.
+    /// license. Focus stays on the row so named when rows come or go above it.
     pub fn key(&self) -> Option<(&str, usize)> {
         match self {
             Item::Row(r) => Some((r.label.as_str(), if let RowAction::Licence(i) = r.action { i } else { 0 })),
@@ -369,6 +376,17 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
                 f,
             ));
         }
+        SettingsSection::Appearance => {
+            // Both open the page of themes and accents, on the one chosen.
+            out.push(Item::Intro(t!("settings.appearance.hint").into()));
+            let theme = theme_name(Theme::from_id(Some(&f.theme.theme)));
+            let accent = accent_name(Accent::from_id(f.theme.accent.as_deref()));
+            let open = |accents| RowAction::Open(pley_shell::Route::Appearance { accents });
+            let label = t!("settings.appearance.theme");
+            out.push(Item::Row(Row::new(Some(Icon::Palette), label, theme, open(false)).chevron()));
+            let label = t!("settings.appearance.accent.title");
+            out.push(Item::Row(Row::new(Some(Icon::Droplet), label, accent, open(true)).chevron()));
+        }
         SettingsSection::Server => {
             let name = f.server.clone().unwrap_or_else(|| t!("settings.server.unknown").into());
             row(Row::new(Some(Icon::Server), name, t!("settings.server.value"), RowAction::None));
@@ -391,7 +409,7 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
             match &f.licences {
                 // Read off the main thread: the rows come when it is done.
                 None => {}
-                // The Licences page says the same without the file.
+                // The Licenses page says the same without the file.
                 Some(list) if list.is_empty() => out.push(Item::Intro(crate::licences::no_notices().into())),
                 Some(list) => {
                     for (i, (name, licence)) in list.iter().enumerate() {
@@ -753,7 +771,7 @@ mod tests {
         // Its panel: Automatic, then each language in itself, the account's checked.
         let p = panel(Picking::Language, &own, &[]);
         let labels: Vec<&str> = p.choices.iter().map(|c| c.label.as_str()).collect();
-        assert_eq!(labels, ["Automatic (Français)", "English", "Français", "Español"]);
+        assert_eq!(labels, ["Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文"]);
         assert_eq!(p.current, 3);
         assert_eq!(panel(Picking::Language, &f, &[]).current, 0);
         // In French, Automatic is too; the languages keep their own names.
@@ -848,6 +866,8 @@ mod tests {
         let icons = |c| rows(&items(c, &f)).iter().map(|r| r.icon).collect::<Vec<_>>();
         let display = [Icon::Captions, Icon::Square, Icon::Pencil, Icon::ArrowUp, Icon::Sparkles].map(Some);
         assert_eq!(icons(SettingsSection::SubtitlesAndDisplay), display);
+        // Theme and Accent, as on every TV app (docs/THEMES.md).
+        assert_eq!(icons(SettingsSection::Appearance), [Some(Icon::Palette), Some(Icon::Droplet)]);
         assert!(icons(SettingsSection::Audio).iter().all(|i| *i == Some(Icon::Volume2)));
         assert_eq!(icons(SettingsSection::Diagnostics)[0], Some(Icon::Activity));
         assert_eq!(category_look(SettingsSection::Diagnostics).1, Icon::Activity);
@@ -859,7 +879,7 @@ mod tests {
         let mut f = Facts { version: "0.2.0".into(), ..alex() };
         let reading = items(SettingsSection::About, &f);
         assert_eq!(labels(&reading), ["Version", "TMDB"]);
-        assert_eq!(reading[1], Item::Heading("Open-source licences"));
+        assert_eq!(reading[1], Item::Heading("Open-source licenses"));
         f.licences = Some(Vec::new());
         assert!(matches!(items(SettingsSection::About, &f)[2], Item::Intro(_)));
         let parts = vec![("Roboto (the typeface)".into(), "OFL-1.1".into()), ("serde 1.0.219".into(), "MIT".into())];

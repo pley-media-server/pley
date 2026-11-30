@@ -50,7 +50,7 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 |---|---|---|
 | `--bind` | `0.0.0.0:7539` | Listen address (7539 spells PLEY on a keypad); several separated by commas |
 | `--plex-bind` | `web` (Pley's own port) | [Plex-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:32400`), several as with `--bind` |
-| `--jellyfin-bind` | `off` | [Jellyfin-compatible API](COMPATIBILITY.md): `web` (Pley's own port), or addresses of its own (`0.0.0.0:8096`), several as with `--bind` |
+| `--jellyfin-bind` | `web` (Pley's own port) | [Jellyfin-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:8096`), several as with `--bind` |
 | `--data-dir` | `%LOCALAPPDATA%\pley`, `~/Library/Application Support/pley`, `~/.local/share/pley` | Database, caches and artwork ([STORAGE.md](STORAGE.md)) |
 | `--ffmpeg`, `--ffprobe` | from `PATH` | Passed to the transcoder |
 | `--transcoder-url` | | Use a transcoder running elsewhere instead of starting one |
@@ -91,9 +91,20 @@ its console window, or signing out.
 | Movies | [TMDB](https://www.themoviedb.org) | Free API key |
 | TV shows | TMDB, [TheTVDB](https://thetvdb.com) or [TVmaze](https://www.tvmaze.com) | TMDB's key; TheTVDB's key (and subscriber PIN for user-supported keys); none for TVmaze |
 | Music | [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org) | None |
+| Audiobooks | [Open Library](https://openlibrary.org), and [Audnexus](https://audnex.us) for books with an Audible ASIN | None |
 
 - *Automatic* uses TMDB for TV when it has a key, then TheTVDB, else TVmaze.
   Changing the source fetches every show again.
+- A title a source finds nothing for is looked up again a day later, then
+  less and less often, up to once a month: one the source adds later gets
+  its details by itself, and Refresh looks it up at once. A source that
+  doesn't answer isn't taken to know nothing: what it didn't look up is
+  looked up at the next scan. Titles are looked up again as the whole
+  library is scanned, at most 50 of a kind each time, those waiting
+  longest first.
+- An episode added to a show is looked up with its show at the scan that
+  finds it, and one the source doesn't have yet is looked up again as
+  titles it found nothing for are.
 - Without a TMDB key, movies keep their file names and local artwork, or
   what their [NFO files](#nfo-files) say: no keyless source has movie
   artwork.
@@ -101,13 +112,25 @@ its console window, or signing out.
   in air date order.
 - MusicBrainz only fills in what the tags lack and allows one request a
   second, so the first look-up of a big music library takes a while.
+- Audiobooks are looked up on Open Library by their title and writer, for
+  a summary, year and cover. Books whose files carry an Audible ASIN tag
+  (`asin`, as Libation and OpenAudible write it) are looked up by it on
+  Audnexus instead, which adds narrators, the series and the book's place
+  in it, and genres; it is asked in the Audible region of the server's
+  country, then the United States'. While Audnexus doesn't answer, such a
+  book gets Open Library's details and Audnexus is asked again after the
+  next scan. Audnexus can't search, so a book without an ASIN goes to Open
+  Library alone, and Pley never asks Audible itself. Both fill in only what
+  the files' tags and folders lack, and covers in or beside the files win.
+  A book whose files change is looked up again after the scan.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. TV
 data from TVmaze is licensed
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). TV metadata
 from TheTVDB; please consider adding missing information or subscribing.
 Music data from MusicBrainz is public domain (CC0); covers from the Cover Art
-Archive belong to their owners.
+Archive belong to their owners. Open Library's data is public domain (CC0);
+audiobook data and covers from Audnexus belong to their owners.
 
 ## NFO files
 
@@ -127,7 +150,10 @@ TV libraries, at each scan:
   on one of those sites, as in Kodi's NFO files that hold only a link. A
   movie or show with ids is looked up by them instead of searched for by
   name: they win over a match found by name, or an id in the names
-  (`{tmdb-603}`), unless that match has one of them.
+  (`{tmdb-603}`), unless that match has one of them. Show folders of the
+  same name in a library are one show, whose `tvshow.nfo` is the one in the
+  folder the show was first found in, unless their `tvshow.nfo` files name
+  different shows.
 - **Fields**: title, original title, sort title, year, release date
   (`premiered`, `releasedate` or `aired`), summary (`plot`, else
   `outline`), tagline, content rating (`mpaa` or `certification`), genres,
@@ -171,3 +197,68 @@ goes back as when they are removed.
 In an item's Edit details, fields the NFO file sets say so. Fix match says
 when a title was matched by hand, and Undo Fix Match lets its NFO file
 decide the match again.
+
+## .strm files
+
+A `.strm` file is a text file that names where a video is, instead of
+being one: Kodi, Jellyfin and Emby read them, and tools that list what a
+hosting service, a cloud drive or another server holds write them. Pley
+reads them in movie and TV libraries once an administrator turns them on
+(Settings → Server → Library scanning). Off, Pley lists none of them and
+asks none of their addresses; turned off again, they leave the libraries
+as deleted files would.
+
+```
+Movies/Alien (1979)/Alien (1979).strm
+Movies/Alien (1979)/Alien (1979).en.srt
+Shows/The Expanse/Season 01/The Expanse - S01E01.strm
+```
+
+- **Its name places it** like any video's: title and year, season and
+  episode, edition, `-trailer`. Artwork, subtitle files and an NFO file
+  beside it are its own, and several `.strm` files of one movie are its
+  versions.
+- **Its first line is the address**: the first that isn't empty and
+  doesn't start with `#`. It must be an `http://` or `https://` address of
+  a media file (MKV, MP4, WebM, MPEG-TS…), with ranges for seeking. A name
+  and password in it (`https://name:password@host/…`) are sent as the
+  address asks.
+- **Kodi's headers** after the address are sent with every request:
+  `https://host/film.mkv|User-Agent=VLC%2F3.0&Referer=https%3A%2F%2Fhost%2F`.
+  Pley takes `User-Agent`, `Referer`, `Origin`, `Cookie`, `Authorization`,
+  `Accept` and `Accept-Language`, and leaves Kodi's other options out.
+- **What isn't read**: a path (`/mnt/…`, `C:\…`, `\\nas\…`, `file://`),
+  a relative address, any other protocol (`rtsp`, `rtmp`, `smb`, `ftp`,
+  `plugin://`), a playlist (an `.m3u8` address) and a file over 64 KiB. Such
+  a file is listed, and playing it says what is wrong with it. To have a
+  video elsewhere on the disk in a library, link to it instead.
+- **The address stays on the server.** No app, no player and no log gets
+  it. A player that plays the video as it is reads it through Pley, which
+  asks the address; a stream is made by the transcoder from what Pley
+  hands it. A password or token in the address is never shown to anyone,
+  administrators included: the `.strm` file is where to read it.
+- **By default, a scan doesn't ask the address.** A library of links is
+  scanned as fast as its files are listed, and a hosting service isn't
+  asked for each of them. What the video is (its tracks, its length, its size, 4K and HDR)
+  is found the first time someone opens its page or plays it, and kept
+  until the file names another address. Until then it has no badges in
+  listings and reads `STRM` where its format goes. To have scans find it
+  anyway, turn on *Preload media info from .strm files*, shown below that
+  switch once it is on: once a scan of a movie or TV library is done, Pley
+  asks the address of each of its files whose video isn't known yet, a few
+  at a time, so a hosting service is asked for each of them. An address that
+  fails isn't asked again by a scan for a day, unless its file names
+  another.
+- **What isn't made for it**: seek previews, chapter pictures, a picture
+  grabbed from the video, and intro and credits detection, which all read
+  the whole video. Chapters and a subtitle track in the video work as for
+  a file, read through Pley at the address.
+- **An address on the internet stays on the internet.** It can't redirect
+  to an address of your own network or of the server's computer, also
+  when an address of your network sent Pley there. An
+  address the file itself names on your network (a NAS, a download
+  service) is asked as it is. It may redirect to another address of your
+  network written as a number, or to a name the `.strm` files give
+  ([SECURITY.md](../SECURITY.md#strm-files)).
+- A link that stops answering leaves its item in the library: playing it
+  says the address didn't answer, or has nothing there any more.

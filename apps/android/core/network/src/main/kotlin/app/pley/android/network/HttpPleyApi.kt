@@ -6,6 +6,7 @@ import app.pley.android.model.Added
 import app.pley.android.model.Approval
 import app.pley.android.model.Asked
 import app.pley.android.model.CastRequest
+import app.pley.android.model.CollectionCategories
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.Decline
 import app.pley.android.model.DeviceKind
@@ -57,6 +58,7 @@ import app.pley.android.model.SpeedSample
 import app.pley.android.model.SubtitleResults
 import app.pley.android.model.SubtitleTrack
 import app.pley.android.model.Me
+import app.pley.android.model.MergedCollection
 import app.pley.android.model.NewPlaylist
 import app.pley.android.model.PersonDetail
 import app.pley.android.model.PlaybackInfo
@@ -83,6 +85,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -205,6 +208,12 @@ class HttpPleyApi(
         get(CollectionList.serializer(), "api", "libraries", libraryId, "collections")
 
     override suspend fun collection(id: Long): CollectionDetail = get(CollectionDetail.serializer(), "api", "collections", id)
+
+    override suspend fun collectionCategories(): CollectionCategories =
+        get(CollectionCategories.serializer(), "api", "collection-categories")
+
+    override suspend fun mergedCollection(ids: List<Long>): MergedCollection =
+        get(MergedCollection.serializer(), "api", "collections", "merged", query = listOf("ids" to ids.joinToString(",")))
 
     override fun collectionImageUrl(id: Long, kind: ImageKind, width: Int?, version: String?): String {
         require(kind != ImageKind.Thumb) { "collections have a poster and a backdrop only" }
@@ -547,6 +556,27 @@ class HttpPleyApi(
         send("POST", MediaRequest.serializer(), EMPTY, "api", "requests", id, "handled")
 
     override suspend fun requestOptions(): RequestOptions = get(RequestOptions.serializer(), "api", "requests", "options")
+
+    // ---------------------------------------------------------------- managing the server
+
+    override val admin: AdminApi = object : AdminApi {
+        override suspend fun <T> get(answer: DeserializationStrategy<T>, path: List<Any>, query: List<Pair<String, String?>>): T =
+            http().fetch(jsonRequest(address(path, query)).get().build()) { it.decode(answer) }
+
+        override suspend fun <T> send(method: String, answer: DeserializationStrategy<T>, path: List<Any>, body: JsonElement?): T =
+            http().fetch(jsonRequest(address(path)).method(method, jsonBody(method, body)).build()) { it.decode(answer) }
+
+        override suspend fun call(method: String, path: List<Any>, body: JsonElement?) {
+            http().fetch(jsonRequest(address(path)).method(method, jsonBody(method, body)).build()) { it.expectSuccess() }
+        }
+    }
+
+    /** [body] as JSON; without one, nothing for DELETE and an empty body for the methods that need one. */
+    private fun jsonBody(method: String, body: JsonElement?): RequestBody? = when {
+        body != null -> PleyJson.encodeToString(JsonElement.serializer(), body).toRequestBody(JSON)
+        method == "GET" || method == "DELETE" -> null
+        else -> EMPTY
+    }
 
     // ---------------------------------------------------------------- plumbing
 

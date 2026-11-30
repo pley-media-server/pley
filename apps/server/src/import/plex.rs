@@ -186,9 +186,9 @@ impl Plex {
         Ok(home.users)
     }
 
-    /// Home user's picture and colour, from their `thumb` on plex.tv,
+    /// Home user's picture and color, from their `thumb` on plex.tv,
     /// asked for without a token (the addresses are public). Plex's own
-    /// default, an initial on a colour, brings only its colour; so does a
+    /// default, an initial on a color, brings only its color; so does a
     /// Gravatar that doesn't exist. Whatever can't be had is left out
     /// without a word: a picture is never worth failing an import for.
     pub async fn picture(&self, thumb: &str) -> Picture {
@@ -384,9 +384,24 @@ impl Plex {
 
     /// The labels used in library `section`.
     pub async fn labels(&self, server: &Server, section: &str) -> PlexResult<Vec<Tag>> {
-        let c: Container<Tag> =
-            self.server_json(server, &format!("/library/sections/{}/label", encode_segment(section)), &[]).await?;
+        self.tags(server, section, "label", None).await
+    }
+
+    /// The tags of `field` (`label`, `genre`, `actor`…) used in library
+    /// `section`, by items of Plex's `kind` when given.
+    pub async fn tags(&self, server: &Server, section: &str, field: &str, kind: Option<&str>) -> PlexResult<Vec<Tag>> {
+        let path = format!("/library/sections/{}/{}", encode_segment(section), encode_segment(field));
+        let query: Vec<(&str, String)> = kind.map(|k| ("type", k.to_owned())).into_iter().collect();
+        let c: Container<Tag> = self.server_json(server, &path, &query).await?;
         Ok(c.media_container.directory)
+    }
+
+    /// Library `section`'s rows, in their order on its Recommended tab, and
+    /// where each is shown.
+    pub async fn hubs(&self, server: &Server, section: &str) -> PlexResult<Vec<Hub>> {
+        let path = format!("/hubs/sections/{}/manage", encode_segment(section));
+        let c: Container<()> = self.server_json(server, &path, &[]).await?;
+        Ok(c.media_container.hub)
     }
 
     /// The server's devices, which name the plays in its history.
@@ -520,7 +535,7 @@ pub struct HomeUser {
 }
 
 /// A Home user's picture as plex.tv leads to it: the picture's bytes, not
-/// yet checked as a picture, and Plex's colour for them (`#eb9f9f`).
+/// yet checked as a picture, and Plex's color for them (`#eb9f9f`).
 #[derive(Debug, Default, PartialEq)]
 pub struct Picture {
     pub bytes: Option<Vec<u8>>,
@@ -530,9 +545,9 @@ pub struct Picture {
 /// What to do at one address on the way to a Home user's picture.
 #[derive(Debug, PartialEq)]
 enum Hop {
-    /// Ask this address, which may bring Plex's colour along.
+    /// Ask this address, which may bring Plex's color along.
     Ask(Url, Option<String>),
-    /// Plex's default picture: its colour, and no picture.
+    /// Plex's default picture: its color, and no picture.
     Default(String),
     /// Not a host a picture comes from.
     Refuse,
@@ -568,7 +583,7 @@ fn picture_hop(url: &Url, tv: &Url) -> Hop {
     }
 }
 
-/// The colour of Plex's default picture, `/avatars/<colour>/<initial>/…` on
+/// The color of Plex's default picture, `/avatars/<colour>/<initial>/…` on
 /// plex.tv, lower-cased with a `#`.
 fn default_color(url: &Url, tv: &Url) -> Option<String> {
     let on_plex = same_origin(url, tv) || (url.scheme() == "https" && url.host_str() == tv.host_str());
@@ -638,6 +653,23 @@ pub struct MediaContainer<T> {
     pub metadata: Vec<Item>,
     #[serde(default, rename = "Device")]
     pub device: Vec<Device>,
+    #[serde(default, rename = "Hub")]
+    pub hub: Vec<Hub>,
+}
+
+/// A row of a library, as its administrators arrange them: Plex's own
+/// (`movie.recentlyadded`) or a collection's
+/// (`custom.collection.<section>.<ratingKey>`).
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Hub {
+    pub identifier: String,
+    #[serde(deserialize_with = "flag")]
+    pub promoted_to_recommended: bool,
+    #[serde(deserialize_with = "flag")]
+    pub promoted_to_own_home: bool,
+    #[serde(deserialize_with = "flag")]
+    pub promoted_to_shared_home: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -658,7 +690,7 @@ pub struct Location {
     pub path: String,
 }
 
-/// A label, as a library lists them.
+/// A tag (a label, a genre, a person…), as a library lists them.
 #[derive(Debug, Deserialize)]
 pub struct Tag {
     #[serde(deserialize_with = "text")]
@@ -737,6 +769,9 @@ pub struct Item {
     // Collections' and playlists'.
     #[serde(deserialize_with = "flag")]
     pub smart: bool,
+    /// A smart one's filter, a listing's address:
+    /// `server://…/library/sections/1/all?type=1&label=86523`.
+    pub content: Option<String>,
     /// 0 by release, 1 by title, 2 in its own order.
     #[serde(deserialize_with = "opt_num")]
     pub collection_sort: Option<i64>,
@@ -1055,7 +1090,7 @@ mod tests {
         ] {
             assert_eq!(hop(elsewhere), Hop::Refuse, "{elsewhere}");
         }
-        // Not a colour: asked for as any other address on plex.tv.
+        // Not a color: asked for as any other address on plex.tv.
         let odd = "https://plex.tv/avatars/EB9F9/54/3";
         assert_eq!(hop(odd), ask(odd, None));
     }

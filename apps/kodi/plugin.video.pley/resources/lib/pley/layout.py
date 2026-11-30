@@ -21,6 +21,7 @@ WIDTH, HEIGHT = 1920, 1080
 WORDS = (
     30003, 30004, 30005, 30019, 30020, 30021, 30027, 30100, 30101, 30102, 30103, 30104, 30105, 30106, 30107, 30109,
     30110, 30111, 30171, 30172, 30174, 30175, 30176, 30177, 30178, 30180, 30207, 30214, 30219, 30247, 30257,
+    30577,
 )
 
 
@@ -30,7 +31,7 @@ def word(id_: int) -> str:
         raise ValueError("%d isn't one of layout.WORDS" % id_)
     return "$INFO[Window(Home).Property(pley.word.%d)]" % id_
 
-# pley's colours (PleyColors.kt), as Kodi writes them: AARRGGBB.
+# pley's colors (PleyColors.kt), as Kodi writes them: AARRGGBB.
 BG = "FF0B0D10"
 SURFACE = "FF12151A"
 SURFACE2 = "FF191D24"
@@ -270,11 +271,15 @@ LIBRARY_FILTER = 4022
 # row has no room for: Filter's twin says them while one is chosen.
 LIBRARY_UNWATCHED_ON, LIBRARY_GENRE_ON, LIBRARY_YEAR_ON = 4123, 4124, 4125
 LIBRARY_FILTER_ON = 4122
+# The Collections tab's chip, off and on, in the same row: Category.
+LIBRARY_CATEGORY, LIBRARY_CATEGORY_ON = 4028, 4128
 LIBRARY_COUNT = 4026
 LIBRARY_GRID = 4030  # one list per grid shape
 LIBRARY_EMPTY = 4040
+# The Recommended tab's rows, and the Collections tab's categories when it
+# has more than one.
 LIBRARY_ROWS = 4200
-LIBRARY_SLOTS = 5
+LIBRARY_SLOTS = 10
 
 # Search (TvSearchScreen).
 SEARCH_FIELD = 5011
@@ -299,7 +304,7 @@ LIBRARIES_CARD = (522, 160)
 LIBRARIES_GAP = 32
 
 # "Who's watching?" (TvProfilesScreen), without the rail: the title, the
-# household's faces in a row, centred while six fit, and what a refused
+# household's faces in a row, centered while six fit, and what a refused
 # switch said.
 PROFILES_TITLE, PROFILES_NOTE = 9011, 9012
 PROFILES_LIST = 9020
@@ -311,7 +316,7 @@ PROFILE_MARGIN = 30  # room in the list for a focused face's growth and ring
 
 
 def profiles_left(count: int) -> int:
-    """Where the row of `count` faces starts: centred while they fit, else
+    """Where the row of `count` faces starts: centered while they fit, else
     at the safe area's edge, and it scrolls."""
     if count > PROFILES_FIT:
         return SAFE_X
@@ -320,10 +325,10 @@ def profiles_left(count: int) -> int:
 
 
 # Live TV (livetv.py), as the web's LiveTvPage lays it out:
-# the categories (Search, Favourites, Recently watched, All channels and
+# the categories (Search, Favorites, Recently watched, All channels and
 # the groups, a region's under it), the channels of the one shown by
 # number with what's on now under its name and count, and beside them the
-# focused channel's programme now and next, which the skin reads from the
+# focused channel's program now and next, which the skin reads from the
 # list's own item.
 LIVE_TITLE, LIVE_HEADING, LIVE_COUNT = 10011, 10012, 10013
 LIVE_CATEGORIES = 10030

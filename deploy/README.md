@@ -47,7 +47,7 @@ whose glibc is too old for the other one, such as DSM.
 
 The image is `ghcr.io/pley-media-server/pley` (amd64 and arm64; `:latest`, or a
 version such as `:0.0.1`). It holds Pley, its transcoder, FFmpeg 9 and the
-GPU drivers for Intel, AMD and NVIDIA.
+GPU drivers for Intel, AMD, NVIDIA and Rockchip (MPP/RGA).
 [docker/README.md](docker/README.md) sets it up with Docker Compose, locked
 down, behind a reverse proxy. Without Compose:
 
@@ -60,12 +60,27 @@ docker logs pley    # the setup link
 ```
 
 - **Intel or AMD GPU:** add `--device /dev/dri`. **NVIDIA:** add
-  `--gpus all` (needs the NVIDIA Container Toolkit).
+  `--gpus all` (needs the NVIDIA Container Toolkit). **Rockchip:** add
+  `--device` for `/dev/dri`, `/dev/mpp_service`, `/dev/rga` and
+  `/dev/dma_heap`, and `--security-opt systempaths=unconfined`, which
+  shows MPP the device tree it names the chip by, with
+  `--security-opt apparmor=unconfined` on a host with AppArmor, which
+  denies reading it; never with `PUID=0`, as root could then change the
+  host's kernel settings (the log warns of it). HDR tone mapping on
+  Rockchip's Mali GPU is opt-in, with the host's Mali driver:
+  `--device /dev/mali0`,
+  `--mount type=bind,source=/usr/lib/aarch64-linux-gnu/libmali.so.1,target=/usr/lib/pley/mali/libmali.so.1,readonly`
+  (which, unlike `-v`, stops rather than make a folder where the file
+  isn't) and `-e OCL_ICD_VENDORS=/usr/lib/pley/mali/libmali.so.1`; read
+  [why it is opt-in](docker/README.md#security) first.
 - **Intel's Quick Sync** works in the image on 11th-generation Core
   (Tiger Lake) and later, Arc and the N100 family: Debian 13 has only
   Intel's current runtime (`libmfx-gen1.2`). Older Intel graphics transcode
   with VAAPI instead, the same video engine through another driver
   interface.
+- **Rockchip** (RK3588, RK3568 and the like) needs Rockchip's kernel, which
+  has `/dev/mpp_service` (board makers' images, Armbian's vendor ones).
+  Without it, as on a Raspberry Pi, Pley transcodes on the CPU.
 - Pley runs as user and group 1000 (`-e PUID=… -e PGID=…` change them) and
   gives that user the config folder on its first start. Libraries are
   folders under `/media`.
@@ -86,7 +101,8 @@ journalctl -u pley    # the setup link, and the log
 Give the `pley` user read access to your media.
 
 **FFmpeg.** FFmpeg 9 is recommended. 8 works too; 7.1 (Debian 13's)
-works without a few speed-ups. For one not on `PATH`, such as
+works without a few speed-ups. Pley's own, pley-ffmpeg, comes with the
+Docker image, which needs nothing more. For one not on `PATH`, such as
 [jellyfin-ffmpeg](https://repo.jellyfin.org), set `Environment=PLEY_FFMPEG=…`
 and `PLEY_FFPROBE=…` in the unit.
 
@@ -101,6 +117,17 @@ and `PLEY_FFPROBE=…` in the unit.
   Core and later, `libmfx1` (where the distribution still has it) for older.
 - **NVIDIA:** the proprietary driver is enough. If NVENC works by hand but
   not from the service, load `nvidia-uvm` at boot.
+- **Rockchip:** Rockchip's kernel, and jellyfin-ffmpeg's arm64 package
+  (above) as `PLEY_FFMPEG` and `PLEY_FFPROBE`. Uncomment
+  `SupplementaryGroups=render video`, plus `/dev/mpp_service`'s group if it
+  isn't `video`. HDR is tone mapped on the Mali GPU (OpenCL) where its
+  vendor driver is there (`/dev/mali0`) with Arm's user-space driver,
+  libmali (the board's or Armbian's package), and `ocl-icd-libopencl1`:
+  add `/dev/mali0`'s group to `SupplementaryGroups` if it isn't `video`,
+  and, where libmali lists itself in no file in `/etc/OpenCL/vendors`,
+  `Environment=OCL_ICD_VENDORS=/usr/lib/aarch64-linux-gnu/libmali.so.1`.
+  Its kernel driver has had flaws attackers used
+  ([Security](docker/README.md#security)): keep the kernel up to date.
 
 ## macOS (launchd)
 
@@ -123,9 +150,10 @@ burn-in). Until releases are signed, downloaded binaries may need
 `pley-server-<version>-windows-<arch>-setup.exe` installs Pley with FFmpeg
 and a firewall rule, as a locked-down service or in the notification area:
 [windows/README.md](windows/README.md); its FFmpeg is pley-ffmpeg's
-Windows build, with the Docker image's patches for Intel GPUs. Or extract
-the archive, install FFmpeg (`winget install Gyan.FFmpeg`, whose "full"
-build has NVENC, QSV, AMF and Vulkan tone mapping) and run `pley.exe`.
+Windows build, with the Docker image's patches for Intel GPUs, which makes
+the installer the way to prefer. Or extract the archive, install FFmpeg
+(`winget install Gyan.FFmpeg`, whose "full" build has NVENC, QSV, AMF and
+Vulkan tone mapping) and run `pley.exe`.
 
 ## Synology
 
@@ -152,13 +180,11 @@ containers and SSH sessions never show it; `--no-tray` turns it off.
 
 ## Firewall and remote access
 
-- **TCP 7539** is the only port that must be reachable. The Plex-compatible
-  API answers there too, unless you give it a port of its own (Plex's is
-  32400; `--plex-bind 0.0.0.0:32400`, or **Settings → Network**). The
-  Jellyfin-compatible API is off until you turn it on in **Settings →
-  Network**, where it answers on this port or one of its own (Jellyfin's is
-  8096; `--jellyfin-bind 0.0.0.0:8096` on the command line). A port of its
-  own needs letting in too: [Ports and firewalls](../docs/COMPATIBILITY.md#ports-and-firewalls)
+- **TCP 7539** is the only port that must be reachable. The Plex- and
+  Jellyfin-compatible APIs answer there too, unless you give one a port of
+  its own (Plex's is 32400, Jellyfin's 8096; `--plex-bind 0.0.0.0:32400`,
+  `--jellyfin-bind 0.0.0.0:8096`, or **Settings → Network**, which also
+  turns them off). A port of its own needs letting in too: [Ports and firewalls](../docs/COMPATIBILITY.md#ports-and-firewalls)
   says how for Docker, Unraid, Synology and the rest.
 - **UDP 7539** lets the apps find servers on the local network, and
   **UDP 5353** (mDNS) lets Apple's find them by Bonjour, once it's turned
@@ -166,11 +192,15 @@ containers and SSH sessions never show it; `--no-tray` turns it off.
   announces Pley on. Allow them, or type the server's address in the app.
   A container is found only on the host's network (`--network host`, or
   Unraid's `br0`).
-- **Google Cast devices** (Chromecasts, Google TVs) are found by mDNS too,
-  and the server connects to them on **TCP 8009**, and once to each on
+- **Google Cast devices** (Chromecasts, Google TVs), once casting to them
+  is turned on in **Settings → Network**, are found by mDNS too, and the
+  server connects to them on **TCP 8009**, and once to each on
   **TCP 8008** to learn its model; they fetch the stream from the web
-  port. A container sees them only on the host's network, as above, and
-  not while discovery is off.
+  port, so Pley lists them, and looks for them, only while that port
+  listens on the local network, not on this computer alone behind a
+  reverse proxy. A container
+  sees them only on the host's network, as above, and not while discovery
+  is off.
 - **AirPlay devices** (Apple TVs, TVs with AirPlay 2) are found the same
   way. The server connects to them on the port they announce (**TCP
   7000** on an Apple TV) and on the port each names for its events, and the

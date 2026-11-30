@@ -1,191 +1,161 @@
 # Features
 
-What Pley does, in full. The [README](../README.md) has the short version.
+Everything Pley does. The [README](../README.md) has the short version.
 
 ## Libraries
 
-- Movies, TV shows and music, scanned incrementally and rescanned when files
-  change. An offline drive isn't mistaken for deleted media.
-- Common naming schemes: `Movie (2019)`, release names, `{tmdb-123}` hints,
-  editions (`{edition-Director's Cut}`), `S01E02`, `1x02`, date-based and
-  anime episodes, and extras (`Trailers/` folders,
-  `Movie (2019)-trailer.mkv`). Looser episode names work too: `04 - Title` or
-  `104 - Title` in a `Season 1` folder, `Season 1 Episode 4`, or a title
-  alone, which TMDB numbers by its title. Two files never merge into one
-  episode for lack of a number.
-  [deploy/docker/media](../deploy/docker/media/README.md) shows a layout.
-- Each profile can order its libraries, on every app.
-- Moving from Plex: its libraries, its Home users as profiles with their
-  restrictions, labels, dates added, and what everyone watched
-  ([MOVING_FROM_PLEX.md](MOVING_FROM_PLEX.md)).
+- Movies, TV shows, music and audiobooks, scanned incrementally as files
+  change: a change has only the folder of the title it's in scanned
+  again, and the periodic scan goes through the whole library. A drive
+  that goes offline isn't treated as deleted.
+- Files renamed or moved within a library, folders and all, keep what
+  people did with their titles: progress, watched, ratings, history, My
+  List, playlists, collections and added subtitles. A movie or episode
+  replaced by a copy named differently, or deleted and added again within
+  180 days, gets its progress, watched state, ratings and history back
+  once it's matched to the same title; until then they're kept out of
+  sight.
+- The usual naming schemes: `Movie (2019)`, release names, `{tmdb-123}`,
+  editions, `S01E02`, `1x02`, date-based and anime episodes, extras, and
+  looser episode names like `04 - Title` in a `Season 1` folder
+  ([example layout](../deploy/docker/media/README.md)).
+- A show spread over a library's folders, a season on each drive, is one
+  show. Different shows whose folders have the same name are told apart by
+  the ids in their folders' names (`{tvdb-123}`) or `tvshow.nfo` files.
+- Copies of a movie matched to the same TMDB title become one movie with
+  several versions, even when their file names differ. Fix Match splits
+  them again.
+- `.strm` files, as in Kodi, Jellyfin and Emby. Off by default
+  ([.strm files](CONFIGURATION.md#strm-files)).
+- Filter movies and shows by resolution and HDR type, on every app.
+- Each profile can reorder its libraries.
+- Import from Plex: libraries, Home users, labels, dates added and watch
+  history ([MOVING_FROM_PLEX.md](MOVING_FROM_PLEX.md)).
+
+### Audiobooks
+
+In the web and desktop apps only, for now.
+
+- Books are found the way Audiobookshelf finds them: a folder of audio
+  files, an `.m4b`, or several `.m4b` files of one book, in
+  `Author/Series/Book` layouts.
+- Titles, authors, narrators and series come from tags first, then folder
+  names, then Open Library and Audnexus.
+- Administrators can edit a book's details, authors, narrators and series,
+  fix its match (an Open Library work, or an Audible recording by its
+  ASIN) and choose its cover, as for movies and shows.
+- `.m4b` chapters, resume across parts, and Continue Listening on Home.
+- Skip back 15 s and forward 30 s, and 0.75× to 3× speed.
 
 ## Metadata
 
-- Movies from TMDB (free API key); TV shows from TMDB, TheTVDB or TVmaze (no
-  key); music from MusicBrainz and the Cover Art Archive (no key). See
-  [Metadata sources](CONFIGURATION.md#metadata-sources).
-- NFO files from Kodi, Jellyfin, Radarr, Sonarr and the like, for movies,
-  shows, seasons and episodes: their ids decide the match and their fields
-  win over the online source. See [NFO files](CONFIGURATION.md#nfo-files).
-- Local artwork and hand edits always win. Cast and crew have their own
-  pages.
+- Movies from TMDB (free API key), TV from TMDB, TheTVDB or TVmaze, music
+  from MusicBrainz, audiobooks from Open Library and Audnexus
+  ([Metadata sources](CONFIGURATION.md#metadata-sources)).
+- NFO files from Kodi, Jellyfin, Radarr, Sonarr and others decide the
+  match and override online sources
+  ([NFO files](CONFIGURATION.md#nfo-files)).
+- Local artwork and your own edits always win.
 
 ## Playback
 
-- Direct play, remux or transcode, chosen per device, with the reason shown.
-  One Quality menu: Original, Automatic, or a lower quality
-  ([QUALITY.md](QUALITY.md)).
-- Hardware encoding (NVENC, Quick Sync, AMF, VAAPI, VideoToolbox) and GPU
-  tone mapping with libplacebo, including Dolby Vision profile 5.
-- Dolby Vision profile 7 (FEL or MEL) and HDR10+ are told apart from plain
-  HDR10 and shown as badges; the player's details say what the screen gets.
-- Subtitles: text tracks as WebVTT; picture tracks (PGS, VobSub, DVB)
-  drawn over the video by the web, desktop, Android, Samsung and LG apps
-  (PGS by Kodi too), so the file still plays as it is, and burned in
-  elsewhere; a timing offset in every player, the TV apps included.
-- Audio and subtitle defaults per profile, on every app; a choice carries
-  over to the next episode. Among tracks in the profile's language, the
-  server picks the one the device plays best (as is rather than converted;
-  the 5.1 track for a player that passes it to a receiver).
-- Resume, Up Next, Skip Intro and Skip Credits (from chapters, and by
-  comparing the audio of episodes), seek-bar previews and chapter pictures.
-- A remote for your other devices: the web and desktop apps' header lists
-  those that are on, the ones playing first, then those ready to play,
-  then the devices of your household's other profiles whose app can switch
-  to yours, each with the profile it is on and never what it plays. For
-  the one chosen it plays, pauses, seeks, skips back and forward 30
-  seconds, goes to the next or previous title (or channel, on Live TV),
-  changes the audio track, the subtitles and the quality, and stops what
-  plays there, once asked to. In an intro or the credits there, it offers
-  Skip Intro or Skip Credits, as the player there would. On Live TV it
-  shows the programme's progress and what's next. Each player obeys the
-  commands it can, without bringing up its controls there: a brief notice
-  says what changed. Any can be stopped ([API.md](API.md#remote-control)).
-- Play on… in the web and desktop apps, beside Play on a movie, an episode,
-  a show, a season, an artist, an album, a track and a playlist (Shuffle
-  on… beside Shuffle), and Watch on… for a Live TV channel: it plays there
-  on another of your devices that takes casts, as that device's own Play
-  would, with the audio and subtitles picked on the page, and the remote
-  opens on it ([API.md](API.md#casting)). One on another profile of your
-  household switches to yours first, so it plays as you; when your
-  profile has a PIN, Play on… asks for it in its menu's place. The
-  desktop app takes casts too, as "Pley for Windows", "Pley for Mac" or
-  "Pley for Linux", switching to the profile that sent one; a browser tab
-  doesn't, as a browser won't start sound in a tab in the background.
-- Chromecasts, Google TVs and TVs with Cast built in, Apple TVs and TVs
-  with AirPlay 2 on the server's network take casts of movies and episodes
-  from the household: the server plays them there itself, in HEVC, 4K and
-  HDR on models that play them, with the subtitles picked, keeps their
-  place, and the remote controls them as it does Pley's own players. An
-  AirPlay device that asks for a code is paired once, with the code it
-  shows, and administrators forget pairings in Settings → Network
-  ([API.md](API.md#casting)).
+- Direct play, remux or transcode, chosen per device, with the reason
+  shown ([QUALITY.md](QUALITY.md)).
+- Automatic quality adjusts to your connection while you watch, stepping
+  down when playback stalls and back up when it recovers.
+- Hardware transcoding (NVENC, Quick Sync, AMF, VAAPI, VideoToolbox,
+  Rockchip MPP) and GPU tone mapping for HDR10, HLG and Dolby Vision.
+- Image subtitles (PGS, VobSub, DVB) drawn by the apps instead of burned
+  in, and subtitle timing adjustment on every player.
+- Audio and subtitle defaults per profile, carried over to the next
+  episode.
+- Resume, Up Next, Skip Intro, Skip Credits and seek-bar previews.
+- Picture in picture in the web app and on Android phones and tablets.
+- Android TV, Fire TV, Samsung and LG play videos from a USB drive, with no
+  server ([TV_PLATFORMS.md](TV_PLATFORMS.md#videos-on-a-usb-drive)).
+
+## Remote and casting
+
+- Control what plays on your other devices from the web or desktop app:
+  play, pause, seek, skip, change tracks and quality, or stop
+  ([API.md](API.md#remote-control)).
+- Play on… sends a title, music, a playlist or a Live TV channel to another
+  device ([API.md](API.md#casting)).
+- Cast to Chromecast, Google TV, Apple TV and AirPlay 2 TVs, in 4K and HDR
+  where supported. Off by default; turn it on in Settings → Network.
+- [Pley for Home Assistant](https://github.com/pley-media-server/pley-homeassistant)
+  signs in with a code, shows what's playing, controls it, and sends
+  titles to your TVs.
 
 ## Live TV
 
-- IPTV channels from M3U playlists and Xtream Codes accounts, with their
-  guide from XMLTV, on every app: categories, a guide, a channel's number
-  typed on the remote, and one search with the rest of the library.
-- A channel is pulled once however many watch it, and a source never plays
-  more channels at once than its provider allows; changing channels frees
-  the connection at once.
-- Channels the TV can play as they are play straight from the provider's
-  stream; the others through the transcoder. Channels that don't play, and
-  divider rows, can be left out.
-- Channels a provider serves as HLS are read segment by segment, their
-  sound taken from the default audio track when it is kept apart from
-  the picture (AAC, or audio in MPEG-TS).
+- IPTV from M3U playlists and Xtream Codes, with XMLTV guides, on every
+  app. A channel its source's guide lacks can take a guide of its own by
+  its address, such as epg.pw's, or a country's from IPTV-EPG.org with the
+  channel named after `#`.
+- One connection per channel however many people watch, within the
+  provider's limit. A channel several sources carry can play on another's
+  connection when its own source's are all in use.
+- Channels play straight from the provider when the device decodes them
+  (HEVC, 10-bit, MPEG-2 and others), through the transcoder when it
+  can't; the transcode starts only for a player that needs it. Playback
+  details on the Live TV player say which, the codecs and the bitrate.
+- Groups in the provider's order, or A to Z for a provider that lists them
+  in none.
 
 ## Watching
 
-- Progress, history, star ratings, Continue Watching and Next Up per user.
-- Recently Added, Recently Released, Top Rated, More Like This and full-text
-  search.
-- Collections (from TMDB, curated, or smart) and playlists (ordered or smart).
+- Progress, history, ratings, Continue Watching and Next Up, per user.
+- Recently Added, Recently Released, Top Rated and More Like This.
+- Search across titles, people and channels that handles typos and words
+  in any order.
+- Collections from TMDB, hand-picked or smart, grouped into categories,
+  with administrators choosing which appear on Home.
+- Playlists, ordered or smart.
 
 ## Requests
 
-- Discover shows TMDB's movies and shows (trending, popular, upcoming,
-  anime) and marks what the libraries have. Search lists them too, after
-  the libraries' results, for those who may ask.
-- People ask for a movie, or for the seasons of a show the libraries lack;
-  administrators approve or decline, with a reason. Accounts may be allowed
-  to have theirs approved as asked, and limited to so many movies and
-  seasons a week. Profiles without a password and accounts with an age
-  limit don't ask until an administrator allows it.
-- Approved requests go to Radarr and Sonarr (with a quality profile and
-  root folder of their own for anime), and their downloads' progress shows.
-  A request is available, and its maker told, once a library has the movie
-  or every season asked for.
+- Discover what's trending, popular and upcoming on TMDB.
+- Request movies or missing seasons; administrators approve or decline,
+  or let some accounts auto-approve, with weekly limits.
+- Approved requests go to Radarr and Sonarr, with download progress and a
+  notification once it's ready.
 
 ## Accounts
 
-- Administrators, users and managed profiles for children, each with their
-  own libraries and age limit.
-- A profile switcher with optional PINs, invitation links, and a list of
-  signed-in devices that can be signed out remotely.
-- PINs work the same way on every app. A profile with one shows a lock, and
-  switching to it asks the PIN: a wrong one asks again, too many in 15
-  minutes say how long to wait, and after 100 wrong ones in a row the PIN
-  stops working until its owner or an administrator sets it again. A TV
-  starts straight into Home as the profile it was left on when that profile
-  has no PIN (Apple TV asks "Who's watching?" in a household of several,
-  unless Always start as names one). When it has one, the "Who's
-  watching?" a TV asks as it starts asks that PIN too, and one set to
-  always start as a profile asks it first, so a TV never starts as a
-  profile with a PIN without it. Signing in again on the web goes straight
-  in as the profile the browser was last used as, when it has no PIN. A
-  profile that can see more than yours and has no PIN takes its password,
-  in the browser; a TV signs in to it again with a code.
-- Two-step sign-in with an authenticator app, with recovery codes:
-  optional, or required of everyone by an administrator, in which case each
-  person sets it up at their next sign-in (for a TV, on their phone).
-- Apps sign in on Pley's own page and get only what you allow (browsing,
-  playing, playlists), never administration: OAuth 2.1 with client metadata
-  documents. Pley's own apps work without internet access; apps by other
-  publishers are off until an administrator allows them. TVs show a code to
-  type on Pley's `/link` page ([API.md](API.md#apps-oauth-21)).
-- Apps and tools that use the compatibility APIs get tokens of their own,
-  from Account or by signing in to the Jellyfin-compatible API, which work on
-  those APIs only and do only what you allow: watching and, for
-  administrators, seeing everyone's activity or managing libraries, never
-  accounts. A token can be limited to the addresses it is used from; Account
-  lists each one and revokes it
+- Administrators, users and managed profiles for kids, each with their
+  own libraries.
+- Age limits by rating (29 countries), by age, or by birthday.
+- Profile PINs, invite links, and remote sign-out of devices.
+- Two-step sign-in, optional or required for everyone.
+- Apps sign in through Pley and only get what you allow; TVs sign in with
+  a code ([API.md](API.md#apps-oauth-21)).
+- Separate tokens for tools that use the compatibility APIs
   ([COMPATIBILITY.md](COMPATIBILITY.md#tokens-for-other-apps)).
-- First-run setup needs a one-time code from the server's log, which the tray
-  icon fills in. Passwords have at least 8 characters and can't be common
-  ones ([SECURITY.md](../SECURITY.md)).
 
 ## Administration
 
-- Metadata editing with locked fields, Fix Match and a choice of artwork.
-- Settings with a Test button for each API key and service, a live dashboard
-  (playback, transcoder, scans, and charts of Pley's and the computer's CPU
-  and memory) and daily database backups ([STORAGE.md](STORAGE.md)).
+- Edit metadata, lock fields, fix matches and choose artwork.
+- A live dashboard (the processors, memory and network over the last five
+  minutes, and who Pley is sending to how fast), a Test button for every
+  service, and daily database backups ([STORAGE.md](STORAGE.md)).
+- Manage libraries, users and invites from an Android phone
+  ([ANDROID.md](ANDROID.md)).
 
 ## Compatibility APIs
 
-The Plex-compatible API, on Pley's own port by default (or 32400), for
-`python-plexapi`, library tools such as Kometa and activity monitors such
-as Tautulli: browsing with their filters, editing, collections, playlists,
-play queues, sessions, history and notifications.
-
-The Jellyfin-compatible API, off until it is turned on, on Pley's own port
-or one of its own (8096):
-Jellyfin's apps and others built on its API browse the libraries, play as
-they are or as HLS from Pley's transcoder, with subtitles, skip intro and
-credits, and keep watch state, favorites (My List) and ratings with Pley's
-accounts ([COMPATIBILITY.md](COMPATIBILITY.md)).
+- A Plex-compatible API for tools like Kometa, Tautulli and
+  `python-plexapi`.
+- A Jellyfin-compatible API for Jellyfin clients, with playback, subtitles,
+  skip intro and watch state ([COMPATIBILITY.md](COMPATIBILITY.md)).
 
 ## Offline
 
-On the home network everything works without the internet. Item pages
-download a file's original, which the Android app (phones and tablets) and
-the desktop app keep to play while the server is away; the Android app
-reports what was watched once it is back.
+- Everything works on your home network without internet access.
+- The Android and desktop apps download files to play while away.
 
 ## Performance
 
-Single binaries; SQLite in WAL mode with one writer; listings filtered,
-sorted and paged in SQL; compressed responses; pictures resized once and
-cached; transcodes throttled to about twice real time.
+Single binaries, SQLite in WAL mode, listings filtered and paged in SQL,
+compressed responses, images resized once and cached, and transcodes
+throttled to about twice real time.

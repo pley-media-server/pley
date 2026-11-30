@@ -22,7 +22,7 @@ export interface PlayRequest {
   audioIndex?: number | null;
   /** `-1`: none. */
   subtitleIndex?: number | null;
-  queue?: { kind: "playlist" | "collection"; id: number } | null;
+  queue?: { kind: "playlist" | "collection"; id: number } | { kind: "merged"; ids: number[] } | null;
 }
 
 export function audioStreams(file: MediaFile | null): MediaStream[] {
@@ -68,6 +68,17 @@ export function playingAudio(file: MediaFile | null, info: PlaybackInfo): MediaS
 }
 
 /**
+ * Whether `audio` is the track a player starts the file with by itself:
+ * the one flagged default, else the first; none plays when there is none.
+ */
+export function startsWith(file: MediaFile | null, audio: MediaStream | null): boolean {
+  if (!audio) return true;
+  const all = audioStreams(file);
+  const first = all.filter((s) => s.default)[0] ?? all[0];
+  return !first || first.index === audio.index;
+}
+
+/**
  * The subtitles to start with: as asked (`-1`: none, as a cast asks), else
  * the profile's choice; `null` is off, whatever the file flags.
  */
@@ -110,8 +121,24 @@ export function pictureUrlAt(url: string, atMs: number): string {
 /** Whether this TV decodes `stream`'s audio or sends it as it is to the receiver. */
 export function audioPlaysHere(stream: MediaStream | null, caps: ClientCaps | null): boolean {
   if (!stream || !caps) return true;
-  const codec = stream.codec.toLowerCase();
-  return caps.audio_codecs.concat(caps.audio_decode, caps.audio_passthrough).some((c) => c.toLowerCase() === codec);
+  return audioListed(stream.codec, caps);
+}
+
+/** Whether `caps` list the audio `codec` (the server's name), decoded or sent on. */
+export function audioListed(codec: string, caps: ClientCaps): boolean {
+  const c = codec.toLowerCase();
+  return caps.audio_codecs.concat(caps.audio_decode, caps.audio_passthrough).some((x) => x.toLowerCase() === c);
+}
+
+/**
+ * `caps` without the audio `codecs` (the server's names), decoded or sent
+ * on: the TV failed to play them, so the server picks another track or
+ * converts them.
+ */
+export function withoutAudio(caps: ClientCaps | null, codecs: readonly string[]): ClientCaps | null {
+  if (!caps || !codecs.length) return caps;
+  const kept = (list: string[]) => list.filter((c) => codecs.indexOf(c.toLowerCase()) < 0);
+  return { ...caps, audio_codecs: kept(caps.audio_codecs), audio_decode: kept(caps.audio_decode), audio_passthrough: kept(caps.audio_passthrough) };
 }
 
 /** Whether this TV opens `file`'s container as it is. */
@@ -120,6 +147,25 @@ export function containerPlaysHere(file: MediaFile | null, caps: ClientCaps | nu
   if (!container || !caps) return true;
   const list = caps.containers.map((c) => c.toLowerCase());
   return list.indexOf(container) >= 0 || (container === "mkv" && list.indexOf("matroska") >= 0) || (container === "matroska" && list.indexOf("mkv") >= 0);
+}
+
+/**
+ * The capabilities a stream is asked for with: only the audio the player
+ * plays in a stream's segments, when it says (`hls.audio`), so the server
+ * converts the rest. The fields stay the player's own.
+ */
+export function streamingCaps(caps: ClientCaps): ClientCaps {
+  const { audio, audio_channels: channels, ...hls } = caps.hls;
+  if (!audio && channels == null) return caps;
+  const plays = (list: string[]) => (audio ? list.filter((c) => audio.indexOf(c) >= 0) : list);
+  return {
+    ...caps,
+    audio_codecs: plays(caps.audio_codecs),
+    audio_decode: plays(caps.audio_decode),
+    audio_passthrough: plays(caps.audio_passthrough),
+    audio_channels: channels != null ? Math.min(caps.audio_channels, channels) : caps.audio_channels,
+    hls,
+  };
 }
 
 /** Whether the session will surely stream (HLS), before asking. */
@@ -206,8 +252,8 @@ export function mimeTypeOf(container: string | null | undefined): string | null 
 
 /**
  * The Dolby Vision guards (the Android app's DvGuards): a session that
- * would show wrong colours is asked for again another way. A remux of
- * profile 5 loses its signalling in MPEG-TS on a TV that doesn't read the
+ * would show wrong colors is asked for again another way. A remux of
+ * profile 5 loses its signaling in MPEG-TS on a TV that doesn't read the
  * master playlist's Dolby Vision codecs: transcode it. Direct play of
  * profile 7 on a TV that doesn't decode it: its HDR10 base layer.
  */

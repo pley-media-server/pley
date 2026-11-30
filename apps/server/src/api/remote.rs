@@ -120,7 +120,7 @@ pub struct PlayingChannel {
     name: String,
     number: Option<String>,
     logo: Option<String>,
-    /// The programme on now…
+    /// The program on now…
     now: Option<String>,
     /// …when it started and when it ends (unix seconds), for how far in it
     /// is…
@@ -238,7 +238,7 @@ async fn playing_live(state: &AppState, user: &AuthUser) -> ApiResult<Vec<Playin
             tracks: TrackOptions::default(),
             quality: None,
             qualities: Vec::new(),
-            volume: None,
+            volume: viewer.volume,
             markers: Vec::new(),
             started_at: viewer.started_at,
             reported_at_ms: viewer.seen_at_ms,
@@ -248,10 +248,10 @@ async fn playing_live(state: &AppState, user: &AuthUser) -> ApiResult<Vec<Playin
 }
 
 /// The user's sessions of the library's titles whose players are there
-/// ([`Session::is_active`]).
+/// ([`Session::is_listed`]).
 async fn playing_items(state: &AppState, user: &AuthUser) -> ApiResult<Vec<PlayingSession>> {
     let mut out = Vec::new();
-    for session in state.sessions.active().into_iter().filter(|s| s.user_id == user.id) {
+    for session in state.sessions.listed().into_iter().filter(|s| s.user_id == user.id) {
         let Some(row) = catalog::item(&state.db, user.id, session.item_id).await? else { continue };
         let file = catalog::file(&state.db, session.file_id).await?;
         let tracks = track_options(&file.as_ref().map(|f| f.streams()).unwrap_or_default());
@@ -535,6 +535,49 @@ fn check_track(streams: &[MediaStream], kind: StreamKind, index: i64, field: &st
     } else {
         format!("{field} must be one of the file's subtitle tracks, or -1 for none")
     }))
+}
+
+/// The audio and the subtitles a cast of a movie or an episode names, by
+/// stream index, checked against the tracks of its versions (`files`), as
+/// its receiver is to take them: see [`same_in_every_version`].
+fn cast_tracks(
+    files: &[catalog::FileRow],
+    audio: Option<i64>,
+    subtitles: Option<i64>,
+) -> ApiResult<(Option<i64>, Option<i64>)> {
+    let versions: Vec<Vec<MediaStream>> = files.iter().map(catalog::FileRow::streams).collect();
+    let streams = versions.concat();
+    if let Some(index) = audio {
+        check_track(&streams, StreamKind::Audio, index, "audio_index")?;
+    }
+    if let Some(index) = subtitles {
+        check_track(&streams, StreamKind::Subtitle, index, "subtitle_index")?;
+    }
+    Ok((
+        same_in_every_version(&versions, StreamKind::Audio, audio),
+        same_in_every_version(&versions, StreamKind::Subtitle, subtitles),
+    ))
+}
+
+/// The track of `kind` a cast names, by stream index, kept where it is the
+/// same track (language, title, forced) in every version of the title. The
+/// remote picked it from the version its page shows, but the receiver plays
+/// a version of its own choosing (the one it plays best, or the first),
+/// where the same index can be another language.
+/// Left out, the receiver starts with what the profile's saved choice, which
+/// the remote's pick saved, gives its own version. Subtitles off (`-1`) are
+/// the same in every version.
+fn same_in_every_version(versions: &[Vec<MediaStream>], kind: StreamKind, index: Option<i64>) -> Option<i64> {
+    let index = index?;
+    if kind == StreamKind::Subtitle && index == -1 {
+        return Some(index);
+    }
+    let mut tracks = versions.iter().map(|streams| {
+        let track = streams.iter().find(|s| s.kind == kind && s.index == index);
+        track.map(|s| (crate::streams::is_forced(s), s.language.as_deref(), s.title.as_deref()))
+    });
+    let first = tracks.next().flatten()?;
+    tracks.all(|track| track == Some(first)).then_some(index)
 }
 
 fn words(command: Control) -> &'static str {
@@ -916,7 +959,8 @@ fn reaches_nearby(user: &AuthUser, home: bool) -> bool {
 /// household's other profiles that switch to a casting remote's profile,
 /// each with the profile it is on (what they play stays theirs), and with
 /// `nearby=1`, for a home member, the Cast and AirPlay devices on the
-/// server's network ([`reaches_nearby`]).
+/// server's network ([`reaches_nearby`]), while the administrator has
+/// casting to them on.
 /// Administrators get only the household's too, and an app only when it
 /// [reaches the household](reaches_household).
 pub async fn devices(
@@ -954,13 +998,14 @@ pub async fn devices(
     if nearby && reaches_nearby(&user, home) {
         let taken: HashSet<IpAddr> =
             out.iter().filter(|d| d.casts.contains(&CastKind::Item)).filter_map(|d| d.address).collect();
-        let found = state.nearby.listed(state.config.cast_fixed.found(), state.network.wanted().discovery).await;
+        // Only those a cast can reach Pley from.
+        let found = crate::nearby::casts::reachable(&state).await;
         out.extend(found.into_iter().filter(|d| !taken.contains(&d.address.ip())).map(|d| RemoteDevice {
             receiver_id: d.key(),
             device_id: d.key(),
             kind: d.kind(),
             name: Some(d.name),
-            casts: BTreeSet::from([CastKind::Item]),
+            casts: BTreeSet::from([CastKind::Item, CastKind::Live]),
             profile: None,
             protocol: Some(d.protocol.word()),
             switches: false,
@@ -1024,14 +1069,31 @@ const WITH_TRACKS: [&str; 2] = ["movie", "episode"];
 const CASTABLE: [&str; 7] = ["movie", "episode", "show", "season", "track", "album", "artist"];
 
 /// The device on the server's network of `id`, as the household's lists
-/// show it: to a home member only, as [`reaches_nearby`] says.
-async fn nearby_device(state: &AppState, user: &AuthUser, id: &str) -> ApiResult<crate::nearby::Found> {
+/// show it: to a home member only, as [`reaches_nearby`] says, while the
+/// administrator has casting to such devices on
+/// ([`crate::nearby::casts::turned_on`]), and only while a device can reach
+/// Pley ([`crate::nearby::casts::reaches_pley`]): otherwise `unreachable`
+/// answers, without a look. One the remote listed
+/// longer ago than the server keeps devices is looked for again; no one
+/// else makes the server look.
+async fn nearby_device(
+    state: &AppState,
+    user: &AuthUser,
+    id: &str,
+    unreachable: fn() -> AppError,
+) -> ApiResult<crate::nearby::Found> {
     let everyone = crate::accounts::users(&state.db).await?;
     let home = everyone.iter().any(|u| u.id == user.id && u.home);
+    let unknown = || AppError::not_found("no such device");
+    // Turned off, there is no such device, as the lists show.
+    if !reaches_nearby(user, home) || !crate::nearby::casts::turned_on(state) {
+        return Err(unknown());
+    }
+    if !crate::nearby::casts::reaches_pley(state) {
+        return Err(unreachable());
+    }
     let discovery = state.network.wanted().discovery;
-    let device =
-        state.nearby.device(id, state.config.cast_fixed.found(), discovery).filter(|_| reaches_nearby(user, home));
-    device.ok_or_else(|| AppError::not_found("no such device"))
+    state.nearby.device(id, state.config.cast_fixed.found(), discovery).await.ok_or_else(unknown)
 }
 
 #[derive(Debug, Deserialize)]
@@ -1056,7 +1118,9 @@ pub async fn pair(
     use crate::airplay::pairing::Failed;
     use axum::response::IntoResponse;
     let Json(body) = body.map_err(|err| AppError::bad_request(err.body_text()))?;
-    let device = nearby_device(&state, &user, &id).await?;
+    // No cast plays while no device can reach Pley: there is nothing to
+    // pair with then, as the lists show.
+    let device = nearby_device(&state, &user, &id, || AppError::not_found("no such device")).await?;
     if device.protocol != crate::nearby::Protocol::AirPlay {
         return Err(AppError::ConflictAs("not_pairable", "this device needs no pairing".to_owned()));
     }
@@ -1096,37 +1160,36 @@ pub async fn pair(
 }
 
 /// A cast to a Google Cast or AirPlay device ([`crate::cast`],
-/// [`crate::airplay`]): a movie or an
-/// episode, by a home member, played by the server on the device.
+/// [`crate::airplay`]): a movie, an episode or a Live TV channel, by a home
+/// member, played by the server on the device.
 async fn cast_to_device(state: &AppState, user: &AuthUser, id: &str, body: Cast) -> ApiResult<StatusCode> {
-    let device = nearby_device(state, user, id).await?;
+    let device = nearby_device(state, user, id, crate::nearby::casts::unreachable).await?;
     if body.profile_id.is_some_and(|p| p != user.id) || body.device_id.is_some() {
         return Err(AppError::not_found("no such device"));
     }
+    let not_castable =
+        || AppError::ConflictAs("not_castable", "this device plays movies, episodes and channels".to_owned());
+    if let (None, None, Some(channel_id)) = (body.item_id, body.playlist_id, body.channel_id) {
+        // Started apart from the request, as a title's cast is.
+        let (state, user) = (state.clone(), user.clone());
+        let started =
+            tokio::spawn(async move { crate::nearby::casts::start_channel(&state, &user, device, channel_id).await });
+        started.await.map_err(|err| AppError::Internal(anyhow::anyhow!("a cast's start failed: {err}")))??;
+        return Ok(StatusCode::NO_CONTENT);
+    }
     let (Some(item_id), None, None) = (body.item_id, body.playlist_id, body.channel_id) else {
-        return Err(AppError::ConflictAs("not_castable", "this device plays movies and episodes".to_owned()));
+        return Err(not_castable());
     };
     let row = item_or_404(state, user.id, item_id).await?;
     if !WITH_TRACKS.contains(&row.kind.as_str()) {
-        return Err(AppError::ConflictAs("not_castable", "this device plays movies and episodes".to_owned()));
+        return Err(not_castable());
     }
     if body.start_ms.is_some_and(|start| !(0..=MAX_UNKNOWN_SEEK_MS).contains(&start)) {
         return Err(AppError::bad_request(format!("start_ms must be between 0 and {MAX_UNKNOWN_SEEK_MS}")));
     }
     let files = catalog::files_for_item(&state.db, row.id).await?;
-    let streams: Vec<MediaStream> = files.iter().flat_map(|f| f.streams()).collect();
-    if let Some(index) = body.audio_index {
-        check_track(&streams, StreamKind::Audio, index, "audio_index")?;
-    }
-    if let Some(index) = body.subtitle_index {
-        check_track(&streams, StreamKind::Subtitle, index, "subtitle_index")?;
-    }
-    let cast = crate::nearby::casts::Cast {
-        item_id,
-        start_ms: body.start_ms,
-        audio_index: body.audio_index,
-        subtitle_index: body.subtitle_index,
-    };
+    let (audio_index, subtitle_index) = cast_tracks(&files, body.audio_index, body.subtitle_index)?;
+    let cast = crate::nearby::casts::Cast { item_id, start_ms: body.start_ms, audio_index, subtitle_index };
     // Started apart from the request, which a client or a proxy may drop
     // while the device loads: the cast then either plays and is followed,
     // or ends its session.
@@ -1189,6 +1252,7 @@ pub async fn cast(
     // The device another profile's receiver is, which switches.
     let device = (owner != user.id).then(|| receiver.device_id.clone());
     let picked = body.audio_index.is_some() || body.subtitle_index.is_some();
+    let (mut audio_index, mut subtitle_index) = (None, None);
     let kind = match (body.item_id, body.playlist_id, body.channel_id) {
         (Some(item_id), None, None) => {
             let row = item_or_404(&state, user.id, item_id).await?;
@@ -1205,13 +1269,7 @@ pub async fn cast(
                     return Err(AppError::bad_request("audio_index and subtitle_index go with a movie or an episode"));
                 }
                 let files = catalog::files_for_item(&state.db, row.id).await?;
-                let streams: Vec<MediaStream> = files.iter().flat_map(|f| f.streams()).collect();
-                if let Some(index) = body.audio_index {
-                    check_track(&streams, StreamKind::Audio, index, "audio_index")?;
-                }
-                if let Some(index) = body.subtitle_index {
-                    check_track(&streams, StreamKind::Subtitle, index, "subtitle_index")?;
-                }
+                (audio_index, subtitle_index) = cast_tracks(&files, body.audio_index, body.subtitle_index)?;
             }
             CastKind::Item
         }
@@ -1285,8 +1343,8 @@ pub async fn cast(
         channel_id: body.channel_id,
         start_ms: body.start_ms,
         shuffle: body.shuffle.unwrap_or(false),
-        audio_index: body.audio_index,
-        subtitle_index: body.subtitle_index,
+        audio_index,
+        subtitle_index,
         from,
         profile_id: switch_ticket.is_some().then_some(user.id),
         switch_ticket,
@@ -1305,9 +1363,10 @@ async fn has_pin(state: &AppState, id: i64) -> ApiResult<bool> {
 /// has it): a caster freer than `owner` takes a PIN, and one that has to
 /// set up two-step sign-in, which the server requires, can't be switched
 /// to. An administrator's profile goes only to an app's device
-/// (`device_id`), whose tokens never have administrator rights: a browser's
-/// or the desktop app's sign-in would stay one with them. The PIN itself is
-/// checked next.
+/// (`device_id`), whose tokens never have administrator rights, nor, once
+/// a cast switched it, that role's rights over others, whoever allowed the
+/// app ([`AuthUser::role_holds`]): a browser's or the desktop app's sign-in
+/// would stay one with them. The PIN itself is checked next.
 async fn check_cast_switch(state: &AppState, owner: i64, caster: i64, device_id: &str) -> ApiResult<()> {
     let (Some(device), Some(to)) =
         (switch_target(state, owner, owner).await?, switch_target(state, owner, caster).await?)
@@ -1351,9 +1410,16 @@ mod tests {
             all_libraries: true,
             max_age: None,
             app: app.map(|client_id| {
-                Arc::new(AppAccess { grant_id: 7, client_id: client_id.into(), scopes: Scopes::all(), approved_by: 1 })
+                Arc::new(AppAccess {
+                    grant_id: 7,
+                    client_id: client_id.into(),
+                    scopes: Scopes::all(),
+                    approved_by: 1,
+                    by_cast: false,
+                })
             }),
             compatibility: token.then_some(CompatibilityAccess { token_id: 3, scopes: compatibility::Scopes::play() }),
+            shows_audiobooks: false,
         }
     }
 

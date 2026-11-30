@@ -1,7 +1,6 @@
 {
   "controls": {
     "chapters": "Chapitres",
-    "sleep": "Minuteur de veille",
     "speed": "Vitesse",
     "previous": "Précédent",
     "play": "Lire",
@@ -11,7 +10,6 @@
     "audio": "Audio",
     "quality": "Qualité",
     "info": "Infos",
-    "endsAt": "Fin à {{time}}",
     "intro": "Intro",
     "credits": "Générique"
   },
@@ -39,28 +37,13 @@
     "lastEpisode": "C’est le dernier épisode",
     "lastInQueue": "C’est le dernier de la liste"
   },
-  "sleep": {
-    "title": "Minuteur de veille",
-    "off": "Désactivé",
-    "minutes": "{{minutes}} min",
-    "minutesLeft_one": "Il reste {{count}} min",
-    "minutesLeft_many": "Il reste {{count}} min",
-    "minutesLeft_other": "Il reste {{count}} min",
-    "end": {
-      "episode": "Fin de cet épisode",
-      "movie": "Fin de ce film",
-      "track": "Fin de ce titre",
-      "video": "Fin de cette vidéo"
-    },
-    "pausingIn": "Mise en pause dans {{seconds}} s",
-    "keepWatching": "Continuer à regarder"
-  },
   "upNext": {
     "title": "À suivre",
     "episode": "À suivre · {{episode}}",
     "playNow": "Regarder",
+    "playNowIn": "Regarder ({{seconds}})",
     "cancel": "Annuler",
-    "nextIn": "{{seconds}} s"
+    "nextIn": "Suivant dans {{seconds}}"
   },
   "speed": {
     "normal": "Normale",
@@ -140,6 +123,7 @@
     "playerGaveUp": "Le lecteur de la TV a abandonné.",
     "playerGaveUpWith": "Le lecteur de la TV a abandonné ({{detail}}).",
     "originalFailed": "Cet appareil n’a pas pu lire le fichier original.",
+    "originalAudioFailed": "Cet appareil n’a pas pu lire l’audio original.",
     "originalNotSmooth": "L’original n’était pas fluide sur cet appareil.",
     "stoppedByAdmin": "La lecture a été arrêtée par l’administrateur du serveur.",
     "stoppedElsewhere": "La lecture a été arrêtée depuis un autre appareil."

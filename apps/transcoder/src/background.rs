@@ -61,6 +61,8 @@ pub const MAX_SUBTITLES: Duration = Duration::from_secs(90);
 struct State {
     /// Playbacks starting, by id: until when each holds background work at most.
     starts: HashMap<u64, Instant>,
+    /// Those of them a player waits for (see [`Background::start_waited`]).
+    waited: HashMap<u64, Instant>,
     next_id: u64,
     /// Until when the server asked for background work to wait.
     held_until: Option<Instant>,
@@ -109,10 +111,25 @@ impl Background {
     /// A playback starts: background work waits until the guard is dropped,
     /// or [`MAX_START`] at most.
     pub fn start(self: &Arc<Self>) -> Starting {
+        self.begin(false)
+    }
+
+    /// A playback starts and its player waits for it (Play, a seek): as
+    /// [`Background::start`], and transcodes far enough ahead of their own
+    /// players pause meanwhile too (see [`Background::waited`]).
+    pub fn start_waited(self: &Arc<Self>) -> Starting {
+        self.begin(true)
+    }
+
+    fn begin(self: &Arc<Self>, waited: bool) -> Starting {
         let mut state = self.state.lock();
         let id = state.next_id;
         state.next_id += 1;
-        state.starts.insert(id, Instant::now() + MAX_START);
+        let until = Instant::now() + MAX_START;
+        state.starts.insert(id, until);
+        if waited {
+            state.waited.insert(id, until);
+        }
         drop(state);
         self.changed.send_replace(());
         Starting { background: self.clone(), id }
@@ -164,6 +181,21 @@ impl Background {
         self.state.lock().starting_until(Instant::now()).is_some()
     }
 
+    /// Whether a player waits for a playback to start now
+    /// ([`Background::start_waited`]), [`MAX_START`] at most from its start.
+    pub fn waited(&self) -> bool {
+        let now = Instant::now();
+        self.state.lock().waited.values().any(|until| *until > now)
+    }
+
+    /// Changes from now on: starts, transcodes, holds and reads of
+    /// subtitles beginning and ending.
+    pub fn changes(&self) -> watch::Receiver<()> {
+        let mut changes = self.changed.subscribe();
+        changes.mark_unchanged();
+        changes
+    }
+
     /// Background processes paused now.
     pub fn paused(&self) -> usize {
         self.paused.load(Relaxed)
@@ -200,7 +232,14 @@ impl Background {
     /// transcodes or reads a player's subtitles, and paused while something
     /// does. Its output and log; an error when it fails or runs longer than
     /// `timeout`.
-    pub async fn run(&self, mut cmd: Command, timeout: Duration) -> ApiResult<(Vec<u8>, String)> {
+    pub async fn run(&self, cmd: Command, timeout: Duration) -> ApiResult<(Vec<u8>, String)> {
+        self.run_limited(cmd, timeout, usize::MAX).await
+    }
+
+    /// [`Background::run`] keeping at most `limit` bytes of the output, for
+    /// output a file decides the size of: more is an error, and is read on
+    /// and dropped meanwhile, so the process isn't held up.
+    pub async fn run_limited(&self, mut cmd: Command, timeout: Duration, limit: usize) -> ApiResult<(Vec<u8>, String)> {
         self.wait().await;
         cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = cmd.spawn().map_err(|e| ApiError::Internal(anyhow::anyhow!("failed to start ffmpeg: {e}")))?;
@@ -208,12 +247,13 @@ impl Background {
             return Err(ApiError::Internal(anyhow::anyhow!("ffmpeg pipes unavailable")));
         };
         let (status, stdout, stderr) =
-            tokio::join!(self.supervise(&mut child, timeout), read_all(stdout), read_all(stderr));
+            tokio::join!(self.supervise(&mut child, timeout), read_up_to(stdout, limit), read_all(stderr));
         let stderr = String::from_utf8_lossy(&stderr).trim().to_owned();
         if !status?.success() {
             let message = stderr.lines().last().unwrap_or("ffmpeg failed").to_owned();
             return Err(ApiError::Failed(message));
         }
+        let stdout = stdout.ok_or_else(|| ApiError::Failed(format!("more than {limit} bytes of output")))?;
         Ok((stdout, stderr))
     }
 
@@ -263,7 +303,10 @@ pub struct Starting {
 
 impl Drop for Starting {
     fn drop(&mut self) {
-        self.background.state.lock().starts.remove(&self.id);
+        let mut state = self.background.state.lock();
+        state.starts.remove(&self.id);
+        state.waited.remove(&self.id);
+        drop(state);
         self.background.changed.send_replace(());
     }
 }
@@ -338,6 +381,19 @@ async fn read_all(mut pipe: impl AsyncRead + Unpin) -> Vec<u8> {
     out
 }
 
+/// All of a pipe, or `None` when it gives more than `limit` bytes: the rest
+/// is read and dropped.
+async fn read_up_to(pipe: impl AsyncRead + Unpin, limit: usize) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    let mut kept = pipe.take(u64::try_from(limit).unwrap_or(u64::MAX).saturating_add(1));
+    let _ = kept.read_to_end(&mut out).await;
+    if out.len() <= limit {
+        return Some(out);
+    }
+    let _ = tokio::io::copy(&mut kept.into_inner(), &mut tokio::io::sink()).await;
+    None
+}
+
 #[cfg(windows)]
 #[link(name = "ntdll.dll", kind = "raw-dylib", modifiers = "+verbatim")]
 unsafe extern "system" {
@@ -376,6 +432,14 @@ mod tests {
     #[cfg(any(windows, target_os = "linux"))]
     use tokio::io::{AsyncBufReadExt, BufReader};
 
+    #[tokio::test]
+    async fn output_over_its_limit_is_none() {
+        assert_eq!(read_up_to(&b"cues"[..], 4).await.as_deref(), Some(&b"cues"[..]));
+        assert_eq!(read_up_to(&b"cues!"[..], 4).await, None);
+        assert_eq!(read_up_to(&b""[..], 0).await.as_deref(), Some(&b""[..]));
+        assert_eq!(read_up_to(&b"cues"[..], usize::MAX).await.as_deref(), Some(&b"cues"[..]));
+    }
+
     #[tokio::test(start_paused = true)]
     async fn starts_hold_background_work_until_they_are_over() {
         let bg = Background::new();
@@ -404,6 +468,26 @@ mod tests {
         bg.wait().await;
         assert_eq!(started.elapsed().as_secs(), MAX_START.as_secs());
         assert!(!bg.held());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_player_waits_for_its_start_until_it_is_over_for_a_while_at_most() {
+        let bg = Background::new();
+        let mut changes = bg.changes();
+        let restart = bg.start();
+        assert!(bg.starting());
+        assert!(!bg.waited(), "a restart ahead of the player keeps nobody waiting");
+        changes.borrow_and_update();
+        let play = bg.start_waited();
+        assert!(bg.waited());
+        assert!(changes.has_changed().unwrap(), "told");
+        drop(play);
+        assert!(!bg.waited());
+        assert!(bg.starting(), "the restart goes on");
+        drop(restart);
+        let _forgotten = bg.start_waited();
+        tokio::time::sleep(MAX_START).await;
+        assert!(!bg.waited());
     }
 
     #[tokio::test(start_paused = true)]

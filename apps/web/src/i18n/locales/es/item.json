@@ -38,13 +38,17 @@
     "collections_other": "{{count, number}} colecciones",
     "items_one": "{{count, number}} elemento",
     "items_many": "{{count, number}} elementos",
-    "items_other": "{{count, number}} elementos"
+    "items_other": "{{count, number}} elementos",
+    "parts_one": "{{count, number}} parte",
+    "parts_many": "{{count, number}} de partes",
+    "parts_other": "{{count, number}} partes"
   },
   "sectionError": {
     "albums": "No se pudieron cargar los álbumes: {{error}}",
     "tracks": "No se pudieron cargar las pistas: {{error}}",
     "seasons": "No se pudieron cargar las temporadas: {{error}}",
-    "episodes": "No se pudieron cargar los episodios: {{error}}"
+    "episodes": "No se pudieron cargar los episodios: {{error}}",
+    "parts": "No se pudieron cargar las partes: {{error}}"
   },
   "summary": {
     "readMore": "Leer más"
@@ -120,6 +124,7 @@
       "match": "Corregir coincidencia…",
       "thumb": "Elegir miniatura…",
       "poster": "Elegir póster…",
+      "cover": "Elegir portada…",
       "backdrop": "Elegir fondo…"
     },
     "details": {
@@ -127,6 +132,7 @@
       "hint": "Los campos editados se bloquean <lock/> para que las actualizaciones de metadatos los conserven. Desbloquea un campo para que la próxima actualización vuelva a rellenarlo.",
       "nfoHint": "Los campos del archivo NFO que está a su lado prevalecen sobre la fuente de metadatos; una edición aquí prevalece sobre ellos.",
       "genresPlaceholder": "Drama, Suspense",
+      "namesPlaceholder": "Un nombre por línea",
       "locked": "Bloqueado: haz clic para desbloquear",
       "willUnlock": "Se desbloqueará",
       "ratingCountry": "País: {{country}}",
@@ -137,6 +143,10 @@
         "title": "Título",
         "sort_title": "Título para ordenar",
         "original_title": "Título original",
+        "authors": "Autores",
+        "narrators": "Narradores",
+        "series": "Serie",
+        "series_index": "Libro de la serie",
         "year": "Año",
         "release_date": "Fecha de estreno",
         "content_rating": "Clasificación",
@@ -152,15 +162,22 @@
     "match": {
       "title": "Corregir coincidencia",
       "byHand": "Asociado aquí a mano. Un archivo NFO a su lado no cambia esta coincidencia hasta que la deshagas.",
+      "bookByHand": "Asociado aquí a mano. Las actualizaciones y los archivos del libro no cambian esta coincidencia hasta que la deshagas.",
       "undo": "Deshacer la corrección",
       "undone": "Corrección de la coincidencia deshecha",
       "matched": "Asociado a “{{title}}”",
       "noMatches": "No hay coincidencias. Prueba con otro título o sin año.",
-      "current": "Actual"
+      "current": "Actual",
+      "bookTitle": "Título, o un ASIN de Audible",
+      "author": "Autor",
+      "noBookMatches": "No hay coincidencias. Prueba con otro título, sin autor o con el ASIN del libro.",
+      "audible": "Audible · {{asin}}",
+      "openLibrary": "Open Library · {{id}}"
     },
     "artwork": {
       "titles": {
         "poster": "Elegir póster",
+        "cover": "Elegir portada",
         "backdrop": "Elegir fondo",
         "thumb": "Elegir miniatura"
       },
@@ -170,7 +187,8 @@
       "upload": "Subir una imagen…",
       "uploading": "Subiendo…",
       "loadError": "{{error}} Aún puedes subir una imagen.",
-      "none": "TMDB no tiene otras ilustraciones para este elemento."
+      "none": "TMDB no tiene otras ilustraciones para este elemento.",
+      "noCovers": "Open Library y Audible no tienen portadas para este libro. Si está asociado al libro equivocado, corrige primero la coincidencia."
     }
   },
   "request": {
@@ -268,6 +286,75 @@
       "release": "Fecha de estreno",
       "title": "Título",
       "custom": "Personalizado"
+    },
+    "category": "Categoría",
+    "categoryHint": "La pestaña Colecciones las agrupa por categoría.",
+    "onRecommended": "Mostrar en Recomendado de la biblioteca",
+    "onHome": "Mostrar en Inicio"
+  },
+  "collectionPoster": {
+    "title": "Cambiar el póster",
+    "background": "Fondo",
+    "posters": "Pósteres",
+    "custom": "Imagen",
+    "customHint": "Sube una imagen para usarla como póster de esta colección.",
+    "customHas": "Esta colección usa una imagen que subiste. Sube otra para reemplazarla.",
+    "postersHint": "Hasta sus cuatro primeros pósteres en cuadrícula, o su póster solo si tiene uno.",
+    "postersTmdb": "El póster de TMDB para esta colección, o sus primeros pósteres si TMDB no tiene ninguno.",
+    "postersIconHint": "Sus cuatro primeros pósteres en cuadrícula, con su icono sobre una franja de color abajo.",
+    "colorHint": "Su icono sobre un color liso.",
+    "color": "Color",
+    "iconLabel": "Icono",
+    "noIcon": "Sin icono",
+    "noIconOnColor": "Un fondo de color necesita un icono",
+    "saved": "Póster actualizado",
+    "colors": {
+      "red": "Rojo",
+      "orange": "Naranja",
+      "amber": "Ámbar",
+      "green": "Verde",
+      "teal": "Verde azulado",
+      "blue": "Azul",
+      "violet": "Violeta",
+      "pink": "Rosa",
+      "slate": "Pizarra"
+    },
+    "icons": {
+      "star": "Estrella",
+      "clock": "Reloj",
+      "calendar": "Calendario",
+      "eye-off": "Sin ver",
+      "heart": "Corazón",
+      "flame": "Llama",
+      "trophy": "Trofeo",
+      "award": "Premio",
+      "sparkles": "Destellos",
+      "ghost": "Fantasma",
+      "rocket": "Cohete",
+      "wand-sparkles": "Varita mágica",
+      "drama": "Máscaras de teatro",
+      "face-grinning": "Sonrisa",
+      "swords": "Espadas",
+      "zap": "Rayo",
+      "fingerprint": "Huella",
+      "mountain-snow": "Montaña",
+      "globe": "Globo terráqueo",
+      "landmark": "Monumento",
+      "video": "Cámara",
+      "dog": "Perro",
+      "baby": "Bebé",
+      "users": "Personas",
+      "popcorn": "Palomitas",
+      "book-open": "Libro",
+      "snowflake": "Copo de nieve",
+      "sun": "Sol",
+      "leaf": "Hoja",
+      "tree-pine": "Pino",
+      "clapperboard": "Claqueta",
+      "tv": "Tele",
+      "music": "Música",
+      "book-headphones": "Audiolibro",
+      "layers": "Capas"
     }
   },
   "collections": {
@@ -276,7 +363,18 @@
     "moviesHint": "Las películas de una misma colección de TMDB se agrupan aquí en cuanto haya dos en esta biblioteca.",
     "moviesHintAdmin": "Las películas de una misma colección de TMDB se agrupan aquí en cuanto haya dos en esta biblioteca. También puedes crear las tuyas.",
     "showsHintAdmin": "Agrupa series en tus propias colecciones.",
-    "noneHere": "Esta biblioteca aún no tiene colecciones."
+    "noneHere": "Esta biblioteca aún no tiene colecciones.",
+    "type": "Tipo",
+    "types": {
+      "all": "Todos los tipos",
+      "manual": "Hechas a mano",
+      "smart": "Inteligentes",
+      "tmdb": "De TMDB"
+    },
+    "category": "Categoría",
+    "allCategories": "Todas las categorías",
+    "clearFilters": "Quitar filtros",
+    "noMatches": "Ninguna colección coincide con estos filtros"
   },
   "playlist": {
     "loadError": "No se pudo cargar esta lista de reproducción",
@@ -306,5 +404,62 @@
     "loadError": "No se pudieron cargar tus listas de reproducción",
     "empty": "Aún no hay listas de reproducción",
     "emptyHint": "Crea una aquí o usa “Añadir a una lista de reproducción” en una película, serie, álbum o episodio (también con clic derecho en un póster)."
+  },
+  "book": {
+    "kind": "Audiolibro",
+    "and": "y",
+    "by": "de {{names}}",
+    "readBy": "Narrado por {{names}}",
+    "seriesPlace": "{{series}}, libro {{number, number}}",
+    "progress": "Escuchado",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "listenAgain": "Volver a escuchar",
+    "fromStart": "Desde el principio",
+    "upTo": "Vas por {{part}}",
+    "parts": "Partes",
+    "chapters": "Capítulos",
+    "heard": "Terminado",
+    "markListened": "Marcar como escuchado",
+    "markUnlistened": "Marcar como no escuchado",
+    "listened": "Escuchado",
+    "unlistened": "No escuchado",
+    "percentListened": "{{percent}} escuchado"
+  },
+  "categories": {
+    "manage": "Categorías",
+    "title": "Categorías",
+    "hint": "Las colecciones se agrupan por estas categorías, en este orden, en todas las bibliotecas. Las que no tienen ninguna van en Otras.",
+    "newName": "Nueva categoría",
+    "deleteTitle": "¿Eliminar la categoría?",
+    "deleteMessage": "Se eliminará «{{title}}». Sus colecciones se quedan, en Otras.",
+    "drag": "Arrastra para reordenar",
+    "rename": "Renombrar {{title}}",
+    "delete": "Eliminar {{title}}",
+    "moveUp": "Subir {{title}}",
+    "moveDown": "Bajar {{title}}",
+    "moved": "{{title}} pasó a la posición {{position}} de {{total}}",
+    "fromLabel": "De la etiqueta {{label}}",
+    "pleys": "De Pley",
+    "taken": "Ya hay otra categoría con este nombre."
+  },
+  "rows": {
+    "drag": "Arrastra para reordenar",
+    "moveUp": "Subir {{title}}",
+    "moveDown": "Bajar {{title}}",
+    "remove": "Quitar {{title}}",
+    "moved": "{{title}} pasó a la posición {{position}} de {{total}}",
+    "recommendedTitle": "Filas de Recomendado",
+    "recommendedHint": "Las colecciones que se muestran como filas en Recomendado de esta biblioteca, después de Seguir viendo, para todos.",
+    "restore": "Restaurar las de Pley",
+    "restored_one": "{{count, number}} colección restaurada",
+    "restored_many": "{{count, number}} de colecciones restauradas",
+    "restored_other": "{{count, number}} colecciones restauradas",
+    "nothingToRestore": "Nada que restaurar: las colecciones de Pley están todas",
+    "noRows": "Aún no hay filas.",
+    "add": "Añadir una fila",
+    "pick": "Elige una colección",
+    "homeTitle": "Filas de Inicio",
+    "homeHint": "Las filas de Inicio después de Seguir viendo y Mi lista, para todos. Las colecciones con el mismo título en varias bibliotecas son una sola fila. Pon una colección en Inicio desde su ventana Editar."
   }
 }

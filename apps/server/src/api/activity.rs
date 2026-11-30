@@ -92,11 +92,11 @@ pub struct Activity {
 
 /// `GET /api/activity`: what plays and what the server is busy with. Who
 /// oversees playback ([`AuthUser::oversees_playback`]) sees everyone's
-/// sessions, anyone else their own. The library work's counters go by
-/// administrator rights, which an app's token never has.
+/// sessions, anyone else their own. The library work's counters are for
+/// who manages the server ([`AuthUser::administers`]).
 pub async fn activity(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Activity>> {
     let everyone = user.oversees_playback();
-    let sessions: Vec<_> = state.sessions.active().into_iter().filter(|s| everyone || s.user_id == user.id).collect();
+    let sessions: Vec<_> = state.sessions.listed().into_iter().filter(|s| everyone || s.user_id == user.id).collect();
     let jobs: HashMap<String, JobStatus> = if sessions.iter().any(|s| s.job_id().is_some()) {
         match state.transcoder.status().await {
             Ok(status) => status.jobs.into_iter().map(|j| (j.id.clone(), j)).collect(),
@@ -132,10 +132,10 @@ pub async fn activity(State(state): State<AppState>, user: AuthUser) -> ApiResul
                 .map(|job| super::playback::transcode_seen_by(&user, job)),
         });
     }
-    let analysis = if user.is_admin { state.markers.status() } else { None };
-    let seasons_pending = if user.is_admin { state.markers.pending() } else { 0 };
-    let previews_pending = if user.is_admin { state.trickplay.pending() } else { 0 };
-    let previews_running = if user.is_admin { state.trickplay.running() } else { 0 };
+    let analysis = if user.administers() { state.markers.status() } else { None };
+    let seasons_pending = if user.administers() { state.markers.pending() } else { 0 };
+    let previews_pending = if user.administers() { state.trickplay.pending() } else { 0 };
+    let previews_running = if user.administers() { state.trickplay.running() } else { 0 };
     let library_work = (seasons_pending + previews_pending > 0).then(|| state.schedule.status());
     // Scans of libraries the user can't open stay private (their names too).
     let libraries = access::library_ids(&state.db, &user).await?;
@@ -207,7 +207,14 @@ pub async fn events(
 ) -> ApiResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
     let slot = StreamSlot::take(token.as_deref())?;
     // Events about libraries the user can't open aren't theirs to see.
-    let libraries = Arc::new(parking_lot::RwLock::new(access::library_ids(&state.db, &user).await?));
+    let libraries = Arc::new(parking_lot::RwLock::new(access::account_library_ids(&state.db, &user).await?));
+    // Nor are those of libraries the request doesn't get (audiobooks, for
+    // an app that doesn't show them). A library's kind never changes: each
+    // is asked about once, at its first event, so one added since the
+    // stream opened is known before its scan is heard. A request that gets
+    // audiobooks never asks.
+    let withheld = Arc::new(parking_lot::Mutex::new(HashMap::<i64, bool>::new()));
+    let asker = (!user.audiobooks()).then(|| Arc::new((state.db.clone(), user.clone())));
     // Requests' events go to an app's stream only with `requests`, and
     // those for managers to managers' streams, while the session is one.
     let asks = user.allowed(Scope::Requests);
@@ -264,7 +271,7 @@ pub async fn events(
                     ended.cancel();
                     break;
                 };
-                if let Ok(ids) = access::library_ids(&state.db, &user).await {
+                if let Ok(ids) = access::account_library_ids(&state.db, &user).await {
                     *libraries.write() = ids;
                 }
                 // An account made an administrator, or no longer one.
@@ -299,11 +306,30 @@ pub async fn events(
         .filter(move |event| match (event.library_id(), &*libraries.read()) {
             (Some(id), Some(ids)) => ids.contains(&id),
             _ => true,
-        })
-        .map(move |event| {
-            let _ = (&gone, &slot);
-            Ok(Event::default().json_data(event).unwrap_or_else(|_| Event::default().comment("encode error")))
         });
+    let stream = futures::StreamExt::filter_map(stream, move |event| {
+        let ask = event.library_id().and_then(|id| Some((id, asker.clone()?, withheld.clone())));
+        async move {
+            let Some((id, asker, withheld)) = ask else {
+                return Some(event);
+            };
+            let known = withheld.lock().get(&id).copied();
+            let withholds = match known {
+                Some(withholds) => withholds,
+                None => match access::withholds(&asker.0, &asker.1, id).await {
+                    Ok(withholds) => *withheld.lock().entry(id).or_insert(withholds),
+                    // Heard, as on a server without audiobooks (what an app
+                    // shows, not what it may open), and asked again next time.
+                    Err(_) => false,
+                },
+            };
+            (!withholds).then_some(event)
+        }
+    })
+    .map(move |event| {
+        let _ = (&gone, &slot);
+        Ok(Event::default().json_data(event).unwrap_or_else(|_| Event::default().comment("encode error")))
+    });
     // The stream never ends on its own and the web UI keeps one open while
     // someone is signed in: end it when the server stops, or the graceful
     // shutdown would wait for it.

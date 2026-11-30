@@ -1,13 +1,21 @@
 {
   "hubs": {
     "continueWatching": "Reprendre la lecture",
+    "continueListening": "Reprendre l’écoute",
     "myList": "Ma liste",
     "recentlyAddedIn": "Ajouts récents dans {{library}}",
     "recentlyAdded": "Ajouts récents",
     "recentlyAddedShows": "Séries ajoutées récemment",
     "recentlyAddedAlbums": "Albums ajoutés récemment",
+    "recentlyAddedBooks": "Livres ajoutés récemment",
     "recentlyReleased": "Sorties récentes",
-    "topRated": "Les mieux notés"
+    "topRated": "Les mieux notés",
+    "topUnwatched": "Les mieux notés à voir"
+  },
+  "collections": {
+    "highlights": "À la une",
+    "box_sets": "Sagas",
+    "other": "Autres"
   },
   "tray": {
     "open": "&Ouvrir Pley",

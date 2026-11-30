@@ -280,7 +280,7 @@ internal fun TvDriveLine(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(36.dp).background(if (focused) Color.Black.copy(alpha = 0.18f) else PleyColors.Surface2, PleyShape.Field),
+            Modifier.size(36.dp).background(if (focused) PleyColors.OnAccent.copy(alpha = 0.18f) else PleyColors.Surface2, PleyShape.Field),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, size = 20.dp, tint = secondary)
@@ -311,7 +311,7 @@ internal fun TvDriveLine(
 
 /**
  * What the page says in a folder's place (no drive, refused, nothing to
- * play, can't be read), as the Samsung app has it: centred on the page
+ * play, can't be read), as the Samsung app has it: centered on the page
  * under a 64 dp icon, under the ".." line when there is one ([up]). Its
  * [action] takes focus; without one, and with no ".." to focus, the
  * message holds focus itself, showing nothing of it, so the rail closes

@@ -43,7 +43,7 @@ extension Words {
     /// What Stop asks first: "Stop playing on Living room TV?".
     public static func remoteStopQuestion(_ device: String) -> String { localized("Stop playing on \(device)?") }
 
-    /// Under a channel's progress: the programme after the one on.
+    /// Under a channel's progress: the program after the one on.
     public static func remoteNextProgramme(_ title: String) -> String { localized("Next: \(title)") }
 
     /// What the remote calls each device, by id. Two of the same name (two
@@ -180,6 +180,7 @@ extension Words {
         switch (status, code) {
         case (409, "cast_unreachable"): localized("\(device) can't reach this server")
         case (409, "cast_failed"): localized("\(device) didn't play it")
+        case (409, "connections_full"): localized("\(device) can't play the channel: all Live TV connections are in use")
         case (409, "pairing_failed"): pairingFailed(device)
         case (404, _): localized("\(device) isn't on any more")
         case (409, _): localized("\(device) can't play that")

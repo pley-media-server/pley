@@ -6,10 +6,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-use axum::Json;
 use axum::extract::{Path, Request, State};
 use axum::http::{HeaderMap, HeaderValue, header};
 use axum::response::{IntoResponse, Response};
+use axum::{Extension, Json};
 use parking_lot::Mutex;
 use pley_transcoder_api::{JobStatus, VideoMode};
 
@@ -132,14 +132,16 @@ pub async fn part_file(
 ) -> PlexResult<Response> {
     let file = catalog::file(&state.db, id).await?.ok_or(PlexError::NotFound)?;
     catalog::item(&state.db, user.id, file.item_id).await?.ok_or(PlexError::NotFound)?;
-    let mut response = crate::api::playback::serve_library_file(&file.path, request.method(), request.headers())
-        .await
-        .map_err(PlexError::from)?;
+    // A `.strm` file's media, through Pley, named as what it is.
+    let file = crate::strm::ready(&state, file).await.map_err(PlexError::from)?;
+    let served = if file.is_strm() {
+        crate::strm::serve(&state, &file, request.method(), request.headers()).await
+    } else {
+        crate::api::playback::serve_library_file(&file.path, request.method(), request.headers()).await
+    };
+    let mut response = served.map_err(PlexError::from)?;
     if params.flag("download") {
-        let name = std::path::Path::new(&file.path)
-            .file_name()
-            .map(|n| n.to_string_lossy().replace('"', ""))
-            .unwrap_or_else(|| "file".into());
+        let name = crate::strm::download_name(&file).replace('"', "");
         if let Ok(value) = HeaderValue::from_str(&format!("attachment; filename=\"{name}\"")) {
             response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
         }
@@ -189,9 +191,10 @@ pub async fn stream_file(
         .ok_or(PlexError::NotFound)?;
         return Ok(([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], bytes).into_response());
     }
+    let input = crate::strm::input(&state, &file).await.map_err(PlexError::from)?;
     let text = state
         .transcoder
-        .subtitles(&file.path, Some(index))
+        .subtitles(&input, Some(index))
         .await
         .map_err(|e| PlexError::from(crate::error::AppError::from(e)))?;
     Ok(([(header::CONTENT_TYPE, "text/vtt; charset=utf-8")], text).into_response())
@@ -357,6 +360,7 @@ pub async fn progress(
 pub async fn rate(State(state): State<AppState>, PlexUser(user): PlexUser, params: Params) -> PlexResult<Node> {
     let id = rating_key(&params)?;
     let row = catalog::item(&state.db, user.id, id).await?.ok_or(PlexError::NotFound)?;
+    super::reachable(&state, &user, row.library_id).await?;
     let value = params.parse::<f64>("rating").ok_or_else(|| PlexError::BadRequest("rating is required".into()))?;
     let rating = if value < 0.0 {
         None
@@ -371,6 +375,7 @@ pub async fn rate(State(state): State<AppState>, PlexUser(user): PlexUser, param
 async fn set_watched(state: &AppState, user: &AuthUser, params: &Params, watched: bool) -> PlexResult<Node> {
     let id = rating_key(params)?;
     let row = catalog::item(&state.db, user.id, id).await?.ok_or(PlexError::NotFound)?;
+    super::reachable(state, user, row.library_id).await?;
     if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, watched).await? {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
@@ -463,7 +468,7 @@ pub async fn sessions(State(state): State<AppState>, PlexUser(user): PlexUser) -
     let now = crate::util::now();
     let everyone = super::sees_everyone(&user);
     let sessions: Vec<Arc<Session>> =
-        all.into_iter().filter(|s| (everyone || s.user_id == user.id) && s.is_active(now)).collect();
+        all.into_iter().filter(|s| (everyone || s.user_id == user.id) && s.is_listed(now)).collect();
     let jobs: HashMap<String, JobStatus> = if sessions.iter().any(|s| s.job_id().is_some()) {
         match state.transcoder.status().await {
             Ok(status) => status.jobs.into_iter().map(|j| (j.id.clone(), j)).collect(),
@@ -569,7 +574,7 @@ fn mark_decision(node: &mut Node, method: Method) {
 pub async fn transcode_sessions(State(state): State<AppState>, PlexUser(user): PlexUser) -> PlexResult<Node> {
     let everyone = super::sees_everyone(&user);
     let sessions: Vec<Arc<Session>> =
-        state.sessions.active().into_iter().filter(|s| everyone || s.user_id == user.id).collect();
+        state.sessions.listed().into_iter().filter(|s| everyone || s.user_id == user.id).collect();
     let jobs: HashMap<String, JobStatus> = match state.transcoder.status().await {
         Ok(status) => status.jobs.into_iter().map(|j| (j.id.clone(), j)).collect(),
         Err(_) => HashMap::new(),
@@ -643,6 +648,7 @@ pub async fn universal_start(
         mode: if params.get("directStream") == Some("0") { PlaybackMode::Transcode } else { PlaybackMode::Remux },
         client_id,
         keep_previous: false,
+        ahead: false,
         keyed_urls: false,
         // Plex clients only ever hear of a stop.
         controls: Controls::new(),
@@ -654,6 +660,7 @@ pub async fn universal_start(
         fmp4_segments: false,
         download: false,
         copy_video_only: false,
+        convert_audio: false,
         stream_only: true,
         device_id: None,
         api: Api::Plex,
@@ -695,6 +702,7 @@ pub async fn universal_file(
     State(state): State<AppState>,
     SourceIp(from): SourceIp,
     Path((session_id, file)): Path<(String, String)>,
+    slot: Option<Extension<Arc<crate::traffic::Slot>>>,
 ) -> PlexResult<Response> {
     let session = state.sessions.get(&session_id).ok_or(PlexError::NotFound)?;
     // Players fetch these without a token: the session's id (128 random
@@ -708,6 +716,9 @@ pub async fn universal_file(
         .await
         .filter(|user| user.id == session.user_id)
         .ok_or(PlexError::NotFound)?;
+    if let Some(Extension(slot)) = slot {
+        slot.name(&user.username, || session.device.clone().unwrap_or_default());
+    }
     crate::api::playback::hls_file(State(state), user, Path((session_id, file))).await.map_err(PlexError::from)
 }
 
@@ -715,8 +726,9 @@ pub async fn universal_file_flat(
     state: State<AppState>,
     from: SourceIp,
     path: Path<(String, String)>,
+    slot: Option<Extension<Arc<crate::traffic::Slot>>>,
 ) -> PlexResult<Response> {
-    universal_file(state, from, path).await
+    universal_file(state, from, path, slot).await
 }
 
 /// `decision`: what `start.m3u8` would do — always an HLS stream here.

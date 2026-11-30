@@ -536,7 +536,7 @@ async fn preview_indexes_and_chapter_thumbs() {
     assert_eq!(bif.status, StatusCode::OK);
     let frame = app.plex(&format!("/library/parts/{file_id}/indexes/sd/45000?X-Plex-Token={token}"), &[]).await;
     assert_eq!(frame.status, StatusCode::OK);
-    // 45 s in, at a frame every 10 s: the fifth of ten, and tile 4's colour.
+    // 45 s in, at a frame every 10 s: the fifth of ten, and tile 4's color.
     let word = |at: usize| u32::from_le_bytes(bif.bytes[at..at + 4].try_into().unwrap()) as usize;
     assert_eq!(word(12), 10);
     assert_eq!(frame.bytes, &bif.bytes[word(64 + 4 * 8 + 4)..word(64 + 5 * 8 + 4)]);
@@ -575,4 +575,23 @@ async fn extras_as_clips() {
     assert_eq!(clips[0]["extraType"], 1);
     assert_eq!(clips[1]["subtype"], "deletedScene");
     assert!(clips[0]["Media"][0]["Part"][0]["key"].as_str().is_some(), "playable");
+}
+
+#[tokio::test]
+async fn the_dashboard_lists_an_app_by_its_account_and_device() {
+    let app = TestApp::new().await;
+    let (_session, token) = app.setup().await;
+    // What the response is counted for on the dashboard's list of clients
+    // (src/traffic.rs): the token's account and the device the app names.
+    let slot = std::sync::Arc::new(pley::traffic::Slot::default());
+    let mut req = Request::builder()
+        .uri("/library/sections")
+        .header("x-plex-token", &token)
+        .header("x-plex-product", "Plexamp")
+        .header("x-plex-device-name", "Pixel 8")
+        .body(Body::empty())
+        .unwrap();
+    req.extensions_mut().insert(slot.clone());
+    assert_eq!(app.plex.clone().oneshot(req).await.unwrap().status(), StatusCode::OK);
+    assert_eq!(slot.named(), Some(("admin".to_owned(), "Pixel 8".to_owned())));
 }

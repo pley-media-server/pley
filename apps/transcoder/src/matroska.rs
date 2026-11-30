@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 use pley_transcoder_api::{MediaInfo, StreamKind};
 
 use crate::prefetch::ContainerIndex;
+use crate::source::Source;
 use crate::webvtt::TextCodec;
 
 const EBML: u32 = 0x1A45_DFA3;
@@ -108,8 +109,10 @@ const CUES_BETWEEN_CHECKS: usize = 4096;
 /// Keyframe times (ms) of the first video track, or `None` when the file is not
 /// Matroska or has no usable Cues.
 pub fn cue_keyframes(path: &Path) -> Option<Vec<i64>> {
-    let mut file = BufReader::with_capacity(64 * 1024, File::open(path).ok()?);
-    let layout = layout(&mut file, true, None).ok()?;
+    let mut file = BufReader::with_capacity(64 * 1024, Source::open(path).ok()?);
+    // Cues after the clusters that no seek head points to are looked for in
+    // a file only: at an address, each cluster passed would be a request.
+    let layout = layout(&mut file, !crate::source::is_remote(path), None).ok()?;
     let scale = layout.timestamp_scale(&mut file);
     let video_track =
         layout.tracks.and_then(|p| child_payload(&mut file, p, TRACKS)).and_then(|d| first_video_track(&d))?;
@@ -310,7 +313,7 @@ pub const MAX_FONTS: usize = 1000;
 /// and FFmpeg write it there). An empty list when there are none; an error
 /// when the file isn't Matroska or can't be read. Blocking.
 pub fn attached_fonts(path: &Path, max_bytes: u64) -> Result<Vec<Font>, String> {
-    let mut file = BufReader::with_capacity(64 * 1024, File::open(path).map_err(|e| e.to_string())?);
+    let mut file = BufReader::with_capacity(64 * 1024, Source::open(path).map_err(|e| e.to_string())?);
     let layout = layout(&mut file, false, None)?;
     let Some(at) = layout.attachments else { return Ok(Vec::new()) };
     let io = |e: std::io::Error| e.to_string();
@@ -760,7 +763,7 @@ fn subtitle_tracks<C: Copy>(
     step_aside: StepAside,
     mut got: impl FnMut(SubtitleTracks<C>) -> Result<(), String>,
 ) -> Result<(), String> {
-    let mut file = BufReader::with_capacity(64 * 1024, File::open(path).map_err(|e| e.to_string())?);
+    let mut file = BufReader::with_capacity(64 * 1024, Source::open(path).map_err(|e| e.to_string())?);
     // mkvmerge and FFmpeg list the Cues in the seek head, or put them before
     // the clusters: another file's aren't looked for cluster by cluster,
     // which would take as long as reading it.
@@ -1084,7 +1087,9 @@ fn read_blocks_with(
     budget: &Budget,
     step_aside: StepAside,
 ) -> Result<ReadBlocks, ReadError> {
-    let readers = READERS.min(stretch.len());
+    // One at a time at an address ([`crate::source`]): each reader is a
+    // connection to where the media is, which may allow an account few.
+    let readers = if crate::source::is_remote(path) { 1 } else { READERS }.min(stretch.len());
     let (failed, kept) = (AtomicBool::new(false), AtomicU64::new(0));
     let shared =
         Readers { path, clusters, stretch, block_read, guess, budget, step_aside, failed: &failed, kept: &kept };
@@ -1174,7 +1179,7 @@ impl Readers<'_> {
     /// (before the next one starts) and after the one before it, as a
     /// file's blocks are.
     fn read(&self, first: usize, step: usize) -> Result<ReaderBlocks, ReadError> {
-        let file = File::open(self.path).map_err(|e| ReadError::Failed(e.to_string()))?;
+        let file = Source::open(self.path).map_err(|e| ReadError::Failed(e.to_string()))?;
         let mut reader = Window::new(file, self.block_read);
         let mine = || self.stretch.clone().skip(first).step_by(step);
         // A block for each entry, or none at all: room for them all at once.
@@ -1656,8 +1661,17 @@ fn read_payload(r: &mut impl Read, size: u64) -> Option<Vec<u8>> {
     if size == UNKNOWN_SIZE || size > MAX_ELEMENT_READ {
         return None;
     }
-    let mut buf = vec![0u8; size as usize];
-    r.read_exact(&mut buf).ok()?;
+    let size = size as usize;
+    // Room for twice what the file has given so far at most: a few bytes
+    // claiming a big element don't get its size allocated.
+    let mut buf = Vec::new();
+    while buf.len() < size {
+        let next = size.min((buf.len() * 2).max(64 * 1024));
+        buf.reserve_exact(next - buf.len());
+        if r.by_ref().take((next - buf.len()) as u64).read_to_end(&mut buf).ok()? == 0 {
+            return None;
+        }
+    }
     Some(buf)
 }
 
@@ -1765,6 +1779,7 @@ fn cue_times(cues: &[u8], track: u64) -> Vec<(u64, Option<u64>)> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::fuzz::{self, Bytes, Rng};
     use pley_transcoder_api::MediaStream;
 
     /// Encode an element (id bytes as written, 8-byte size).
@@ -1824,6 +1839,78 @@ pub(crate) mod tests {
             pos = data + size;
         }
         println!("result: {:?}", cue_keyframes(Path::new(&path)).map(|t| t.into_iter().take(5).collect::<Vec<_>>()));
+    }
+
+    /// Files of every layout read here, changed: what they hold, or why
+    /// not, never a panic; within the read's bounds.
+    #[test]
+    fn any_file_is_read_or_refused() {
+        let (mut second, mut short, mut nowhere, mut unplaced) = (movie(), pictures_every_second(3), movie(), movie());
+        second.cues_listed = Listed::InSecondSeekHead;
+        short.short_clusters = true;
+        nowhere.cues_listed = Listed::Nowhere;
+        unplaced.no_relative = true;
+        let files = [movie(), pictures_every_second(3), second, short, nowhere, unplaced];
+        let mut seeds: Vec<Vec<u8>> = files.iter().map(TestFile::bytes).collect();
+        seeds.push(with_attachments(&[("a.ttf", "font/ttf", b"font"), ("b.jpg", "image/jpeg", b"picture")]));
+        let input = move |rng: &mut Rng| {
+            let seed = &seeds[rng.below(seeds.len())];
+            Bytes(if rng.one_in(8) { rng.bytes(1024) } else { rng.mutate(seed) })
+        };
+        let limit = |file: &Bytes| (16 << 20) + 64 * file.0.len();
+        let dir = tempfile::tempdir().unwrap();
+        fuzz::check("Matroska files", 500, input, limit, move |file| {
+            let path = dir.path().join("film.mkv");
+            std::fs::write(&path, &file.0).unwrap();
+            if let Some(times) = cue_keyframes(&path) {
+                assert!(times.len() >= 2 && times.is_sorted());
+            }
+            if let Some((cues, points)) = cue_index(&path) {
+                assert!(cues.end <= file.0.len() as u64 && points.is_sorted(), "{cues:?} {points:?}");
+            }
+            if let Ok(fonts) = attached_fonts(&path, 1 << 20) {
+                assert!(fonts.len() <= MAX_FONTS && fonts.iter().map(|f| f.data.len()).sum::<usize>() <= 1 << 20);
+            }
+            let budget = || Budget::new(16 << 20, Duration::from_secs(5));
+            let _ = text_tracks(&path, &movie_media(), &[2, 4], &budget());
+            let _ = picture_tracks(&path, &movie_media(), &[3], &budget(), (0, i64::MAX), &|_| {}, |_| Ok(()));
+            elements(&file.0, 0);
+        });
+
+        /// Every element's payload, three deep, through what reads one.
+        fn elements(data: &[u8], depth: usize) {
+            let budget = Budget::new(1 << 20, Duration::from_secs(5));
+            let _ = cue_entries(data, &[1, 4, 5], &budget);
+            let _ =
+                (block_counts(data, Some(b"mkvmerge v90"), &[104, 105]), cue_times(data, 1), first_video_track(data));
+            let _ = (seek_entries(data).count(), Track::parse(data), webm_cue_text(data), inflate(data, 1 << 20));
+            let _ = (parse_block(data, None, 0), block_group_at(data, 4, 1_500), simple_block_at(data, 5));
+            if depth < 3 {
+                children(data).for_each(|(_, payload)| elements(payload, depth + 1));
+            }
+        }
+    }
+
+    /// A file of a few bytes whose seek head says it is 60 MiB long: the
+    /// seek head is read as far as the file has it, and no further room is
+    /// taken for it.
+    #[test]
+    fn an_element_takes_room_only_as_the_file_has_it() {
+        let mut seek_head = vec![0x11, 0x4D, 0x9B, 0x74, 0x01];
+        seek_head.extend_from_slice(&(60u64 << 20).to_be_bytes()[1..]);
+        seek_head.extend_from_slice(&[0; 16]);
+        let file =
+            [el(&[0x1A, 0x45, 0xDF, 0xA3], &[0x42, 0x86, 0x81, 0x01]), el(&[0x18, 0x53, 0x80, 0x67], &seek_head)];
+        let file = file.concat();
+        let dir = tempfile::tempdir().unwrap();
+        let input = move |_: &mut Rng| Bytes(file.clone());
+        let read = move |file: &Bytes| {
+            let path = dir.path().join("short.mkv");
+            std::fs::write(&path, &file.0).unwrap();
+            assert_eq!(cue_keyframes(&path), None);
+            assert_eq!(attached_fonts(&path, u64::MAX), Err("not a Matroska file".into()));
+        };
+        fuzz::check("a short file's long element", 1, input, |_| 1 << 20, read);
     }
 
     #[test]

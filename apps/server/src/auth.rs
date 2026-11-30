@@ -59,6 +59,11 @@ pub struct AuthUser {
     /// The compatibility token of the request (the compatibility API's
     /// callers); `None`: a session or an app.
     pub compatibility: Option<CompatibilityAccess>,
+    /// An app's request that says it shows audiobooks (`X-Pley-Features:
+    /// audiobooks`), which it then gets ([`AuthUser::audiobooks`]); never
+    /// set for Pley's own sign-in, which always gets them, nor a
+    /// compatibility token.
+    pub shows_audiobooks: bool,
 }
 
 /// What a compatibility token allows (see [`compatibility`]).
@@ -77,6 +82,9 @@ pub struct AppAccess {
     pub scopes: Scopes,
     /// Who allowed it (the profile it acts as, unless it switched since).
     pub approved_by: i64,
+    /// Whether a cast put it on the profile it acts as (a switch with the
+    /// cast's ticket), until the profile is picked on the device itself.
+    pub by_cast: bool,
 }
 
 impl AuthUser {
@@ -98,6 +106,7 @@ impl AuthUser {
             max_age: if is_admin { None } else { max_age },
             app: None,
             compatibility: None,
+            shows_audiobooks: false,
         }))
     }
 
@@ -107,28 +116,75 @@ impl AuthUser {
         self.app.as_ref().is_none_or(|app| crate::oauth::clients::builtin(&app.client_id).is_some())
     }
 
+    /// Whether the account's administrator role holds for this request:
+    /// Pley's own sign-in or a compatibility token on an administrator's
+    /// account, or an app that administrator allowed and put on their
+    /// profile at the device: by signing in, or by picking the profile
+    /// there. An app someone else allowed that switched to the profile
+    /// since acts as it, but never with its role's rights over others: the
+    /// scopes it holds were never that administrator's to give. Nor does an
+    /// app a cast switched to the profile, whoever allowed it
+    /// ([`AppAccess::by_cast`]): the caster gave their PIN on their own
+    /// device, and whoever holds this one may be someone else.
+    pub fn role_holds(&self) -> bool {
+        self.account_admin && self.app.as_ref().is_none_or(|app| app.approved_by == self.id && !app.by_cast)
+    }
+
     /// Whether this request manages requests (approves and declines them,
     /// sees and deletes everyone's): an administrator's own sign-in, or one
-    /// of pley's own apps on an administrator's account allowed `approvals`
-    /// (no other app can be).
+    /// of pley's own apps on an administrator's account, allowed by them,
+    /// with `approvals` (no other app can be).
     pub fn manages_requests(&self) -> bool {
         match &self.app {
             None => self.is_admin,
-            Some(app) => self.account_admin && app.scopes.contains(Scope::Approvals) && self.first_party(),
+            Some(app) => self.role_holds() && app.scopes.contains(Scope::Approvals) && self.first_party(),
         }
     }
 
     /// Whether this request sees and stops everyone's playback, as the
     /// dashboard does: an administrator's own sign-in (and a compatibility
     /// token that sees everyone's, by its own rules), or one of pley's own
-    /// apps on an administrator's account allowed `activity` (no other app
-    /// can be: it sees and stops only its profile's own). Remote control and
-    /// casting stay the user's own whatever this says.
+    /// apps on an administrator's account, allowed by them, with `activity`
+    /// or `server` (no other app can be: it sees and stops only its
+    /// profile's own). Remote control and casting stay the user's own
+    /// whatever this says.
     pub fn oversees_playback(&self) -> bool {
         match &self.app {
             None => self.is_admin,
-            Some(app) => self.account_admin && app.scopes.contains(Scope::Activity) && self.first_party(),
+            Some(app) => {
+                self.role_holds()
+                    && (app.scopes.contains(Scope::Activity) || app.scopes.contains(Scope::Server))
+                    && self.first_party()
+            }
         }
+    }
+
+    /// Whether this request manages the server: an administrator's own
+    /// sign-in, or one of pley's own apps on an administrator's account,
+    /// allowed by them, with `server` (no other app can be, and never a
+    /// compatibility token). The administrators' routes `server` opens
+    /// ([`AdminUser`], APP_ROUTES) answer such an app as an administrator;
+    /// elsewhere it stays a viewer, apart from what this opens by name.
+    pub fn administers(&self) -> bool {
+        if self.compatibility.is_some() {
+            return false;
+        }
+        match &self.app {
+            None => self.is_admin,
+            Some(app) => self.role_holds() && app.scopes.contains(Scope::Server) && self.first_party(),
+        }
+    }
+
+    /// Whether this request gets audiobook libraries: Pley's own sign-in
+    /// (the web app, the desktop app's window), whose pages show books, and
+    /// an app's request that says it shows them ([`AuthUser::shows_audiobooks`]:
+    /// the Android app). Other apps would show a book as a film
+    /// or an album, and the compatibility APIs have no books to give their
+    /// clients, so these get neither the libraries nor their books in lists,
+    /// hubs, search and history ([`crate::access::library_ids`]). What the
+    /// account may open is the same either way.
+    pub fn audiobooks(&self) -> bool {
+        self.compatibility.is_none() && (self.app.is_none() || self.shows_audiobooks)
     }
 
     /// Whether this request may use what `scope` allows: pley's own sign-in
@@ -162,7 +218,9 @@ impl UsedFrom {
     }
 }
 
-/// Extractor that additionally requires administrator rights.
+/// Extractor that additionally requires administrator rights: an
+/// administrator's own sign-in, or one of pley's own apps that manages the
+/// server ([`AuthUser::administers`]), which it holds as an administrator.
 #[derive(Debug, Clone)]
 pub struct AdminUser(pub AuthUser);
 
@@ -663,6 +721,7 @@ impl AuthService {
             max_age: if is_admin { None } else { max_age },
             app: None,
             compatibility: None,
+            shows_audiobooks: false,
         };
         let mut touched_at = last_seen_at;
         if now - last_seen_at > TOUCH_INTERVAL_SECS {
@@ -787,8 +846,10 @@ impl AuthService {
                 client_id: row.client_id.into(),
                 scopes: Scopes::from_stored(&row.scope),
                 approved_by: row.approved_by,
+                by_cast: row.by_cast,
             })),
             compatibility: None,
+            shows_audiobooks: false,
         };
         self.remember_app(key, CachedApp { user: user.clone(), expires_at, cached_at: Instant::now() }, epoch);
         Some(user)
@@ -800,7 +861,7 @@ impl AuthService {
             "SELECT u.id, u.username, u.is_admin AS role_admin, u.all_libraries, u.max_age, u.disabled,
                     a.disabled AS approver_disabled, {} AS user_without_two_step,
                     {} AS approver_without_two_step, t.expires_at AS token_expires, g.id AS grant_id, g.client_id,
-                    g.scope, g.approved_by, g.expires_at AS grant_expires, g.ends_at
+                    g.scope, g.approved_by, g.by_cast, g.expires_at AS grant_expires, g.ends_at
              FROM app_tokens t
              JOIN app_grants g ON g.id = t.grant_id
              JOIN users u ON u.id = g.user_id
@@ -949,6 +1010,7 @@ impl AuthService {
             max_age: if row.role_admin { None } else { row.max_age },
             app: None,
             compatibility: Some(CompatibilityAccess { token_id: row.id, scopes }),
+            shows_audiobooks: false,
         };
         Some((user, compatibility::Origins::from_stored(row.allowed_from.as_deref())))
     }
@@ -1018,13 +1080,6 @@ impl AuthService {
         Ok(ended.is_some())
     }
 
-    /// Revokes every compatibility token of `user_id`.
-    pub async fn end_compatibility_tokens(&self, user_id: i64) -> Result<(), AppError> {
-        let ended = compatibility::delete_for(&self.db, user_id).await?;
-        self.forget_compatibility_tokens(&ended);
-        Ok(())
-    }
-
     /// Drop the cached compatibility tokens with these ids (ended).
     fn forget_compatibility_tokens(&self, ids: &[i64]) {
         self.epoch.fetch_add(1, Ordering::SeqCst);
@@ -1089,13 +1144,6 @@ impl AuthService {
         Ok(ended.is_some())
     }
 
-    /// Ends the apps acting as `user_id` or allowed by them; their grants.
-    pub async fn end_apps(&self, user_id: i64) -> Result<Vec<i64>, AppError> {
-        let ended = grants::delete_for(&self.db, user_id).await?;
-        self.forget_grants(&ended);
-        Ok(ended)
-    }
-
     /// Ends the grants of every app but `clients`; their ids.
     pub async fn end_grants_except_clients(&self, clients: &[&str]) -> Result<Vec<i64>, AppError> {
         let ended = grants::delete_except_clients(&self.db, clients).await?;
@@ -1107,16 +1155,30 @@ impl AuthService {
     /// is `keep_session_hash`, then every app acting as them or allowed by
     /// them, and every compatibility token of theirs.
     pub async fn sign_out_everywhere(&self, user_id: i64, keep_session_hash: Option<&str>) -> Result<(), AppError> {
-        sqlx::query("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
-            .bind(user_id)
-            .bind(keep_session_hash.unwrap_or_default())
-            .execute(&self.db.write)
-            .await?;
-        self.end_apps(user_id).await?;
-        self.end_compatibility_tokens(user_id).await?;
+        let mut tx = self.db.write.begin().await?;
+        sign_out_within(&mut tx, user_id, keep_session_hash).await?;
+        tx.commit().await?;
         self.forget_user(user_id);
         Ok(())
     }
+}
+
+/// [`AuthService::sign_out_everywhere`] within `conn`'s transaction: what it
+/// deletes. Whoever commits it then has the caches forget the user
+/// ([`AuthService::forget_user`]), which covers every grant and token gone.
+pub async fn sign_out_within(
+    conn: &mut sqlx::SqliteConnection,
+    user_id: i64,
+    keep_session_hash: Option<&str>,
+) -> Result<(), AppError> {
+    sqlx::query("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
+        .bind(user_id)
+        .bind(keep_session_hash.unwrap_or_default())
+        .execute(&mut *conn)
+        .await?;
+    grants::delete_for_within(conn, user_id).await?;
+    compatibility::delete_for_within(conn, user_id).await?;
+    Ok(())
 }
 
 /// SQL that is true when the account of the `users` row `alias` signs in
@@ -1147,6 +1209,7 @@ struct AppRow {
     client_id: String,
     scope: String,
     approved_by: i64,
+    by_cast: bool,
     grant_expires: i64,
     ends_at: Option<i64>,
 }
@@ -1334,8 +1397,13 @@ impl FromRequestParts<AppState> for AuthUser {
         let user = match parts.extensions.get::<Authenticated>() {
             Some(Authenticated(user)) => user.clone(),
             None => {
-                let user = authenticate(parts, state).await?;
+                let mut user = authenticate(parts, state).await?;
+                user.shows_audiobooks = user.app.is_some() && shows_audiobooks(parts);
                 parts.extensions.insert(Authenticated(user.clone()));
+                if let Some(slot) = parts.extensions.get::<Arc<crate::traffic::Slot>>() {
+                    let agent = crate::api::remote::user_agent(&parts.headers);
+                    slot.name(&user.username, || crate::accounts::device_name(agent));
+                }
                 user
             }
         };
@@ -1436,6 +1504,23 @@ pub(crate) fn origin_is_host(parts: &Parts) -> bool {
         && origin.port_or_known_default() == host.port_or_known_default()
 }
 
+/// Whether the request says its app shows audiobooks: `audiobooks` among
+/// the comma-separated features of `X-Pley-Features`, whose other features
+/// are none yet. A client keeps the answers to such requests apart from
+/// others' (in an HTTP cache of their own): the server answers them by it.
+fn shows_audiobooks(parts: &Parts) -> bool {
+    parts
+        .headers
+        .get_all(FEATURES)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(','))
+        .any(|feature| feature.trim().eq_ignore_ascii_case("audiobooks"))
+}
+
+/// The header an app's request names what it shows by ([`shows_audiobooks`]).
+const FEATURES: &str = "x-pley-features";
+
 /// Whether the app's token opens the route of this request.
 fn app_may_use(parts: &Parts, app: &AppAccess) -> Result<(), AppError> {
     let path = parts.extensions.get::<MatchedPath>().map(MatchedPath::as_str);
@@ -1454,10 +1539,12 @@ impl FromRequestParts<AppState> for AdminUser {
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         let user = AuthUser::from_request_parts(parts, state).await?;
-        if !user.is_admin {
+        if !user.administers() {
             return Err(AppError::forbidden("administrator rights required"));
         }
-        Ok(AdminUser(user))
+        // An app that manages the server got here through a route `server`
+        // opens (AuthUser checked it): it administers, here only.
+        Ok(AdminUser(AuthUser { is_admin: true, ..user }))
     }
 }
 
@@ -1688,7 +1775,8 @@ mod tests {
                 all_libraries: false,
                 max_age: Some(12),
                 app: None,
-                compatibility: None
+                compatibility: None,
+                shows_audiobooks: false,
             }
         );
         let admin = auth.create_session(2, None, None).await.unwrap();
@@ -1777,7 +1865,7 @@ mod tests {
     #[tokio::test]
     async fn app_tokens_act_without_administrator_rights() {
         let dir = crate::testing::tempdir();
-        let (_db, auth) = service_with_user(dir.path()).await;
+        let (db, auth) = service_with_user(dir.path()).await;
         let admin = app_of(&auth, 2, 2).await;
         let user = auth.validate_app(&admin.access_token).await.unwrap();
         assert!(!user.is_admin, "never an administrator through an app");
@@ -1789,12 +1877,31 @@ mod tests {
         assert_eq!(app.scopes.to_string(), "library play");
         assert_eq!(&*app.client_id, "https://pley-media-server.github.io/pley/oauth/android.json");
 
+        assert!(user.role_holds(), "the administrator allowed it");
+        // The kid's app, switched to the administrator's profile since.
+        let switched = app_of(&auth, 2, 1).await;
+        let switched = auth.validate_app(&switched.access_token).await.unwrap();
+        assert!(switched.all_libraries && switched.max_age.is_none(), "it sees as the profile does");
+        assert!(!switched.role_holds(), "but has none of its role's rights over others");
+
         let kid = app_of(&auth, 1, 1).await;
         let kid = auth.validate_app(&kid.access_token).await.unwrap();
         assert_eq!((kid.id, kid.is_admin, kid.all_libraries, kid.max_age), (1, false, false, Some(12)));
         assert!(auth.validate_any(&admin.access_token).await.is_some_and(|u| u.app.is_some()));
         assert!(auth.validate_app(admin.refresh_token.as_ref().unwrap()).await.is_none(), "no refresh token");
         assert!(auth.validate_app("pley_at_unknown").await.is_none());
+
+        // The administrator's own app, which a cast put on their profile:
+        // whoever holds the device didn't give the PIN.
+        sqlx::query("UPDATE app_grants SET by_cast = 1 WHERE id = ?")
+            .bind(admin.grant_id)
+            .execute(&db.write)
+            .await
+            .unwrap();
+        auth.forget_grants(&[admin.grant_id]);
+        let cast = auth.validate_app(&admin.access_token).await.unwrap();
+        assert!(cast.all_libraries && cast.max_age.is_none(), "it sees as the profile does");
+        assert!(!cast.role_holds(), "but has none of its role's rights over others");
     }
 
     #[tokio::test]

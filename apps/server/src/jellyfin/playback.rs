@@ -84,6 +84,13 @@ fn pick<'a>(jellyfin: &Jellyfin, files: &'a [FileRow], source: Option<&str>) -> 
 /// is when the device's profile takes it, else with an HLS stream from
 /// Pley's transcoder (`TranscodingUrl`), copied or converted as Pley's
 /// own players' would be. Settings come from the body or the query.
+/// `AllowVideoStreamCopy=false` and `AllowAudioStreamCopy=false`, which
+/// players send when they retry after failing, go into the stream's
+/// address, as Jellyfin's server writes them, for [`master`] to convert the
+/// video or the audio: jellyfin-web looks for them there to know which step
+/// of its retries it has reached. As in Jellyfin, they leave playing the
+/// file as it is to `EnableDirectPlay`, and the first turns off
+/// `SupportsDirectStream`.
 async fn playback_info(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
@@ -108,6 +115,8 @@ async fn playback_info(
     let audio = number("AudioStreamIndex").filter(|i| *i >= 0);
     let subtitle = number("SubtitleStreamIndex").filter(|i| *i >= 0);
     let direct_allowed = flag("EnableDirectPlay").unwrap_or(true);
+    let video_copy = flag("AllowVideoStreamCopy") != Some(false);
+    let audio_copy = flag("AllowAudioStreamCopy") != Some(false);
     let play_session = new_play_session_id();
     let token_id = user.compatibility.map(|c| c.token_id).unwrap_or(0);
 
@@ -115,13 +124,33 @@ async fn playback_info(
         Some(_) => pick(&jellyfin, &files, source.as_deref()).into_iter().collect(),
         None => files.iter().collect(),
     };
+    // A `.strm` file's media is looked at now, as Jellyfin does: the one
+    // asked for, or every version at once. One that doesn't answer is left
+    // out, unless none does.
+    let looked =
+        futures::future::join_all(chosen.into_iter().map(|file| crate::strm::ready(&state, file.clone()))).await;
+    let mut failed = None;
+    let mut ready = Vec::new();
+    for looked in looked {
+        match looked {
+            Ok(file) => ready.push(file),
+            Err(err) => {
+                failed.get_or_insert(err);
+            }
+        }
+    }
+    if ready.is_empty()
+        && let Some(err) = failed
+    {
+        return Err(err.into());
+    }
     let mut sources = Vec::new();
-    for file in chosen {
+    for file in &ready {
         // About to be played: its seek previews are made, if they aren't yet.
         if dto::is_video(&row.kind) {
             state.trickplay.request(file);
         }
-        let mut out = dto::media_source(&jellyfin, &row, file, token_id);
+        let mut out = dto::media_source(&jellyfin, &row, file, &files, token_id);
         let streams = file.streams();
         let info = file.media_info();
         let req = PlaybackRequest {
@@ -136,6 +165,7 @@ async fn playback_info(
             mode: PlaybackMode::Auto,
             client_id: client.device_id.clone(),
             keep_previous: false,
+            ahead: false,
             keyed_urls: false,
             controls: Controls::new(),
             device_name: None,
@@ -146,6 +176,7 @@ async fn playback_info(
             fmp4_segments: false,
             download: false,
             copy_video_only: !state.settings.get().transcode_video,
+            convert_audio: false,
             stream_only: false,
             device_id: None,
             api: Api::Jellyfin,
@@ -159,14 +190,19 @@ async fn playback_info(
         out.supports_direct_play = direct;
         // `/Videos/{id}/stream` sends the file as it is: what needs its
         // sound or container changed goes through the HLS address.
-        out.supports_direct_stream = direct;
+        out.supports_direct_stream = direct && video_copy;
         if !direct {
             let settings = stream_settings(profile, info.as_ref().and_then(|i| i.video()));
             // fMP4 where it is asked for and the transcoder makes it.
             let fmp4 = settings.iter().any(|(k, v)| k == "SegmentContainer" && v == "mp4")
                 && state.transcoder.info().is_some_and(|t| t.capabilities.fmp4_segments);
-            let url =
+            let mut url =
                 transcoding_url(&jellyfin, &row, &out.id, &play_session, &client, &req, &settings, picture_subtitle);
+            for (name, copy) in [("AllowVideoStreamCopy", video_copy), ("AllowAudioStreamCopy", audio_copy)] {
+                if !copy {
+                    url.push_str(&format!("&{name}=false"));
+                }
+            }
             out.transcoding_url = Some(url);
             out.transcoding_sub_protocol = "hls";
             out.transcoding_container = Some(if fmp4 { "mp4" } else { "ts" });
@@ -227,7 +263,7 @@ fn transcoding_url(
 async fn media_caller(
     state: &AppState,
     jellyfin: &Jellyfin,
-    (headers, query, from): (&HeaderMap, Option<&str>, Option<std::net::IpAddr>),
+    (headers, query, from, extensions): (&HeaderMap, Option<&str>, Option<std::net::IpAddr>, &axum::http::Extensions),
     path_id: &str,
     source: Option<&str>,
 ) -> JfResult<(AuthUser, FileRow)> {
@@ -252,24 +288,30 @@ async fn media_caller(
     if !libraries(state, &user).await?.iter().any(|l| l.id == row.library_id) {
         return Err(JfError::NotFound);
     }
+    // A player fetching the stream itself names no device: the account's
+    // other requests from its address do (src/resources.rs).
+    crate::traffic::name(extensions, &user.username, || Client::of(headers).shown_device().unwrap_or_default());
     Ok((user, file))
 }
 
-/// What [`media_caller`] reads of `request`: its headers, its query and
-/// where it came from.
-fn asking(request: &Request) -> (&HeaderMap, Option<&str>, Option<std::net::IpAddr>) {
-    (request.headers(), request.uri().query(), crate::auth::source_ip_of(request.extensions(), request.headers()))
+/// What [`media_caller`] reads of `request`: its headers, its query, where
+/// it came from and its extensions.
+fn asking(request: &Request) -> (&HeaderMap, Option<&str>, Option<std::net::IpAddr>, &axum::http::Extensions) {
+    let from = crate::auth::source_ip_of(request.extensions(), request.headers());
+    (request.headers(), request.uri().query(), from, request.extensions())
 }
 
 /// The media file, with ranges, sent from the file that was checked.
-async fn serve_file(file: &FileRow, request: Request, attachment: bool) -> JfResult<Response> {
-    let mut response =
-        crate::api::playback::serve_library_file(&file.path, request.method(), request.headers()).await?;
+async fn serve_file(state: &AppState, file: &FileRow, request: Request, attachment: bool) -> JfResult<Response> {
+    // A `.strm` file's media, through Pley, named as what it is.
+    let file = &crate::strm::ready(state, file.clone()).await?;
+    let mut response = if file.is_strm() {
+        crate::strm::serve(state, file, request.method(), request.headers()).await?
+    } else {
+        crate::api::playback::serve_library_file(&file.path, request.method(), request.headers()).await?
+    };
     if attachment {
-        let name = std::path::Path::new(&file.path)
-            .file_name()
-            .map(|n| n.to_string_lossy().replace(['"', '\r', '\n'], ""))
-            .unwrap_or_else(|| "file".into());
+        let name = crate::strm::download_name(file).replace(['"', '\r', '\n'], "");
         if let Ok(value) =
             HeaderValue::from_str(&format!("attachment; filename=\"{}\"", name.replace(|c: char| !c.is_ascii(), "_")))
         {
@@ -293,7 +335,7 @@ async fn video_file(
         return Err(JfError::NotFound);
     }
     let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
-    serve_file(&file, request, false).await
+    serve_file(&state, &file, request, false).await
 }
 
 /// `/Audio/{id}/stream[.{container}]` and `/Audio/{id}/universal`: the file
@@ -309,7 +351,7 @@ async fn audio_file(
         return Err(JfError::NotFound);
     }
     let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
-    serve_file(&file, request, false).await
+    serve_file(&state, &file, request, false).await
 }
 
 /// `/Items/{id}/Download`: the file, to keep.
@@ -321,7 +363,7 @@ async fn download(
     request: Request,
 ) -> JfResult<Response> {
     let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
-    serve_file(&file, request, true).await
+    serve_file(&state, &file, request, true).await
 }
 
 // ------------------------------------------------------------------ HLS
@@ -357,9 +399,11 @@ const MAX_MASTER_PLAYLIST: usize = 64 * 1024;
 /// `StartTimeTicks`), decided as Pley's own players' streams are for what
 /// the address asks ([`stream_caps`]: `VideoCodec`, `AudioCodec`,
 /// `SegmentContainer`, the audio channels and each codec's limits and
-/// dynamic ranges), the video copied unless `AllowVideoStreamCopy=false`.
-/// It is answered with the session's own multivariant playlist, which
-/// names what the stream carries (HEVC, Dolby Vision, E-AC-3, its range).
+/// dynamic ranges), the video copied unless `AllowVideoStreamCopy=false`,
+/// and the audio copied where the device takes it unless
+/// `AllowAudioStreamCopy=false`. It is answered with the session's own
+/// multivariant playlist, which names what the stream carries (HEVC, Dolby
+/// Vision, E-AC-3, its range).
 async fn master(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
@@ -401,6 +445,7 @@ async fn master(
                 mode: if copy { PlaybackMode::Remux } else { PlaybackMode::Transcode },
                 client_id: device,
                 keep_previous: false,
+                ahead: false,
                 keyed_urls: false,
                 controls: Controls::new(),
                 device_name: client.device.clone(),
@@ -411,6 +456,7 @@ async fn master(
                 fmp4_segments: false,
                 download: false,
                 copy_video_only: false,
+                convert_audio: q.flag("AllowAudioStreamCopy") == Some(false),
                 stream_only: true,
                 device_id: None,
                 api: Api::Jellyfin,
@@ -492,6 +538,7 @@ async fn session_file(
     State(state): State<AppState>,
     SourceIp(from): SourceIp,
     Path((_id, session_id, file)): Path<(String, String, String)>,
+    slot: Option<Extension<Arc<crate::traffic::Slot>>>,
 ) -> JfResult<Response> {
     let session = state.sessions.get(&session_id).ok_or(JfError::NotFound)?;
     let token = session.compatibility_token.ok_or(JfError::NotFound)?;
@@ -502,6 +549,9 @@ async fn session_file(
         .filter(|user| user.id == session.user_id)
         .map(super::this_apis)
         .ok_or(JfError::NotFound)?;
+    if let Some(Extension(slot)) = slot {
+        slot.name(&user.username, || session.device.clone().unwrap_or_default());
+    }
     Ok(crate::api::playback::hls_file(State(state), user, Path((session_id, file))).await?)
 }
 
@@ -903,7 +953,7 @@ async fn sessions(
         return Ok(Json(Vec::new()));
     }
     let mut playing = Vec::new();
-    for session in state.sessions.active() {
+    for session in state.sessions.listed() {
         if let Some(row) = catalog::item(&state.db, session.user_id, session.item_id).await? {
             playing.push((session, row));
         }

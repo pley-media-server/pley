@@ -86,6 +86,9 @@
     <string name="library_collections_empty_title">No collections yet</string>
     <string name="library_collections_empty_movies">Movies of the same TMDB collection are grouped here once two of them are in this library.</string>
     <string name="library_collections_empty_shows">There are no collections in this library yet.</string>
+    <!-- The Collections tab's filters and headings (apps/web's CollectionsTab). -->
+    <string name="library_collections_category">Category</string>
+    <string name="library_collections_all_categories">All categories</string>
 
     <!-- A collection's page (apps/web/src/pages/collections/CollectionPage.tsx). -->
     <string name="collection_label">Collection</string>
@@ -101,4 +104,12 @@
     <string name="collection_failed">Couldn\'t load this collection</string>
     <string name="collection_nothing_to_play">Nothing to play: this show has no episodes yet</string>
     <string name="collections_title">Collections</string>
+    <plurals name="library_count_books">
+        <item quantity="one">%s book</item>
+        <item quantity="other">%s books</item>
+    </plurals>
+    <plurals name="library_count_of_books">
+        <item quantity="one">%1$s of %2$s book</item>
+        <item quantity="other">%1$s of %2$s books</item>
+    </plurals>
 </resources>

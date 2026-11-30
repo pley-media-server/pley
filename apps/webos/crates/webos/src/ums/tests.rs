@@ -75,7 +75,17 @@ fn a_film_loads_plays_and_ends() {
     assert_eq!(m.position_ms(t0), 60_000);
 
     m.input(Input::Loaded { serial, answer: Ok("_m1".into()) }, t0);
-    assert_eq!(m.take_actions(), [Action::Subscribe { serial, media_id: "_m1".into() }]);
+    assert_eq!(
+        m.take_actions(),
+        [
+            Action::Call { serial, method: Method::NotifyForeground, payload: json!({ "connectionId": "_m1" }) },
+            Action::Subscribe { serial, media_id: "_m1".into() },
+        ]
+    );
+    // A pipeline that won't be marked foreground still plays.
+    let refused = Failure { code: -1, message: "Unknown method".into() };
+    m.input(Input::Answered { serial, method: Method::NotifyForeground, error: Some(refused) }, t0);
+    assert!(m.take_events().is_empty() && m.take_actions().is_empty());
     msg(&mut m, serial, json!({ "subscribed": true, "returnValue": true }), t0);
     msg(&mut m, serial, json!({ "loadCompleted": { "mediaId": "_m1" } }), t0);
     assert_eq!(m.take_events(), [EngineEvent::Loaded { duration_ms: Some(7_200_000) }]);
@@ -278,6 +288,27 @@ fn the_position_runs_on_between_reports_at_the_rate_and_no_further_than_a_second
 }
 
 #[test]
+fn what_the_pipeline_last_said_is_kept_as_it_said_it() {
+    let t0 = Instant::now();
+    let mut m = machine(PlaneKind::Exported, false);
+    assert_eq!(m.reported_ms(), None);
+    let serial = loaded(&mut m, movie(), t0);
+    msg(&mut m, serial, json!({ "playing": {} }), t0);
+    // Playing, and the position runs on, but the pipeline hasn't said where it is.
+    assert_eq!(m.reported_ms(), None);
+    msg(&mut m, serial, json!({ "currentTime": 100_000 }), t0);
+    assert_eq!(m.position_ms(t0 + Duration::from_millis(600)), 100_600);
+    assert_eq!(m.reported_ms(), Some(100_000));
+    // The same again, as a pipeline that stands still may say: nothing run on.
+    msg(&mut m, serial, json!({ "currentTime": 100_000 }), t0 + Duration::from_millis(700));
+    assert_eq!(m.reported_ms(), Some(100_000));
+    msg(&mut m, serial, json!({ "currentTime": { "currentTime": 100_900 } }), t0 + Duration::from_millis(900));
+    assert_eq!(m.reported_ms(), Some(100_900));
+    m.unload();
+    assert_eq!(m.reported_ms(), None);
+}
+
+#[test]
 fn a_tv_that_never_says_playing_still_moves_its_clock() {
     let t0 = Instant::now();
     let mut m = machine(PlaneKind::Exported, false);
@@ -353,7 +384,9 @@ fn a_load_answered_after_its_session_closed_is_unloaded() {
     m.input(Input::Answered { serial: first, method: Method::Unload, error: None }, t0);
     assert_eq!(m.take_actions(), [Action::DestroyWindow { serial: first }]);
     m.input(Input::Loaded { serial: second, answer: Ok("_new".into()) }, t0);
-    assert_eq!(m.take_actions(), [Action::Subscribe { serial: second, media_id: "_new".into() }]);
+    let actions = m.take_actions();
+    assert_eq!(calls(&actions), [(Method::NotifyForeground, json!({ "connectionId": "_new" }))]);
+    assert_eq!(actions.last(), Some(&Action::Subscribe { serial: second, media_id: "_new".into() }));
 }
 
 #[test]
@@ -488,6 +521,11 @@ fn a_live_channel_has_no_duration_and_no_start() {
     assert_eq!(m.take_events(), [EngineEvent::Loaded { duration_ms: None }]);
     msg(&mut m, serial, json!({ "sourceInfo": { "programInfo": [{ "duration": 30_000 }] } }), t0);
     assert!(m.take_events().is_empty());
+}
+
+#[test]
+fn the_engine_registers_as_one_of_umediaservers_clients() {
+    assert_eq!(super::client_name(4242), "com.webos.media.client.pley4242");
 }
 
 #[test]

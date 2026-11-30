@@ -53,6 +53,7 @@ import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.Artwork
 import app.pley.android.designsystem.image.ArtworkImage
+import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.text.asString
 import app.pley.android.screens.account.HistoryRow
 import app.pley.android.screens.account.HistoryUiState
@@ -85,7 +86,7 @@ internal fun TvHistoryScreen() {
     var problem by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(model) { model.errors.collect { problem = errorSentence(it) } }
     val memory = rememberFocusMemory()
-    // Each shown row's focus and its cross's, for the neighbour of a row removed.
+    // Each shown row's focus and its cross's, for the neighbor of a row removed.
     val focus = remember { HashMap<Long, Pair<FocusRequester, FocusRequester>>() }
     Column(Modifier.fillMaxSize().padding(top = TvSafeArea.Vertical).testTag(TV_HISTORY_PAGE)) {
         Row(Modifier.padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal), verticalAlignment = Alignment.Bottom) {
@@ -199,7 +200,7 @@ private fun HistoryLine(
                         .clip(PleyShape.Badge)
                         .background(PleyColors.Surface2),
                 ) {
-                    Artwork(art, row.title, Modifier.matchParentSize())
+                    Artwork(art, row.title, Modifier.matchParentSize(), mark = MarkGlyph.of(row.kind))
                 }
             }
             Spacer(Modifier.width(16.dp))

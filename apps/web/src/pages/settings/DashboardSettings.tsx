@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Square,
 } from "lucide-react";
+import { markGlyph } from "pley-placeholder";
 import { errorMessage } from "@/api/client";
 import { useActivity, useStopSession, useSystemInfo, useTranscoderStatus } from "@/api/hooks";
 import type {
@@ -190,6 +191,7 @@ function SessionCard({ s, receivedAtMs, onStop }: { s: SessionInfo; receivedAtMs
           width={160}
           alt=""
           title={s.item.title}
+          mark={markGlyph(s.item.kind)}
           className={cn("w-full rounded-md", s.item.kind === "track" ? "aspect-square" : "aspect-video")}
         />
       </Link>
@@ -277,7 +279,7 @@ function Chips({ items, active, empty }: { items: string[]; active?: string | nu
           key={e}
           className={cn(
             "rounded-full px-2 py-0.5 font-mono text-[11px]",
-            e === active ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "bg-white/[0.07] text-fg/80",
+            e === active ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "bg-fg/[0.07] text-fg/80",
           )}
         >
           {e}
@@ -367,7 +369,7 @@ function JobsTable({ jobs }: { jobs: TranscoderJob[] }) {
             <th className="w-40 px-3 py-2 font-semibold">{t("dashboard.jobs.segments")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.05] bg-surface">
+        <tbody className="divide-y divide-fg/[0.05] bg-surface">
           {jobs.map((j) => {
             const i = j.info;
             return (
@@ -410,7 +412,14 @@ function JobsTable({ jobs }: { jobs: TranscoderJob[] }) {
                   {i.preset ? <div className="text-subtle">{t("dashboard.jobs.preset", { preset: i.preset })}</div> : null}
                   <div className="text-subtle">{i.decoder ?? ""}</div>
                 </td>
-                <td className="px-3 py-2 font-mono text-fg/80">{i.tonemap ?? "—"}</td>
+                <td className="px-3 py-2 font-mono text-fg/80">
+                  {i.tonemap ?? "—"}
+                  {i.tonemap_quality ? (
+                    <div className="whitespace-nowrap text-subtle">
+                      {t(`dashboard.jobs.tonemapQuality.${i.tonemap_quality}`)}
+                    </div>
+                  ) : null}
+                </td>
                 <td className="px-3 py-2 text-right tabular-nums">{i.speed != null ? `${i.speed.toFixed(1)}×` : "—"}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{i.fps != null ? Math.round(i.fps) : "—"}</td>
                 <td className="px-3 py-2">

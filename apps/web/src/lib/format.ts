@@ -116,7 +116,10 @@ export function rangeFilterOf(value: string | null | undefined): RangeFilter | u
 /** The line under a title's poster: `"42 Mbps · 23.4 GB"`. */
 export function mediaLine(media: MediaSummary | null | undefined): string {
   if (!media) return "";
-  return [formatBitrate(media.bitrate), formatBytes(media.size)].filter(Boolean).join(" · ") || t("format.bitrateUnknown");
+  // A size of 0 is one not known yet (a .strm file's media before it is
+  // found): nothing to say, rather than "0 B".
+  if (media.size === 0 && !media.bitrate) return "";
+  return [formatBitrate(media.bitrate), media.size ? formatBytes(media.size) : ""].filter(Boolean).join(" · ") || t("format.bitrateUnknown");
 }
 
 /** Bits per second → "8.2 Mbps" / "320 kbps". */
@@ -249,6 +252,7 @@ const CODECS: Record<string, string> = {
   theora: "Theora",
   prores: "ProRes",
   aac: "AAC",
+  aac_latm: "AAC",
   ac3: "AC3",
   eac3: "EAC3",
   dts: "DTS",
@@ -401,7 +405,7 @@ function dolbyVisionProfile(s: RangeFields): string | null {
 
 /**
  * "Dolby Vision P8.1", "Dolby Vision P7 FEL", "Dolby Vision P8.1 + HDR10+",
- * "HDR10+", "HDR10", "HLG", "HDR" (unknown HDR flavour) or null for SDR: the
+ * "HDR10+", "HDR10", "HLG", "HDR" (unknown HDR flavor) or null for SDR: the
  * server's names (docs/API.md, MediaStream), as Android and the TV apps say.
  */
 export function dynamicRangeLabel(s: RangeFields | null | undefined): string | null {

@@ -20,14 +20,47 @@ use crate::overrides::RATING_LOCKED;
 /// may fetch two pictures); TMDB allows about 40 a second and 429 answers
 /// are retried with a pause.
 const LOOKUPS: usize = 8;
+
+/// Whether a title looked up at `$last` (seconds), and in the library since
+/// `$added`, is looked up again now, as SQL: a day after at first, then
+/// after as long again as it had been in the library by then, up to a
+/// month. A title a source adds later is found without a Refresh, and one
+/// it never will costs a few requests a month. A title no source found has
+/// the time of its last lookup, negated, as its `metadata_at`; a show
+/// whose new episodes a source didn't describe yet is looked up as theirs.
+macro_rules! looked_up_again {
+    ($last:literal, $added:literal) => {
+        concat!("unixepoch() - ", $last, " >= MIN(MAX(", $last, " - ", $added, ", 86400), 2592000)")
+    };
+}
+pub(crate) use looked_up_again;
+
+/// An episode `e` of the show `items` that no fetch described, in a season
+/// that is fetched (one locked isn't), as the start of an SQL subquery.
+macro_rules! undescribed_episode {
+    () => {
+        "SELECT 1 FROM items e JOIN items s ON s.id = e.parent_id
+         WHERE e.grandparent_id = items.id AND +e.kind = 'episode' AND e.metadata_at IS NULL
+           AND e.metadata_locked = 0 AND s.metadata_locked = 0"
+    };
+}
+
+/// Of the titles due to be looked up again, how many of a kind a scan
+/// does, those waiting longest first: a library with many (after an
+/// update, say) goes through them over a few scans, without asking a
+/// source for all of them at once.
+pub(crate) const LOOKED_UP_AGAIN: i64 = 50;
 use crate::people;
 use crate::providers::{Endpoints, ProviderError, Providers, TvSource};
 use crate::settings::SettingsStore;
 use crate::store::{self, Store};
-use crate::util::{normalize_key, now, sort_title};
+use crate::util::{composed, normalize_key, now, sort_title};
 
 pub(crate) const API: &str = "https://api.themoviedb.org/3";
 pub(crate) const IMAGES: &str = "https://image.tmdb.org/t/p";
+/// The most of a TMDB answer read: its biggest, a long show's with its
+/// credits and pictures, take a few megabytes.
+const MAX_ANSWER_BYTES: usize = 32 << 20;
 
 pub struct MetadataAgent {
     db: Db,
@@ -337,9 +370,10 @@ impl MetadataAgent {
         Arc::new(Self { db, settings, http, api, store, backfill: tokio::sync::Mutex::new(()), providers })
     }
 
-    /// Whether any metadata source is in use (TMDB, a TV source or MusicBrainz).
+    /// Whether any metadata source is in use (TMDB, a TV source, MusicBrainz
+    /// or the audiobooks' sources).
     pub fn enabled(&self) -> bool {
-        self.tmdb_enabled() || self.can_refresh("show") || self.can_refresh("album")
+        self.tmdb_enabled() || self.can_refresh("show") || self.can_refresh("album") || self.can_refresh("audiobook")
     }
 
     /// TMDB has a key: movies, collections, "Fix match" and artwork choices.
@@ -363,6 +397,7 @@ impl MetadataAgent {
                 None => false,
             },
             "artist" | "album" | "track" => self.providers.music_enabled(),
+            "audiobook" | "part" => self.providers.books_enabled(),
             _ => false,
         }
     }
@@ -373,31 +408,65 @@ impl MetadataAgent {
             LibraryKind::Movies => "movie",
             LibraryKind::Shows => "show",
             LibraryKind::Music => "album",
+            LibraryKind::Audiobooks => "audiobook",
         })
     }
 
-    /// Fetch metadata for items that never had any (or all, when `force`).
+    /// Fetch metadata for items that never had any (or all, when `force`):
+    /// shows with episodes added since they were fetched among them, and
+    /// `again` a few of those found nothing for a while ago
+    /// ([`looked_up_again`]).
     pub async fn refresh_library(
         &self,
         lib: &LibraryRow,
         force: bool,
+        again: bool,
         progress: &(dyn Fn(u64, u64) + Sync),
     ) -> anyhow::Result<()> {
         let kind = match lib.kind() {
             LibraryKind::Movies => "movie",
             LibraryKind::Shows => "show",
-            LibraryKind::Music => return self.providers.refresh_music_library(lib, force, progress).await,
+            LibraryKind::Music => return self.providers.refresh_music_library(lib, force, again, progress).await,
+            LibraryKind::Audiobooks => return self.providers.refresh_book_library(lib, force, again, progress).await,
         };
-        let items: Vec<Candidate> = sqlx::query_as(
+        // An episode comes with no details: its show is fetched again. Shows
+        // are fetched whole, so an episode isn't looked up without them.
+        let mut items: Vec<Candidate> = sqlx::query_as(concat!(
             "SELECT id, kind, title, year, tmdb_id, imdb_id, tvdb_id, poster, backdrop FROM items
-             WHERE library_id = ? AND kind = ? AND metadata_locked = 0 AND (? OR metadata_at IS NULL)
-             ORDER BY added_at DESC",
-        )
+             WHERE library_id = ?1 AND kind = ?2 AND metadata_locked = 0
+               AND (?3 OR metadata_at IS NULL OR (kind = 'show' AND metadata_at > 0 AND EXISTS (",
+            undescribed_episode!(),
+            " AND e.added_at >= items.metadata_at)))
+             ORDER BY added_at DESC"
+        ))
         .bind(lib.id)
         .bind(kind)
         .bind(force)
         .fetch_all(&self.db.read)
         .await?;
+        if again && !force {
+            // Episodes the source didn't describe are looked up again with
+            // their show, as titles it found nothing for are.
+            let due: Vec<Candidate> = sqlx::query_as(concat!(
+                "SELECT id, kind, title, year, tmdb_id, imdb_id, tvdb_id, poster, backdrop FROM items
+                 WHERE library_id = ?1 AND kind = ?2 AND metadata_locked = 0
+                   AND ((metadata_at < 0 AND ",
+                looked_up_again!("(-metadata_at)", "added_at"),
+                ") OR (kind = 'show' AND metadata_at > 0 AND EXISTS (",
+                undescribed_episode!(),
+                " AND ",
+                looked_up_again!("items.metadata_at", "e.added_at"),
+                ")))
+                 ORDER BY ABS(metadata_at) LIMIT ?3"
+            ))
+            .bind(lib.id)
+            .bind(kind)
+            .bind(LOOKED_UP_AGAIN)
+            .fetch_all(&self.db.read)
+            .await?;
+            let fresh: HashSet<i64> = items.iter().map(|item| item.id).collect();
+            items.extend(due.into_iter().filter(|item| !fresh.contains(&item.id)));
+        }
         let total = items.len() as u64;
         if total == 0 {
             return Ok(());
@@ -439,6 +508,32 @@ impl MetadataAgent {
         }
         self.backfill_credits(Some(lib.id)).await;
         Ok(())
+    }
+
+    /// Make the movies of item `item_id`'s library matched to the same title
+    /// one movie ([`crate::library::merge`]), as the scanner does after each
+    /// scan. Returns the item's id after: another when it went into a copy.
+    async fn merge_movies(&self, item_id: i64) -> i64 {
+        let library: Option<i64> =
+            match sqlx::query_scalar("SELECT library_id FROM items WHERE id = ? AND kind = 'movie'")
+                .bind(item_id)
+                .fetch_optional(&self.db.read)
+                .await
+            {
+                Ok(library) => library,
+                Err(err) => {
+                    tracing::warn!("merging copies of movie {item_id} failed: {err}");
+                    return item_id;
+                }
+            };
+        let Some(library) = library else { return item_id };
+        match crate::library::merge::same_movies(&self.db, library).await {
+            Ok(merged) => merged.iter().find(|&&(from, _)| from == item_id).map_or(item_id, |&(_, into)| into),
+            Err(err) => {
+                tracing::warn!("merging copies of the same movie in library {library} failed: {err}");
+                item_id
+            }
+        }
     }
 
     /// Cast and crew of movies and shows matched before credits were stored:
@@ -553,8 +648,18 @@ impl MetadataAgent {
         self.store.path(&blob).context("invalid blob")
     }
 
-    /// Refresh one item (movie, show, season or episode → its show).
+    /// Refresh one item (movie, show, season or episode → its show). A movie
+    /// then matched to the title of another copy is merged with it.
     pub async fn refresh_item(&self, item_id: i64) -> anyhow::Result<()> {
+        if self.refresh_unmerged(item_id).await? {
+            self.merge_movies(item_id).await;
+        }
+        Ok(())
+    }
+
+    /// As [`Self::refresh_item`], without merging. Whether it refreshed a
+    /// movie.
+    async fn refresh_unmerged(&self, item_id: i64) -> anyhow::Result<bool> {
         let row: Option<(String, Option<i64>, Option<i64>)> =
             sqlx::query_as("SELECT kind, parent_id, grandparent_id FROM items WHERE id = ?")
                 .bind(item_id)
@@ -562,14 +667,16 @@ impl MetadataAgent {
                 .await?;
         let Some((kind, parent, grandparent)) = row else { bail!("item not found") };
         if !self.can_refresh(&kind) {
-            return Ok(());
+            return Ok(false);
         }
         let target = match kind.as_str() {
             "movie" | "show" | "artist" | "album" => item_id,
             "season" => parent.context("season without show")?,
             "episode" => grandparent.context("episode without show")?,
             "track" => parent.context("track without album")?,
-            _ => return Ok(()),
+            "audiobook" => item_id,
+            "part" => parent.context("part without book")?,
+            _ => return Ok(false),
         };
         // Not one locked by its NFO file (Jellyfin's lockdata): that is never
         // fetched online.
@@ -580,8 +687,10 @@ impl MetadataAgent {
         .bind(target)
         .fetch_optional(&self.db.read)
         .await?;
-        let Some(item) = item else { return Ok(()) };
-        self.refresh_candidate(item).await.map_err(|e| anyhow::anyhow!(e.to_string()))
+        let Some(item) = item else { return Ok(false) };
+        let movie = item.kind == "movie";
+        self.refresh_candidate(item).await.map_err(|e| anyhow::anyhow!(e.to_string()))?;
+        Ok(movie)
     }
 
     async fn refresh_candidate(&self, item: Candidate) -> Result<(), TmdbError> {
@@ -593,6 +702,7 @@ impl MetadataAgent {
                 _ => self.refresh_show(&item).await?,
             },
             "artist" | "album" => self.providers.refresh_music_item(id).await?,
+            "audiobook" => self.providers.refresh_book_item(id).await?,
             _ => return Ok(()),
         }
         // NFO files win over whatever was just fetched, and hand edits over
@@ -608,6 +718,7 @@ impl MetadataAgent {
         year: Option<i64>,
     ) -> anyhow::Result<Vec<MatchCandidate>> {
         let (path, year_param) = if tv { ("/search/tv", "first_air_date_year") } else { ("/search/movie", "year") };
+        let title = &composed(title);
         let mut query = vec![("query", title.to_owned()), ("include_adult", "false".to_owned())];
         if let Some(y) = year {
             query.push((year_param, y.to_string()));
@@ -635,8 +746,29 @@ impl MetadataAgent {
 
     /// Match a movie or show to another TMDB entry and refresh it. The
     /// choice is kept as an override ([`crate::overrides::MATCH`]): the ids
-    /// of the item's NFO file don't undo it.
-    pub async fn rematch(&self, item_id: i64, tmdb_id: i64) -> anyhow::Result<()> {
+    /// of the item's NFO file don't undo it. A movie matched to the title of
+    /// another copy is merged with it: returns the item's id after.
+    pub async fn rematch(&self, item_id: i64, tmdb_id: i64) -> anyhow::Result<i64> {
+        self.rematch_unmerged(item_id, tmdb_id).await?;
+        Ok(self.merge_movies(item_id).await)
+    }
+
+    /// As [`Self::rematch`], leaving copies of the same title apart until the
+    /// library's next scan merges them: the Plex import's, which keeps the
+    /// ids it found until it has brought what was done with them.
+    pub async fn rematch_unmerged(&self, item_id: i64, tmdb_id: i64) -> anyhow::Result<()> {
+        // A movie other copies were merged into: they go back to being
+        // movies of their own, found again by their names.
+        let row: Option<(String, i64)> = sqlx::query_as("SELECT kind, library_id FROM items WHERE id = ?")
+            .bind(item_id)
+            .fetch_optional(&self.db.read)
+            .await?;
+        let mut split = Vec::new();
+        if let Some(("movie", library)) = row.as_ref().map(|(k, l)| (k.as_str(), *l))
+            && let Some(lib) = crate::library::get_library(&self.db, library).await?
+        {
+            split = crate::library::merge::split(&self.db, &lib, item_id).await?;
+        }
         let mut tx = self.db.write.begin().await?;
         // The other ids were the old title's.
         let matched = sqlx::query(
@@ -679,7 +811,41 @@ impl MetadataAgent {
         // An NFO file naming the old title no longer describes the item:
         // what it set gives way to the chosen title's metadata.
         crate::overrides::nfo_set_aside(&self.db, item_id).await?;
-        self.refresh_item(item_id).await
+        for id in split {
+            if let Err(err) = self.refresh_unmerged(id).await {
+                tracing::warn!("metadata for movie {id}, split from {item_id}, failed: {err:#}");
+            }
+        }
+        self.refresh_unmerged(item_id).await?;
+        Ok(())
+    }
+
+    /// Audiobooks on Open Library or Audible for Fix Match: `title` (or an
+    /// ASIN) by `author`, after the book's own recording (`own_asin`).
+    pub async fn search_books(
+        &self,
+        title: &str,
+        author: Option<&str>,
+        own_asin: Option<&str>,
+    ) -> anyhow::Result<Vec<crate::providers::books::BookCandidate>> {
+        self.providers.search_books(title, author, own_asin).await
+    }
+
+    /// Match audiobook `item_id` to `chosen` and fetch it again; kept as an
+    /// override, as a movie's or show's match is.
+    pub async fn rematch_book(&self, item_id: i64, chosen: &crate::providers::books::BookMatch) -> anyhow::Result<()> {
+        self.providers.rematch_book(item_id, chosen).await
+    }
+
+    /// Fix Match undone for audiobook `item_id`: what its match filled in
+    /// goes, for the next refresh to find it again.
+    pub async fn forget_book_match(&self, item_id: i64) -> anyhow::Result<()> {
+        self.providers.forget_book_match(item_id).await
+    }
+
+    /// Covers Audible and Open Library have for audiobook `item_id`.
+    pub async fn book_covers(&self, item_id: i64) -> anyhow::Result<Vec<ArtworkCandidate>> {
+        self.providers.book_covers(item_id).await
     }
 
     /// Posters, backdrops or episode stills TMDB has for an item.
@@ -763,7 +929,7 @@ impl MetadataAgent {
     pub async fn download_artwork(&self, url: &str) -> anyhow::Result<Vec<u8>> {
         if !crate::store::allowed_image_url(url) {
             bail!(
-                "pictures are taken from TMDB, TheTVDB, TVmaze, the Cover Art Archive, fanart.tv, ThePosterDB and GitHub's raw files only"
+                "pictures are taken from TMDB, TheTVDB, TVmaze, the Cover Art Archive, Open Library, Audible, fanart.tv, ThePosterDB and GitHub's raw files only"
             );
         }
         self.store.download(url).await
@@ -779,7 +945,8 @@ impl MetadataAgent {
         }
     }
 
-    /// Whether TheTVDB (with this key and PIN), TVmaze or MusicBrainz answers.
+    /// Whether TheTVDB (with this key and PIN), TVmaze, MusicBrainz or the
+    /// audiobooks' sources answer.
     pub async fn check_provider(&self, check: crate::providers::Check<'_>) -> Result<(), ProviderError> {
         self.providers.check(check).await
     }
@@ -815,7 +982,10 @@ impl MetadataAgent {
                 .await
                 .map_err(|e| TmdbError::Other(e.without_url().into()))?;
             match resp.status().as_u16() {
-                200 => return resp.json::<T>().await.map_err(|e| TmdbError::Other(e.without_url().into())),
+                200 => {
+                    let body = crate::util::read_body(resp, MAX_ANSWER_BYTES).await.map_err(TmdbError::Other)?;
+                    return serde_json::from_slice(&body).map_err(|e| TmdbError::Other(e.into()));
+                }
                 401 => return Err(TmdbError::Unauthorized),
                 404 => return Err(TmdbError::NotFound),
                 429 => tokio::time::sleep(Duration::from_millis(1000 * (attempt + 1))).await,
@@ -857,6 +1027,7 @@ impl MetadataAgent {
 
     async fn search(&self, tv: bool, title: &str, year: Option<i64>) -> Result<Option<i64>, TmdbError> {
         let (path, year_param) = if tv { ("/search/tv", "first_air_date_year") } else { ("/search/movie", "year") };
+        let title = &composed(title);
         let mut query = vec![("query", title.to_owned()), ("include_adult", "false".to_owned())];
         if let Some(y) = year {
             query.push((year_param, y.to_string()));
@@ -990,7 +1161,7 @@ impl MetadataAgent {
                 content_rating_country = CASE WHEN {RATING_LOCKED} THEN content_rating_country ELSE ? END,
                 rating_age = CASE WHEN {RATING_LOCKED} THEN rating_age ELSE ? END,
                 genres = ?, studio = ?, release_date = ?, tmdb_id = ?, imdb_id = COALESCE(?, imdb_id),
-                poster = COALESCE(?, poster), backdrop = COALESCE(?, backdrop), metadata_at = ?, updated_at = ?
+                poster = COALESCE(?, poster), backdrop = COALESCE(?, backdrop), updated_at = ?
              WHERE id = ?"
         )))
         .bind(&title)
@@ -1011,7 +1182,6 @@ impl MetadataAgent {
         .bind(poster)
         .bind(backdrop)
         .bind(now())
-        .bind(now())
         .bind(item.id)
         .execute(&self.db.write)
         .await
@@ -1022,7 +1192,9 @@ impl MetadataAgent {
                 .map_err(|e| TmdbError::Other(e.into()))?;
         }
 
-        // Seasons and their episodes.
+        // Seasons and their episodes: those there now, so that an episode
+        // that comes while they are fetched is one added since.
+        let fetched_at = now();
         let seasons: Vec<(i64, i64, Option<String>)> = sqlx::query_as(
             "SELECT id, idx, poster FROM items WHERE parent_id = ? AND kind = 'season' AND metadata_locked = 0",
         )
@@ -1108,6 +1280,15 @@ impl MetadataAgent {
             }
             tx.commit().await.map_err(|e| TmdbError::Other(e.into()))?;
         }
+        // The show is fetched once its seasons are: one TMDB didn't answer
+        // for leaves it to be fetched again at the next scan, as a show
+        // TMDB didn't answer for is.
+        sqlx::query("UPDATE items SET metadata_at = ? WHERE id = ?")
+            .bind(fetched_at)
+            .bind(item.id)
+            .execute(&self.db.write)
+            .await
+            .map_err(|e| TmdbError::Other(e.into()))?;
         Ok(())
     }
 

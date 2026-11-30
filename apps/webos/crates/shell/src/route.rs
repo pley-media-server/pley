@@ -1,6 +1,6 @@
 //! Every page of the app, with what it is opened on: the Android app's `PleyKey`s and the TV
 //! app's `PageKey`s (`packages/tv/src/ui/shell/navigator.ts`), plus the pages the TV app shows
-//! inside others (the address pad, the PIN pad, a settings category, the licences).
+//! inside others (the address pad, the PIN pad, a settings category, the licenses).
 
 use std::path::PathBuf;
 
@@ -45,6 +45,7 @@ pub enum SettingsSection {
     Playback,
     Audio,
     SubtitlesAndDisplay,
+    Appearance,
     Server,
     Diagnostics,
     About,
@@ -53,11 +54,12 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every category in the order Settings lists them.
-    pub const ALL: [SettingsSection; 8] = [
+    pub const ALL: [SettingsSection; 9] = [
         SettingsSection::Profile,
         SettingsSection::Playback,
         SettingsSection::Audio,
         SettingsSection::SubtitlesAndDisplay,
+        SettingsSection::Appearance,
         SettingsSection::Server,
         SettingsSection::Diagnostics,
         SettingsSection::About,
@@ -71,6 +73,7 @@ impl SettingsSection {
             SettingsSection::Playback => pley_i18n::t!("settings.categories.playback"),
             SettingsSection::Audio => pley_i18n::t!("settings.categories.audio"),
             SettingsSection::SubtitlesAndDisplay => pley_i18n::t!("settings.categories.display"),
+            SettingsSection::Appearance => pley_i18n::t!("settings.categories.appearance"),
             SettingsSection::Server => pley_i18n::t!("settings.categories.server"),
             SettingsSection::Diagnostics => pley_i18n::t!("settings.categories.diagnostics"),
             SettingsSection::About => pley_i18n::t!("settings.categories.about"),
@@ -85,6 +88,7 @@ impl SettingsSection {
             SettingsSection::Playback => "playback",
             SettingsSection::Audio => "audio",
             SettingsSection::SubtitlesAndDisplay => "subtitles",
+            SettingsSection::Appearance => "appearance",
             SettingsSection::Server => "server",
             SettingsSection::Diagnostics => "diagnostics",
             SettingsSection::About => "about",
@@ -99,10 +103,12 @@ impl SettingsSection {
 }
 
 /// Where a playback's Next and Previous go: a playlist's or a collection's order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum PlayQueue {
     Playlist(i64),
     Collection(i64),
+    /// Several libraries' same-titled collections, in the merged page's order.
+    Collections(Vec<i64>),
 }
 
 /// A video to play, as the player opens with it (the TV app's `PlayRequest`,
@@ -177,6 +183,10 @@ pub enum Route {
     },
     Collection {
         id: i64,
+    },
+    /// Several libraries' same-titled collections, opened together from a Home row.
+    MergedCollection {
+        ids: Vec<i64>,
     },
     Playlists,
     Playlist {
@@ -254,15 +264,29 @@ pub enum Route {
     Settings {
         section: Option<SettingsSection>,
     },
+    /// This TV's theme and accent (docs/THEMES.md), focused on the accents with `accents`.
+    Appearance {
+        accents: bool,
+    },
     /// What this profile watched, newest first.
     History,
     /// What this TV decodes and shows, and why.
     Diagnostics,
-    /// The open-source licences of what Pley for LG TV is built from, with their texts.
+    /// The open-source licenses of what Pley for LG TV is built from, with their texts.
     Licences,
 }
 
 impl Route {
+    /// What opens a row of `collection_ids` (its title and See all): the collection's page, or
+    /// the merged page of several; `None` for a row of no collection.
+    pub fn of_collections(collection_ids: &[i64]) -> Option<Route> {
+        match collection_ids {
+            [] => None,
+            [id] => Some(Route::Collection { id: *id }),
+            ids => Some(Route::MergedCollection { ids: ids.to_vec() }),
+        }
+    }
+
     /// A short name for logs, the simulator and the placeholder screen.
     pub fn name(&self) -> &'static str {
         match self {
@@ -276,6 +300,7 @@ impl Route {
             Route::Library { .. } => "library",
             Route::Collections { .. } => "collections",
             Route::Collection { .. } => "collection",
+            Route::MergedCollection { .. } => "merged-collection",
             Route::Playlists => "playlists",
             Route::Playlist { .. } => "playlist",
             Route::AddToPlaylist { .. } => "add-to-playlist",
@@ -297,6 +322,7 @@ impl Route {
             Route::Player(_) => "player",
             Route::Storage { .. } => "storage",
             Route::Settings { .. } => "settings",
+            Route::Appearance { .. } => "appearance",
             Route::History => "history",
             Route::Diagnostics => "diagnostics",
             Route::Licences => "licences",
@@ -317,6 +343,10 @@ impl Route {
             Route::Library { id, .. } => t!("shell.pages.library", id = id),
             Route::Collections { .. } => t!("shell.rail.collections").into(),
             Route::Collection { id } => t!("shell.pages.collection", id = id),
+            Route::MergedCollection { ids } => {
+                let ids = ids.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
+                t!("shell.pages.mergedCollection", ids = ids)
+            }
             Route::Playlists => t!("shell.rail.playlists").into(),
             Route::Playlist { id } => t!("shell.pages.playlist", id = id),
             Route::AddToPlaylist { title, .. } => t!("shell.pages.addToPlaylist", title = title),
@@ -339,6 +369,7 @@ impl Route {
             Route::Storage { .. } => t!("shell.rail.storage").into(),
             Route::Settings { section: Some(s) } => t!("shell.pages.settingsSection", section = s.label()),
             Route::Settings { section: None } => t!("shell.rail.settings").into(),
+            Route::Appearance { .. } => t!("settings.categories.appearance").into(),
             Route::History => t!("shell.pages.history").into(),
             Route::Diagnostics => t!("shell.pages.diagnostics").into(),
             Route::Licences => t!("shell.pages.licences").into(),
@@ -405,6 +436,11 @@ impl Route {
             "library" => Route::Library { id: id()?, tab: b.and_then(LibraryTab::parse), sort: None },
             "collections" => Route::Collections { library_id: id() },
             "collection" => Route::Collection { id: id()? },
+            // `merged-collection:4,9`.
+            "merged-collection" => {
+                let ids: Option<Vec<i64>> = a?.split(',').map(|v| v.trim().parse().ok()).collect();
+                Route::MergedCollection { ids: ids.filter(|ids| !ids.is_empty())? }
+            }
             "playlists" => Route::Playlists,
             "playlist" => Route::Playlist { id: id()? },
             "add-to-playlist" => Route::AddToPlaylist { item_ids: vec![id()?], title: b.unwrap_or("").to_string() },
@@ -435,6 +471,8 @@ impl Route {
             },
             "player" => Route::Player(PlayRequest::item(id()?)),
             "settings" => Route::Settings { section: a.and_then(SettingsSection::parse) },
+            // `appearance`, or `appearance:accent` on the accents.
+            "appearance" => Route::Appearance { accents: a == Some("accent") },
             "history" => Route::History,
             "diagnostics" => Route::Diagnostics,
             "licences" | "licenses" => Route::Licences,
@@ -455,6 +493,7 @@ impl Route {
             Route::Library { id: 1, tab: None, sort: None },
             Route::Collections { library_id: Some(1) },
             Route::Collection { id: 5 },
+            Route::MergedCollection { ids: vec![5, 9] },
             Route::Playlists,
             Route::Playlist { id: 3 },
             Route::AddToPlaylist { item_ids: vec![12], title: "Arrival".into() },
@@ -476,6 +515,7 @@ impl Route {
             Route::Player(PlayRequest::item(12)),
             Route::Storage { path: None },
             Route::Settings { section: None },
+            Route::Appearance { accents: false },
             Route::History,
             Route::Diagnostics,
             Route::Licences,
@@ -494,7 +534,7 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), names.len(), "{names:?}");
-        assert_eq!(names.len(), 34);
+        assert_eq!(names.len(), 36);
     }
 
     #[test]
@@ -512,6 +552,8 @@ mod tests {
             Some(Route::Link { server: "http://10.0.0.2:7539".into() })
         );
         assert_eq!(Route::parse("player:12"), Some(Route::Player(PlayRequest::item(12))));
+        assert_eq!(Route::parse("merged-collection:4,9"), Some(Route::MergedCollection { ids: vec![4, 9] }));
+        assert_eq!(Route::parse("merged-collection:4,x"), None);
         assert_eq!(
             Route::parse("title:show:95396"),
             Some(Route::Title { kind: TitleKind::Show, tmdb_id: 95396, pick: false })

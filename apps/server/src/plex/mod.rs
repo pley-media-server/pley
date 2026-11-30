@@ -10,6 +10,7 @@
 
 mod collection_search;
 mod edit;
+mod hubs;
 mod keys;
 mod library;
 mod lists;
@@ -49,7 +50,7 @@ pub use xml::Node;
 /// Plex version reported to clients. Tools gate features on it.
 pub const PLEX_VERSION: &str = concat!("1.41.0.0-pley.", env!("CARGO_PKG_VERSION"));
 
-/// The Plex API as a service: paths are normalised before routing.
+/// The Plex API as a service: paths are normalized before routing.
 pub type Service = MapRequest<Router, fn(Request) -> Request>;
 
 pub fn service(state: AppState) -> Service {
@@ -120,14 +121,22 @@ pub fn is_plex_request(request: &Request) -> bool {
     names_itself(request) || only_plex(path)
 }
 
-/// Whether `request` says it is for this API: an `X-Plex-…` header, or
-/// such a parameter in the query. The Jellyfin-compatible API leaves these
+/// Whether `request` says it is for this API: an `X-Plex-…` header, such a
+/// parameter in the query, or a path with Plex's `:` segments
+/// (`/:/timeline`, `/audio/:/transcode/…`), which no other API has and
+/// players ask for without either. The Jellyfin-compatible API leaves these
 /// to it on pley's port.
 pub fn names_itself(request: &Request) -> bool {
     request.headers().keys().any(|name| name.as_str().starts_with("x-plex-"))
         || request.uri().query().is_some_and(|query| {
             query.split('&').any(|pair| pair.get(..7).is_some_and(|key| key.eq_ignore_ascii_case("x-plex-")))
         })
+        || has_colon_segment(request.uri().path())
+}
+
+/// Plex's `:` segments: `/:/…`, `/video/:/…`, or a path ending in `/:`.
+fn has_colon_segment(path: &str) -> bool {
+    path.contains("/:/") || path.ends_with("/:")
 }
 
 fn only_plex(path: &str) -> bool {
@@ -301,15 +310,15 @@ fn router(state: AppState, info: Arc<PlexInfo>) -> Router {
         .route("/library/media/{id}/chapterImages/{n}", get(playback::chapter_image))
         .route("/library/parts/{id}/{version}/{file}", get(playback::part_file))
         .route("/library/streams/{id}", get(playback::stream_file))
-        .route("/hubs", get(library::hubs))
+        .route("/hubs", get(hubs::home))
         .route("/hubs/search", get(library::hub_search))
         .route("/hubs/continueWatching/items", get(library::continue_watching))
         .route("/hubs/home/recentlyAdded", get(library::home_recently_added))
-        .route("/hubs/sections/{id}", get(library::section_hubs))
+        .route("/hubs/sections/{id}", get(hubs::section))
         .route("/hubs/sections/{id}/continueWatching/items", get(library::section_continue_watching))
-        .route("/hubs/sections/{id}/manage", get(lists::managed_hubs).post(lists::promote_hub))
-        .route("/hubs/sections/{id}/manage/{identifier}", put(lists::change_hub).delete(lists::change_hub))
-        .route("/hubs/sections/{id}/manage/{identifier}/move", put(lists::change_hub))
+        .route("/hubs/sections/{id}/manage", get(hubs::managed).post(hubs::promote))
+        .route("/hubs/sections/{id}/manage/{identifier}", put(hubs::change).delete(hubs::unpromote))
+        .route("/hubs/sections/{id}/manage/{identifier}/move", put(hubs::move_hub))
         .route("/search", get(library::search))
         .route("/photo/_/transcode", get(library::photo_transcode))
         .route("/_/timeline", any(playback::timeline))
@@ -344,7 +353,7 @@ fn router(state: AppState, info: Arc<PlexInfo>) -> Router {
 /// axum cannot route, and clients add trailing slashes. Rewrite both.
 fn normalize(mut req: Request) -> Request {
     let path = req.uri().path();
-    let colon = path.contains("/:/") || path.ends_with("/:");
+    let colon = has_colon_segment(path);
     let trailing = path.len() > 1 && path.ends_with('/');
     if !colon && !trailing {
         return req;
@@ -373,7 +382,7 @@ fn normalize(mut req: Request) -> Request {
 
 // ------------------------------------------------------------------ rendering
 
-/// Handlers return a [`Node`]; it is serialised here once the requested
+/// Handlers return a [`Node`]; it is serialized here once the requested
 /// format (XML or JSON) is known.
 #[derive(Clone)]
 struct NodeBody(Arc<Node>);
@@ -440,6 +449,14 @@ pub enum PlexError {
 
 pub type PlexResult<T> = Result<T, PlexError>;
 
+/// `404` for an item in a library this request doesn't get, as reading it
+/// answers: an audiobook library, which other apps don't see
+/// ([`crate::auth::AuthUser::audiobooks`]). Nothing here changes such an
+/// item either. Collections are only in movie and TV libraries.
+pub(crate) async fn reachable(state: &AppState, user: &AuthUser, library_id: i64) -> PlexResult<()> {
+    if crate::access::withholds(&state.db, user, library_id).await? { Err(PlexError::NotFound) } else { Ok(()) }
+}
+
 impl From<AppError> for PlexError {
     fn from(err: AppError) -> Self {
         match err {
@@ -455,9 +472,10 @@ impl From<AppError> for PlexError {
             | AppError::Conflict(m)
             | AppError::ConflictWith(m, _)
             | AppError::ConflictAs(_, m) => PlexError::BadRequest(m),
-            AppError::Unavailable(m) | AppError::TooManyRequests(m) | AppError::NotImplemented(m) => {
-                PlexError::Unavailable(m)
-            }
+            AppError::Unavailable(m)
+            | AppError::StreamsFull(_, m)
+            | AppError::TooManyRequests(m)
+            | AppError::NotImplemented(m) => PlexError::Unavailable(m),
             AppError::Internal(e) => PlexError::Internal(e),
         }
     }
@@ -538,6 +556,11 @@ impl FromRequestParts<AppState> for PlexUser {
                 let user =
                     state.auth.validate_compatibility(&token, Some(&used)).await.ok_or(PlexError::Unauthorized)?;
                 parts.extensions.insert(user.clone());
+                if let Ok(client) = ClientInfo::from_request_parts(parts, state).await {
+                    crate::traffic::name(&parts.extensions, &user.username, || {
+                        client.shown_device().unwrap_or_default()
+                    });
+                }
                 user
             }
         };
@@ -653,6 +676,14 @@ pub struct ClientInfo {
     pub device: Option<String>,
     pub device_name: Option<String>,
     pub address: Option<String>,
+}
+
+impl ClientInfo {
+    /// Its device as Now playing shows it: the device's name, or else the
+    /// app's.
+    pub fn shown_device(&self) -> Option<String> {
+        self.device_name.as_deref().or(self.product.as_deref()).and_then(crate::oauth::clients::clean_name)
+    }
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for ClientInfo {

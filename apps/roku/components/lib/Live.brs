@@ -4,6 +4,22 @@
 ' player says, and where it goes on up and down. Times are unix seconds,
 ' as the server sends them.
 
+' A provider's words with the letters Roboto lacks made plain: modifier
+' and small capital letters ("ᴿᴬᵂ", "ʜᴅ") and superscript digits, which a
+' Roku draws as empty boxes. Words of plain ASCII are left as they are.
+function liveText(value as dynamic) as string
+    text = httpSentence(value)
+    if m.liveOdd = invalid
+        m.liveOdd = CreateObject("roRegex", "[^\x01-\x7E]", "")
+        m.liveLetters = { "ᴬ": "A", "ᴮ": "B", "ᴰ": "D", "ᴱ": "E", "ᴳ": "G", "ᴴ": "H", "ᴵ": "I", "ᴶ": "J", "ᴷ": "K", "ᴸ": "L", "ᴹ": "M", "ᴺ": "N", "ᴼ": "O", "ᴾ": "P", "ᴿ": "R", "ᵀ": "T", "ᵁ": "U", "ⱽ": "V", "ᵂ": "W", "ᵃ": "a", "ᵇ": "b", "ᶜ": "c", "ᵈ": "d", "ᵉ": "e", "ᶠ": "f", "ᵍ": "g", "ʰ": "h", "ⁱ": "i", "ʲ": "j", "ᵏ": "k", "ˡ": "l", "ᵐ": "m", "ⁿ": "n", "ᵒ": "o", "ᵖ": "p", "ʳ": "r", "ˢ": "s", "ᵗ": "t", "ᵘ": "u", "ᵛ": "v", "ʷ": "w", "ˣ": "x", "ʸ": "y", "ᶻ": "z", "ᴀ": "A", "ʙ": "B", "ᴄ": "C", "ᴅ": "D", "ᴇ": "E", "ꜰ": "F", "ɢ": "G", "ʜ": "H", "ɪ": "I", "ᴊ": "J", "ᴋ": "K", "ʟ": "L", "ᴍ": "M", "ɴ": "N", "ᴏ": "O", "ᴘ": "P", "ʀ": "R", "ꜱ": "S", "ᴛ": "T", "ᴜ": "U", "ᴠ": "V", "ᴡ": "W", "ʏ": "Y", "ᴢ": "Z", "⁰": "0", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9" }
+    end if
+    if not m.liveOdd.IsMatch(text) then return text
+    for each letter in m.liveLetters
+        if Instr(1, text, letter) > 0 then text = text.Replace(letter, m.liveLetters[letter])
+    end for
+    return text
+end function
+
 ' Logos are asked at about the size they're drawn.
 function liveLogoWidth() as integer
     return 240
@@ -26,7 +42,7 @@ function liveGuideSpan() as integer
 end function
 
 ' Where the guide starts: the half hour before the one now is in, so the
-' programme on now shows whole.
+' program on now shows whole.
 function liveGuideStart(now as integer) as integer
     return Int(now / 1800) * 1800 - 1800
 end function
@@ -35,7 +51,7 @@ end function
 
 ' A category: "all", "favorites", "recent" or "group:<name>", as the web
 ' app writes them, or "search:<query>", every channel whose name, number
-' or programme on now has the query in it. The query GET /api/live/browse
+' or program on now has the query in it. The query GET /api/live/browse
 ' takes for it.
 function liveBrowseQuery(category as string, offset as integer, limit as integer) as object
     query = { category: "all", offset: offset, limit: limit }
@@ -109,8 +125,8 @@ function liveGroups(answer as dynamic) as object
     for each raw in httpArray(data.groups)
         g = httpObject(raw)
         if g <> invalid
-            name = httpSentence(g.name)
-            label = httpSentence(g.label)
+            name = liveText(g.name)
+            label = liveText(g.label)
             if label = "" then label = name
             if name <> "" then out.Push({ name: name, region: httpSentence(g.region), label: label, count: Int(httpNumber(g.count, 0)) })
         end if
@@ -118,7 +134,7 @@ function liveGroups(answer as dynamic) as object
     return out
 end function
 
-' What a category is called: "Favourites", "UK · Sport".
+' What a category is called: "Favorites", "UK · Sport".
 function liveCategoryName(category as string, groups as object) as string
     if Left(category, 7) = "search:" then return t("livetv.categories.resultsFor", { search: Mid(category, 8) })
     if category = "favorites" then return t("livetv.categories.favourites")
@@ -253,7 +269,7 @@ end function
 
 ' The categories down the side, under the Search entry pinned above them:
 ' the groups whose names match the words searched for, as links,
-' Favourites, Recently watched, All channels, then "Regions" in
+' Favorites, Recently watched, All channels, then "Regions" in
 ' alphabetical order, the one open with its groups under it, and "More
 ' groups", the rest in the provider's order (one plain list, "Groups",
 ' with fewer than two regions). [{ kind ("category", "region" or
@@ -345,13 +361,13 @@ end function
 
 ' --- Channels ---
 
-' The words a programme may take: its badges, and its title when it has
-' none. A list of programmes looks them up once, before it.
+' The words a program may take: its badges, and its title when it has
+' none. A list of programs looks them up once, before it.
 function liveProgramWords() as object
     return { untitled: t("livetv.program.untitled"), live: t("livetv.program.live"), fresh: t("livetv.program.new") }
 end function
 
-' A programme as the screens keep it: { start, ends, title, line,
+' A program as the screens keep it: { start, ends, title, line,
 ' description, badges, live, isNew }, or invalid for none (or one that
 ' ends before it starts). words: liveProgramWords', invalid to look them
 ' up.
@@ -362,12 +378,12 @@ function liveProgram(raw as dynamic, words = invalid as dynamic) as dynamic
     ends = Int(httpNumber(p["stop"], 0))
     if ends <= start then return invalid
     if words = invalid then words = liveProgramWords()
-    title = httpSentence(p.title)
+    title = liveText(p.title)
     if title = "" then title = words.untitled
     line = []
     episode = fmtEpisode(p.season, p.episode)
     if episode <> "" then line.Push(episode)
-    subtitle = httpSentence(p.subtitle)
+    subtitle = liveText(p.subtitle)
     if subtitle <> "" and subtitle <> title then line.Push(subtitle)
     badges = []
     if httpTrue(p.is_live) then badges.Push(words.live)
@@ -396,9 +412,9 @@ function liveChannel(raw as dynamic, server as string, width = 240 as integer, c
     if c = invalid then return invalid
     id = Int(httpNumber(c.id, 0))
     if id <= 0 then return invalid
-    name = httpSentence(c.name)
+    name = liveText(c.name)
     if name = "" then name = t("livetv.unnamedChannel", { id: id })
-    group = httpSentence(c.group)
+    group = liveText(c.group)
     channel = {
         id: id,
         name: liveShortName(name, group, category),
@@ -450,7 +466,7 @@ function liveOnNow(channel as object, now as integer) as dynamic
     return invalid
 end function
 
-' Whether a programme listed as on now has ended on one of channels,
+' Whether a program listed as on now has ended on one of channels,
 ' from index from to upto - 1 (those in view): what they show is then
 ' asked for again, as on Android.
 function liveNowEnded(channels as object, from as integer, upto as integer, now as integer) as boolean
@@ -590,8 +606,10 @@ function liveCard(channel as object, now as integer, twelve as boolean) as objec
     end if
     nextLine = ""
     if coming <> invalid then nextLine = liveClock(coming.start, twelve) + " · " + coming.title
+    ' liveId, not channelId: Roku OS 16's ContentNode has a channelId field
+    ' of its own, a string, which refused the number and kept "".
     return {
-        channelId: channel.id,
+        liveId: channel.id,
         title: channel.name,
         number: channel.number,
         image: channel.logo,
@@ -615,13 +633,13 @@ function liveListItem(channel as object, now as integer, twelve as boolean) as o
         coming = liveComingUp(channel, now)
         if coming <> invalid then line = liveClock(coming.start, twelve) + " · " + coming.title
     end if
-    return { channelId: channel.id, number: channel.number, title: channel.name, image: channel.logo, line: line, progress: progress, favorite: channel.favorite, current: false }
+    return { liveId: channel.id, number: channel.number, title: channel.name, image: channel.logo, line: line, progress: progress, favorite: channel.favorite, current: false }
 end function
 
 ' --- The guide ---
 
-' Programmes of GET /api/live/guide added to kept ({ "<channel id>": {
-' "<start>": programme } }), each once.
+' Programs of GET /api/live/guide added to kept ({ "<channel id>": {
+' "<start>": program } }), each once.
 sub liveGuideKeep(kept as object, programs as dynamic)
     byChannel = httpObject(programs)
     if byChannel = invalid then return
@@ -638,8 +656,8 @@ sub liveGuideKeep(kept as object, programs as dynamic)
     end for
 end sub
 
-' A channel's programmes kept, by start, none overlapping the one before
-' (the TimeGrid draws nothing of programmes that overlap).
+' A channel's programs kept, by start, none overlapping the one before
+' (the TimeGrid draws nothing of programs that overlap).
 function liveGuidePrograms(kept as object, channelId as integer) as object
     known = kept["c" + channelId.ToStr()]
     if known = invalid then return []
@@ -671,7 +689,7 @@ end function
 ' logo doesn't show, the logo, its id) and programs its children's
 ' (TITLE, PLAYSTART, PLAYDURATION; the details as the screen above the
 ' grid shows them). Between from and upto (what is fetched), time the
-' guide says nothing of is a programme too (id "gap"), else the TimeGrid
+' guide says nothing of is a program too (id "gap"), else the TimeGrid
 ' would say it is still loading: "No guide information", or across a
 ' channel without a guide, its name.
 function liveGuideRows(channels as object, kept as object, from as integer, upto as integer) as object
@@ -719,8 +737,8 @@ end function
 
 ' Whether the guide is away from now, so that Back brings it back first:
 ' now isn't in the time shown (left, and shown seconds on), or the
-' programme in focus (from, upto; upto 0 for none) isn't on at now. Time
-' without a guide is a programme too (liveGuideRows), on now where it
+' program in focus (from, upto; upto 0 for none) isn't on at now. Time
+' without a guide is a program too (liveGuideRows), on now where it
 ' spans now.
 function liveGuideAway(left as integer, shown as integer, from as integer, upto as integer, now as integer) as boolean
     if now < left or now >= left + shown then return true
@@ -833,7 +851,7 @@ function liveBusyConnections(data as dynamic) as object
         c = httpObject(raw)
         if c <> invalid
             id = Int(httpNumber(c.channel_id, 0))
-            if id > 0 then out.Push({ channelId: id, channelName: httpSentence(c.channel_name), holders: liveHolders(c), canTakeOver: httpTrue(c.can_take_over) })
+            if id > 0 then out.Push({ channelId: id, channelName: liveText(c.channel_name), holders: liveHolders(c), canTakeOver: httpTrue(c.can_take_over) })
         end if
     end for
     return out

@@ -18,6 +18,7 @@ use super::ids::Kind;
 use super::{Body, Jellyfin, JfError, JfResult, JfUser, Q, QueryResult};
 use crate::auth::{AuthUser, SourceIp};
 use crate::catalog::{self, ItemRow};
+use crate::collection_art::Shown;
 use crate::events::ServerEvent;
 use crate::library::LibraryRow;
 use crate::listing::{self, Page, Params, SectionQuery};
@@ -86,7 +87,8 @@ pub fn routes() -> Router<AppState> {
 /// The most items a page has: clients asking for more get this many.
 const MAX_LIMIT: usize = 1000;
 
-/// Libraries the user can see.
+/// Libraries the user can see. Audiobooks aren't among them: the API has
+/// no audiobook items to give Jellyfin's apps (`AuthUser::audiobooks`).
 pub async fn libraries(state: &AppState, user: &AuthUser) -> JfResult<Vec<LibraryRow>> {
     Ok(crate::access::visible_libraries(&state.db, user).await?)
 }
@@ -183,7 +185,9 @@ fn sort_of(q: &Q) -> String {
     for (i, field) in q.list("sortBy").iter().enumerate() {
         let key = match field.to_ascii_lowercase().as_str() {
             "sortname" | "name" => "titleSort",
-            "datecreated" | "datelastcontentadded" => "addedAt",
+            "datecreated" => "addedAt",
+            // A series by its newest episode, anything else by its own date.
+            "datelastcontentadded" => "episode.addedAt",
             "premieredate" => "originallyAvailableAt",
             "productionyear" => "year",
             "communityrating" | "criticrating" => "rating",
@@ -303,8 +307,8 @@ async fn list_libraries(
         shuffle(&mut rows);
     } else if merged {
         let sort = listing::parse_sort(Some(&sort_of(q)).filter(|s| !s.is_empty()).map(String::as_str));
-        let bitrates = listing::bitrates_for(&state.db, &rows, &sort).await?;
-        listing::sort_rows(&mut rows, &sort, &bitrates);
+        let values = listing::sort_values(&state.db, &rows, &sort).await?;
+        listing::sort_rows(&mut rows, &sort, &values);
     }
     if random || merged {
         rows = rows.into_iter().skip(page.start).take(page.size.unwrap_or(usize::MAX)).collect();
@@ -412,7 +416,14 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
             Ok(page.apply(rows))
         }
         Some((Kind::Collection, id)) => {
-            let (_, rows) = crate::collections::get(&state.db, user, id).await?.ok_or(JfError::NotFound)?;
+            let (_, rows) = crate::collections::get(
+                &state.db,
+                user,
+                id,
+                crate::i18n::server_language(&state.settings.get().language),
+            )
+            .await?
+            .ok_or(JfError::NotFound)?;
             Ok(paged(visible(rows)))
         }
         Some((Kind::Playlist, id)) => {
@@ -472,8 +483,15 @@ async fn lists(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) ->
             if q.get("parentId").is_some_and(|p| jellyfin.ids.number(Kind::Library, p) != Some(lib.id)) {
                 continue;
             }
-            for c in crate::collections::list(&state.db, user, lib.id).await? {
-                let tag = collection_tag(jellyfin, c.updated_at, user);
+            for c in crate::collections::list_shared(
+                &state.db,
+                user,
+                lib.id,
+                crate::i18n::server_language(&state.settings.get().language),
+            )
+            .await?
+            {
+                let tag = collection_tag(jellyfin, &c.poster_version, user);
                 let mut collection = list_item(
                     jellyfin,
                     Kind::Collection,
@@ -554,11 +572,12 @@ fn manages(user: &AuthUser) -> bool {
     user.compatibility_allows(crate::auth::compatibility::Scope::Manage)
 }
 
-/// A collection's picture tag: when it last changed, and whose list it was
-/// in. Its picture is its own or that of its first title the user may see,
-/// and clients load it without a token, so the tag says whose eyes choose.
-fn collection_tag(jellyfin: &Jellyfin, updated_at: i64, user: &AuthUser) -> String {
-    format!("{updated_at:x}{}", jellyfin.ids.of(Kind::User, user.id))
+/// A collection's picture tag: its poster's version, and whose list it was
+/// in. Its picture is its own, or drawn from or taken from the titles the
+/// user may see, and clients load it without a token, so the tag says whose
+/// eyes choose.
+fn collection_tag(jellyfin: &Jellyfin, poster_version: &str, user: &AuthUser) -> String {
+    format!("{poster_version}{}", jellyfin.ids.of(Kind::User, user.id))
 }
 
 async fn items(
@@ -619,7 +638,7 @@ async fn latest(
     }
     // One library's are in its order already; several are merged.
     if libs.len() > 1 {
-        rows.sort_by_key(|r| std::cmp::Reverse(r.added_at));
+        catalog::sort_newest_added(&state.db, &mut rows).await?;
     }
     rows.truncate(limit as usize);
     Ok(Json(dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?).into_response())
@@ -750,7 +769,7 @@ async fn suggestions(
                 .filter(|r| matches!(r.kind.as_str(), "movie" | "show") && !r.watched && r.position_ms == 0),
         );
     }
-    rows.sort_by_key(|r| std::cmp::Reverse(r.added_at));
+    catalog::sort_newest_added(&state.db, &mut rows).await?;
     rows.truncate(limit);
     let total = rows.len();
     let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
@@ -793,8 +812,15 @@ async fn other(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, kind: Kin
             Ok(item)
         }
         Kind::Collection => {
-            let (c, _) = crate::collections::get(&state.db, user, id).await?.ok_or(JfError::NotFound)?;
-            let tag = collection_tag(jellyfin, c.updated_at, user);
+            let (c, _) = crate::collections::get(
+                &state.db,
+                user,
+                id,
+                crate::i18n::server_language(&state.settings.get().language),
+            )
+            .await?
+            .ok_or(JfError::NotFound)?;
+            let tag = collection_tag(jellyfin, &c.poster_version, user);
             let mut collection = list_item(
                 jellyfin,
                 Kind::Collection,
@@ -1402,11 +1428,12 @@ async fn picture(
                 }
             };
             let kind = if image == "backdrop" { "backdrop" } else { "poster" };
-            match crate::collections::artwork(&state.db, &state.store, &viewer, number, kind).await? {
-                Some(Ok(path)) => {
+            match crate::collection_art::shown(state, &viewer, number, kind).await? {
+                Some(Shown::File { path, drawn }) => {
+                    let versioned = versioned && !drawn;
                     Ok(crate::api::collections::serve_file(state, &path, image_width(q), versioned, headers).await?)
                 }
-                Some(Err(item)) => {
+                Some(Shown::Item(item)) => {
                     Ok(crate::api::items::artwork(state, item, kind, image_width(q), versioned, headers).await?)
                 }
                 None => Err(JfError::NotFound),

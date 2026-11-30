@@ -6,7 +6,7 @@ import app.pley.android.model.MediaFile
 import app.pley.android.model.MediaStream
 import app.pley.android.model.PlaybackMethod
 import app.pley.android.model.TranscodeInfo
-import app.pley.android.player.sleep.SleepState
+import app.pley.android.player.markers.Markers
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
@@ -134,9 +134,7 @@ data class UpNextUi(
     val title: String,
     /** "Up next · S1 E2", or "Up next". */
     val heading: String,
-    /** Absolute address of its still (16:9), for the card; preloaded. */
-    val imageUrl: String?,
-    /** Seconds before it plays by itself; `null` when it won't (autoplay off, or cancelled). */
+    /** Seconds before it plays by itself; `null` when it won't (autoplay off, or canceled). */
     val secondsLeft: Int?,
 )
 
@@ -221,7 +219,7 @@ data class PlayerUiState(
     val felRebuild: FelRebuildChoice? = null,
     /** "Direct play", "Direct stream", "Transcoding"; `null` before the server answered. */
     val method: String? = null,
-    /** The way [method] names, for its badge's colour: a download plays as it is ([PlaybackMethod.Direct]). */
+    /** The way [method] names, for its badge's color: a download plays as it is ([PlaybackMethod.Direct]). */
     val playbackMethod: PlaybackMethod? = null,
     /** Why it plays this way when the player chose it: "The original didn't play smoothly on this device." */
     val note: String? = null,
@@ -229,8 +227,14 @@ data class PlayerUiState(
     val canPlayOriginal: Boolean = false,
     /** The server can't convert fast enough: say so, and offer a lower quality. */
     val suggestLowerQuality: Boolean = false,
-    /** "Skip Intro" or "Skip Credits" while one is showing. */
+    /** "Skip Intro" or "Skip Credits" while one is offered: from a segment's start until a second before its end. */
     val skipLabel: String? = null,
+    /**
+     * Skip shows by itself: its first [Markers.SKIP_ALONE_MS] from when it
+     * appeared. After them, it shows only while the controls do. Means
+     * nothing while [skipLabel] is `null`.
+     */
+    val skipAlone: Boolean = false,
     /** The playing file's intro and credits, for the seek bar. */
     val markers: List<Marker> = emptyList(),
     val chapters: List<ChapterMark> = emptyList(),
@@ -266,8 +270,6 @@ data class PlayerUiState(
     val subtitleSync: Boolean = false,
     /** The subtitles chosen are text, which the subtitle style (size, background, font, position) is for: pictures keep their own look. */
     val subtitleStyled: Boolean = false,
-    /** The sleep timer. */
-    val sleep: SleepState = SleepState(),
     /** The playback speed, 1 normal ([PlaybackController.setSpeed]). */
     val speed: Float = 1f,
     /** Why the speed can't change now (a download's sound that nothing here decodes); `null` when it can. */

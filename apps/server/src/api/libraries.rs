@@ -33,6 +33,8 @@ pub struct LibraryDto {
     /// they never see don't see it until then.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     labels_pending: bool,
+    /// Pley makes collections from TMDB in it (a movie library's).
+    tmdb_collections: bool,
 }
 
 /// `lib` as `viewer` sees it: its count leaves out the titles their age
@@ -74,6 +76,7 @@ async fn to_dto(state: &AppState, lib: &LibraryRow, viewer: Option<&AuthUser>) -
         scanned_at: lib.scanned_at,
         scanning: state.scanner.is_scanning(lib.id),
         labels_pending: lib.labels_pending,
+        tmdb_collections: lib.tmdb_collections,
     })
 }
 
@@ -124,9 +127,10 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     Ok(Json(for_user(&user, to_dto(&state, &lib, Some(&user)).await?)))
 }
 
-/// Apps and non-administrators aren't told where the server keeps its media.
+/// Apps and non-administrators aren't told where the server keeps its media,
+/// except pley's own apps that manage the server, which change it.
 fn for_user(user: &AuthUser, mut dto: LibraryDto) -> LibraryDto {
-    if user.app.is_some() || !user.is_admin {
+    if !user.administers() {
         dto.paths.clear();
     }
     dto
@@ -137,6 +141,21 @@ pub struct CreateLibrary {
     name: String,
     kind: LibraryKind,
     paths: Vec<String>,
+    #[serde(default = "yes")]
+    tmdb_collections: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// Only a movie library gets collections from TMDB, so only one can go
+/// without them; the others keep the switch on.
+fn check_tmdb_collections(kind: LibraryKind, on: Option<bool>) -> ApiResult<()> {
+    if on == Some(false) && kind != LibraryKind::Movies {
+        return Err(AppError::bad_request("only a movie library can turn off its collections from TMDB"));
+    }
+    Ok(())
 }
 
 pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
@@ -170,14 +189,21 @@ pub async fn create(
     _admin: AdminUser,
     Json(body): Json<CreateLibrary>,
 ) -> ApiResult<(StatusCode, Json<LibraryDto>)> {
-    let id = add(&state, &body.name, body.kind, &body.paths).await?;
+    check_tmdb_collections(body.kind, Some(body.tmdb_collections))?;
+    let id = add(&state, &body.name, body.kind, &body.paths, body.tmdb_collections).await?;
     let lib = library_or_404(&state, id).await?;
     Ok((StatusCode::CREATED, Json(to_dto(&state, &lib, None).await?)))
 }
 
 /// Adds a library and starts its first scan.
-pub(crate) async fn add(state: &AppState, name: &str, kind: LibraryKind, paths: &[String]) -> ApiResult<i64> {
-    let id = insert(state, name, kind, paths, false).await?;
+pub(crate) async fn add(
+    state: &AppState,
+    name: &str,
+    kind: LibraryKind,
+    paths: &[String],
+    tmdb_collections: bool,
+) -> ApiResult<i64> {
+    let id = insert(state, name, kind, paths, false, tmdb_collections).await?;
     state.scanner.enqueue_new(id);
     announce(state).await;
     Ok(id)
@@ -192,7 +218,7 @@ pub(crate) async fn add_files_first(
     kind: LibraryKind,
     paths: &[String],
 ) -> ApiResult<i64> {
-    let id = insert(state, name, kind, paths, true).await?;
+    let id = insert(state, name, kind, paths, true, true).await?;
     state.scanner.enqueue_files(id);
     announce(state).await;
     Ok(id)
@@ -209,6 +235,7 @@ async fn insert(
     kind: LibraryKind,
     paths: &[String],
     labels_pending: bool,
+    tmdb_collections: bool,
 ) -> ApiResult<i64> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 100 {
@@ -217,8 +244,9 @@ async fn insert(
     let paths = validate_paths(paths)?;
     // Listed last, with an id no library has had (migrations/0021).
     let id: i64 = sqlx::query_scalar(
-        "INSERT INTO libraries (id, name, kind, paths, created_at, position, labels_pending)
-         VALUES ((SELECT last + 1 FROM library_ids), ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM libraries), ?)
+        "INSERT INTO libraries (id, name, kind, paths, created_at, position, labels_pending, tmdb_collections)
+         VALUES ((SELECT last + 1 FROM library_ids), ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM libraries), ?,
+            ?)
          RETURNING id",
     )
     .bind(name)
@@ -226,8 +254,22 @@ async fn insert(
     .bind(serde_json::to_string(&paths).map_err(|e| AppError::Internal(e.into()))?)
     .bind(now())
     .bind(labels_pending)
+    .bind(tmdb_collections)
     .fetch_one(&state.db.write)
     .await?;
+    // Its rows: a movie or TV library's collections Pley makes, or a music
+    // or audiobook library's Recently Added, last on Home.
+    if kind.is_audio() {
+        let mut conn = state.db.write.acquire().await?;
+        let position = crate::collections::next_home_position(&mut conn).await?;
+        sqlx::query("UPDATE libraries SET home_position = ? WHERE id = ?")
+            .bind(position)
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+    } else {
+        crate::collections::restore_defaults(&state.db, id).await?;
+    }
     Ok(id)
 }
 
@@ -236,6 +278,7 @@ pub struct UpdateLibrary {
     name: Option<String>,
     paths: Option<Vec<String>>,
     labels_pending: Option<bool>,
+    tmdb_collections: Option<bool>,
 }
 
 pub async fn update(
@@ -245,6 +288,7 @@ pub async fn update(
     Json(body): Json<UpdateLibrary>,
 ) -> ApiResult<Json<LibraryDto>> {
     let lib = library_or_404(&state, id).await?;
+    check_tmdb_collections(lib.kind(), body.tmdb_collections)?;
     if let Some(name) = body.name.as_deref().map(str::trim) {
         if name.is_empty() || name.chars().count() > 100 {
             return Err(AppError::bad_request("library name must be 1-100 characters"));
@@ -272,6 +316,22 @@ pub async fn update(
             .execute(&state.db.write)
             .await?;
     }
+    if let Some(tmdb) = body.tmdb_collections.filter(|&on| on != lib.tmdb_collections) {
+        sqlx::query("UPDATE libraries SET tmdb_collections = ? WHERE id = ?")
+            .bind(tmdb)
+            .bind(id)
+            .execute(&state.db.write)
+            .await?;
+        if tmdb {
+            // A film's TMDB collection comes with its metadata, which is
+            // fetched again to make them.
+            if lib.kind() == LibraryKind::Movies {
+                state.scanner.enqueue_refresh(id);
+            }
+        } else {
+            crate::collections::drop_tmdb(&state.db, id).await?;
+        }
+    }
     state.events.send(ServerEvent::LibrariesChanged);
     let lib = library_or_404(&state, id).await?;
     Ok(Json(to_dto(&state, &lib, None).await?))
@@ -294,14 +354,21 @@ impl LibraryOrder {
 }
 
 /// The order libraries are listed in, for everyone who hasn't chosen their
-/// own: `ids` lists every library once. Answers them in their new order.
+/// own: `ids` lists every library once, or every one the request gets (an
+/// app's leaves out audiobook libraries, which keep their places). Answers
+/// them in their new order.
 pub async fn reorder(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
     Json(body): Json<LibraryOrder>,
 ) -> ApiResult<Json<Vec<LibraryDto>>> {
     body.check()?;
-    if !set_order(&state.db, &body.ids).await? {
+    // Checked again as it is written: a library may come or go meanwhile.
+    let set = match access::whole_shared_order(&state.db, &admin, &body.ids).await? {
+        Some(ids) => set_order(&state.db, &ids).await?,
+        None => false,
+    };
+    if !set {
         return Err(AppError::conflict("the libraries have changed: the order must list each of them once"));
     }
     state.events.send(ServerEvent::LibrariesChanged);
@@ -310,8 +377,8 @@ pub async fn reorder(
 }
 
 /// `PUT /api/me/libraries/order`: the order the user sees their libraries
-/// in, theirs alone: `ids` lists each library they may open once. Answers
-/// them in it.
+/// in, theirs alone: `ids` lists each library they may open once (an app
+/// those it gets). Answers them in it.
 pub async fn set_my_order(
     State(state): State<AppState>,
     user: AuthUser,
@@ -500,7 +567,23 @@ pub struct Hub {
     pub key: String,
     pub title: String,
     pub library_id: Option<i64>,
+    /// The collections a row of collections shows (several when it's
+    /// collections of one title from different libraries); empty for the
+    /// others.
+    pub collection_ids: Vec<i64>,
     pub items: Vec<ItemSummary>,
+}
+
+impl Hub {
+    pub fn of_row(row: crate::rows::Row, summaries: bool) -> Hub {
+        Hub {
+            key: row.key,
+            title: row.title,
+            library_id: row.library_id,
+            collection_ids: row.collection_ids,
+            items: row.items.iter().map(|r| r.to_summary_with(summaries)).collect(),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -517,34 +600,46 @@ pub async fn hubs(
     let lib = visible_library(&state, &user, id).await?;
     let language = i18n::for_user(&state.db, user.id, &state.settings.get().language, &headers).await?;
     let kind = lib.kind();
-    let video = kind != LibraryKind::Music;
-    let top = kind.top_level_kind();
     let db = &state.db;
-    // The hubs don't depend on each other: fetched at the same time.
-    let (continuing, added, released, rated) = tokio::try_join!(
-        // Video-only hubs are empty for music.
-        async { if video { catalog::continue_watching(db, user.id, Some(lib.id), 20).await } else { Ok(Vec::new()) } },
-        catalog::recently_added(db, user.id, lib.id, kind.as_str(), 30),
-        async { if video { catalog::recently_released(db, user.id, lib.id, top, 30).await } else { Ok(Vec::new()) } },
-        async { if video { catalog::top_rated(db, user.id, lib.id, top, 30).await } else { Ok(Vec::new()) } },
-    )?;
-    let added_title = match kind {
-        LibraryKind::Music => "hubs.recentlyAddedAlbums",
-        LibraryKind::Shows => "hubs.recentlyAddedShows",
-        LibraryKind::Movies => "hubs.recentlyAdded",
-    };
     let hub = |key: &str, title: &str, rows: Vec<catalog::ItemRow>| Hub {
         key: format!("{key}:{id}"),
         title: i18n::t(language, title),
         library_id: Some(id),
+        collection_ids: Vec::new(),
         items: rows.iter().map(|r| r.to_summary()).collect(),
     };
-    let mut hubs = vec![
-        hub("continue_watching", "hubs.continueWatching", continuing),
-        hub("recently_added", added_title, added),
-        hub("recently_released", "hubs.recentlyReleased", released),
-        hub("top_rated", "hubs.topRated", rated),
-    ];
+    let mut hubs = match kind {
+        // Music and audiobooks have no collections: their rows are
+        // built in.
+        LibraryKind::Music | LibraryKind::Audiobooks => {
+            let (continuing, added) = tokio::try_join!(
+                async {
+                    match kind {
+                        LibraryKind::Audiobooks => catalog::continue_listening(db, user.id, Some(lib.id), 20).await,
+                        _ => Ok(Vec::new()),
+                    }
+                },
+                catalog::recently_added(db, user.id, lib.id, kind.as_str(), crate::rows::ROW_SIZE as i64),
+            )?;
+            let added_title =
+                if kind == LibraryKind::Music { "hubs.recentlyAddedAlbums" } else { "hubs.recentlyAddedBooks" };
+            vec![
+                hub("continue_listening", "hubs.continueListening", continuing),
+                hub("recently_added", added_title, added),
+            ]
+        }
+        // Movies and TV: Continue Watching, then the collections that are
+        // rows here.
+        LibraryKind::Movies | LibraryKind::Shows => {
+            let (continuing, rows) = tokio::try_join!(
+                catalog::continue_watching(db, user.id, Some(lib.id), 20),
+                crate::rows::recommended(db, &user, &lib, language),
+            )?;
+            let mut hubs = vec![hub("continue_watching", "hubs.continueWatching", continuing)];
+            hubs.extend(rows.into_iter().map(|row| Hub::of_row(row, false)));
+            hubs
+        }
+    };
     hubs.retain(|h| !h.items.is_empty());
     Ok(Json(Hubs { hubs }))
 }

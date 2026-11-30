@@ -14,11 +14,8 @@
     "reset": "Reset"
   },
   "menu": {
-    "title": "Playback",
     "subtitles": "Subtitles",
-    "subtitlesNow": "Subtitles: {{track}}",
     "audio": "Audio",
-    "audioNow": "Audio: {{track}}",
     "quality": "Quality",
     "qualityNow": "Quality: {{quality}}",
     "sync": "Subtitle sync",
@@ -26,7 +23,6 @@
     "chapters": "Chapters",
     "find": "Find subtitles…",
     "details": "Playback details",
-    "backCloses": "Back closes this.",
     "backGoesBack": "Back goes back."
   },
   "details": {
@@ -42,7 +38,7 @@
     "subtitlesOff": "Subtitles off",
     "quality": "Quality: {{quality}}",
     "qualityLowered": "Quality lowered to {{quality}}",
-    "slowServer": "The server can't keep up with this video. Try a lower quality: Down, then Quality.",
+    "slowServer": "The server can't keep up with this video. Try a lower quality: Down, then the Quality button.",
     "notSaved": "Couldn't save that choice for next time.",
     "subtitlesAdded": "Subtitles added: {{track}}"
   },
@@ -63,25 +59,6 @@
     "preset": "{{mbps}} Mbps {{lines}}",
     "originalHint": "Full quality. May buffer on a slow connection.",
     "automaticHint": "Dynamically adjust to conditions."
-  },
-  "sleep": {
-    "title": "Sleep timer",
-    "titleNow": "Sleep timer: {{state}}",
-    "off": "Off",
-    "minutes": "{{minutes}} min",
-    "minutesLeft_one": "{{count}} min left",
-    "minutesLeft_other": "{{count}} min left",
-    "secondsLeft_one": "{{count}} s left",
-    "secondsLeft_other": "{{count}} s left",
-    "end": {
-      "episode": "End of this episode",
-      "movie": "End of this movie",
-      "track": "End of this track",
-      "video": "End of this video"
-    },
-    "pausingIn": "Pausing in {{seconds}} s",
-    "keepWatching": "Keep watching",
-    "keepListening": "Keep listening"
   },
   "find": {
     "title": "Find subtitles",
@@ -122,7 +99,6 @@
     "mono": "Mono",
     "stereo": "Stereo",
     "channelCount": "{{n}}ch",
-    "fact": "{{label}}: {{value}}",
     "file": "File",
     "video": "Video",
     "audio": "Audio",
@@ -179,7 +155,6 @@
     "streams": "Streams: HLS, in several sizes"
   },
   "nowPlaying": {
-    "title": "Now playing",
     "position": "Track {{at, number}} of {{total, number}}",
     "shuffle": "Shuffle",
     "stopShuffling": "Stop shuffling",
@@ -203,9 +178,6 @@
     "fileDefault": "The file's default",
     "sameAsAudio": "Same as the audio language",
     "rows": {
-      "audio": "Audio language: {{language}}",
-      "mode": "Subtitles: {{mode}}",
-      "subtitle": "Subtitle language: {{language}}",
       "fileDefault": "The file's default",
       "sameAsAudio": "Same as the audio language",
       "readOnly": "{{row}} · change on the web"
@@ -232,5 +204,20 @@
         "hint": "Subtitles in your language come on whenever there are some."
       }
     }
+  },
+  "controls": {
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous",
+    "next": "Next",
+    "info": "Info",
+    "remaining": "−{{time}}",
+    "intro": "Intro",
+    "credits": "Credits",
+    "seekBack": "−{{seconds}} s",
+    "seekForward": "+{{seconds}} s",
+    "chapter": "Chapter {{number}}",
+    "chapterNamed": "Chapter {{number}} · {{name}}",
+    "chapterWord": "Chapter"
   }
 }

@@ -28,23 +28,39 @@ export interface AudioPlayerApi {
   index: number;
   current: ItemSummary | null;
   playing: boolean;
+  /**
+   * The current track was heard to its end and nothing came after it: the
+   * queue ran out.
+   */
+  ended: boolean;
   loading: boolean;
   volume: number;
   muted: boolean;
   shuffle: boolean;
   error: string | null;
-  playQueue: (tracks: ItemSummary[], startIndex?: number, opts?: { shuffle?: boolean }) => void;
+  /** Whether what plays is an audiobook's part: speed and skips apply. */
+  book: boolean;
+  /** An audiobook's speed (music always plays at 1). */
+  rate: number;
+  /** `startAtMs`: where the first part starts (an audiobook taken up where it was left). */
+  playQueue: (tracks: ItemSummary[], startIndex?: number, opts?: { shuffle?: boolean; startAtMs?: number }) => void;
   toggle: () => void;
   pause: () => void;
   next: () => void;
   prev: () => void;
   jumpTo: (index: number) => void;
   seek: (seconds: number) => void;
+  /** Back (negative) or forward by `seconds`, within the part. */
+  skipBy: (seconds: number) => void;
+  setRate: (rate: number) => void;
   setVolume: (v: number) => void;
   toggleMute: () => void;
   toggleShuffle: () => void;
   close: () => void;
 }
+
+/** An audiobook's speeds. */
+export const BOOK_RATES = [0.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
 export interface AudioTime {
   position: number;
@@ -93,7 +109,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const fallbackRef = useRef<PlaybackMode | null>(null);
   /** `network`/`media` count per session; `recreate` (new sessions) is reset once media loads again. */
   const recoveries = useRef({ network: 0, media: 0, recreate: 0 });
-  /** POST /api/playback of the previous run, which ends its own session if that run was cancelled. */
+  /** POST /api/playback of the previous run, which ends its own session if that run was canceled. */
   const pendingStartRef = useRef<Promise<void>>(Promise.resolve());
 
   const [queue, setQueue] = useState<ItemSummary[]>([]);
@@ -102,17 +118,24 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   // Bumped whenever playback of the current index must (re)start.
   const [playToken, setPlayToken] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [ended, setEnded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shuffle, setShuffle] = useState(false);
   const [volume, setVolumeState] = useState(() => getStored("pley.audio.volume", 1));
   const [muted, setMuted] = useState(() => getStored("pley.audio.muted", false));
+  const [rate, setRateState] = useState(() => {
+    const stored = getStored("pley.audiobook.rate", 1);
+    return BOOK_RATES.includes(stored) ? stored : 1;
+  });
   const [time, setTime] = useState<AudioTime>({ position: 0, duration: 0, buffered: 0 });
 
   const queueRef = useLatest(queue);
   const indexRef = useLatest(index);
+  const endedRef = useLatest(ended);
 
   const current = queue[index] ?? null;
+  const book = current?.kind === "part";
 
   const destroyHls = () => {
     hlsRef.current?.destroy();
@@ -131,6 +154,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     startAtRef.current = 0;
     fallbackRef.current = null;
     recoveries.current.recreate = 0;
+    setEnded(false);
     setIndex(i);
     setPlayToken((t) => t + 1);
   }, []);
@@ -207,7 +231,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     recoveries.current.media = 0;
 
     // Release the previous session before asking for the next one (the
-    // transcode limit), even if this run gets cancelled.
+    // transcode limit), even if this run gets canceled.
     const prev = sessionRef.current;
     sessionRef.current = null;
     const released = prev ? release(prev) : Promise.resolve();
@@ -220,7 +244,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setTime({ position: startMs / 1000, duration: (current.duration_ms ?? 0) / 1000, buffered: 0 });
 
     // Recorded as soon as it exists so the next run (or unmount) ends it; a
-    // run cancelled before that ends it here.
+    // run canceled before that ends it here.
     const acquired = (async () => {
       await Promise.all([released, previousStart]);
       if (cancelled) return null;
@@ -339,7 +363,10 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     if (!audio) return;
     // The element reads 0 while a session (re)starts: only trust it once it has media.
     const hasMedia = () => !!sessionRef.current && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
-    const onPlay = () => setPlaying(true);
+    const onPlay = () => {
+      setPlaying(true);
+      setEnded(false);
+    };
     const onPause = () => {
       setPlaying(false);
       const s = sessionRef.current;
@@ -378,7 +405,10 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       }
       const i = indexRef.current;
       if (i + 1 < queueRef.current.length) goTo(i + 1);
-      else setPlaying(false);
+      else {
+        setPlaying(false);
+        setEnded(true);
+      }
     };
     const onError = () => {
       // hls.js reports its own errors; a reset element has no src.
@@ -459,6 +489,16 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     audio.muted = muted;
   }, [volume, muted]);
 
+  // Speed: an audiobook's, music at its own. Set as the default too, which
+  // a new source starts at (loading one resets the speed to it).
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const r = book ? rate : 1;
+    audio.defaultPlaybackRate = r;
+    audio.playbackRate = r;
+  }, [book, rate, current?.id, playToken]);
+
   // Report "stopped" when the tab goes away (keepalive requests, sent in parallel).
   useEffect(() => {
     const onHide = () => endCurrent(true);
@@ -476,7 +516,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   }, [endCurrent]);
 
   const playQueue = useCallback(
-    (tracks: ItemSummary[], startIndex = 0, opts?: { shuffle?: boolean }) => {
+    (tracks: ItemSummary[], startIndex = 0, opts?: { shuffle?: boolean; startAtMs?: number }) => {
       if (tracks.length === 0) return;
       const start = Math.min(Math.max(startIndex, 0), tracks.length - 1);
       setOriginal(tracks);
@@ -488,6 +528,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         setQueue(tracks);
         setShuffle(false);
         goTo(start);
+        startAtRef.current = Math.max(0, Math.round(opts?.startAtMs ?? 0));
       }
     },
     [goTo],
@@ -496,9 +537,17 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !queueRef.current.length) return;
+    // Ended, its session is over: Play goes on to the one after it (the
+    // queue may have changed since, as shuffle does), or starts the last
+    // again, with a session of its own.
+    if (audio.ended) {
+      const i = indexRef.current;
+      goTo(i + 1 < queueRef.current.length ? i + 1 : i);
+      return;
+    }
     if (audio.paused) void audio.play().catch(() => undefined);
     else audio.pause();
-  }, [queueRef]);
+  }, [goTo, indexRef, queueRef]);
 
   const pause = useCallback(() => {
     audioRef.current?.pause();
@@ -509,14 +558,28 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     if (i + 1 < queueRef.current.length) goTo(i + 1);
   }, [goTo, indexRef, queueRef]);
 
-  const seek = useCallback((seconds: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const target = Math.max(0, seconds);
-    audio.currentTime = target;
-    if (sessionRef.current) sessionRef.current.positionMs = Math.round(target * 1000);
-    setTime((t) => ({ ...t, position: target }));
-  }, []);
+  const seek = useCallback(
+    (seconds: number) => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      const target = Math.max(0, seconds);
+      if (endedRef.current) {
+        // Heard to its end, the track's session is over: it starts again
+        // there, with one of its own (a chapter chosen, the seek bar, back),
+        // unless that is its end still (skipped forward), where it would
+        // only end again.
+        if (Number.isFinite(audio.duration) && target >= audio.duration - 1) return;
+        setTime((t) => ({ ...t, position: target }));
+        goTo(indexRef.current);
+        startAtRef.current = Math.round(target * 1000);
+        return;
+      }
+      setTime((t) => ({ ...t, position: target }));
+      audio.currentTime = target;
+      if (sessionRef.current) sessionRef.current.positionMs = Math.round(target * 1000);
+    },
+    [goTo, endedRef, indexRef],
+  );
 
   /** The track before, or this one from its start a few seconds in (true: it started over). */
   const prev = useCallback((): boolean => {
@@ -592,6 +655,22 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     });
   }, [next, prev, seek]);
 
+  const skipBy = useCallback(
+    (seconds: number) => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      const end = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Number.POSITIVE_INFINITY;
+      seek(Math.min(Math.max(0, audio.currentTime + seconds), end));
+    },
+    [seek],
+  );
+
+  const setRate = useCallback((r: number) => {
+    if (!BOOK_RATES.includes(r)) return;
+    setRateState(r);
+    writeStorage("pley.audiobook.rate", r);
+  }, []);
+
   const setVolume = useCallback((v: number) => {
     const clamped = Math.max(0, Math.min(1, v));
     setVolumeState(clamped);
@@ -643,6 +722,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setOriginal([]);
     setIndex(0);
     setPlaying(false);
+    setEnded(false);
     setError(null);
     invalidateWatchState(qc);
   }, [endCurrent, qc]);
@@ -653,11 +733,14 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       index,
       current,
       playing,
+      ended,
       loading,
       volume,
       muted,
       shuffle,
       error,
+      book,
+      rate,
       playQueue,
       toggle,
       pause,
@@ -665,16 +748,23 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       prev,
       jumpTo,
       seek,
+      skipBy,
+      setRate,
       setVolume,
       toggleMute,
       toggleShuffle,
       close,
     }),
     [
+      book,
+      rate,
+      skipBy,
+      setRate,
       queue,
       index,
       current,
       playing,
+      ended,
       loading,
       volume,
       muted,

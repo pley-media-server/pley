@@ -104,7 +104,7 @@ pub struct TrickplayService {
     cutting: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     /// Chapter images cut as previews are made ([`CUTS_AT_ONCE`]).
     cuts: tokio::sync::Semaphore,
-    /// Cancelled when the server shuts down: the worker stops.
+    /// Canceled when the server shuts down: the worker stops.
     stopping: CancellationToken,
 }
 
@@ -441,8 +441,10 @@ impl TrickplayService {
     /// someone opened goes before the libraries' backlog, also when it was
     /// already in it.
     pub fn request(self: &Arc<Self>, file: &FileRow) {
+        // Never for a `.strm` file: its media is read only to play it.
         if !self.settings.get().seek_previews
             || file.video_codec.is_none()
+            || file.is_strm()
             || self.index(file).is_some()
             || self.failed(file.id, file.fingerprint.as_deref())
         {

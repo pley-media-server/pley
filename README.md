@@ -2,7 +2,7 @@
 
 <h1 align="center">Pley</h1>
 
-<p align="center">A self-hosted media server for movies, shows, music and live TV.</p>
+<p align="center">A self-hosted media server for movies, shows, music, audiobooks and live TV.</p>
 
 <p align="center">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-F0B27A" alt="License: AGPL-3.0"></a>
@@ -11,39 +11,48 @@
 <a href="https://ca.unraid.net/apps/pley-0qqukvc0gs8hmc"><img src="https://img.shields.io/badge/unraid-community%20apps-F15A2C?logo=unraid&logoColor=white" alt="Pley in Unraid's Community Apps"></a>
 <br>
 <!-- latest releases: written by scripts/release.mjs when an app is released -->
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-14"><img src="https://img.shields.io/badge/Media%20Server-0.1.11-0284C7" alt="Media Server 0.1.11"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-14"><img src="https://img.shields.io/badge/Desktop-0.1.5-0284C7" alt="Desktop 0.1.5"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-14"><img src="https://img.shields.io/badge/Android-0.1.13-0284C7" alt="Android 0.1.13"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-12"><img src="https://img.shields.io/badge/Samsung-0.1.9-0284C7" alt="Samsung 0.1.9"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-12"><img src="https://img.shields.io/badge/LG-0.1.9-0284C7" alt="LG 0.1.9"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-12"><img src="https://img.shields.io/badge/Kodi-0.1.8-0284C7" alt="Kodi 0.1.8"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-14"><img src="https://img.shields.io/badge/Roku-0.1.9-0284C7" alt="Roku 0.1.9"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28"><img src="https://img.shields.io/badge/Media%20Server-0.1.19-0284C7" alt="Media Server 0.1.19"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28"><img src="https://img.shields.io/badge/Desktop-0.1.11-0284C7" alt="Desktop 0.1.11"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28"><img src="https://img.shields.io/badge/Android-0.1.21-0284C7" alt="Android 0.1.21"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28"><img src="https://img.shields.io/badge/Samsung-0.1.16-0284C7" alt="Samsung 0.1.16"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28"><img src="https://img.shields.io/badge/LG-0.1.17-0284C7" alt="LG 0.1.17"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28"><img src="https://img.shields.io/badge/Kodi-0.1.14-0284C7" alt="Kodi 0.1.14"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28"><img src="https://img.shields.io/badge/Roku-0.1.16-0284C7" alt="Roku 0.1.16"></a>
 <!-- /latest releases -->
 </p>
 
 > [!WARNING]
 > Pley is still in testing: expect rough edges, and keep backups of your data.
 
-![Pley's Home in the web app](docs/images/web-home.jpg)
+![Pley TV and phone apps](docs/images/apps.webp)
 
 ## Features
 
-- Plays files as they are, or transcodes on the GPU
-- HDR10, HLG and Dolby Vision tone mapping
-- Live TV from M3U and Xtream Codes, with XMLTV guides
-- Requests for movies and shows, fetched by Radarr and Sonarr
-- Profiles, PINs and two-step sign-in
-- Works offline on the home network
+- Support for Movies, TV Shows, Music and Audiobooks
+- IPTV from M3U playlists and Xtream Codes, with XMLTV guides
+- HW accelerated transcoding with dynamic quality adjustment
+- HDR10, HLG and Dolby Vision, tone mapping for SDR screens
+- Skip Intro and Skip Credits
+- Customizable Collections (TMDB, hand-picked or smart)
+- Control playback on your other devices, or cast to Chromecast and AirPlay
+- [Home Assistant integration](https://github.com/pley-media-server/pley-homeassistant)
+  to see and control what's playing
+- Works offline on your home network, with downloads for when you're away
+- Profiles, PINs, two-step sign-in and age-based parental controls
+- Requests for movies and shows, sent to Radarr and Sonarr
+- Import from Plex: libraries, users and watch history
+- Plex and Jellyfin compatible APIs for tools like Kometa
 
 [All features](docs/FEATURES.md)
 
 ## Apps
 
-Web, Windows, macOS, Linux, [Android](docs/ANDROID.md), [Kodi](docs/KODI.md),
+Web, Windows, macOS, Linux, [Android](docs/ANDROID.md) (phones, tablets,
+Android TV, Google TV and Fire TV), [Kodi](docs/KODI.md),
 [Roku](docs/ROKU.md), [Samsung TV](docs/TV_PLATFORMS.md),
-[LG TV](docs/LG.md). Jellyfin's apps work too, and tools built on Plex's API
-such as Kometa and Tautulli, through the
-[compatibility APIs](docs/COMPATIBILITY.md).
+[LG TV](docs/LG.md). Apps for iPhone, iPad, Mac and Apple TV are
+[in development](docs/APPLE.md). Jellyfin clients, Kometa and Tautulli
+also work, through the [compatibility APIs](docs/COMPATIBILITY.md).
 
 ## Install
 
@@ -58,7 +67,7 @@ Then [first start](docs/CONFIGURATION.md#first-start), and
 
 ## Architecture
 
-![Pley's architecture: the apps talk to the server, which runs the transcoder, reads metadata sources and IPTV providers, sends requests to Radarr and Sonarr, and scans your media folders](docs/images/architecture.svg)
+![Pley's architecture: the apps talk to the server, which runs the transcoder, casts to Chromecast and AirPlay devices, reads metadata sources and IPTV providers, sends requests to Radarr and Sonarr, and scans your media folders](docs/images/architecture.svg)
 
 ## Docs
 
@@ -72,12 +81,13 @@ Then [first start](docs/CONFIGURATION.md#first-start), and
 [Transcoder](docs/TRANSCODER.md) ·
 [Development](docs/DEVELOPMENT.md) ·
 [Releasing](docs/RELEASING.md) ·
-[Security](SECURITY.md)
+[Security](SECURITY.md) ·
+[Privacy](PRIVACY.md)
 
 ## License
 
 Pley is free software under the GNU Affero General Public License, version
-3 ([LICENSE](LICENSE)). The Kodi add-on is GPL-2.0-or-later. What that
-means, and third-party notices: [LICENSING.md](LICENSING.md). How to
-contribute, and the licence of a contribution:
-[CONTRIBUTING.md](CONTRIBUTING.md).
+3, with an additional permission for app stores ([LICENSE](LICENSE)). The
+Kodi add-on is GPL-2.0-or-later. What that means, and third-party notices:
+[LICENSING.md](LICENSING.md). How to contribute, and the license of a
+contribution: [CONTRIBUTING.md](CONTRIBUTING.md) and [CLA.md](CLA.md).

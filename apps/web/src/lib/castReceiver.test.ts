@@ -21,6 +21,7 @@ const desktop = (on: boolean) => {
 afterEach(() => {
   desktop(false);
   localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 describe("the desktop app as a receiver of casts", () => {
@@ -43,6 +44,15 @@ describe("the desktop app as a receiver of casts", () => {
     expect(receiverId()).not.toBe("not valid!");
   });
 
+  it("makes its id over plain http, where crypto.randomUUID is missing", () => {
+    // Outside a secure context (the desktop app on a server's http address)
+    // the web view leaves randomUUID out of crypto.
+    vi.spyOn(crypto, "randomUUID").mockImplementation(() => {
+      throw new TypeError("crypto.randomUUID is not a function");
+    });
+    expect(receiverId()).toMatch(/^desktop-[0-9a-f]{32}$/);
+  });
+
   it("is named for its system, as the user's remotes list it", () => {
     expect(receiverName("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/140.0")).toBe("Pley for Windows");
     expect(receiverName("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15")).toBe("Pley for Mac");
@@ -52,7 +62,7 @@ describe("the desktop app as a receiver of casts", () => {
   it("marks the pages a cast opens, and only those", () => {
     expect(castOf(castState())).toEqual(expect.any(Number));
     expect(castOf(null)).toBeNull();
-    expect(castOf({ sleep: 30 })).toBeNull();
+    expect(castOf({ highlight: 30 })).toBeNull();
   });
 
   it("asks for channels only while the user has Live TV, and says it switches profile for a cast", () => {

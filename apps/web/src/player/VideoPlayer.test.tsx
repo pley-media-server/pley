@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useServerEvents } from "@/api/events";
 import type { ItemDetail, PlaybackInfo, ServerEvent } from "@/api/types";
-import { makeItem, makeStream } from "@/test/fixtures";
+import { makeItem, makeMarker, makeStream } from "@/test/fixtures";
 import { pgsMks } from "@/test/pictures";
 import { LocationDisplay, mockApi, renderWithProviders, testUser, type FakeRequest } from "@/test/render";
 import { isPlayingHere } from "@/lib/playingHere";
@@ -894,6 +894,40 @@ describe("VideoPlayer speed", () => {
   });
 });
 
+describe("VideoPlayer at the credits", () => {
+  /** An episode of 1,400 s played at 1,250 s, in credits from 1,200 s to `creditsEndMs`. */
+  async function atCredits(creditsEndMs: number) {
+    const episode = detail({ id: 8, kind: "episode", title: "Pilot", duration_ms: 1_400_000 });
+    episode.files[0]!.duration_ms = 1_400_000;
+    episode.markers = [makeMarker({ file_id: 3, kind: "credits", start_ms: 1_200_000, end_ms: creditsEndMs })];
+    const requests = serve([session("s1", { duration_ms: 1_400_000 })], {
+      "POST /api/items/8/progress": () => undefined,
+      "GET /api/items/8/next": () => ({ item: makeItem({ id: 9, kind: "episode", title: "Second" }) }),
+    });
+    const { container } = renderWithProviders(<VideoPlayer item={episode} startMs={1_250_000} fileId={null} audio={null} sub={null} />);
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    const video = container.querySelector("video")!;
+    Object.defineProperty(video, "readyState", { configurable: true, get: () => 4 });
+    Object.defineProperty(video, "currentTime", { configurable: true, get: () => 1_250, set: () => undefined });
+    act(() => {
+      video.dispatchEvent(new Event("timeupdate"));
+    });
+    return requests;
+  }
+
+  it("brings up Up Next at credits that run to the end of the file", async () => {
+    await atCredits(1_400_000);
+    expect(await screen.findByRole("button", { name: /Play now/ })).toBeInTheDocument();
+  });
+
+  it("only offers Skip Credits at credits that something follows, and leaves Up Next for the end", async () => {
+    const requests = await atCredits(1_340_000);
+    expect(await screen.findByRole("button", { name: /Skip Credits/ })).toBeInTheDocument();
+    expect(requests.some((r) => r.path === "/api/items/8/next")).toBe(false);
+    expect(screen.queryByRole("button", { name: /Play now/ })).not.toBeInTheDocument();
+  });
+});
+
 describe("VideoPlayer finding subtitles", () => {
   beforeEach(() => vi.stubGlobal("VTTCue", FakeCue));
   afterEach(() => vi.unstubAllGlobals());
@@ -1285,5 +1319,92 @@ describe("VideoPlayer obeying the remote", () => {
     await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "paused", audio_index: 2, subtitle_index: -1 }));
     unmount();
     await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "stopped", audio_index: 2, subtitle_index: -1 }));
+  });
+
+  it("shows Skip Intro on its own for 8 s, then only with the controls", async () => {
+    fakeTimers();
+    const item = detail();
+    item.markers = [makeMarker({ file_id: 3, kind: "intro", start_ms: 0, end_ms: 90_000 })];
+    const { video } = await playing(5_000, item);
+    act(() => {
+      video.dispatchEvent(new Event("timeupdate"));
+    });
+    expect(await screen.findByRole("button", { name: /Skip Intro/ })).toBeInTheDocument();
+    // The controls go after 3 s; Skip stays on its own until 8 s.
+    await untouched(video);
+    expect(screen.getByRole("button", { name: /Skip Intro/ })).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Skip Intro/ })).not.toBeInTheDocument());
+
+    // Still in the intro: it comes back with the controls.
+    fireEvent.keyDown(video, { key: "Shift" });
+    expect(controlsShown()).toBe(true);
+    expect(screen.getByRole("button", { name: /Skip Intro/ })).toBeInTheDocument();
+  });
+
+  it("gives Skip Intro its 8 s after a start inside the intro that took longer than that", async () => {
+    fakeTimers();
+    const item = detail();
+    item.markers = [makeMarker({ file_id: 3, kind: "intro", start_ms: 0, end_ms: 90_000 })];
+    // The stream's first frames are slow to come.
+    let started: () => void = () => undefined;
+    media.play.mockReturnValue(new Promise<void>((resolve) => (started = resolve)));
+    const { video } = await playing(5_000, item);
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(screen.queryByRole("button", { name: /Skip Intro/ })).not.toBeInTheDocument();
+
+    await act(async () => {
+      started();
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole("button", { name: /Skip Intro/ })).toBeInTheDocument();
+    await untouched(video);
+    expect(screen.getByRole("button", { name: /Skip Intro/ })).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Skip Intro/ })).not.toBeInTheDocument());
+  });
+
+  it("doesn't start Skip Intro's 8 s over when the stream loads again inside the intro", async () => {
+    fakeTimers();
+    const item = tracked();
+    item.markers = [makeMarker({ file_id: 3, kind: "intro", start_ms: 0, end_ms: 90_000 })];
+    const { requests, video } = await playing(5_000, item, { audio_index: 1 });
+    expect(await screen.findByRole("button", { name: /Skip Intro/ })).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(6_000);
+    });
+
+    // Another audio track is another session, started where this one was.
+    act(() => FakeEventSource.last?.send(command("audio", { stream_index: 2 })));
+    await waitFor(() => expect(starts(requests)).toHaveLength(2));
+    await waitFor(() => expect(hlsInstances).toHaveLength(2));
+    await untouched(video);
+    expect(screen.queryByRole("button", { name: /Skip Intro/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the controls, and Skip Intro above them, while the mouse rests on it", async () => {
+    fakeTimers();
+    const item = detail();
+    item.markers = [makeMarker({ file_id: 3, kind: "intro", start_ms: 0, end_ms: 90_000 })];
+    const { video } = await playing(5_000, item);
+    const skip = await screen.findByRole("button", { name: /Skip Intro/ });
+    fireEvent.mouseEnter(skip);
+    fireEvent.play(video);
+    // Past the 3 s the controls stay untouched, and Skip's 8 s on its own.
+    act(() => {
+      vi.advanceTimersByTime(9_000);
+    });
+    expect(controlsShown()).toBe(true);
+    expect(screen.getByRole("button", { name: /Skip Intro/ })).toHaveClass("bottom-28");
+
+    fireEvent.mouseLeave(skip);
+    await waitFor(() => expect(controlsShown()).toBe(false));
+    expect(screen.queryByRole("button", { name: /Skip Intro/ })).not.toBeInTheDocument();
   });
 });

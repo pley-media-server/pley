@@ -21,9 +21,9 @@ fn a_pill_is_at_least_128_wide_and_grows_to_1_05_with_an_accent_fill() {
     let f = settle(&mut h, &mut screen);
     assert_eq!(f.focused, Some(Id::new("play")));
     let rect = Rect::new(96.0, 300.0, 128.0, 40.0);
-    assert!(fills_of(&f.list, theme::ACCENT).contains(&rect));
+    assert!(fills_of(&f.list, theme::accent()).contains(&rect));
     assert_eq!(scales(&f.list), vec![(1.05, rect.center())]);
-    assert_eq!(text_color(&f.list, "Play"), Some(theme::ON_ACCENT));
+    assert_eq!(text_color(&f.list, "Play"), Some(theme::on_accent()));
     // A long label makes it wider: 20 + 20 + 8 + label + 20.
     let h2 = Harness::new();
     let mut list = pley_base::DisplayList::default();
@@ -65,7 +65,7 @@ fn a_round_buttons_label_shows_under_it_only_while_focused() {
     h.idle(&mut screen);
     let f = settle(&mut h, &mut screen);
     assert_eq!(f.focused, Some(Id::new("bar").with("watched")));
-    // Centred on the button, 46 below its top, as wide as it needs (15 characters of 6.7).
+    // Centered on the button, 46 below its top, as wide as it needs (15 characters of 6.7).
     let at = text_at(&f.list, "Mark as watched").unwrap();
     assert!((at.x - (116.0 - 15.0 * 6.7 / 2.0)).abs() < 0.01 && at.y == 346.0);
     assert_eq!(text_at(&f.list, "Info"), None);
@@ -120,9 +120,9 @@ fn chips_lead_with_a_check_when_selected_and_tabs_mark_the_current_one() {
             _ => None,
         })
         .collect();
-    assert_eq!(checks, vec![theme::ACCENT]);
-    assert_eq!(text_color(&f.list, "Collections"), Some(theme::MUTED));
+    assert_eq!(checks, vec![theme::accent()]);
+    assert_eq!(text_color(&f.list, "Collections"), Some(theme::muted()));
     assert_eq!(press(&mut h, Key::Right, &mut screen), Some(Id::new("collections")));
     let f = h.idle(&mut screen);
-    assert_eq!(fills_of(&f.list, theme::SURFACE3).len(), 2);
+    assert_eq!(fills_of(&f.list, theme::surface3()).len(), 2);
 }

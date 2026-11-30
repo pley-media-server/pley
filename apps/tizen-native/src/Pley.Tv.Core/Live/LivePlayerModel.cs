@@ -21,15 +21,15 @@ public sealed record ChannelDigits(string Typed = "", string? NotFound = null)
 /// as the player opened); a channel number typed, found among every channel; the category's
 /// channels a page at a time for the channel list, which can show another category's (a channel
 /// tuned from there makes channel up and down go through that one); watched as it airs, without
-/// pausing or going back; a favourite; the profile's remote changes channel as channel up and
-/// down do. The channel is kept for the profile: the guide opens back at it. The playback ends
-/// with the model.
+/// pausing or going back; a favorite; the profile's remote changes channel as channel up and
+/// down do; how the channel plays, for Playback details. The channel is kept for the profile:
+/// the guide opens back at it. The playback ends with the model.
 ///
 /// The screen (the Android app's TvLivePlayerScreen): with nothing over the picture, Up and Down
 /// and Channel up and down change channel (<see cref="Step"/>: Up the next), digits tune a
 /// number, OK, Menu or Guide the channel list, OK held the controls (the channel list, the
-/// favourite) over what's on, Info what's on for <see cref="InfoMs"/>; Back hides what shows, then
-/// leaves.
+/// favorite, Info for Playback details) over what's on, the Info key what's on for
+/// <see cref="InfoMs"/>; Back hides what shows, then leaves.
 /// Play, pause, rewind, fast forward, Left and Right do nothing. The controls hide after
 /// <see cref="ControlsMs"/> untouched while it plays.
 /// </summary>
@@ -101,7 +101,7 @@ public sealed class LivePlayerModel : IDisposable
     /// <summary>The TV's player playing now, for the video plane; null while none is.</summary>
     public Player.IMediaEngine? Engine => playback.Engine;
 
-    /// <summary>The channel playing, as the server has it now (a favourite set shows at once).</summary>
+    /// <summary>The channel playing, as the server has it now (a favorite set shows at once).</summary>
     public Signal<LiveChannel?> Channel { get; } = new Signal<LiveChannel?>(null);
 
     /// <summary>The server's origin, for logos.</summary>
@@ -235,6 +235,47 @@ public sealed class LivePlayerModel : IDisposable
         });
     }
 
+    /// <summary>
+    /// Playback details open or close: while they show, the server is asked again and again what
+    /// the channel is, for the provider's bitrate as it is now (<see cref="LivePlayback.SetDetailsOpen"/>).
+    /// </summary>
+    public void SetDetailsOpen(bool open) => playback.SetDetailsOpen(open);
+
+    /// <summary>What the server last said the channel is (<see cref="LivePlayback.Plan"/>): the bar's badge follows it.</summary>
+    public Signal<LivePlan?> Plan => playback.Plan;
+
+    /// <summary>
+    /// How the channel plays, for the badge beside Live in the player's bar, the film player's, as
+    /// Android's live player has it: "Direct play", "Direct stream", "Transcoding"
+    /// (<see cref="LiveDetails.Method"/>). From what tuning the channel left known, with nothing
+    /// asked of the server: null while no channel plays, and for a channel on its HLS whose plan
+    /// isn't known.
+    /// </summary>
+    public string? Method => playback.State.Value.Playing ? LiveDetails.Method(playback.Direct, playback.Plan.Value) : null;
+
+    /// <summary>Playback details as they stand now (<see cref="LiveDetails.Panel"/>), which the panel reads once a second while it shows.</summary>
+    public Player.PlayerPanel Details() => LiveDetails.Panel(playback.Direct, playback.Plan.Value, playback.Caps, Readout());
+
+    /// <summary>
+    /// What This TV's lines are made of, as a film's (<see cref="Player.PlayerModel.Readout"/>):
+    /// the player's stats, its buffer, and the channel's stalls and time to its first picture.
+    /// </summary>
+    public Player.ReadoutInput Readout()
+    {
+        var engine = playback.Engine as Player.IVideoEngine;
+        Player.EngineStats? stats = null;
+        try
+        {
+            stats = engine?.Stats();
+        }
+        catch (Exception)
+        {
+            // Between states, the TV's player may refuse: no stats this time.
+        }
+        var ahead = engine?.KnowsBuffer == true ? Math.Max(0, engine.BufferedMs - engine.PositionMs) : 0;
+        return new Player.ReadoutInput(Stats: stats, BufferedAheadMs: ahead, Stalls: playback.Stalls, FirstFrameMs: playback.FirstFrameMs);
+    }
+
     public void Retry() => playback.Retry();
 
     /// <summary>Every connection being in use: watches the channel playing on <paramref name="channelId"/>'s connection instead (one the server said may be).</summary>
@@ -246,7 +287,7 @@ public sealed class LivePlayerModel : IDisposable
     /// <summary>Back in front: the channel plays again.</summary>
     public void Resume() => playback.Resume();
 
-    /// <summary>The favourite: at once on screen, put back if the server refuses (the star shows it).</summary>
+    /// <summary>The favorite: at once on screen, put back if the server refuses (the star shows it).</summary>
     public void ToggleFavorite()
     {
         var c = Channel.Value;
@@ -336,7 +377,7 @@ public sealed class LivePlayerModel : IDisposable
         {
             if (gone) return;
             Now.Value = scheduler.Now / 1000;
-            // What's on moves on while watching: asked again when the programme playing ends.
+            // What's on moves on while watching: asked again when the program playing ends.
             if (Channel.Value?.Now is { } on && on.Stop <= Now.Value && endedAsked != on.Stop)
             {
                 endedAsked = on.Stop;

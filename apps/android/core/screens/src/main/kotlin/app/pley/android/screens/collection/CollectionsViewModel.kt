@@ -58,7 +58,8 @@ class CollectionsViewModel<T : Any>(
             @Suppress("UNCHECKED_CAST")
             return@flatMapLatest flowOf(loadable as Loadable<List<CollectionShelf<T>>>)
         }
-        val shown = libraries.filter { it.kind != LibraryKind.Music && (only == null || it.id == only) }
+        // Music and books have no collections: their libraries aren't asked.
+        val shown = libraries.filter { !it.kind.audio && (only == null || it.id == only) }
         if (shown.isEmpty()) return@flatMapLatest flowOf(Loadable.Ready(emptyList(), fresh = true))
         origin.flatMapLatest { origin ->
             combine(shown.map { library -> shelf(library, origin) }) { shelves -> Loadable.Ready(shelves.toList(), fresh = true) }
@@ -85,6 +86,6 @@ class CollectionsViewModel<T : Any>(
             )
         }
 
-    private fun tile(c: app.pley.android.model.CollectionSummary, library: Library, origin: String) =
-        CollectionTile(c.id, c.itemCount, tiles.collection(c, library.kind, origin))
+    private fun tile(c: app.pley.android.model.CollectionSummary, library: Library, origin: String): CollectionTile<T> =
+        c.tile(tiles.collection(c, library.kind, origin))
 }

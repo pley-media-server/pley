@@ -186,8 +186,10 @@ fn listed(list: &[String], c: &str) -> bool {
 }
 
 impl Caps {
+    /// Whether the player opens container `c`. An `.m4b` audiobook is an
+    /// `.m4a` file by another name: a player of either opens it.
     fn container(&self, c: &str) -> bool {
-        listed(&self.containers, c)
+        listed(&self.containers, c) || (c.eq_ignore_ascii_case("m4b") && listed(&self.containers, "m4a"))
     }
     fn video(&self, c: &str) -> bool {
         listed(&self.video_codecs, c)
@@ -359,6 +361,12 @@ pub struct PlaybackRequest {
     /// client's other sessions are left to it to end.
     #[serde(default)]
     pub keep_previous: bool,
+    /// With `keep_previous`: asked for ahead of time, to play once what
+    /// plays now ends (music's next track, read ahead so the two play
+    /// without a gap). It isn't listed as playing until its player's first
+    /// progress report ([`Session::is_listed`]).
+    #[serde(default)]
+    pub ahead: bool,
     /// The player can't send the Authorization header with its media
     /// requests (a TV's own player): the session's addresses carry a key
     /// of their own instead ([`Session::media_key`]).
@@ -395,8 +403,10 @@ pub struct PlaybackRequest {
     /// the player.
     #[serde(skip)]
     pub full_layer: bool,
-    /// The transcoder keeps HDR in transcodes (its `hdr_transcode`
-    /// capability): set by the server, never read from the player.
+    /// Transcodes keep HDR: for playback, where the transcoder can and its
+    /// encoder for it keeps up ([`crate::settings::keeps_hdr`]); for a
+    /// download, wherever it can (its `hdr_transcode` capability). Set by
+    /// the server, never read from the player.
     #[serde(skip)]
     pub hdr_transcodes: bool,
     /// The transcoder makes fMP4 segments (its `fmp4_segments`
@@ -414,6 +424,12 @@ pub struct PlaybackRequest {
     /// the player.
     #[serde(skip)]
     pub copy_video_only: bool,
+    /// The audio is converted, never copied nor played as it is, nor made
+    /// again in its own codec ([`converted_audio`]): a Jellyfin app asked so
+    /// (`AllowAudioStreamCopy=false`), as its player does once it has failed
+    /// on the track. Set by the server, never read from the player.
+    #[serde(skip)]
+    pub convert_audio: bool,
     /// Which device the session plays on, when the server starts it for a
     /// device that has no sign-in of its own (a Cast device,
     /// [`crate::cast`]). Set by the server, never read from the player.
@@ -902,7 +918,7 @@ fn range_problem(v: &MediaStream, caps: &Caps) -> Option<String> {
             return None;
         }
         if v.is_dolby_vision_only() {
-            // No HDR10/SDR base layer: colours are wrong without DV processing.
+            // No HDR10/SDR base layer: colors are wrong without DV processing.
             return Some(format!("{label} converted to SDR."));
         }
         // Profile 7/8: an HDR10 or HLG base layer plays as plain HDR.
@@ -961,7 +977,7 @@ const DV_BL_BLU_RAY: i64 = 6;
 ///   enhancement layer Media3 can't decode, is repackaged so its HDR10 base
 ///   layer plays; profile 5, with no base layer, is converted like the
 ///   above, never repackaged (an MPEG-TS remux loses the Dolby Vision
-///   signalling, which leaves its colours wrong).
+///   signaling, which leaves its colors wrong).
 ///
 /// Players that read multivariant playlists ([`Caps::master_playlist`])
 /// get Dolby Vision kept in remuxes, named in the playlist's `CODECS`:
@@ -1236,7 +1252,7 @@ pub fn video_range_shown(v: &MediaStream, caps: &Caps, delivery: Delivery) -> Op
             if v.is_dolby_vision_only() {
                 // No base layer of its own: only a direct play the player
                 // insisted on gets here.
-                format!("{dolby_vision} not decoded (wrong colours)")
+                format!("{dolby_vision} not decoded (wrong colors)")
             } else {
                 let direct = delivery == Delivery::Direct;
                 format!(
@@ -1444,13 +1460,17 @@ fn bit_depth(v: &MediaStream) -> i64 {
 /// multichannel output that takes E-AC-3 (decoded or passed through), else
 /// AC-3 5.1, else AAC with as many channels as the output takes (up to
 /// 5.1). Stereo sources, stereo outputs and players that don't say how many
-/// channels they have (the web) get stereo AAC.
-fn converted_audio(caps: &Caps, source: &MediaStream) -> (AudioCodec, u32) {
+/// channels they have (the web) get stereo AAC. A track the player asked to
+/// have converted (`asked`, [`PlaybackRequest::convert_audio`]), as it does
+/// once it has failed on it, isn't made again in its own codec: E-AC-3
+/// becomes AC-3 5.1 or AAC.
+fn converted_audio(caps: &Caps, source: &MediaStream, asked: bool) -> (AudioCodec, u32) {
     let output = caps.audio_channels.unwrap_or(2).max(1);
     let surround = output >= 6 && source.channels.unwrap_or(2) > 2;
-    if surround && caps.plays_audio("eac3") {
+    let takes = |codec: &str| caps.plays_audio(codec) && !(asked && source.codec == codec);
+    if surround && takes("eac3") {
         (AudioCodec::Eac3, 6)
-    } else if surround && caps.plays_audio("ac3") {
+    } else if surround && takes("ac3") {
         (AudioCodec::Ac3, 6)
     } else {
         // The transcoder never makes more channels than the source has.
@@ -1492,7 +1512,7 @@ fn hls_copyable(codec: &str, format: SegmentFormat, h264_only: bool) -> bool {
 
 /// Containers the browser can play natively (used when a file was never probed).
 fn web_container(container: &str) -> bool {
-    matches!(container, "mp4" | "m4v" | "webm" | "mp3" | "m4a" | "flac" | "ogg" | "wav" | "aac")
+    matches!(container, "mp4" | "m4v" | "webm" | "mp3" | "m4a" | "m4b" | "flac" | "ogg" | "wav" | "aac")
 }
 
 pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream], req: &PlaybackRequest) -> Decision {
@@ -1615,7 +1635,7 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
             }
             video_copy_ok = ok;
             // Version 1 remuxes never name Dolby Vision, and a stream with
-            // no base layer of its own shows the wrong colours unnamed: it
+            // no base layer of its own shows the wrong colors unnamed: it
             // plays only as it is, else converted.
             if ok && v.is_dolby_vision_only() {
                 video_copy_ok = false;
@@ -1646,6 +1666,10 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
     };
     let audio_ok = match audio {
         None => true,
+        Some(_) if req.convert_audio => {
+            reasons.push("Audio conversion requested.".into());
+            false
+        }
         Some(a) if caps.plays_audio(&a.codec) => true,
         Some(a) => {
             reasons.push(format!("{} audio not supported.", codec_label(&a.codec)));
@@ -1783,8 +1807,8 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
     });
     let audio_req = audio.map(|a| {
         // As the choice of the track counted on (streams::fit).
-        let copy = crate::streams::AudioOut::stream_copies(caps, &a.codec);
-        let (codec, channels) = converted_audio(caps, a);
+        let copy = !req.convert_audio && crate::streams::AudioOut::stream_copies(caps, &a.codec);
+        let (codec, channels) = converted_audio(caps, a, req.convert_audio);
         AudioRequest {
             stream_index: Some(a.index),
             mode: if copy { AudioMode::Copy } else { AudioMode::Transcode },
@@ -2037,7 +2061,7 @@ pub struct Session {
     /// its player asked for them (`keyed_urls`): 256 random bits that open
     /// this session's media and nothing else, for as long as it lasts.
     pub media_key: Option<String>,
-    /// Serialises job re-creation when the transcoder lost the job.
+    /// Serializes job re-creation when the transcoder lost the job.
     pub recreate: tokio::sync::Mutex<()>,
     /// The video bitrate its player asked for since it started (kbps),
     /// which a recreated job goes on at too.
@@ -2063,6 +2087,9 @@ pub struct Session {
     /// next sign of life wakes it, and a request for media makes a new
     /// transcode (`api::playback::replacement_job`).
     quiet: AtomicBool,
+    /// Asked for ahead of what plays now ([`PlaybackRequest::ahead`]): not
+    /// listed as playing before its player's first report.
+    pub ahead: bool,
 }
 
 impl Session {
@@ -2117,6 +2144,7 @@ impl Session {
             commands: Mutex::new(CommandWindow::default()),
             last_transcoder_touch: AtomicI64::new(now),
             quiet: AtomicBool::new(false),
+            ahead: false,
         }
     }
 
@@ -2145,11 +2173,14 @@ impl Session {
     }
 
     /// Records a progress report; whether the play state (playing, paused,
-    /// stopped) changed, the place jumped (a seek, a skip) or the session
-    /// woke, which the dashboard and the user's remotes hear about at once.
+    /// stopped) changed, the place jumped (a seek, a skip), the session
+    /// woke, or one asked for ahead plays now and is listed
+    /// ([`Self::is_listed`]), which the dashboard and the user's remotes
+    /// hear about at once.
     pub fn update(&self, position_ms: i64, state: &str) -> bool {
         let now_ms = now_ms();
         let mut play = self.play.lock();
+        let shown = self.ahead && play.reported_at_ms.is_none();
         let changed = play.state != state;
         let jumped = play.reported_at_ms.is_some_and(|at| jumped(&play, at, now_ms, position_ms));
         play.position_ms = position_ms;
@@ -2160,7 +2191,7 @@ impl Session {
         play.reported_at_ms = Some(now_ms);
         drop(play);
         let woke = self.quiet.swap(false, Ordering::SeqCst);
-        changed || jumped || woke
+        changed || jumped || woke || shown
     }
 
     /// The tracks its play request picked, which remotes show until its
@@ -2219,6 +2250,15 @@ impl Session {
     pub fn is_active(&self, now: i64) -> bool {
         let play = self.play.lock();
         play.state != "stopped" && now - play.updated_at <= ACTIVE_WINDOW_SECS
+    }
+
+    /// Whether it is listed as playing (the dashboard, the user's remotes,
+    /// the Plex and Jellyfin APIs' sessions): active ([`Self::is_active`]),
+    /// and, asked for ahead of what plays now ([`Self::ahead`]), reported
+    /// by its player since. Until then its player is still on the session
+    /// before, which is listed.
+    pub fn is_listed(&self, now: i64) -> bool {
+        self.is_active(now) && !(self.ahead && self.play.lock().reported_at_ms.is_none())
     }
 
     /// Keep the transcoder job alive while the player reports progress (paused players).
@@ -2336,7 +2376,7 @@ pub struct Stopped {
 }
 
 /// A key for a session's keyed addresses (`/api/media/{key}/…`): 256
-/// random bits, prefixed so a leaked one is easy to recognise.
+/// random bits, prefixed so a leaked one is easy to recognize.
 pub fn new_media_key() -> String {
     format!("pley_mk_{}", crate::auth::new_token())
 }
@@ -2498,15 +2538,45 @@ impl Sessions {
     /// starts ([`Sessions::transcodes_video`]).
     pub fn reserve_transcode(&self, pool: Pool, total: usize, video: usize) -> Result<TranscodeSlot<'_>, Full> {
         let map = self.map.lock();
-        let reserved = |pool: Pool| self.reserved[pool as usize].load(Ordering::SeqCst);
-        if live_transcodes(&map, None) + reserved(Pool::Video) + reserved(Pool::Light) >= total {
-            return Err(Full::Total);
-        }
-        if pool == Pool::Video && live_transcodes(&map, Some(Pool::Video)) + reserved(Pool::Video) >= video {
-            return Err(Full::Video);
+        if let Some(full) = self.full_in(&map, pool, total, video, &[]) {
+            return Err(full);
         }
         self.reserved[pool as usize].fetch_add(1, Ordering::SeqCst);
         Ok(TranscodeSlot { sessions: self, pool })
+    }
+
+    /// The limit a stream of `pool` is past now, as
+    /// [`Sessions::reserve_transcode`] would answer, without taking a slot.
+    pub fn full(&self, pool: Pool, total: usize, video: usize) -> Option<Full> {
+        self.full_in(&self.map.lock(), pool, total, video, &[])
+    }
+
+    /// The limit a stream of `pool` would be past with the sessions of
+    /// `gone` ended, counted as [`Sessions::full`] counts: only the live
+    /// streams among theirs free a slot, and the play requests still
+    /// creating their job keep theirs. `None`: ending them makes room.
+    pub fn full_without(&self, pool: Pool, total: usize, video: usize, gone: &[&str]) -> Option<Full> {
+        self.full_in(&self.map.lock(), pool, total, video, gone)
+    }
+
+    /// The limit a stream of `pool` is past, the sessions of `gone` left out.
+    fn full_in(
+        &self,
+        map: &HashMap<String, Arc<Session>>,
+        pool: Pool,
+        total: usize,
+        video: usize,
+        gone: &[&str],
+    ) -> Option<Full> {
+        let reserved = |pool: Pool| self.reserved[pool as usize].load(Ordering::SeqCst);
+        let live = |pool| live_transcodes(map.values().filter(|s| !gone.contains(&s.id.as_str())), pool);
+        if live(None) + reserved(Pool::Video) + reserved(Pool::Light) >= total {
+            return Some(Full::Total);
+        }
+        if pool == Pool::Video && live(Some(Pool::Video)) + reserved(Pool::Video) >= video {
+            return Some(Full::Video);
+        }
+        None
     }
 
     /// The stream `slot` was taken for transcodes its video after all (a
@@ -2519,7 +2589,7 @@ impl Sessions {
         }
         let map = self.map.lock();
         let reserved = &self.reserved[Pool::Video as usize];
-        if live_transcodes(&map, Some(Pool::Video)) + reserved.load(Ordering::SeqCst) >= video {
+        if live_transcodes(map.values(), Some(Pool::Video)) + reserved.load(Ordering::SeqCst) >= video {
             return Err(Full::Video);
         }
         // Under the lock, as a slot is taken: one count for the other.
@@ -2706,6 +2776,12 @@ impl Sessions {
         self.list().into_iter().filter(|s| s.is_active(now)).collect()
     }
 
+    /// The sessions listed as playing ([`Session::is_listed`]).
+    pub fn listed(&self) -> Vec<Arc<Session>> {
+        let now = now();
+        self.list().into_iter().filter(|s| s.is_listed(now)).collect()
+    }
+
     /// Seconds since anything played: 0 while a player is there, counted
     /// from the last sign of the sessions still kept otherwise, and "long
     /// ago" without any.
@@ -2746,7 +2822,7 @@ impl Sessions {
     /// Abandoned sessions (closed tabs) stop counting quickly even though
     /// they are only reaped later.
     pub fn active_transcodes(&self) -> usize {
-        live_transcodes(&self.map.lock(), None)
+        live_transcodes(self.map.lock().values(), None)
     }
 
     /// Every [`REAP_EVERY`]: sessions whose player went quiet leave "Now
@@ -2779,14 +2855,15 @@ pub struct Sweep {
     pub quieted: Vec<Arc<Session>>,
 }
 
-/// See [`Sessions::active_transcodes`]: those of `pool`, or of both.
-fn live_transcodes(map: &HashMap<String, Arc<Session>>, pool: Option<Pool>) -> usize {
+/// See [`Sessions::active_transcodes`]: those of `pool` among `sessions`, or
+/// of both.
+fn live_transcodes<'a>(sessions: impl Iterator<Item = &'a Arc<Session>>, pool: Option<Pool>) -> usize {
     let now = now();
     let counts = |s: &Session| match (&s.transcode, pool) {
         (Some(spec), Some(pool)) => Pool::of(spec.request.video.as_ref()) == pool,
         (spec, _) => spec.is_some(),
     };
-    map.values().filter(|s| counts(s) && s.is_active(now)).count()
+    sessions.filter(|s| counts(s) && s.is_active(now)).count()
 }
 
 // ------------------------------------------------------------------ status mapping
@@ -2808,6 +2885,9 @@ pub struct TranscodeInfo {
     /// `gpu` (decode → filters → encode on one GPU), `hybrid`, `cpu` or `copy`.
     pub pipeline: Option<String>,
     pub tonemap: Option<String>,
+    /// How much of its work libplacebo does now (`high`, `balanced` or
+    /// `fast`): it follows what else the GPU has to do.
+    pub tonemap_quality: Option<&'static str>,
     /// What a remux does with Dolby Vision: `kept` (named in the master
     /// playlist), `converted to 8.1` (profile 7); `None` otherwise.
     pub dolby_vision: Option<&'static str>,
@@ -2929,13 +3009,23 @@ pub fn transcode_info(job: &JobStatus) -> TranscodeInfo {
         decoder: video.and_then(|v| v.decoder.clone()),
         pipeline: video.and_then(|v| v.pipeline.clone()),
         // Only for SDR out: libplacebo also converts between HDR formats
-        // (HLG to HDR10), which keeps the video HDR.
+        // (HLG to HDR10), which keeps the video HDR. The CPU's tone mapper
+        // by the filter that runs: tonemapx, or zimg's (`zscale`).
         tonemap: video
             .filter(|v| !v.dynamic_range_out.is_some_and(|r| r.is_hdr()))
-            .and_then(
-                |v| if v.tonemap_quick_sync { Some(pley_transcoder_api::Tonemapper::QuickSync) } else { v.tonemap },
-            )
-            .map(|t| t.as_str().to_owned()),
+            .and_then(|v| {
+                let mapper =
+                    if v.tonemap_quick_sync { Some(pley_transcoder_api::Tonemapper::QuickSync) } else { v.tonemap };
+                mapper.map(|t| match t {
+                    pley_transcoder_api::Tonemapper::Zscale if v.tonemapx => "tonemapx",
+                    t => t.as_str(),
+                })
+            })
+            .map(str::to_owned),
+        tonemap_quality: video
+            .filter(|v| !v.dynamic_range_out.is_some_and(|r| r.is_hdr()))
+            .and_then(|v| v.tonemap_quality)
+            .map(|q| q.as_str()),
         dolby_vision: video.and_then(|v| v.dolby_vision).and_then(|m| match m {
             DolbyVisionMode::Copy => None,
             DolbyVisionMode::Signal => Some("kept"),
@@ -3131,6 +3221,7 @@ mod tests {
             mode: PlaybackMode::Auto,
             client_id: None,
             keep_previous: false,
+            ahead: false,
             keyed_urls: false,
             controls: Controls::new(),
             device_name: None,
@@ -3141,6 +3232,7 @@ mod tests {
             fmp4_segments: false,
             download: false,
             copy_video_only: false,
+            convert_audio: false,
             stream_only: false,
             api: Api::Pley,
             device_id: None,
@@ -3181,7 +3273,7 @@ mod tests {
         let through_hls = PlaybackRequest { stream_only: true, ..req.clone() };
         let d = decide(&f, Some(&i), &i.streams, &through_hls);
         assert_eq!((d.method, d.video.unwrap().mode), (Method::Remux, VideoMode::Copy));
-        // A file never analysed is decided as when its original is asked
+        // A file never analyzed is decided as when its original is asked
         // for: as it is where the player opens it, and else not copied.
         assert_eq!(decide(&f, None, &[], &req).method, Method::Direct);
         let d = decide(&file("mkv", 20_000_000), None, &[], &req);
@@ -3665,6 +3757,18 @@ mod tests {
         assert_eq!(d.audio.unwrap().mode, AudioMode::Copy);
     }
 
+    /// An audiobook's `.m4b` plays as the `.m4a` it is, where `.m4a` does.
+    #[test]
+    fn m4b_audiobooks_play_where_m4a_does() {
+        let aac = track("aac");
+        let mut req = request();
+        req.caps.containers = vec!["m4a".into()];
+        req.caps.audio_codecs = vec!["aac".into()];
+        assert_eq!(decide(&file("m4b", 64_000), Some(&aac), &aac.streams, &req).method, Method::Direct);
+        req.caps.containers = vec!["mp3".into()];
+        assert_ne!(decide(&file("m4b", 64_000), Some(&aac), &aac.streams, &req).method, Method::Direct);
+    }
+
     #[test]
     fn external_image_subtitles_are_burned_from_their_file() {
         let mut i = info("h264", &["aac"], DynamicRange::Sdr);
@@ -4114,9 +4218,17 @@ mod tests {
         let with = |plan: VideoPlan| transcode_info(&JobStatus { video: Some(plan), ..job.clone() });
         let p7 = with(plan.clone());
         assert_eq!(p7.video_in.as_deref(), Some("HEVC 3840×2160 Dolby Vision P7 FEL + HDR10+"));
-        assert_eq!(p7.tonemap.as_deref(), Some("libplacebo"));
+        assert_eq!((p7.tonemap.as_deref(), p7.tonemap_quality), (Some("libplacebo"), None));
+        // With the quality libplacebo is at now, which follows the GPU's load.
+        let balanced =
+            VideoPlan { tonemap_quality: Some(pley_transcoder_api::TonemapQuality::Balanced), ..plan.clone() };
+        assert_eq!(with(balanced).tonemap_quality, Some("balanced"));
         let quick_sync = VideoPlan { tonemap: None, tonemap_quick_sync: true, ..plan.clone() };
         assert_eq!(with(quick_sync).tonemap.as_deref(), Some("vpp_qsv"));
+        // The CPU's tone mapper by the filter that runs.
+        let cpu = VideoPlan { tonemap: Some(pley_transcoder_api::Tonemapper::Zscale), ..plan.clone() };
+        assert_eq!(with(cpu.clone()).tonemap.as_deref(), Some("zscale"));
+        assert_eq!(with(VideoPlan { tonemapx: true, ..cpu }).tonemap.as_deref(), Some("tonemapx"));
         plan.dynamic_range_out = Some(DynamicRange::Hdr10);
         assert_eq!(with(plan).tonemap, None);
         assert_eq!(transcode_info(&JobStatus { video: None, audio: None, ..job }).video, "none");
@@ -4208,6 +4320,23 @@ mod tests {
         let forgotten = ids(sessions.sweep(later).forgotten);
         assert_eq!(forgotten.len(), 4);
         assert!(sessions.list().is_empty());
+    }
+
+    #[test]
+    fn a_session_asked_for_ahead_is_listed_once_its_player_reports() {
+        let sessions = Sessions::default();
+        let playing = sessions.insert(session(1, Some("phone"), false));
+        let mut next = session(1, Some("phone"), false);
+        next.ahead = true;
+        let next = sessions.insert(next);
+        let ids = |list: Vec<Arc<Session>>| list.iter().map(|s| s.id.clone()).collect::<Vec<_>>();
+        // Its player is still on the track before: that one alone is listed, both are active.
+        assert_eq!(ids(sessions.listed()), vec![playing.id.clone()]);
+        assert_eq!(sessions.active().len(), 2);
+        // Its first report lists it, and says so at once.
+        assert!(next.update(0, "playing"));
+        assert!(ids(sessions.listed()).contains(&next.id));
+        assert!(!next.update(0, "playing"), "said once");
     }
 
     #[test]
@@ -4407,6 +4536,35 @@ mod tests {
         assert!(sessions.reserve_transcode(Pool::Light, 4, 2).is_ok());
         // Music has no video.
         assert_eq!(Pool::of(None), Pool::Light);
+    }
+
+    #[test]
+    fn ending_sessions_makes_room_only_with_the_live_streams_they_hold() {
+        let sessions = Sessions::default();
+        // A phone transcodes video and a TV copies: of two streams, one of
+        // which may transcode video, both are taken.
+        let phone = sessions.insert(session(1, None, true));
+        let tv = sessions.insert(remux_session());
+        assert_eq!(sessions.full(Pool::Light, 2, 1), Some(Full::Total));
+        // With the TV's copy ended a copy fits, but not a video transcode:
+        // the phone holds the one there is.
+        let without_tv = [tv.id.as_str()];
+        assert_eq!(sessions.full_without(Pool::Light, 2, 1, &without_tv), None);
+        assert_eq!(sessions.full_without(Pool::Video, 2, 1, &without_tv), Some(Full::Video));
+        assert_eq!(sessions.full_without(Pool::Video, 2, 1, &[phone.id.as_str()]), None);
+        assert_eq!(sessions.full(Pool::Light, 2, 1), Some(Full::Total), "nothing ended");
+        // A limit lowered under the streams playing is still reached with
+        // one of them ended.
+        assert_eq!(sessions.full_without(Pool::Light, 1, 1, &without_tv), Some(Full::Total));
+        // A play request still creating its job keeps its slot.
+        let starting = sessions.reserve_transcode(Pool::Light, 3, 1).expect("a third stream");
+        assert_eq!(sessions.full_without(Pool::Light, 2, 1, &without_tv), Some(Full::Total));
+        drop(starting);
+        // A quiet session's stream doesn't count: ending it frees nothing.
+        tv.play.lock().updated_at = now() - ACTIVE_WINDOW_SECS - 1;
+        assert_eq!(sessions.full(Pool::Light, 1, 1), Some(Full::Total), "the phone's");
+        assert_eq!(sessions.full_without(Pool::Light, 1, 1, &without_tv), Some(Full::Total));
+        assert_eq!(sessions.full_without(Pool::Light, 1, 1, &[phone.id.as_str()]), None);
     }
 
     #[test]

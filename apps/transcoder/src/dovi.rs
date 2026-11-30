@@ -3,7 +3,7 @@
 //!
 //! - [`rpu_to_p81`] rewrites a profile 7 RPU (NAL unit type 62) as a
 //!   profile 8.1 one, as `dovi_tool`'s mode 2 does: no residual, no
-//!   enhancement-layer resampling, no NLQ, the P8.1 colour coefficients,
+//!   enhancement-layer resampling, no NLQ, the P8.1 color coefficients,
 //!   and for a full enhancement layer a no-op mapping (its curves only make
 //!   sense together with the layer). The enhancement layer itself (type 63)
 //!   is simply left out by the caller.
@@ -677,7 +677,7 @@ struct DmColour {
     source_diagonal: u64,
 }
 
-/// Profile 8.1's colour coefficients (`dovi_tool`'s `set_p81_coeffs`):
+/// Profile 8.1's color coefficients (`dovi_tool`'s `set_p81_coeffs`):
 /// BT.2020 YCbCr to RGB, and RGB to LMS.
 const P81_YCC_TO_RGB: [i16; 9] = [9574, 0, 13802, 9574, -1540, -5348, 9574, 17610, 0];
 const P81_YCC_TO_RGB_OFFSET: [u32; 3] = [16_777_216, 134_217_728, 134_217_728];
@@ -914,14 +914,14 @@ pub fn rpu_to_p81(nal: &[u8]) -> anyhow::Result<NalEdit> {
     Ok(NalEdit::Replace(out))
 }
 
-/// Profile 5's colour coefficients, as its streams carry them: its own
+/// Profile 5's color coefficients, as its streams carry them: its own
 /// YCbCr (IPT-PQ-C2) to RGB, and that RGB to LMS.
 const P5_YCC_TO_RGB: [i16; 9] = [8192, 799, 1681, 8192, -933, 1091, 8192, 267, -5545];
 const P5_YCC_TO_RGB_OFFSET: [u32; 3] = [0, 134_217_728, 134_217_728];
 const P5_RGB_TO_LMS: [i16; 9] = [17081, -349, -349, -349, 17081, -349, -349, -349, 17081];
 
 /// A profile 5 RPU NAL unit for 10-bit video, as plain as one can be: each
-/// component mapped onto itself by one linear piece, profile 5's colour
+/// component mapped onto itself by one linear piece, profile 5's color
 /// coefficients, no extension blocks. The start-up test of a tone mapper
 /// that must find Dolby Vision's metadata on its frames puts it on its
 /// clip's ([`crate::ffmpeg`]): FFmpeg's encoders write RPUs only from
@@ -1034,6 +1034,31 @@ pub fn with_rpus(stream: &[u8], rpu: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::fuzz::{self, Bytes, Rng};
+
+    /// RPUs and SEI messages changed, or bytes: read, or refused, never a
+    /// panic; and what is written reads again as it was meant.
+    #[test]
+    fn any_nal_unit_is_rewritten_or_refused() {
+        let hdr10plus: &[u8] = &[0xB5, 0x00, 0x3C, 0x00, 0x01, 0x04, 0x01, 0x40, 0x00, 0x00];
+        let seeds = [p7_rpu(true), p7_rpu(false), test_rpu().unwrap(), sei(&[(137, &[1; 24]), (4, hdr10plus)])];
+        let input = move |rng: &mut Rng| {
+            let seed = &seeds[rng.below(seeds.len())];
+            Bytes(if rng.one_in(8) { rng.bytes(1024) } else { rng.mutate(seed) })
+        };
+        let limit = |nal: &Bytes| (16 << 20) + 64 * nal.0.len();
+        fuzz::check("Dolby Vision and HDR10+ NAL units", 3000, input, limit, |nal| {
+            let nal = nal.0.as_slice();
+            nal_type(nal);
+            escape(&unescape(nal));
+            if let Ok(NalEdit::Replace(p81)) = rpu_to_p81(nal) {
+                assert_eq!(rpu_to_p81(&p81).ok(), Some(NalEdit::Keep), "8.1 already: {p81:02x?}");
+            }
+            if let NalEdit::Replace(kept) = strip_hdr10plus(nal) {
+                assert_eq!(strip_hdr10plus(&kept), NalEdit::Keep, "no HDR10+ left: {kept:02x?}");
+            }
+        });
+    }
 
     /// Whether an RPU NAL unit reads, and writes back bit for bit.
     pub(crate) fn rewrites_as_read(nal: &[u8]) -> anyhow::Result<bool> {

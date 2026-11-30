@@ -1,6 +1,7 @@
 {
   "auth": {
     "cantReachServer": "No se puede conectar con el servidor de Pley",
+    "cantReachHint": "Comprueba que el servidor esté encendido y que este dispositivo esté en su red.",
     "adminsOnly": "Solo para administradores",
     "adminsOnlyHint": "Necesitas una cuenta de administrador para gestionar este servidor."
   },
@@ -85,13 +86,15 @@
     "namePlaceholder": {
       "movies": "Nombre, por ejemplo Películas infantiles",
       "shows": "Nombre, por ejemplo Series infantiles",
-      "music": "Nombre, por ejemplo Música infantil"
+      "music": "Nombre, por ejemplo Música infantil",
+      "audiobooks": "Nombre, por ejemplo Audiolibros infantiles"
     },
     "folderOf": "Carpeta de {{name}}",
     "where": {
       "movies": "¿Dónde están tus películas?",
       "shows": "¿Dónde están tus series?",
-      "music": "¿Dónde está tu música?"
+      "music": "¿Dónde está tu música?",
+      "audiobooks": "¿Dónde están tus audiolibros?"
     },
     "browseFor": "Explorar para {{name}}",
     "addFolder": "Añadir otra carpeta",
@@ -185,6 +188,12 @@
   },
   "account": {
     "title": "Cuenta",
+    "nav": {
+      "profile": "Perfil y seguridad",
+      "appearance": "Apariencia",
+      "language": "Idioma",
+      "history": "Historial"
+    },
     "profile": {
       "nameSaved": "Nombre guardado",
       "notAPicture": "Elige una imagen (JPEG, PNG, WebP o GIF).",
@@ -200,8 +209,46 @@
       "memberSince": "@{{username}} · miembro desde el {{date}}",
       "displayName": "Nombre visible",
       "color": "Color",
-      "colorNamed": "Color {{color}}",
-      "colorFallback": "Se muestra cuando tu foto no se puede mostrar."
+      "colorNamed": "Color {{color}}"
+    },
+    "theme": {
+      "title": "Tema",
+      "hint": "Cómo se ve Pley para ti en este dispositivo. Cada perfil guarda el suyo.",
+      "names": {
+        "midnight": "Medianoche",
+        "midday": "Mediodía",
+        "starlight": "Luz de estrellas",
+        "twilight": "Crepúsculo",
+        "moonlight": "Luz de luna",
+        "nightshade": "Belladona",
+        "greenlight": "Luz verde",
+        "sunshine": "Sol",
+        "blacklight": "Luz negra"
+      },
+      "about": {
+        "midnight": "Luces fuera, palomitas dentro",
+        "midday": "Medianoche, pero de brunch",
+        "starlight": "Champán sin resaca",
+        "twilight": "Atardecer sin quemaduras",
+        "moonlight": "Modo esmoquin",
+        "nightshade": "Al acecho entre helechos",
+        "greenlight": "Tocar césped sin salir",
+        "sunshine": "Aprobado por la merienda",
+        "blacklight": "Cero colores, cero dramas"
+      },
+      "accent": {
+        "title": "Acento",
+        "hint": "Se aplica a botones, enlaces y otros elementos destacados.",
+        "own": "Predeterminado",
+        "names": {
+          "sky": "Cielo",
+          "violet": "Violeta",
+          "miami": "Miami",
+          "gold": "Oro",
+          "mint": "Menta",
+          "amber": "Ámbar"
+        }
+      }
     },
     "playback": {
       "title": "Audio y subtítulos",
@@ -329,22 +376,24 @@
     "willBeAble": "Esta aplicación podrá:",
     "scopes": {
       "library": "Ver las bibliotecas, las listas de reproducción y el historial de {{profile}}.",
-      "play": "Reproducir títulos y guardar la posición, lo visto, las valoraciones, las pistas elegidas y el orden de las bibliotecas de {{profile}}.",
+      "play": "Reproducir títulos y guardar el progreso, las valoraciones y las pistas elegidas de {{profile}}.",
       "playlists": "Crear, cambiar y eliminar las listas de reproducción de {{profile}}.",
-      "profiles": "Cambiar a los otros perfiles de la casa. Los perfiles con PIN lo siguen pidiendo.",
-      "requests": "Pedir películas y series que no están en las bibliotecas, y seguir las solicitudes de {{profile}}.",
-      "approvals": "Aprobar y rechazar lo que piden los demás, donde la cuenta es de administrador.",
-      "activity": "Ver lo que se está reproduciendo y detenerlo: las reproducciones de {{profile}}.",
-      "activityEveryone": "Ver lo que se está reproduciendo y detenerlo: las reproducciones de {{profile}}, y las de todos donde la cuenta es de administrador."
+      "profiles": "Cambiar a los otros perfiles de la casa (los PIN se siguen pidiendo).",
+      "requests": "Pedir películas y series, y seguir las solicitudes de {{profile}}.",
+      "approvals": "Aprobar y rechazar lo que piden los demás.",
+      "activity": "Ver y detener las reproducciones de {{profile}}.",
+      "activityEveryone": "Ver y detener lo que se está reproduciendo en el servidor."
+    },
+    "adminAccess": "Acceso de administrador",
+    "optionalLabel": "Opcional",
+    "optional": {
+      "server": {
+        "label": "Gestionar el servidor",
+        "hint": "Panel, bibliotecas, usuarios e invitaciones. Los ajustes, las claves, la TV en vivo y los demás administradores se quedan en la aplicación web."
+      }
     },
     "cantChange": "No puede cambiar tu contraseña, tus ajustes de inicio de sesión ni tus dispositivos.",
-    "cantChangeNoAdmin": "No puede cambiar tu contraseña, tus ajustes de inicio de sesión ni tus dispositivos, y nunca obtiene derechos de administrador.",
-    "rightsOnly": "De tus derechos de administrador solo obtiene {{rights}}: los demás se quedan en la aplicación web de Pley.",
-    "rights": {
-      "approvals": "aprobar y rechazar solicitudes",
-      "activity": "ver y detener las reproducciones de todos"
-    },
-    "adminStays": "Tus derechos de administrador se quedan en la aplicación web de Pley.",
+    "cantChangeAdmin": "No puede cambiar tu contraseña, tus ajustes de inicio de sesión ni tus dispositivos. Todo lo demás se queda en la aplicación web de Pley.",
     "overTv": "Esta solicitud ha terminado: vuelve a empezar en tu TV",
     "overApp": "Esta solicitud ha terminado: vuelve a empezar desde la aplicación",
     "deny": "No permitir",
@@ -397,6 +446,9 @@
     "scanningHint": "Los nuevos elementos aparecerán aquí en cuanto se encuentren.",
     "emptyHint": "Tus bibliotecas están vacías. Añade contenido a sus carpetas y ejecuta un análisis.",
     "manage": "Gestionar bibliotecas",
+    "noRows": "No hay nada en Inicio",
+    "noRowsHint": "Lo que estás viendo y lo que está en Mi lista aparecen aquí. Tus bibliotecas están en el menú.",
+    "noRowsHintAdmin": "Pon colecciones en Inicio desde su ventana Editar, como Añadido recientemente de cada biblioteca.",
     "firstScan": {
       "queued": "{{library}}: esperando para empezar",
       "walking": "Analizando {{library}}: buscando archivos",
@@ -419,9 +471,10 @@
       "new": "Novedad",
       "newIn": "Novedad en {{library}}",
       "onMyList": "En tu lista",
-      "moreInfo": "Más información",
+      "moreInfo": "Más info",
       "show": "Mostrar {{title}}"
-    }
+    },
+    "arrangeRows": "Organizar Inicio"
   },
   "library": {
     "tabs": {
@@ -449,7 +502,10 @@
       "shows_other": "{{count, number}} series",
       "music_one": "{{count, number}} artista",
       "music_many": "{{count, number}} artistas",
-      "music_other": "{{count, number}} artistas"
+      "music_other": "{{count, number}} artistas",
+      "audiobooks_one": "{{count, number}} libro",
+      "audiobooks_many": "{{count, number}} libros",
+      "audiobooks_other": "{{count, number}} libros"
     },
     "countOf": {
       "movies_one": "{{shown, number}} de {{count, number}} película",
@@ -460,11 +516,15 @@
       "shows_other": "{{shown, number}} de {{count, number}} series",
       "music_one": "{{shown, number}} de {{count, number}} artista",
       "music_many": "{{shown, number}} de {{count, number}} artistas",
-      "music_other": "{{shown, number}} de {{count, number}} artistas"
+      "music_other": "{{shown, number}} de {{count, number}} artistas",
+      "audiobooks_one": "{{shown, number}} de {{count, number}} libro",
+      "audiobooks_many": "{{shown, number}} de {{count, number}} libros",
+      "audiobooks_other": "{{shown, number}} de {{count, number}} libros"
     },
     "all": {
       "movies": "Todas las películas",
-      "shows": "Todas las series"
+      "shows": "Todas las series",
+      "audiobooks": "Todos los libros"
     },
     "sortBy": "Ordenar por",
     "ascending": "Ascendente",
@@ -492,7 +552,8 @@
     "scan": "Analizar biblioteca",
     "cantLoadRecommendations": "No se pudieron cargar las recomendaciones",
     "nothingToRecommend": "Aún no hay nada que recomendar",
-    "nothingToRecommendHint": "Las recomendaciones aparecen cuando la biblioteca tiene algunos elementos."
+    "nothingToRecommendHint": "Las recomendaciones aparecen cuando la biblioteca tiene algunos elementos.",
+    "arrangeRows": "Organizar filas"
   },
   "person": {
     "documentTitle": "Reparto y equipo",
@@ -565,7 +626,8 @@
       "episode": "Episodios",
       "artist": "Artistas",
       "album": "Álbumes",
-      "track": "Pistas"
+      "track": "Pistas",
+      "audiobook": "Audiolibros"
     },
     "showFewer": "Ver menos",
     "showAll": "Ver todo ({{n, number}})",
@@ -575,7 +637,7 @@
     "cantSearchTmdb": "No se pudo buscar en TMDB: {{error}}",
     "nothingThere": "Tampoco hay nada ahí. Prueba con otra ortografía o una búsqueda más corta.",
     "emptyTitle": "Busca en tus bibliotecas",
-    "emptyHint": "Encuentra películas, series, episodios, personas, artistas, álbumes, pistas y canales de TV en vivo. Pulsa / en cualquier lugar para ir al cuadro de búsqueda.",
+    "emptyHint": "Encuentra películas, series, episodios, personas, artistas, álbumes, pistas, audiolibros y canales de TV en vivo. Pulsa / en cualquier lugar para ir al cuadro de búsqueda.",
     "cantSearch": "No se pudo buscar en tus bibliotecas",
     "resultsFor": "Resultados de «{{q}}»",
     "nothingInLibraries": "Nada en tus bibliotecas coincide.",

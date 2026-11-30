@@ -312,6 +312,21 @@ class PlayOnUiTest {
     }
 
     @Test
+    fun aGoogleCastOrAirPlayDeviceTakesAChannelWhenItSaysItTakesLiveTv() {
+        val castTv = castTv().let { it.copy(receiver = it.receiver?.copy(casts = listOf(CastKind.Item, CastKind.Live))) }
+        // The Apple TV comes from a server that casts no channel to it.
+        shell(castTv, appleTv())
+        choose(CastTarget(channelId = 7))
+        compose.onNodeWithTag(PLAY_ON_DEVICE + CAST_TV).assertExists()
+        compose.onNodeWithTag(PLAY_ON_DEVICE + APPLE_TV).assertDoesNotExist()
+        // With every connection in use it says so: a cast takes none over.
+        graph.castRefusals += ApiException(409, "connections_full", "Provider allows one connection at once, and it is in use: watching News.")
+        compose.onNodeWithTag(PLAY_ON_DEVICE + CAST_TV).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Bedroom Chromecast can't play the channel: all Live TV connections are in use.").assertExists()
+    }
+
+    @Test
     fun aCastStartingOnADeviceShowsASpinnerOnItsRowUntilTheDeviceTakesIt() {
         shell(castTv(), livingRoom())
         choose(CastTarget(itemId = 101, video = true))
@@ -449,6 +464,58 @@ class PlayOnUiTest {
         // What the chooser would have said under its devices.
         compose.onNodeWithText("Bedroom Chromecast can't reach this server.").assertExists()
         compose.onNodeWithTag(PLAY_ON_SHEET).assertDoesNotExist()
+    }
+
+    @Test
+    fun musicPlayingHerePausesOnceTheDeviceTookTheCastNotWhileItStartsNorOnARefusal() {
+        shell(castTv())
+        choose(CastTarget(itemId = 101, video = true))
+        val refused = kotlinx.coroutines.CompletableDeferred<Unit>()
+        graph.castGate = refused
+        graph.castRefusals += ApiException(409, "cast_unreachable", "the device can't be reached")
+        compose.onNodeWithTag(PLAY_ON_DEVICE + CAST_TV).performClick()
+        compose.waitForIdle()
+        assertEquals(0, graph.musicPauses)
+        refused.complete(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithText("Bedroom Chromecast can't reach this server.").assertExists()
+        assertEquals(0, graph.musicPauses)
+
+        val took = kotlinx.coroutines.CompletableDeferred<Unit>()
+        graph.castGate = took
+        compose.onNodeWithTag(PLAY_ON_DEVICE + CAST_TV).performClick()
+        compose.waitForIdle()
+        assertEquals(0, graph.musicPauses)
+        took.complete(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithText("Starting on Bedroom Chromecast…").assertExists()
+        assertEquals(1, graph.musicPauses)
+    }
+
+    @Test
+    fun aCastThatWentBeforeTheMusicWasReachedPausesItOnceItIs() {
+        shell(livingRoom())
+        // As in a shell made again with the activity: the cast's news comes before the music is reached.
+        val music = graph.player.music
+        compose.runOnIdle {
+            state.music = null
+            state.castSent("app-12")
+        }
+        assertEquals(0, graph.musicPauses)
+        compose.runOnIdle { state.music = music }
+        assertEquals(1, graph.musicPauses)
+        // Once.
+        compose.runOnIdle { state.music = music }
+        assertEquals(1, graph.musicPauses)
+    }
+
+    @Test
+    fun aCastFromTheLivePlayerPausesMusicHereToo() {
+        shell(livingRoom())
+        CastsSent.tell("app-12", "Living room TV")
+        compose.waitForIdle()
+        compose.onNodeWithText("Starting on Living room TV…").assertExists()
+        assertEquals(1, graph.musicPauses)
     }
 
     @Test

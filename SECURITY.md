@@ -32,8 +32,8 @@ protect your server.
   compatibility APIs take only tokens made for other apps. Make one per app
   or tool in **Account → Tokens for other apps**, allow only what it needs,
   limit it to the addresses the tool runs at, and revoke what isn't used.
-  Turn an API off (`plex_bind = "off"`; the Jellyfin-compatible one is off
-  by default) if nothing needs it.
+  Turn an API off (`plex_bind = "off"`, `jellyfin_bind = "off"`, or
+  **Settings → Network**) if nothing needs it.
 - **Mount media read-only**, run Pley as an unprivileged user, and don't let
   untrusted people write to library folders. The Docker setup does the first
   two and more: a read-only image, no capabilities, the port on 127.0.0.1
@@ -168,7 +168,9 @@ protect your server.
   takes its PIN and,
   without one, can't cast there, so a child's device never becomes an
   administrator's without that PIN. An administrator's profile is cast
-  only to Pley's apps, whose tokens never carry administrator rights,
+  only to Pley's apps, whose tokens never carry administrator rights and
+  which a cast leaves without those an administrator allowed them
+  ([Apps signing in](#apps-signing-in)),
   never to a browser's or the desktop app's sign-in, which would stay one
   with those rights, and such a sign-in never switches to an
   administrator with a ticket. When the profile has a PIN, the remote
@@ -203,19 +205,74 @@ Apps sign in on Pley's own page with OAuth 2.1.
   one used twice ends the app's access.
 - People are asked every time, Pley's own apps included, on a page that
   shows the app's address first and can't be framed.
-- Apps never get administrator rights but two, which only Pley's own apps
-  get, on an administrator's account and when the administrator allows
-  them: approving requests (`approvals`), and seeing and stopping
+- Apps never get administrator rights but three, which only Pley's own
+  apps get, on an administrator's account and when the administrator
+  allows them: approving requests (`approvals`), seeing and stopping
   everyone's streams (`activity`, which only Pley for Home Assistant asks
-  for). Whatever holds such a token can do as much, so whoever controls a
-  Home Assistant an administrator signed in can see what everyone plays and
-  stop it. Other apps, and apps on other accounts, see and stop only their
-  profile's own streams. Every route apps may use is listed with the scope
-  it needs, anything else is refused, and the compatibility APIs refuse
-  their tokens.
+  for), and managing the server's libraries, accounts and invitations, with
+  its dashboard (`server`, which Android's phones ask for). Whatever holds
+  such a token can do as much, so whoever controls a Home Assistant an
+  administrator signed in can see what everyone plays and stop it, and
+  whoever holds an administrator's phone signed in with `server` can change
+  who may sign in and what they see. No app reads or changes what holds the
+  server's keys and passwords: its settings, network and transcoder, Radarr
+  and Sonarr, backups and Live TV's sources stay with the web app, as does
+  Live TV's lineup, and no answer an app can reach carries a key, a
+  password or a provider's address (tests/app_tokens.rs checks every one).
+  Such a token can't change the account's own name, password, PIN or
+  two-step sign-in, nor see or sign out its devices and apps, nor take the
+  account's own role, which whoever holds a lost phone could otherwise take
+  from its owner. Nor can it make an administrator, or change anything of
+  another administrator's account: their role, password, PIN, two-step
+  sign-in, name, libraries and limits, whether it is disabled, their
+  devices and apps, or the account itself; it only reads such an account,
+  its devices and apps. Making an administrator, or a PIN set on one whose
+  role was taken and then given back, would take whoever holds the token
+  into the web app as an administrator; the rest would let them lock the
+  other administrators out. The role is checked again in the transaction
+  that writes the change, so an account made an administrator meanwhile is
+  left as it is. Such a token does set passwords and PINs on accounts that
+  aren't administrators', and makes accounts, so whoever holds it may know
+  them: making one of those accounts an administrator in the web app would
+  let that person in as one. Before you do, give the account a new
+  password, which signs it out everywhere, and remove or change its PIN.
+  On the consent page, `server` is a box the administrator ticks,
+  unticked to begin with: the app works without it. `approvals` is listed
+  with the rest of what the app needs, allowed with it or not at all, as
+  Pley's apps without it ask to sign in again on their requests screens.
+  An account that isn't an administrator's is never asked for either and
+  never gives them, whatever the page sends, so no grant of such an
+  account holds `approvals` or `server` to wake without anyone being asked
+  when the account becomes one. `activity` does stay on its grants, for the
+  profile's own streams, and once the account is an administrator it
+  covers everyone's in an app the account allowed, as for any
+  administrator: Pley for Home Assistant, signed in by someone made an
+  administrator later, then sees and stops what everyone plays. No grant
+  gains a scope later, by a refresh or a profile switch. `server` is never
+  allowed with a TV's code, which anyone in front of a screen could pass
+  to an administrator. Each of the three rights is checked against the
+  account at every request, so a role taken away takes them at once (and
+  gives them back with the role: to end them for good, sign the account's
+  apps out), and holds only for an app that administrator allowed, on a
+  profile picked at the device. An app someone else allowed never has them
+  on an administrator's profile. Nor does a phone or TV
+  that a cast switched to one, whoever signed it in: the caster gave
+  their PIN on their own device, so it plays as them with none of the
+  three until their profile is picked on it with that PIN, or they sign in
+  to it again. Other apps, and apps on other accounts, see and stop only
+  their profile's own streams. Every route apps may use is listed with the
+  scope it needs, anything else is refused, and the compatibility APIs
+  refuse their tokens.
+- Android's app is answered at a private-use address
+  (`app.pley.android:/oauth/callback`), as RFC 8252 allows. Another app on
+  the phone that claims that scheme can start a sign-in as Pley for Android
+  and get its token, `server` included, if the person ticks it; PKCE
+  doesn't stop that, only the consent page does, so allow a sign-in only
+  when you started it.
 - Apps, and people who aren't administrators, don't see library folders or
   file paths on either API (only a file's name), the transcoder's error
-  messages included.
+  messages included, except Pley's own apps allowed `server` on an
+  administrator's account, which change those folders.
 - Pley's own apps are built in and sign in without internet access.
 - Descriptions of other publishers' apps are read only when an administrator
   allows those apps, for someone signed in, from public addresses only,
@@ -275,9 +332,9 @@ other apps (`pley_ct_…`), never with a session's
   are) and `manage` (refreshes, edits, collections, stopping anyone's
   playback) only for an administrator, checked at every request, so a role
   taken away takes them at once. Each is checked by name where it applies:
-  no token is ever an administrator. No scope administers accounts, sign-in
-  or the server's settings, and the Jellyfin-compatible API takes every token
-  for what `play` allows, and one with `manage` for collections and editing
+  no such token is ever an administrator. No scope administers accounts,
+  sign-in or the server's settings, and the Jellyfin-compatible API takes
+  every token for what `play` allows, and one with `manage` for collections and editing
   metadata: it lists no one but the caller, a user id in a path must be its
   own, and a playlist is its owner's alone. A picture it is sent to fetch
   must be on one of the hosts Pley takes pictures from, as on the
@@ -375,11 +432,15 @@ other apps (`pley_ct_…`), never with a session's
   what it hears within bounds; and keeps none of it, so no device can
   make it hold more.
 - Pley looks for Google Cast and AirPlay devices (`_googlecast._tcp`,
-  `_airplay._tcp`) only when a home member's remote lists devices, at most
-  every 30 seconds, by one mDNS query from a port of its own, and only
-  while discovery is on: turned off in Settings → Network (or with
-  `--no-discovery`), it doesn't look, and forgets the devices it found,
-  which can't be cast to. Only answers from private and link-local
+  `_airplay._tcp`) only while an administrator has casting to them on
+  (Settings → Network, off by default; turned off, it doesn't look, and
+  forgets the devices it found); only when a home member's remote lists
+  devices, or casts to or pairs with a device Pley doesn't keep, at most
+  every 30 seconds, by one mDNS query from a port of its own; only while its web
+  port listens beyond this computer, where a device can fetch a cast;
+  and only while discovery is on: turned off in Settings → Network (or
+  with `--no-discovery`), it doesn't look, and forgets the devices it
+  found, which can't be cast to. Only answers from private and link-local
   addresses count, read within bounds: 64 devices a look, names cut to 100
   characters, ids of letters and digits (an AirPlay device's, its 12-digit
   hex MAC address). Pley connects to a device only as one of these
@@ -462,6 +523,59 @@ other apps (`pley_ct_…`), never with a session's
   privileges, never impersonation, restricted or not
   ([deploy/windows/README.md](deploy/windows/README.md#security)).
 
+### .strm files
+
+A `.strm` file names an address, and whoever can write in a library folder
+can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
+
+- Only `http` and `https` addresses are read: never a path, `file:` or
+  another protocol, so a `.strm` file can't hand out a file of the server's
+  computer. The file is read up to 64 KiB, and a link to it is followed
+  only to another `.strm` file.
+- The address never leaves the server. Apps and both compatibility APIs
+  get the file's name, never what it names; players read the media through
+  Pley; the transcoder and FFmpeg are given an address of Pley's own
+  (`/api/strm/{key}/…`), so no password or token in an address reaches a
+  command line. The log names the `.strm` file, never the address.
+- Pley's own address for a file's media carries a key derived from the
+  server's `secret.key`, and answers the transcoder only: a request from
+  this computer (or the host of a transcoder run elsewhere), and not one
+  that came through a proxy. A key read in a log opens nothing from
+  anywhere else.
+- An address on the internet, named by the file or redirected to from one
+  of the network, can't lead to one of the server's network or
+  computer: not by a redirect, and not by a name that resolves to a private
+  address later (the resolver gives its public addresses only, to the
+  connection itself). An address the file names on the network directly is
+  asked: that is where a NAS or a download service is. A name given for
+  one is held to the network from then on, so it can't turn into a host on
+  the internet that redirects back in. A name only a redirect gives is
+  taken for one on the internet however it resolves, since whoever answers
+  for it could make it resolve to the network. So someone who can
+  write in a library folder can have Pley ask an address of the network
+  for video or audio, as a link in a library can lead to a video anywhere
+  on the disk. With a proxy configured for Pley (`HTTPS_PROXY`), the proxy
+  resolves names, and only redirects to addresses written as numbers are
+  refused.
+- What an address gives is handed to a player only once FFprobe read it as
+  video or audio at the address the file names now, reached as it is
+  reached now: it is read again after the file changes or the server
+  starts, so neither a file rewritten since nor a name that resolves
+  elsewhere since hands out anything unread. It is sent as that format's
+  `Content-Type` whatever the address calls it, and never as a page
+  (`X-Content-Type-Options: nosniff`).
+- `.strm` files are off until an administrator turns them on
+  (`strm_files`). Off, scans leave them out, and nothing asks their
+  addresses.
+- By default, nothing asks an address until someone opens or plays its
+  item: a scan reads the files only. With `strm_probe` on, a scan, once
+  done, asks the address of each `.strm` file whose media isn't known yet,
+  a few at a time, for video or audio as above, so writing a `.strm` file
+  in a library folder is enough for Pley to ask its address, with nobody
+  opening it. An address that fails isn't asked again for 20 seconds by a
+  playback, for 10 minutes by a page opening, or for a day by a scan
+  (unless its file names another, or the server restarts).
+
 ### Untrusted media
 
 - What FFmpeg hands back for one picture or subtitle track is capped at
@@ -469,16 +583,25 @@ other apps (`pley_ct_…`), never with a session's
   and MP4 sample tables can't take more memory than a real one's.
 - Pictures come only from the metadata services' hosts over HTTPS,
   redirects included, and are read up to 25 MB whatever their headers say.
-  Live TV's channel logos and programme pictures are the exception: they
+  Live TV's channel logos and program pictures are the exception: they
   come from wherever the provider's lists say, plain HTTP included, as its
   streams do, up to 1 MB for a logo and 4 MB for a picture, and are kept
   only when they are JPEG, PNG, WebP or GIF.
 - A profile picture is decoded only up to 4096 pixels.
+- What the metadata services answer is read up to a limit, whatever its
+  headers say, and refused past it: 32 MiB from TMDB, 16 MiB from TheTVDB,
+  TVmaze, MusicBrainz and the audiobooks' sources, 4 MiB from
+  OpenSubtitles' API. So is the HLS playlist a Live TV channel's stream
+  comes as, at 2 MiB.
 - NFO files are read up to 1 MiB, as XML with no DTD and none but XML's
   own entities. What they say is bounded (500 characters for a title,
   20,000 for a summary, 50 genres, 100 entries a file) and ids are checked
   for their shape. Addresses in them, pictures' included, are never
   fetched.
+- An audiobook's tags get the same limits, cut before they are read: 500
+  characters for a title, a name, a series or a genre, 20,000 for a
+  summary, names read from a tag's first 2,000 characters and 50 at
+  most, and a place in a series from 0 to 10,000.
 - Subtitles from OpenSubtitles come over HTTPS only, never redirected to
   plain HTTP.
 - A file's attached fonts (for burned-in ASS subtitles) are taken up to
@@ -585,8 +708,9 @@ other apps (`pley_ct_…`), never with a session's
   browser.
 - It hands only web and mail links to the system, and opens finished
   downloads in the system's player or file manager.
-- Server pages get none of its commands; only the pages bundled with the
-  app do.
+- Server pages get one of its commands, which tells it the theme and
+  accent they show (ids it knows, from the server shown only); the others
+  are for the pages bundled with the app alone.
 - While the window isn't in front, it follows that server's event stream
   with the window's own session, sent to that server's origin only, and
   tells of requests in the system's notifications: titles, seasons and
@@ -626,6 +750,25 @@ other apps (`pley_ct_…`), never with a session's
 - Besides its two launchers, the app exports only the sign-in's return
   address, the music service and, on TVs, the Watch Next row's pictures
   (read only, by names nobody can guess).
+- The music service lets in only the app, the system's own media controls,
+  Android Auto and the Google app: those two by the certificate Google signs
+  them with, and only as the app that asks (its name must be the asking
+  uid's). They browse the music and pick what plays, and their covers come
+  through a content provider that isn't exported: each of them is granted
+  reading it alone, and it fetches only the server's item and collection
+  pictures and Live TV's channel logos. No other app reads the library or
+  picks what plays: it only steers what already plays. A media button, from
+  a headset or another app, plays, pauses and skips, as do apps given access
+  to notifications (a watch's companion), which Android lets control any
+  media session. The service is exported, for the car and the system, so an
+  app can also send it what the notification's buttons send, and one with
+  access to notifications can pass for the system's media controls, which
+  Media3 knows by name alone. Either then steers the music as the
+  notification may (seeking, a place in the queue, Shuffle, Repeat, a book's
+  speed, its volume, stopping it), and the second reads what those controls
+  read: what plays, its queue and what played last. What music played last
+  is kept on the device for the profile that played it, and goes when it
+  signs out.
 - The TV launcher plays a title from the Watch Next row only when the link
   carries the signature this installation gave it, so no other app can make
   it play.
@@ -653,7 +796,7 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
 - A token answer with more than the app asked for is revoked at once and
   never used.
 - Tokens are kept in the Keychain, readable after the first unlock, on this
-  device only: never synchronised to iCloud, never in a backup restored to
+  device only: never synchronized to iCloud, never in a backup restored to
   another device. A Mac build signed to run locally, without a team, keeps
   them in the login keychain instead, where "this device only" doesn't
   apply ([APPLE.md](docs/APPLE.md)). Signing out revokes them on the

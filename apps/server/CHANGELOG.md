@@ -11,6 +11,385 @@ describes how they are made.
 
 ### Added
 
+- Settings → Transcoder has an experimental Dolby Vision FEL option: with
+  Pley's own FFmpeg, players on HDR screens can turn on Enable FEL rebuild
+  in their Quality menu to play profile 7's full picture, rebuilt from its
+  enhancement layer. The web and desktop apps offer it.
+- The dashboard shows the quality a transcode's HDR is tone mapped at
+  (high, balanced or fast).
+- Rockchip boards in Docker can tone map HDR on their Mali GPU with
+  `compose.mali.yaml`, which hands Pley the system's own Mali driver. It
+  stays off unless turned on (`deploy/docker/README.md` says why), and
+  the log says what is missing where the GPU is there but OpenCL doesn't
+  work with it.
+
+### Changed
+
+- Where Rockchip's MPP can't read the device tree, the log's warning names
+  the Docker option that is missing: `systempaths=unconfined` where Docker
+  hides it, `apparmor=unconfined` where AppArmor refuses it.
+- The Docker image warns in its log when Pley runs as the host's root
+  (`PUID=0` outside rootless Docker) where it could change the host's
+  kernel settings: with Rockchip's add-on, or in a privileged container.
+- With the software encoder's preset on automatic, a transcode starts and
+  seeks on a quick preset, so the picture comes sooner, then moves to the
+  best-looking one the computer is measured to encode at twice real time,
+  up to `faster`. Several transcodes at once leave room for each other.
+- A playback or a seek starts sooner while other transcodes run: those
+  well ahead of their players pause for that moment.
+- A skip forward to just past what a transcode has made starts at once,
+  rather than waiting for the transcode to get there.
+- HDR tone mapped to SDR on the processor is about twice as fast, so a
+  computer without a GPU tone mapper (a Rockchip board, say) keeps up
+  better, and it looks as it does tone mapped on a GPU. Dolby Vision
+  profile 5 keeps its colors there too.
+
+### Fixed
+
+- The desktop app no longer stops on an error once signed in to a server
+  at an http address.
+- Rockchip in Docker decodes HEVC, VP9 and AV1 on the chip on a host with
+  AppArmor too, Ubuntu among them: Docker's AppArmor profile denies reading
+  the device tree that `compose.rockchip.yaml` shows, and
+  `compose.rockchip.apparmor.yaml` runs Pley without that profile.
+  `setup.sh` adds it on a first run; an installation set up before adds it
+  to `COMPOSE_FILE` in `.env` (`setup.sh` says when).
+- The web app no longer stops loading, for up to a minute, after Pley's
+  address is opened several times in a row in one browser: each page the
+  browser kept for Back held one of the six connections it opens to a
+  server.
+- A software transcode at 50 or 60 frames a second starts quickly on a
+  small computer.
+- A transcode tone mapping HDR on the GPU goes back to its best quality
+  once the others beside it end.
+- The dashboard shows no speed for a transcode paused ahead of its player,
+  and the frames a second it makes now.
+- A transcode whose bitrate changes as it plays (Samsung, LG, Kodi and Roku
+  on Automatic) shows the bitrate it is made at.
+- A transcode moving to another preset or tone mapping as it plays no
+  longer, now and then, writes again a segment a player is fetching.
+- A transcode that moves to another preset, bitrate or GPU share as it
+  plays leaves no gap in the sound where its new process takes over,
+  whether the CPU or the GPU encodes it, which made the web player stop
+  for a moment. MPEG-TS, MPEG-PS and Ogg files and `.strm` media
+  are read as before.
+
+## [0.1.19] - 2026-11-28
+
+### Added
+
+- Themes: Account → Appearance picks Midnight, Midday, Twilight, Starlight,
+  Moonlight, Nightshade, Greenlight, Sunshine (a bright one for children)
+  or Blacklight (black and white), and an accent over any of them (Sky,
+  Violet, Miami, Gold, Mint or Amber) that colors the logo too, kept for
+  each profile on each device.
+
+### Changed
+
+- A profile's initial on its avatar is dark or white, whichever reads
+  better on its color.
+- The web player's Up Next card shows the next title's name without its
+  picture, so it covers less of the credits.
+- Skip Intro and Skip Credits show on their own for 8 seconds as the intro
+  or credits begin, then only with the player's controls, so they don't sit
+  over the picture the whole time.
+- When the server can't be reached, the web app says what to check, and
+  "Pley is offline" floats over the page instead of pushing it down.
+- Account is laid out as Settings is: its sections down the side, one at a
+  time. In a narrow window, both pick their section from one menu.
+- HDR video converted for playback stays HDR only where a GPU encodes
+  10-bit HEVC, where no GPU encodes at all, or with tone mapping turned
+  off. A GPU that encodes H.264 but not 10-bit HEVC (Rockchip's chips,
+  older Intel and NVIDIA graphics) has it tone mapped to SDR, which keeps
+  up, rather than encoded on the CPU, which fell far behind. Settings →
+  Transcoder says so; downloads still keep HDR.
+
+### Removed
+
+- The web app no longer has a sleep timer, for videos or audiobooks.
+
+### Fixed
+
+- Rockchip in Docker decodes HEVC, VP9 and AV1 on the chip, and encodes
+  HEVC there: `compose.rockchip.yaml` shows Rockchip's MPP the device tree
+  it tells the chip by (`security_opt: systempaths=unconfined`), which
+  Docker hides. An installation set up before needs the new file; until
+  then Settings → Transcoder says what is missing.
+
+## [0.1.18] - 2026-11-27
+
+### Added
+
+- Live TV plays a channel as the provider sends it when the device decodes
+  it (HEVC and 10-bit included), and transcodes only for players that need it.
+- Playback details in the web app's Live TV player.
+- Settings → Server can preload media info from `.strm` files after each
+  scan (tracks, length, size), so listings show it before they play; off
+  by default.
+- The web app's sidebar can be narrowed to its icons by the button at its
+  foot, beside Settings; each browser remembers how it was left. Narrowed,
+  its icons show their names in a tip on hover, as the remote's button and
+  Sort libraries now do.
+- Hardware transcoding on Rockchip chips (RK3588, RK3568 and the like)
+  with Rockchip's own kernel: Rockchip MPP in Settings → Transcoder; the
+  arm64 Docker image has it, with `compose.rockchip.yaml`.
+
+## [0.1.17] - 2026-11-25
+
+### Added
+
+- Audiobooks in apps that show them: an app's request with
+  `X-Pley-Features: audiobooks` gets audiobook libraries as the web app
+  does. Pley for Android asks for them.
+- A player can ask for the next track ahead (`ahead`), to play it
+  without a gap: it isn't shown as playing on the dashboard, to remotes
+  or in Tautulli until it plays.
+
+### Changed
+
+- Where Dolby Vision needs another FFmpeg, the transcoder settings name
+  Pley's own first: the one its Windows installer and Docker image bring.
+
+### Fixed
+
+- Live TV channels played as they are no longer stall every few seconds in the
+  browser, and play on after a few seconds when their provider's stream starts
+  over.
+- An NFO file with a very long content rating no longer holds a library
+  scan up.
+- A damaged Matroska file no longer makes the transcoder take memory for
+  more than the file holds.
+- What metadata services and IPTV providers answer is refused once it
+  passes a size limit, rather than read whole first.
+- With FFmpeg 7.1 or 8, a converted file whose subtitles end before the
+  credits do is kept, rather than thrown away as cut short.
+- Apps and tools that edit through the Plex- or Jellyfin-compatible API, such
+  as Kometa, can no longer change audiobooks, which those APIs don't show.
+
+## [0.1.16] - 2026-11-24
+
+### Added
+
+- A TheTVDB or IMDb id in a show folder's name (`{tvdb-…}`, `{imdb-tt…}`)
+  finds the show, as a TMDB id (`{tmdb-…}`) does.
+- An audiobook's page has the ⋯ menu movies and shows have. Administrators
+  can edit a book's authors, narrators and series with its other details,
+  fix its match by picking an Open Library work or an Audible recording
+  (searched by title and author, or by its ASIN), choose its cover from
+  Audible's and Open Library's, and refresh its metadata.
+- Editions named in a movie's file or folder name without the
+  `{edition-…}` tag, such as Director's Cut, Extended, Theatrical,
+  Unrated, Remastered or IMAX, are versions of one movie with their names.
+  Copies already listed as movies of their own join it once every file is
+  scanned again.
+
+### Changed
+
+- Movies, shows, music and audiobooks without a picture show Pley's mark
+  on their placeholder instead of their title, which the caption under
+  it shows, with a clapperboard, a TV, notes or a book in it for their
+  kind of library. Where nothing beside a picture names it, the title
+  stays.
+- Pley's license gains a permission for app stores: Pley may be
+  distributed through stores whose terms add restrictions of their own,
+  as long as its source stays available.
+- An idle server and its transcoder use far less of the processor and
+  wake it far less often.
+- Files added or changed in a large library, or named in a refresh from
+  another tool, show up sooner.
+- A title a metadata source had nothing for gets its details once the
+  source adds them, without a Refresh.
+
+### Fixed
+
+- Different shows whose folders have the same name, in two of a library's
+  folders or named alike but for their punctuation, are no longer one show
+  when the ids in their folders' names or `tvshow.nfo` files differ. A show
+  already made of two is split at the next scan without losing what was
+  watched.
+- Episodes added to a show that already has its details get theirs at the
+  next scan, and so do those of a show whose seasons TMDB didn't answer
+  for.
+- Renaming or moving files within a library no longer loses their
+  progress, watched state, ratings, history, My List, playlists or added
+  subtitles, and a movie or episode replaced by a copy named differently,
+  or deleted and added again within 180 days, gets its watch state back.
+- Home and a TV library's Recommended tab open at once after a big scan,
+  also in a library of thousands of shows.
+- Music playing in the web app pauses once Play on… sends something to
+  another device, rather than playing in both places.
+- Credits that something follows no longer bring up Up Next: a game
+  show's thinking music shared by every episode, music two episodes share
+  in a scene, or credits with an after-credits scene. Those credits only
+  offer Skip Credits, and Up Next comes at the end. The pictures decide
+  where credits end, shared music in a scene no longer gets Skip Credits,
+  credits found from the pictures no longer begin in a dark scene before
+  them, credits no one speaks after (by the subtitles) still bring Up Next,
+  chapters of more credits after the credits (Fan Club Credits) count with
+  them, and Plex apps get the same last credits. Libraries are analyzed
+  again in the background.
+
+## [0.1.15] - 2026-11-22
+
+### Added
+
+- A Live TV channel its source's guide lacks can take a guide of its own:
+  the address of an XMLTV guide, in its Guide channel in the lineup, with
+  `#` and the channel's id after it for a guide of many channels.
+- A Live TV channel whose source has all its connections in use can play
+  on another source that has the same channel and a connection free: When
+  it's full, play its channels on another source, in both sources' settings.
+- Live TV's categories can be hidden for a wider guide on large screens;
+  the category is then picked from the button above the guide.
+- A Live TV source can list its groups A to Z instead of in its provider's
+  order, on every app: Sort groups A to Z, in the source's settings.
+- The dashboard charts the network next to the CPU and memory, and lists who
+  Pley is sending to and how fast, apps of the Plex and Jellyfin APIs by
+  their account and device.
+
+### Fixed
+
+- The recommended folder layouts in Settings → Libraries are in Chinese.
+- Traditional Chinese uses the words people use in Taiwan, such as 影集 for
+  a show, 單集 for an episode, 藝人 for an artist, 類型 for a genre and 項目
+  for an item, and quotes with 「」.
+- Simplified Chinese calls an artist 艺人 everywhere.
+- Jellyfin apps that retry after a playback error, as jellyfin-web does,
+  get the video converted and then the sound too, rather than the same
+  stream again: their requests not to copy the video or the audio
+  (`AllowVideoStreamCopy`, `AllowAudioStreamCopy`) are kept, and the sound
+  is never made again in the codec that failed.
+
+## [0.1.14] - 2026-11-20
+
+### Added
+
+- Simplified and Traditional Chinese in the web app and the server's messages.
+- `.strm` files in movie and TV libraries play like videos on disk, on every
+  app, and their addresses never leave the server. An administrator turns
+  them on in Settings → Server.
+- A movie library can turn off its collections from TMDB, for a tool such as
+  Kometa to make its own.
+- A collection without a poster shows its first films' posters. In Change
+  poster, administrators can add an icon and a color, or upload a poster.
+- Audiobooks get summaries, years and covers from Open Library, and
+  narrators, series and genres from Audnexus. Administrators can turn this
+  off in Settings → Server.
+
+### Changed
+
+- The web app's English is spelled the American way (color, favorite).
+- Playlists is a row under the libraries in the web app's sidebar.
+- The Franchises category of collections is Box sets (`box_sets` in the API).
+
+### Fixed
+
+- Copies of a movie matched to the same TMDB title are one movie with
+  versions, keeping what was watched. Fix Match separates them.
+- AAC sound copied from MPEG-TS or AVI files plays on the Apple apps.
+- Names with accents from a Mac are matched on TMDB. Force full rescan
+  matches ones already scanned.
+- The web app's search finds audiobooks by title.
+
+## [0.1.13] - 2026-11-18
+
+### Added
+
+- Collections have categories: Highlights, Franchises, Other (for those
+  without one) and administrators' own, in an order administrators choose.
+  Administrators choose which collections are rows on Home and on a
+  library's Recommended tab, and in what order; Recently Added, Recently
+  Released, Top Rated and a new Top Unwatched are collections in each
+  movie and TV library (Top Unwatched isn't a row until an administrator
+  adds it), and collections of the same title are one row on Home.
+- Kometa's group labels, such as Seasonal, put collections under
+  categories, and its `visible_library` and `visible_home` place
+  collections on Recommended and Home.
+- A library's Collections tab groups collections by category and filters
+  them by category (and, for administrators, by how they were made), and
+  administrators arrange the rows on Home
+  and the Recommended tab and restore Pley's own collections. The
+  Recommended tab no longer ends with a row of every collection.
+- The Plex import brings smart collections whose filters Pley can apply,
+  puts collections under categories by their group labels, and keeps
+  which rows Plex showed on Home and Recommended, in Plex's order.
+- Audiobook libraries, in the web and desktop apps: books from `.m4b`
+  files or folders of audio files, found as Audiobookshelf finds them
+  (`Author/Series/Book`, with `CD 1` folders inside a book, and a book in
+  several `.m4b` files kept as one). Their authors, narrators, series,
+  summary and cover come from the files' tags, including the series tags
+  Libation, tone and Audiobookshelf write, else from their folders. `.m4b`
+  files' chapters are read, and they play directly where `.m4a` does.
+- Play on an audiobook goes on in the part heard last, where it was left,
+  and books part way through are in a new Continue Listening row on Home
+  and in their library. A part is finished only in its last 30 seconds,
+  not at 90 % as a film is.
+- In the web app, audiobook libraries can be added, and a book's page
+  says how much is listened and lists its parts or chapters. Its player
+  follows the chapter playing, skips back 15 seconds and on 30, plays from
+  0.75× to 3×, and has a sleep timer.
+- Live TV channels play on Google Cast and AirPlay devices from Watch on…,
+  and the remote changes channel there.
+
+### Changed
+
+- Home's rows keep the order administrators give them, whatever order
+  the libraries are listed in, shared or a profile's own.
+- The Jellyfin-compatible API is on by default, on Pley's port as the
+  Plex-compatible one is, on servers that update too. It stays off where it
+  is set off, as on a server whose Settings → Network was saved before,
+  which saved it off. Settings → Network turns it on or off.
+- The Windows installer's Network page has a Jellyfin-compatible API box
+  beside the Plex one (`/JELLYFIN=` for a silent install), ticked unless
+  Pley has the API off. An update keeps what Settings → Network set for
+  either API, a port of its own included.
+- Casting to Google Cast and AirPlay devices has a switch in Settings →
+  Network, off by default and on updated servers too: Play on… lists
+  those devices once an administrator turns it on.
+
+### Fixed
+
+- Plex apps play music they transcode with the Jellyfin-compatible API on
+  Pley's port too.
+- Kometa's smart collections for labels with `+`, `&` or `,` in their
+  name, such as Disney+ Movies, list their movies instead of nothing.
+- Stop in Pley stops a Google Cast device every time. The connection
+  closed so abruptly that the device could lose the stop, most often
+  with Pley on Windows.
+- On a phone, the home banner's buttons keep to one line: Resume leaves
+  out the time left, which Continue Watching shows just below, and More
+  info reads Más info in Spanish.
+- The Live TV guide's times no longer show through the top bar's Your
+  devices menu.
+- Play on… lists Google Cast and AirPlay devices only where Pley listens
+  on an address of their network. Behind a reverse proxy, with Pley
+  listening on its own computer alone, it listed them all and every cast
+  failed; the log now says why none is listed.
+- A cast from a Play on… list opened more than 5 minutes earlier looks
+  for the device again, where it answered that the device wasn't on any
+  more.
+- An AirPlay cast of an MP4 played as it is shows the subtitles picked,
+  where it dropped them. It plays without them, as before, when the server
+  can't make the stream that shows them.
+- When the server's limit on streams is reached, a cast ends what its
+  device plays only if that makes room for the new stream, where it could
+  stop the device for nothing.
+
+## [0.1.12] - 2026-11-16
+
+### Added
+
+- A new app permission, "Manage the server", lets Pley's own apps manage
+  libraries, accounts and invitations and show the dashboard. It is never
+  given with a TV's code. Settings, network, transcoder, backups, Live TV,
+  other administrators' accounts and one's own role stay in the web app.
+- An app manages the server only when an administrator ticks Manage the
+  server as it signs in. An account that isn't an administrator's never
+  gives an app that, nor approving requests, so becoming one later wakes
+  neither in its apps.
+- An administrator's rights in an app hold only in an app that
+  administrator allowed, on their profile picked at the device, not one a
+  cast switched to.
 - Home members can cast movies and episodes to Chromecasts, Google TVs,
   TVs with Cast built in, Apple TVs and most TVs with AirPlay 2 on the
   server's network, and control them from the remote as Pley's own
@@ -27,13 +406,12 @@ describes how they are made.
   message only for Pley apps, the only ones that show it.
 - Live TV goes into the browser's picture in picture, as videos do; next
   and previous, in its small window or on the keyboard, change channel.
-- Settings → Transcoder has an experimental Dolby Vision FEL option: with
-  Pley's own FFmpeg, players on HDR screens can turn on Enable FEL rebuild
-  in their Quality menu to play profile 7's full picture, rebuilt from its
-  enhancement layer. The web and desktop apps offer it.
 
 ### Changed
 
+- The page where an app signs in is shorter: what the app needs, a line
+  each; managing the server as a box to tick; and one line on what it
+  can't change.
 - HDR made SDR keeps the master's brightness up to SDR's white, with the
   standard BT.2390 curve, instead of darkening the mid-tones; black and
   letterbox bars stay black.
@@ -57,6 +435,10 @@ On Intel graphics:
 
 ### Fixed
 
+- Settings → Live TV → Channels lists a source's channels when one is
+  picked, where the server answered with an error.
+- Clean up counts the old cache files and subtitles it removes, where it
+  could say there was nothing to clean up.
 - In a short window, Play on… and the web app's other menus scroll within
   it rather than running past its top or bottom.
 - HDR transcodes no longer pick a picture quality too slow to keep up, or
@@ -71,6 +453,15 @@ On Intel graphics:
   from its base layer instead of never starting.
 - Seek previews and frame grabs of Dolby Vision profile 7 with a full
   enhancement layer look like the video, made from the base layer.
+- In Plex and Jellyfin apps, a show that just got a new episode comes
+  first in Recently Added rows that mix libraries, and in Kometa's Last
+  Episode Date Added and Jellyfin's Date Episode Added sorts.
+- Plex-compatible edits and requests of more than 500 titles at once, as
+  Kometa sends them, reach all of them. An edit of more than 5,000 titles,
+  or more than 5,000 added to a collection or playlist at once, is refused,
+  so nothing changes.
+- Play on… with a title that has several versions starts the other device
+  with the audio and subtitles picked, in whichever version it plays.
 
 On Intel graphics:
 
@@ -1020,7 +1411,15 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-14...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-28...HEAD
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
+[0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24
+[0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-22
+[0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-20
+[0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-18
+[0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-16
 [0.1.11]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-14
 [0.1.10]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-12
 [0.1.9]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-08

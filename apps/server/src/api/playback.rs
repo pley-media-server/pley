@@ -57,6 +57,7 @@ fn label(row: &ItemRow) -> String {
             row.title
         ),
         "track" => format!("{} — {}", row.grandparent_title.as_deref().unwrap_or("?"), row.title),
+        "part" => format!("{} — {}", row.parent_title.as_deref().unwrap_or("?"), row.title),
         _ => match row.year {
             Some(y) => format!("{} ({y})", row.title),
             None => row.title.clone(),
@@ -126,13 +127,14 @@ fn unwanted_conversion(req: &PlaybackRequest, decision: &Decision, info: Option<
     })
 }
 
-/// What a play gets past a limit on streams (Settings → Transcoder).
-fn too_many_streams(full: Full, total: u32, video: u32) -> AppError {
+/// What a play gets past a limit on streams (Settings → Transcoder), its
+/// stream needing a slot of `pool`.
+fn too_many_streams(pool: Pool, full: Full, total: u32, video: u32) -> AppError {
     let (max, made) = match full {
         Full::Total => (total, "transcodes"),
         Full::Video => (video, "video transcodes"),
     };
-    AppError::Unavailable(format!("the server is already running its maximum of {max} {made}"))
+    AppError::StreamsFull(pool, format!("the server is already running its maximum of {max} {made}"))
 }
 
 /// The subtitles a play starts with, as the user's remotes show them until
@@ -152,9 +154,20 @@ async fn subtitles_shown(
     if !streams.iter().any(|s| s.kind == StreamKind::Subtitle) {
         return Ok(None);
     }
+    Ok(Some(subtitles_picked(state, user_id, row, streams).await?.unwrap_or(-1)))
+}
+
+/// The subtitles of `streams` that the user's choices pick for `row`
+/// (players start with them), `None` for none.
+pub(crate) async fn subtitles_picked(
+    state: &AppState,
+    user_id: i64,
+    row: &ItemRow,
+    streams: &[MediaStream],
+) -> ApiResult<Option<i64>> {
     let pref = streams::load(&state.db, user_id, streams::scope(row)).await?;
     let defaults = streams::defaults(&state.db, user_id).await?;
-    Ok(Some(streams::resolve(pref.as_ref(), &defaults, streams, None).subtitle.unwrap_or(-1)))
+    Ok(streams::resolve(pref.as_ref(), &defaults, streams, None).subtitle)
 }
 
 pub async fn start(
@@ -172,19 +185,24 @@ pub async fn start(
     if !master_ok && let Some(hls) = req.caps.hls.as_mut() {
         hls.master_playlist = false;
     }
-    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10).
-    req.hdr_transcodes = state.transcoder.info().is_some_and(|info| info.capabilities.hdr_transcode);
+    let settings = state.settings.get();
+    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10),
+    // where its encoder for it keeps up (`settings::keeps_hdr`).
+    req.hdr_transcodes = state
+        .transcoder
+        .info()
+        .is_some_and(|info| crate::settings::keeps_hdr(&info.capabilities, settings.hwaccel, settings.tonemapping));
     // fMP4 segments only from a transcoder that makes them.
     req.fmp4_segments = state.transcoder.info().is_some_and(|info| info.capabilities.fmp4_segments);
-    let settings = state.settings.get();
-    // Music has no video: a track is converted as ever, also one never
-    // analysed, whose streams aren't known to be sound alone.
-    req.copy_video_only = !settings.transcode_video && row.kind != "track";
+    // Music and audiobooks have no video: a track or part is converted as
+    // ever, also one never analyzed, whose streams aren't known to be sound
+    // alone.
+    req.copy_video_only = !settings.transcode_video && !matches!(row.kind.as_str(), "track" | "part");
     // Profile 7's full enhancement layer, offered where the server turned
     // it on and its transcoder can rebuild it.
     req.full_layer = settings.dolby_vision_fel_full
         && state.transcoder.info().is_some_and(|info| info.capabilities.dolby_vision_fel_full);
-    if !matches!(row.kind.as_str(), "movie" | "episode" | "track" | "extra") {
+    if !matches!(row.kind.as_str(), "movie" | "episode" | "track" | "part" | "extra") {
         return Err(AppError::bad_request("this item cannot be played directly"));
     }
     let files = catalog::files_for_item(&state.db, row.id).await?;
@@ -196,6 +214,8 @@ pub async fn start(
     // and the network from here on: creating a transcode reads the file too,
     // before the session exists.
     let _starting = state.sessions.begin_start();
+    // A `.strm` file's media is looked at the first time it is played.
+    let file = crate::strm::ready(&state, file).await?;
     let info = file.media_info();
     let streams = file.streams();
     // No audio track named: the one the user's choices pick, not just the
@@ -214,11 +234,7 @@ pub async fn start(
     let picture = if decision.method != Method::Direct && may_draw_pictures(&streams, &req.caps) {
         let chosen = match req.subtitle_index {
             Some(_) => None,
-            None => {
-                let pref = streams::load(&state.db, user.id, streams::scope(&row)).await?;
-                let defaults = streams::defaults(&state.db, user.id).await?;
-                streams::resolve(pref.as_ref(), &defaults, &streams, None).subtitle
-            }
+            None => subtitles_picked(&state, user.id, &row, &streams).await?,
         };
         picture_to_prepare(&streams, &req, &decision, chosen)
     } else {
@@ -266,6 +282,7 @@ pub async fn start(
         session.app_grant = user.app.as_ref().map(|app| app.grant_id);
         session.compatibility_token = user.compatibility.map(|c| c.token_id);
         session.media_key = req.keyed_urls.then(new_media_key);
+        session.ahead = req.ahead && req.keep_previous;
         session.controls = req.controls.clone();
         session.api = req.api;
         session.device = device;
@@ -320,9 +337,9 @@ pub async fn start(
     let mut slot = state
         .sessions
         .reserve_transcode(pool, total as usize, video as usize)
-        .map_err(|full| too_many_streams(full, total, video))?;
+        .map_err(|full| too_many_streams(pool, full, total, video))?;
     let job_request = JobRequest {
-        input: file.path.clone(),
+        input: crate::strm::input(&state, &file).await?,
         media: info,
         label: Some(label(&row)),
         owner: Some(user.username.clone()),
@@ -354,7 +371,7 @@ pub async fn start(
                 .sessions
                 .transcodes_video(&mut slot, video as usize)
                 .err()
-                .map(|full| too_many_streams(full, total, video))
+                .map(|full| too_many_streams(Pool::Video, full, total, video))
         };
         if let Some(refused) = refused {
             let _ = state.transcoder.delete_job(&created.id).await;
@@ -396,6 +413,7 @@ pub async fn start(
     session.app_grant = user.app.as_ref().map(|app| app.grant_id);
     session.compatibility_token = user.compatibility.map(|c| c.token_id);
     session.media_key = req.keyed_urls.then(new_media_key);
+    session.ahead = req.ahead && req.keep_previous;
     session.controls = req.controls.clone();
     session.api = req.api;
     session.device = device;
@@ -512,7 +530,7 @@ pub async fn status(
 /// last words name the media file, an administrator's (as in `for_viewer`).
 pub(super) fn transcode_seen_by(user: &AuthUser, job: &JobStatus) -> TranscodeInfo {
     let mut info = transcode_info(job);
-    if !user.is_admin && info.last_error.is_some() {
+    if !user.administers() && info.last_error.is_some() {
         info.last_error = Some("the conversion failed".to_owned());
     }
     info
@@ -866,6 +884,8 @@ pub async fn convert(
         return Err(AppError::bad_request("only movies, episodes and extras are downloaded"));
     }
     let transcoder = state.transcoder.info();
+    // A download needn't keep up with a player: x265 keeps HDR where no GPU
+    // encodes HEVC Main 10.
     req.hdr_transcodes = transcoder.as_ref().is_some_and(|info| info.capabilities.hdr_transcode);
     req.download = true;
     req.copy_video_only = !state.settings.get().transcode_video;
@@ -874,6 +894,7 @@ pub async fn convert(
         Some(id) => files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"))?,
         None => files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"))?,
     };
+    let file = crate::strm::ready(&state, file).await?;
     let info = file.media_info();
     let streams = file.streams();
     let decision = decide_picked(&state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
@@ -909,7 +930,7 @@ pub async fn convert(
         Some(_) => {}
     }
     let job = JobRequest {
-        input: file.path.clone(),
+        input: crate::strm::input(&state, &file).await?,
         media: info,
         label: Some(label(&row)),
         owner: Some(user.username.clone()),
@@ -1121,6 +1142,9 @@ pub async fn keyed_media(
         });
     };
     let gone = || AppError::not_found("playback session expired");
+    if let Some(slot) = request.extensions().get::<Arc<crate::traffic::Slot>>() {
+        slot.name(&session.username, || session.device.clone().unwrap_or_default());
+    }
     let mut user = AuthUser::load(&state.db, session.user_id).await?.ok_or_else(gone)?;
     if let Some(grant) = session.app_grant {
         // Signed out since: the key goes with the token.
@@ -1210,6 +1234,9 @@ pub async fn keyed_media(
         state.events.send(ServerEvent::SessionsChanged { user_id: session.user_id });
     }
     let row = visible_file(&state, &user, session.file_id).await?;
+    if row.is_strm() {
+        return crate::strm::serve(&state, &row, request.method(), request.headers()).await;
+    }
     let mut response = serve_library_file(&row.path, request.method(), request.headers()).await?;
     // Never cached anywhere: the address carries a key.
     response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
@@ -1609,6 +1636,9 @@ pub async fn stream_file(
     request: Request,
 ) -> ApiResult<Response> {
     let file = visible_file(&state, &user, id).await?;
+    if file.is_strm() {
+        return crate::strm::serve(&state, &file, request.method(), request.headers()).await;
+    }
     let mut response = serve_library_file(&file.path, request.method(), request.headers()).await?;
     response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=3600"));
     Ok(response)
@@ -1672,7 +1702,7 @@ pub(crate) async fn serve_library_file(
     };
     let mut response = Response::new(body);
     *response.status_mut() = status;
-    let content_type = mime_guess::from_path(path).first_raw().unwrap_or("application/octet-stream");
+    let content_type = stream_type(std::path::Path::new(path));
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(count));
@@ -1812,10 +1842,11 @@ async fn track_text(
         return Ok((text, true));
     }
     let Some(path) = sidecar else {
+        let input = crate::strm::input(state, file).await?;
         let started = Instant::now();
         let (text, complete) = loop {
             let (text, complete) =
-                state.transcoder.subtitles_so_far(&file.path, index).await.map_err(|err| for_viewer(user, err))?;
+                state.transcoder.subtitles_so_far(&input, index).await.map_err(|err| for_viewer(user, err))?;
             if complete || enough(&text) || started.elapsed() >= wait {
                 break (text, complete);
             }
@@ -2045,7 +2076,7 @@ async fn picture_source(
         state.config.cache_dir().join("subtitles").join(format!("{}_{}_{}{version}.mks", file.id, index, file.mtime));
     Ok(match sidecar {
         Some(path) => (cache, path, None),
-        None => (cache, file.path.clone(), Some(index)),
+        None => (cache, crate::strm::input(state, file).await?, Some(index)),
     })
 }
 
@@ -2239,6 +2270,15 @@ async fn cache_subtitles(path: &std::path::Path, data: &[u8]) {
         let _ = tokio::fs::remove_file(&tmp).await;
         tracing::debug!("subtitles not cached in {}: {err}", path.display());
     }
+}
+
+/// The type a file is sent as. `.m4b` audiobooks are sent as the MP4
+/// audio they are: browsers play `audio/mp4`, and don't know `audio/m4b`.
+fn stream_type(path: &std::path::Path) -> &'static str {
+    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("m4b")) {
+        return "audio/mp4";
+    }
+    mime_guess::from_path(path).first_raw().unwrap_or("application/octet-stream")
 }
 
 #[cfg(test)]

@@ -41,7 +41,6 @@
     "loading": "Chargement…",
     "saved": "Enregistré",
     "none": "Aucun",
-    "off": "Désactivé",
     "on": "Activé",
     "unknown": "Inconnu",
     "somethingWentWrong": "Une erreur s’est produite"
@@ -51,7 +50,9 @@
     "names": {
       "en": "English",
       "fr": "Français",
-      "es": "Español"
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文"
     },
     "accountHint": "La langue de Pley pour vous, sur tous les appareils où vous vous connectez. Automatique suit la langue de chaque appareil.",
     "serverHint": "La langue des textes du serveur lui-même, et des appareils dans une langue que Pley ne parle pas encore. Chacun peut choisir la sienne sur sa page Compte.",
@@ -157,7 +158,8 @@
     "nothing": "Rien à lire",
     "nothingYet": "Rien à lire pour l’instant",
     "albumEmpty": "Cet album n’a aucun titre",
-    "artistEmpty": "Aucun titre trouvé pour cet artiste"
+    "artistEmpty": "Aucun titre trouvé pour cet artiste",
+    "bookEmpty": "Ce livre audio n’a aucune partie"
   },
   "remote": {
     "unknownDevice": "Appareil inconnu",
@@ -169,6 +171,7 @@
     "tooMany": "Trop de demandes à la fois : réessayez dans un instant",
     "castUnreachable": "{{device}} n’arrive pas à joindre ce serveur",
     "castFailed": "{{device}} ne l’a pas lu",
+    "connectionsFull": "{{device}} ne peut pas lire la chaîne : toutes les connexions TV en direct sont utilisées",
     "pairingFailed": "{{device}} ne s’est pas associé",
     "pairFirst": "{{device}} doit d’abord être associé : choisissez-le à nouveau dans Lire sur…",
     "wrongDevicePin": "Ce n’est pas le code affiché sur {{device}}",
@@ -187,7 +190,8 @@
       "profiles": "Profils",
       "requests": "Demander des films et des séries",
       "approvals": "Approuver les demandes",
-      "activity": "Lectures en cours"
+      "activity": "Lectures en cours",
+      "server": "Gérer le serveur"
     }
   },
   "tokens": {

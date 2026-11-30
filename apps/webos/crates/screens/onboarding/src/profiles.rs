@@ -1,5 +1,5 @@
 //! "Who's watching?" (`TvProfilesScreen.kt`, `ProfilesViewModel.kt`; the TV app's
-//! `onboarding/profiles.tsx`): the household in one centred row, the PIN pad of a profile that
+//! `onboarding/profiles.tsx`): the household in one centered row, the PIN pad of a profile that
 //! has one, and approval on a phone for a profile that needs its password. The steps replace each
 //! other with a 200 ms crossfade, and Back on the PIN pad or the approval returns to the row.
 //!
@@ -22,7 +22,6 @@ use pley_shell::{AppCx, AppEvent, Chrome, Route, Screen};
 use pley_ui::theme;
 use pley_ui::{Group, Motion, Ui};
 
-use crate::kit::profile_fill;
 use crate::link::{LinkFlow, LinkLabels, LinkView, Purpose};
 
 /// PINs are 4 to 8 digits (`PinEntry`).
@@ -39,7 +38,7 @@ pub fn enter_pin(name: &str) -> String {
     t!("profiles.pin.title", name = name)
 }
 
-/// The left edge of the row of `n` profiles with the one at `focused` focused: centred while
+/// The left edge of the row of `n` profiles with the one at `focused` focused: centered while
 /// they fit, else the focused one's left edge at x 288, never past 48 from either end.
 pub fn row_left(n: usize, focused: usize) -> f32 {
     let span = n as f32 * AVATAR + n.saturating_sub(1) as f32 * AVATAR_GAP;
@@ -448,7 +447,7 @@ impl ProfilesScreen {
     /// the same ids so the focused profile's ring fades from where it was, and nothing claimed.
     fn pick_ui(&mut self, ui: &mut Ui, cx: &mut AppCx, live: bool) -> Next {
         let opts = TextOpts::line(theme::CANVAS_W).aligned(pley_base::Align::Center);
-        ui.text(Point::new(0.0, 110.0), t!("profiles.title"), &theme::PAGE_TITLE, &opts, theme::FG);
+        ui.text(Point::new(0.0, 110.0), t!("profiles.title"), &theme::PAGE_TITLE, &opts, theme::fg());
 
         let list = shown(&self.profiles, cx.state.me());
         let n = list.len();
@@ -474,7 +473,7 @@ impl ProfilesScreen {
                 let picture: Vec<_> = p.avatar_url.as_deref().and_then(|url| cx.avatar(url, px)).into_iter().collect();
                 let at = Point::new(left + i as f32 * (AVATAR + AVATAR_GAP), 204.0);
                 let r = ProfileTile::new(&p.name)
-                    .color(Some(profile_fill(&p.name, p.avatar_color.as_deref())))
+                    .color(p.avatar_color.as_deref())
                     .picture(&picture)
                     .locked(p.needs == ProfileNeeds::Pin)
                     .dimmed(busy == Some(p.id))
@@ -491,11 +490,11 @@ impl ProfilesScreen {
             }
         });
 
-        // Under the row at y 400, centred and 12 apart: what went wrong, Retry, another profile.
+        // Under the row at y 400, centered and 12 apart: what went wrong, Retry, another profile.
         let mut y = 400.0;
         if let Some(e) = &self.error {
             let opts = TextOpts::wrap(560.0, 0).aligned(pley_base::Align::Center);
-            y += ui.text(Point::new((theme::CANVAS_W - 560.0) / 2.0, y), e, &theme::BODY, &opts, theme::DANGER_TEXT).h;
+            y += ui.text(Point::new((theme::CANVAS_W - 560.0) / 2.0, y), e, &theme::BODY, &opts, theme::danger()).h;
             y += 12.0;
         }
         let mut retry = false;
@@ -578,20 +577,20 @@ impl ProfilesScreen {
         let picture: Vec<_> =
             step.profile.avatar_url.as_deref().and_then(|url| cx.avatar(url, ui.image_px(56.0))).into_iter().collect();
         ProfileTile::new(&step.profile.name)
-            .color(Some(profile_fill(&step.profile.name, step.profile.avatar_color.as_deref())))
+            .color(step.profile.avatar_color.as_deref())
             .picture(&picture)
             .size(56.0)
             .avatar(ui, pley_base::Rect::new(centre - 28.0, y, 56.0, 56.0));
         y += 56.0 + 14.0;
         let centred = TextOpts::line(theme::CANVAS_W).aligned(pley_base::Align::Center);
-        ui.text(Point::new(0.0, y), &enter_pin(&step.profile.name), &theme::TITLE, &centred, theme::FG);
+        ui.text(Point::new(0.0, y), &enter_pin(&step.profile.name), &theme::TITLE, &centred, theme::fg());
         y += theme::TITLE.line_height + 16.0;
         PinDots { typed: step.digits.len() }.show(ui, centre, y, step.shake_since);
         y += PinDots::DOT;
         if let Some(e) = &step.error {
             let opts = TextOpts::line(560.0).aligned(pley_base::Align::Center);
             let ty = y + (22.0 - theme::BODY.line_height) / 2.0;
-            ui.text(Point::new(centre - 280.0, ty), e, &theme::BODY, &opts, theme::DANGER_TEXT);
+            ui.text(Point::new(centre - 280.0, ty), e, &theme::BODY, &opts, theme::danger());
         }
         y += 22.0;
 
@@ -644,7 +643,7 @@ impl ProfilesScreen {
             }
         } else {
             let opts = TextOpts::line(theme::CANVAS_W).aligned(pley_base::Align::Center);
-            ui.text(Point::new(0.0, y), t!("profiles.pin.keysHint"), &theme::CAPTION, &opts, theme::MUTED);
+            ui.text(Point::new(0.0, y), t!("profiles.pin.keysHint"), &theme::CAPTION, &opts, theme::muted());
         }
         next
     }
@@ -792,7 +791,7 @@ mod tests {
 
     #[test]
     fn the_row_centres_or_scrolls_to_the_focused_profile() {
-        // Three: 100 + 40 + 100 + 40 + 100 = 380, centred.
+        // Three: 100 + 40 + 100 + 40 + 100 = 380, centered.
         assert_eq!(row_left(3, 0), (960.0 - 380.0) / 2.0);
         // Ten: the focused one's left edge at 288, never past 48 from either end.
         assert_eq!(row_left(10, 0), 48.0);

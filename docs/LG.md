@@ -65,7 +65,7 @@ with Dev Manager.
 ## Using it
 
 Sign-in, server discovery (a broadcast, then a sweep of the TV's subnet),
-the screens, the player's keys and panels, music and offline behaviour
+the screens, the player's keys and panels, music and offline behavior
 follow the Android TV app. The TV shows a code to type on the server's
 `/link` page (or a QR code to it), and starts straight into Home as the
 profile it was left on when that profile has no PIN (`GET /api/auth/me`,
@@ -81,7 +81,7 @@ on LG:
 |---|---|
 | Back | Closes what the page has open, then goes back. On a first page it opens the rail; in the rail (or on a first page without it) it leaves the app as LG's [Back-button guide](https://webostv.developer.lge.com/develop/guides/back-button) says. From webOS 6 it asks "Exit Pley?", as the Samsung app does: Exit (focused) ends playback, tells the server and closes the app; Cancel or Back stays. On webOS 4 and 5 the TV's Home shows, and Pley waits behind it where it was |
 | Exit | Closes the app |
-| OK held, or the menu key | A title's actions, in a side panel over the page as in the Android TV app: a choice closes it, focus goes back to the tile, then it runs. In the guide, a programme's details |
+| OK held, or the menu key | A title's actions, in a side panel over the page as in the Android TV app: a choice closes it, focus goes back to the tile, then it runs. In the guide, a program's details |
 | CH+, CH− | The next or previous channel in the Live TV player, as Next and Previous do there; a page of channels in the guide |
 | Digits | A channel's number in Live TV; the address and PIN pads |
 | Red, green, yellow, blue | Nothing, as on the Android TV app |
@@ -129,6 +129,13 @@ on LG:
   fades in from black over 200 ms, at once with Reduce motion. The media
   keys act while a video starts, before its first picture, as in the
   Android TV app; while an error shows, Stop is the only one that acts.
+- **Up Next's countdown** is in Play now, as in the Android TV app: the
+  button reads "Play now (7)" and a sweep crosses it from the left over
+  the 10 s, under the label and inside the button's shape, full as the
+  next title starts. The sweep moves smoothly, a held arrow doesn't stop
+  it, and a countdown that starts again takes it back at once. The button
+  keeps the width it has at 10 as the count shortens. With Reduce motion
+  it reads "Next in 7" and the sweep steps once a second.
 - **Typing** uses the app's own keyboard and pads (a search, a server's
   address, a PIN); the TV's keyboard doesn't open.
 - **On webOS 4**, Home opens as a ribbon over the app, which keeps
@@ -148,23 +155,26 @@ as the TV's menus do.
 
 ### Language
 
-The app is in English, French and Spanish, in the language
+The app is in English, French, Spanish and Chinese, in the language
 [API.md](API.md#language) describes, as the Samsung apps choose it: the
 account's, else the one picked on this TV, else the TV's own when Pley has
 it (the language of its menus, `localeInfo` in webOS's system settings;
-fr-CA counts as French), else the server's (`GET /api/server`), else
-English. `packages/tv/test/fixtures/language.json` pins that order for the
-LG app's tests as for the Samsung apps'. Its words are in
-`crates/i18n/locales/<language>/<area>.json`, in i18next's format, built
-into the app; English stands in for a word a language lacks.
+fr-CA counts as French, a `zh-Hant`, `zh-HK` or `zh-MO` tag as Traditional
+Chinese and `zh-Hans` or `zh` as Simplified), else the server's
+(`GET /api/server`), else English. `packages/tv/test/fixtures/language.json`
+pins that order for the LG app's tests as for the Samsung apps'. Its words
+are in `crates/i18n/locales/<language>/<area>.json` (`zh-CN` and `zh-TW`
+for the two Chinese ones), in i18next's format, built into the app;
+English stands in for a word a language lacks.
 
 Choose your server and typing an address have a small globe at the bottom
 right, on the forget hint's line; the sign-in code has it at the top
 right, on the logo's line. It is 32 tall with no fill until focused, and
-names the language shown by its two letters ("FR"); Down or Up reaches
-it, Left and Right never do. OK opens a side panel: "Automatic (English)"
-(the TV's language where Pley has it, else the server's, else English),
-then English, Français and Español, the choice in force checked. A choice
+names the language shown by its two letters ("FR"), or one character for
+Chinese ("简"); Down or Up reaches it, Left and Right never do. OK opens a
+side panel: "Automatic (English)" (the TV's language where Pley has it,
+else the server's, else English), then English, Français, Español,
+简体中文 and 繁體中文, the choice in force checked. A choice
 shows at once, the screen drawn again in it with the globe focused (an
 address being typed and the code are kept), and is kept on the TV
 (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's own
@@ -181,7 +191,7 @@ next check.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français and Español, each in itself. Choosing one sends
+Français, Español, 简体中文 and 繁體中文, each in itself. Choosing one sends
 `PUT /api/me/language`, and the app shows it once the server has it. A
 Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -193,8 +203,41 @@ Requests carry `Accept-Language` with the language shown, so what the
 server writes itself (Home's rows, its refusals) comes in it. Dates,
 times, numbers and counts follow the language shown (`pley_i18n::number`
 and `decimal`; counts by CLDR's plural forms, one and other in English,
-one, many and other in French and Spanish), times of day in the TV's
-12- or 24-hour clock.
+one, many and other in French and Spanish, only other in Chinese), times
+of day in the TV's 12- or 24-hour clock.
+
+### Appearance
+
+Settings → Appearance picks the theme and accent, as Account → Appearance
+does on the web ([THEMES.md](THEMES.md)). Its two rows, Theme
+and Accent, say what is picked and open the page of choices on either:
+"Theme" and its hint, the nine themes, five to a line, each a card with a
+small Pley in its colors, its name and caption, then "Accent" and its hint
+and the accents, Default (the theme's own) first, each a swatch of the color
+it gives the theme shown. The theme picked has an accent edge and a check
+at its preview's bottom right; the accent picked is filled with the accent.
+Up and Down between the themes and the accents land on what is picked.
+OK shows a choice at once, every color in the same frame. It is kept for
+each profile on this TV, by server and profile (`themes` in its settings),
+and nothing goes to the server: a profile that picked none here shows
+Midnight in its own accent, and switching profile switches the theme at
+once. The pages outside a profile (the servers, an address, the sign-in
+code, "Who's watching?" and the PIN pad) are no profile's: they draw
+Midnight in its own accent, and the profile's pick comes back as the app
+goes into it again. A start with a saved sign-in knows its profile before
+the first frame, so its pages draw that profile's pick from the first
+frame. Delete all local data goes back to Midnight. The players, and what
+shows over them, draw a light theme in its dark twin's colors.
+
+The colors are built in from `packages/themes/themes.json`
+(`crates/ui/src/palette.rs`), whose tests hold every theme under every
+accent to the file. Each frame the shell shows the palette picked, and every
+color the screens draw reads it from there (`pley_ui::theme`). The
+backdrops (Twilight's sunset, Moonlight's moon, Nightshade's light,
+Sunshine's bubbles, and Sunshine's rainbow down the open rail) are a few
+vertex gradients under the page, drawn on Mid- and High-tier TVs; a
+Low-tier TV draws the theme's plain page color. A title's picture fades
+into the page color, so a backdrop shows around pictures, not through them.
 
 ### Audio and subtitles
 
@@ -284,7 +327,17 @@ and goes with `live_channels_changed`. On LG:
 - **The channel's own stream:** a channel the server sends as it is, or
   whose only change is sound the TV decodes itself (AC-3, E-AC-3, MP2),
   plays from its `stream.ts`, from its first keyframe rather than after the
-  first HLS segments. The pipeline can't send the token, so the app reads
+  first HLS segments. So does a channel the server would convert, when
+  the TV plays what the provider sends, and the server makes no transcode
+  for it: video in H.264, HEVC or MPEG-2 that a decoder of the
+  [capability report](#what-an-lg-tv-plays) takes at its bit depth (8
+  when the plan doesn't say), size and frame rate, and sound in AAC, AC-3,
+  E-AC-3, MP2 or MP3 that the report decodes or passes through. Those are
+  the formats LG lists for an MPEG-TS, and the report is the one files
+  play by. Interlaced video stays with the server while its Deinterlace
+  setting is on, as does every converted channel while the TV has no
+  report yet (`crates/player/src/live/session.rs`).
+- **Handing it on:** the pipeline can't send the token, so the app reads
   the stream with it and hands it on from the TV's loopback address
   (`http://127.0.0.1:<port>/relay/<128 random bits>/stream.ts`): only that
   one stream, to at most four players (a place taken only by a request
@@ -298,6 +351,24 @@ and goes with `live_channels_changed`. On LG:
   at once; one that breaks off later does once the server has said
   watching didn't end there. Where the app can't listen on the loopback
   address, every channel plays its HLS.
+- **A stream that stands still:** a provider's stream that starts its
+  clock over, as the server connects to it again, can leave the TV's
+  pipeline on the picture it had, with no error and no word that it
+  buffers. While a `stream.ts` plays, the app looks once a second at
+  where the pipeline last said it is (its `currentTime`, not the position
+  the app runs on between reports; a pipeline that never says isn't
+  judged). When it has stood still for 8 s, the stream coming for 5 of
+  them and still coming, the app asks the session's plan, which keeps the
+  watch session (a `410` stops with the server's words), then opens
+  `stream.ts` again on the same session, from a new address of the relay:
+  the server starts a new reader at its last keyframe, and the buffering
+  ring shows until it plays. A stream that never played, or that stands
+  still again within 2 minutes of being read again, plays its HLS
+  instead. The stream comes while the relay reads more bytes of it, or
+  waits on the pipeline to take them, so a provider gone quiet is waited
+  for. A stall the pipeline says is its own (a failure after 20 s,
+  below): the watch holds through it. These are the web app's rules
+  (`crates/player/src/live/stuck.rs`).
 - **The guide:** ◀◀ and ▶▶, Previous and Next, move it two hours back
   or on, a press at a time, as in the Android TV app. While the guide has
   focus these keys are its own even when music plays; elsewhere on the
@@ -305,15 +376,47 @@ and goes with `live_channels_changed`. On LG:
 - **The player:** Up and Down, CH+ and CH−, Next and Previous change
   channel within the category; digits tune a number. OK, the menu or the
   guide key opens the channel list beside the picture, which moves aside
-  to make room; holding OK shows the controls, as in the Samsung app.
+  to make room; holding OK shows the controls, as in the Samsung app:
+  the channel list and the favorite at the left, and Info at the right
+  end of their row, where the video player has it.
+- **Playback details:** Info in the controls opens the video player's
+  panel for the channel, over the controls, and it reads as a video's.
+  Under How it plays, Playback says Direct play (the provider's
+  `stream.ts`), Direct stream (the server's HLS with the video copied,
+  and "Audio transcoding" beside it when the server converts the sound)
+  or Transcoding. Why says what keeps a channel the server converts from
+  Direct play, in a sentence: interlaced video, or the video or sound this
+  TV doesn't play, the video's codec with its bit depth above 8 bits
+  ("This TV doesn't play HEVC 12-bit video."); nothing for a codec the TV
+  plays from a file that its pipeline doesn't read from MPEG-TS (VP9, AV1,
+  Opus), as on Android. Video and Audio say what the provider sends and, after an arrow,
+  what the server makes of it ("HEVC 4K → H.264 1080p", "EAC3 5.1 → AAC
+  2.0"); Bitrate what the provider sends now, with a transcode's video
+  bitrate; Encoder the transcode's; then the TV's network speed. The
+  Video and Audio sections say the provider's codec, size, frame rate,
+  bit depth and channels, as a video's say its file's, and This TV what
+  the pipeline says of itself, with the channel's stalls (counted anew
+  for another channel) and the time from tuning to its first picture. A
+  channel has no file, subtitles or quality to list. The details come
+  from the session's plan, asked again every 2.5 s while the panel shows;
+  what it doesn't say is left out, and a channel on HLS whose plan hasn't
+  come says "Asking the server…". The panel stays through a change of
+  channel; Back goes to the controls, on Info
+  (`crates/player/src/live/details.rs`). The bar says the way too, in the
+  video player's badge beside Live, once it is known: from the plan the
+  tune learned, or, for a channel on HLS whose tune didn't, the plan asked
+  once as its picture starts; asking starts no transcode. With Settings →
+  Playback details on, the video player's readout stays over the picture
+  while nothing else shows over it: the way, the details' rows, and what
+  the pipeline decodes and buffers.
 - **Leaving:** `DELETE /api/live/sessions/{id}` on Back, on each change
   of channel, and when the TV hides the app.
 - **Failures:** a player failure is retried twice (after 1 s, then 3 s).
   The pipeline says nothing of a playlist gone (`410`), so a failure, or a
   stall of 5 s, asks the server why watching ended
   (`GET /api/live/sessions/{id}/plan`) and shows its words (not a stall
-  while the `stream.ts` plays: its HLS session, unread, would say watching
-  ended); a stall of 20 s is a failure.
+  while the `stream.ts` plays, as on Android: it is asked once that
+  breaks off or stands still); a stall of 20 s is a failure.
 - **Taken over:** the server's `live_taken_over` event for the channel
   playing stops the player at once, before its stream breaks off, so it
   isn't tuned again into a connection that is gone. The card says "Live TV
@@ -458,6 +561,21 @@ switches all the same, as the server has, but plays nothing. "Who's
 watching?" still ignores casts, as in the other TV apps: there the person
 at the TV picks.
 
+### Collections
+
+A library's Collections tab groups its collections under their
+categories, in the order administrators chose, Other among them: a row
+for each category, or one grid without a heading when only one group
+shows. Its Category chip, shown when there are categories to choose
+between, opens a side panel as the Library tab's chips do; how a
+collection was made is left to the web. A collection's page names its
+category beside "Collection", unless it is Other. A row of Home or of a
+library's Recommended tab is a collection: its See all opens the
+collection's page, and a Home row of same-titled collections from
+several libraries opens them together, with a button for each library's
+own. Managing categories, a collection's category and which collections
+are rows, and in what order, is on the web ([API.md](API.md#categories)).
+
 ### Requests
 
 Where the server takes requests, they work as in the Samsung app
@@ -510,8 +628,8 @@ in the rail. A link on the drive is followed only while it leads somewhere
 on the drive; one leading off it isn't listed, played or read.
 
 A video plays in Pley's player as it is, with no server
-(`crates/local`), so seeking, the panels, the sleep timer and the
-subtitles' look are the same; what only a server does isn't there:
+(`crates/local`), so seeking, the panels and the subtitles' look are
+the same; what only a server does isn't there:
 converting, Quality and Automatic, seek previews (the TV can't make
 them), the next episode, and Find subtitles.
 
@@ -525,7 +643,7 @@ them), the next episode, and Find subtitles.
   Dolby Vision where the TV takes it from the file's container (MP4 and TS
   always, MKV from webOS 25); otherwise the TV shows its HDR10 base layer
   (profile 7 too, since nothing converts it), and a profile 5 file, which
-  has none, shows with wrong colours. LG shows no HDR10+: such a file
+  has none, shows with wrong colors. LG shows no HDR10+: such a file
   shows as HDR10.
 - **Subtitles**: the `.srt` and `.vtt` files beside the video (UTF-16 or
   UTF-32 by its byte-order mark, as Windows saves "Unicode" text, UTF-16
@@ -571,9 +689,13 @@ them), the next episode, and Find subtitles.
   build (`video-plane.json` in the data folder).
 - **Playing.** By address, through uMediaServer
   (`luna://com.webos.media`), the pipeline the web app's `<video>` used;
-  LG documents it only for webOS OSE. The pipeline takes only an address,
-  no request headers, so the app plays from
-  [keyed addresses](API.md#keyed-urls), and a live channel's `stream.ts`
+  LG documents it only for webOS OSE. The app calls it from a registration
+  of its own, with a name of the form LG's media clients take
+  (`com.webos.media.client.pley<process id>`), or anonymously where the
+  hub refuses that name; the log says which. Each pipeline loaded is
+  marked foreground (`notifyForeground`), as the TV's native players do.
+  The pipeline takes only an address, no request headers, so the app
+  plays from [keyed addresses](API.md#keyed-urls), and a live channel's `stream.ts`
   from the app's own relay on the loopback address. The start position
   goes in the load (`option.transmission.playTime.start`), since a seek
   after loading buffers from the beginning first; a live channel gets
@@ -585,8 +707,9 @@ them), the next episode, and Find subtitles.
   declared, and refuses an H.264 stream declared at 4K 60.
 - **The TV's services** (settings, configuration, Home, the screen saver)
   go through luna-service2 on a thread of the app's own, with one
-  anonymous registration, every call bounded by a timeout. The main thread
-  never waits on luna, the network or the disk.
+  anonymous registration (LG's SDL holds the app's id), every call bounded
+  by a timeout; the media pipeline has its own, on a thread of its own. The
+  main thread never waits on luna, the network or the disk.
 - **Coming and going.** When the TV hides the app, a video stops where it
   was and, when the app shows, comes back there paused, with the controls
   showing, as in the Samsung and Android apps; music pauses and plays
@@ -628,7 +751,7 @@ The code, by crate:
 
 | Folder | What |
 |---|---|
-| `crates/base` | Geometry, colours, input, the display list: what the crates share |
+| `crates/base` | Geometry, colors, input, the display list: what the crates share |
 | `crates/text` | Fonts, shaping, right-to-left text, line breaking, glyphs |
 | `crates/gfx` | The GLES 2 renderer, its atlas, icons, the picture cache, screenshots |
 | `crates/platform` | The window, GL and input as the app sees them; the simulator's window |
@@ -785,18 +908,18 @@ but keeps time, seeks, changes speed, waits and ends as the TV's does.
 | `--data <dir>` | Keep the app's data here (by default `pley-lg-sim` in the temporary folder, or a new folder each run with `--fixtures`); the log is `logs/pley.log` in it |
 | `--drive <dir>` | A folder of the computer's stands in for a USB drive plugged into the TV; `--drive fixtures` makes a sample drive in the data folder (`crates/fixtures`: films that are heads only, with tracks, chapters, HDR10+, Dolby Vision profile 7, a subtitle file, a folder and what a drive holds that is never listed) |
 | `--size <w>x<h>` | The window's size (1280x720; `1920x1080` for the TV's) |
-| `--route <route>` | Open a page: `home`, `item:12`, `library:3`, `search:<query>`, `settings:about`, `storage` (the drive's top) or `storage:<folder>`… |
+| `--route <route>` | Open a page: `home`, `item:12`, `library:3`, `search:<query>`, `settings:about`, `appearance`, `storage` (the drive's top) or `storage:<folder>`… |
 | `--keys "<script>"` | Keys to press once the first page shows: `up down left right ok back menu info play pause playpause stop ff rew next prev chup chdown red green yellow blue`, digits, `hold:<key>:<ms>` (held, repeating as the remote does), `wait:<ms>`, `text:<chars>`, `point:<x>,<y>` (dp), `click`, and `drive:out` and `drive:in` (the drive pulled out and plugged in again) |
 | `--screenshot <file>` | After the keys (and a `wait:` at their end), once the frames go quiet, write the frame as PNG and leave |
 | `--screenshot-after <ms>` | Take the screenshot this long after the keys instead: a playing video never goes quiet, and otherwise the shot comes 15 s after the last key |
-| `--locale <tag>` | The language of the TV's menus (`en-US` by default): `fr-FR`, `es-MX`… |
+| `--locale <tag>` | The language of the TV's menus (`en-US` by default): `fr-FR`, `es-MX`, `zh-CN`, `zh-TW`… |
 | `--tier low\|mid\|high` | Act as a TV of that tier |
 | `--reduced-motion` | As Settings' Reduce motion |
 | `--stats` | Print the time to the first frame and the frame times on leaving |
 | `--verbose` | Log debug lines too |
 
 Keys: arrows, Enter (OK), Escape or Backspace (Back), M or F1 (menu), I
-(info), F2–F5 (colour keys), Space (play/pause), `,` and `.` (rewind,
+(info), F2–F5 (color keys), Space (play/pause), `,` and `.` (rewind,
 fast forward), Page Up and Page Down (CH+, CH−), digits; the mouse is the
 Magic Remote.
 
@@ -829,8 +952,8 @@ SHA-256.
 | Task | What |
 |---|---|
 | `cargo xtask build [--locked]` | The release binary, `target/armv7-unknown-linux-gnueabi/release/pley`, keeping its symbols, with this machine's folders replaced in the paths it records |
-| `cargo xtask check` | Every crate the binary is built from has a licence `deny.toml` allows; the binary is soft-float ARMv7 for the TVs' loader, needs only glibc's libraries and `libgcc_s`, no glibc version above webOS 4.0's (2.24), takes glibc's maths functions rather than slower copies, holds no path of the build machine, and weighs at most 16 MiB stripped. `--licenses-only` skips the binary, so it runs anywhere |
-| `cargo xtask notices` | `out/NOTICES.txt`: the licences of the crates in the binary, the typeface, the icons and Rust's standard library |
+| `cargo xtask check` | Every crate the binary is built from has a license `deny.toml` allows; the binary is soft-float ARMv7 for the TVs' loader, needs only glibc's libraries and `libgcc_s`, no glibc version above webOS 4.0's (2.24), takes glibc's maths functions rather than slower copies, holds no path of the build machine, and weighs at most 16 MiB stripped. `--licenses-only` skips the binary, so it runs anywhere |
+| `cargo xtask notices` | `out/NOTICES.txt`: the licenses of the crates in the binary, the typeface, the icons and Rust's standard library |
 | `cargo xtask ipk` | Builds (unless `--no-build`) and packs the package, with a stripped copy of the binary; the same inputs give the same bytes |
 | `cargo xtask ipk-verify [<file>]` | Reads a package back and checks what the TV relies on |
 
@@ -873,6 +996,9 @@ keep a release's.
   sign-in lasts until the TV restarts.
 - **No subtitle upload or delete:** the TV has no files to send, so
   subtitles are searched for and downloaded only.
+- **No audiobooks:** the server gives the app no audiobook library, nor
+  their books on Home, in search or in history. They are in the web and
+  desktop apps.
 
 ## References
 
@@ -881,6 +1007,7 @@ keep a release's.
   [CLI guide](https://webostv.developer.lge.com/develop/tools/cli-dev-guide),
   [appinfo.json](https://webostv.developer.lge.com/develop/references/appinfo-json),
   [streaming protocols](https://webostv.developer.lge.com/develop/specifications/streaming-protocol-drm),
+  [video and audio formats](https://webostv.developer.lge.com/develop/specifications/video-audio-250),
   [resuming media](https://webostv.developer.lge.com/develop/guides/resuming-media-with-mediaoption),
   [Back button](https://webostv.developer.lge.com/develop/guides/back-button),
   [uMediaServer for webOS OSE](https://www.webosose.org/docs/reference/ls2-api/com-webos-media/).

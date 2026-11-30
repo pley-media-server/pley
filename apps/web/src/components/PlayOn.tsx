@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { isApiError } from "@/api/client";
 import { castError, pairingError, useCast, usePairDevice } from "@/api/hooks";
 import type { CastKind, CastRequest } from "@/api/types";
+import { useOptionalAudioPlayer } from "@/audio/AudioPlayer";
 import { useAuth } from "@/auth";
 import { cn } from "@/lib/cn";
 import { useDismiss } from "@/lib/hooks";
@@ -63,11 +64,12 @@ interface PinAsk {
  * "Play on…" beside a page's own Play: the user's other devices that play
  * what the page shows, and their household's, as the remote lists them.
  * Picking one plays it there, as that device's own Play would, says so, and
- * opens the remote on it. A device on another profile switches to the
- * user's first, after the user's PIN when their profile has one, which it
- * asks for in the menu's place. An AirPlay device the server hasn't paired
- * with shows a PIN, which it asks for the same way, once. There is nothing
- * to show while no device takes it.
+ * opens the remote on it; music playing in this tab pauses, as it does for
+ * a video here, so it doesn't play in two places. A device on another
+ * profile switches to the user's first, after the user's PIN when their
+ * profile has one, which it asks for in the menu's place. An AirPlay device
+ * the server hasn't paired with shows a PIN, which it asks for the same
+ * way, once. There is nothing to show while no device takes it.
  */
 export function PlayOn({
   kind,
@@ -90,6 +92,7 @@ export function PlayOn({
   const pair = usePairDevice();
   const toast = useToast();
   const me = useAuth();
+  const audio = useOptionalAudioPlayer();
   const [menuOpen, setMenuOpen] = useState(false);
   // The device a cast is starting on: a Cast device takes seconds to answer.
   const [starting, setStarting] = useState<string | null>(null);
@@ -223,6 +226,8 @@ export function PlayOn({
       .then(
         () => {
           if (pin !== undefined) stopAsking(false);
+          // It plays there now: not here too. Paused, not closed, so Play here takes it up again.
+          audio?.pause();
           toast.success(t("playOn.playingOn", { device: device.name }));
           openRemoteOn(device.id);
           onCast?.();
@@ -333,7 +338,7 @@ export function PlayOn({
           aria-describedby={whyId}
           tabIndex={-1}
           className={cn(
-            "absolute z-40 max-h-[min(36rem,var(--room,calc(100dvh-6rem)))] w-72 animate-pop-in overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface-2 p-4 shadow-xl shadow-black/50 outline-none",
+            "absolute z-40 max-h-[min(36rem,var(--room,calc(100dvh-6rem)))] w-72 animate-pop-in overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface-2 p-4 shadow-xl shadow-shade/50 outline-none",
             askSide === "below" ? "top-full mt-2" : "bottom-full mb-2",
             align === "right" ? "right-0" : "left-0",
           )}
@@ -398,7 +403,7 @@ function DeviceItem({ device, onClick }: { device: OtherDevice; onClick: () => v
       aria-label={device.name}
       aria-describedby={lineId}
       onClick={onClick}
-      className="flex w-full items-center gap-3 px-3.5 py-2 text-left outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/10"
+      className="flex w-full items-center gap-3 px-3.5 py-2 text-left outline-none transition-colors hover:bg-fg/5 focus-visible:bg-fg/10"
     >
       <DeviceSummary device={device} lineId={lineId} />
     </button>

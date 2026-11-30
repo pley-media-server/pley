@@ -10,10 +10,11 @@ import { ItemScreen } from "./item";
 import { ItemActionsScreen } from "./actions";
 import { SearchScreen } from "./search";
 import { PersonScreen } from "./person";
-import { CollectionScreen, CollectionsScreen } from "./collections";
+import { CollectionScreen, CollectionsScreen, MergedCollectionScreen } from "./collections";
 import { AlbumScreen, ArtistScreen, NowPlayingScreen } from "./music";
 import { AddToPlaylistScreen, NewPlaylistScreen, PlaylistScreen, PlaylistsScreen } from "./playlists";
 import { DiagnosticsScreen, HistoryScreen, SettingsScreen } from "./settings";
+import { AppearanceScreen } from "./appearance";
 import { DiscoverListScreen, DiscoverScreen, DiscoverSearchScreen } from "./discover";
 import { TitleScreen } from "./title";
 import { RequestsScreen } from "./requests-page";
@@ -62,6 +63,9 @@ export function Screen(p: { entry: Entry; state: AppState }) {
     case "collection":
       page = <CollectionScreen entry={p.entry} id={key.id} />;
       break;
+    case "mergedCollection":
+      page = <MergedCollectionScreen entry={p.entry} ids={key.ids} />;
+      break;
     case "artist":
       page = <ArtistScreen entry={p.entry} id={key.id} />;
       break;
@@ -82,6 +86,9 @@ export function Screen(p: { entry: Entry; state: AppState }) {
       break;
     case "settings":
       page = <SettingsScreen entry={p.entry} />;
+      break;
+    case "appearance":
+      page = <AppearanceScreen accent={key.accent} />;
       break;
     case "history":
       page = <HistoryScreen entry={p.entry} />;

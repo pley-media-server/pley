@@ -61,6 +61,8 @@ pub struct Inner {
     pub schedule: Arc<Scheduler>,
     pub markers: Arc<MarkerService>,
     pub trickplay: Arc<TrickplayService>,
+    /// What `.strm` files name, read for players and the transcoder (see [`crate::strm`]).
+    pub strm: Arc<crate::strm::Relay>,
     /// Live TV: its sources, channels, guide and connections (see [`crate::livetv`]).
     pub live: Arc<crate::livetv::LiveTv>,
     pub two_step: crate::two_step::TwoStep,
@@ -75,7 +77,7 @@ pub struct Inner {
     /// The processors' and memory's use, for the dashboard.
     pub resources: Arc<crate::resources::Monitor>,
     pub started_at: Instant,
-    /// Cancelled when the server starts shutting down (the tray's Quit
+    /// Canceled when the server starts shutting down (the tray's Quit
     /// cancels it to ask for that). Responses that never end on their own,
     /// such as the event stream, end with it.
     pub stopping: CancellationToken,
@@ -144,8 +146,8 @@ impl AppState {
             events.clone(),
             metadata.clone(),
             store.clone(),
+            settings.clone(),
             hold.clone(),
-            &config,
         );
         // Discover's pictures, from TMDB's picture server (none in tests
         // without endpoints).
@@ -221,6 +223,7 @@ impl AppState {
                 schedule,
                 markers,
                 trickplay,
+                strm: Arc::new(crate::strm::Relay::new(&config.data_dir)),
                 live,
                 two_step,
                 bandwidth,
@@ -289,6 +292,9 @@ impl AppState {
                 }
             }
         });
+        // What `.strm` files' media is, once a scan is done, for those it
+        // isn't known for yet.
+        crate::strm::follow_scans(self);
         // Fingerprints of files scanned by older versions (then previews of
         // what lacks them), and a daily clean-up.
         let (store, trickplay) = (self.store.clone(), self.trickplay.clone());

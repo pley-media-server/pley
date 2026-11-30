@@ -19,7 +19,7 @@ import okio.Buffer
  * outside Android 17's local-network permission) on a free port, and
  * answers docs/API.md's routes as an app's token sees them:
  *
- * - the catalogue of [FixtureIds]: libraries, listings with ETag and 304,
+ * - the catalog of [FixtureIds]: libraries, listings with ETag and 304,
  *   hubs, items with their files, streams, chapters and markers, people,
  *   collections, playlists, search and history;
  * - playback: sessions answered direct or as HLS, the files with Range, the
@@ -199,7 +199,14 @@ class FixtureServer(private val options: Options = Options()) : Closeable {
             override fun dispatch(request: RecordedRequest): MockResponse = answer(request)
         }
         next.serverSocketFactory = ReusingSockets
-        next.start(InetAddress.getByName("127.0.0.1"), at)
+        state.events.listen()
+        try {
+            next.start(InetAddress.getByName("127.0.0.1"), at)
+        } catch (e: Exception) {
+            // Not listening after all: a stream asked for of the server before still ends as it starts.
+            state.events.drop()
+            throw e
+        }
         server = next
         port = next.port
     }

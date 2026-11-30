@@ -5,6 +5,7 @@ mod activity;
 mod admin;
 pub(crate) mod auth;
 mod browse;
+mod categories;
 pub(crate) mod collections;
 mod compatibility_tokens;
 pub(crate) mod editing;
@@ -12,7 +13,7 @@ mod history;
 mod import;
 pub(crate) mod items;
 mod libraries;
-mod livetv;
+pub(crate) mod livetv;
 mod oauth;
 pub(crate) mod people;
 pub(crate) mod playback;
@@ -102,6 +103,19 @@ pub fn router(state: AppState) -> Router {
         .route("/collections/{id}/items/{item_id}", delete(collections::remove_item))
         .route("/collections/{id}/order", put(collections::reorder))
         .route("/collections/{id}/images/{kind}", get(collections::image))
+        .route("/collections/{id}/artwork/poster", delete(collections::reset_poster))
+        .route(
+            "/collections/{id}/artwork/poster/upload",
+            post(collections::upload_poster).layer(DefaultBodyLimit::max(25 * 1024 * 1024)),
+        )
+        .route("/collections/merged", get(collections::merged))
+        .route("/libraries/{id}/collections/defaults", post(collections::restore_defaults))
+        .route("/libraries/{id}/rows/order", put(collections::order_recommended))
+        .route("/collection-categories", get(categories::list).post(categories::create))
+        .route("/collection-categories/order", put(categories::reorder))
+        .route("/collection-categories/{id}", patch(categories::rename).delete(categories::delete))
+        .route("/home/rows", get(collections::home_rows))
+        .route("/home/rows/order", put(collections::order_home))
         .route("/playlists", get(playlists::list).post(playlists::create))
         .route("/playlists/{id}", get(playlists::get).patch(playlists::rename).delete(playlists::delete))
         .route("/playlists/{id}/items", post(playlists::add))
@@ -170,6 +184,7 @@ pub fn router(state: AppState) -> Router {
         .route("/playback/{session}/{file}", get(playback::hls_file))
         .route("/media/{key}/{file}", get(playback::keyed_media))
         .route("/files/{id}/stream", get(playback::stream_file))
+        .route("/strm/{key}/{name}", get(crate::strm::relay))
         .route("/conversions", post(playback::convert))
         .route("/live", get(livetv::summary))
         .route("/live/channels", get(livetv::channels))
@@ -401,10 +416,12 @@ async fn tv_app_cors(request: axum::extract::Request, next: axum::middleware::Ne
 
 /// What pages of the web app may load and do: only pley's own scripts and
 /// styles (an injected script can't run, nor send what it finds elsewhere),
-/// pictures from pley and TMDB (Fix Match, artwork), media and hls.js's
-/// worker from pley or `blob:`, and no other site may frame them.
+/// pictures from pley, TMDB, Open Library (whose covers the Internet Archive
+/// serves) and Audible (Fix Match, artwork), media and hls.js's worker from
+/// pley or `blob:`, and no other site may frame them.
 const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self'; \
-    img-src 'self' data: blob: https://image.tmdb.org; media-src 'self' blob:; worker-src 'self' blob:; \
+    img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org https://archive.org \
+    https://*.us.archive.org https://m.media-amazon.com; media-src 'self' blob:; worker-src 'self' blob:; \
     connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; \
     frame-ancestors 'none'";
 
@@ -433,7 +450,7 @@ pub(crate) fn wants_summaries(query: &HashMap<String, String>) -> bool {
 /// Authorization header are never logged.
 pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
     // A keyed media address carries its session's key in the path.
-    let keyed = ["/api/media/", "/api/live/media/"]
+    let keyed = ["/api/media/", "/api/live/media/", "/api/strm/"]
         .into_iter()
         .find_map(|prefix| uri.path().strip_prefix(prefix).map(|rest| (prefix, rest)));
     let path = match keyed {
@@ -535,6 +552,7 @@ mod tests {
         // A keyed media address's key is in its path.
         assert_eq!(loggable_uri(&"/api/media/pley_mk_abc/12.ts".parse().unwrap()), "/api/media/…/12.ts");
         assert_eq!(loggable_uri(&"/api/media/pley_mk_abc".parse().unwrap()), "/api/media/…");
+        assert_eq!(loggable_uri(&"/api/strm/0a1b2c/media.mkv".parse().unwrap()), "/api/strm/…/media.mkv");
         assert_eq!(loggable_uri(&"/api/live/media/pley_mk_abc/s12.ts".parse().unwrap()), "/api/live/media/…/s12.ts");
     }
 

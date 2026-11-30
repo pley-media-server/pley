@@ -127,7 +127,6 @@
     "switchFailed": "No se pudo cambiar al perfil del control remoto"
   },
   "collectionCard": {
-    "collections": "Colecciones",
     "movies_one": "{{count, number}} película",
     "movies_many": "{{count, number}} películas",
     "movies_other": "{{count, number}} películas",
@@ -137,6 +136,7 @@
   },
   "connectionBanner": {
     "offline": "Pley está sin conexión",
+    "retrying": "Reconectando…",
     "downloads": "Descargas"
   },
   "folderPicker": {
@@ -264,8 +264,8 @@
     "yourRequests": "Tus solicitudes",
     "waiting": "pendientes",
     "playlists": "Listas de reproducción",
-    "allPlaylists": "Todas las listas",
-    "yourPlaylists": "Tus listas de reproducción"
+    "collapse": "Contraer la barra lateral",
+    "expand": "Expandir la barra lateral"
   },
   "sortLibraries": {
     "title": "Ordenar bibliotecas",

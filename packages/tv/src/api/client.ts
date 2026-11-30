@@ -4,6 +4,7 @@ import { language, t, type Language } from "../i18n";
 import { Cancel, NetworkError, TIMED_OUT, withQuery, type HttpRequest, type HttpResponse, type Transport } from "../net/transport";
 import type {
   Collection,
+  CollectionCategory,
   Control,
   DiscoverDetail,
   DiscoverList,
@@ -22,6 +23,7 @@ import type {
   LiveGuide,
   LiveSummary,
   LiveWatching,
+  MergedCollection,
   MediaRequest,
   NetworkAnswer,
   NetworkReport,
@@ -39,6 +41,7 @@ import type {
   RequestList,
   RequestStatus,
   RequestSummary,
+  SessionPlan,
   SessionStatus,
   SubtitleMode,
   SubtitleResult,
@@ -346,6 +349,16 @@ export class Api {
     return this.get(`/api/collections/${id}`, { cancel });
   }
 
+  /** The categories collections are grouped by, in order. */
+  collectionCategories(cancel?: Cancel): Promise<{ categories: CollectionCategory[] }> {
+    return this.get("/api/collection-categories", { cancel });
+  }
+
+  /** A Home row of several collections of one title, its titles in the row's order. */
+  mergedCollection(ids: Id[], cancel?: Cancel): Promise<MergedCollection> {
+    return this.get(`/api/collections/merged?ids=${ids.join(",")}`, { cancel });
+  }
+
   item(id: Id, cancel?: Cancel): Promise<ItemDetail> {
     return this.get(`/api/items/${id}`, { cancel });
   }
@@ -634,6 +647,19 @@ export class Api {
         if (isApiError(e, 410)) return e.message;
         throw e;
       },
+    );
+  }
+
+  /**
+   * What the channel a session watches is, and what the transcoder makes of
+   * it, for the player's details: null while the transcoder hasn't said.
+   * The server waits up to 3 s the first time; asked again it answers at
+   * once, with the provider's bitrate as it is now. What an older server
+   * leaves out reads as not known.
+   */
+  livePlan(session: string, cancel?: Cancel): Promise<SessionPlan | null> {
+    return this.get<Partial<SessionPlan> | null>(`/api/live/sessions/${encodeURIComponent(session)}/plan`, { cancel, timeoutMs: 8_000 }).then((plan) =>
+      plan ? ({ bit_depth: null, out_height: null, video_kbps: null, kbps: 0, ...plan } as SessionPlan) : null,
     );
   }
 

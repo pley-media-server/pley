@@ -8,8 +8,14 @@ enum class LibraryKind(override val wire: String) : WireEnum {
     Movies("movies"),
     Shows("shows"),
     Music("music"),
+
+    /** Books, which the app asks for (X-Pley-Features): an older server gives it none. */
+    Audiobooks("audiobooks"),
     Unknown("unknown"),
     ;
+
+    /** Music and audiobooks: square covers, no collections and no filters, as on the web. */
+    val audio: Boolean get() = this == Music || this == Audiobooks
 
     object Serializer : LenientEnumSerializer<LibraryKind>("LibraryKind", LibraryKind.entries, LibraryKind.Unknown)
 }
@@ -24,7 +30,7 @@ data class Library(
     val id: Long,
     val name: String,
     val kind: LibraryKind,
-    /** Where the server keeps the media: always empty for an app's token. */
+    /** Where the server keeps the media: empty for an app's token, but for one that manages the server; never saved on the device. */
     val paths: List<String> = emptyList(),
     /** Top-level items: movies, shows or artists. */
     val itemCount: Int = 0,
@@ -32,6 +38,12 @@ data class Library(
     val scannedAt: Long? = null,
     /** A scan is queued or running right now. */
     val scanning: Boolean = false,
+    /**
+     * Pley makes collections from TMDB in it (a film library's); off where
+     * another tool, such as Kometa, makes them. An older server doesn't
+     * say, and always makes them.
+     */
+    val tmdbCollections: Boolean = true,
 )
 
 /** `{ ids }`: the body of PUT /api/me/libraries/order, every library the profile may open once, in its order. */

@@ -169,6 +169,48 @@ async fn posters_are_uploaded() {
     assert_eq!(w.app.plex(Method::PUT, &elsewhere, &w.admin, &[]).await.status, StatusCode::BAD_REQUEST);
 }
 
+/// Audiobooks, which this API doesn't show, aren't changed through it
+/// either: not their fields, pictures, metadata, rating or played state.
+#[tokio::test]
+async fn audiobooks_are_not_edited() {
+    let w = world().await;
+    w.app.media_file("books/Imogen Vale/Small Hours/01.mp3", 2048);
+    let books = w.app.library(&w.admin, "Books", "audiobooks", "books").await;
+    let book = w.app.ids(books, &w.admin).await["Small Hours"];
+    let shown = w.app.plex(Method::GET, &format!("/library/metadata/{book}"), &w.admin, &[]).await;
+    assert_eq!(shown.status, StatusCode::NOT_FOUND, "hidden from this API");
+
+    let path = format!("/library/metadata/{book}");
+    assert_eq!(put(&w, &path, "summary.value=Edited&summary.locked=1").await, StatusCode::NOT_FOUND);
+    let section = format!("/library/sections/{books}/all");
+    assert_eq!(put(&w, &section, &format!("type=9&id={book}&summary.value=Edited")).await, StatusCode::NOT_FOUND);
+    // A movie and a book together: neither is edited.
+    let both = format!("/library/metadata/{},{book}", w.alien);
+    assert_eq!(put(&w, &both, "summary.value=Edited").await, StatusCode::NOT_FOUND);
+    let mut png = Vec::new();
+    image::RgbImage::from_pixel(40, 40, image::Rgb([30, 200, 30]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let posters = format!("/library/metadata/{book}/posters");
+    assert_eq!(w.app.plex_upload(Method::POST, &posters, &w.admin, png).await.status, StatusCode::NOT_FOUND);
+    // Nor fetched again, rated or marked played.
+    let library = "identifier=com.plexapp.plugins.library";
+    for (method, uri) in [
+        (Method::PUT, format!("/library/metadata/{book}/refresh")),
+        (Method::PUT, format!("/:/rate?key={book}&{library}&rating=8")),
+        (Method::GET, format!("/:/scrobble?key={book}&{library}")),
+        (Method::GET, format!("/:/unscrobble?key={book}&{library}")),
+    ] {
+        assert_eq!(w.app.plex(method, &uri, &w.admin, &[]).await.status, StatusCode::NOT_FOUND, "{uri}");
+    }
+
+    let edited = w.app.get(&format!("/api/items/{book}"), &w.admin).await.body;
+    assert_ne!(edited["summary"], json!("Edited"), "{edited}");
+    assert_eq!(edited["locked_fields"], json!([]), "{edited}");
+    assert_eq!((&edited["user_state"]["watched"], &edited["rating"]), (&json!(false), &Value::Null), "{edited}");
+    assert_ne!(w.app.get(&format!("/api/items/{}", w.alien), &w.admin).await.body["summary"], json!("Edited"));
+}
+
 #[tokio::test]
 async fn what_pley_doesnt_keep_is_refused_whole() {
     let w = world().await;
@@ -237,6 +279,27 @@ async fn what_pley_doesnt_keep_is_refused_whole() {
     assert_eq!(renamed.body["MediaContainer"]["Metadata"][0]["title"], json!("Tomorrow"));
     let summary = format!("/playlists/{playlist}?summary.value=Later&summary.locked=1");
     assert_eq!(w.app.plex(Method::PUT, &summary, &w.admin, &[]).await.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn id_lists_are_edited_whole_or_refused() {
+    let w = world().await;
+    let section = format!("/library/sections/{}/all", w.movies);
+    // An id that isn't a number, or more ids than an edit takes: refused,
+    // not cut short.
+    let junk = format!("type=1&id={},x&title.value=Renamed", w.brazil);
+    assert_eq!(put(&w, &section, &junk).await, StatusCode::BAD_REQUEST);
+    let junk = format!("/library/metadata/{},x", w.brazil);
+    assert_eq!(put(&w, &junk, "title.value=Renamed").await, StatusCode::NOT_FOUND);
+    let many = format!("{}{}", format!("{},", w.alien).repeat(5000), w.brazil);
+    assert_eq!(put(&w, &section, &format!("type=1&id={many}&title.value=Renamed")).await, StatusCode::BAD_REQUEST);
+    let metadata = format!("/library/metadata/{many}");
+    assert_eq!(put(&w, &metadata, "title.value=Renamed").await, StatusCode::BAD_REQUEST);
+    assert_eq!(details(&w, w.brazil).await["title"], json!("Brazil"));
+    // A long list is edited whole, past the 500th id.
+    let long = format!("type=1&id={}{}&title.value=Renamed", format!("{},", w.alien).repeat(500), w.brazil);
+    assert_eq!(put(&w, &section, &long).await, StatusCode::OK);
+    assert_eq!(details(&w, w.brazil).await["title"], json!("Renamed"));
 }
 
 fn png(rgb: [u8; 3]) -> Vec<u8> {

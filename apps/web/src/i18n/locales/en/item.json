@@ -30,13 +30,16 @@
     "collections_one": "{{count, number}} collection",
     "collections_other": "{{count, number}} collections",
     "items_one": "{{count, number}} item",
-    "items_other": "{{count, number}} items"
+    "items_other": "{{count, number}} items",
+    "parts_one": "{{count, number}} part",
+    "parts_other": "{{count, number}} parts"
   },
   "sectionError": {
     "albums": "Couldn't load the albums: {{error}}",
     "tracks": "Couldn't load the tracks: {{error}}",
     "seasons": "Couldn't load the seasons: {{error}}",
-    "episodes": "Couldn't load the episodes: {{error}}"
+    "episodes": "Couldn't load the episodes: {{error}}",
+    "parts": "Couldn't load the parts: {{error}}"
   },
   "summary": {
     "readMore": "Read more"
@@ -108,6 +111,7 @@
       "match": "Fix match…",
       "thumb": "Choose thumbnail…",
       "poster": "Choose poster…",
+      "cover": "Choose cover…",
       "backdrop": "Choose background…"
     },
     "details": {
@@ -115,6 +119,7 @@
       "hint": "Edited fields are locked <lock/> so metadata refreshes keep them. Unlock a field to let the next refresh fill it again.",
       "nfoHint": "Fields from the NFO file next to it win over the metadata source; an edit here wins over them.",
       "genresPlaceholder": "Drama, Thriller",
+      "namesPlaceholder": "One name per line",
       "locked": "Locked: click to unlock",
       "willUnlock": "Will be unlocked",
       "ratingCountry": "Country: {{country}}",
@@ -125,6 +130,10 @@
         "title": "Title",
         "sort_title": "Sort title",
         "original_title": "Original title",
+        "authors": "Authors",
+        "narrators": "Narrators",
+        "series": "Series",
+        "series_index": "Book in series",
         "year": "Year",
         "release_date": "Release date",
         "content_rating": "Content rating",
@@ -140,15 +149,22 @@
     "match": {
       "title": "Fix match",
       "byHand": "Matched here by hand. An NFO file next to it doesn't change this match until you undo it.",
+      "bookByHand": "Matched here by hand. Refreshes and the book’s files don’t change this match until you undo it.",
       "undo": "Undo Fix Match",
       "undone": "Fix Match undone",
       "matched": "Matched to “{{title}}”",
       "noMatches": "No matches. Try another title or no year.",
-      "current": "Current"
+      "current": "Current",
+      "bookTitle": "Title, or an Audible ASIN",
+      "author": "Author",
+      "noBookMatches": "No matches. Try another title, no author, or the book’s ASIN.",
+      "audible": "Audible · {{asin}}",
+      "openLibrary": "Open Library · {{id}}"
     },
     "artwork": {
       "titles": {
         "poster": "Choose poster",
+        "cover": "Choose cover",
         "backdrop": "Choose background",
         "thumb": "Choose thumbnail"
       },
@@ -158,7 +174,8 @@
       "upload": "Upload a picture…",
       "uploading": "Uploading…",
       "loadError": "{{error}} You can still upload a picture.",
-      "none": "TMDB has no other artwork for this item."
+      "none": "TMDB has no other artwork for this item.",
+      "noCovers": "Open Library and Audible have no covers for this book. If it’s matched to the wrong book, fix the match first."
     }
   },
   "request": {
@@ -255,6 +272,75 @@
       "release": "Release date",
       "title": "Title",
       "custom": "Custom"
+    },
+    "category": "Category",
+    "categoryHint": "Collections are grouped by category on the Collections tab.",
+    "onRecommended": "Show on the library's Recommended tab",
+    "onHome": "Show on Home"
+  },
+  "collectionPoster": {
+    "title": "Change poster",
+    "background": "Background",
+    "posters": "Posters",
+    "custom": "Picture",
+    "customHint": "Upload a picture to use as this collection's poster.",
+    "customHas": "This collection uses a picture you uploaded. Upload another to replace it.",
+    "postersHint": "Up to its first four posters in a grid, or its poster alone when it has just one.",
+    "postersTmdb": "TMDB's poster for this collection, or its first posters when TMDB has none.",
+    "postersIconHint": "Its first four posters in a grid, with its icon on a band of color at the bottom.",
+    "colorHint": "Its icon on a color of its own.",
+    "color": "Color",
+    "iconLabel": "Icon",
+    "noIcon": "No icon",
+    "noIconOnColor": "A color background needs an icon",
+    "saved": "Poster updated",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "amber": "Amber",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "violet": "Violet",
+      "pink": "Pink",
+      "slate": "Slate"
+    },
+    "icons": {
+      "star": "Star",
+      "clock": "Clock",
+      "calendar": "Calendar",
+      "eye-off": "Unwatched",
+      "heart": "Heart",
+      "flame": "Flame",
+      "trophy": "Trophy",
+      "award": "Award",
+      "sparkles": "Sparkles",
+      "ghost": "Ghost",
+      "rocket": "Rocket",
+      "wand-sparkles": "Magic wand",
+      "drama": "Theater masks",
+      "face-grinning": "Smile",
+      "swords": "Swords",
+      "zap": "Lightning",
+      "fingerprint": "Fingerprint",
+      "mountain-snow": "Mountain",
+      "globe": "Globe",
+      "landmark": "Monument",
+      "video": "Video camera",
+      "dog": "Dog",
+      "baby": "Baby",
+      "users": "People",
+      "popcorn": "Popcorn",
+      "book-open": "Book",
+      "snowflake": "Snowflake",
+      "sun": "Sun",
+      "leaf": "Leaf",
+      "tree-pine": "Pine tree",
+      "clapperboard": "Clapperboard",
+      "tv": "TV",
+      "music": "Music",
+      "book-headphones": "Audiobook",
+      "layers": "Layers"
     }
   },
   "collections": {
@@ -263,7 +349,18 @@
     "moviesHint": "Movies of the same TMDB collection are grouped here once two of them are in this library.",
     "moviesHintAdmin": "Movies of the same TMDB collection are grouped here once two of them are in this library. You can also make your own.",
     "showsHintAdmin": "Group shows into collections of your own.",
-    "noneHere": "There are no collections in this library yet."
+    "noneHere": "There are no collections in this library yet.",
+    "type": "Type",
+    "types": {
+      "all": "All types",
+      "manual": "Made by hand",
+      "smart": "Smart",
+      "tmdb": "From TMDB"
+    },
+    "category": "Category",
+    "allCategories": "All categories",
+    "clearFilters": "Clear filters",
+    "noMatches": "No collections match these filters"
   },
   "playlist": {
     "loadError": "Couldn't load this playlist",
@@ -293,5 +390,61 @@
     "loadError": "Couldn't load your playlists",
     "empty": "No playlists yet",
     "emptyHint": "Make one here, or use “Add to playlist” on a movie, show, album or episode (also when right-clicking a poster)."
+  },
+  "book": {
+    "kind": "Audiobook",
+    "and": "and",
+    "by": "by {{names}}",
+    "readBy": "Read by {{names}}",
+    "seriesPlace": "{{series}}, book {{number, number}}",
+    "progress": "Listened",
+    "pause": "Pause",
+    "resume": "Resume",
+    "listenAgain": "Listen again",
+    "fromStart": "From start",
+    "upTo": "Up to {{part}}",
+    "parts": "Parts",
+    "chapters": "Chapters",
+    "heard": "Finished",
+    "markListened": "Mark as listened",
+    "markUnlistened": "Mark as not listened",
+    "listened": "Listened",
+    "unlistened": "Not listened",
+    "percentListened": "{{percent}} listened"
+  },
+  "categories": {
+    "manage": "Categories",
+    "title": "Categories",
+    "hint": "Collections are grouped by these, in this order, in every library. Those without one are under Other.",
+    "newName": "New category",
+    "deleteTitle": "Delete category?",
+    "deleteMessage": "\"{{title}}\" will be deleted. Its collections stay, under Other.",
+    "drag": "Drag to reorder",
+    "rename": "Rename {{title}}",
+    "delete": "Delete {{title}}",
+    "moveUp": "Move {{title}} up",
+    "moveDown": "Move {{title}} down",
+    "moved": "{{title}} moved to position {{position}} of {{total}}",
+    "fromLabel": "From the label {{label}}",
+    "pleys": "Pley's",
+    "taken": "Another category already has this name."
+  },
+  "rows": {
+    "drag": "Drag to reorder",
+    "moveUp": "Move {{title}} up",
+    "moveDown": "Move {{title}} down",
+    "remove": "Take {{title}} off",
+    "moved": "{{title}} moved to position {{position}} of {{total}}",
+    "recommendedTitle": "Recommended rows",
+    "recommendedHint": "The collections shown as rows on this library's Recommended tab, after Continue Watching, for everyone.",
+    "restore": "Restore Pley's",
+    "restored_one": "{{count, number}} collection restored",
+    "restored_other": "{{count, number}} collections restored",
+    "nothingToRestore": "Nothing to restore: Pley's collections are all here",
+    "noRows": "No rows yet.",
+    "add": "Add a row",
+    "pick": "Choose a collection",
+    "homeTitle": "Home rows",
+    "homeHint": "The rows on Home after Continue Watching and My List, for everyone. Collections of the same title in several libraries are one row. Put a collection on Home from its Edit window."
   }
 }

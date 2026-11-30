@@ -4,6 +4,7 @@ import app.pley.android.model.Added
 import app.pley.android.model.Approval
 import app.pley.android.model.Asked
 import app.pley.android.model.CastRequest
+import app.pley.android.model.CollectionCategories
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.Decline
 import app.pley.android.model.DiscoverDetail
@@ -52,6 +53,7 @@ import app.pley.android.model.SpeedSample
 import app.pley.android.model.SubtitleResults
 import app.pley.android.model.SubtitleTrack
 import app.pley.android.model.Me
+import app.pley.android.model.MergedCollection
 import app.pley.android.model.NewPlaylist
 import app.pley.android.model.PersonDetail
 import app.pley.android.model.PlaybackInfo
@@ -93,7 +95,7 @@ data class SubtitleText(
  * JSON routes are suspending functions answering the model's types; a
  * refusal throws [ApiException], a network failure [OfflineException], an
  * answer that isn't pley's [UnreadableAnswerException] (all IOExceptions).
- * Cancelling the coroutine cancels the request.
+ * Canceling the coroutine cancels the request.
  * Routes answering bytes for Coil or Media3 (pictures, streams, HLS files,
  * seek-preview sheets) are address builders instead: absolute addresses
  * on the server in use, without the token, which goes in the
@@ -188,6 +190,12 @@ interface PleyApi {
 
     /** GET /api/collections/{id}: a collection and its items, in its order. */
     suspend fun collection(id: Long): CollectionDetail
+
+    /** GET /api/collection-categories: the categories collections are grouped by, in order. */
+    suspend fun collectionCategories(): CollectionCategories
+
+    /** GET /api/collections/merged?ids=: a Home row of several collections of one title, all its titles. */
+    suspend fun mergedCollection(ids: List<Long>): MergedCollection
 
     /**
      * GET /api/collections/{id}/images/{kind}: a collection's poster or
@@ -450,7 +458,7 @@ interface PleyApi {
     suspend fun liveChannel(id: Long): LiveChannel
 
     /**
-     * GET /api/live/guide (scope library): the programmes between [from]
+     * GET /api/live/guide (scope library): the programs between [from]
      * and [to] (unix seconds, two days at most) of the channels [ids]
      * (every one when `null`), by channel.
      */
@@ -561,4 +569,9 @@ interface PleyApi {
 
     /** GET /api/requests/options: Radarr's and Sonarr's quality profiles and folders, for the approve dialog. */
     suspend fun requestOptions(): RequestOptions
+
+    // ---------------------------------------------------------------- managing the server
+
+    /** The administrators' routes, for an app allowed `server` on an administrator's account. */
+    val admin: AdminApi get() = AdminApi.Unavailable
 }

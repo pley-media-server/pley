@@ -27,9 +27,12 @@ const KEYS = [
   "tvdb_api_key",
   "tvdb_pin",
   "music_metadata",
+  "book_metadata",
   "read_nfo",
   "scan_interval_minutes",
   "watch_libraries",
+  "strm_files",
+  "strm_probe",
   "detect_markers",
   "seek_previews",
   "previews_in_background",
@@ -160,6 +163,21 @@ ${form.tvdb_pin}`}
                 <Toggle checked={form.music_metadata} onChange={(v) => set("music_metadata", v)} label={t("server.metadata.musicToggle")} />
                 <TestButton label={t("server.metadata.testMusicBrainz")} test={{ service: "musicbrainz" }} />
               </Row>
+              {form.book_metadata !== undefined ? (
+                <Row
+                  label={t("server.metadata.books")}
+                  hint={
+                    <Trans
+                      t={t}
+                      i18nKey="server.metadata.booksHint"
+                      components={{ openlibrary: <Link href="https://openlibrary.org" />, audnexus: <Link href="https://audnex.us" /> }}
+                    />
+                  }
+                >
+                  <Toggle checked={form.book_metadata} onChange={(v) => set("book_metadata", v)} label={t("server.metadata.booksToggle")} />
+                  <TestButton label={t("server.metadata.testBooks")} test={{ service: "audiobooks" }} />
+                </Row>
+              ) : null}
               {form.read_nfo !== undefined ? (
                 <Row label={t("server.metadata.nfo")} hint={t("server.metadata.nfoHint")}>
                   <Toggle checked={form.read_nfo} onChange={(v) => set("read_nfo", v)} label={t("server.metadata.nfoToggle")} />
@@ -265,6 +283,17 @@ ${form.opensubtitles_password ?? ""}`}
                 />
                 {form.seek_previews ? null : <Note>{t("server.scanning.needsSeekPreviews")}</Note>}
               </Row>
+              {form.strm_files !== undefined ? (
+                <Row label={t("server.scanning.strm")} hint={t("server.scanning.strmHint")}>
+                  <Toggle checked={form.strm_files} onChange={(v) => set("strm_files", v)} label={t("server.scanning.strmToggle")} />
+                </Row>
+              ) : null}
+              {/* Only while .strm files are read: without them there is nothing to find. */}
+              {form.strm_probe !== undefined && form.strm_files ? (
+                <Row label={t("server.scanning.strmProbe")} hint={t("server.scanning.strmProbeHint")}>
+                  <Toggle checked={form.strm_probe} onChange={(v) => set("strm_probe", v)} label={t("server.scanning.strmProbeToggle")} />
+                </Row>
+              ) : null}
               <LibraryWorkRows form={form} set={set} />
               <Row label={t("server.scanning.interval")} htmlFor="scan-interval" hint={t("server.scanning.intervalHint")}>
                 <div className="flex items-center gap-2">

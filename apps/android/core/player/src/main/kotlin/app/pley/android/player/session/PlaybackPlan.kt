@@ -41,12 +41,14 @@ object PlaybackPlan {
     /**
      * [caps] as the server is told of one video: without the screen's Dolby
      * Vision when the engine says the display mode it plays in doesn't show
-     * it ([dolbyVisionShown] `false`), and without passthrough when the
-     * sound must be [decoded] here: the server converts what isn't.
+     * it ([dolbyVisionShown] `false`), without passthrough when the sound
+     * must be [decoded] here, and without the audio codecs this device
+     * failed to play in it ([refusedAudio]): the server converts what isn't.
      */
-    fun capsFor(caps: CapsSnapshot?, dolbyVisionShown: Boolean?, decoded: Boolean = false): CapsSnapshot? {
+    fun capsFor(caps: CapsSnapshot?, dolbyVisionShown: Boolean?, decoded: Boolean = false, refusedAudio: Set<String> = emptySet()): CapsSnapshot? {
         val shown = if (dolbyVisionShown == false) caps?.withoutDolbyVisionScreen() else caps
-        return if (decoded) shown?.withoutPassthrough() else shown
+        val sound = if (decoded) shown?.withoutPassthrough() else shown
+        return sound?.withoutAudio(refusedAudio)
     }
 
     /** The file to play: the one asked for, else the one that plays best here, else the first. */
@@ -287,12 +289,12 @@ object PlaybackPlan {
 }
 
 /**
- * The Dolby Vision guards: a session that would show wrong colours is
+ * The Dolby Vision guards: a session that would show wrong colors is
  * asked for again another way.
  *
  * - A remux of profile 5 that doesn't name its Dolby Vision (an older
  *   server, or none in its master playlist): TS segments lose the
- *   signalling, and profile 5 has no base layer to fall back to, so the
+ *   signaling, and profile 5 has no base layer to fall back to, so the
  *   picture comes out green and purple. It is transcoded instead
  *   (tone-mapped). One whose answer says it stays Dolby Vision
  *   ([PlaybackInfo.videoRange], "Dolby Vision P5") plays as it comes.

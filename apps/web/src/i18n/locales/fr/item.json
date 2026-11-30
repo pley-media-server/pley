@@ -38,13 +38,17 @@
     "collections_other": "{{count, number}} collections",
     "items_one": "{{count, number}} élément",
     "items_many": "{{count, number}} d’éléments",
-    "items_other": "{{count, number}} éléments"
+    "items_other": "{{count, number}} éléments",
+    "parts_one": "{{count, number}} partie",
+    "parts_many": "{{count, number}} de parties",
+    "parts_other": "{{count, number}} parties"
   },
   "sectionError": {
     "albums": "Impossible de charger les albums : {{error}}",
     "tracks": "Impossible de charger les titres : {{error}}",
     "seasons": "Impossible de charger les saisons : {{error}}",
-    "episodes": "Impossible de charger les épisodes : {{error}}"
+    "episodes": "Impossible de charger les épisodes : {{error}}",
+    "parts": "Impossible de charger les parties : {{error}}"
   },
   "summary": {
     "readMore": "Lire la suite"
@@ -120,6 +124,7 @@
       "match": "Corriger la correspondance…",
       "thumb": "Choisir la miniature…",
       "poster": "Choisir l’affiche…",
+      "cover": "Choisir la couverture…",
       "backdrop": "Choisir l’arrière-plan…"
     },
     "details": {
@@ -127,6 +132,7 @@
       "hint": "Les champs modifiés sont verrouillés <lock/> pour que les actualisations des métadonnées les conservent. Déverrouillez un champ pour que la prochaine actualisation le remplisse à nouveau.",
       "nfoHint": "Les champs venus du fichier NFO placé à côté l’emportent sur la source de métadonnées ; une modification ici l’emporte sur eux.",
       "genresPlaceholder": "Drame, Thriller",
+      "namesPlaceholder": "Un nom par ligne",
       "locked": "Verrouillé : cliquez pour déverrouiller",
       "willUnlock": "Sera déverrouillé",
       "ratingCountry": "Pays : {{country}}",
@@ -137,6 +143,10 @@
         "title": "Titre",
         "sort_title": "Titre de tri",
         "original_title": "Titre original",
+        "authors": "Auteurs",
+        "narrators": "Narrateurs",
+        "series": "Série",
+        "series_index": "Tome",
         "year": "Année",
         "release_date": "Date de sortie",
         "content_rating": "Classification",
@@ -152,15 +162,22 @@
     "match": {
       "title": "Corriger la correspondance",
       "byHand": "Associé ici à la main. Un fichier NFO placé à côté ne change pas cette correspondance tant que vous ne l’annulez pas.",
+      "bookByHand": "Associé ici à la main. Les actualisations et les fichiers du livre ne changent pas cette correspondance tant que vous ne l’annulez pas.",
       "undo": "Annuler la correction",
       "undone": "Correction de la correspondance annulée",
       "matched": "Associé à « {{title}} »",
       "noMatches": "Aucune correspondance. Essayez un autre titre, ou sans année.",
-      "current": "Actuel"
+      "current": "Actuel",
+      "bookTitle": "Titre, ou un ASIN Audible",
+      "author": "Auteur",
+      "noBookMatches": "Aucun résultat. Essayez un autre titre, sans auteur, ou l’ASIN du livre.",
+      "audible": "Audible · {{asin}}",
+      "openLibrary": "Open Library · {{id}}"
     },
     "artwork": {
       "titles": {
         "poster": "Choisir l’affiche",
+        "cover": "Choisir la couverture",
         "backdrop": "Choisir l’arrière-plan",
         "thumb": "Choisir la miniature"
       },
@@ -170,7 +187,8 @@
       "upload": "Envoyer une image…",
       "uploading": "Envoi…",
       "loadError": "{{error}} Vous pouvez quand même envoyer une image.",
-      "none": "TMDB n’a pas d’autre illustration pour cet élément."
+      "none": "TMDB n’a pas d’autre illustration pour cet élément.",
+      "noCovers": "Open Library et Audible n’ont pas de couverture pour ce livre. S’il est associé au mauvais livre, corrigez d’abord la correspondance."
     }
   },
   "request": {
@@ -268,6 +286,75 @@
       "release": "Date de sortie",
       "title": "Titre",
       "custom": "Personnalisé"
+    },
+    "category": "Catégorie",
+    "categoryHint": "L’onglet Collections les regroupe par catégorie.",
+    "onRecommended": "Afficher dans les recommandations de la bibliothèque",
+    "onHome": "Afficher sur l’accueil"
+  },
+  "collectionPoster": {
+    "title": "Changer l’affiche",
+    "background": "Fond",
+    "posters": "Affiches",
+    "custom": "Image",
+    "customHint": "Envoyez une image comme affiche de cette collection.",
+    "customHas": "Cette collection utilise une image que vous avez envoyée. Envoyez-en une autre pour la remplacer.",
+    "postersHint": "Jusqu’à ses quatre premières affiches en grille, ou son affiche seule s’il n’en a qu’une.",
+    "postersTmdb": "L’affiche de TMDB pour cette collection, ou ses premières affiches si TMDB n’en a pas.",
+    "postersIconHint": "Ses quatre premières affiches en grille, avec son icône sur une bande de couleur en bas.",
+    "colorHint": "Son icône sur une couleur unie.",
+    "color": "Couleur",
+    "iconLabel": "Icône",
+    "noIcon": "Aucune icône",
+    "noIconOnColor": "Un fond de couleur a besoin d’une icône",
+    "saved": "Affiche mise à jour",
+    "colors": {
+      "red": "Rouge",
+      "orange": "Orange",
+      "amber": "Ambre",
+      "green": "Vert",
+      "teal": "Bleu canard",
+      "blue": "Bleu",
+      "violet": "Violet",
+      "pink": "Rose",
+      "slate": "Ardoise"
+    },
+    "icons": {
+      "star": "Étoile",
+      "clock": "Horloge",
+      "calendar": "Calendrier",
+      "eye-off": "Non vu",
+      "heart": "Cœur",
+      "flame": "Flamme",
+      "trophy": "Trophée",
+      "award": "Récompense",
+      "sparkles": "Étincelles",
+      "ghost": "Fantôme",
+      "rocket": "Fusée",
+      "wand-sparkles": "Baguette magique",
+      "drama": "Masques de théâtre",
+      "face-grinning": "Sourire",
+      "swords": "Épées",
+      "zap": "Éclair",
+      "fingerprint": "Empreinte",
+      "mountain-snow": "Montagne",
+      "globe": "Globe",
+      "landmark": "Monument",
+      "video": "Caméra",
+      "dog": "Chien",
+      "baby": "Bébé",
+      "users": "Personnes",
+      "popcorn": "Pop-corn",
+      "book-open": "Livre",
+      "snowflake": "Flocon",
+      "sun": "Soleil",
+      "leaf": "Feuille",
+      "tree-pine": "Sapin",
+      "clapperboard": "Clap",
+      "tv": "Télé",
+      "music": "Musique",
+      "book-headphones": "Livre audio",
+      "layers": "Calques"
     }
   },
   "collections": {
@@ -276,7 +363,18 @@
     "moviesHint": "Les films d’une même collection TMDB sont regroupés ici dès que deux d’entre eux sont dans cette bibliothèque.",
     "moviesHintAdmin": "Les films d’une même collection TMDB sont regroupés ici dès que deux d’entre eux sont dans cette bibliothèque. Vous pouvez aussi créer les vôtres.",
     "showsHintAdmin": "Regroupez des séries dans vos propres collections.",
-    "noneHere": "Cette bibliothèque n’a pas encore de collection."
+    "noneHere": "Cette bibliothèque n’a pas encore de collection.",
+    "type": "Type",
+    "types": {
+      "all": "Tous les types",
+      "manual": "Faites à la main",
+      "smart": "Intelligentes",
+      "tmdb": "De TMDB"
+    },
+    "category": "Catégorie",
+    "allCategories": "Toutes les catégories",
+    "clearFilters": "Effacer les filtres",
+    "noMatches": "Aucune collection ne correspond à ces filtres"
   },
   "playlist": {
     "loadError": "Impossible de charger cette playlist",
@@ -306,5 +404,62 @@
     "loadError": "Impossible de charger vos playlists",
     "empty": "Aucune playlist pour l’instant",
     "emptyHint": "Créez-en une ici, ou utilisez « Ajouter à une playlist » sur un film, une série, un album ou un épisode (aussi d’un clic droit sur une affiche)."
+  },
+  "book": {
+    "kind": "Livre audio",
+    "and": "et",
+    "by": "de {{names}}",
+    "readBy": "Lu par {{names}}",
+    "seriesPlace": "{{series}}, tome {{number, number}}",
+    "progress": "Écouté",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "listenAgain": "Réécouter",
+    "fromStart": "Depuis le début",
+    "upTo": "Vous en êtes à {{part}}",
+    "parts": "Parties",
+    "chapters": "Chapitres",
+    "heard": "Terminé",
+    "markListened": "Marquer comme écouté",
+    "markUnlistened": "Marquer comme non écouté",
+    "listened": "Écouté",
+    "unlistened": "Non écouté",
+    "percentListened": "{{percent}} écouté"
+  },
+  "categories": {
+    "manage": "Catégories",
+    "title": "Catégories",
+    "hint": "Les collections sont regroupées par catégorie, dans cet ordre, dans chaque bibliothèque. Celles qui n’en ont pas sont sous Autres.",
+    "newName": "Nouvelle catégorie",
+    "deleteTitle": "Supprimer la catégorie ?",
+    "deleteMessage": "« {{title}} » sera supprimée. Ses collections restent, sous Autres.",
+    "drag": "Faites glisser pour réordonner",
+    "rename": "Renommer {{title}}",
+    "delete": "Supprimer {{title}}",
+    "moveUp": "Monter {{title}}",
+    "moveDown": "Descendre {{title}}",
+    "moved": "Catégorie {{title}} déplacée en position {{position}} sur {{total}}",
+    "fromLabel": "De l’étiquette {{label}}",
+    "pleys": "De Pley",
+    "taken": "Une autre catégorie porte déjà ce nom."
+  },
+  "rows": {
+    "drag": "Faites glisser pour réordonner",
+    "moveUp": "Monter {{title}}",
+    "moveDown": "Descendre {{title}}",
+    "remove": "Retirer {{title}}",
+    "moved": "Rangée {{title}} déplacée en position {{position}} sur {{total}}",
+    "recommendedTitle": "Rangées des recommandations",
+    "recommendedHint": "Les collections affichées en rangées dans les recommandations de cette bibliothèque, après Reprendre la lecture, pour tout le monde.",
+    "restore": "Rétablir celles de Pley",
+    "restored_one": "{{count, number}} collection rétablie",
+    "restored_many": "{{count, number}} de collections rétablies",
+    "restored_other": "{{count, number}} collections rétablies",
+    "nothingToRestore": "Rien à rétablir : les collections de Pley sont toutes là",
+    "noRows": "Aucune rangée pour l’instant.",
+    "add": "Ajouter une rangée",
+    "pick": "Choisissez une collection",
+    "homeTitle": "Rangées de l’accueil",
+    "homeHint": "Les rangées de l’accueil après Reprendre la lecture et Ma liste, pour tout le monde. Les collections du même titre dans plusieurs bibliothèques forment une seule rangée. Ajoutez une collection à l’accueil depuis sa fenêtre Modifier."
   }
 }

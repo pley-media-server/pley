@@ -15,12 +15,13 @@ Read the doc for the part you touch; they say how things work and why.
 | Server, its HTTP API, app sign-in | [docs/API.md](docs/API.md), [SECURITY.md](SECURITY.md) |
 | Transcoder and its protocol | [docs/TRANSCODER.md](docs/TRANSCODER.md) |
 | Quality, Automatic, playback decisions | [docs/QUALITY.md](docs/QUALITY.md) |
+| Themes, colors, the look of every app | [docs/THEMES.md](docs/THEMES.md) |
 | Data folder, caches, backups | [docs/STORAGE.md](docs/STORAGE.md) |
 | Plex- and Jellyfin-compatible APIs, tokens for other apps | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
 | Android, Kodi, Roku, Samsung and LG apps | [docs/ANDROID.md](docs/ANDROID.md), [docs/KODI.md](docs/KODI.md), [docs/ROKU.md](docs/ROKU.md), [docs/TV_PLATFORMS.md](docs/TV_PLATFORMS.md) (Samsung), [docs/LG.md](docs/LG.md) |
 | Apple apps (iPhone, iPad, Mac, Apple TV) | [docs/APPLE.md](docs/APPLE.md) |
 | Docker, Unraid, Windows, services | [deploy/README.md](deploy/README.md) |
-| Licences and dependencies | [LICENSING.md](LICENSING.md) |
+| Licenses and dependencies | [LICENSING.md](LICENSING.md) |
 | Versions, changelogs, CI | [docs/RELEASING.md](docs/RELEASING.md) |
 
 ## Check your work
@@ -33,6 +34,7 @@ too, each app's workflow when that app changes.
 | Rust (server, transcoder, protocol) | `cargo clippy --workspace --all-targets`, `cargo fmt --all`, `cargo test -p <crate>` (the whole workspace before a large change) |
 | A Rust dependency | `scripts/check-licenses.ps1` and `cargo deny check licenses` |
 | Web or desktop app | `bun run check` (type check, ESLint, Vitest) |
+| Docs, or an app's English words | `bun scripts/check-spelling.mjs` |
 | Samsung app, `packages/tv` | `bun run tv:check` |
 | Native Samsung app (`apps/tizen-native`), `packages/tv/test/fixtures` | `dotnet test apps/tizen-native/test/Pley.Tv.Core.Tests`, `dotnet build apps/tizen-native/src/Pley.Tv.Tizen` (and `bun run tv:check` for a fixture) |
 | A NuGet package | `bun scripts/check-nuget-licenses.mjs` after a build (`--write` when the packages the app ships change) |
@@ -44,9 +46,11 @@ too, each app's workflow when that app changes.
 | Docker image | built and checked by CI (`.github/workflows/server.yml`) |
 
 **Languages.** The server and every app (web and desktop, Samsung, LG,
-Android, Apple, Kodi and Roku) are in English, French and Spanish. As the
-last step of a change, put every word people read in each language: no
-text written into the code. Where each keeps its words:
+Android, Apple, Kodi and Roku) are in English, French, Spanish and Simplified
+and Traditional Chinese (`en`, `fr`, `es`, `zh-CN`, `zh-TW`; Apple's catalogs
+use `zh-Hans` and `zh-Hant`). As the last step of a change, put every word
+people read in each language: no text written into the code. Where each keeps
+its words:
 
 | App | Words | How |
 |---|---|---|
@@ -55,14 +59,16 @@ text written into the code. Where each keeps its words:
 | Samsung, web | `packages/tv/src/i18n/locales/<language>/<area>.json` | its own `t("key")` and `<Trans>`, in i18next's format |
 | Samsung, native | `apps/tizen-native/src/Pley.Tv.Core/Locales/<language>/<area>.json` | `Strings.T`, `Strings.Count`, in i18next's format |
 | LG | `apps/webos/crates/i18n/locales/<language>/<area>.json` | `pley_i18n::t!("area.key")`, checked against the English catalogs as the code builds; `t!("key", name = value)` for `{{name}}`, `count = n` for counts (in i18next's format) |
-| Android | `apps/android/**/src/main/res/values{,-fr,-es}/strings_<area>.xml` | Android resources: `stringResource`, `pluralStringResource` (one and other, plus many in French and Spanish); `UiText` for words made where nothing is drawn; the format functions' words from `formatWords` |
-| Kodi | `apps/kodi/plugin.video.pley/resources/language/resource.language.{en_gb,fr_fr,es_es}/strings.po` | Kodi's .po files, read by the add-on itself (`i18n.py`): `kodi.text("name")` by the names in `kodi.TEXT`, `kodi.count("name", n)` for counts (`kodi.COUNTS`: three ids in a row, one, many and other); `%s` for values, `{name}` where languages order them differently; the windows' XML through `layout.WORDS` |
+| Android | `apps/android/**/src/main/res/values{,-fr,-es,-zh-rCN,-zh-rTW}/strings_<area>.xml` | Android resources: `stringResource`, `pluralStringResource` (one and other, plus many in French and Spanish; only other in Chinese); `UiText` for words made where nothing is drawn; the format functions' words from `formatWords` |
+| Kodi | `apps/kodi/plugin.video.pley/resources/language/resource.language.{en_gb,fr_fr,es_es,zh_cn,zh_tw}/strings.po` | Kodi's .po files, read by the add-on itself (`i18n.py`): `kodi.text("name")` by the names in `kodi.TEXT`, `kodi.count("name", n)` for counts (`kodi.COUNTS`: three ids in a row, one, many and other); `%s` for values, `{name}` where languages order them differently; the windows' XML through `layout.WORDS` |
 | Roku | `apps/roku/locales/<language>/<area>.json` | its own `t("area.key")` (`components/lib/I18n.brs`), in i18next's format; component XML sets no text, the code does |
-| Apple | `apps/apple/{Pley,tvOS,TopShelf}/Localizable.xcstrings`, and `Localizable.xcstrings` in each PleyKit module with words | String Catalogs, the English the key: SwiftUI's literals (`Text("…")`, and `Text("…", bundle: .module)` in a module), `localized("…")` for words made in code, plural variations for counts (one and other, plus many in French and Spanish); `python3 apps/apple/scripts/check-strings.py` checks them |
+| Apple | `apps/apple/{Pley,tvOS,TopShelf}/Localizable.xcstrings`, and `Localizable.xcstrings` in each PleyKit module with words | String Catalogs, the English the key: SwiftUI's literals (`Text("…")`, and `Text("…", bundle: .module)` in a module), `localized("…")` for words made in code, plural variations for counts (one and other, plus many in French and Spanish; only other in Chinese); `python3 apps/apple/scripts/check-strings.py` checks them |
 
-Write English first, then French and Spanish as a native speaker would
+Write English first, then the other languages as a native speaker would
 put them, in Pley's tone, and check that they fit where the TVs' fixed
-layouts show them. Dates and numbers go through the language shown:
+layouts show them. Chinese counts every number the same way: one `other`
+form in each app, the same words in Kodi's three count ids. Dates and
+numbers go through the language shown:
 `currentLocale()` (`@/i18n`) on the web, `formatNumber`/`formatDate` in
 `packages/tv`, `Strings.Culture` in the native app, `pley_i18n::number`
 and `decimal` in the LG app, `shownLocale()` and `formatWords` on
@@ -79,11 +85,15 @@ claimed as checked.
 ## Rules that must hold
 
 **Licensing** ([LICENSING.md](LICENSING.md)). Pley is under the GNU
-AGPL, version 3 only (`AGPL-3.0-only`, the root [LICENSE](LICENSE)); only
-the Kodi add-on is GPL-2.0-or-later. Contributions come under the same
-licences ([CONTRIBUTING.md](CONTRIBUTING.md)).
+AGPL, version 3 only (`AGPL-3.0-only`, the root [LICENSE](LICENSE)), with
+an additional permission for app stores; only the Kodi add-on is
+GPL-2.0-or-later. Contributions come under the same licenses and the
+Contributor License Agreement ([CONTRIBUTING.md](CONTRIBUTING.md),
+[CLA.md](CLA.md)).
 
-- Add no dependency that is only available under a copyleft licence (GPL,
+- `LICENSE` holds the AGPL's text unchanged, below the app store
+  permission. Never edit the AGPL's text; a permission goes above it.
+- Add no dependency that is only available under a copyleft license (GPL,
   LGPL, AGPL and the like) to the server, the transcoder or any app other
   than the Kodi add-on. `scripts/check-licenses.ps1` and `deny.toml` enforce
   this for Rust, `scripts/check-nuget-licenses.mjs` for the native Samsung
@@ -101,8 +111,8 @@ licences ([CONTRIBUTING.md](CONTRIBUTING.md)).
   TV's C library: SDL2, EGL and GLES, luna-service2, GLib and LG's media
   libraries are the TV's own, opened at run time with `dlopen`, never
   linked or shipped. `cargo xtask check` enforces the libraries and the
-  crates' licences.
-- Don't add licence texts or headers of your own; new transcoder files
+  crates' licenses.
+- Don't add license texts or headers of your own; new transcoder files
   start with `// SPDX-License-Identifier: AGPL-3.0-only`, as the
   others do.
 
@@ -113,11 +123,26 @@ licences ([CONTRIBUTING.md](CONTRIBUTING.md)).
 - A route apps may use is listed in `APP_ROUTES` in
   `apps/server/src/auth/scopes.rs` with the scope it needs, and the count
   in `every_app_route_is_on_a_real_path` goes up with it. Administration
-  never goes to apps.
+  goes only to Pley's own apps, with the `server` scope, on an
+  administrator's account, never with a TV's code. It never reaches what
+  holds the server's keys and passwords (its settings, network, transcoder,
+  Radarr and Sonarr, backups, Live TV's sources), and no answer an app gets
+  carries a secret; nor one's own name, password, PIN, two-step sign-in,
+  devices or apps.
 - Input from outside (requests, files, IPTV providers, metadata sources) is
   bounded and checked: sizes, paths, formats. Pictures are served only as
   JPEG, PNG, WebP or GIF, never SVG or HTML from Pley's address.
 - No secrets, tokens or personal data in logs, code, tests or docs.
+
+**Themes** ([docs/THEMES.md](docs/THEMES.md)). Every theme must be
+readable by everyone, balanced and considered down to its last detail. The
+web app draws only in the theme's colors (white and black only on pictures
+and video), and `palettes.test.ts` holds every theme to WCAG's contrast. A
+new theme or a color change keeps it passing, and gets looked at over
+pictures in a dark and a light theme. Each profile keeps its own theme on
+each device. Every app that offers themes, TV apps included, draws the same
+themes and accents from `packages/themes/themes.json`, which its tests hold
+it to; one that doesn't says so in its doc.
 
 **Every app.** A feature people see is expected on every app (web and
 desktop, Android phone and TV, Samsung, LG, Kodi, Roku), the same way,
@@ -145,6 +170,11 @@ anywhere else people can see.
 
 ## Writing
 
+- **English** is American in everything people read: color, favorite,
+  center, license, canceled, program, -ize. Names in code, the API and
+  file formats keep the spelling of what they name (XMLTV's
+  `<programme>`). `bun scripts/check-spelling.mjs` checks the docs and
+  the apps' English words.
 - **Code** reads like the code around it: its naming, structure, error
   handling and comment density. Comments explain why, in plain sentences.
 - **Docs** are plain and in the present tense: what Pley does, for whom,
@@ -217,7 +247,7 @@ anywhere else people can see.
 
 Every pull request and issue gets labels when it's opened (`gh pr create
 --label`, `gh issue create --label`), and one that came without them is
-labelled when it's picked up. `gh label list` has them all.
+labeled when it's picked up. `gh label list` has them all.
 
 - One kind: `bug`, `enhancement`, `documentation` for a change to docs
   alone, or `release` for a release's pull request.

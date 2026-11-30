@@ -2,6 +2,7 @@ package app.pley.android.screens
 
 import androidx.navigation3.runtime.NavKey
 import app.pley.android.model.TitleKind
+import app.pley.android.screens.admin.AdminSection
 import kotlinx.serialization.Serializable
 
 /**
@@ -57,6 +58,10 @@ sealed interface PleyKey : NavKey {
     @Serializable
     data class Collection(val collectionId: Long) : PleyKey
 
+    /** A Home row of several libraries' collections of one title, opened together. */
+    @Serializable
+    data class MergedCollection(val collectionIds: List<Long>) : PleyKey
+
     /** A movie, show, season, episode or extra. */
     @Serializable
     data class Item(val itemId: Long) : PleyKey
@@ -70,6 +75,10 @@ sealed interface PleyKey : NavKey {
     /** An album; [trackId] is the track it was opened from, highlighted in its list. */
     @Serializable
     data class Album(val itemId: Long, val trackId: Long? = null) : PleyKey
+
+    /** An audiobook: its cover, who wrote and reads it, Play where it was left, its parts or chapters. */
+    @Serializable
+    data class Book(val itemId: Long) : PleyKey
 
     @Serializable
     data class Search(val query: String = "") : PleyKey
@@ -123,9 +132,31 @@ sealed interface PleyKey : NavKey {
     @Serializable
     data object Settings : PleyKey
 
+    /**
+     * This device's theme and accent (docs/THEMES.md), from Settings;
+     * [accent]: opened from a TV's Accent row, focus on the accent in use.
+     */
+    @Serializable
+    data class Appearance(val accent: Boolean = false) : PleyKey
+
     /** What this device decodes and shows, for when something doesn't play. */
     @Serializable
     data object Diagnostics : PleyKey
+
+    /** Managing the server, for an administrator's phone allowed to: its parts, as Settings in the web app. */
+    @Serializable
+    data object ManageServer : PleyKey
+
+    /**
+     * A part of managing the server; [id]: one thing of it on a page of its
+     * own (a library, an account, an invitation), [NEW] for a new one.
+     */
+    @Serializable
+    data class Manage(val section: AdminSection, val id: String? = null) : PleyKey {
+        companion object {
+            const val NEW = "new"
+        }
+    }
 
     /** Music playing now, with its queue. */
     @Serializable

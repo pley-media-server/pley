@@ -41,7 +41,6 @@
     "loading": "Loading…",
     "saved": "Saved",
     "none": "None",
-    "off": "Off",
     "on": "On",
     "unknown": "Unknown",
     "somethingWentWrong": "Something went wrong"
@@ -51,7 +50,9 @@
     "names": {
       "en": "English",
       "fr": "Français",
-      "es": "Español"
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文"
     },
     "accountHint": "What Pley is in for you, on every device you sign in on. Automatic follows each device's language.",
     "serverHint": "The language of the server's own words, and of the devices whose language Pley isn't in yet. Each person can choose their own on their Account page.",
@@ -151,7 +152,8 @@
     "nothing": "Nothing to play",
     "nothingYet": "Nothing to play yet",
     "albumEmpty": "This album has no tracks",
-    "artistEmpty": "No tracks found for this artist"
+    "artistEmpty": "No tracks found for this artist",
+    "bookEmpty": "This audiobook has no parts"
   },
   "remote": {
     "unknownDevice": "Unknown device",
@@ -163,6 +165,7 @@
     "tooMany": "Too many at once: try again in a moment",
     "castUnreachable": "{{device}} can't reach this server",
     "castFailed": "{{device}} didn't play it",
+    "connectionsFull": "{{device}} can't play the channel: all Live TV connections are in use",
     "pairingFailed": "{{device}} didn't pair",
     "pairFirst": "{{device}} wants pairing first: choose it in Play on… again",
     "wrongDevicePin": "That isn't the code {{device}} shows",
@@ -181,7 +184,8 @@
       "profiles": "Profiles",
       "requests": "Ask for movies and shows",
       "approvals": "Approve requests",
-      "activity": "What's playing"
+      "activity": "What's playing",
+      "server": "Manage the server"
     }
   },
   "tokens": {

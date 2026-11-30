@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { MarkGlyph } from "pley-placeholder";
 import type { DiscoverDetail, DiscoverTitle, ItemKind, ItemRequest, MediaRequest, NewRequest } from "../../api/types";
 import { displayAddress } from "../../auth/addresses";
 import { t } from "../../i18n";
@@ -54,7 +55,7 @@ export function stageOf(app: AppState, r: MediaRequest): StageWords {
   return stageWords(r, { manage: !!app.requests.value?.manage, hours24: hours24(app) });
 }
 
-/** A request's stage: a dot and the words in its colour (waiting amber, on its way blue, ready green, refused red, gone grey). */
+/** A request's stage: a dot and the words in its color (waiting amber, on its way blue, ready green, refused red, gone gray). */
 export function StagePill(p: { words: StageWords; small?: boolean }) {
   return (
     <span class={`stage-pill tone-${p.words.tone}${p.small ? " small" : ""}`}>
@@ -99,7 +100,7 @@ export function ItemRequestLine(p: { request: MediaRequest }) {
 
 /**
  * A title from TMDB as a poster: its badge ("In library", "Requested"…)
- * on the picture in the badge's colour, its name and year under it.
+ * on the picture in the badge's color, its name and year under it.
  * Props are plain values, so a row drawn again draws only the tiles whose
  * badge changed.
  */
@@ -109,6 +110,8 @@ function TitleTileView(p: {
   name: string;
   subtitle: string;
   poster: string | null;
+  /** The glyph on a poster that won't come: the title's kind's. */
+  mark: MarkGlyph;
   badge: string | null;
   tone: Tone;
   fid: string;
@@ -130,7 +133,7 @@ function TitleTileView(p: {
     >
       <div class="tile-well" style={`width:${spec.w}px;height:${spec.h}px`}>
         <div class="tile-clip">
-          <Art candidates={p.poster ? [p.poster] : []} width={spec.w} title={p.name} showTitle class="tile-clip" priority={p.priority} />
+          <Art candidates={p.poster ? [p.poster] : []} width={spec.w} title={p.name} mark={p.mark} class="tile-clip" priority={p.priority} />
           <div class="tile-hairline" />
           {p.badge && <div class={`title-badge t-badge tone-${p.tone}`}>{p.badge}</div>}
         </div>
@@ -141,12 +144,14 @@ function TitleTileView(p: {
   );
 }
 
-/** A request as a wide tile: its picture, a download's progress on it, the title, and its stage in the stage's colour. */
+/** A request as a wide tile: its picture, a download's progress on it, the title, and its stage in the stage's color. */
 export const RequestTile = memo(RequestTileView, ["priority"]);
 
 function RequestTileView(p: {
   name: string;
   art: string[];
+  /** The glyph on a picture that won't come: the title's kind's. */
+  mark: MarkGlyph;
   stage: string;
   tone: Tone;
   progress: number | null;
@@ -163,7 +168,7 @@ function RequestTileView(p: {
     <F class="tile" style={`width:${spec.w}px`} fid={p.fid} initial={p.initial} label={`${p.name}, ${p.stage}`} onSelect={p.onSelect} onFocus={p.onFocus}>
       <div class="tile-well" style={`width:${spec.w}px;height:${spec.h}px`}>
         <div class="tile-clip">
-          <Art candidates={p.art} width={spec.w} title={p.name} showTitle class="tile-clip" priority={p.priority} />
+          <Art candidates={p.art} width={spec.w} title={p.name} mark={p.mark} class="tile-clip" priority={p.priority} />
           <div class="tile-hairline" />
           {p.progress !== null && (
             <div class="tile-progress">

@@ -9,7 +9,7 @@ APIs, so that apps and tools written for them work with Pley:
   direct-play clients. It is on by default, on Pley's own port.
 - the **Jellyfin-compatible API**, for Jellyfin's apps and others built on
   its API (Findroid, JellyCon, Plezy, Infuse), and activity monitors such
-  as Tracearr. It is off until an administrator turns it on.
+  as Tracearr. It is on by default, on Pley's own port.
 
 Both use the same libraries, users, watch state and playback sessions as
 Pley's own API, so what is watched or changed in one shows up in the others.
@@ -27,8 +27,8 @@ tool at Pley, and for anyone extending the APIs.
 
 ## Turning them on
 
-**Settings → Network** sets each API: off, on Pley's port, or on a port of
-its own.
+Both APIs answer on Pley's port by default. **Settings → Network** sets
+each one: off, on Pley's port, or on a port of its own.
 
 - **On Pley's port**: the API answers on Pley's own address, behind a
   reverse proxy's HTTPS too. Apps and tools connect to the address the web
@@ -42,7 +42,7 @@ The same is set elsewhere as:
 
 | Where | Plex-compatible API | Jellyfin-compatible API |
 |---|---|---|
-| Command line | `--plex-bind web` (the default), `--plex-bind 0.0.0.0:32400` or `--plex-bind off` | `--jellyfin-bind off` (the default), `--jellyfin-bind web` or `--jellyfin-bind 0.0.0.0:8096` |
+| Command line | `--plex-bind web` (the default), `--plex-bind 0.0.0.0:32400` or `--plex-bind off` | `--jellyfin-bind web` (the default), `--jellyfin-bind 0.0.0.0:8096` or `--jellyfin-bind off` |
 | Environment | `PLEY_PLEX_BIND` | `PLEY_JELLYFIN_BIND` |
 | `pley.toml` | `plex_bind = "web"` | `jellyfin_bind = "web"` |
 
@@ -53,7 +53,8 @@ retried every 30 seconds, and Settings → Network shows why Pley isn't
 listening there.
 
 On Pley's port, a request that names itself the Plex-compatible API's (an
-`X-Plex-…` header, or such a parameter in the query) goes to that API; the
+`X-Plex-…` header, such a parameter in the query, or a path with Plex's `:`
+segments, such as a player's `/audio/:/transcode/…`) goes to that API; the
 rest is told apart as each API's section says. `/api/…` and
 `/.well-known/…` are always Pley's own.
 
@@ -61,7 +62,7 @@ rest is told apart as each API's section says. `/api/…` and
 
 | Port | What answers there |
 |---|---|
-| TCP 7539, Pley's port | The Plex-compatible API (its default), and the Jellyfin-compatible API when it is on Pley's port |
+| TCP 7539, Pley's port | The Plex- and Jellyfin-compatible APIs (their default) |
 | TCP 32400 | The Plex-compatible API, only when given a port of its own |
 | TCP 8096 | The Jellyfin-compatible API, only when given a port of its own |
 
@@ -228,21 +229,27 @@ for movie in server.library.section('Movies').search(unwatched=True):
 
 A tool works when it takes a server's address and a token, as these do:
 Kometa, `python-plexapi` scripts, poster and artwork tools, refresh
-triggers in the manner of Autoscan (a refresh's `?path=` is ignored: the
-whole library is scanned again), and Maintainerr's collections.
+triggers in the manner of Autoscan (a refresh's `?path=` has only the
+folder of the title it names scanned again, or the whole library when
+the library's folders don't hold it), and Maintainerr's collections.
 
 Kometa takes Pley's address and a token under `plex` in its `config.yml`
 (`url: http://pley.local:7539`, `token: …`). The token may Manage
 libraries and See everyone's activity (Kometa reads where files are, for
 its asset folders and overlays), and is best limited to Kometa's address.
+Pley and Kometa's `franchise` default both make collections from TMDB's,
+so a library with both has two of each; keep one. Turning off Make
+collections from TMDB in the library's settings (Settings → Libraries)
+leaves them to Kometa, with its posters and the films its addons put in
+them; leaving `franchise` out of Kometa's `collection_files` keeps Pley's,
+under Box sets.
 What Pley doesn't do for it:
 
 - collections and overlays on what Pley doesn't filter by, such as audio
   or subtitle language, Plex's `hdr` and `dovi`, country or network: their
   searches answer `400` and Kometa reports that collection's error, rather
   than acting on the whole library;
-- collection modes and promoting collections to home pages, which Pley
-  doesn't have (changes answer `400`);
+- collection modes, which Pley doesn't have (changes answer `400`);
 - what Kometa does through plex.tv: playlists' `sync_to_users`,
   `plex_watchlist`, and what it asks a Plex Pass for.
 
@@ -306,9 +313,9 @@ them.
   `/library/metadata/{key}`, and `/library/collections/{id}` and
   `/playlists/{id}` take the plain ids too. Media and parts use the media
   file id. Stream ids are `file id × 10000 + stream index`.
-- **Order.** Sections, and the home hubs of each, come in the user's library
-  order in Pley (Settings → Libraries), else the administrators' order; new
-  ones come last.
+- **Order.** Sections come in the user's library order in Pley (Settings →
+  Libraries), else the administrators' order; new ones come last. Hubs
+  come in the order administrators give Home's and each library's rows.
 - **Types.** Movies and episodes are `Video` elements, shows, seasons,
   artists and albums are `Directory` elements, and tracks are `Track`
   elements, with the API's `type` values.
@@ -317,9 +324,15 @@ them.
   metadata found, in the API's usual form: `imdb://`, `tmdb://` (movies and
   shows), `tvdb://` (shows) and `mbid://` (artists and albums). The `guid`
   filter finds items by any of them.
+- **.strm files.** A `Part` of a `.strm` file
+  ([CONFIGURATION.md](CONFIGURATION.md#strm-files)) has the file's path as
+  its `file` and gives the media through Pley at its `key`; the address
+  the file names is never given. `container` and `size` are the media's
+  once it has been opened or played (`strm` and 0 before).
 - **Editions.** Movies whose versions are tagged with an edition
-  (`{edition-Director's Cut}` in the file or folder name) carry the default
-  version's `editionTitle`.
+  (`{edition-Director's Cut}` in the file or folder name), or name one in
+  words (`Film (2010) - Director's Cut`), carry the default version's
+  `editionTitle`.
 - **Watch state.** `viewCount` is the play count of watched items and 0 once
   an item is marked unplayed. `viewOffset` is the resume position.
   `/:/progress` and `/:/timeline` count as Pley's own progress reports (90 %
@@ -329,7 +342,9 @@ them.
   Pley playback session. It is listed in `/status/sessions` (with `User`,
   `Player` and `Session`, plus `TranscodeSession` for HLS) and in Pley's
   dashboard. The user's Pley apps list it among their sessions, and can
-  only stop it: Plex clients get no other remote commands from Pley.
+  only stop it: Plex clients get no other remote commands from Pley. The
+  dashboard's Clients list names a client by its token's account and its
+  `X-Plex-Device-Name` (or `X-Plex-Product`).
 - **Notifications.** `/:/websockets/notifications` (token as `X-Plex-Token`
   query parameter or header) streams JSON `NotificationContainer`s:
   - `playing`: a session starts, pauses, resumes or stops, and every 10 s
@@ -365,7 +380,8 @@ them.
   first version's `Chapter`s, with a `thumb` once the file has previews.
 - **Markers.** With `includeMarkers=1`, details list the intro and credits
   Pley found in the first version as `Marker`s (`type`, `startTimeOffset`,
-  `endTimeOffset` in ms; credits are `final`), for Skip Intro and Skip
+  `endTimeOffset` in ms; credits running to the end of the file are
+  `final`, where Plex apps offer the next episode), for Skip Intro and Skip
   Credits in clients.
 - **Cast and crew.** Details carry `Role` (with the part as `role`),
   `Director`, `Writer` and `Producer` tags. Their `id` is the Pley person id
@@ -381,10 +397,10 @@ them.
 | Area | Endpoints |
 |---|---|
 | Server | `/`, `/identity`, `/servers`, `/accounts` (listed, never changed), `/myplex/account`, `/system`, `/prefs`, `/:/prefs` (`PUT` answers `403`: no token changes the server's settings), `/media/providers`, `/:/websockets/notifications`; `/clients`, `/devices`, `/activities`, `/butler` and `/updater/status` answer empty containers |
-| Sections | `/library`, `/library/sections` (`allowSync="1"` for a token with `manage`: Kometa takes a section without it for a read-only token), `/library/sections/{id}`, `…/all`, `…/albums`, `…/recentlyAdded`, `…/onDeck`, `…/search`, `…/firstCharacter`, `…/collections`, `…/{genre,year,decade,contentRating,studio,actor,director,writer,producer,label}` (filter choices), `…/prefs` (no settings; `PUT` answers `403`), `…/refresh` and `/library/sections/all/refresh` (`manage`); `…/emptyTrash` and `…/analyze` are accepted and change nothing |
-| Items | `/library/metadata/{id}` (comma-separated ids allowed; a collection's or playlist's key answers as `/library/collections/{key}` or `/playlists/{key}` does, and `…/children`, its pictures and `…/refresh` reach it too), `…/extras` (trailers and other bonus material as `clip`s with the API's `extraType` and `subtype`), `…/children`, `…/allLeaves`, `…/grandchildren`, `…/related` ("More Like This" hub), `…/similar` (the same items), `…/thumb[/{version}]`, `…/art[/{version}]`, `…/posters` and `…/arts` (the picture shown, a `Photo` named `upload://…` when it was set by hand and `metadata://…` when it is the metadata agent's), `…/file?url=` (the picture a `Photo` names), `…/themes`, `…/clearLogos` and `…/squareArts` (none), `…/refresh` (`manage`) |
-| Lists | `/library/all`, `/library/onDeck`, `/library/recentlyAdded`, `/hubs`, `/hubs/sections/{id}`, `/hubs/continueWatching/items`, `/hubs/sections/{id}/continueWatching/items`, `/hubs/sections/{id}/manage` (empty: Pley promotes collections to no hubs, so `POST` promoting one and `PUT …/manage/{identifier}[/move]` answer `400`), `/hubs/home/recentlyAdded`, `/hubs/search`, `/search`, `PUT /actions/removeFromContinueWatching?ratingKey=` (the movie, or the episode's show, leaves the user's Continue Watching until it is played again, as `DELETE /api/continue-watching/{id}`) |
-| Collections | `/library/sections/{id}/collections` (also `…/all?type=18`), `/library/collections/{id}` (`includePreferences=1`), `…/children`, `…/{thumb,art,composite}[/{version}]`, `PUT …/prefs`, `PUT …/items/{item}/move?after=`, `PUT …/refresh` (changes nothing: a collection has no metadata of its own to fetch); changes under [Editing](#editing) |
+| Sections | `/library`, `/library/sections` (`allowSync="1"` for a token with `manage`: Kometa takes a section without it for a read-only token), `/library/sections/{id}`, `…/all`, `…/albums`, `…/recentlyAdded`, `…/onDeck`, `…/search`, `…/firstCharacter`, `…/collections`, `…/{genre,year,decade,contentRating,studio,actor,director,writer,producer,label}` (filter choices), `…/prefs` (no settings; `PUT` answers `403`), `…/refresh` and `/library/sections/all/refresh` (`manage`; a section's `?path=` scans only that title's folder, see [Which tools work](#which-tools-work)); `…/emptyTrash` and `…/analyze` are accepted and change nothing |
+| Items | `/library/metadata/{id}` (up to 5,000 comma-separated ids, more than 500 by pages with `X-Plex-Container-Start` and `-Size`; a collection's or playlist's key answers as `/library/collections/{key}` or `/playlists/{key}` does, and `…/children`, its pictures and `…/refresh` reach it too), `…/extras` (trailers and other bonus material as `clip`s with the API's `extraType` and `subtype`), `…/children`, `…/allLeaves`, `…/grandchildren`, `…/related` ("More Like This" hub), `…/similar` (the same items), `…/thumb[/{version}]`, `…/art[/{version}]`, `…/posters` and `…/arts` (the picture shown, a `Photo` named `upload://…` when it was set by hand and `metadata://…` when it is the metadata agent's), `…/file?url=` (the picture a `Photo` names), `…/themes`, `…/clearLogos` and `…/squareArts` (none), `…/refresh` (`manage`) |
+| Lists | `/library/all`, `/library/onDeck`, `/library/recentlyAdded`, `/hubs`, `/hubs/sections/{id}`, `/hubs/continueWatching/items`, `/hubs/sections/{id}/continueWatching/items`, `/hubs/sections/{id}/manage` (see [Hubs](#hubs)), `/hubs/home/recentlyAdded`, `/hubs/search`, `/search`, `PUT /actions/removeFromContinueWatching?ratingKey=` (the movie, or the episode's show, leaves the user's Continue Watching until it is played again, as `DELETE /api/continue-watching/{id}`) |
+| Collections | `/library/sections/{id}/collections` (also `…/all?type=18`), `/library/collections/{id}` (`includePreferences=1`), `…/children`, `…/{thumb,art,composite}[/{version}]`, `PUT …/prefs`, `PUT …/items/{item}/move?after=`, `PUT …/refresh` (changes nothing: a collection has no metadata of its own to fetch); changes under [Editing](#editing). Pley's own four collections in each library (Recently Added and the like) aren't listed: they stand for Plex's built-in rows |
 | Playlists | `GET`/`POST /playlists` (`?type=&title=&uri=…/library/metadata/1,2`, or `smart=1&uri=…/library/sections/{id}/all?…` for a smart playlist of that listing; `?smart=0\|1` filters the list), `GET`/`PUT` (`?title.value=` or `?title=`)/`DELETE /playlists/{id}`, `GET`/`PUT /playlists/{id}/items` (`?uri=`), `DELETE /playlists/{id}/items/{playlistItemID}`, `PUT …/{playlistItemID}/move?after=`, `/playlists/{id}/composite/{version}` |
 | Previews | `/library/parts/{id}/indexes/sd` (BIF), `/library/parts/{id}/indexes/sd/{offset}` (the frame at `offset` ms), `/library/media/{id}/chapterImages/{n}` |
 | Playback | `/library/parts/…`, `/library/streams/{id}` (subtitles), `/:/timeline`, `/:/progress`, `/:/scrobble`, `/:/unscrobble`, `/:/rate?key=&rating=` (the user's rating, 0-10; negative clears it), `/status/sessions`, `/status/sessions/terminate?sessionId=&reason=` (`manage`: stops the session whose `Session` `id` it is, `reason` as the message its player shows, as `DELETE /api/sessions/{id}`; that client's reports don't start it again), `/transcode/sessions`, `/{video,audio}/:/transcode/universal/{start.m3u8,start,decision,stop,ping,session/…}` |
@@ -404,7 +420,9 @@ does:
   (Pley's locked fields, listed in details as `Field` elements with
   `locked="1"`); `field.locked=1` alone keeps the current value,
   `field.locked=0` gives the field back to the metadata agent, and a value
-  sent with `field.locked=0` is written but not kept.
+  sent with `field.locked=0` is written but not kept. One request edits up
+  to 5,000 items; a longer list, or an id that isn't a number, is refused
+  and nothing of it is applied.
 - Tags: `genre[0].tag.tag=Horror` adds a genre, `genre[].tag.tag-=Horror,Drama`
   removes (each name percent-encoded once more, as `python-plexapi` sends
   them). The same for `label`, which details list as `Label` and the
@@ -463,12 +481,16 @@ does:
   see it. Collections report `smart` and, for smart ones, the listing as
   `content`. `PUT /library/collections/{id}/items?uri=…` adds items (or
   gives a smart collection a new listing), `DELETE …/items/{item}` removes
-  one and `DELETE /library/collections/{id}` deletes the collection.
+  one and `DELETE /library/collections/{id}` deletes the collection. A
+  collection or a playlist takes up to 5,000 items from one `uri`; a longer
+  list, or an id that isn't a number, is refused and nothing of it is
+  added.
 
 ### Searching and filtering
 
 `/library/sections/{id}/all` accepts `type` (1 movie, 2 show, 3 season, 4
 episode, 8 artist, 9 album, 10 track), `sort` (`titleSort`, `addedAt`,
+`episode.addedAt` (shows by their newest episode, Last Episode Date Added),
 `originallyAvailableAt`, `year`, `rating`, `audienceRating`, `lastViewedAt`,
 `viewCount`, `duration`, `index`, `id`, `updatedAt`; with `:desc`, several
 comma-separated), `limit` and the API's filters with their operators:
@@ -495,6 +517,14 @@ or joined as the query string joins them: `or=1` between two filters
 matches either, `and=1` both, and `push=1` … `pop=1` group them, as in
 `push=1&genre=Comedy&or=1&genre=Horror&pop=1&year>>=1980`. `and` binds
 tighter than `or`, and groups nest eight deep at most.
+
+Genres, labels, content ratings and studios are filtered by name, or by
+the `key` their filter choices list (`/library/sections/{id}/label` and the
+like). A choice's key is its name, unless the name holds a character a query
+string would break (`+`, `&`, `=`, `#`, `%`, `,`) or `~`: then it is `~` and
+the name's UTF-8 bytes in hex (`Disney+ Movies` is `~4469736e65792b204d6f76696573`),
+which comes through whether a tool encodes it or, as Kometa does in a smart
+collection's filter, puts it in as it is.
 
 Filters on ancestors work (`artist.id=5` on albums, `show.title=…` on
 episodes). A filter Pley can't apply answers `400` (`Pley can't filter by
@@ -531,6 +561,48 @@ validates collection searches against. A section's `label` choices name
 its collections' labels too, and `/library/sections/{id}/label?type=18`
 names only those.
 
+A collection's group label puts it under a category in Pley
+([API.md](API.md#categories)): its one label besides `Kometa` (or `PMM`),
+such as Kometa's `Seasonal` or `Decade`, names the category, made when
+there is none of that name. The category follows the labels as they
+change, unless an administrator chose one in Pley. A category made from a
+label keeps taking that label's collections after it is renamed; deleted,
+it comes back the next time the label is set. This holds for the
+Jellyfin-compatible API's tags on collections too.
+
+### Hubs
+
+`/hubs` (Home) and `/hubs/sections/{id}` (a section's Recommended) show
+the rows administrators choose in Pley
+([API.md](API.md#rows)), after Continue Watching. Collections of one title
+in different sections are rows of their own here, side by side, as Plex
+has them; Plex's apps put them together. A hub holds up to 30 titles
+(`count`, 12 when it isn't given).
+
+`/hubs/sections/{id}/manage` is hub management, as Kometa's
+`visible_library`, `visible_home` and `visible_shared` use it. It lists the
+section's hubs: Pley's own four collections by Plex's identifiers for its
+built-in rows (`movie.recentlyadded`, `movie.recentlyreleased`,
+`movie.topunwatched`, `tv.recentlyadded`, `tv.recentlyaired`,
+`tv.toprated`) and `movie.toprated` and `tv.topunwatched` where Plex has
+none, then the other collections shown anywhere as
+`custom.collection.<section>.<key>`; with `metadataItemId`, that
+collection's alone. `promotedToRecommended` (or `recommendationsVisibility`)
+shows a collection on the section's Recommended. Pley has one Home for
+everyone, which administrators see too: `promotedToOwnHome` (or
+`homeVisibility`) puts a collection there or takes it off, and the listing
+gives `promotedToSharedHome` as the same. python-plexapi and Kometa send
+both Homes, the one they don't change as they read it, so
+`promotedToSharedHome` counts only without `promotedToOwnHome`: Kometa's
+`visible_home` places a collection on Home, and `visible_shared` alone
+doesn't. A Home only for Plex's owner, or only for friends, can't be had.
+`POST …/manage?metadataItemId=` and `PUT …/manage/{identifier}` set them,
+`PUT …/move?after=` orders Recommended (Home's order is set in Pley), and
+`DELETE …/manage/{identifier}` takes a collection off both (Pley's own,
+listed `deletable="0"`, are hidden, not deleted: `400`); moving one that
+isn't on Recommended leaves it off. It needs `manage`, to read it too: it
+names collections others may not see.
+
 ### Tested
 
 The server's tests (`apps/server/tests/plex*.rs`, `compatibility_tokens.rs`
@@ -542,10 +614,12 @@ playback and sessions, editing, collections, playlists and play queues.
 
 - The vendor's cloud service: its sign-in, server claiming, sharing and
   remote access, and the apps that depend on it to find servers.
+- Audiobook libraries: Plex has no such sections, and its apps would read
+  books as albums of tracks, so the API lists none, nor their books in
+  search or history, and edits none of them.
 - Accounts: they are listed, never made, changed or deleted.
 - Collection modes (`collectionMode`): Pley has none.
-- Promoting collections to home pages and recommendations (hub
-  management), theme music, logos and square art: changes answer `400`.
+- Theme music, logos and square art: changes answer `400`.
 - Artwork from addresses on other hosts (upload the file instead), and
   per-item preferences (`/prefs`).
 - Filters on descendants (`episode.title` on shows) and on `hdr`, `dovi`,
@@ -572,7 +646,8 @@ Requests are told apart like this:
   request carries: players fetch streams and pictures without a header, and
   a path Pley doesn't answer gets Jellyfin's `404`, not a page. A request
   that names itself the Plex-compatible API's goes to that one while it is
-  on Pley's port too: their paths meet (`/library`, `/system`, `/devices`).
+  on Pley's port too: their paths meet (`/library`, `/system`, `/devices`,
+  `/audio`).
 - A path both have (`/Library`, `/Playlists`, `/Search`) goes to it only
   with a Jellyfin app's `Authorization: MediaBrowser …` header or token,
   which browsers asking for the web app never send. Those answers vary with
@@ -652,9 +727,11 @@ Many players open streams, subtitles and pictures without a token:
   session ends, the token is revoked or ends, or the account is disabled.
 - **Pictures.** `/Items/{id}/Images/{type}` answers without a token for an
   id it was given; with a token, only for what its user may see. A
-  collection's picture, its own or its first title's, is chosen by whose
-  list the collection was in: its `ImageTags` say whose, so that a title
-  someone may not see never shows through it.
+  collection's picture (its own, one drawn from the posters of the titles
+  its user may see, or its first such title's, as
+  [API.md](API.md)'s Posters says) is chosen by whose list the collection
+  was in: its `ImageTags` say whose, and change with the titles it's
+  drawn from, so that a title someone may not see never shows through it.
 
 Files are shown by their names alone (`Path: "/Film (2020).mkv"`), never
 where the server keeps them.
@@ -683,6 +760,12 @@ address is read the same way: without codecs, H.264 and AAC; without
 dynamic ranges, HDR10, HDR10+ and HLG as they are, and no Dolby Vision
 without a base layer.
 
+- A `.strm` file ([CONFIGURATION.md](CONFIGURATION.md#strm-files)) is a
+  media source like a file's: `Protocol` is `File`, `IsRemote` is false and
+  `Path` is the `.strm` file's name, never the address it names, which
+  Jellyfin's own server gives its apps. `PlaybackInfo` finds what the
+  media is when it isn't known, as Jellyfin does, and
+  `/Videos/{id}/stream` and `/Items/{id}/Download` give it through Pley.
 - The video is copied when its codec is listed and within its limits:
   H.264 and HEVC in either kind of segment, VP9 and AV1 in fMP4 only.
   Otherwise it is converted, to HEVC Main 10 where HDR stays HDR (the app
@@ -696,7 +779,16 @@ without a base layer.
 - The sound is copied when its codec is listed (AAC, MP3, AC-3, E-AC-3),
   else converted: to E-AC-3 or AC-3 5.1 where the app lists them and takes
   six channels, else to AAC on as many channels as it takes, up to 5.1
-  (stereo when it doesn't say).
+  (stereo when it doesn't say). `AllowAudioStreamCopy=false`, which apps
+  send once they have failed on the sound, converts it whatever it is, in
+  the same way but never to its own codec: E-AC-3 becomes AC-3 5.1 or AAC.
+- `PlaybackInfo` takes `AllowVideoStreamCopy=false` and
+  `AllowAudioStreamCopy=false` too, as Jellyfin's apps send them when they
+  retry after a playback error, and writes them into the `TranscodingUrl`,
+  as Jellyfin does: jellyfin-web looks for them there to know how far its
+  retries have gone (the video converted first, then the sound too). As in
+  Jellyfin, whether the file plays as it is stays up to `EnableDirectPlay`,
+  and `AllowVideoStreamCopy=false` turns off `SupportsDirectStream`.
 - The answer is the stream's own multivariant playlist, which names what
   it carries (`CODECS`, `SUPPLEMENTAL-CODECS` for Dolby Vision,
   `VIDEO-RANGE`), in one size; `TranscodingContainer` says `mp4` for fMP4.
@@ -716,7 +808,9 @@ WebVTT or SubRip at their `DeliveryUrl`.
 
 A player's reports (`/Sessions/Playing`, `/Progress`, `/Stopped`) keep the
 resume point and the watched state by Pley's rules, and show as playback on
-Pley's Dashboard, by the device's `DeviceId`. Playback stopped from Pley
+Pley's Dashboard, by the device's `DeviceId`; the dashboard's Clients list
+names the app by its token's account and its `Device` (or `Client`), and its
+player's streams with it. Playback stopped from Pley
 tells the device's socket (`Playstate` `Stop`), and its reports don't start
 it again until it stops. `/MediaSegments/{id}` gives the intro and credits
 Pley found as `Intro` and `Outro`, for Skip buttons.
@@ -815,7 +909,8 @@ apps do, by Pley's rules ([API.md](API.md#playlists)):
 - Collections are a library's, for everyone who sees it: only a token with
   `manage` makes and changes them (`403` otherwise), with movies and shows
   of its library. Without a library (`parentId`), a new one is in its first
-  title's.
+  title's. Pley's own four in each library (Recently Added and the like)
+  aren't listed.
 - `DELETE /Items/{id}` deletes the caller's playlist, or with `manage` a
   collection; `CanDelete` says which. A title is never deleted (`403`).
 
@@ -914,6 +1009,8 @@ Run against Pley with the API on Pley's port and on a port of its own:
 
 - Quick Connect, and so signing in from an app with an account that uses
   two-step sign-in.
+- Audiobook libraries: the API lists none, nor their books, and edits none
+  of them.
 - Administration: the dashboard, users, libraries, plugins, scheduled
   tasks and logs. Activity monitors see what is playing
   ([Activity monitors](#activity-monitors)).

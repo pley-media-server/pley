@@ -1,12 +1,11 @@
-//! The controller's clocks on `SimEngine`: the reports' cadence, Up Next's
-//! timing, and the sleep timer.
+//! The controller's clocks on `SimEngine`: the reports' cadence and Up Next's
+//! timing.
 
 mod common;
 
 use common::*;
 use pley_core::model::{ItemKind, ItemSummary, Marker, MarkerKind, UserState};
 use pley_player::controller::Phase;
-use pley_player::sleep::SleepChoice;
 
 /// The progress reports and session ends said so far.
 fn reports(w: &World) -> Vec<String> {
@@ -52,19 +51,31 @@ fn episode() -> World {
 }
 
 fn episode_with(tweak: impl FnOnce(&mut pley_player::PlayerEnv)) -> World {
+    credits_until(7_200_000, true, tweak)
+}
+
+/// An episode of 2 h whose credits run from 7,100 s to `end_ms`, and the episode after it. Unless
+/// `known`, neither the item, the session nor the player says how long it is.
+fn credits_until(end_ms: i64, known: bool, tweak: impl FnOnce(&mut pley_player::PlayerEnv)) -> World {
     let mut detail = item(file());
     detail.summary.kind = ItemKind::Episode;
     detail.summary.grandparent_title = Some("Show".into());
     detail.summary.parent_index = Some(1);
     detail.summary.index = Some(1);
-    detail.markers = vec![Marker {
-        file_id: 7,
-        kind: MarkerKind::Credits,
-        start_ms: 7_100_000,
-        end_ms: 7_200_000,
-        ..Marker::default()
-    }];
-    let fake = Fake::new(detail, |req| info(|i| i.session_id = format!("s{}", req.item_id)));
+    if !known {
+        detail.summary.duration_ms = None;
+        detail.files[0].duration_ms = None;
+    }
+    detail.markers =
+        vec![Marker { file_id: 7, kind: MarkerKind::Credits, start_ms: 7_100_000, end_ms, ..Marker::default() }];
+    let fake = Fake::new(detail, move |req| {
+        info(|i| {
+            i.session_id = format!("s{}", req.item_id);
+            if !known {
+                i.duration_ms = 0;
+            }
+        })
+    });
     fake.set_next(Some(ItemSummary {
         id: 71,
         kind: ItemKind::Episode,
@@ -90,7 +101,6 @@ fn credits_show_up_next_and_its_countdown_plays_the_next_episode_10_s_on() {
     w.advance(2_500);
     let card = w.c.state().up_next.clone().expect("Up Next shows");
     assert_eq!((card.item_id, card.heading.as_str()), (71, "Up next · S1 · E2"));
-    assert_eq!(card.image_url.as_deref(), Some("http://nas:7539/api/items/71/images/thumb?v=3&w=480"));
     assert_eq!(w.c.state().skip_label.as_deref(), Some("Skip Credits"));
     let left = card.seconds_left.unwrap();
     assert!((9..=10).contains(&left), "{left}");
@@ -106,6 +116,109 @@ fn credits_show_up_next_and_its_countdown_plays_the_next_episode_10_s_on() {
 }
 
 #[test]
+fn the_file_ending_while_the_credits_countdown_runs_keeps_the_cards_seconds() {
+    let mut w = episode();
+    w.c.seek_to(7_099_000);
+    w.advance(2_500);
+    let seconds = |w: &World| w.c.state().up_next.as_ref().and_then(|c| c.seconds_left);
+    let first = seconds(&w).expect("the countdown runs");
+    // To just after one of the countdown's steps, so the end falls well inside a second.
+    while seconds(&w) == Some(first) {
+        w.advance(50);
+    }
+    let left = seconds(&w).expect("the countdown goes on");
+    w.sim.end();
+    w.advance(100);
+    assert_eq!(w.c.state().phase, Phase::Paused);
+    assert_eq!(seconds(&w), Some(left), "the card keeps its count rather than losing it until the next step");
+    // The countdown wasn't started again: the next episode plays when it was going to.
+    w.advance(left * 1000);
+    let last = w.fake.requests().last().cloned().unwrap();
+    assert_eq!((last.item_id, last.start_ms), (71, Some(0)));
+}
+
+#[test]
+fn credits_that_something_follows_bring_skip_credits_and_up_next_comes_at_the_end() {
+    // The credits stop a minute before the end: an after-credits scene, or a show's last minutes.
+    let mut w = credits_until(7_140_000, true, |_| ());
+    w.c.seek_to(7_099_000);
+    w.advance(2_500);
+    assert_eq!(w.c.state().skip_label.as_deref(), Some("Skip Credits"));
+    assert!(w.c.state().up_next.is_none());
+    // Through the rest of the credits and what follows them: nothing until the end.
+    w.advance(97_000);
+    assert!(w.c.state().up_next.is_none());
+    w.advance(3_000);
+    let card = w.c.state().up_next.clone().expect("Up Next shows at the end");
+    assert_eq!(card.item_id, 71);
+    assert!(card.seconds_left.is_some());
+}
+
+#[test]
+fn credits_ending_10_s_before_the_end_bring_up_next() {
+    // What follows them is a studio's logo, not a scene.
+    let mut w = credits_until(7_190_000, true, |_| ());
+    w.c.seek_to(7_099_000);
+    w.advance(2_500);
+    assert_eq!(w.c.state().up_next.as_ref().map(|c| c.item_id), Some(71));
+}
+
+#[test]
+fn skip_shows_alone_for_8_s_from_entering_a_marker_then_only_with_the_controls() {
+    // Credits something follows: Skip Credits without Up Next.
+    let mut w = credits_until(7_140_000, true, |_| ());
+    w.c.seek_to(7_110_000);
+    w.advance(600);
+    assert_eq!(w.c.state().skip_label.as_deref(), Some("Skip Credits"));
+    assert!(w.c.state().skip_alone);
+    w.advance(7_000);
+    assert!(w.c.state().skip_alone, "7.6 s in");
+    w.advance(1_000);
+    assert!(!w.c.state().skip_alone, "8.6 s in");
+    assert_eq!(w.c.state().skip_label.as_deref(), Some("Skip Credits"), "still offered, with the controls");
+    assert_eq!(w.c.state().phase, Phase::Playing, "nothing else happens by itself");
+    // A seek inside the same credits: nothing new.
+    w.c.seek_to(7_120_000);
+    w.advance(1_000);
+    assert!(!w.c.state().skip_alone);
+    // Out of them and back in: a fresh 8 s.
+    w.c.seek_to(7_000_000);
+    w.advance(1_000);
+    assert_eq!(w.c.state().skip_label, None);
+    assert!(!w.c.state().skip_alone);
+    w.c.seek_to(7_110_000);
+    w.advance(1_000);
+    assert!(w.c.state().skip_alone);
+}
+
+#[test]
+fn skip_credits_shows_alone_for_8_s_from_when_up_next_is_canceled() {
+    let mut w = episode();
+    w.c.seek_to(7_099_000);
+    w.advance(2_500);
+    assert!(w.c.state().up_next.is_some());
+    assert!(!w.c.state().skip_alone, "the card takes its place");
+    w.advance(3_000);
+    w.c.cancel_up_next();
+    w.advance(100);
+    assert_eq!(w.c.state().skip_label.as_deref(), Some("Skip Credits"));
+    assert!(w.c.state().skip_alone);
+    w.advance(7_800);
+    assert!(w.c.state().skip_alone, "7.9 s after Cancel");
+    w.advance(200);
+    assert!(!w.c.state().skip_alone, "8.1 s after Cancel");
+}
+
+#[test]
+fn credits_of_a_file_whose_length_isnt_known_bring_skip_credits_only() {
+    let mut w = credits_until(7_200_000, false, |_| ());
+    w.c.seek_to(7_099_000);
+    w.advance(2_500);
+    assert_eq!(w.c.state().skip_label.as_deref(), Some("Skip Credits"));
+    assert!(w.c.state().up_next.is_none());
+}
+
+#[test]
 fn up_next_waits_without_a_countdown_when_autoplay_is_off_and_cancelling_it_at_the_end_leaves() {
     let mut w = episode_with(|env| env.autoplay_next = false);
     w.sim.end();
@@ -117,34 +230,4 @@ fn up_next_waits_without_a_countdown_when_autoplay_is_off_and_cancelling_it_at_t
     assert_eq!(w.fake.requests().len(), 1);
     w.c.cancel_up_next();
     assert_eq!(w.c.state().phase, Phase::Ended);
-}
-
-#[test]
-fn the_sleep_timer_pauses_after_its_minutes_with_a_notice_in_its_last_30_s() {
-    let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
-    w.start();
-    w.open();
-    w.c.set_sleep(SleepChoice::Minutes(15));
-    assert_eq!(w.c.state().sleep.minutes_left, Some(15));
-    w.advance(15 * 60_000 - 20_000);
-    assert_eq!(w.c.state().sleep.seconds_left, Some(20));
-    w.advance(20_000);
-    assert!(w.c.state().sleep.fired);
-    assert!(!w.c.wants_to_play());
-    assert_eq!(w.c.state().phase, Phase::Paused);
-    w.c.play();
-    assert!(!w.c.state().sleep.fired);
-}
-
-#[test]
-fn a_sleep_timer_ending_with_the_episode_holds_up_nexts_countdown() {
-    let mut w = episode();
-    w.c.set_sleep(SleepChoice::EndOfItem);
-    w.sim.end();
-    w.advance(100);
-    assert!(w.c.state().sleep.fired);
-    let card = w.c.state().up_next.clone().expect("Up Next shows");
-    assert_eq!(card.seconds_left, None);
-    w.advance(15_000);
-    assert_eq!(w.fake.requests().len(), 1);
 }

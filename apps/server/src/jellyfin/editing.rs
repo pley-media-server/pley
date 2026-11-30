@@ -151,6 +151,11 @@ async fn fields_of(state: &AppState, id: i64) -> JfResult<Current> {
 /// The item `id` as the caller may see it, and its fields.
 async fn current(state: &AppState, user: &AuthUser, id: i64) -> JfResult<(ItemRow, Current)> {
     let row = crate::catalog::item(&state.db, user.id, id).await?.ok_or(JfError::NotFound)?;
+    // An audiobook, which this API doesn't show (`AuthUser::audiobooks`),
+    // isn't edited through it either.
+    if crate::access::withholds(&state.db, user, row.library_id).await? {
+        return Err(JfError::NotFound);
+    }
     Ok((row, fields_of(state, id).await?))
 }
 
@@ -356,7 +361,10 @@ async fn edit_item(
 /// A collection's name, overview and sort name, and its labels (`Tags`):
 /// Pley keeps every edit of a collection.
 async fn edit_collection(state: &AppState, user: &AuthUser, id: i64, body: &Body) -> JfResult<StatusCode> {
-    let (collection, _) = collections::get(&state.db, user, id).await?.ok_or(JfError::NotFound)?;
+    let (collection, _) =
+        collections::get(&state.db, user, id, crate::i18n::server_language(&state.settings.get().language))
+            .await?
+            .ok_or(JfError::NotFound)?;
     let name = text(body, "Name").filter(|n| !n.is_empty() && *n != collection.title);
     let name: Option<String> = name.map(|n| n.chars().take(200).collect());
     let overview = text(body, "Overview").filter(|o| Some(o.as_str()) != collection.summary.as_deref());

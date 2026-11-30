@@ -73,9 +73,9 @@ details.
 - Text answers over 1 KiB are compressed when the request accepts it; media,
   images and the event stream never are.
 - A request still running after 30 minutes answers `408`.
-- The compatibility APIs, when they answer on the same port (the
-  Plex-compatible one does by default), answer only requests that are their
-  own (a path only one has, or its headers or token on a path both have).
+- The compatibility APIs, when they answer on the same port (both do by
+  default), answer only requests that are their own (a path only one has,
+  or its headers or token on a path both have).
   `/api/…` and `/.well-known/…` always belong to this API.
 
 ## Authentication
@@ -125,8 +125,9 @@ Each endpoint table has a **Who** column:
 | `public` | anyone, without a token |
 | `user` | any signed-in user; an app's token is refused (`403 insufficient_scope`) |
 | `any app` | any signed-in user, and every app's token |
-| `library`, `play`, `playlists`, `profiles`, `requests`, `approvals`, `activity` | any signed-in user, and an app's token with that [scope](#scopes) (`HEAD` as `GET`); with `play` or `activity`, a token with either |
-| `admin` | administrators only (`403` for others), never an app's token |
+| `user`, and `server` | any signed-in user; of apps' tokens, only one allowed `server` |
+| `library`, `play`, `playlists`, `profiles`, `requests`, `approvals`, `activity` | any signed-in user, and an app's token with that [scope](#scopes) (`HEAD` as `GET`); with `play` or `activity`, `activity` or `server`, a token with either |
+| `admin` | administrators only (`403` for others); of apps' tokens, only Pley's own allowed [`server`](#scopes) on an administrator's account, on the routes that scope opens |
 | `page` | Pley's consent page only ([its endpoints](#the-consent-pages-endpoints)) |
 
 ### Headers
@@ -228,7 +229,7 @@ interface User {
   audio_language: string | null;    // ISO 639 code ("eng", "fr"); null = the file's default track
   subtitle_language: string | null; // null = the audio language
   subtitle_mode: "off" | "forced" | "foreign" | "always";
-  language: "en" | "fr" | "es" | null; // the language Pley is in for the account; null = automatic (see Language)
+  language: "en" | "fr" | "es" | "zh-CN" | "zh-TW" | null; // the language Pley is in for the account; null = automatic (see Language)
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
@@ -239,22 +240,25 @@ interface User {
                                     // "ask" account makes it "off", unless the same change sets it
 }
 
-type LibraryKind = "movies" | "shows" | "music";
+type LibraryKind = "movies" | "shows" | "music" | "audiobooks";
 
 interface Library {
   id: Id;
   name: string;
   kind: LibraryKind;
-  paths: string[];                  // empty except for administrators (not their apps' tokens)
-  item_count: number;               // top-level items (movies, shows, artists) this user can see
+  paths: string[];                  // empty except for administrators (not their apps' tokens, but for Pley's own allowed `server`)
+  item_count: number;               // top-level items (movies, shows, artists, audiobooks) this user can see
   created_at: Timestamp;
   scanned_at: Timestamp | null;
   scanning: boolean;                // a scan is queued or running
   labels_pending?: boolean;         // when true: a Plex import is bringing Plex's labels to it, and profiles
                                     // with labels they never see don't see it until a run finishes
+  tmdb_collections: boolean;        // Pley makes collections from TMDB in it; only a movie library uses it,
+                                    // and the others are always true
 }
 
 type ItemKind = "movie" | "show" | "season" | "episode" | "artist" | "album" | "track"
+              | "audiobook" | "part"  // a book, and its files in order (one for an .m4b), which play
               | "extra";            // trailers and other bonus material (ItemDetail.extras)
 
 interface UserState {
@@ -270,12 +274,12 @@ interface ItemSummary {
   library_id: Id;
   kind: ItemKind;
   title: string;
-  sort_title: string;
+  sort_title: string;               // part: its file's name, numbers padded ("part 0000000002"), which orders a book's parts
   year?: number;
-  index?: number;                   // season, episode or track number
-  parent_id?: Id;                   // episode: season; season: show; track: album; album: artist
+  index?: number;                   // season, episode, track or part number
+  parent_id?: Id;                   // episode: season; season: show; track: album; album: artist; part: audiobook
   parent_title?: string;
-  parent_index?: number;            // episode: season number; track: disc number
+  parent_index?: number;            // episode: season number; track: disc number (not for parts)
   grandparent_id?: Id;              // episode: show; track: artist
   grandparent_title?: string;
   duration_ms?: number;
@@ -285,14 +289,15 @@ interface ItemSummary {
   backdrop_url?: string;
   thumb_url?: string;               // episode stills, video frame grabs (16:9)
   user_state: UserState;
-  leaf_count?: number;              // show, season: episodes; artist, album: tracks
-  viewed_leaf_count?: number;       // show, season: watched episodes
+  leaf_count?: number;              // show, season: episodes; artist, album: tracks; audiobook: parts
+  viewed_leaf_count?: number;       // show, season: watched episodes; audiobook: finished parts
   child_count?: number;             // show: seasons; artist: albums
   summary?: string;                 // lists: episodes only, or every kind with `summaries=1`; always in ItemDetail
   release_date?: string;            // "YYYY-MM-DD"
   extra_type?: string;              // kind "extra": trailer | featurette | behind_the_scenes | deleted_scene |
                                     // interview | scene | short | other
   media?: MediaSummary;             // only in library listings
+  authors?: string[];               // audiobook: its writers, for the line under its cover
 }
 
 interface MediaSummary {            // a movie's best file, or a show's episodes together
@@ -324,6 +329,16 @@ interface ItemDetail extends ItemSummary {
   cast: Credit[];                   // actors in billing order; episodes: guest stars; seasons: the show's
   crew: Credit[];                   // creators, directors, writers, producers
   in_watchlist: boolean;            // in the user's My List (movies and shows)
+  book?: Book;                      // audiobooks only
+}
+
+interface Book {                    // from its first part's tags, else its folders (docs/FEATURES.md, "Audiobooks")
+  authors: string[];                // "Unknown Author" when nothing says
+  narrators: string[];              // may be empty
+  series: string | null;            // "Series X"
+  series_index: number | null;      // the book's place in its series: 2, or 2.5 between two books
+  openlibrary_id?: string;          // the Open Library work it is matched to: "OL21745884W"
+  asin?: string;                    // the Audible recording it is matched to: "B08G9PRS1K"
 }
 
 interface Credit {
@@ -351,15 +366,17 @@ interface Marker {
   file_id: Id;                      // markers belong to a file: versions can be different cuts
   kind: "intro" | "credits";
   start_ms: number;
-  end_ms: number;                   // credits that run to the end of the file end at its duration
+  end_ms: number;                   // credits that run to the end of the file end at its duration:
+                                    // only those bring Up Next (players allow 15 s before it)
   source: "chapter" | "fingerprint" | "frames";
 }
 
 interface MediaFile {
   id: Id;
   path: string;                     // the file name only, except for administrators (not their apps' tokens)
-  size: number;                     // bytes
+  size: number;                     // bytes (a `.strm` file's media's; 0 until it is known)
   container: string | null;         // "mkv" | "mp4" | "webm" | "avi" | "mp3" | "flac" | ...
+                                    // ("strm": a `.strm` file whose media isn't known yet)
   duration_ms: number | null;
   bitrate: number | null;           // bits per second
   width: number | null;
@@ -367,7 +384,8 @@ interface MediaFile {
   video_codec: string | null;       // ffprobe codec name: "h264", "hevc", "av1", ...
   audio_codec: string | null;       // codec of the default audio stream
   streams: MediaStream[];
-  edition: string | null;           // from `{edition-Final Cut}` in the file's or its folder's name
+  edition: string | null;           // from `{edition-Final Cut}` in the file's or its folder's name, or of a
+                                    // movie's, its words there (`Film (2010) - Director's Cut`)
   selected_audio: number | null;    // track to start with for this user (their choice, else their
                                     // defaults); null = the file's default. Not player-specific:
                                     // a play request picks that language's best track for its
@@ -375,7 +393,7 @@ interface MediaFile {
   selected_subtitle: number | null; // likewise; null = off
   audio_picked: boolean;            // true: the user picked selected_audio for the show or movie;
                                     // false: automatic, so a title's page names the language, not a track
-  chapters: Chapter[];              // from the container, by start time (empty if none)
+  chapters: Chapter[];              // from the container, by start time, at most 1,000 (empty if none)
 }
 
 interface Chapter {
@@ -415,6 +433,9 @@ interface MediaStream {
                                     // looked for). On Dolby Vision, true means Dolby Vision + HDR10+
   hdr10_metadata?: boolean;         // Dolby Vision and PQ streams: HDR10's mastering display metadata in the
                                     // first frames, which some tone mappers need (absent: not looked for)
+  hdr10_peak?: number;              // Dolby Vision and PQ streams: the brightness HDR10's static metadata gives,
+                                    // in cd/m² (MaxCLL, else the mastering display's peak), which tonemapx is
+                                    // told (absent: not said, or not looked for)
   // Clients name the dynamic range the same way everywhere: "Dolby Vision P8.1", "Dolby Vision P8.4",
   // "Dolby Vision P5", "Dolby Vision P7 FEL" (or MEL; "P7" when not known, never "P7.6"),
   // "Dolby Vision P8.1 + HDR10+", "HDR10+", "HDR10", "HLG". Badges shorten "Dolby Vision" to "DV".
@@ -423,6 +444,8 @@ interface MediaStream {
   interlaced?: boolean;
   rotation?: number;                // degrees counterclockwise the picture is turned to be shown (phone
                                     // video: 90 or -90); absent when not turned
+  sample_aspect_ratio?: string;     // its pixels' shape: "32:27" on an anamorphic DVD, "1:1" square; absent
+                                    // in older probes
   has_b_frames?: boolean;
   color_transfer?: string;          // "smpte2084", "arib-std-b67", …
   color_primaries?: string;
@@ -441,10 +464,11 @@ interface MediaStream {
 }
 
 interface Hub {
-  key: string;                      // "continue_watching" | "my_list" | "recently_added:<library_id>" | ...
+  key: string;                      // "continue_watching" | "continue_listening" | "my_list" | "recently_added:<library_id>" | ...
   title: string;
-  library_id: Id | null;
-  items: ItemSummary[];
+  library_id: Id | null;            // null for a row of several libraries
+  collection_ids: Id[];             // the collections it shows; opening the row opens them
+  items: ItemSummary[];             // up to 30
 }
 
 interface SubtitleTrack {
@@ -496,7 +520,7 @@ interface PlaybackInfo {
                                     // "Dolby Vision P8.1 (HDR10+ left out)",
                                     // "HDR10 (this screen doesn't show HDR10+)", "HDR10 (HDR10+ left out)",
                                     // "HDR10 (converted from HLG)", "SDR (tone-mapped)", and
-                                    // "Dolby Vision P5 not decoded (wrong colours)" for a direct play the
+                                    // "Dolby Vision P5 not decoded (wrong colors)" for a direct play the
                                     // player insisted on. Version 1 players don't say which HDR formats
                                     // their screen shows, so their HDR10+ is named as it is
   adaptive: boolean;                // the transcode comes in several sizes the player moves between
@@ -532,9 +556,9 @@ interface PlaybackInfo {
 **`summaries=1`.** Lists leave out synopses (a big library's would be
 several times larger). `summaries=1` in the query of `GET /api/hubs/home`,
 `/api/libraries/{id}/items`, `/api/items/{id}/children`,
-`/api/collections/{id}`, `/api/playlists/{id}` and `/api/search` brings
-every item's `summary`, for clients whose information page shows only what
-lists carry (Kodi).
+`/api/collections/{id}`, `/api/collections/merged`, `/api/playlists/{id}`
+and `/api/search` brings every item's `summary`, for clients whose
+information page shows only what lists carry (Kodi).
 
 ---
 
@@ -589,10 +613,14 @@ lists carry (Kodi).
 | GET | `/api/auth/profiles` | `user` | `User[]`: home profiles this user can switch to (empty for non-home users) |
 | POST | `/api/auth/switch` | `user` | `{ user_id, pin?, password?, code?, setup_id? }` → `{ user, token?, recovery_codes? }`: this device becomes that profile |
 
-- `GET /api/auth/me` with an app's token: `User & { scope: string }`.
-  `scope` is what the app was allowed (`"library play"`); `is_admin`,
-  `all_libraries` and `max_age` are the app's rights (`is_admin` is always
-  false).
+- `GET /api/auth/me` with an app's token: `User & { scope: string,
+  account_admin?: boolean }`. `scope` is what the app was allowed
+  (`"library play"`); `is_admin`, `all_libraries` and `max_age` are the
+  app's rights (`is_admin` is always false); `account_admin`, for Pley's own
+  apps only, whether the account is an administrator who allowed the app
+  (false for an app someone else allowed, and for any app a cast switched
+  to an administrator's profile, until the profile is picked on the
+  device).
 - `PUT /api/auth/password` signs the user out everywhere but this device,
   signs out every app using the account or allowed by it, and ends the
   account's compatibility tokens.
@@ -679,7 +707,7 @@ it of every account with a password (`require_two_step` in the
 |---|---|---|---|
 | PATCH | `/api/me` | `user` | `{ display_name?, avatar_color?, audio_language?, subtitle_language?, subtitle_mode?, language? }` (`null` clears) → `User` |
 | PUT | `/api/me/track-defaults` | `play` | `{ audio_language?, subtitle_language?, subtitle_mode? }` → the profile as [`GET /api/auth/me`](#auth) shows it |
-| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
+| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"zh-CN"`, `"zh-TW"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
 | PUT | `/api/me/pin` | `user` | `{ pin: string \| null, password }` → `204`. 4–8 digits; `null` removes it; `403` for a wrong password, and for a managed profile (an administrator sets its PIN) |
 | PUT | `/api/me/avatar` | `user` | raw image bytes (JPEG, PNG, WebP, GIF, BMP; ≤ 10 MB) → `User`. Stored as a 256 px square JPEG |
 | DELETE | `/api/me/avatar` | `user` | `204` |
@@ -713,8 +741,11 @@ as forced when flagged so, or when their title says so ("forced", or
 
 ## Language
 
-Pley is in English, French and Spanish (`en`, `fr`, `es`). The language
-an account sees is, in order:
+The server, its web app and the desktop app are in English, French, Spanish
+and Chinese (`en`, `fr`, `es`, `zh-CN`, `zh-TW`). Simplified and Traditional
+Chinese are separate languages: `zh-Hans` or plain `zh` picks `zh-CN`, while
+`zh-Hant`, `zh-TW` or a region that writes traditional characters picks
+`zh-TW`. The language an account sees is, in order:
 
 1. its own, `User.language` (`PATCH /api/me` with `{ "language": "fr" }`,
    or `PUT /api/me/language` from an app; `null`, Automatic, goes back to
@@ -726,7 +757,7 @@ an account sees is, in order:
    Settings → General; English until there is one), which
    `GET /api/server` shows as `language`.
 
-Any other code is `400`. The server writes its own words in that language:
+An account's language is one of those five codes; any other is `400`. The server writes its own words in that language:
 Home's and the libraries' hub titles (`Hub.title`), and on requests why one
 couldn't be sent (`MediaRequest.reason` of a failed one, `request_failed`'s
 `reason`, an approval option's `error`) and `MediaRequest.note`. What
@@ -1104,9 +1135,12 @@ A token answer:
 }
 ```
 
-`scope` is everything the app was allowed. `refresh_token` comes only for
-apps whose description lists the `refresh_token` grant type (Pley's own
-apps do). `server_id`, `proof_id` and `proof_key` let the app make sure
+`scope` is everything the app was allowed: what it asked for, less
+`server` when the person left it unticked, and less the administrator's
+rights an account that isn't an administrator's doesn't give ([the
+consent page](#the-consent-pages-endpoints)). `refresh_token`
+comes only for apps whose description lists the `refresh_token` grant
+type (Pley's own apps do). `server_id`, `proof_id` and `proof_key` let the app make sure
 later that an address still leads to this server ([Telling servers
 apart](#telling-servers-apart)); the last two are left out while the
 server can't use its `secret.key`.
@@ -1162,7 +1196,11 @@ apps allowed `profiles` move to another profile of the household. Send
 - A cast from another profile's remote carries a `switch_ticket`
   ([Casting](#casting)): sent as `ticket`, with `profile` the cast's
   `profile_id`, it stands for the PIN and the rest of the rules. It is good
-  once, for this app on the profile it acts as now.
+  once, for this app on the profile it acts as now. The PIN was given on
+  the caster's device, not this one: on an administrator's profile, an app
+  switched so has none of the administrator's rights in apps (`server`,
+  `approvals`, everyone's streams), whoever allowed it, until its next
+  switch without a ticket, a PIN check of the current profile included.
 
 | Answer | When |
 |---|---|
@@ -1291,24 +1329,32 @@ everyone, in 10 minutes, no code is looked up (`429`).
 | `playlists` | make, change and delete the profile's playlists |
 | `profiles` | switch to the household's other profiles. Pley's own apps only, since a profile's PIN is typed into the app |
 | `requests` | ask for movies and shows the libraries don't have ([Requests](#requests)), and follow the profile's requests |
-| `approvals` | approve and decline what people ask for, where the account is an administrator. Pley's own apps only; it does nothing on other accounts |
+| `approvals` | approve and decline what people ask for, where the account is an administrator. Pley's own apps only; only an administrator gives it, with the rest of what the app asks for (it can't be left out: Pley's apps without it ask to sign in again on their requests screens) |
 | `activity` | see what's playing and stop it: the profile's streams, and everyone's where the account is an administrator. Any app may be allowed it, but only Pley's own see and stop everyone's, and of those only Pley for Home Assistant asks for it |
+| `server` | see the server's dashboard and manage its libraries, accounts and invitations, where the account is an administrator: the `admin` routes listed below. Pley's own apps only, and never with a TV's code ([TVs](#tvs)); only an administrator gives it, by ticking its box on the consent page. Of Pley's apps, Android's phones ask for it |
 
 An app's token opens only the routes whose **Who** is `any app` or one of
-its scopes (`HEAD` as `GET`). Every other route answers
-`403 insufficient_scope`: administration and sign-in settings among them.
+its scopes (`HEAD` as `GET`), and with `server` the `admin` routes listed
+below. Every other route answers `403 insufficient_scope`: sign-in
+settings among them, the server's settings, and editing collections and
+titles' details.
 Name, picture (`PATCH /api/me`), password, PIN, two-step sign-in, devices,
-apps, switching by `/api/auth/switch` and all administration stay in the
-web app.
+apps and switching by `/api/auth/switch` stay in the web app, for every
+app.
 
 What apps see:
 
-- An app's token never has administrator rights. On an administrator's
-  account it sees every library without an age limit, as the account does,
-  and administers nothing: history, sessions and collections answer it as
-  they would anyone else. Two exceptions, on an administrator's account and
-  for Pley's own apps alone: one allowed `approvals` manages requests
-  (approves and declines them, marks them as added by hand, sees and
+- An app's token has no administrator rights of its own. On an
+  administrator's account it sees every library without an age limit, as
+  the account does, and administers nothing: history, sessions and
+  collections answer it as they would anyone else. Three exceptions, on an
+  administrator's account, for Pley's own apps alone, and only for an app
+  that administrator allowed, on a profile picked at the device (not an
+  app someone else allowed, nor any app a cast switched to the profile,
+  which plays as it and nothing more until a switch without a cast's
+  ticket): one allowed
+  `server` manages the server (below), one allowed `approvals` manages
+  requests (approves and declines them, marks them as added by hand, sees and
   deletes everyone's, and hears the managers' request events; see
   [Requests](#requests)), and one allowed `activity` (Pley for Home
   Assistant, the only one that asks for it) sees and stops what everyone
@@ -1319,11 +1365,59 @@ What apps see:
   only its own profile's players, and gets none of the dashboard's library
   work. Any other app allowed `activity` sees and stops its profile's own
   sessions alone.
-- Libraries' `paths` are empty, and files' `path` is the file name only.
+- One of Pley's own apps allowed `server` on an administrator's account
+  manages part of what the web app's Settings do, and these `admin` routes
+  answer it as they answer the administrator's own sign-in: libraries
+  (`POST /api/libraries`, `/api/libraries/scan`, `/api/libraries/order`,
+  `PATCH` and `DELETE /api/libraries/{id}`, `/api/libraries/{id}/scan`,
+  `/api/fs`), accounts and invitations (`/api/users`, `/api/users/{id}`
+  and its `devices`, `apps` and `two-step`, `/api/invites`, and what an
+  age limit and its exceptions are picked from, `/api/ratings/systems` and
+  `/api/labels`) and the dashboard (`/api/system`, `/api/system/resources`,
+  `/api/system/storage` and its `clean`, `/api/transcoder`). It sees and
+  stops everyone's streams as one allowed `activity` does, with the
+  dashboard's library work, everyone's history (`all`, `user_id`, and
+  removing anyone's plays) and libraries' folders (`paths`).
+  What holds the server's keys, passwords and providers' addresses stays
+  with the web app and answers `403 insufficient_scope`: the server's
+  settings and their tests (`/api/settings…`), the network and its AirPlay
+  pairings, the transcode folder, backups, the library work's schedule, a
+  Plex import (`/api/import/plex…`, which holds a Plex token), and Live
+  TV's settings and sources, and with them its lineup and tuners
+  (`/api/live/lineup`, `/api/live/tuners`). Nothing it can reach carries
+  a key or a password; in `/api/system`, the transcoder's `url` comes
+  without a user name or password. It may not change the account's own
+  name, password, PIN, two-step sign-in or role (`is_admin`, "change your
+  own administrator role in Pley's web app"), see or sign out its devices
+  and apps, disable it or delete it, and its administration ends at once
+  when the account stops being an administrator. What makes an
+  administrator, and other administrators' accounts, stay with the web app
+  too (`403`): it makes no
+  account an administrator (`is_admin: true` on `POST /api/users` or
+  `PATCH /api/users/{id}`, "an administrator is made in Pley's web app"),
+  and changes nothing of another administrator's account ("another
+  administrator's account is changed in Pley's web app"): no
+  `PATCH /api/users/{id}` of any field, no `DELETE /api/users/{id}`, and
+  no `DELETE` of its `devices`, `apps/{grant}` or `two-step`. It reads
+  them (`GET /api/users`, and their `devices` and `apps`). The role is
+  checked again in the transaction that writes a change, so an account
+  made an administrator meanwhile is refused, not changed. Accounts that
+  aren't administrators', and profiles without a password, it changes as
+  the web app does. `GET /api/auth/me` tells Pley's
+  own apps whether the account is an administrator who allowed the app
+  (`account_admin`), so one without `server` (signed in before it could
+  ask for it, or allowed with the box left unticked) can offer to sign in
+  again. A grant never gains a scope later: not by a refresh, a profile
+  switch, or the account becoming an administrator. What `activity` reaches
+  does grow then: an app the account allowed sees and stops everyone's
+  streams once it is an administrator, as above.
+- Libraries' `paths` are empty, but for one that manages the server, and
+  files' `path` is the file name only.
 - `/api/users/{id}/avatar` shows only the app's own profile, its
   household, and, to an app allowed `requests` while requests are on, the
   people named in the requests it may read: who decided its own, and for a
-  manager who made or decided any.
+  manager who made or decided any. To one that manages the server
+  (`server`), everyone's.
 - When the transcoder can't read a file, its words (which name the file)
   are replaced by Pley's own: "this title's file can't be read right now",
   and "the conversion failed" for a session's `last_error`.
@@ -1487,16 +1581,29 @@ Pley's own page uses these (Who: `page`); apps never do.
 |---|---|---|---|
 | POST | `/api/oauth/requests` | `page` | `{ query }` (the page's query without `?`, at most 8 KiB) → a consent request |
 | POST | `/api/oauth/device/verify` | `page` | `{ user_code }` (as typed) → a consent request for a TV |
-| POST | `/api/oauth/requests/{id}` | `page` | `{ allow: boolean }` → `{ continue_url }`, or `{ done: true }` for a TV's request |
+| POST | `/api/oauth/requests/{id}` | `page` | `{ allow: boolean, scopes?: string[] }` → `{ continue_url }`, or `{ done: true }` for a TV's request |
 | GET | `/api/oauth/requests/{id}/continue` | `page` | `303` to the app with the answer |
 
 **`POST /api/oauth/requests`** answers
-`{ status: "consent", id, expires_at, client: { id, host, name, first_party }, redirect: { kind: "web" | "app" | "loopback", to }, scopes }`,
+`{ status: "consent", id, expires_at, client: { id, host, name, first_party }, redirect: { kind: "web" | "app" | "loopback", to }, scopes, optional }`,
 or for a mistake that goes back to the app
 `{ status: "error", error, message, back_url, client, redirect }`, where
 `redirect` says where "Back to the app" goes. `400` for an app or return
 address Pley can't accept, `429` with too many descriptions read, `503`
 with too many sign-ins in progress.
+
+- `scopes`: what the account can give of what the app asked for. An
+  account that isn't an administrator's never gives an administrator's
+  rights (`approvals`, `server`): they're left out here and from the grant,
+  whatever is sent. They would do nothing for such an account, and wake
+  without anyone being asked if it became one. `activity` is given as
+  asked: the profile's own streams, and everyone's once the account is an
+  administrator ([What apps see](#scopes)).
+- `optional`: those of `scopes` the person may leave out: `server`, which
+  the app works without, when the app asked for it and the account is an
+  administrator's. The page shows it as a box, unticked. Everything else in
+  `scopes` is what the app needs, `approvals` included, allowed together
+  or not at all. A TV's request has none: it never asks for `server`.
 
 **`POST /api/oauth/device/verify`** answers the consent as above, with
 `redirect: { kind: "device", to: "BCDF-GHJK", device, address }`.
@@ -1517,6 +1624,16 @@ with too many sign-ins in progress.
 **`POST /api/oauth/requests/{id}`**: a TV gets its answer when it next
 asks. The same answer again gets the same reply; the other answer `409`.
 `404` when the request is over (for a TV, also once its code expired).
+
+- `scopes`, with `allow: true`: the scopes the person allows, each one the
+  app asked for. Only those in `optional` may be left out. Anything else
+  (a scope the app didn't ask for, one Pley doesn't know, more than 8
+  names, one the app needs left out) is `400` and decides nothing.
+  Without it, everything in `scopes` is allowed. A refusal's is ignored.
+- The code or the TV's tokens hold what was allowed, and the token answer's
+  `scope` says so (RFC 6749 §5.1). An account that is no longer an
+  administrator's by the time they are made gets none of an
+  administrator's rights.
 
 **`GET /api/oauth/requests/{id}/continue`** repeats while the code works and
 wasn't exchanged, and for a minute after a refusal or a mistake. After
@@ -1544,7 +1661,8 @@ content rating allows that age:
   film and 8 on TV); others go by US ratings and the number in them;
 - seasons and episodes go by their show;
 - unrated titles are hidden;
-- music is exempt.
+- music is exempt. Audiobooks aren't, and have no rating: a book and its
+  parts are hidden.
 
 A profile's label rules make exceptions, by the labels on titles (set in
 the edit dialog, `PATCH /api/items/{id}`, or by tools such as Kometa through
@@ -1589,31 +1707,32 @@ Invitations have fixed limits only.
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/labels` | `admin` | `{ label, items, rules }[]`: every label on a title or in a profile's or invitation's rules, by name, with how many titles carry it and how many rules name it |
-| GET | `/api/ratings/systems` | `user` | `{ region, systems: { country, name, ratings: { name, age, kind: "film" \| "tv" \| null }[] }[]}`: the server's country (`"GB"`) and each country's ratings, youngest first, as ages are read from them. A name is the board's own, or its shortest when that's a sentence; `kind` null is for films and TV alike. |
+| GET | `/api/ratings/systems` | `user`, and `server` | `{ region, systems: { country, name, ratings: { name, age, kind: "film" \| "tv" \| null }[] }[]}`: the server's country (`"GB"`) and each country's ratings, youngest first, as ages are read from them. A name is the board's own, or its shortest when that's a sentence; `kind` null is for films and TV alike. |
 
 ## Libraries
 
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/libraries` | `library` | `Library[]` in the user's order (query `order=shared`: the shared order) |
-| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[] }` → `201` `Library`; queues a scan |
+| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` is `400` |
 | PUT | `/api/libraries/order` | `admin` | `{ ids: Id[] }` (every library, once) → `Library[]` in the new shared order |
 | PUT | `/api/me/libraries/order` | `play` | `{ ids: Id[] }` (every library the user may open, once) → `Library[]` in the user's own new order |
 | DELETE | `/api/me/libraries/order` | `play` | `Library[]` in the shared order, which the user sees again |
 | GET | `/api/libraries/{id}` | `library` | `Library` |
-| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, labels_pending? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would |
+| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` is `400` |
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
 | GET | `/api/libraries/{id}/items` | `library` | `{ total, items: ItemSummary[] }`: top-level items, paged |
 | GET | `/api/libraries/{id}/filters` | `library` | `{ genres: string[], years: number[], resolutions: string[], dynamic_ranges: string[] }`: what the titles the user may see can be filtered by |
-| GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: `continue_watching:{id}`, `recently_added:{id}`, `recently_released:{id}`, `top_rated:{id}`; music libraries only the second; empty hubs left out |
+| GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
 
 **Order.** Libraries have one shared order, chosen by administrators (new
 libraries go last). A user may choose their own (Settings → Libraries).
-Lists of libraries, Home's rows and the compatibility APIs' sections and views follow
+Lists of libraries and the compatibility APIs' sections and views follow
 the user's order when there is one (libraries it doesn't name, and new
-ones, after it in the shared order), else the shared order. Users who may
+ones, after it in the shared order), else the shared order. Home's rows
+have an order of their own ([Rows](#rows)). Users who may
 open only some libraries see those, in that order.
 
 - `PUT /api/libraries/order`: `400` when an id is listed twice, `409` when
@@ -1622,6 +1741,26 @@ open only some libraries see those, in that order.
 - `PUT /api/me/libraries/order`: `400` when an id is listed twice, `409`
   when `ids` aren't the libraries the user may open. It and `DELETE` send
   `libraries_changed` to the user's event streams.
+
+**Audiobooks** are for Pley's own sign-in (the web app and the desktop
+app's window, which show them) and for an app's request that says it
+shows them with `X-Pley-Features: audiobooks` (comma-separated features,
+`audiobooks` the only one yet; the Android app sends it with every API
+request and on its event stream, not with pictures, which don't depend
+on it). Such a request gets them as Pley's own
+sign-in does, from the libraries the account may open; an app that sends
+it with some requests only keeps their answers apart from the others' (an
+HTTP cache of their own), as they differ. Any other
+request with an app's token, an administrator's included, gets no
+audiobook library: none in
+`/api/libraries` or among Home's rows, `404` from a library's own routes,
+no `continue_listening` on Home, no book or part in search or history,
+and no scan or change of an audiobook library in `/api/events`, one
+added since the stream opened too. The orders it sends (both `PUT`s
+above) list the libraries it gets, and audiobook libraries keep their
+places among them. A book asked for by its id is answered as to anyone
+who may see it. The compatibility APIs list none
+([COMPATIBILITY.md](COMPATIBILITY.md)).
 
 **`GET /api/libraries/{id}/items`** query:
 
@@ -1674,10 +1813,10 @@ user's watch state and their access are unchanged.
 | POST | `/api/items/{id}/unwatched` | `play` | `204` |
 | PUT | `/api/items/{id}/rating` | `play` | `{ rating: number \| null }` → `204`: the user's own rating (`user_state.rating`); `400` outside 0-10 |
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
-| PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, match?, labels? }` → `ItemDetail` |
-| GET | `/api/items/{id}/matches?title=&year=` | `admin` | TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` for movies and shows (needs a TMDB key) |
-| POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` → `ItemDetail`, re-matched and refreshed |
-| GET | `/api/items/{id}/artwork/{poster\|backdrop\|thumb}` | `admin` | TMDB images `{ url, preview_url, width, height, language, votes }[]` |
+| PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
+| GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
+| POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
+| GET | `/api/items/{id}/artwork/{poster\|backdrop\|thumb}` | `admin` | TMDB images `{ url, preview_url, width, height, language, votes }[]`; an audiobook's covers (`poster`) from Audible and Open Library, with `width` and `height` 0 |
 | PUT | `/api/items/{id}/artwork/{kind}` | `admin` | `{ url }` (a TMDB image, or one on another host Pley takes pictures from: [COMPATIBILITY.md](COMPATIBILITY.md#editing)) → `ItemDetail`; downloaded and locked |
 | POST | `/api/items/{id}/artwork/{kind}/upload` | `admin` | raw image bytes (≤ 25 MB) → `ItemDetail`; stored as JPEG, without the file's metadata but Kometa's overlay mark, and locked |
 | DELETE | `/api/items/{id}/artwork/{kind}` | `admin` | `204`; back to local or downloaded artwork |
@@ -1699,17 +1838,19 @@ user's watch state and their access are unchanged.
   two minutes per file.
 - **`on-deck`**: the episode in progress, else next up (as in
   [Continue Watching](#continue-watching)), else the first unwatched, else
-  the first.
+  the first. For an audiobook, its part the same way: the one part way
+  through, whose `user_state.position_ms` is where Play takes it up.
 - **`related`**: movies and shows of the same library sharing collections,
   directors, creators, top-billed cast, genres and a period, best first.
   Empty for other kinds.
 - **`images`**: long-lived cache headers. Falls back to the parent's
   artwork (season → show); `404` if none.
 - **`progress`**: `state` is `playing` (the default), `paused`, `stopped`
-  or `buffering`. Movies, episodes, tracks and extras only; other kinds
-  answer `400`.
+  or `buffering`. Movies, episodes, tracks, audiobook parts and extras
+  only; other kinds answer `400`.
   - At 90 % or more the item is marked watched and the resume point
-    cleared.
+    cleared. An audiobook's part only in its last 30 seconds (or last
+    tenth, when shorter): the last tenth of a book in one file is an hour.
   - `age_ms`: how long ago a late report was made (a download played while
     the server was out of reach, up to 90 days). It changes nothing when
     the item's state changed since (played elsewhere, marked watched).
@@ -1741,15 +1882,32 @@ user's watch state and their access are unchanged.
   Fix Match: the NFO file's ids decide the match again (any other value:
   `400`). `labels` replaces the labels of a movie, show, season, episode,
   artist or album (at most 100, of at most 120 characters); labels aren't
-  metadata, so they aren't locked and no refresh changes them.
+  metadata, so they aren't locked and no refresh changes them. `authors`
+  and `narrators` (lists of at most 50 names of at most 500 characters),
+  `series` and `series_index` (a number from 0) are an audiobook's only
+  (another kind: `400`).
 - **`match`**: a show whose TV source is TVmaze or TheTVDB is found there by
   the chosen entry's IMDb and TheTVDB ids. The choice wins over the NFO
   file's ids, and `locked_fields` then lists `"match"`. When none of the
   NFO file's ids is the chosen entry's, its fields and lockdata stop
   applying and `nfo_fields` is empty, until Fix Match is undone or the
   file names that entry.
+- **Audiobooks' `matches` and `match`** need Open Library and Audnexus on
+  (Settings → Server; else `400`). `matches` searches Open Library by
+  `title` (the book's own when left out) and `author` (with its own title,
+  the book's first writer when `author` is left out; empty asks for no
+  writer), with the book's own recording first when it
+  has an ASIN; a `title` that is an ASIN (ten letters and digits, with a
+  digit) looks that recording up on Audnexus instead. `match` takes one
+  of `openlibrary_id` and `asin`: what the earlier match filled in goes
+  (the book's details are its files' again, and a cover that came from a
+  source), and the chosen work or recording is fetched. It wins over the
+  search and over the ASIN in the book's files until Fix Match is undone,
+  which forgets it the same way and finds the book again. `400` when the
+  chosen book can't be fetched; the choice is kept, for the next refresh.
 - **`refresh`** sources: movies, TMDB; shows, seasons and episodes, the TV
-  source; artists, albums and tracks, MusicBrainz. `400` when that source
+  source; artists, albums and tracks, MusicBrainz; audiobooks, Audnexus
+  and Open Library. `400` when that source
   is off or lacks its key. An item its NFO file locks (`<lockdata>`) is
   never fetched, by `refresh` (still `202`) or by `match` to the title the
   file names.
@@ -1843,8 +2001,12 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 | GET | `/api/search?q=&limit=` | `library` | `{ items: ItemSummary[], people: PersonSummary[], channels: LiveChannel[] }`: `items`, `people` and `channels` each up to `limit` (default 40, 1 to 200): titles, people, and Live TV channels by name, number or what's on, for those Live TV is open to. The apps ask for 200 |
 
 - **Home** hubs, empty ones left out: `continue_watching` (in progress and
-  next up), then `my_list` ("My List", its 20 newest), then
-  `recently_added:<library_id>` per library in the libraries' order.
+  next up), then `continue_listening` (audiobooks part way through; for
+  an app's token only with `X-Pley-Features: audiobooks`, see
+  [Audiobooks](#libraries)), then
+  `my_list` ("My List", its 20 newest), then the rows administrators put
+  on Home ([Rows](#rows)): collections, and each music and audiobook
+  library's `recently_added:<library_id>`.
 - **Search**: the closest matches first in each of `items`, `people` and
   `channels`: a name that is the whole of `q` (case, accents, apostrophes
   and punctuation aside; a title's sort title counts, so "office" is the
@@ -1853,9 +2015,11 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
   title starting with each word of `q`; a year ending `q` ("alien 1979")
   keeps the titles of that year (or one either side), unless none has the
   other words, when it is a word of the title ("blade runner 2049"). When
-  more match than `limit`, the closest are kept, movies, shows and artists
-  before their seasons, episodes, albums and tracks among equals, and they
-  come by kind: movies, shows, seasons, episodes, artists, albums, tracks.
+  more match than `limit`, the closest are kept, movies, shows, artists and
+  audiobooks before their seasons, episodes, albums and tracks among
+  equals, and they come by kind: movies, shows, seasons, episodes, artists,
+  albums, tracks, audiobooks. An audiobook's parts are never found: they
+  are its files, and one of a book in one file has the book's title.
   People have words starting with each word of `q`, the most credited
   first among equals. Channels match by name (its words in any order: "f1
   sports" finds "UK| SPORTS F1"; a quality such as "hd" that no channel
@@ -1900,9 +2064,19 @@ that one is unwatched. When it was seen before:
 A seen episode stopped part way stays out of the in-progress rows (apps
 play a seen episode from its start), and can still be next up.
 
+**Continue Listening** (`continue_listening` on Home and in an audiobook
+library's hubs) holds the audiobooks the user is part way through, the
+one heard last first: a part started, or one finished and another still
+to hear. Its items are the books; `on-deck` says where each goes on. A
+finished book leaves it. Audiobooks are never in Continue Watching, and an
+app's token gets no Continue Listening unless its request has
+`X-Pley-Features: audiobooks` ([Audiobooks](#libraries)).
+
 **`DELETE /api/continue-watching/{id}`** takes a movie, or for an episode
 (in progress or next up) its whole show, out of the user's Continue
-Watching. A show's or season's id does the same; other kinds answer `400`.
+Watching. A show's or season's id does the same; an audiobook's or its
+part's takes the book out of Continue Listening; other kinds answer
+`400`.
 
 - It stays out of every Continue Watching (Home's, the libraries' hubs, the
   Plex-compatible API's On Deck and `continueWatching` hubs, the
@@ -1952,10 +2126,22 @@ Watching. A show's or season's id does the same; other kinds answer `400`.
 
 Groups of movies or shows of one library, shared by every user.
 
+- Pley makes four in each movie and TV library, which administrators
+  change like any other: Recently Added (Recently Added Shows in a TV
+  library), Recently Released, Top Rated and Top Unwatched, smart
+  collections in the Highlights category (`builtin` says which). They are
+  named in each user's language until an administrator renames them. All
+  but Top Unwatched start as rows on the library's Recommended tab: until
+  the best rated are watched, Top Unwatched is Top Rated again.
 - *Automatic* collections mirror TMDB's movie collections: each matched
   movie is filed under its `belongs_to_collection` (with that collection's
   poster and backdrop), and collections left empty are dropped. One is
-  listed once two of its movies are visible to the user.
+  listed once two of its movies are visible to the user. A library whose
+  `tmdb_collections` is off, for another tool such as Kometa to make its
+  collections, has none: turning it off removes them all, with any edits
+  to them (where they show, their artwork, films added by hand); turning
+  it on fetches the library's metadata again, which makes them as TMDB has
+  them.
 - Administrators make their own and can edit either kind; an edited title
   is kept over TMDB's.
 - The [access rules](#access-rules) apply: hidden items are left out, and a
@@ -1971,8 +2157,15 @@ interface Collection {
   automatic: boolean;               // from TMDB
   sort: "release" | "title" | "custom";
   smart_filter: string | null;      // smart collections: the library filter that fills them
+  category: { id: Id; key: string | null; title: string };   // Other (key "other") when it has none
+  builtin: "recently_added" | "recently_released" | "top_rated" | "top_unwatched" | null;
+  home_position: number | null;     // a row on Home, in this place; null: not one
+  recommended_position: number | null;   // a row on its library's Recommended tab
   item_count: number;               // items this user can see
-  poster_url: string;               // own artwork, else the first item's that has some
+  artwork: "custom" | "icon" | "color" | "automatic";   // its poster: uploaded, an icon over its items' posters or on its color alone, or TMDB's or its items'
+  icon: string | null;              // with artwork "icon" or "color": one of the icons below
+  icon_color: string | null;        // and its color
+  poster_url: string;               // see "Posters" below
   backdrop_url: string;
   created_at: Timestamp;
   updated_at: Timestamp;
@@ -1982,15 +2175,48 @@ interface Collection {
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/libraries/{id}/collections` | `library` | `{ collections: Collection[] }` by title |
-| POST | `/api/libraries/{id}/collections` | `admin` | `{ title, summary?, item_ids?: Id[], smart_filter? }` → `201` `Collection & { items: ItemSummary[] }`; `400` for music libraries |
+| POST | `/api/libraries/{id}/collections` | `admin` | `{ title, summary?, item_ids?: Id[], smart_filter?, category_id? }` → `201` `Collection & { items: ItemSummary[] }`; `400` for music and audiobook libraries, or a `category_id` that is no category's |
 | GET | `/api/collections/{id}` | `library` | `Collection & { items: ItemSummary[] }` in the collection's order |
-| PATCH | `/api/collections/{id}` | `admin` | `{ title?, summary? (null clears), sort?, smart_filter? }` → `Collection & { items }` |
+| PATCH | `/api/collections/{id}` | `admin` | `{ title?, summary? (null clears), sort?, smart_filter?, category_id? (null, or Other's id: none), on_home?, on_recommended?, icon? (null: the automatic poster), icon_color? (with icon or background; else the color it had, else blue), background? (`posters` or `color`) }` → `Collection & { items }`; `400` for an icon or color not listed below, or for `background` `color` with `icon` `null`. `on_home: true` puts it on Home with a collection of the same title (case aside) when there is one, else last; `on_recommended: true` last on its library's Recommended tab; `400` for a `category_id` that is no category's |
 | DELETE | `/api/collections/{id}` | `admin` | `204` (an automatic one comes back when its movies are refreshed) |
 | POST | `/api/collections/{id}/items` | `admin` | `{ item_ids: Id[] }` → `{ added: number }`. Only movies and shows of the same library; `400` if none could be added |
 | DELETE | `/api/collections/{id}/items/{item_id}` | `admin` | `204` |
 | PUT | `/api/collections/{id}/order` | `admin` | `{ item_ids: Id[] }` → `204`: these first in this order, the rest after; sets `sort` to `custom` |
 | GET | `/api/collections/{id}/images/{poster\|backdrop}` | `library` | image bytes (`w`, `v` as for items), or a `307` to the item artwork it falls back to |
+| POST | `/api/collections/{id}/artwork/poster/upload` | `admin` | raw image bytes (≤ 25 MB) → `Collection & { items }`, `artwork` `custom`; stored as items' uploads are. A poster set through the Plex-compatible API is the uploaded one too |
+| DELETE | `/api/collections/{id}/artwork/poster` | `admin` | → `Collection & { items }`, `artwork` `automatic`, from an uploaded poster or an icon |
 | GET | `/api/items/{id}/collections` | `library` | `{ collections: { id, title }[] }` the movie or show is in ("Part of …") |
+| POST | `/api/libraries/{id}/collections/defaults` | `admin` | `{ restored: number }`: makes again those of Pley's four the library no longer has; `400` for music and audiobook libraries |
+
+**Posters.** A collection's poster is, in this order: the one uploaded
+(`artwork` `custom`); its icon (`icon`) in its color (`icon_color`) over
+the posters of its first four items the viewer may see, in a 2×2 grid
+(one fills it, two side by side, three one tall and two stacked) fading
+into the color at the bottom (`artwork` `icon`), or on its color
+alone (`background` `color`, `artwork` `color`); TMDB's, for an
+automatic collection; those posters in a grid, laid out the same, when two
+or more items have posters; else its first item's with a poster (a `307`); and when
+none has one, or it's empty, its library's icon (as below) on `slate`.
+Setting an icon drops an
+uploaded poster and uploading one drops the icon. On its color alone a
+poster always has an icon: set without one, it's the library's (`clapperboard`
+for films, `tv` for shows, `music`, `book-headphones` for audiobooks,
+`layers` for any other kind). Pley's four start with
+icons: Recently Added a clock in blue, Recently Released a calendar in
+teal, Top Rated a star in amber, Top Unwatched `eye-off` in pink. A drawn
+poster changes with the items without the collection changing, so it's
+served with a short cache (`max-age=300`) even at a versioned address, and
+that address's version (`poster_url`'s `v`, and the Plex and Jellyfin
+APIs' versions of it) changes with the items it's drawn from as the viewer
+sees them: two viewers who may see different items never share it.
+
+Icons (Lucide's names): `star`, `clock`, `calendar`, `eye-off`, `heart`,
+`flame`, `trophy`, `award`, `sparkles`, `ghost`, `rocket`, `wand-sparkles`,
+`drama`, `face-grinning`, `swords`, `zap`, `fingerprint`, `mountain-snow`,
+`globe`, `landmark`, `video`, `dog`, `baby`, `users`, `popcorn`,
+`book-open`, `snowflake`, `sun`, `leaf`, `tree-pine`, `clapperboard`, `tv`,
+`music`, `book-headphones`, `layers`. Colors: `red`, `orange`, `amber`,
+`green`, `teal`, `blue`, `violet`, `pink`, `slate`.
 
 **Smart collections** hold no items. `smart_filter` is a library listing in
 the Plex-compatible API's syntax: the query string of
@@ -1999,6 +2225,70 @@ the Plex-compatible API's syntax: the query string of
 Pley can't apply is refused (`400`). The collection shows what it
 finds, in its order, as each user may see it. Its items can't be added,
 removed or reordered (`400`); change the filter instead.
+
+### Categories
+
+A library's collections are grouped by category: Pley's own, Highlights
+(`key` `highlights`, the collections Pley makes), Other (`other`, for
+collections without one) and Box sets (`box_sets`, TMDB's), named in
+each user's language, and administrators' own. They are shared by every
+library, in the order administrators choose; a new server puts Other just
+before Box sets. A collection without a category is sent with Other as
+its `category`, so an app groups collections by `category` in the order
+of this list, Other included; put in Other, it has none.
+Group labels set through the compatibility APIs, such as Kometa's
+`Seasonal`, put collections under categories too, made as they are needed
+([COMPATIBILITY.md](COMPATIBILITY.md#searching-and-filtering)); a category an
+administrator chose for a collection stays.
+
+```ts
+interface Category {
+  id: Id;
+  key: "highlights" | "other" | "box_sets" | null;     // null: an administrator's
+  title: string;
+  from_label: string | null;        // the group label it was made from
+  position: number;
+}
+```
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| GET | `/api/collection-categories` | `library` | `{ categories: Category[] }` in order |
+| POST | `/api/collection-categories` | `admin` | `{ title }` (1 to 100 characters) → `201` `Category`, last; `409` if a category has that name, Pley's own in any language included |
+| PATCH | `/api/collection-categories/{id}` | `admin` | `{ title }` → `Category`; `400` for Pley's own, `409` as above |
+| DELETE | `/api/collection-categories/{id}` | `admin` | `204`; its collections are left without one, under Other; `400` for Pley's own |
+| PUT | `/api/collection-categories/order` | `admin` | `{ ids: Id[] }` → `204`: these first in this order, the rest after |
+
+### Rows
+
+After Continue Watching (and My List on Home), Home and each movie and TV
+library's Recommended tab show the collections administrators put there,
+in the order they chose, each a row of its 30 first titles as the user
+may see them. Each movie and TV library starts with Pley's collections
+but Top Unwatched on its Recommended tab and its Recently Added on Home;
+a music or audiobook library's Recently Added is a row on Home of its
+own.
+
+On Home, collections of the same title (case aside), in different
+libraries or in one, are one row, keyed `collections:<id>,<id>`: each of
+its titles once, in their common order when they share one (a smart
+collection's sort, or newest or by title; a film library's newest first
+and a TV library's, shows by their newest episode, are one), else one
+collection's after another's. A row of one collection is keyed
+`collection:<id>`, or `recently_added:<library_id>` (and likewise
+`recently_released:`, `top_rated:`, `top_unwatched:`) for Pley's own, as
+the rows were before they were collections. An untouched Recently Added
+is called "Recently Added in <library>" there, and is a row of its own.
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| GET | `/api/collections/merged?ids=` | `library` | `{ title, collections: { id, library_id }[], items: ItemSummary[] }`: a Home row of several collections (`ids` its `collection_ids`, comma-separated; the first 50 count), all its titles in the row's order; those the user can't see are left out, `404` if none is left |
+| GET | `/api/home/rows` | `admin` | `{ rows: { key, title, collection_ids: Id[], library_ids: Id[] }[] }`: Home's rows after My List, every library's, empty or not |
+| PUT | `/api/home/rows/order` | `admin` | `{ rows: string[] }` (keys) → `204`: these first in this order, the rest after |
+| PUT | `/api/libraries/{id}/rows/order` | `admin` | `{ collection_ids: Id[] }` → `204`: the Recommended tab's order, as above |
+
+Home's order is the same for everyone; a user's own library order doesn't
+change it.
 
 ## Playlists
 
@@ -2049,7 +2339,8 @@ interface PlaylistEntry {
 (`smart_filter`, the syntax of smart collections), shows and albums as their
 episodes and tracks, in the filter's order, at most 5,000 entries, as the
 owner may see them. Their entries are keyed by item and can't be added,
-removed or reordered (`400`).
+removed or reordered (`400`). No playlist holds an audiobook's parts, so
+one of an audiobook library is refused (`400`).
 
 ## Playback
 
@@ -2069,12 +2360,13 @@ removed or reordered (`400`).
 | GET | `/api/playback/{session_id}/v{k}.m3u8`, `…/v{k}-{n}.ts`, `…/v{k}-init.mp4`, `…/v{k}-{n}.m4s` | `play` | a smaller size's playlist, init segment and segments, laid out as `index.m3u8`'s |
 | GET | `/api/media/{key}/{file}` | `public` (the key) | a keyed session's media ([Keyed URLs](#keyed-urls)) |
 | GET | `/api/files/{id}/stream` | `play` | the raw file, with `Range` (direct play) |
+| GET | `/api/strm/{key}/{name}` | the transcoder (the key) | a `.strm` file's media, with `Range` ([.strm files](#strm-files)) |
 | GET | `/api/files/{id}/subtitles/{index}.vtt?offset_ms=` | `play` | WebVTT of a text subtitle track |
 | GET | `/api/files/{id}/subtitles/{index}.mks?at=` | `play` | a picture subtitle track in a Matroska file of its own (`video/x-matroska`) |
 | GET | `/api/files/{id}/subtitles/{index}.sup` | `play` | a PGS track as a `.sup` file (Kodi's) |
 | GET | `/api/files/{id}/trickplay` | `play` | seek-bar previews: `{ id, interval_ms, width, height, columns, rows, count, sheets, version }` |
 | GET | `/api/files/{id}/trickplay/{n}.jpg?v={id}` | `play` | preview sprite sheet `n` |
-| GET | `/api/files/{id}/chapters/{n}.jpg` | `play` | picture of chapter `n` (0-based) |
+| GET | `/api/files/{id}/chapters/{n}.jpg` | `play` | picture of chapter `n` (0-based, in the file's own order: `thumb_url` names it) |
 
 - **`GET /api/playback/{session_id}`**: `403` for someone else's session
   (administrators see any); `404` "playback session expired" once it is
@@ -2206,6 +2498,9 @@ removed or reordered (`400`).
   client_id?: string;             // identifies the player (browser tab, device)
   keep_previous?: boolean;        // the client's last session plays on: don't end it (the player ends it
                                   // as it moves over)
+  ahead?: boolean;                // with keep_previous: asked for ahead, to play once what plays ends (music's
+                                  // next track, without a gap): not listed as playing (the dashboard, remotes,
+                                  // the Plex and Jellyfin APIs) until its first progress report
   keyed_urls?: boolean;           // the player can't send the Authorization header: its addresses carry a
                                   // key (Keyed URLs)
   controls?: Control[];           // the remote's commands this player obeys (Remote control); left out: none.
@@ -2311,7 +2606,7 @@ Transcoder), the server copies video or doesn't play it:
 
 - Direct plays and remuxes are as ever, and so is converted sound: a file
   whose video the player plays gets its audio converted in a remux. Music
-  is converted as ever, a track never analysed too.
+  is converted as ever, a track never analyzed too.
 - A quality asked for (`max_bitrate`, `max_height`) plays the original as
   it plays best: the limits are left out, and `mode: "transcode"` asked
   with them is answered as `"auto"` is, so a device that kept a quality
@@ -2589,7 +2884,11 @@ reports still send the version 1 fields: `containers` always counts;
   [Dolby Vision remuxes](#dolby-vision-remuxes).
 - **Audio** plays as it is when its codec is in `audio_decode` or
   `audio_passthrough`. With `audio_track_switching`, a track other than the
-  file's default needs no HLS: the player switches to it itself.
+  file's default needs no HLS: the player switches to it itself. A stream
+  copies AAC, MP3, AC-3 and E-AC-3 the player lists, whatever the `mode`
+  (`transcode` re-encodes only the video). So a player whose decoder fails
+  on a track asks again with that codec left out of both lists: the server
+  then picks another track that plays, or converts this one.
 - **Picture subtitles** (PGS, VobSub, DVB) in `subtitle_codecs` are shown
   by the player when the file plays as it is. When it doesn't, or a
   stream is asked for (`remux`, `transcode`), they are burned in as for
@@ -2660,7 +2959,15 @@ doesn't show) stays HDR when:
 - the screen shows HDR10 (`hdr10` or `hdr10plus` in `hdr_types`) or HLG
   (`hlg`);
 - the server's transcoder can (`hdr_transcode` in its capabilities: a
-  10-bit HEVC encoder works);
+  10-bit HEVC encoder works), on a GPU where one encodes: with the
+  hardware acceleration chosen, HEVC Main 10 is a GPU's, or no GPU
+  encodes at all. Where a GPU encodes H.264 and only x265 encodes HEVC
+  Main 10 (Rockchip's chips, older graphics), HDR is tone mapped into the
+  GPU's H.264, which keeps up where x265 fell far behind, unless nothing
+  would tone map it (Settings → Transcoder → Tone mapping turned off, or
+  no tone mapper works). With Vulkan chosen, which encodes H.264 on the
+  GPU only inside its tone-mapping pipeline, no GPU counts as encoding
+  H.264 and HDR stays. A download keeps HDR whatever encodes it;
 - no picture subtitles are burned in.
 
 The video is then HEVC Main 10, no bigger than the largest such decoder
@@ -2809,6 +3116,51 @@ The player's details (`GET /api/playback/{session}`) say what became of it:
 `transcode.dolby_vision` (`"kept"`, `"converted to 8.1"`) and
 `transcode.hdr10plus_stripped`.
 
+### .strm files
+
+A `.strm` file in a movie or TV library names the address its media is at
+([CONFIGURATION.md](CONFIGURATION.md#strm-files)). To an app it is a
+`MediaFile` like any other, and nothing in the API gives the address.
+
+- `MediaFile.path` is the `.strm` file's. Until the media is known,
+  `container` is `"strm"`, `size` is 0 and `streams` holds only the
+  subtitle files beside it.
+- With `strm_probe` on, once a scan of the library is done, what the media
+  is gets found for every file it isn't known for yet (as `GET
+  /api/items/{id}` finds it), a few files at a time; the apps are told the
+  library changed (`library_changed`) every 30 s while that goes on and
+  once at its end (what opening or playing an item finds meanwhile, at
+  once, as at any other time, unless the walk is looking at that file
+  then). An address that failed isn't asked again
+  by a scan for a day, unless its file names another.
+- `GET /api/items/{id}` of a movie, an episode or an extra finds what the
+  media is when it isn't known, waiting up to 2.5 s for it; a play request
+  and `POST /api/conversions` wait for it as long as it takes. Then
+  `container`, `size`, the sizes and codecs and `streams` are the media's,
+  as for a file.
+- A play request decides as for a file. A direct play's address
+  (`/api/files/{id}/stream`, or a keyed session's `file.{ext}`) gives the
+  media through Pley, with `Range`, as the `Content-Type` of its container,
+  with `Cache-Control: private, no-store` and no `ETag`. Its first request
+  after the file changed or the server started waits for the media to be
+  read once more. A stream is made
+  by the transcoder as for a file.
+- Errors: `404` when the file names nothing to play, `.strm` files are
+  turned off (`strm_files`), the address has nothing there (`404`, `410`)
+  or what it gives isn't video or audio; `503` when the address doesn't
+  answer or answers anything else; `501` when the transcoder is too old
+  to read an address (`capabilities.remote_inputs`). The message says
+  which.
+- `GET /api/files/{id}/trickplay` answers `404` for good, an item's
+  `thumb` isn't grabbed from the video, and `POST /api/items/{id}/prefetch`
+  reads nothing.
+- `GET /api/strm/{key}/{name}` is where the transcoder reads the media:
+  Pley asks the address and passes the bytes on. It answers the transcoder
+  only ([SECURITY.md](../SECURITY.md#strm-files)), `404` to anyone else. A
+  transcoder run elsewhere is given the address the server has towards
+  its host, and is answered when it asks from the host `transcoder_url`
+  names.
+
 ## Downloads
 
 A device that keeps a title to play away from the server downloads its
@@ -2871,8 +3223,12 @@ Markers come from three sources, best first:
 
 1. **Chapters** (`source: "chapter"`) titled like an intro or credits
    (*Intro*, *Opening*, *OP*, *Opening Credits*, *Ending*, *ED*, *Credits*,
-   *End Credits*, …), for movies and episodes. *Credits* chapters shorter than 15 s (a logo at the
-   very end) are ignored.
+   *End Credits*, …), for movies and episodes; not with a number before the
+   name (*28. Ending*), since a film's numbered chapters are named for their
+   scenes.
+   *Credits* chapters shorter than 15 s (a logo at the very end) are
+   ignored. Chapters named only for more credits right after the credits
+   (*Fan Club Credits*, *Dubbing Credits*) are part of them.
 2. **Audio fingerprints** of episodes (`source: "fingerprint"`), from
    Chromaprint fingerprints of the first half (at most 10 minutes) and the
    last 35 % (at most 8 minutes) of each episode. An intro is audio of 12 s
@@ -2885,6 +3241,47 @@ Markers come from three sources, best first:
    the last stretch of at least 15 s that is mostly text on black, in the
    last 35 % (at most 8 minutes), ending less than 2 minutes before the end
    of the file.
+
+Players offer the next episode when credits that run to the end of the
+file begin; credits that something else follows (an after-credits scene, a
+show's last minutes) only bring Skip Credits, and Up Next waits for the end
+of the file. So credits end at the end of the file only when nothing but
+credits follows them:
+
+- Credits ending 15 s or less before the end run to it: what follows them
+  that briefly is in practice a studio's logo, a channel's promo or black.
+- Shared audio that stops earlier is settled by the key frames after it,
+  which the transcoder reads for those files only (as it does for credits
+  no episode shares). Key frames of true black, or text on it (no color, no
+  gray), from where it stops are more of the credits, up to the first key
+  frame that isn't one. When something else follows and text on black, in
+  any color, comes after that, beginning on black rather than in a dark
+  scene, the shared audio was a scene's music (a game show's thinking
+  music, a song two episodes share) and the text on black are the credits.
+  Otherwise they are credits only if text on black, or true black, shows
+  while the shared audio plays, and stop where the pictures change (an
+  after-credits scene); shared audio over pictures alone, short of the end,
+  is no proof of credits and gives none. Credits this leaves shorter than
+  10 s are none (a fade to black between two shots), and key frames that
+  stop before the shared audio begins leave it as it is.
+- Credits found from key frames begin at the first key frame on black
+  (black, or text of any color on it) from which they run on, pages
+  unbroken, for at least 15 s: a dark scene with flashes of black, or a
+  night scene between black bars, before the roll is the episode's. Failing
+  that, they begin where pages on black run unbroken to their end for at
+  least 10 s (a short roll after shots cut between cards), else at their
+  first page.
+- Credits that still stop short of the end run to it when no one speaks
+  from them to the end of the file: what follows is then a channel's
+  promos, a logo or a preview, not a scene. That takes a full embedded
+  subtitle track (not forced, nor only signs, songs, foreign parts or
+  commentary; text first, then pictures) with three or more lines spoken
+  in the 3 minutes before the credits, and nothing after them but music
+  (♪, "[theme music]") and the subtitles' own credits: a sound
+  ("[gunshot]") is a scene. The credits must also show as text on pure
+  black within 20 s of their start, since their music can begin over a
+  silent last shot; they then begin there. The transcoder reads the
+  subtitles' cues with the key frames.
 
 A background worker analyzes one season at a time after library scans (and
 30 s after start-up) and waits while anything plays. A newer detection
@@ -3018,7 +3415,8 @@ is not a play.
 `item_id` (the item, or the episodes or tracks under it), `library_id`,
 `since` (unix seconds); administrators also `user_id=<id>` or `all=1`.
 Your own plays unless asked otherwise; entries of items you can't see are
-left out.
+left out, and for an app's token those of audiobooks, unless its request
+has `X-Pley-Features: audiobooks` ([Audiobooks](#libraries)).
 
 ```ts
 interface HistoryEntry {
@@ -3559,7 +3957,7 @@ MediaRequest, retry_at: Timestamp | null }`, and a `409 declined` is
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/activity` | `activity` | `{ scans: ScanStatus[], first_scans_done: ScanStatus[], sessions: SessionInfo[], analysis: AnalysisStatus \| null, seasons_pending: number, previews_pending: number, previews_running: number, library_work: LibraryWorkStatus \| null }` |
+| GET | `/api/activity` | `activity` or `server` | `{ scans: ScanStatus[], first_scans_done: ScanStatus[], sessions: SessionInfo[], analysis: AnalysisStatus \| null, seasons_pending: number, previews_pending: number, previews_running: number, library_work: LibraryWorkStatus \| null }` |
 | GET | `/api/sessions` | `play` | `PlayingSession[]`: the caller's own sessions whose players are there, oldest first ([Remote control](#remote-control)) |
 | DELETE | `/api/sessions/{id}` | `play` or `activity` | optional body `{ message?: string }` (at most 200 characters, else `400`; only Pley's own apps show it) → `204`: stops a playback session at once |
 | POST | `/api/sessions/{id}/command` | `play` | `{ command: Control, position_ms?: number, offset_ms?: number, stream_index?: number, quality?: string, volume?: number }` → `202`: sends one of the caller's own players a command ([Remote control](#remote-control)) |
@@ -3596,7 +3994,11 @@ the client connects again with a valid token; one whose account became an
 administrator, or stopped being one, follows that, an app's too. One token
 may keep 16 streams open; another answers `429`. A stream that names its
 device as a `receiver` makes the device one the user's remotes cast to,
-while it is open ([Casting](#casting)).
+while it is open ([Casting](#casting)). The web app closes its stream as
+its page is left (`pagehide`) and opens it again if the browser shows the
+page again (`pageshow`): a page the browser keeps for Back would keep its
+stream, one of the six connections a browser opens to a server over
+HTTP/1.1.
 
 ### Stopping a stream
 
@@ -3705,7 +4107,7 @@ profile of the remote that sent it something.
   device's own level, whatever sets it; a change sends `sessions_changed`.
 - **Live TV.** A `POST /api/live/channels/{id}/watch` takes `controls`,
   `device_name` and `device_kind` too. Its session is listed with
-  `kind: "live"`, its `channel` (with the programme on, when it started
+  `kind: "live"`, its `channel` (with the program on, when it started
   and ends, and the next) and `item: null`, while its player is there
   (see Leaving, under [Live TV](#live-tv)); it is always `playing`, at
   `position_ms` 0 with `duration_ms` `null`. Commands go to it the same way.
@@ -3807,7 +4209,11 @@ would.
   plays a playlist, an album or an artist shuffled. With a movie or an
   episode, `audio_index` and `subtitle_index` (`-1`: none) are the tracks
   the remote had picked on its page, by stream index of one of its files.
-  The quality stays the receiver's own: what suits a phone's network
+  The receiver chooses the version it plays, so of a title with several
+  versions it gets a track only where that index is the same track
+  (language, title, forced) in each; otherwise it starts with the tracks
+  the profile's saved choice gives its version, which the remote's pick
+  saved. The quality stays the receiver's own: what suits a phone's network
   doesn't suit a TV's. A receiver of another of the household's profiles
   takes that profile's id, `profile_id` (its `profile.id` in the list), the
   `device_id` the list shows for it, and the caller's `pin` when their
@@ -3878,29 +4284,44 @@ would.
   as it is spent, from the rights the device has: a caster's profile that
   would now take its password (its PIN removed meanwhile) or whose PIN is
   locked isn't switched to, and `POST /api/auth/switch` never switches to
-  an administrator's profile with a ticket. A device keeps its 4 newest
+  an administrator's profile with a ticket. An app switched to one plays
+  as it, without the administrator's rights in apps
+  ([Apps (OAuth 2.1)](#apps-oauth-21)). A device keeps its 4 newest
   tickets. A receiver that doesn't name `switch`, or whose stream comes
   from an app other than Pley's own or one not allowed `profiles`, gets no
   such cast: it isn't offered across profiles. A progress report naming
   another profile's session (one that left with this profile's token as
   its device switched) is answered `204` and kept for neither.
-- **Google Cast devices.** Chromecasts, Google TVs and TVs with Cast
-  built in that show video are listed too, for home members whose remote
+- **Google Cast devices.** While the administrator has them on
+  (Settings → Network, `cast_devices`, off by default), Chromecasts,
+  Google TVs and TVs with Cast built in that show video are listed too,
+  for home members whose remote
   asks with `nearby=1` (a remote that doesn't know them leaves it out),
   through the web app or one of Pley's own apps: they are the home's, as
   its TVs are, and an app other than Pley's own gets none, nor casts or
   pairs there. They are listed with
   `receiver_id` and `device_id` `cast:<its id>`, `kind` `tv`, `casts`
-  `["item"]` and `protocol: "cast"`, which remotes show under the name.
+  `["item", "live"]` and `protocol: "cast"`, which remotes show under the name.
   The server finds them by mDNS (`_googlecast._tcp`) on its own network,
   when the list is asked for and the last look is over 30 seconds old,
-  and keeps one that stops answering for 5 minutes. It doesn't look
+  and keeps one that stops answering for 5 minutes; a cast to, or a
+  pairing with, one it doesn't keep (from a list older than that) looks
+  again first, as the list would. With them turned off it lists none
+  and doesn't look, and a cast to or a pairing with one answers `404`,
+  as for a device it doesn't know; casts already playing go on until they
+  end. It doesn't look
   while discovery is off (Settings → Network, `--no-discovery`), and then
   lists none, nor from a Docker bridge network, which the announcements
-  don't reach. A Cast device at the address of a receiver
+  don't reach. It lists them only while its web port listens on an
+  address they reach, which a cast hands them: while Pley listens on its
+  own computer alone (behind a reverse proxy there) it lists none and
+  doesn't look, for a cast or a pairing either, and the log says so once
+  while discovery is on.
+  A Cast device at the address of a receiver
   in the same list that takes `item` is left out: it is the same TV, and
   the Pley app stands for it. One whose Pley app is on a profile the
-  caller can't cast to stays listed. A cast there names a movie or an episode,
+  caller can't cast to stays listed. A cast there names a Live TV
+  channel (`channel_id`, below), or a movie or an episode,
   as `item_id`, with `start_ms`, `audio_index` and `subtitle_index` as
   above (without `start_ms` it starts where Play would: the resume
   point, or the beginning once watched); `profile_id`, if given, is the
@@ -3908,15 +4329,18 @@ would.
   playing within 3 minutes is stopped and answers `cast_failed`, so a
   client (and a reverse proxy before Pley) waits longer than that, 4
   minutes say, for the answer;
-  `404` for a device not listed lately, a caller
+  `404` for a device the server doesn't find (one it no longer keeps is
+  looked for again first, as above), a caller
   who isn't a home member, an app other than Pley's own, another
   profile's `profile_id`, a `device_id`
   or an item the caller can't see; `400` for a `start_ms` out of range or
   a track the item doesn't have; `409` `{ code: "not_castable" }` for
-  anything but a movie or an episode, `409` `{ code:
+  anything but a movie, an episode or a channel, `409` `{ code:
   "cast_failed" }` when the device didn't play it, and `409` `{ code:
   "cast_unreachable" }` when Pley doesn't listen on an address the device
-  can reach. The server plays it on the device itself: it starts a
+  can reach (at once, for a home member's cast to any device, while Pley
+  listens on its own computer alone). The server plays it on the device
+  itself: it starts a
   session of the caller's as a player would, with keyed addresses, which it
   gives to Google's own player on the device. What the stream carries goes
   by the device's model, as Cast devices don't say what they decode: every
@@ -3938,8 +4362,13 @@ would.
   are passed on once it plays. The session ends when the device stops or
   finishes it, when another app takes the device over, or when it is
   stopped in Pley, which stops the device too. A new cast to the device
-  ends the one before once it plays: one that fails leaves it playing
-  (unless the server's limit on streams counted it, which ends it first).
+  ends the one before once it plays: one that fails leaves it playing.
+  Only a cast the server's limits on streams refused ends it first, and
+  starts again, when the new stream fits with it ended but not with it
+  playing, counted as the limits count (streams whose player was heard
+  from in the last 90 seconds, and plays still starting): a file played
+  as it is holds no stream, and a copy no video transcode. A refusal for
+  any other reason (the transcoder not running) leaves it playing.
 - **AirPlay devices.** Apple TVs and TVs with AirPlay 2 built in are
   listed the same way, with `receiver_id` and `device_id`
   `airplay:<its id>` and `protocol: "airplay"`. The server finds them by
@@ -3959,9 +4388,10 @@ would.
   /api/network/airplay/{device_id}`) or the device is unpaired or reset
   (its next cast then answers `409` `pairing_needed`, and the new pairing
   replaces the old). A device open to everyone on its network needs no PIN.
-  The pairing route answers `404` as a cast does, `409` `{ code:
-  "not_pairable" }` for a device that isn't AirPlay, `400` for a PIN
-  that isn't 4 digits, `403` `{ code: "wrong_pin" }` for a wrong one
+  The pairing route answers `404` as a cast does (and for any device
+  while Pley listens on its own computer alone, where no cast plays),
+  `409` `{ code: "not_pairable" }` for a device that isn't AirPlay, `400`
+  for a PIN that isn't 4 digits, `403` `{ code: "wrong_pin" }` for a wrong one
   (counted as a profile PIN's: `429` after 5 in 15 minutes), `429` when
   the device takes no other try yet or was asked for a PIN in the last
   3 seconds (each ask shows a new one), and `409` `{ code:
@@ -3972,10 +4402,38 @@ would.
   H.264 up to 1080p with stereo AAC, in HLS of MPEG-TS. An AirPlay player
   shows only subtitles its stream's playlist names: picture subtitles are
   burned in, and a text track goes in the playlist (the keyed
-  `subtitled-{index}.m3u8`) when the title plays as a stream. One played
-  as its file is shows none, and the session says so. The
+  `subtitled-{index}.m3u8`). A cast that shows a text track (the one
+  picked, else the one the caster's choices pick) is therefore a stream,
+  copied as it is where it can be. When the server doesn't make one,
+  whatever the reason (its transcoder isn't running or fails, its limit
+  on streams is reached, or video transcoding is off and the video can't
+  be copied), the file plays as it is, without them, and the session says
+  so. The
   session has the controls `play`, `pause`, `seek` and `skip`; the
   device keeps its volume to itself. It ends as a Cast device's does.
+- **Live TV on Google Cast and AirPlay devices.** A cast of a channel
+  (`channel_id`) to either kind of device starts a viewer of the
+  caller's, as `POST /api/live/channels/{id}/watch` with `keyed_urls`
+  would (Live TV's access and the channel's: `403` and `404` as there;
+  it takes no connection over, so with every one of the source's in use
+  it answers `409` `{ code: "connections_full" }`), and
+  gives the device its live playlist, which every device plays as it is
+  (H.264 and AAC). It answers `204` once the device plays, and fails as
+  a title's cast does. The channel plays from its live edge, as in
+  Pley's own players: the viewer is listed as any (`kind: "live"`, the
+  device's `device_id` and name), with the controls `next` and
+  `previous`, and `volume` on a Cast device, and no pause or seek. The
+  server makes `next` and `previous` itself: the channel after or before
+  in the channel's group, as the guide lists it, round at its ends, cast
+  as a new channel to the device. The device's viewer is the device's
+  own: a new channel's ends the one before as it starts, which frees its
+  connection and ends its playlist, so until the new one plays the device
+  has only what it loaded of the last one, and may show an error. Should
+  the new one not play, the server stops the device, unless it already
+  stopped on the last one. The cast ends when the device stops, another
+  app takes the device over, the viewer is stopped in Pley or its
+  connection taken over (the device stops then), or the device fetches
+  nothing for 45 seconds.
 
 ### Watch state on other devices
 
@@ -4160,8 +4618,10 @@ interface TranscodeInfo {
   preset: string | null;        // the software encoder's current preset (the automatic one changes)
   decoder: string | null;       // "cuda", "vulkan", "cpu", …
   pipeline: string | null;      // "gpu" (zero-copy), "hybrid", "cpu" or "copy"
-  tonemap: string | null;       // "libplacebo" | "opencl" | "zscale" | "vpp_qsv" (Quick Sync's scaler, VAAPI's
-                                // on Linux) when HDR/DV is tone-mapped to SDR
+  tonemap: string | null;       // "libplacebo" | "opencl" | "tonemapx" or "zscale" (the CPU's, with or
+                                // without tonemapx) | "vpp_qsv" (Quick Sync's scaler, VAAPI's on Linux)
+                                // when HDR/DV is tone-mapped to SDR
+  tonemap_quality: string | null; // libplacebo's quality now: "high" | "balanced" | "fast" (it follows the GPU's load)
   dolby_vision: string | null;  // remuxes: "kept" (named in master.m3u8), "converted to 8.1" (profile 7)
   hdr10plus_stripped: boolean;  // the remux leaves out HDR10+ (Dolby Vision + HDR10+ streams)
   subtitle_burn: boolean;
@@ -4246,17 +4706,17 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 |---|---|---|---|
 | GET | `/api/live` | `library` | `{ available, allowed, channels, sources, recent: Id[] }`: whether to show Live TV (`allowed`: open to this account; `available`: and it has channels), the channel count, the sources set up (administrators; else 0) and the 12 channels watched last, newest first |
 | GET | `/api/live/channels` | `library` | `LiveChannel[]`, the shown channels by number, each with what's on now and next |
-| GET | `/api/live/groups` | `library` | `{ total, favorites, recent, groups: LiveGroup[] }`: the groups in the lineup's order, and how many channels in all, marked and watched lately |
+| GET | `/api/live/groups` | `library` | `{ total, favorites, recent, groups: LiveGroup[] }`: the groups in the order they first come in the lineup (a source with `sort_groups` has its own A to Z, in the places they take), and how many channels in all, marked and watched lately |
 | GET | `/api/live/browse` | `library` | `?category=all\|favorites\|recent\|group&group=&q=&offset=&limit=&around=` → `{ total, offset, channels: LiveChannel[] }`: a page (100 by default, 500 at most) of a category's channels matching `q` as search finds them (by name, slips too, a number's beginning, or the title of what's on), the closest first as in search (`recent` keeps the order they were watched); `around` gives the page with that channel in it |
 | GET | `/api/live/channels/{id}` | `library` | `LiveChannel` |
 | GET | `/api/live/channels/{id}/logo` | `library` | the logo, kept a week at a time (no larger than 1 MB and 400 px; one drawn dark on a see-through background is made light, for dark screens); `?w=` resizes it, a see-through one staying see-through |
-| GET | `/api/live/channels/{id}/programs/{start}/image` | `library` | a programme's picture; `?w=` resizes it |
+| GET | `/api/live/channels/{id}/programs/{start}/image` | `library` | a program's picture; `?w=` resizes it |
 | GET | `/api/live/guide` | `library` | `?from=&to=&ids=` (unix seconds; default half an hour ago to six hours on, two days at most; `ids`: the channels wanted, with commas between, else every one) → `{ from, to, programs: { [channel_id]: LiveProgram[] } }` |
 | PUT | `/api/live/channels/{id}/favorite` | `play` | `204` |
 | DELETE | `/api/live/channels/{id}/favorite` | `play` | `204` |
 | POST | `/api/live/channels/{id}/watch` | `play` | optional `{ client_id?, keyed_urls?, take_over?, controls?, device_name?, device_kind? }` → `{ session_id, url, kind: "hls", channel: LiveChannel }`: `url` is the channel's live HLS playlist; with `keyed_urls`, an address carrying a key of its own ([Keyed URLs](#keyed-urls)); `take_over`: see Watching, below; `controls`, `device_name` and `device_kind` as a play request's ([Remote control](#remote-control)) |
 | GET | `/api/live/channels/{id}/stream.ts` | `play` | `?client_id=&take_over=&device_kind=`: the channel's MPEG-TS (`video/mp2t`) as the provider sends it (one served as HLS: its segments, with the default audio track put in when the provider keeps it apart), for as long as it is read (VLC, Kodi, TVs that read MPEG-TS). `take_over` counts only with a token: over plain HTTP, a GET the browser's cookie signs in may be another site's link (Pley's page uses `POST …/watch`). A reader that watches by itself obeys no remote and is named from its User-Agent; `device_kind` says what it plays on ([Remote control](#remote-control)) |
-| GET | `/api/live/sessions/{session}/plan` | `play` | `LivePlan \| null`: what the transcoder makes of the channel, waited for up to 3 s; `null` when not known in time. A player that reads MPEG-TS plays a channel whose video and audio are copied from `stream.ts` (with a client id of its own), sooner than its first segments |
+| GET | `/api/live/sessions/{session}/plan` | `play` | `SessionPlan \| null`: what the channel is and what the transcoder makes of it, waited for up to 3 s; `null` when not known in time. A player that reads MPEG-TS plays from `stream.ts` (with a client id of its own) a channel whose video and audio are copied, or one it decodes as the provider sends it (Direct Play, below). Asked again, it answers at once, with the provider's bitrate as it is now, for a player's details |
 | GET | `/api/live/sessions/{session}/{file}` | `play` | `index.m3u8` or a segment of a watching session; `410 session_stopped` once the session is over, with why as `message` |
 | GET | `/api/live/media/{key}/{file}` | `public` (the key) | the same, for a session watched with `keyed_urls` |
 | DELETE | `/api/live/sessions/{session}` | `play` | `204`: stops watching; `404` when not yours (administrators: any) or already gone |
@@ -4269,7 +4729,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | DELETE | `/api/live/sources/{id}` | `admin` | `204`, with its channels |
 | POST | `/api/live/sources/{id}/refresh` | `admin` | `202`: reads its channels and guide again now, or after a read under way |
 | GET | `/api/live/lineup` | `admin` | `?source_id=` → `LiveLineupChannel[]`, hidden ones too |
-| PATCH | `/api/live/lineup` | `admin` | `{ ids?: Id[], groups?: string[], filter?: { source_id?, group?, state?, q? }, hidden?, name?, number?, guide_id? }` → `204`: those channels, every one of `groups` and every one `filter` keeps; `""` gives back the source's own value; 20,000 ids and 5,000 groups at most |
+| PATCH | `/api/live/lineup` | `admin` | `{ ids?: Id[], groups?: string[], filter?: { source_id?, group?, state?, q? }, hidden?, name?, number?, guide_id? }` → `204`: those channels, every one of `groups` and every one `filter` keeps; `""` gives back the source's own value; 20,000 ids and 5,000 groups at most. `guide_id` is a channel of the source's guide, or the `http(s)` address of an XMLTV guide of the channel's own (at most 2,048 characters), read with the source's, once however many channels name it, 500 a source at most: the channel named after `#` (`…/epg-us.xml.gz#DisneyChannel.us`, percent-encoded or not), else its only channel, else the one of the channel's id or name. Channels given the same address are one channel: when they would find different channels of the guide, none gets its programs, and the source's `guide_error` says to name each after `#`. A guide that can't be read, the source's own too, keeps the programs it had and is named in `guide_error`; the others are read all the same |
 | GET | `/api/live/lineup/page` | `admin` | `?source_id=&group=&state=all\|shown\|hidden\|no-guide\|offline&q=&offset=&limit=` → `{ total, hidden, offset, channels: LiveLineupChannel[] }`: a page of the lineup, filtered |
 | GET | `/api/live/lineup/groups` | `admin` | `(LiveGroup & { hidden, offline })[]`: every group, hidden and offline channels counted |
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
@@ -4301,6 +4761,8 @@ interface LiveSourceInput {
   username?: string; password?: string; // Xtream
   guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), or Xtream's
   user_agent?: string; max_connections?: number /* 1 */; enabled?: boolean /* true */;
+  sort_groups?: boolean /* false */;  // its groups listed A to Z, by every app, not in the provider's order
+  failover?: boolean /* false */;     // its channels play on another source with it too, when its connections are all in use (Watching, below)
 }
 interface LiveSource extends Omit<LiveSourceInput, "password"> {
   id: Id; uid: string;                 // uid: its short id, as in LiveChannel.source_uid
@@ -4339,10 +4801,17 @@ interface LivePlan {
   video_codec: string | null;          // the input's: "h264", "mpeg2video", "hevc"…
   width: number | null; height: number | null; frame_rate: number | null;
   interlaced: boolean;
+  bit_depth: number | null;            // the input's video: 8, 10, 12
   audio_codec: string | null;          // the input's: "aac", "mp2", "ac3"…
   audio_channels: number | null;
-  video: string;                       // "copy", or the encoder: "h264_nvenc", "libx264"…
+  video: string;                       // "copy", "none", or the encoder: "h264_nvenc", "libx264"…
   audio: "copy" | "aac" | "none";
+  out_height: number | null;           // a transcode's lines; null when copied
+  video_kbps: number | null;           // a transcode's video bitrate; null when copied
+}
+interface SessionPlan extends LivePlan {
+  deinterlace: boolean;                // LiveSettings.deinterlace
+  kbps: number;                        // what the provider sends now, kbit/s
 }
 interface LiveTuner {                  // a connection in use
   channel_id: Id; channel_name: string; source_id: Id; source_name: string;
@@ -4354,6 +4823,7 @@ interface LiveTuner {                  // a connection in use
              kind: "hls" | "stream"; started_at: number }[];
   idle: boolean;                       // nobody watches: it goes soon
   plan: LivePlan | null;               // what the transcoder makes of it, for HLS viewers
+  transcoding: boolean;                // an HLS player asked for it: the transcoder makes it now
 }
 ```
 
@@ -4369,6 +4839,19 @@ interface LiveTuner {                  // a connection in use
   them is) ends that channel's viewers and takes its connection. Taking
   over another's connection otherwise: `403`. A viewer only joins a
   channel someone already watches; nobody is ended for it.
+- **The same channel on other sources.** When the channel's source and
+  others have `failover`, the channels of those others with the same
+  guide channel (the one set by hand, else the one matched, else the
+  source's `tvg-id`), hidden ones too but not offline ones, are the same
+  channel: a tuner already pulling any of them is joined, else the first
+  with a connection free is tuned, the asked one first. Only when all are
+  full does the `409` above come, with the asked channel's source's
+  connections, and `take_over` takes one of those. A connection lists the
+  copy it pulls (its `channel_id` and name); the viewer is still the
+  asked channel's, in `/api/sessions` and `live_taken_over`, and ends
+  when that channel is hidden. Feeds a provider gives one `tvg-id`
+  (East and West, +1) count as one channel unless given guide channels
+  of their own.
 - **Taken over.** Each viewer ended by a take-over gets
   `live_taken_over` (`session_id`, `channel_id`, `message`) on their event
   streams at once, and its session answers `410` with the same `message`
@@ -4388,7 +4871,17 @@ interface LiveTuner {                  // a connection in use
 - **The stream.** H.264 is sent as it is; other video, and interlaced
   video while `deinterlace` is on, is made H.264 by the transcoder; audio
   that isn't AAC is made AAC stereo. Every player of a channel reads the
-  same HLS stream, made once.
+  same HLS stream, made once, and only once a player asks for its
+  playlist: the plan alone starts nothing.
+- **Direct Play.** A player that reads MPEG-TS plays the channel from
+  `stream.ts` when it decodes what the provider sends: the plan's video
+  (`video_codec`, at its `bit_depth` and size) and sound (`audio_codec`),
+  or either alone. An HEVC channel on a device that plays HEVC takes no
+  transcode. While the server deinterlaces (`deinterlace`), interlaced
+  video goes to the transcoder unless copied, and so does anything else
+  the device doesn't decode. Players show which it is in their Playback
+  details: Direct play from `stream.ts`, Direct stream for copied HLS,
+  else Transcoding.
 - **Leaving.** An HLS viewer that asked for nothing for 45 s has left,
   unless its device reads the channel's `stream.ts` for it instead (as
   `<client_id>-stream`): it stays while that is read.
@@ -4409,10 +4902,10 @@ interface LiveTuner {                  // a connection in use
 - **Hidden channels** are nobody's to watch, administrators' included,
   until shown again. Names, numbers and guide channels set in the lineup
   stay when the source is read again.
-- **Guide channels set by hand.** A guide read keeps the programmes of the
+- **Guide channels set by hand.** A guide read keeps the programs of the
   guide channels the source's channels take as it reads, by guide channel
   or, when the guide lacks theirs, by name. A channel given a guide channel
-  with no programmes in the lineup, or renamed while its name decides its
+  with no programs in the lineup, or renamed while its name decides its
   guide channel, has the source's guide read again in the background; a
   read under way is followed by one more when it had already listed the
   channels.
@@ -4433,7 +4926,11 @@ interface LiveTuner {                  // a connection in use
 
 `PATCH /api/users/{id}`:
 
-- Pley always keeps one enabled administrator.
+- Pley always keeps one enabled administrator: taking the last one's role
+  or disabling the account is `400` ("Pley needs at least one
+  administrator"), as is deleting it. It is counted as the change is
+  written, so two administrators taking each other's role at once leave
+  one of them.
 - A new `password` signs the user out on every device (an administrator's
   own device stays) and in every app using the account or allowed by it,
   and ends their tokens for other apps.
@@ -4443,6 +4940,11 @@ interface LiveTuner {                  // a connection in use
   `requests_settings_changed`, so they fetch the request summary again.
 - An age limit added to an account whose `request_access` is `"ask"` makes
   it `"off"`, unless the same change sets `request_access`.
+- A change is written whole or not at all.
+
+From one of Pley's apps allowed `server`, the routes above answer `403`
+on another administrator's account, but for the `GET`s
+([What apps see](#scopes)).
 
 ## Invitations
 
@@ -4460,7 +4962,7 @@ interface LiveTuner {                  // a connection in use
 |---|---|---|---|
 | GET | `/api/system` | `admin` | `SystemInfo` |
 | PUT | `/api/system/transcode-dir` | `admin` | `{ path: string \| null }` → `SystemInfo.transcode_dir` as it now is: the folder for the next start |
-| GET | `/api/system/resources?since=` | `admin` | CPU and memory use, sampled every 2 s for the last five minutes |
+| GET | `/api/system/resources?since=` | `admin` | CPU, memory and network use, sampled every 2 s for the last five minutes, and who Pley is sending to |
 | GET | `/api/system/library-work` | `admin` | `WatchingHours`: when [library work](#library-work) runs |
 | GET | `/api/system/storage` | `admin` | `{ blobs, blob_bytes, media_folders, media_bytes, cache_bytes }` |
 | POST | `/api/system/storage/clean` | `admin` | `{ blobs_removed, media_folders_removed, subtitles_removed, bytes_freed, cache_files_removed, cache_bytes_freed }` |
@@ -4482,13 +4984,36 @@ interface LiveTuner {                  // a connection in use
   relative path, a whole drive, the data folder itself, a folder Pley can't
   write in, and when the command line or the environment sets it.
 - **`resources`** answers
-  `{ available, interval_ms, cpus, memory_total, samples: [{ at, cpu, pley_cpu, memory, pley_memory }] }`,
-  oldest first:
+  `{ available, interval_ms, cpus, memory_total, samples: [{ at, cpu, pley_cpu, memory, pley_memory, net_in, net_out, pley_out }], clients: [{ user, device, address, sent }] }`,
+  samples oldest first:
   - `since` (unix ms) keeps only later samples; `at` is unix ms too;
   - `cpu` and `pley_cpu`: shares of all processors' time, 0–100;
   - `memory`: bytes in use on the machine, without what only caches files;
     `pley_memory`: its processes' resident memory; `memory_total`: the
     machine's; `cpus`: its logical processors;
+  - `net_in` and `net_out`: bytes a second the machine's hardware network
+    adapters received and sent since the sample before (in a container,
+    its own adapters, loopback aside); `pley_out`: what Pley sent its
+    clients, response bodies on every port (the web app's, Plex's and
+    Jellyfin's);
+  - `pley_cpu`, `pley_memory`, `net_in` and `net_out` are read with every
+    sample for 30 s after someone asks, and for 30 s after one of Pley's
+    processes began or ended; otherwise every 10 s, and the samples in
+    between take the averages over those 10 s (and Pley's memory at their
+    end). A sample still waiting for them isn't answered: it comes with a
+    later answer, once they are read;
+  - `clients`: who Pley is sending to now, the busiest first (50 at most),
+    `sent` in bytes a second over the last 10 seconds. `user` and `device`
+    are the account and device a request signed in as ("Chrome on
+    Windows"; an app of the compatibility APIs by its token's account and
+    the device it names, as Now playing shows it), `null` for what came
+    with no sign-in Pley read (the web app's files), which then counts for
+    the signed-in client at the same `address` if there is one. An
+    account's requests from one address count as one client, named after
+    its busiest device that has a name (a TV's app and its player).
+    `address` is the client's, through proxies on this computer or
+    network. Every field is `null` for the count past 512 clients, which
+    they share;
   - "Pley" is the server and every process it started (a managed
     transcoder and its FFmpegs);
   - `available` is false where the system can't be sampled (Windows, Linux
@@ -4499,8 +5024,9 @@ interface LiveTuner {                  // a connection in use
   subtitles whose media file is gone.
 - **`PUT /api/settings`** answers `400` for a `hwaccel` or `tonemapping`
   that can't work here, when changed from what is saved:
-  - VAAPI off Linux, VideoToolbox off macOS, NVENC, Quick Sync or AMF on
-    macOS (for a managed transcoder, which runs on Pley's system);
+  - VAAPI or Rockchip MPP off Linux, VideoToolbox off macOS, NVENC, Quick
+    Sync or AMF on macOS (for a managed transcoder, which runs on Pley's
+    system);
   - one the transcoder found no working encoder or tone mapper for
     (`transcoder.accels`, `transcoder.tonemapping`; not checked while it
     isn't running);
@@ -4515,7 +5041,8 @@ interface LiveTuner {                  // a connection in use
   `"auto"` and turns `hardware_decoding` on; a combination saved before
   stays.
 - **`settings/test`** makes one request to `service` (`"tmdb"`, `"tvdb"`,
-  `"tvmaze"`, `"musicbrainz"`, `"transcoder"` or `"opensubtitles"`) with the
+  `"tvmaze"`, `"musicbrainz"`, `"audiobooks"` (Open Library and Audnexus),
+  `"transcoder"` or `"opensubtitles"`) with the
   key and PIN given (not saved), else the saved ones. OpenSubtitles: its
   key, or with a `username`, a sign-in of that account (`password` left
   out: the saved one, for the saved username). `message` says what
@@ -4558,7 +5085,7 @@ interface Network {
   plex_on_web: boolean;   // the Plex-compatible API answers its clients on Pley's port;
                           // never with addresses in `plex`
   jellyfin: string[];     // the Jellyfin-compatible API on addresses of its own ("0.0.0.0:8096");
-                          // [] = on Pley's port (jellyfin_on_web) or off (the default)
+                          // [] = on Pley's port (jellyfin_on_web, the default) or off
   jellyfin_on_web: boolean; // the Jellyfin-compatible API answers its apps on Pley's port;
                           // never with addresses in `jellyfin`
   discovery: boolean;     // answer Pley's apps on the networks (never on loopback addresses)
@@ -4587,7 +5114,7 @@ interface Network {
 
 interface Settings {
   server_name: string;
-  language: "" | "en" | "fr" | "es"; // the server language (see Language); "" = not chosen, English
+  language: "" | "en" | "fr" | "es" | "zh-CN" | "zh-TW"; // the server language (see Language); "" = not chosen, English
   tmdb_api_key: string;             // "" = movies only from file names and local artwork
   metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English)
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
@@ -4598,11 +5125,18 @@ interface Settings {
   tvdb_api_key: string;             // TheTVDB v4 key; "" = not set
   tvdb_pin: string;                 // TheTVDB subscriber PIN, for user-supported keys
   music_metadata: boolean;          // MusicBrainz + Cover Art Archive for music libraries (default true)
+  book_metadata: boolean;           // Open Library and Audnexus for audiobook libraries (default true)
   read_nfo: boolean;                // read NFO files next to movies, shows, seasons and episodes (default
                                     // true; see CONFIGURATION.md). A change scans every library
-  hwaccel: "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "vulkan";
+  strm_files: boolean;              // movie and TV libraries list and play .strm files (default false; see
+                                    // .strm files). A change scans those libraries
+  strm_probe: boolean;              // after a scan, find what each .strm file's media is before anyone opens
+                                    // it (default false; see .strm files). Of no use while strm_files is off.
+                                    // Turned on, the files listed are looked at at once
+  hwaccel: "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "rkmpp" | "vulkan";
   hardware_decoding: boolean;       // decode on the GPU when possible
-  tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR
+  tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR;
+                                    // "zscale" is the CPU's (tonemapx, or zimg's)
   transcode_video: boolean;         // transcode video for players that can't play a file's as it is, or
                                     // that ask for a lower quality (default true). Off: video is only
                                     // copied (see "A server that converts no video")
@@ -4624,7 +5158,7 @@ interface Settings {
                                     // (`transcoder.dolby_vision_fel_full`); default false. Otherwise
                                     // transcodes use its HDR10 base layer (TRANSCODER.md)
   scan_interval_minutes: number;    // 0 disables periodic scans
-  watch_libraries: boolean;         // pick up file changes automatically
+  watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
   detect_markers: boolean;          // find intros and credits in the background (default true)
   seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
@@ -4639,6 +5173,8 @@ interface Settings {
                                     // turning it on signs out everyone without it, who sets it up at their
                                     // next sign-in. Only an administrator who uses it may turn it on (else
                                     // 400), and only while the server can use its secret.key (else 400)
+  cast_devices: boolean;            // Google Cast and AirPlay devices are listed and cast to (default false):
+                                    // off, the server doesn't look for them ([Casting](#casting))
   proxy_addresses: string[];        // addresses with a port Pley is reached at through a reverse proxy that
                                     // drops the port from `Host` ("https://media.example.com:9999"; see
                                     // Discovery). http or https with a port and no path, one per scheme and
@@ -4693,6 +5229,8 @@ interface SystemInfo {
   database: { ok: boolean | null; problem?: string; checked_at: Timestamp | null }; // integrity check at start
   secret_key_ok: boolean;           // the server can use its secret.key: without it, authenticator apps can't
                                     // be set up or checked (the log says why)
+  tmdb_key: boolean;                // a TMDB key is set; without one, only NFO files give movies a rating,
+                                    // and an age limit hides unrated ones
   transcode_dir: {                  // the transcoder's work folder
     in_use: string;
     next: string | null;            // the one the next start uses, when another
@@ -4711,22 +5249,29 @@ interface SystemInfo {
     encoders: string[];             // working video encoders: ["h264_nvenc", "libx264"]
     active_encoder: string | null;  // encoder new transcodes use with the current settings
     hwaccels: string[];             // FFmpeg's decoding hwaccels (`ffmpeg -hwaccels`: built in, not tried)
-    accels: ("nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox")[]; // with a working H.264 encoder, best
+    accels: ("nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "rkmpp")[]; // with a working H.264 encoder, best
                                     // first: the first is the one "auto" uses ([] while unavailable)
     hardware_decoding: boolean;     // some video is decoded on a GPU, so the setting changes something
-    with_accel: { [hwaccel: string]: {   // what each `hwaccel` choice does here, all eight ({} while unavailable)
+    with_accel: { [hwaccel: string]: {   // what each `hwaccel` choice does here, all nine ({} while unavailable)
       hardware_decoding: boolean;   // some video is decoded on a GPU with it (software encoding gets CUDA's
                                     // decoder where an NVIDIA card encodes, VideoToolbox's on a Mac)
       software: ("h264" | "hevc" | "hdr")[]; // what it leaves to software encoders, where one works
                                     // ("hdr": HEVC Main 10, for transcodes that keep HDR)
+      hdr_to_sdr: boolean;          // HDR converted for playback is tone mapped with it, though the
+                                    // transcoder could keep it: only software encodes HEVC Main 10,
+                                    // a GPU encodes H.264 and a tone mapper works (HDR transcodes);
+                                    // not with tone mapping turned off; downloads keep it
       tonemappers: string[] | null; // the tone mappers that work with it, where the transcoder tried them
                                     // (a VAAPI encoder's, whose frames reached it, and zscale);
                                     // null: every one in `tonemapping`
     } };
-    tonemapping: string[];          // available tone mappers: ["libplacebo", "opencl", "zscale"]
+    tonemapping: string[];          // available tone mappers, by the setting's names: ["libplacebo", "opencl",
+                                    // "zscale"] ("zscale": the CPU's, tonemapx or zimg's)
     dolby_vision: boolean;          // Dolby Vision profile 5 can be tone-mapped correctly
     chromaprint: boolean;           // audio fingerprints find intros and credits; without, only chapters
     throttling: boolean;            // FFmpeg can throttle transcodes (6.1 and newer)
+    rockchip_chip_unknown: boolean; // Rockchip's MPP can't read the device tree it tells the chip by (a
+                                    // container that hides it): H.264 only, no HEVC, VP9 or AV1
     dolby_vision_fel_full: boolean; // FFmpeg can rebuild Dolby Vision FEL's full picture (`dolby_vision_fel_full`)
     memory: { available: boolean; reason?: string; path?: string; budget_bytes: number } | null;
                                     // segments can be kept in RAM (`transcode_in_memory`), and at most how
@@ -4905,7 +5450,7 @@ interface ImportProgress {
     edits: Record<string, number>;        // locked fields brought as edits, by field ("title", "content_rating")
     collections_made: number;
     collection_items: number;             // titles put in collections, new or found again
-    smart_left: number;                   // smart collections and playlists, not brought
+    smart_left: number;                   // smart collections and playlists not brought: a filter Pley can't apply, a collection of that title that isn't smart, a smart playlist
     bring: { watch_history: boolean; collections: boolean; edits: boolean };   // as chosen
     started_at: number;                   // with finished_at, how long it took; 0 in reports from before
     // How long each step that ran took, in order; the one it stopped in,
@@ -4961,14 +5506,32 @@ interface ImportProgress {
   rating with Plex's country ("nz/R") read as that country's, unless Pley has one for that field; each
   title's own page is read for them, a few at a time. Tools such as
   Kometa lock what they set, so `edits` counts them by field.
-- **Collections and playlists** (`bring.collections`). Collections that
-  aren't smart, of movie and show libraries, with their titles found in
-  Pley, their order and labels; everyone's playlists of video or music,
-  as their own. One Pley has by the same title (and library, or person
-  and kind) gets the titles it lacks; nothing is reordered or removed.
-  Pley's own TMDB collections aren't found again this way. A person's
-  `playlists` counts those made or added to. Smart ones are counted in
-  `smart_left`.
+- **Collections and playlists** (`bring.collections`). Collections of
+  movie and show libraries, with their titles found in Pley, their order
+  and labels; everyone's playlists of video or music, as their own. One
+  Pley has by the same title (and library, or person and kind) gets the
+  titles it lacks; nothing is reordered or removed. Pley's own TMDB
+  collections aren't found again this way. A person's `playlists` counts
+  those made or added to. A collection's group label puts it under a
+  category, as Kometa's do through the Plex API
+  ([COMPATIBILITY.md](COMPATIBILITY.md)).
+  - A smart collection brings its filter: Plex's query, with the tags it
+    names by Plex's id (labels, genres, people…) named, and without what
+    only shapes Plex's answer. It goes to the smart collection Pley has by
+    that title, or a new one; one Pley has by that title that isn't smart
+    is left as it is, and the smart one counted in `smart_left`. A filter
+    Pley can't apply (on episodes of shows, say, or a field Pley doesn't
+    read) isn't brought, and is counted in `smart_left` with smart
+    playlists, which aren't brought. A label filter finds the titles
+    Plex's labels were brought to.
+  - Plex's arrangement of each library's rows carries over to the
+    collections brought and to Pley's own (Recently Added, Recently
+    Released, Top Rated, Top Unwatched, where Plex has them): which are
+    on Recommended and on Home (on either of Plex's two Homes is on
+    Pley's one), and their order. Home is in Plex's order, library after
+    library, before the rows Plex didn't show; two Plex libraries brought
+    into one keep a row either shows. Plex's rows Pley doesn't have are
+    left out.
 - **Watch history** (`bring.watch_history`): watched, resume points,
   ratings and plays, merged as below.
 - **What's merged.** Labels are added to titles, never removed. A date

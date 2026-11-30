@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
 # pley media server and its transcoder, on Debian 13 with FFmpeg 9:
-# NVIDIA (NVENC, CUDA scaling), Intel (Quick Sync, VAAPI) and AMD (VAAPI)
-# transcoding, and HDR tone mapping on the GPU (libplacebo over Vulkan,
-# OpenCL) or the CPU (zscale).
+# NVIDIA (NVENC, CUDA scaling), Intel (Quick Sync, VAAPI), AMD (VAAPI) and,
+# on arm64, Rockchip (MPP, RGA scaling) transcoding, and HDR tone mapping on
+# the GPU (libplacebo over Vulkan, OpenCL) or the CPU (tonemapx).
 #
 #   docker build -f deploy/docker/Dockerfile -t pley .
 #   docker run -d -p 127.0.0.1:7539:7539 -v ./config:/config -v /srv/media:/media:ro pley
@@ -12,7 +12,7 @@
 
 # FFmpeg and libplacebo, built by deploy/ffmpeg. The tag is
 # deploy/ffmpeg/tag.sh's, which CI checks.
-ARG FFMPEG_IMAGE=ghcr.io/pley-media-server/pley-ffmpeg:9.0.2-d28e7780d830
+ARG FFMPEG_IMAGE=ghcr.io/pley-media-server/pley-ffmpeg:9.0.2-4b32e485c650
 FROM ${FFMPEG_IMAGE} AS ffmpeg
 
 # ---- web app ----------------------------------------------------------------
@@ -26,8 +26,10 @@ COPY package.json bun.lock bunfig.toml ./
 COPY scripts/commit.mjs scripts/commit.d.mts scripts/
 COPY apps/web/package.json apps/web/
 COPY packages/picture-subtitles/package.json packages/picture-subtitles/
+COPY packages/placeholder/package.json packages/placeholder/
 RUN bun install --frozen-lockfile
 COPY packages/picture-subtitles packages/picture-subtitles
+COPY packages/placeholder packages/placeholder
 COPY apps/web apps/web
 RUN bun run build
 
@@ -91,7 +93,7 @@ RUN --mount=type=bind,from=ffmpeg,source=/packages,target=/tmp/ffmpeg-packages \
 # is started (pley.sh).
 COPY --from=build /out/bin/ /usr/local/lib/pley/
 COPY --chmod=755 deploy/docker/pley.sh /usr/local/bin/pley
-# Pley's licence. FFmpeg's and libplacebo's, with their sources, are in
+# Pley's license. FFmpeg's and libplacebo's, with their sources, are in
 # /usr/share/doc/ffmpeg and /usr/share/doc/libplacebo; Debian's packages keep
 # theirs in /usr/share/doc/<package>/copyright (LICENSING.md).
 COPY LICENSE /usr/share/doc/pley/LICENSE.txt
@@ -109,7 +111,7 @@ ENV PLEY_DATA_DIR=/config \
     NVIDIA_DRIVER_CAPABILITIES=compute,video,utility,graphics
 VOLUME ["/config"]
 # The web app and its API, and the compatibility APIs when they answer on
-# Pley's port (the Plex-compatible one does by default).
+# Pley's port (both do by default).
 EXPOSE 7539
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --start-interval=2s \
     CMD ["pley", "health"]

@@ -40,6 +40,10 @@ import app.pley.android.testing.network.bodyText
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
@@ -147,6 +151,8 @@ class HttpPleyApiTest {
             Golden("libraryHubs", json("libraries/hubs.json"), "GET /api/libraries/1/hubs") { libraryHubs(1) },
             Golden("libraryCollections", json("libraries/collections.json"), "GET /api/libraries/1/collections") { libraryCollections(1) },
             Golden("collection", json("collections/detail.json"), "GET /api/collections/801") { collection(801) },
+            Golden("collectionCategories", json("collections/categories.json"), "GET /api/collection-categories") { collectionCategories() },
+            Golden("mergedCollection", json("collections/merged.json"), "GET /api/collections/merged?ids=801%2C901") { mergedCollection(listOf(801, 901)) },
             Golden("playlists", json("playlists/list.json"), "GET /api/playlists") { playlists() },
             Golden("playlist", json("playlists/detail.json"), "GET /api/playlists/901") { playlist(901) },
             Golden("item", json("items/movie_detail.json"), "GET /api/items/101") { item(101) },
@@ -416,6 +422,19 @@ class HttpPleyApiTest {
             },
             Golden("requestHandled", jsonAnswer(oneRequest), "POST /api/requests/44/handled") { requestHandled(44) },
             Golden("requestOptions", json("requests/options.json"), "GET /api/requests/options") { requestOptions() },
+            // Managing the server: segments encoded, queries in order, nulls written out where the body says so.
+            Golden("admin.get", jsonAnswer("{}"), "GET /api/system/resources?since=3000") {
+                admin.get(JsonElement.serializer(), listOf("api", "system", "resources"), listOf("since" to "3000", "until" to null))
+            },
+            Golden("admin.send", jsonAnswer("{}"), "PATCH /api/users/3", body = """{"pin":null,"name":"Ann"}""") {
+                admin.send("PATCH", JsonElement.serializer(), listOf("api", "users", 3), buildJsonObject { put("pin", JsonNull); put("name", "Ann") })
+            },
+            Golden("admin.send (no body)", jsonAnswer("{}"), "POST /api/libraries/2/scan", body = "") {
+                admin.send("POST", JsonElement.serializer(), listOf("api", "libraries", 2, "scan"))
+            },
+            Golden("admin.call", MockResponse.Builder().code(204).build(), "DELETE /api/invites/a%20b") {
+                admin.call("DELETE", listOf("api", "invites", "a b"))
+            },
         )
     }
 

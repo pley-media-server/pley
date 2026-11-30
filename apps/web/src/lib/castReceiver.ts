@@ -1,4 +1,5 @@
 import type { Id, ServerEvent } from "@/api/types";
+import { randomId } from "./randomId";
 import { appShell } from "./shell";
 
 export type Cast = Extract<ServerEvent, { type: "cast" }>;
@@ -26,12 +27,12 @@ export function receiverId(): string {
   try {
     const kept = localStorage.getItem(KEY);
     if (kept && VALID.test(kept)) return kept;
-    const made = `desktop-${crypto.randomUUID()}`;
+    const made = `desktop-${randomId()}`;
     localStorage.setItem(KEY, made);
     return made;
   } catch {
     // No storage: this window, for as long as it lasts.
-    fallback ??= `desktop-${crypto.randomUUID()}`;
+    fallback ??= `desktop-${randomId()}`;
     return fallback;
   }
 }

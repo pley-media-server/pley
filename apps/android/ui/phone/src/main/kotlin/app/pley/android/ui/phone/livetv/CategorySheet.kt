@@ -41,7 +41,7 @@ import app.pley.android.ui.phone.kit.PleySheet
 
 /**
  * The categories, in a sheet (the web's CategoryRail, a picker on
- * phones): Favourites, Recently watched and All channels with their
+ * phones): Favorites, Recently watched and All channels with their
  * counts, then the provider's groups, those of a region gathered under it
  * (a tap opens it), found by name when there are many.
  */
@@ -138,7 +138,7 @@ private fun Heading(text: String, count: Int) {
 }
 
 /** What the entries are drawn on. */
-private val LocalEntrySurface = staticCompositionLocalOf { PleyColors.Surface2 }
+private val LocalEntrySurface = staticCompositionLocalOf { Color.Unspecified }
 
 /** One category: its icon (none for a group), its name and count; the chosen one, and a region that [holds] it, in the accent. */
 @Composable

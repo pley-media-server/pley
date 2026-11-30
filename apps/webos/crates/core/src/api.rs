@@ -5,7 +5,7 @@
 //!
 //! Every request carries the access token in `Authorization: Bearer` (the
 //! only place Pley takes an app's token) when it is for this server, and is
-//! cancelled with the task that makes it.
+//! canceled with the task that makes it.
 
 use std::io::Read;
 use std::sync::Arc;
@@ -212,6 +212,17 @@ impl Api {
     /// A collection and its items, in its order.
     pub fn collection(&self, id: i64) -> Result<CollectionDetail, ApiError> {
         self.get(&id_path("/api/collections/{id}", id))
+    }
+
+    /// Several libraries' same-titled collections as one: a Home row's.
+    pub fn merged_collection(&self, ids: &[i64]) -> Result<MergedCollection, ApiError> {
+        let ids = ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+        self.get_query("/api/collections/merged", &[("ids", Some(ids))])
+    }
+
+    /// The categories of collections, in their order.
+    pub fn collection_categories(&self) -> Result<CollectionCategories, ApiError> {
+        self.get("/api/collection-categories")
     }
 
     /// An item with everything the server knows. For a movie or episode it
@@ -619,7 +630,7 @@ impl Api {
         self.get_query("/api/live/guide", &query)
     }
 
-    /// Marks a channel a favourite, or not.
+    /// Marks a channel a favorite, or not.
     pub fn set_live_favorite(&self, channel: i64, favorite: bool) -> Result<(), ApiError> {
         self.act(
             if favorite { Method::Put } else { Method::Delete },

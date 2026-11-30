@@ -1,13 +1,21 @@
 {
   "hubs": {
     "continueWatching": "Continue Watching",
+    "continueListening": "Continue Listening",
     "myList": "My List",
     "recentlyAddedIn": "Recently Added in {{library}}",
     "recentlyAdded": "Recently Added",
     "recentlyAddedShows": "Recently Added Shows",
     "recentlyAddedAlbums": "Recently Added Albums",
+    "recentlyAddedBooks": "Recently Added Books",
     "recentlyReleased": "Recently Released",
-    "topRated": "Top Rated"
+    "topRated": "Top Rated",
+    "topUnwatched": "Top Unwatched"
+  },
+  "collections": {
+    "highlights": "Highlights",
+    "box_sets": "Box sets",
+    "other": "Other"
   },
   "tray": {
     "open": "&Open Pley",

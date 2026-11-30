@@ -13,6 +13,8 @@ public enum SettingsCategory
     Playback,
     Audio,
     Display,
+    /// <summary>The theme and accent this TV shows (<see cref="AppearancePage"/>).</summary>
+    Appearance,
     Server,
     Diagnostics,
     About,
@@ -95,7 +97,7 @@ public abstract record SettingPick
 /// <summary>What selecting a row does.</summary>
 public abstract record SettingAction
 {
-    /// <summary>A row that only says something (the server, the version, a licence).</summary>
+    /// <summary>A row that only says something (the server, the version, a license).</summary>
     public sealed record None : SettingAction;
 
     /// <summary>Opens the side panel of <paramref name="Choice"/> (<see cref="SettingsModel.Panel"/>).</summary>
@@ -142,7 +144,7 @@ public abstract record SettingsItem
         public override string Key => RowKey;
     }
 
-    /// <summary>A heading over rows (label, subtle; 20 dp in, 16 above, 6 below): "Advanced", "Open-source licences".</summary>
+    /// <summary>A heading over rows (label, subtle; 20 dp in, 16 above, 6 below): "Advanced", "Open-source licenses".</summary>
     public sealed record Heading(string Text) : SettingsItem
     {
         public override string Key => "heading:" + Text;
@@ -202,6 +204,9 @@ public interface ISettingsSource
 
     /// <summary>The language picked on this TV with the globe before signing in, which Automatic is when there is one.</summary>
     string? DeviceLanguage { get; }
+
+    /// <summary>The theme and accent this TV shows.</summary>
+    ThemePick Theme { get; }
 }
 
 /// <summary>Settings' source in the app: <see cref="AppState"/>, with the TV's facts the Tizen app reads.</summary>
@@ -234,6 +239,8 @@ public sealed class AppSettingsSource : ISettingsSource
     public IReadOnlyList<string> TvLanguages => app.TvLanguages;
 
     public string? DeviceLanguage => app.DeviceLanguage;
+
+    public ThemePick Theme => app.Theme.Value;
 }
 
 /// <summary>
@@ -312,6 +319,7 @@ public sealed class SettingsModel : IDisposable
         SettingsCategory.Playback => "row-quality",
         SettingsCategory.Audio => "row-passthrough-" + Settings.PassthroughFormats[0],
         SettingsCategory.Display => "row-subtitle-size",
+        SettingsCategory.Appearance => "row-theme",
         SettingsCategory.Server => "row-server",
         SettingsCategory.Diagnostics => "row-diagnostics",
         SettingsCategory.About => "row-version",
@@ -336,7 +344,7 @@ public sealed class SettingsModel : IDisposable
                 var defaults = me.TrackDefaults;
                 var editable = defaults?.Editable == true;
                 var webOnly = editable ? "" : " · " + SettingsText.ChangeOnWeb;
-                SettingAction Edit(SettingPick pick) => editable ? new SettingAction.Pick(pick) : new SettingAction.Web("/account");
+                SettingAction Edit(SettingPick pick) => editable ? new SettingAction.Pick(pick) : new SettingAction.Web("/account?section=language");
                 items.Add(new SettingsItem.Row("row-audio", SettingsText.AudioLanguage, Edit(new SettingPick.AudioLanguage()),
                     defaults == null ? null : (TrackLanguages.NameOf(defaults.Defaults.AudioLanguage) ?? SettingsText.FileDefault) + webOnly, "audio-lines"));
                 items.Add(new SettingsItem.Row("row-subtitles", SettingsText.Subtitles, Edit(new SettingPick.SubtitleMode()),
@@ -346,7 +354,7 @@ public sealed class SettingsModel : IDisposable
                         (TrackLanguages.NameOf(defaults.Defaults.SubtitleLanguage) ?? SettingsText.SameAsAudio) + webOnly, "captions"));
                 if (me.Language is { } language)
                     items.Add(new SettingsItem.Row("row-language", SettingsText.Language,
-                        language.Editable ? new SettingAction.Pick(new SettingPick.Language()) : new SettingAction.Web("/account"),
+                        language.Editable ? new SettingAction.Pick(new SettingPick.Language()) : new SettingAction.Web("/account?section=language"),
                         LanguageLabel(language.Code, language.OnDevice) + (language.Editable ? "" : " · " + SettingsText.ChangeOnWeb), "languages"));
                 items.Add(new SettingsItem.Row("row-history", SettingsText.History, new SettingAction.Open(new PageKey.History()), Icon: "history", Chevron: true));
                 // The Libraries page sorts them; with three or fewer, the rail lists them and has no way there.
@@ -377,6 +385,12 @@ public sealed class SettingsModel : IDisposable
                 items.Add(new SettingsItem.Row("row-subtitle-position", SettingsText.SubtitlePosition, new SettingAction.Pick(new SettingPick.SubtitleRaise()), SettingsText.RaiseLabel(s.SubtitleRaise), "arrow-up"));
                 items.Add(new SettingsItem.Row("row-reduce-motion", SettingsText.ReduceMotion, new SettingAction.Toggle(SettingSwitch.ReduceMotion), SettingsText.ReduceMotionHint, "sparkles", s.ReduceMotion));
                 break;
+            case SettingsCategory.Appearance:
+                // Both open the picker, at the themes or at the accents; their icons are every TV app's (docs/THEMES.md).
+                var theme = source.Theme;
+                items.Add(new SettingsItem.Row("row-theme", ThemeText.Theme, new SettingAction.Open(new AppearancePage()), ThemeText.Name(theme.Theme), "palette", Chevron: true));
+                items.Add(new SettingsItem.Row("row-accent", ThemeText.Accent, new SettingAction.Open(new AppearancePage(Accents: true)), ThemeText.AccentName(theme.Accent), "droplet", Chevron: true));
+                break;
             case SettingsCategory.Server:
                 items.Add(new SettingsItem.Row("row-server", server != null ? SettingsText.HostPort(server) : SettingsText.ServerUnknown, new SettingAction.None(), SettingsText.ServerValue, "server"));
                 items.Add(new SettingsItem.Row("row-switch-server", SettingsText.SwitchServer, new SettingAction.Restart(new PageKey.Servers()), Icon: "arrow-left", Chevron: true));
@@ -403,7 +417,7 @@ public sealed class SettingsModel : IDisposable
         return items;
     }
 
-    /// <summary>What the native app is made of, with their licences (LICENSING.md).</summary>
+    /// <summary>What the native app is made of, with their licenses (LICENSING.md).</summary>
     public static readonly IReadOnlyList<(string Name, string Licence)> Licences = new[]
     {
         ("Tizen .NET (NUI, Multimedia…)", "Apache-2.0"),

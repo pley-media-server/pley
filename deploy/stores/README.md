@@ -25,7 +25,7 @@ recreates.
 
 | Phone | TV |
 |---|---|
-| `phone-1-home` Home: Continue Watching, My List | `tv-1-home` Home |
+| `phone-1-home` Home: the banner, Continue Watching | `tv-1-home` Home: Continue Watching, My List |
 | `phone-2-movie` A film's page | `tv-2-library` The Movies library |
 | `phone-3-library` The Movies library | `tv-3-movie` A film's page |
 | `phone-4-show` A show's page | `tv-4-episodes` A season's episodes |
@@ -47,6 +47,8 @@ recreates.
   key: `./gradlew :app:bundleStoreRelease` in `apps/android`.
 - **Category**: Video Players & Editors.
 - **Name**: Pley
+- **Privacy policy**: https://github.com/pley-media-server/pley/blob/master/PRIVACY.md
+  ([PRIVACY.md](../../PRIVACY.md)), on both stores.
 
 **Short description** (80 characters at most):
 
@@ -69,3 +71,9 @@ recreates.
 > - Signs in with a code shown on the TV, typed on your phone or computer.
 >
 > Pley needs a Pley server, which runs on Windows, macOS, Linux and Docker.
+>
+> Pley is free software under the GNU AGPL. Its source code:
+> https://github.com/pley-media-server/pley
+
+The last paragraph is what the license's app-store permission asks of a
+listing: it says where the source is ([LICENSING.md](../../LICENSING.md#app-stores)).

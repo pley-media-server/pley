@@ -86,6 +86,8 @@
     <string name="tv_library_collections_empty_title">Aún no hay colecciones</string>
     <string name="tv_library_collections_empty_movies">Las películas de una misma colección de TMDB se agrupan aquí en cuanto haya dos en esta biblioteca.</string>
     <string name="tv_library_collections_empty_shows">Esta biblioteca aún no tiene colecciones.</string>
+    <string name="tv_library_collections_category">Categoría</string>
+    <string name="tv_library_collections_all_categories">Todas las categorías</string>
     <string name="tv_library_retry">Reintentar</string>
     <string name="tv_library_see_all">Ver todo</string>
 
@@ -99,4 +101,15 @@
     <string name="tv_collection_empty">Esta colección aún está vacía.</string>
     <string name="tv_collection_failed">No se pudo cargar esta colección</string>
     <string name="tv_collection_nothing_to_play">No hay nada que reproducir: esta serie aún no tiene episodios</string>
+    <string name="tv_collection_from">En</string>
+    <plurals name="tv_library_count_books">
+        <item quantity="one">%s libro</item>
+        <item quantity="many">%s libros</item>
+        <item quantity="other">%s libros</item>
+    </plurals>
+    <plurals name="tv_library_count_of_books">
+        <item quantity="one">%1$s de %2$s libro</item>
+        <item quantity="many">%1$s de %2$s libros</item>
+        <item quantity="other">%1$s de %2$s libros</item>
+    </plurals>
 </resources>

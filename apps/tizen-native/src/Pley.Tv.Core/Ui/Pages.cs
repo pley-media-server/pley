@@ -8,6 +8,13 @@ namespace Pley.Tv.Core.Ui;
 /// <summary>The app's pages, as the back stack holds them (the Android app's PleyKey).</summary>
 public abstract record PageKey
 {
+    /// <summary>
+    /// Whether the page is outside a profile (the servers, signing in, Who's watching? and its PIN),
+    /// where the app draws Midnight in its own accent whoever was watching
+    /// (packages/tv/test/fixtures/appearance.json).
+    /// </summary>
+    public bool OutsideProfile => this is Servers or Link or Profiles;
+
     public sealed record Servers : PageKey;
     public sealed record Link(string Server) : PageKey;
     /// <summary>"Who's watching?"; <paramref name="Pin"/>: a start as the profile the TV was left on, its PIN pad first.</summary>
@@ -18,6 +25,14 @@ public abstract record PageKey
     public sealed record Library(long LibraryId, LibraryTab? Tab = null, string? View = null) : PageKey;
     public sealed record Collections(long LibraryId) : PageKey;
     public sealed record Collection(long CollectionId) : PageKey;
+
+    /// <summary>A Home row of several libraries' collections of one title, together.</summary>
+    public sealed record MergedCollection(IReadOnlyList<long> CollectionIds) : PageKey
+    {
+        public bool Equals(MergedCollection? other) => other != null && CollectionIds.SequenceEqual(other.CollectionIds);
+
+        public override int GetHashCode() => CollectionIds.Aggregate(17, (h, id) => h * 31 + id.GetHashCode());
+    }
     public sealed record Item(long ItemId) : PageKey;
     public sealed record Person(long PersonId) : PageKey;
     public sealed record Search(string Query = "") : PageKey;

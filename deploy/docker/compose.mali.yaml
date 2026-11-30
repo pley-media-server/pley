@@ -1,0 +1,25 @@
+# Add-on to compose.rockchip.yaml: HDR tone mapped on Rockchip's Mali GPU
+# (OpenCL), with the host's own Mali driver, which the image doesn't carry.
+# Needs the Mali GPU's vendor driver on the host (/dev/mali0, and libmali
+# from the board's or Armbian's packages), on a kernel with all of Arm's
+# security fixes for it (README.md, Security). setup.sh points it out but
+# never turns it on; by hand, add this file after Rockchip's to COMPOSE_FILE
+# in .env, and set PLEY_MALI_LIBRARY where libmali is elsewhere and
+# PLEY_MALI_GID where /dev/mali0's group isn't PLEY_ROCKCHIP_GID.
+services:
+  pley:
+    devices:
+      - /dev/mali0:/dev/mali0
+    volumes:
+      # The host's driver, read-only. OpenCL's loader takes it alone
+      # (OCL_ICD_VENDORS below), in place of the drivers the image lists.
+      - type: bind
+        source: ${PLEY_MALI_LIBRARY:-/usr/lib/aarch64-linux-gnu/libmali.so.1}
+        target: /usr/lib/pley/mali/libmali.so.1
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      OCL_ICD_VENDORS: /usr/lib/pley/mali/libmali.so.1
+    group_add:
+      - "${PLEY_MALI_GID:-${PLEY_ROCKCHIP_GID:?set PLEY_ROCKCHIP_GID in .env, or PLEY_MALI_GID to the group of the Mali GPU, from: stat -c %g /dev/mali0}}"

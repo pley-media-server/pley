@@ -119,8 +119,11 @@ impl Search {
                 ("label", _) => return Err(bad("labels of collections are filtered with = and !=")),
                 _ => return Err(bad(&format!("collections can't be filtered by `{raw_key}`"))),
             };
-            let values: Vec<String> =
-                value.split(',').map(|v| v.trim().to_lowercase()).filter(|v| !v.is_empty()).collect();
+            let values: Vec<String> = value
+                .split(',')
+                .map(|v| crate::listing::choice_name(v.trim()).to_lowercase())
+                .filter(|v| !v.is_empty())
+                .collect();
             if values.is_empty() || values.len() > MAX_VALUES {
                 return Err(bad(&format!("`{raw_key}` names 1 to {MAX_VALUES} values")));
             }
@@ -254,8 +257,16 @@ mod tests {
             automatic: false,
             sort: "release".into(),
             smart_filter: None,
+            category: crate::categories::CategoryRef { id: 3, key: Some("other".into()), title: "Other".into() },
+            home_position: None,
+            recommended_position: None,
+            builtin: None,
             item_count: 1,
+            artwork: "automatic",
+            icon: None,
+            icon_color: None,
             poster_url: String::new(),
+            poster_version: String::new(),
             backdrop_url: String::new(),
             created_at: id,
             updated_at: 10 - id,

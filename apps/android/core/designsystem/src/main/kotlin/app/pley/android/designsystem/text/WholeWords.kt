@@ -1,6 +1,7 @@
 package app.pley.android.designsystem.text
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -31,6 +32,10 @@ import androidx.compose.ui.unit.sp
  * sp: at 200 % a 9 sp floor draws about 18 dp, too big for "Playlist" in
  * a fifth of a small phone. Measured and drawn in one layout, so a
  * navigation bar can ask for its intrinsic size.
+ *
+ * With [shrinks] off it stays at its own size whatever its slot: where
+ * text has a smallest size it may be read at (a car's screen), a word too
+ * wide for the slot is cut short rather than drawn smaller.
  */
 @Composable
 fun WholeWordsText(
@@ -38,15 +43,18 @@ fun WholeWordsText(
     style: TextStyle,
     modifier: Modifier = Modifier,
     maxLines: Int = 2,
+    shrinks: Boolean = true,
 ) {
     val measurer = rememberTextMeasurer()
-    val laid = remember { arrayOfNulls<TextLayoutResult>(1) }
+    // Read as it draws, so that a new color alone (a theme picked) draws again: measured anew, the text keeps its size,
+    // which draws nothing again by itself.
+    val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
     Layout(
         modifier = modifier
             .semantics { this.text = AnnotatedString(text) }
-            .drawBehind { laid[0]?.let { drawText(it) } },
+            .drawBehind { laid.value?.let { drawText(it) } },
     ) { _, constraints ->
-        val fitted = fitted(measurer, text, style, constraints.maxWidth, this)
+        val fitted = if (shrinks) fitted(measurer, text, style, constraints.maxWidth, this) else style
         val result = measurer.measure(
             breakable(text),
             fitted,
@@ -54,7 +62,7 @@ fun WholeWordsText(
             maxLines = maxLines,
             constraints = Constraints(maxWidth = constraints.maxWidth),
         )
-        laid[0] = result
+        laid.value = result
         layout(
             result.size.width.coerceIn(constraints.minWidth, constraints.maxWidth),
             result.size.height.coerceIn(constraints.minHeight, constraints.maxHeight),

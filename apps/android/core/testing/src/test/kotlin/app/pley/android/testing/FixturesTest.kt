@@ -4,11 +4,13 @@ import app.pley.android.model.AppProfile
 import app.pley.android.model.ApiErrorBody
 import app.pley.android.model.Added
 import app.pley.android.model.ArrService
+import app.pley.android.model.CollectionCategories
 import app.pley.android.model.DeviceProfileName
 import app.pley.android.model.DiscoverDetail
 import app.pley.android.model.DiscoverPage
 import app.pley.android.model.DownloadState
 import app.pley.android.model.ItemRequest
+import app.pley.android.model.MergedCollection
 import app.pley.android.model.RequestAccess
 import app.pley.android.model.RequestAction
 import app.pley.android.model.RequestList
@@ -113,6 +115,8 @@ class FixturesTest {
         "libraries/collections.json" to CollectionList.serializer(),
         "collections/detail.json" to CollectionDetail.serializer(),
         "collections/smart_detail.json" to CollectionDetail.serializer(),
+        "collections/categories.json" to CollectionCategories.serializer(),
+        "collections/merged.json" to MergedCollection.serializer(),
         "items/movie_detail.json" to ItemDetail.serializer(),
         "items/episode_detail.json" to ItemDetail.serializer(),
         "items/show_detail.json" to ItemDetail.serializer(),
@@ -177,6 +181,7 @@ class FixturesTest {
         "live/groups.json" to LiveGroups.serializer(),
         "live/browse.json" to LiveChannelPage.serializer(),
         "live/plan.json" to LivePlan.serializer(),
+        "live/plan_hevc.json" to LivePlan.serializer(),
         "events/requests_changed.json" to ServerEvent.Serializer,
         "events/request_available.json" to ServerEvent.Serializer,
         "events/request_decided.json" to ServerEvent.Serializer,
@@ -212,7 +217,7 @@ class FixturesTest {
         assertTrue("no fixtures found on the classpath", files.isNotEmpty())
         assertEquals("fixtures missing from the table", emptyList<String>(), files - table.keys)
         assertEquals("table entries without a file", emptyList<String>(), (table.keys - files.toSet()).toList())
-        assertEquals(100, files.size)
+        assertEquals(103, files.size)
     }
 
     @Test
@@ -470,7 +475,7 @@ class FixturesTest {
         assertEquals(listOf("101", "102", "105"), channels.map { it.number })
         val news = channels[0]
         assertEquals("S1 E7", news.now?.episodeLabel)
-        // Halfway through the briefing, then into the next programme before the list is asked again.
+        // Halfway through the briefing, then into the next program before the list is asked again.
         assertEquals("Morning Briefing", news.onAt(1761751800)?.title)
         assertEquals(0.5f, news.now!!.progressAt(1761751800), 0.001f)
         assertEquals("World at One", news.nextAt(1761751800)?.title)

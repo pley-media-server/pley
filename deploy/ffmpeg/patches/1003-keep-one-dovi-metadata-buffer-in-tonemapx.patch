@@ -1,0 +1,35 @@
+From: Pley
+Subject: keep one dovi metadata buffer in tonemapx
+Origin: Pley's own (deploy/ffmpeg/README.md)
+
+tonemapx (0053) took a new buffer for Dolby Vision's reshaping metadata
+at every frame of profile 5 and freed only the last, at the end: about
+2.7 kB a frame, some 240 MB an hour at 24 frames a second. It now takes
+one and maps each frame's metadata into it. tonemap_opencl frees its
+own after each frame, but tonemapx can't: once a frame has been
+reshaped it keeps its Dolby Vision functions, which read the buffer, so
+a later frame without the metadata would find none. A failed
+allocation now fails the frame rather than dropping it.
+
+Under FFmpeg's license, as the file it changes.
+---
+--- a/libavfilter/vf_tonemapx.c
++++ b/libavfilter/vf_tonemapx.c
+@@ -1541,10 +1541,14 @@
+         // such videos usually have vdr_rpu_profile == 0, for example profile 5 videos
+         // this could be wrong as there is no public documentation on this field
+         if (rpu->disable_residual_flag && rpu->vdr_rpu_profile == 0) {
+-            struct FFDOVIMetadataRemap *dovi = av_malloc(sizeof(*dovi));
+-            s->dovi = dovi;
+-            if (!s->dovi)
++            /* One buffer for the whole stream, mapped anew from each
++             * frame's metadata. It isn't freed after each frame: once a
++             * frame has been reshaped, the filter keeps its Dolby Vision
++             * functions, which read it. */
++            if (!s->dovi && !(s->dovi = av_malloc(sizeof(*s->dovi)))) {
++                ret = AVERROR(ENOMEM);
+                 goto fail;
++            }
+ 
+             ff_map_dovi_metadata(s->dovi, metadata);
+             in->color_trc = AVCOL_TRC_SMPTE2084;

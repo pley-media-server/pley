@@ -84,6 +84,22 @@ pub async fn put_settings(
     if crate::providers::settings_changed(&state.db, &before, &after).await? {
         state.scanner.enqueue_all(false).await?;
     }
+    // `.strm` files turned on or off: movie and show libraries list them, or
+    // stop, at once.
+    if before.strm_files != after.strm_files {
+        for lib in crate::library::list_libraries(&state.db).await? {
+            if matches!(lib.kind(), crate::library::LibraryKind::Movies | crate::library::LibraryKind::Shows) {
+                state.scanner.enqueue(lib.id, false);
+            }
+        }
+    }
+    // Scans find what `.strm` files' media is from now on: what is listed
+    // and not known yet is looked at, without waiting for a scan (one is
+    // coming for the libraries, when they were just turned on).
+    if !before.strm_probe && after.strm_probe && before.strm_files {
+        let state = state.clone();
+        tokio::spawn(async move { crate::strm::walk_all(&state).await });
+    }
     // Requests turned on or off, other limits, another TMDB key: every app
     // fetches its summary again.
     if before.requests != after.requests
@@ -133,6 +149,8 @@ pub enum Service {
     Tvdb,
     Tvmaze,
     Musicbrainz,
+    /// Audnexus and Open Library.
+    Audiobooks,
     Transcoder,
     Opensubtitles,
 }
@@ -144,6 +162,7 @@ impl Service {
             Service::Tvdb => "TheTVDB",
             Service::Tvmaze => "TVmaze",
             Service::Musicbrainz => "MusicBrainz",
+            Service::Audiobooks => "Audnexus or Open Library",
             Service::Transcoder => "The transcoder",
             Service::Opensubtitles => "OpenSubtitles",
         }
@@ -209,6 +228,7 @@ pub async fn test_service(
             Service::Tvdb => state.metadata.check_provider(Check::Tvdb { key: &key, pin: &pin }).await.map(|()| None),
             Service::Tvmaze => state.metadata.check_provider(Check::Tvmaze).await.map(|()| None),
             Service::Musicbrainz => state.metadata.check_provider(Check::MusicBrainz).await.map(|()| None),
+            Service::Audiobooks => state.metadata.check_provider(Check::Books).await.map(|()| None),
             Service::Opensubtitles => unreachable!("tested above"),
             Service::Transcoder => match state.transcoder.status().await {
                 Ok(status) => Ok(Some(match status.ffmpeg_version {
@@ -585,6 +605,9 @@ pub struct TranscoderSummary {
     chromaprint: bool,
     /// FFmpeg can hold transcodes back (6.1 and newer).
     throttling: bool,
+    /// Rockchip's MPP can't read the device tree it tells the chip by (a
+    /// container that hides it), so it has H.264 and none of HEVC, VP9 or AV1.
+    rockchip_chip_unknown: bool,
     /// The transcoder's FFmpeg can rebuild Dolby Vision FEL's full picture
     /// (the experimental `dolby_vision_fel_full` setting).
     dolby_vision_fel_full: bool,
@@ -596,7 +619,7 @@ pub struct TranscoderSummary {
     error: Option<String>,
 }
 
-pub async fn system(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<serde_json::Value>> {
+pub async fn system(State(state): State<AppState>, AdminUser(admin): AdminUser) -> ApiResult<Json<serde_json::Value>> {
     let info = state.transcoder.info();
     let settings = state.settings.get();
     let active_jobs = match &info {
@@ -606,7 +629,8 @@ pub async fn system(State(state): State<AppState>, _admin: AdminUser) -> ApiResu
     let transcoder = TranscoderSummary {
         available: info.is_some(),
         managed: state.transcoder.is_managed(),
-        url: state.transcoder.base_url(),
+        // An app is told where the transcoder is, never a password in its address.
+        url: state.transcoder.base_url().map(|url| if admin.app.is_some() { without_credentials(&url) } else { url }),
         version: info.as_ref().map(|i| i.version.clone()),
         commit: info.as_ref().and_then(|i| i.commit.clone()),
         license: info.as_ref().map(|i| i.license.clone()),
@@ -654,6 +678,8 @@ pub async fn system(State(state): State<AppState>, _admin: AdminUser) -> ApiResu
                     .collect()
             })
             .unwrap_or_default(),
+        // By the settings' names, which the web app offers them by: `zscale`
+        // is the CPU's, tonemapx or zimg's chain, as `tonemapping` says.
         tonemapping: info
             .as_ref()
             .map(|i| i.capabilities.tonemappers.iter().map(|t| t.as_str().to_owned()).collect())
@@ -661,6 +687,7 @@ pub async fn system(State(state): State<AppState>, _admin: AdminUser) -> ApiResu
         dolby_vision: info.as_ref().is_some_and(|i| i.capabilities.dolby_vision),
         chromaprint: info.as_ref().is_some_and(|i| i.capabilities.chromaprint),
         throttling: info.as_ref().is_some_and(|i| i.capabilities.readrate),
+        rockchip_chip_unknown: info.as_ref().is_some_and(|i| i.capabilities.rockchip_chip_unknown),
         dolby_vision_fel_full: info.as_ref().is_some_and(|i| i.capabilities.dolby_vision_fel_full),
         memory: info.as_ref().map(|i| {
             i.memory.clone().unwrap_or_else(|| pley_transcoder_api::MemoryInfo {
@@ -700,9 +727,25 @@ pub async fn system(State(state): State<AppState>, _admin: AdminUser) -> ApiResu
         "database": state.backups.health(),
         // Without it, authenticator apps can't be set up or checked.
         "secret_key_ok": state.two_step.can_set_up(),
+        // Whether movies get ratings from TMDB, which an age limit needs: an
+        // app can say so without reading the key, which stays in the web app.
+        "tmdb_key": !settings.tmdb_api_key.trim().is_empty(),
         "transcoder": transcoder,
         "counts": counts,
     })))
+}
+
+/// `url` without the user name and password it may carry.
+fn without_credentials(url: &str) -> String {
+    match url::Url::parse(url) {
+        Ok(mut parsed) if !parsed.username().is_empty() || parsed.password().is_some() => {
+            let _ = parsed.set_username("");
+            let _ = parsed.set_password(None);
+            parsed.to_string()
+        }
+        Ok(_) => url.to_owned(),
+        Err(_) => String::new(),
+    }
 }
 
 #[derive(Serialize)]
@@ -917,4 +960,16 @@ pub async fn browse_fs(
     .await
     .map_err(|e| AppError::bad_request(e.to_string()))?;
     Ok(Json(listing))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_address_loses_its_credentials() {
+        assert_eq!(without_credentials("http://me:pass@10.0.0.2:7600/"), "http://10.0.0.2:7600/");
+        assert_eq!(without_credentials("http://127.0.0.1:7600"), "http://127.0.0.1:7600");
+        assert_eq!(without_credentials("not an address"), "");
+    }
 }

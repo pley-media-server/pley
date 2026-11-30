@@ -78,6 +78,13 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   apps' size, so beside Live TV it lists four libraries.
 - **The profile's menu** has Discover and Your requests where the server
   takes requests; they open in Kodi's lists ([Requests](#requests)).
+- **Pictures:** a tile shows its title's gradient with Pley's mark on it
+  until its picture covers it; the caption under the tile names it. The
+  glyph on the mark's front poster is the title's kind of library: a
+  clapperboard for movies, a TV for shows, notes for music, play for the
+  rest. Kodi doesn't tell the window whether a picture loads or won't
+  come, so the mark is there while one loads too, where the other apps
+  show the gradient alone.
 - **The menu key** on a tile: mark watched, My List, add to a playlist,
   remove from Continue Watching, go to the show. In a playlist it also
   moves and removes entries.
@@ -92,6 +99,21 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   or filtered by resolution or dynamic range, posters show "4K" and their
   dynamic range ("DV", "HDR+", "HDR", "HLG"). The tab a library was
   left on is kept; its sort and filters start afresh each time it opens.
+- **A library's Collections tab** groups its collections by category, a
+  row each, in the order administrators chose, Other included; with one
+  group they are a grid, and with more than the window's ten rows one
+  grid by title. The Category chip shows one category's. A collection's
+  page says its category under its name, unless it is Other. In Kodi's
+  lists each category is a folder. A server from before categories (its
+  `GET /api/collection-categories` answers 404) shows them in one grid.
+- **Rows of collections:** a row's See all opens its collection. On Home,
+  a row of collections of one title from several libraries opens them
+  together, all their titles, with the libraries they come from under the
+  name; in Kodi's lists, Home's row is that folder, with a folder for each
+  library's own collection.
+- **Managing collections** (categories, a collection's category, which are
+  rows on Home and on Recommended, and their order) is on the web and the
+  desktop app; the add-on shows the result.
 - **Library order** is the profile's, saved for all its devices: Sort
   libraries in the profile's menu, or a library's menu key.
 - **Search** asks the server for up to 200 titles, 200 people and 200
@@ -99,7 +121,7 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   Kodi's lists show every title and channel found.
 - **Kodi's lists:** Settings → Screens → "Kodi's lists, in this skin's
   views" shows the add-on as folders in the skin's own views. Skin widgets
-  and favourites always get these folders.
+  and favorites always get these folders.
 
 ### Audio and subtitles
 
@@ -156,14 +178,37 @@ Kodi's part (`autoquality.py`):
   a way up; a stream that can't go higher raises where the next title
   starts instead.
 
+### Skip and Up Next
+
+While the video is on screen, Skip Intro and Skip Credits show as the
+playhead enters a marker (playing or seeking into it, or starting inside
+it), on their own and with the remote's focus for 8 seconds from when they
+appear, then go and leave the remote to the video. A seek inside the
+marker doesn't start the 8 seconds again; entering a marker again (seeking
+out and back in, or the next one) does. While the OSD or a menu is open in
+those 8 seconds, Skip waits behind it and shows again when it closes, for
+what is left of them.
+
+The other apps bring Skip back with their controls until a second before
+the marker's end. Kodi's controls are the skin's OSD, which an add-on
+can't add a button to, and a button over it would take the remote from
+it, so on Kodi Skip stays away until the playhead enters a marker again.
+
+An episode's credits that run to the end of the file (ending 15 seconds or
+less before it) bring Up Next instead: the next episode plays after a
+10-second countdown unless canceled, which leaves Skip Credits. Credits
+that something follows (an after-credits scene, a show's last minutes)
+keep Skip Credits, and Up Next comes when the file ends, as it does for an
+episode without credits.
+
 ### Live TV
 
 Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
 
 - **The page** (`livetv.py`): the categories, then the focused category's
   channels (100 to a page) with what's on, then the focused channel's
-  programme.
-- **A channel:** Select watches it. Menu has Watch, the favourite and
+  program.
+- **A channel:** Select watches it. Menu has Watch, the favorite and
   Schedule; Info is Schedule, the channel's next six hours. Number keys
   typed together go to that channel.
 - **Search channels** opens Kodi's keyboard.
@@ -171,7 +216,8 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
 - **Playing:** Kodi plays the provider's MPEG-TS passed through the server
   (`GET /api/live/channels/{id}/stream.ts`), not the server's HLS. Kodi
   deinterlaces it itself, surround reaches a receiver, the server converts
-  nothing, and it starts at once.
+  nothing, and it starts at once. Kodi's own codec info shows what plays,
+  in place of the other apps' Playback details.
 - **Tuning:** the add-on first asks `POST …/watch` with this Kodi's
   `client_id`, then Kodi reads the stream for that session as
   `<client_id>-stream`, so changing channel never holds two connections,
@@ -412,7 +458,8 @@ TMDB API but is not endorsed or certified by TMDB."
 
 ### Language
 
-The add-on is in English, French and Spanish, in the language
+The add-on is in English, French, Spanish and Simplified and Traditional
+Chinese (`en`, `fr`, `es`, `zh-CN`, `zh-TW`), in the language
 [API.md](API.md#language) describes: the account's own, else the one
 chosen in the add-on's settings, else Kodi's where Pley has it, else the
 server's, else English. `packages/tv/test/fixtures/language.json` pins
@@ -420,25 +467,28 @@ that order for the Samsung apps, and the add-on's tests hold it to the
 same answers.
 
 - **Kodi's language:** what Kodi says of its own
-  (`xbmc.getLanguage(xbmc.ISO_639_1)`). A region doesn't count: a Kodi
-  in Canadian French is in French.
+  (`xbmc.getLanguage(xbmc.ISO_639_1, True)`). For French and Spanish a
+  region doesn't count: a Kodi in Canadian French is in French. For
+  Chinese it does: a region of TW, HK or MO means Traditional Chinese,
+  CN means Simplified, and a Kodi that names no region defaults to
+  Simplified.
 - **This device's choice:** Settings → Screens → Language: Automatic,
-  English, Français or Español, each named in itself. Kodi has no globe
-  as the TVs' sign-in screens do; this setting stands for it, and its
-  Automatic is Kodi's language, else the server's. Signed in, a profile's
-  own language comes first.
+  English, Français, Español, 简体中文 or 繁體中文, each named in itself.
+  Kodi has no globe as the TVs' sign-in screens do; this setting stands
+  for it, and its Automatic is Kodi's language, else the server's.
+  Signed in, a profile's own language comes first.
 - **Profile language:** in the profile's menu, and in the add-on's
   settings under Switch profile: "Automatic (Français)", with what that is
-  here, then English, Français and Español. A choice is the profile's on
-  all its devices (`PUT /api/me/language`), and shows once the server has
-  it. A Pley from before languages keeps no account's language (its
-  `GET /api/server` names none, and that route answers 404 or 405):
-  there Profile language is this device's choice, as the Language setting
-  is, whose Automatic is Kodi's language; a choice shows at once and stays
-  on this device, with no error. So does a choice a server answers with
-  404 or 405 though it names a language, until another server, or this
-  one updated, is the one in use. A 403 (no permission) is said, as other
-  refusals are.
+  here, then English, Français, Español, 简体中文 and 繁體中文. A choice is
+  the profile's on all its devices (`PUT /api/me/language`), and shows once
+  the server has it. A Pley from before languages keeps no account's
+  language (its `GET /api/server` names none, and that route answers 404
+  or 405): there Profile language is this device's choice, as the Language
+  setting is, whose Automatic is Kodi's language; a choice shows at once
+  and stays on this device, with no error. So does a choice a server
+  answers with 404 or 405 though it names a language, until another server,
+  or this one updated, is the one in use. A 403 (no permission) is said, as
+  other refusals are.
 - **When it changes:** the account's language is heard as the service's
   event stream opens (as Kodi starts, on another sign-in or profile, when
   the server is back), on signing in, and in the profile's menu; the
@@ -451,12 +501,14 @@ same answers.
 - **Requests** to the server carry `Accept-Language` with the language
   shown, so what the server writes itself (Home's rows) comes in it.
 - **Dates and numbers** are written in the language shown: "Mar 5, 2024",
-  "5 mars 2024", "5 mar 2024"; "12,345", "12 345", "12.345"; "7.4" or
-  "7,4". Times of Live TV's guide take Kodi's region format, unless Kodi
-  is in another of Pley's languages than the one shown: then they take
-  that language's own clock (24 hours in French and Spanish). Counts take each language's plural forms, as CLDR
-  has them: English one and other, French and Spanish one, many and
-  other.
+  "5 mars 2024" or "5 mar 2024" (a Chinese date puts the year first);
+  "12,345", "12 345" or "12.345", with Chinese using the same commas and
+  decimal point as English ("12,345", "7.4"). Times of Live TV's guide
+  take Kodi's region format, unless Kodi is in another of Pley's languages
+  than the one shown: then they take that language's own clock (24 hours
+  in French, Spanish and Chinese). Counts take each language's plural
+  forms, as CLDR has them: English one and other, French and Spanish one,
+  many and other, Chinese only other.
 - **What Kodi draws itself** stays in Kodi's language: the add-on's
   settings screen, and Kodi's own dialogs' buttons. Track languages in the
   player's notices are named as Kodi's menus name them.
@@ -511,12 +563,13 @@ same answers.
   Android app's icons, and `bun scripts/render-icons.mjs` the add-on's icon
   and fanart.
 - **The words** are in `resources/language/resource.language.<code>/strings.po`
-  (`en_gb`, `fr_fr`, `es_es`), in Kodi's layout, each by its id. Kodi's
-  `getLocalizedString` would give them in Kodi's language only, so the
-  add-on reads the files itself (`i18n.py`) in the language shown:
-  `kodi.text("name")` by the names in `kodi.TEXT`, `kodi.count("name", n)`
-  for a count, whose three ids in a row are its forms one, many and other
-  (`kodi.COUNTS`; English writes many as other). Values are `%s` and `%d`,
+  (`en_gb`, `fr_fr`, `es_es`, `zh_cn`, `zh_tw`), in Kodi's layout, each by
+  its id. Kodi's `getLocalizedString` would give them in Kodi's language
+  only, so the add-on reads the files itself (`i18n.py`) in the language
+  shown: `kodi.text("name")` by the names in `kodi.TEXT`,
+  `kodi.count("name", n)` for a count, whose three ids in a row are its
+  forms one, many and other (`kodi.COUNTS`; English writes many as other,
+  Chinese all three). Values are `%s` and `%d`,
   or `{name}` where languages order them differently (dates). A word a
   language lacks shows in English. The windows' XML draws its words from
   Home window properties (`pley.word.<id>`, the ids in `layout.WORDS`)
@@ -551,9 +604,9 @@ and the requests' lists and actions, `test_news.py` the service's
 summary, refreshes and notices, and `test_requests.py` the rules and
 words; none reaches TMDB. `test_language.py` holds every language to
 English's words with the same values, French and Spanish to their
-punctuation, the language order to `packages/tv/test/fixtures/language.json`,
-and checks the lookup, counts, dates and Profile language. CI runs all of
-them.
+punctuation, Chinese to one plural form and Western numbers, the language
+order to `packages/tv/test/fixtures/language.json`, and checks the lookup,
+counts, dates and Profile language. CI runs all of them.
 
 By hand, use a portable Kodi (`kodi.exe -p` on Windows) with the add-on
 copied into `portable_data/addons`. With JSON-RPC on (Settings → Services →
@@ -579,6 +632,9 @@ add-on's changelog.
   profile's; a title's Details, the library's letter bar and a
   person's page; downloads; playing a video playlist through (a title in
   one opens its page).
+- No audiobooks: the server gives the add-on no audiobook library, nor
+  their books on Home, in search or in history. They are in the web and
+  desktop apps.
 - Picture subtitles picked in Kodi's player during a converted stream don't
   show; the profile's choice is burned in from the start.
 - Discover and the requests open in Kodi's lists, not Pley's own screens.
@@ -586,6 +642,8 @@ add-on's changelog.
   With no title page to stop on, a show partly in a library opens there,
   as one a library has whole does, with Request more seasons in its
   context menu; the other apps open its Discover page.
+- No themes: the add-on's own screens are drawn in Midnight, whichever theme
+  a profile picked in the other apps ([THEMES.md](THEMES.md)).
 - Live TV has no guide grid: Kodi draws one only for PVR add-ons. Kodi's
   PVR IPTV Simple client isn't used either: it would mean another add-on to
-  set up, and favourites and recents the server doesn't know.
+  set up, and favorites and recents the server doesn't know.

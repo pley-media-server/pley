@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, FolderSearch, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, FolderSearch, RefreshCw, Rows3, Sparkles } from "lucide-react";
 import { errorMessage } from "@/api/client";
 import { useLibrary, useLibraryFilters, useLibraryHubs, useLibraryItems, useScanLibrary } from "@/api/hooks";
 import type { LibraryKind, LibrarySort, SortOrder } from "@/api/types";
@@ -9,13 +9,13 @@ import { useAuth } from "@/auth";
 import { HubRow, HubRowSkeleton } from "@/components/HubRow";
 import { TmdbKeyNotice } from "@/components/MetadataNotice";
 import { ItemGrid, ItemGridSkeleton } from "@/components/ItemGrid";
-import { CollectionsRow } from "@/components/lists/CollectionCard";
 import { LibraryIcon } from "@/components/Sidebar";
 import { useToast } from "@/components/Toast";
 import { Button, EmptyState, IconButton, Select } from "@/components/ui";
 import { NotFoundPage } from "./NotFoundPage";
 import { SaveFiltersModal } from "./SaveFiltersModal";
 import { CollectionsTab } from "./collections/CollectionsTab";
+import { RecommendedRowsModal } from "./collections/RowsModal";
 import type { CardAspect } from "@/components/cards";
 import { cn } from "@/lib/cn";
 import { RANGE_FILTER_LABELS, rangeFilterOf, RESOLUTION_LABELS, resolutionOf } from "@/lib/format";
@@ -28,6 +28,7 @@ const SORTS_BY_KIND: Record<LibraryKind, LibrarySort[]> = {
   movies: ["title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate"],
   shows: ["title", "year", "added", "rating", "user_rating", "release", "last_played", "bitrate"],
   music: ["title", "added", "user_rating", "last_played"],
+  audiobooks: ["title", "year", "added", "user_rating", "duration", "last_played"],
 };
 
 function defaultOrder(sort: LibrarySort): SortOrder {
@@ -87,7 +88,10 @@ export function LibraryPage() {
           </div>
         </div>
         <div className="flex rounded-lg bg-surface-2 p-1" role="tablist">
-          {(kind === "music" ? (["recommended", "library"] as const) : (["recommended", "library", "collections"] as const)).map((name) => (
+          {(kind === "music" || kind === "audiobooks"
+            ? (["recommended", "library"] as const)
+            : (["recommended", "library", "collections"] as const)
+          ).map((name) => (
             <button
               key={name}
               type="button"
@@ -108,7 +112,7 @@ export function LibraryPage() {
       {kind === "movies" ? <TmdbKeyNotice className="mx-4 mt-4 sm:mx-8" /> : null}
       {tab === "recommended" ? (
         <RecommendedTab libraryId={libId} kind={kind} />
-      ) : tab === "collections" && kind !== "music" ? (
+      ) : tab === "collections" && kind !== "music" && kind !== "audiobooks" ? (
         <CollectionsTab libraryId={libId} kind={kind} />
       ) : (
         <LibraryTab
@@ -126,7 +130,21 @@ export function LibraryPage() {
 
 function RecommendedTab({ libraryId, kind }: { libraryId: number; kind: LibraryKind }) {
   const { t } = useTranslation(["pages", "common"]);
+  const user = useAuth();
   const hubs = useLibraryHubs(libraryId);
+  const [arranging, setArranging] = useState(false);
+  // Music and audiobook libraries have no collections to arrange.
+  const arrange =
+    user.is_admin && kind !== "music" && kind !== "audiobooks" ? (
+      <>
+        <div className="flex justify-end px-4 sm:px-8">
+          <Button size="sm" variant="ghost" icon={<Rows3 className="size-4" />} onClick={() => setArranging(true)}>
+            {t("library.arrangeRows")}
+          </Button>
+        </div>
+        <RecommendedRowsModal open={arranging} onClose={() => setArranging(false)} libraryId={libraryId} />
+      </>
+    ) : null;
   if (hubs.isPending) {
     return (
       <div className="space-y-10 pt-6">
@@ -146,14 +164,21 @@ function RecommendedTab({ libraryId, kind }: { libraryId: number; kind: LibraryK
   }
   const visible = hubs.data.hubs.filter((h) => h.items.length > 0);
   if (!visible.length) {
-    return <EmptyState title={t("library.nothingToRecommend")} description={t("library.nothingToRecommendHint")} />;
+    return (
+      <div className="pt-4">
+        {arrange}
+        <EmptyState title={t("library.nothingToRecommend")} description={t("library.nothingToRecommendHint")} />
+      </div>
+    );
   }
   return (
-    <div className="space-y-10 pt-6">
-      {visible.map((hub) => (
-        <HubRow key={hub.key} hub={hub} />
-      ))}
-      <CollectionsRow libraryId={libraryId} kind={kind} />
+    <div className={arrange ? "pt-4" : "pt-6"}>
+      {arrange}
+      <div className={cn("space-y-10", arrange && "pt-2")}>
+        {visible.map((hub) => (
+          <HubRow key={hub.key} hub={hub} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -198,7 +223,7 @@ function LibraryTab({
   const items = useLibraryItems(libraryId, query, ready);
   const filters = useLibraryFilters(libraryId, ready && kind !== "music");
 
-  const aspect: CardAspect = kind === "music" ? "square" : "poster";
+  const aspect: CardAspect = kind === "music" || kind === "audiobooks" ? "square" : "poster";
   const [cardWidth, setCardWidth] = useLocalStorage<number>(`pley.cardWidth.${aspect}`, aspect === "square" ? 170 : 160);
   const filtered = watched !== undefined || !!genre || year !== undefined || !!resolution || !!dynamicRange;
   const clearFilters = { watched: null, genre: null, year: null, resolution: null, dynamic_range: null };
@@ -208,7 +233,7 @@ function LibraryTab({
 
   return (
     <>
-      <div className="sticky top-16 z-10 mt-3 border-b border-white/[0.04] bg-bg/85 px-4 py-2.5 backdrop-blur-md sm:px-8">
+      <div className="sticky top-16 z-10 mt-3 border-b border-fg/[0.04] bg-bg/85 px-4 py-2.5 backdrop-blur-md sm:px-8">
         <div className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0 [&>*]:shrink-0">
           <Select
             aria-label={t("library.sortBy")}

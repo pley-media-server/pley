@@ -175,7 +175,10 @@
     "byRelease": "By release date",
     "byTitle": "By title",
     "customOrder": "Custom order",
-    "empty": "Nothing in this collection yet."
+    "empty": "Nothing in this collection yet.",
+    "category": "Category",
+    "allCategories": "All categories",
+    "from": "From"
   },
   "person": {
     "rows": {
@@ -310,12 +313,6 @@
     "signIn": "Sign in again to play.",
     "stopped": "Playback was stopped by the server.",
     "cantPlay": "This track can't be played.",
-    "pausingIn": "Pausing in {{seconds}} s",
-    "keepListening": "Keep listening",
-    "sleepTimer": "Sleep timer",
-    "sleepTimerSet": "Sleep timer: {{choice}}",
-    "endOfTrack": "End of this track",
-    "minutesLeft": "{{minutes}} min left",
     "stopShuffling": "Stop shuffling",
     "previous": "Previous",
     "next": "Next",

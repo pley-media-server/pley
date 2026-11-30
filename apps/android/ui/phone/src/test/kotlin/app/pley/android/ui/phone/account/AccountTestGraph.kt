@@ -22,6 +22,7 @@ import app.pley.android.data.PlayItem
 import app.pley.android.data.PlayTarget
 import app.pley.android.data.PlaylistsRepository
 import app.pley.android.data.SearchRepository
+import app.pley.android.data.ServerAdmin
 import app.pley.android.data.ServersRepository
 import app.pley.android.data.Session
 import app.pley.android.data.SessionRepository
@@ -43,6 +44,7 @@ import app.pley.android.model.TrackDefaults
 import app.pley.android.player.MusicControl
 import app.pley.android.player.MusicPosition
 import app.pley.android.player.MusicQueueState
+import app.pley.android.player.MusicRepeat
 import app.pley.android.player.NowPlaying
 import app.pley.android.player.PlaybackServices
 import app.pley.android.player.PlayerEngine
@@ -82,6 +84,9 @@ class AccountTestGraph : ScreensGraph {
     val music = RecordingMusic()
     val history = MutableStateFlow<Loadable<HistoryPage>>(Loadable.Ready(HistoryPage(20, (1..15L).map(::play)), fresh = true))
     val removed = mutableListOf<Long>()
+
+    /** The server Manage server's pages manage, and whether Me's row shows: none unless a test gives one. */
+    var admin: ServerAdmin = ServerAdmin.None
 
     override val device = DeviceProfile(FormFactor.Phone, fireTv = false, tier = Tier.T2, model = "test", totalRamBytes = 8L shl 30, lowRam = false)
     override val auth: AuthGraph = FakeAuthGraph()
@@ -177,6 +182,7 @@ class AccountTestGraph : ScreensGraph {
         override val people: PeopleRepository get() = unused()
         override val collections: CollectionsRepository get() = unused()
         override val playlists: PlaylistsRepository get() = unused()
+        override val admin: ServerAdmin get() = this@AccountTestGraph.admin
     }
 
     private fun unused(): Nothing = error("the account and music screens don't use this")
@@ -187,6 +193,8 @@ class AccountTestGraph : ScreensGraph {
         val played = mutableListOf<Pair<List<Long>, Int>>()
         var toggles = 0
         var nexts = 0
+        val repeats = mutableListOf<MusicRepeat>()
+        val seeks = mutableListOf<Long>()
         override val nowPlaying: StateFlow<NowPlaying?> = now
         override val queue: StateFlow<MusicQueueState> = MutableStateFlow(MusicQueueState(TRACKS, 0))
         override fun position(): MusicPosition = MusicPosition(60_000, 185_000, 90_000)
@@ -198,6 +206,16 @@ class AccountTestGraph : ScreensGraph {
         }
         override fun next() {
             nexts++
+        }
+        override fun setRepeat(repeat: MusicRepeat) {
+            repeats += repeat
+        }
+        override fun seekTo(positionMs: Long) {
+            seeks += positionMs
+        }
+        val speeds = mutableListOf<Float>()
+        override fun setBookSpeed(speed: Float) {
+            speeds += speed
         }
         override fun pauseForVideo() = Unit
     }

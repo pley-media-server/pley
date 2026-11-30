@@ -10,14 +10,14 @@
 //! the rail, whose Right lands on Resume again. Once focus has rested 400 ms on a tile, the info
 //! block and the backdrop follow it, its details come (and the next two tiles'), and the server
 //! is asked to read ahead what Play would play. A tile its actions took out of its row (Remove
-//! from Continue Watching) leaves focus to its neighbour.
+//! from Continue Watching) leaves focus to its neighbor.
 
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use pley_base::{Color, Icon, ImageRequest, Point, Rect, Size, TextOpts, TextStyle};
 use pley_core::http::sentence;
-use pley_core::model::{Hub, ItemSummary, Library, LibraryKind, LibrarySort};
+use pley_core::model::{Hub, ItemSummary, Library, LibraryKind};
 use pley_core::{ApiError, Promise};
 use pley_i18n::t;
 use pley_kit::{
@@ -25,7 +25,7 @@ use pley_kit::{
     MessageStyle, MetaLine, RoundButton, Row, RowColumn, RowState, Section, Tile, TileKind, TileSlot, backdrop_px,
     button_bar, prefetch_backdrops, skeleton_block,
 };
-use pley_shell::{AppCx, AppEvent, Chrome, ERROR_TOAST_SECONDS, LibraryTab, PlayRequest, Route, Screen, TOAST_SECONDS};
+use pley_shell::{AppCx, AppEvent, Chrome, ERROR_TOAST_SECONDS, PlayRequest, Route, Screen, TOAST_SECONDS};
 use pley_ui::theme::{self, radius};
 use pley_ui::{Id, Motion, Response, Ui};
 
@@ -78,7 +78,7 @@ struct RowModel {
     title: String,
     kind: TileKind,
     continue_watching: bool,
-    see_all: Option<(i64, LibrarySort)>,
+    see_all: Option<Route>,
     tiles: Vec<TileModel>,
 }
 
@@ -220,8 +220,8 @@ impl HomeToast {
         let size = Size::new(layout.size.w + 40.0, layout.size.h + 20.0);
         let at = Point::new(theme::GUTTER, theme::CANVAS_H - theme::SAFE_Y - size.h);
         ui.opacity(alpha.clamp(0.0, 1.0), |ui| {
-            ui.fill(Rect::from_origin_size(at, size), theme::SURFACE3, radius::CONTROL);
-            ui.draw_text(Point::new(at.x + 20.0, at.y + 10.0), layout, theme::FG);
+            ui.fill(Rect::from_origin_size(at, size), theme::surface3(), radius::CONTROL);
+            ui.draw_text(Point::new(at.x + 20.0, at.y + 10.0), layout, theme::fg());
         });
     }
 }
@@ -463,7 +463,7 @@ impl HomeScreen {
             && !ui.holding()
             && let Some((row, i)) = self.focused.and_then(|at| tile_at(&self.model.rows, at))
         {
-            // The focused tile's backdrop and its neighbours' load now: focus may rest on any of
+            // The focused tile's backdrop and its neighbors' load now: focus may rest on any of
             // them next.
             let art = |i: usize| row.tiles.get(i).map_or(&[][..], |t| t.backdrop.art.as_slice());
             prefetch_backdrops(ui, &[art(i), art(i + 1), i.checked_sub(1).map_or(&[][..], art)]);
@@ -539,9 +539,8 @@ impl HomeScreen {
             if let Some(a) = r.activated {
                 if let Some(t) = row.tiles.get(a) {
                     intents.push(Intent::Open(page_of(&t.item)));
-                } else if let Some((library, sort)) = row.see_all {
-                    let tab = Some(LibraryTab::Library);
-                    intents.push(Intent::Open(Route::Library { id: library, tab, sort: Some(sort) }));
+                } else if let Some(route) = &row.see_all {
+                    intents.push(Intent::Open(route.clone()));
                 }
             }
             if let Some(t) = r.actions.and_then(|a| row.tiles.get(a)) {
@@ -740,6 +739,7 @@ fn paint_tile(ui: &mut Ui, row: &RowModel, slot: &TileSlot) {
         Some(t) => Tile::new(row.kind, &t.text.title)
             .subtitle(&t.text.subtitle)
             .art(&t.art)
+            .mark(Some(t.item.kind.mark_glyph()))
             .progress(t.text.progress)
             .unwatched(t.text.unwatched)
             .watched(t.text.watched)
@@ -766,7 +766,7 @@ fn draw_info(ui: &mut Ui, info: &HomeInfo) {
     let r = InfoBlock::RECT;
     let title = ui.layout(&info.title, &theme::PAGE_TITLE, &TextOpts::line(r.w));
     let h = title.size.h;
-    ui.draw_text(Point::new(r.x, r.y + INFO_TITLE_BOX - h), title, theme::FG);
+    ui.draw_text(Point::new(r.x, r.y + INFO_TITLE_BOX - h), title, theme::fg());
     let mut y = r.y + INFO_TITLE_BOX + 10.0;
     let line = meta_line(info, &info.context);
     if !line.is_empty() {
@@ -774,7 +774,7 @@ fn draw_info(ui: &mut Ui, info: &HomeInfo) {
         y += META_LINE + 8.0;
     }
     if !info.summary.is_empty() {
-        ui.text(Point::new(r.x, y), &info.summary, &theme::BODY, &TextOpts::wrap(r.w, 2), theme::SUMMARY);
+        ui.text(Point::new(r.x, y), &info.summary, &theme::BODY, &TextOpts::wrap(r.w, 2), theme::summary());
     }
 }
 
@@ -825,12 +825,12 @@ fn hero_column(ui: &mut Ui, info: &HomeInfo, mut y: f32, draw: bool) -> f32 {
         let opts = TextOpts { balance: true, ..TextOpts::wrap(TEXT_COLUMN, 2) };
         let title = ui.layout(&info.title, &theme::HERO_TITLE, &opts);
         let h = title.size.h;
-        ui.draw_text(Point::new(x, y + HERO_TITLE_BOX - h), title, theme::FG);
+        ui.draw_text(Point::new(x, y + HERO_TITLE_BOX - h), title, theme::fg());
     }
     y += HERO_TITLE_BOX;
     if !info.context.is_empty() {
         y += 10.0;
-        y += text(ui, y, &info.context, &theme::TITLE, TextOpts::line(TEXT_COLUMN), theme::FG);
+        y += text(ui, y, &info.context, &theme::TITLE, TextOpts::line(TEXT_COLUMN), theme::fg());
     }
     let line = meta_line(info, "");
     if !line.is_empty() {
@@ -842,11 +842,11 @@ fn hero_column(ui: &mut Ui, info: &HomeInfo, mut y: f32, draw: bool) -> f32 {
     }
     if info.in_progress && !info.time_left.is_empty() {
         y += 10.0;
-        y += text(ui, y, &info.time_left, &theme::CAPTION, TextOpts::line(TEXT_COLUMN), theme::FG);
+        y += text(ui, y, &info.time_left, &theme::CAPTION, TextOpts::line(TEXT_COLUMN), theme::fg());
     }
     if !info.summary.is_empty() {
         y += 10.0;
-        y += text(ui, y, &info.summary, &theme::BODY_LARGE, TextOpts::wrap(TEXT_COLUMN, 3), theme::SUMMARY);
+        y += text(ui, y, &info.summary, &theme::BODY_LARGE, TextOpts::wrap(TEXT_COLUMN, 3), theme::summary());
     }
     y + 20.0
 }

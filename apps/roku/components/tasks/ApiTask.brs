@@ -350,7 +350,7 @@ sub apiAnswered(job as object, status as integer, body as string, headers as dyn
     end if
 end sub
 
-' Transfers that hang are cancelled, later ones go when due, and the
+' Transfers that hang are canceled, later ones go when due, and the
 ' device code is polled on time.
 sub apiTick()
     now = m.clock.TotalMilliseconds()
@@ -536,6 +536,11 @@ sub apiBuild(job as object, answer as object)
         tiles = pageCollectionTiles(data.collections, server)
         job.request.content = nodesContent(tiles)
         answer.data = { shown: tiles.Count() }
+    else if job.build = "collectionTiles"
+        ' A library's Collections tab: the tiles themselves, no nodes, as it
+        ' groups them by category and filters them as it's asked.
+        tiles = pageCollectionTiles(data.collections, server)
+        answer.data = { shown: tiles.Count(), tiles: tiles }
     else if job.build = "person"
         ' A person's page: a row of titles per role.
         page = pagePerson(data, server)
@@ -576,6 +581,13 @@ sub apiBuild(job as object, answer as object)
         ' A collection's page: its titles as tiles, what it says of itself
         ' and what Play plays.
         page = pageCollection(data, server)
+        job.request.content = nodesContent(page.tiles)
+        page.Delete("tiles")
+        answer.data = page
+    else if job.build = "merged"
+        ' A Home row of several collections: their titles, as a
+        ' collection's page shows them.
+        page = pageMergedCollection(data, server)
         job.request.content = nodesContent(page.tiles)
         page.Delete("tiles")
         answer.data = page
@@ -891,6 +903,7 @@ sub apiAskProfile()
     m.networkKept = {}
     m.session.profileId = 0
     m.session.profileName = ""
+    m.session.profileAvatar = {}
     ' Another profile, maybe with another language: the one shown stays
     ' until it is heard.
     m.session.accountHeard = false
@@ -912,6 +925,10 @@ sub apiKnowProfile(job as object, answer as object)
     data = httpObject(answer.data)
     if data = invalid then return
     m.session.profileId = httpNumber(data.id, 0)
+    ' Its avatar before its name, which the rail is drawn again on.
+    avatar = avatarOf(data)
+    avatar.picture = httpString(data.avatar_url)
+    m.session.profileAvatar = avatar
     m.session.profileName = httpSentence(data.name)
     m.session.accountLanguage = httpString(data.language)
     m.session.accountHeard = true
@@ -1540,7 +1557,7 @@ end sub
 
 ' A page of a category's channels (GET /api/live/browse; spec: category,
 ' offset, limit, around), made into what spec.kind shows: "cards", the
-' player's "list", or the "guide" with their programmes from spec.start
+' player's "list", or the "guide" with their programs from spec.start
 ' to spec.upto (GET /api/live/guide?ids=, for these channels only).
 ' Answers { total, offset, channels }; the guide's, with upto.
 sub apiLivePage(request as object, spec as object)
@@ -1562,7 +1579,7 @@ sub apiLivePage(request as object, spec as object)
     apiSend(job)
 end sub
 
-' A page came: built, or for the guide its programmes asked for first; a
+' A page came: built, or for the guide its programs asked for first; a
 ' part of the guide came: kept, then built.
 sub apiLiveAnswered(job as object, answer as object)
     request = job.request

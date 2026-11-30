@@ -12,11 +12,11 @@
   "notOpen": "Live TV isn't open to this account",
   "didntLoad": "Live TV didn't load",
   "favourites": {
-    "add": "Add to favourites",
-    "remove": "Remove from favourites",
-    "addChannel": "Add {{name}} to favourites",
-    "removeChannel": "Remove {{name}} from favourites",
-    "favourite": "Favourite"
+    "add": "Add to favorites",
+    "remove": "Remove from favorites",
+    "addChannel": "Add {{name}} to favorites",
+    "removeChannel": "Remove {{name}} from favorites",
+    "favourite": "Favorite"
   },
   "time": {
     "today": "Today",
@@ -31,7 +31,7 @@
   "categories": {
     "label": "Channel groups",
     "all": "All channels",
-    "favourites": "Favourites",
+    "favourites": "Favorites",
     "recent": "Recently watched",
     "regions": "Regions",
     "moreGroups": "More groups",
@@ -50,6 +50,8 @@
     "noChannelsTitle": "No channels yet",
     "noChannelsHint": "Channels appear here once an administrator adds an IPTV provider.",
     "setUp": "Set up Live TV",
+    "hideCategories": "Hide categories",
+    "showCategories": "Show categories",
     "view": "View",
     "guide": "Guide",
     "resultsFor": "Results for “{{search}}”",
@@ -61,7 +63,7 @@
     "groups": "Groups",
     "channelsDidntLoad": "The channels didn't load",
     "noMatch": "No channels match",
-    "noMatchHint": "No channel's name, number or programme on now has “{{search}}” in it.",
+    "noMatchHint": "No channel's name, number or program on now has “{{search}}” in it.",
     "empty": "No channels here",
     "emptyHint": "Nothing in this group now."
   },
@@ -116,7 +118,13 @@
     "joinHint": "A channel already being watched can be joined, or try again once one is stopped.",
     "watchAgain": "Watch again",
     "otherChannels": "Other channels",
-    "backToGuide": "Back to the guide"
+    "backToGuide": "Back to the guide",
+    "details": {
+      "interlacedWhy": "Interlaced video is made progressive.",
+      "noVideo": "This device doesn't play {{codec}} video.",
+      "noAudio": "This device doesn't play {{codec}} audio.",
+      "interlaced": "interlaced"
+    }
   },
   "panel": {
     "changeGroup": "Change group",
@@ -188,7 +196,7 @@
       "addFirst": "Add a source",
       "removeTitle": "Remove {{name}}?",
       "thisSource": "this source",
-      "removeMessage": "Its channels, their guide and everyone's favourites of them go too. Anyone watching one stops.",
+      "removeMessage": "Its channels, their guide and everyone's favorites of them go too. Anyone watching one stops.",
       "remove": "Remove",
       "removed": "{{name}} removed",
       "off": "Off",
@@ -247,6 +255,10 @@
       "connections": "Connections",
       "connectionsHint": "0: no limit",
       "connectionsNote": "<strong>Connections</strong> is how many channels the provider lets the account play at once. Everyone watching the same channel shares one; a channel nobody watches gives its connection back after a few seconds.",
+      "sortGroups": "Sort groups A to Z",
+      "sortGroupsHint": "Overrides the provider's group ordering",
+      "failover": "When it's full, play its channels on another source",
+      "failoverHint": "On a source with this on too that has the same guide channel. East and West or +1 feeds sometimes share one: give those their own.",
       "advanced": "Advanced",
       "userAgent": "User agent",
       "userAgentHint": "Some providers play only to the app they name (VLC, say). Empty: Pley's own.",
@@ -338,10 +350,8 @@
       "numberHint": "Empty: the source's, {{number}}.",
       "numberHintNone": "Channels go by number, then as their source lists them.",
       "guide": "Guide channel",
-      "guideHintSource": "Its id in the guide (XMLTV). Empty: the source's, {{id}}.",
-      "guideHintMatched": "Its id in the guide (XMLTV). Empty: {{id}}, the guide's channel that matches it.",
-      "guideHintNone": "Its id in the guide (XMLTV): the source names none, and none goes by its name.",
-      "note": "A new guide channel shows its programmes once the guide is read again."
+      "guideHint": "Its id in the source's guide, or the address of another guide (add #id to pick a channel in it).",
+      "note": "A new guide channel shows its programs once the guide is read again."
     },
     "account": {
       "trial": "{{status}} (trial)",

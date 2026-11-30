@@ -142,7 +142,7 @@ class RemoteControlTest {
         assertEquals("app-15", phone.deviceId)
         assertEquals(DeviceKind.Phone, phone.deviceKind)
         assertEquals("The Evening News", phone.channel?.now)
-        // When the programme on started and ends, and the next.
+        // When the program on started and ends, and the next.
         assertEquals(1_761_388_200L, phone.channel?.nowStart)
         assertEquals(1_761_391_800L, phone.channel?.nowStop)
         assertEquals("Weather", phone.channel?.next)
@@ -194,6 +194,8 @@ class RemoteControlTest {
         assertEquals(CastRefusal.Unreachable, refusal())
         server.enqueue(MockPley.error(409, "cast_failed", "the device didn't play it"))
         assertEquals(CastRefusal.Failed, refusal())
+        server.enqueue(MockPley.error(409, "connections_full", "Provider allows one connection at once, and it is in use: watching News."))
+        assertEquals(CastRefusal.ConnectionsFull, refusal())
         // Another conflict, and everything else, says its own sentence.
         server.enqueue(MockPley.fixture("errors/not_controllable.json", code = 409))
         assertEquals(CastRefusal.Other, refusal())

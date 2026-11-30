@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { markGlyph } from "pley-placeholder";
 import type { DiscoverTitle, ItemSummary, LiveChannel, PersonSummary } from "../../api/types";
 import { cardSubtitle, episodeLabel } from "../../format/format";
 import { t } from "../../i18n";
@@ -319,7 +320,7 @@ export function SearchScreen(p: { entry: Entry; query?: string }) {
     }
   }
 
-  // The Discover row after the libraries' rows: grey wells while it comes, or why it didn't; with nothing in the libraries, the line saying so above it.
+  // The Discover row after the libraries' rows: gray wells while it comes, or why it didn't; with nothing in the libraries, the line saying so above it.
   const fromLibraries = sections.length;
   const onTmdb = tmdb && tmdb.query === words ? tmdb : null;
   if (asks && results && words && (!onTmdb || !!onTmdb.error || onTmdb.titles.length > 0)) {
@@ -353,6 +354,7 @@ export function SearchScreen(p: { entry: Entry; query?: string }) {
                 name={title.title}
                 subtitle={titleSubtitle(title, true)}
                 poster={title.poster_url}
+                mark={markGlyph(title.kind)}
                 badge={titleBadge(title)}
                 tone={titleTone(title)}
                 fid={`tmdb/${titleKey(title)}`}

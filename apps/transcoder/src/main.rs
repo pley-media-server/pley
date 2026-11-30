@@ -6,6 +6,10 @@
 //! Standalone transcoding service. It is the only pley component that runs
 //! FFmpeg; the media server talks to it over HTTP (docs/TRANSCODER.md).
 
+// clippy.toml's rules hold for the program: the tests run FFmpeg and
+// ffprobe themselves, to make media and to read what jobs made.
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
 mod adaptive;
 mod background;
 mod cache;
@@ -18,6 +22,8 @@ mod extract;
 mod ffmpeg;
 mod fingerprint;
 mod fmp4;
+#[cfg(test)]
+mod fuzz;
 mod hls;
 mod http;
 mod job;
@@ -34,6 +40,7 @@ mod probe;
 #[cfg(test)]
 mod remux_tests;
 mod share;
+mod source;
 #[cfg(test)]
 mod testing;
 mod trickplay;
@@ -615,6 +622,7 @@ async fn run(args: Args) -> anyhow::Result<()> {
         capabilities: pley_transcoder_api::Capabilities {
             trickplay_version: trickplay::VERSION,
             trickplay_runs: runs,
+            remote_inputs: true,
             ..own_capabilities(&ff.caps)
         },
         limits,
@@ -633,7 +641,8 @@ async fn run(args: Args) -> anyhow::Result<()> {
         args.token.clone(),
         work_dir.clone(),
     ));
-    state.spawn_disk_usage();
+    // Once now, so that the first to ask has a size; again as it is asked for.
+    state.measure_work_dir();
     let live = state.live.clone();
 
     let listener = tokio::net::TcpListener::bind(args.listen).await?;

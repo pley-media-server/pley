@@ -3,6 +3,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { connectionLost, eventsLive, serverAnswers, setConnectionLost, setEventsLive } from "@/lib/connection";
 import { isApiError } from "./client";
 import { ACTIVITY_POLL_MS, keys } from "./hooks";
+import { listKeys } from "./lists";
 import { liveKeys } from "./livetv";
 import { patchBadges, patchTitles, refetchBadges, requestKeys, requestQueries, titleShown, type TitleKind } from "./requests";
 import type { Activity, Id, Library, ServerEvent } from "./types";
@@ -248,6 +249,10 @@ export function useServerEvents(userId: Id | null) {
       pendingWatchState = null;
       if (libraries.length > 0) {
         for (const id of libraries) void qc.invalidateQueries({ queryKey: keys.library(id) });
+        // A collection's page, a Home row's of several libraries, and Home's
+        // rows show a library's collections too.
+        void qc.invalidateQueries({ queryKey: ["collection"] });
+        void qc.invalidateQueries({ queryKey: listKeys.homeRows });
         void qc.invalidateQueries({ queryKey: keys.libraries });
         void qc.invalidateQueries({ queryKey: ["hubs"] });
         void qc.invalidateQueries({ queryKey: ["item"] });
@@ -361,7 +366,7 @@ export function useServerEvents(userId: Id | null) {
           } else if (fetched && Date.now() - fetched >= ACTIVITY_POLL_MS) {
             // Each patch restarts the poll's timer, and events come more
             // often than it: the activity is fetched here once it's due,
-            // joining a fetch under way rather than cancelling it.
+            // joining a fetch under way rather than canceling it.
             void qc.refetchQueries({ queryKey: keys.activity, exact: true, type: "active" }, { cancelRefetch: false });
           }
           break;
@@ -378,6 +383,12 @@ export function useServerEvents(userId: Id | null) {
         case "libraries_changed":
           void qc.invalidateQueries({ queryKey: keys.libraries });
           void qc.invalidateQueries({ queryKey: ["hubs"] });
+          // Also said for collections' categories, which every library's
+          // collections name, and for Home's order of rows.
+          void qc.invalidateQueries({ queryKey: listKeys.categories });
+          void qc.invalidateQueries({ queryKey: ["library"], predicate: (q) => q.queryKey[2] === "collections" });
+          void qc.invalidateQueries({ queryKey: ["collection"] });
+          void qc.invalidateQueries({ queryKey: listKeys.homeRows });
           break;
         // A device that takes casts coming or going says so too.
         case "sessions_changed":
@@ -476,9 +487,36 @@ export function useServerEvents(userId: Id | null) {
       connect();
     };
     receiverChanged.add(reopen);
+    // A page left for another address may be kept whole by the browser, to
+    // show again on Back, and its stream would stay open with it: over
+    // HTTP/1.1 a browser opens six connections to a server, so a few pages
+    // kept would leave the next one none for its requests until the browser
+    // let one go. The stream closes as the page is left, and opens again if
+    // the page is shown again, caught up as after any reconnect (also a
+    // page left before its stream first opened: it was away since).
+    const left = () => {
+      window.clearTimeout(retryTimer);
+      window.clearTimeout(lostTimer);
+      lostTimer = undefined;
+      es?.close();
+      es = null;
+      connectedBefore = true;
+      // Not `live(false)`, which fetches: a page still in use without its
+      // stream asks again now and then, as with any stream that is down.
+      setEventsLive(false);
+    };
+    const shown = () => {
+      if (closed || es) return;
+      window.clearTimeout(retryTimer);
+      connect();
+    };
+    window.addEventListener("pagehide", left);
+    window.addEventListener("pageshow", shown);
     return () => {
       closed = true;
       receiverChanged.delete(reopen);
+      window.removeEventListener("pagehide", left);
+      window.removeEventListener("pageshow", shown);
       es?.close();
       window.clearTimeout(retryTimer);
       window.clearTimeout(flushTimer);

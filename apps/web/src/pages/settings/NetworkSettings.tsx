@@ -10,6 +10,7 @@ import { t as translate } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { useDocumentTitle, useOnChange } from "@/lib/hooks";
 import { AirPlayPairings } from "./AirPlayPairings";
+import { CastDevices } from "./CastDevices";
 import { ProxyAddresses } from "./ProxyAddresses";
 
 type Mode = "local" | "networks" | "all";
@@ -211,7 +212,7 @@ function Choice({ id, checked, disabled, onChange, children }: { id: string; che
   return (
     <label
       htmlFor={id}
-      className={cn("flex items-start gap-3 rounded px-2 py-2 text-sm", disabled ? "opacity-60" : "cursor-pointer hover:bg-white/5")}
+      className={cn("flex items-start gap-3 rounded px-2 py-2 text-sm", disabled ? "opacity-60" : "cursor-pointer hover:bg-fg/5")}
     >
       <input id={id} type="checkbox" checked={checked} disabled={disabled} onChange={onChange} className="peer sr-only" />
       <span
@@ -605,6 +606,8 @@ export function NetworkSettings() {
             </div>
         ) : null}
       </Card>
+
+      <CastDevices />
 
       <AirPlayPairings />
 

@@ -47,6 +47,7 @@ const PLANE_RECT: Rect = Rect { x: 0.0, y: 0.0, w: 1920.0, h: 1080.0 };
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Method {
     Load,
+    NotifyForeground,
     Play,
     Pause,
     Seek,
@@ -62,6 +63,7 @@ impl Method {
     pub fn name(self) -> &'static str {
         match self {
             Method::Load => "load",
+            Method::NotifyForeground => "notifyForeground",
             Method::Play => "play",
             Method::Pause => "pause",
             Method::Seek => "seek",
@@ -491,6 +493,12 @@ impl Machine {
         s.duration.map_or(ms, |d| ms.min(d))
     }
 
+    /// The pipeline's last `currentTime`, as it said it: none until it says one. A pipeline that
+    /// stands still says none after it, or the same again, where [`Machine::position_ms`] runs on.
+    pub fn reported_ms(&self) -> Option<u64> {
+        self.session.as_ref().and_then(|s| s.last_report)
+    }
+
     /// Runs the bounded waits.
     pub fn tick(&mut self, now: Instant) {
         let Some(s) = &mut self.session else { return };
@@ -666,6 +674,14 @@ impl Machine {
             Ok(id) => {
                 let s = self.session.as_mut().expect("the current session");
                 s.media_id = Some(id.clone());
+                // The app shows what it loads, so it is marked foreground, as
+                // the TV's native players mark theirs (uMediaServer shows no
+                // background video). A refusal changes nothing.
+                self.actions.push(Action::Call {
+                    serial,
+                    method: Method::NotifyForeground,
+                    payload: payload::foreground(&id),
+                });
                 self.actions.push(Action::Subscribe { serial, media_id: id });
             }
             Err(e) => {
@@ -1121,7 +1137,7 @@ fn pixel_aspect(v: Option<&Value>) -> Option<f32> {
     (w > 0.0 && h > 0.0).then_some((w / h) as f32)
 }
 
-/// The largest rectangle of `aspect` (width over height) centred in `area`.
+/// The largest rectangle of `aspect` (width over height) centered in `area`.
 pub fn fit(area: Rect, aspect: f32) -> Rect {
     if !(aspect.is_finite() && aspect > 0.0) || area.w <= 0.0 || area.h <= 0.0 {
         return area;

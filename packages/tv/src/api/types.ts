@@ -24,7 +24,7 @@ export interface User {
   audio_language: string | null;
   subtitle_language: string | null;
   subtitle_mode: SubtitleMode;
-  /** The language Pley is in for the account ("en", "fr", "es"); `null` for the server's. Absent from servers before it. */
+  /** The language Pley is in for the account ("en", "fr", "es", "zh-CN", "zh-TW"); `null` for the server's. Absent from servers before it. */
   language?: string | null;
   /** An app's token: what it was allowed ("library play"). */
   scope?: string;
@@ -215,6 +215,21 @@ export interface Hub {
   title: string;
   library_id: Id | null;
   items: ItemSummary[];
+  /** The collections the row shows: one, or on Home several of one title in different libraries; none (or missing, from an older server) for Continue Watching and My List. */
+  collection_ids?: Id[];
+}
+
+/** A collection's category as the collection names it; `key` is Pley's own ("highlights", "other", "box_sets"), `null` an administrator's. */
+export interface CategoryRef {
+  id: Id;
+  key: string | null;
+  title: string;
+}
+
+/** A category of collections, shared by every library, in the order administrators chose (`GET /api/collection-categories`). */
+export interface CollectionCategory extends CategoryRef {
+  from_label?: string | null;
+  position?: number;
 }
 
 export interface Collection {
@@ -225,6 +240,15 @@ export interface Collection {
   item_count: number;
   poster_url: string;
   backdrop_url: string;
+  /** Its category: the server's Other (`key` "other") when it has none; missing from a server older than categories. */
+  category?: CategoryRef;
+}
+
+/** A Home row of several libraries' collections of one title (`GET /api/collections/merged`), every title in the row's order. */
+export interface MergedCollection {
+  title: string;
+  collections: { id: Id; library_id: Id }[];
+  items: ItemSummary[];
 }
 
 export interface Playlist {
@@ -379,7 +403,13 @@ export interface ClientCaps {
   audio_track_switching: boolean;
   picture_subtitles_sideload: boolean;
   /** `variants`: moves between a multivariant playlist's sizes by itself (adaptive bitrate). */
-  hls: { master_playlist: boolean; segments: string[]; variants?: boolean };
+  /**
+   * `audio`, `audio_channels`: what the player plays in a stream's segments,
+   * when that is less than from a file. The app's own: a stream is asked for
+   * with only these (`streamingCaps`, which takes them out); a file played as
+   * it is sends them too, and the server ignores them.
+   */
+  hls: { master_playlist: boolean; segments: string[]; variants?: boolean; audio?: string[]; audio_channels?: number };
   display?: { width: number; height: number; refresh_rates: number[] };
   device: { form: "tv"; tier: "low" | "mid" | "high"; fire_tv: false; model: string };
 }
@@ -553,7 +583,7 @@ export interface LiveChannel {
   /** The logo's address on this server, when the channel has one. */
   logo: string | null;
   favorite: boolean;
-  /** The guide has programmes for it. */
+  /** The guide has programs for it. */
   has_guide: boolean;
   now: LiveProgram | null;
   next: LiveProgram | null;
@@ -585,7 +615,7 @@ export interface LiveChannelPage {
   channels: LiveChannel[];
 }
 
-/** `GET /api/live/guide`: programmes by channel id, between `from` and `to`. */
+/** `GET /api/live/guide`: programs by channel id, between `from` and `to`. */
 export interface LiveGuide {
   from: Timestamp;
   to: Timestamp;
@@ -598,6 +628,32 @@ export interface LiveWatching {
   url: string;
   kind: "hls";
   channel: LiveChannel;
+}
+
+/** What a channel is as the provider sends it, and what the transcoder makes of it for HLS. */
+export interface LivePlan {
+  /** The provider's video, by ffprobe's name ("h264", "hevc", "mpeg2video"); null for a channel without a picture. */
+  video_codec: string | null;
+  width: number | null;
+  height: number | null;
+  frame_rate: number | null;
+  interlaced: boolean;
+  /** 8, 10 or 12; null when not known. */
+  bit_depth: number | null;
+  audio_codec: string | null;
+  audio_channels: number | null;
+  /** "copy", "none", or the encoder that converts the video ("h264_nvenc", "libx264"). */
+  video: string;
+  audio: "copy" | "aac" | "none";
+  /** A transcode's lines and its video bitrate; null for video copied. */
+  out_height: number | null;
+  video_kbps: number | null;
+}
+
+/** `GET /api/live/sessions/{session}/plan`: the plan of the channel a session watches. */
+export interface SessionPlan extends LivePlan {
+  /** What the provider sends now, in kbit/s; 0 at first. */
+  kbps: number;
 }
 
 /** A connection of a source whose connections are all in use (a `409` from watching, its `connections`). */

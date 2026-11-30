@@ -1,5 +1,6 @@
 import { api, isApiError } from "@/api/client";
 import type { Id, PlaybackInfo, PlaybackRequest, ProgressRequest } from "@/api/types";
+import { randomId } from "./randomId";
 
 /**
  * Fire-and-forget progress report. `keepalive` lets it survive page unloads.
@@ -150,7 +151,7 @@ export function endSession(
 
 /**
  * Not abortable on purpose: the server may already have created the session
- * (and its transcode) when the request is cancelled. Callers that no longer
+ * (and its transcode) when the request is canceled. Callers that no longer
  * need the result must `stopSession` it.
  */
 export function startPlayback(req: Omit<PlaybackRequest, "client_id">): Promise<PlaybackInfo> {
@@ -159,12 +160,6 @@ export function startPlayback(req: Omit<PlaybackRequest, "client_id">): Promise<
 
 const CLIENT_KEY = "pley.clientId";
 let currentClientId: string | null = null;
-
-function randomId(): string {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes); // works outside secure contexts, unlike randomUUID
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 /**
  * Identifies this browser tab to the server, which ends a client's previous

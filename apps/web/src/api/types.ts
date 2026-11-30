@@ -182,7 +182,7 @@ export interface LoginResponse {
   recovery_codes?: string[];
 }
 
-export type LibraryKind = "movies" | "shows" | "music";
+export type LibraryKind = "movies" | "shows" | "music" | "audiobooks";
 
 export interface Library {
   id: Id;
@@ -195,9 +195,22 @@ export interface Library {
   scanning: boolean;
   /** A Plex import is bringing Plex's labels to it: profiles with labels they never see don't see it yet. */
   labels_pending?: boolean;
+  /** Pley makes collections from TMDB in it (a movie library's); missing from servers older than the switch. */
+  tmdb_collections?: boolean;
 }
 
-export type ItemKind = "movie" | "show" | "season" | "episode" | "artist" | "album" | "track" | "extra";
+export type ItemKind =
+  | "movie"
+  | "show"
+  | "season"
+  | "episode"
+  | "artist"
+  | "album"
+  | "track"
+  /** A book read aloud, with its files as parts. */
+  | "audiobook"
+  | "part"
+  | "extra";
 
 export interface UserState {
   position_ms: number;
@@ -238,6 +251,8 @@ export interface ItemSummary {
   extra_type?: string | null;
   /** What the title's files are like: in listings sorted by bitrate. */
   media?: MediaSummary | null;
+  /** An audiobook's writers. */
+  authors?: string[] | null;
 }
 
 /** A title's best file (a show's files on average). */
@@ -279,6 +294,20 @@ export interface ItemDetail extends ItemSummary {
   crew?: Credit[];
   /** On the user's My List (movies and shows). */
   in_watchlist?: boolean;
+  /** Who wrote and reads an audiobook, and its series (audiobooks only). */
+  book?: Book;
+}
+
+export interface Book {
+  authors: string[];
+  narrators: string[];
+  series: string | null;
+  /** The book's place in its series: 2, or 2.5 between two books. */
+  series_index: number | null;
+  /** The Open Library work it is matched to ("OL21745884W"). */
+  openlibrary_id?: string;
+  /** The Audible recording it is matched to ("B08G9PRS1K"). */
+  asin?: string;
 }
 
 export type CreditRole = "actor" | "creator" | "director" | "writer" | "producer";
@@ -351,7 +380,12 @@ export interface StorageUsage {
 export interface CleanReport {
   blobs_removed: number;
   media_folders_removed: number;
+  /** By the blobs, media folders and added subtitles. */
   bytes_freed: number;
+  subtitles_removed: number;
+  /** Old files of the caches, freeing `cache_bytes_freed`. */
+  cache_files_removed: number;
+  cache_bytes_freed: number;
 }
 
 export interface DatabaseHealth {
@@ -483,6 +517,8 @@ export interface Hub {
   key: string;
   title: string;
   library_id: Id | null;
+  /** The collections a row of collections shows: opening it opens them. */
+  collection_ids?: Id[];
   items: ItemSummary[];
 }
 
@@ -675,6 +711,8 @@ export interface TranscodeInfo {
   /** Where frames are processed: zero-copy on one GPU, mixed, CPU only, or stream copy. */
   pipeline?: TranscodePipeline | null;
   tonemap: string | null;
+  /** libplacebo's quality now ("high", "balanced" or "fast"): it follows the GPU's load. */
+  tonemap_quality?: "high" | "balanced" | "fast" | null;
   subtitle_burn: boolean;
   speed: number | null;
   fps: number | null;
@@ -746,7 +784,7 @@ export interface PlayingSession {
   /** What plays (kind "item"). */
   item: ItemSummary | null;
   /**
-   * The channel watched (kind "live"): `now`, the programme on, from
+   * The channel watched (kind "live"): `now`, the program on, from
    * `now_start` to `now_stop` (unix seconds), and `next`, the one after it.
    * The times and `next` are absent from servers before them.
    */
@@ -1007,7 +1045,7 @@ export type ServerEvent =
 type TitleKindName = "movie" | "show";
 
 /** `vulkan` (h264_vulkan) isn't offered: it can only be set through the API. */
-export type HwAccel = "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "vulkan";
+export type HwAccel = "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "vulkan" | "rkmpp";
 /** `auto`: the transcoder picks one from its load and how far ahead of the player it is, and changes it as they change. */
 export type TranscodePreset = "auto" | "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium";
 export type ToneMapping = "auto" | "libplacebo" | "opencl" | "zscale" | "none";
@@ -1034,11 +1072,24 @@ export interface Settings {
   tvdb_pin: string;
   /** Artists and albums from MusicBrainz, covers from the Cover Art Archive. */
   music_metadata: boolean;
+  /** Audiobooks from Open Library, and Audnexus for those with an ASIN. Absent from servers before it. */
+  book_metadata?: boolean;
   /**
    * Ids and details from the NFO files next to movies, shows, seasons and
    * episodes, over the online source's. Absent from servers before it.
    */
   read_nfo?: boolean;
+  /**
+   * Movie and TV libraries list their `.strm` files and play what they
+   * name. Off: scans leave them out. Absent from servers before it.
+   */
+  strm_files?: boolean;
+  /**
+   * After a scan, find what each `.strm` file's media is (its size, its
+   * tracks) before anyone opens it. Of no use while `strm_files` is off.
+   * Absent from servers before it.
+   */
+  strm_probe?: boolean;
   hwaccel: HwAccel;
   hardware_decoding: boolean;
   tonemapping: ToneMapping;
@@ -1085,6 +1136,12 @@ export interface Settings {
    * who sets it up at their next sign-in. Absent from servers before it.
    */
   require_two_step?: boolean;
+  /**
+   * Pley lists the Google Cast and AirPlay devices on its network in the
+   * household's Play on… and casts to them; off, it doesn't look for any.
+   * Off by default. Absent from servers before it.
+   */
+  cast_devices?: boolean;
   /**
    * Addresses with a port pley is reached at through a reverse proxy that
    * leaves the port out of `Host` (`https://media.example.com:9999`).
@@ -1141,7 +1198,7 @@ export interface Settings {
 export type MinimumAvailability = "announced" | "in_cinemas" | "released";
 
 /** A service the settings can test (`POST /api/settings/test`). */
-export type TestedService = "tmdb" | "tvdb" | "tvmaze" | "musicbrainz" | "transcoder" | "opensubtitles";
+export type TestedService = "tmdb" | "tvdb" | "tvmaze" | "musicbrainz" | "audiobooks" | "transcoder" | "opensubtitles";
 
 export interface ServiceTest {
   service: TestedService;
@@ -1185,6 +1242,8 @@ export interface TranscoderInfo {
   chromaprint: boolean;
   /** FFmpeg can hold transcodes back (6.1 and newer). */
   throttling: boolean;
+  /** Rockchip's MPP can't read the device tree it tells the chip by (a container that hides it): H.264 only. Absent from servers before it. */
+  rockchip_chip_unknown?: boolean;
   /** The transcoder's FFmpeg can rebuild Dolby Vision FEL's full picture. Absent from servers before it. */
   dolby_vision_fel_full?: boolean;
   /** Whether segments can be kept in memory, and how much; `null` while the transcoder is unavailable. */
@@ -1200,6 +1259,8 @@ export interface AccelUse {
   hardware_decoding: boolean;
   /** What it leaves to software encoders (`hdr`: HEVC in 10 bits, for transcodes that keep HDR), where one works. */
   software: ("h264" | "hevc" | "hdr")[];
+  /** HDR converted for playback is tone mapped with it, though the transcoder could keep it: only software encodes HEVC in 10 bits, a GPU encodes H.264 and a tone mapper works. Not with tone mapping turned off, which keeps it. Downloads keep it. Absent from servers before it. */
+  hdr_to_sdr?: boolean;
   /** The tone mappers that work with it, where the transcoder tried them (VAAPI); `null`: every one it has. */
   tonemappers?: string[] | null;
 }
@@ -1367,6 +1428,21 @@ export interface ResourceSample {
   /** Bytes in use. */
   memory: number;
   pley_memory: number;
+  /** Bytes a second the machine's network adapters received and sent. */
+  net_in: number;
+  net_out: number;
+  /** Bytes a second Pley sent its clients. */
+  pley_out: number;
+}
+
+/** A client Pley is sending to now. */
+export interface ResourceClient {
+  /** The account it signed in as, and its device ("Chrome on Windows"). */
+  user: string | null;
+  device: string | null;
+  address: string | null;
+  /** Bytes a second, over the last few seconds. */
+  sent: number;
 }
 
 export interface Resources {
@@ -1376,6 +1452,8 @@ export interface Resources {
   memory_total: number;
   /** Oldest first, the last five minutes. */
   samples: ResourceSample[];
+  /** Who Pley is sending to now, the busiest first. */
+  clients: ResourceClient[];
 }
 
 export interface FsEntry {
