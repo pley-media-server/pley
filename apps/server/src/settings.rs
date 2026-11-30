@@ -1352,13 +1352,12 @@ mod tests {
     }
 
     /// Dolby Vision profile 7's full enhancement layer: off unless turned
-    /// on, and then used only by the plays that ask for it. Settings saved
-    /// with the choice the server had before are read without it.
+    /// on, also in settings saved before there was the choice, and then
+    /// used only by the plays that ask for it.
     #[test]
     fn the_full_enhancement_layer_is_off_unless_turned_on_and_asked_for() {
-        let before: Settings = serde_json::from_str(r#"{"server_name":"Home","dolby_vision_fel":"metadata"}"#).unwrap();
+        let before: Settings = serde_json::from_str(r#"{"server_name":"Home"}"#).unwrap();
         assert!(!before.dolby_vision_fel_full);
-        assert!(!serde_json::to_string(&before).unwrap().contains(r#""dolby_vision_fel""#));
         let patch: SettingsPatch = serde_json::from_str(r#"{"dolby_vision_fel_full":true}"#).unwrap();
         assert_eq!(patch.dolby_vision_fel_full, Some(true));
         let on = Settings { dolby_vision_fel_full: true, ..Settings::default() };

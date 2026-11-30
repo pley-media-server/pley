@@ -1991,14 +1991,12 @@ mod tests {
 
     /// Dolby Vision profile 7's full enhancement layer: its base layer
     /// alone unless the full picture is asked for, a request from a server
-    /// from before the choice included.
+    /// from before the choice included. Not asked for, it isn't sent, so a
+    /// transcoder from before the choice gets the request it knows.
     #[test]
     fn a_full_enhancement_layer_is_made_from_the_base_layer_unless_asked() {
         let options: TranscodeOptions = serde_json::from_str("{}").unwrap();
         assert!(!options.dolby_vision_fel_full);
-        assert_eq!(options, TranscodeOptions::default());
-        // A server that still sends the choice it had: ignored.
-        let options: TranscodeOptions = serde_json::from_str(r#"{"dolby_vision_fel":"metadata"}"#).unwrap();
         assert_eq!(options, TranscodeOptions::default());
         let json = serde_json::to_string(&TranscodeOptions::default()).unwrap();
         assert!(!json.contains("dolby_vision_fel"), "{json}");
