@@ -102,6 +102,15 @@
   },
   "settings": {
     "label": "播放設定",
+    "fel": {
+      "enable": "啟用 FEL 重建",
+      "experimental": "實驗性",
+      "playsAs": {
+        "sdr": "以 SDR 播放",
+        "hdr10": "以 HDR10 播放",
+        "hlg": "以 HLG 播放"
+      }
+    },
     "panel": {
       "quality": "畫質",
       "audio": "音訊",
