@@ -2054,9 +2054,10 @@ impl Plan {
                 a.push_all(["-ss", &secs(seek_ms)]);
             }
             a.push_all([format!("-bsf:{}", v.stream_index).as_str(), "dovi_split=mode=el"]);
-            a.push_all(MEDIA_INPUT_OPTIONS);
+            a.push_all(input_options(ctx.input).iter().copied());
             a.push("-i");
             a.push_os(input_arg(ctx.input));
+            inputs += 1;
         }
 
         // A process that starts past the beginning (another preset, a seek)
@@ -5082,6 +5083,31 @@ mod tests {
             assert_eq!((v.fel_compose, v.base_layer_only), (composed, true), "{present:?}");
             assert_eq!(args_string(&plan, 0, 2).contains("dovi_split"), composed, "{present:?}");
         }
+    }
+
+    /// A rebuild that starts past the beginning, on an encoder with a reorder
+    /// delay, reads its sound from an input of its own after the enhancement
+    /// layer's, as any process past the beginning does: not from the
+    /// enhancement layer's reading, which starts with the video.
+    #[test]
+    fn a_rebuild_past_the_beginning_reads_its_sound_apart() {
+        let mut ff = ffmpeg_with(vec![x264()], vec![]);
+        ff.caps.dolby_vision_fel_full = true;
+        let mut fel = ten_bit(media(DynamicRange::DolbyVision, Some(7)));
+        fel.streams[0].dv_bl_compat = Some(6);
+        fel.streams[0].dv_el = Some(DolbyVisionLayer::Fel);
+        fel.streams[0].dv_el_present = Some(true);
+        fel.streams[0].hdr10_metadata = Some(true);
+        let mut req = request();
+        req.options.preset = Some(AUTO.into());
+        req.options.dolby_vision_fel_full = true;
+        let plan = Plan::build(&req, &fel, &ff, None).unwrap();
+        assert!(plan.composes_fel());
+        let args = args_string(&plan, 3, 6);
+        assert_eq!(args.matches("-i file:/media/movie.mkv").count(), 3, "{args}");
+        assert!(args.contains("[0:0][1:0]dovi_compose[fel];[fel]"), "{args}");
+        assert!(args.contains("-noaccurate_seek -ss 11.917 -itsoffset -0.083 "), "{args}");
+        assert!(args.contains("-map 2:1 ") && !args.contains("-map 1:1 "), "{args}");
     }
 
     /// Dolby Vision profile 7 with a full enhancement layer is made from its
