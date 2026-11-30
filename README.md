@@ -81,7 +81,8 @@ Then [first start](docs/CONFIGURATION.md#first-start), and
 [Transcoder](docs/TRANSCODER.md) ·
 [Development](docs/DEVELOPMENT.md) ·
 [Releasing](docs/RELEASING.md) ·
-[Security](SECURITY.md)
+[Security](SECURITY.md) ·
+[Privacy](PRIVACY.md)
 
 ## License
 
