@@ -1365,18 +1365,23 @@ the base layer's own static metadata, the Dolby Vision metadata unread
   FFmpeg), the full picture is rebuilt from the base layer, the enhancement
   layer and their metadata, as a Dolby Vision player does, on the CPU, and
   then transcoded as HDR10. The brightness the metadata gives each scene
-  describes that picture, and goes on with it as HDR10+ (`dovi_compose`'s
-  `scene`), so made SDR it is tone mapped scene by scene, as a Dolby Vision
-  player would. The server asks for it only for a player that asked
-  ([API.md](API.md), `enhancement_layer`). It is done only where the
-  stream says it carries the enhancement layer
+  describes that picture, and goes on with its frames as HDR10+
+  (`dovi_compose`'s `scene`), so libplacebo, making it SDR, tone maps it
+  scene by scene, as a Dolby Vision player would. Kept as HDR, the stream
+  carries HDR10's static metadata alone, as FFmpeg's encoders write no
+  HDR10+: the mastering peak of the RPU's source where that is above the
+  base layer's (`dovi_compose`'s `peak=auto`), for the screen to tone map
+  by. `tonemapx` reads no metadata: told the base layer's peak, it clips
+  what the rebuilt picture holds above it. The server asks for it only for a
+  player that asked ([API.md](API.md), `enhancement_layer`). It is done only
+  where the stream says it carries the enhancement layer
   (`MediaStream.dv_el_present: true`, from the configuration record's
-  `el_present_flag`): with the layer's metadata alone, FFmpeg would wait
-  for that layer's frames to the end of the file. Files probed before
-  probes said so are probed again. The file is read twice, once for each
-  layer. A rebuild that fails before its first segment gives way to the
-  base layer for the rest of the job, with a warning. Files that carry the
-  layer as a video stream of its own (two video tracks) aren't composed.
+  `el_present_flag`): with the layer's metadata alone, FFmpeg would wait for
+  that layer's frames to the end of the file. Files probed before probes
+  said so are probed again. The file is read twice, once for each layer. A
+  rebuild that fails before its first segment gives way to the base layer
+  for the rest of the job, with a warning. Files that carry the layer as a
+  video stream of its own (two video tracks) aren't composed.
 
 #### libplacebo quality
 
