@@ -3356,10 +3356,11 @@ mod tests {
             args_string(&plan, 3, 6)
         };
         let args = measured(&req, nvenc(), 2);
-        assert!(args.contains("-noaccurate_seek -ss 11.917 -itsoffset -0.083 -t 12.000 "), "{args}");
-        assert!(args.contains("-map 1:1 ") && args.contains("-af atrim=start=-0.083"), "{args}");
+        assert!(args.contains("-noaccurate_seek -ss 11.917 -itsoffset -0.083 "), "{args}");
+        assert!(!args.contains("-itsoffset -0.083 -t "), "{args}");
+        assert!(args.contains("-map 1:1 ") && args.contains("-af atrim=start=-0.083:end=11.917"), "{args}");
         let args = measured(&copied, nvenc(), 2);
-        assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)"), "{args}");
+        assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)+gte(pts*tb\\,11.917) "), "{args}");
         let vaapi = EncoderInfo { name: "h264_vaapi".into(), accel: HwAccel::Vaapi, ..nvenc() };
         let args = measured(&req, vaapi, 1);
         assert!(args.contains("h264_vaapi") && args.contains("-ss 11.958 -itsoffset -0.042 "), "{args}");
