@@ -1734,9 +1734,10 @@ shows them with `X-Pley-Features: audiobooks` (comma-separated features,
 `audiobooks` the only one yet; the Android app sends it with every API
 request and on its event stream, not with pictures, which don't depend
 on it, and the Kodi add-on with every request, through its proxy too).
-Such a request gets them as Pley's own sign-in does, from the libraries the account may open; an app that sends
-it with some requests only keeps their answers apart from the others' (an
-HTTP cache of their own), as they differ. Any other
+Such a request gets them as Pley's own sign-in does, from the libraries
+the account may open; an app that sends it with some requests only keeps
+their answers apart from the others' (an HTTP cache of their own), as
+they differ. Any other
 request with an app's token, an administrator's included, gets no
 audiobook library: none in
 `/api/libraries` or among Home's rows, `404` from a library's own routes,

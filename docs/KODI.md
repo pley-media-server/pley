@@ -704,8 +704,8 @@ PLEY_BIN=target/debug/pley PLEY_FFMPEG_DIR=/usr/bin python -m unittest test_e2e
 words, where Play starts, the service's seek and when a part is heard,
 Kodi's lists and casts. `test_asking.py` covers Discover, search's
 Discover entry, the picker and the requests' lists and actions,
-`test_news.py` the service's summary, refreshes and notices, and `test_requests.py` the rules and
-words; none reaches TMDB. `test_language.py` holds every language to
+`test_news.py` the service's summary, refreshes and notices, and
+`test_requests.py` the rules and words; none reaches TMDB. `test_language.py` holds every language to
 English's words with the same values, French and Spanish to their
 punctuation, Chinese to one plural form and Western numbers, the language
 order to `packages/tv/test/fixtures/language.json`, and checks the lookup,
