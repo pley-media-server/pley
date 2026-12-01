@@ -421,7 +421,7 @@ def pill(id_, icon: str | None, text="", navigation=None, gap=L.BUTTON_GAP):
     With an icon, its cap and its label's button (iconed): a list, for a
     grouplist whose items are `gap` apart."""
     if icon:
-        return iconed(id_, icon, "pill", text, navigation=navigation, gap=gap)
+        return iconed(id_, icon, "pill", text, navigation=navigation, auto=(256 - CAP + CAP_UNDER, 900), gap=gap)
     return button(
         id_,
         None,

@@ -141,6 +141,20 @@ class PicksTest(Kept):
         themes.show_last()
         self.assertEqual(themes.shown(), ("midnight", ""))
 
+    def test_colors_an_update_adds_are_set_though_the_theme_is_the_same(self):
+        themes.apply("twilight", "")
+        window.xbmcgui.Window.properties.pop("pley.color.fg-30")
+        window.xbmcgui.Window.properties[themes.NAMES] = "bg,fg"
+        self.assertTrue(themes.apply("twilight", ""))
+        self.assertEqual(window.kodi.get_property("pley.color.fg-30"), themes.palette("twilight")["fg-30"])
+
+    def test_request_stages_keep_their_colors_in_kodis_lists(self):
+        from pley import requests
+
+        for color in (requests.AMBER, requests.BLUE, requests.GREEN, requests.RED, requests.GRAY):
+            self.assertRegex(color, r"^[0-9A-F]{8}$")
+            self.assertIn(requests.STAGE_TOKENS[color], themes.palette("midnight"))
+
     def test_before_anything_is_applied_its_colors_are_midnights(self):
         self.assertEqual(themes.color("fg"), "FFE9EBEF")
 

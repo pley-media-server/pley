@@ -3475,7 +3475,9 @@ class Search(Screen):
 
 def tmdb_caption(title: dict) -> str:
     """Under a TMDB title's poster: its badge, else its year and kind."""
-    badge = requests.colored(*requests.badge(title, T))
+    words_, tint = requests.badge(title, T)
+    # In the theme shown: requests.py's colors are Kodi's lists'.
+    badge = requests.colored(words_, themes.color(requests.STAGE_TOKENS.get(tint, "muted")) if tint else None)
     if badge:
         return badge
     year = str(title["year"]) if title.get("year") else ""
@@ -4488,6 +4490,10 @@ class Profiles(Screen):
             self.win.switched()
         else:
             self.win.go(Home(self.win))
+        if self.win.first == "appearance" and isinstance(self.win.screen, Home):
+            # Asked for from the add-on's settings as Kodi started.
+            self.win.open(Appearance(self.win))
+        self.win.first = None
 
     def say(self, words_: str) -> None:
         self.win.put(L.PROFILES_NOTE, words_)

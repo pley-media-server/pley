@@ -179,7 +179,7 @@ class PlayTest(Clean):
         server = Server(answers())
         parts, at, start = playback.book_queue(server, BOOK)
         playback.play_book(BASE, parts, at, start, xbmc.Player())
-        self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72, start=HOUR // 2), route(route="play", id=73)], 1))
+        self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72, start=HOUR // 2, queued=1), route(route="play", id=73)], 1))
         self.assertFalse(xbmc.PlayList.shuffled[xbmc.PLAYLIST_MUSIC], "a book never shuffles")
         parts, at, start = playback.book_queue(server, BOOK, from_start=True)
         self.assertEqual((at, start), (0, 0))
@@ -334,7 +334,7 @@ class PageTest(Clean):
     def test_play_part_and_from_the_start(self):
         win, page = self.page(answers())
         page.click(L.ITEM_PLAY)
-        self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72, start=HOUR // 2), route(route="play", id=73)], 1))
+        self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72, start=HOUR // 2, queued=1), route(route="play", id=73)], 1))
         page.click(L.ITEM_FROM_START)
         self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72), route(route="play", id=73)], 0))
         # A part: the book from it, where it was left in it.
@@ -344,7 +344,7 @@ class PageTest(Clean):
         self.assertEqual(queued()[1], 2)
         win.made[rows].selected = 1
         page.click(rows)
-        self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72, start=HOUR // 2), route(route="play", id=73)], 1))
+        self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72, start=HOUR // 2, queued=1), route(route="play", id=73)], 1))
 
     def test_while_kodi_plays_it_play_pauses(self):
         win, page = self.page(answers())
@@ -386,7 +386,7 @@ class PageTest(Clean):
         self.assertEqual(queued(), ([route(route="play", id=71)], 0))
         rows.selected = 1
         page.click(L.slot_list(L.ITEM_ROWS, 0, "episode"))
-        self.assertEqual(queued(), ([route(route="play", id=71, start=1_000_000)], 0))
+        self.assertEqual(queued(), ([route(route="play", id=71, start=1_000_000, queued=1)], 0))
         # Kodi plays it: the chapter is sought.
         xbmc.PlayList.positions[xbmc.PLAYLIST_MUSIC] = 0
         xbmc.playing_audio = True
@@ -495,7 +495,7 @@ class CastTest(Clean):
         self.assertEqual(queued()[1], 1)
         # A part, from where it was sent.
         self.assertEqual(casting.play(Server(found), BASE, dict(item, item_id=73, start_ms=5000), xbmc.Player()), casting.PLAYED)
-        self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72), route(route="play", id=73, start=5000)], 2))
+        self.assertEqual(queued(), ([route(route="play", id=71), route(route="play", id=72), route(route="play", id=73, start=5000, queued=1)], 2))
         self.assertEqual(casting.play(Server(answers(parts=[])), BASE, item, xbmc.Player()), casting.NOTHING)
         self.assertEqual(casting.play(Server(found), BASE, item, xbmc.Player(), current=lambda: False), casting.DROPPED)
 

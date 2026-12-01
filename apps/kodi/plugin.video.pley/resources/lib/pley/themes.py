@@ -34,6 +34,7 @@ COLOR = "pley.color.%s"
 SHOWN = "pley.theme"
 BACKDROP = "pley.theme.backdrop"
 SIDEBAR = "pley.theme.sidebar"
+NAMES = "pley.theme.names"
 
 # What this Kodi keeps (remembered.json): each profile's pick by its server
 # and id ("twilight gold", the accent "" for the theme's own), and the pick
@@ -175,10 +176,15 @@ def apply(theme: str, accent: str = "") -> bool:
     what it is drawn in."""
     theme, accent = theme_shown(theme), accent_shown(accent)
     key = "%s %s" % (theme, accent)
-    if _kodi().get_property(SHOWN) == key:
+    colors = palette(theme, accent)
+    # Home's properties outlive an update of the add-on, which may name
+    # colors the one before didn't: those are set too.
+    names = ",".join(sorted(colors))
+    if _kodi().get_property(SHOWN) == key and _kodi().get_property(NAMES) == names:
         return False
-    for name, value in palette(theme, accent).items():
+    for name, value in colors.items():
         _kodi().set_property(COLOR % name, value)
+    _kodi().set_property(NAMES, names)
     _kodi().set_property(BACKDROP, backdrop(theme))
     _kodi().set_property(SIDEBAR, sidebar(theme))
     _kodi().set_property(SHOWN, key)

@@ -484,6 +484,13 @@ class Plugin(asking.Asking):
         item_id = int(self.params["id"])
         listed = self.params.get("pos")
         detail = None
+        if self.params.get("queued"):
+            once = "%s %s" % (self.params.get("id"), self.params.get("start"))
+            if kodi.get_property(playback.START_ONCE) == once:
+                kodi.clear_property(playback.START_ONCE)
+            else:
+                # A queue's entry played again: it starts as any other does.
+                self.params.pop("start", None)
         if (self.params.get("start") or "").isdigit():
             # Where it was asked to start, whatever Kodi was told: a cast's
             # place, or its resume point where the add-on's Play resumes.

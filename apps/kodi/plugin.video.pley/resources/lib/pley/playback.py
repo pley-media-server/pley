@@ -25,6 +25,10 @@ OLD_QUALITY = "quality"
 # Where Automatic keeps the ceiling of a network found slow, for each server.
 CEILING = "auto_ceiling:"
 
+# A Home property: the queue (queue()) whose place to start hasn't been
+# played yet.
+START_ONCE = "pley.start_once"
+
 MIME = {
     "mkv": "video/x-matroska",
     "matroska": "video/x-matroska",
@@ -247,8 +251,13 @@ def queue(base: str, items: list, at: int = 0, shuffle: bool = False, music: boo
     (the web's audio queue)."""
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC if music else xbmc.PLAYLIST_VIDEO)
     playlist.clear()
+    # The place to start holds for the queue's first play only: the entry
+    # played again (Previous, Repeat) starts as any other (plugin.route_play).
+    kodi.clear_property(START_ONCE)
     for place, item in enumerate(items):
-        more = {"start": int(start_ms)} if place == at and start_ms > 0 and not shuffle else {}
+        more = {"start": int(start_ms), "queued": 1} if place == at and start_ms > 0 and not shuffle else {}
+        if more:
+            kodi.set_property(START_ONCE, "%s %d" % (item["id"], int(start_ms)))
         playlist.add(play_url(item["id"], **more), listing.list_item(base, item))
     if shuffle:
         playlist.shuffle()

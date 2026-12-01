@@ -961,7 +961,7 @@
               <aligny>center</aligny>
               <textoffsetx>40</textoffsetx>
               <label />
-              <width min="176" max="900">auto</width>
+              <width min="200" max="900">auto</width>
             </control>
             <control type="group" id="2078">
               <width>80</width>
@@ -12794,7 +12794,7 @@
               <aligny>center</aligny>
               <textoffsetx>40</textoffsetx>
               <label />
-              <width min="176" max="900">auto</width>
+              <width min="200" max="900">auto</width>
             </control>
             <control type="group" id="3088">
               <width>80</width>
@@ -46182,7 +46182,7 @@
           <label />
           <ondown>8020</ondown>
           <onleft>100</onleft>
-          <width min="176" max="900">auto</width>
+          <width min="200" max="900">auto</width>
         </control>
       </control>
       <control type="panel" id="8020">
@@ -46454,7 +46454,7 @@
           <aligny>center</aligny>
           <textoffsetx>40</textoffsetx>
           <label />
-          <width min="176" max="900">auto</width>
+          <width min="200" max="900">auto</width>
         </control>
         <control type="button" id="7015">
           <top>0</top>
