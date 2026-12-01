@@ -467,6 +467,12 @@ TEXT = {
     "accent_gold": 30827,
     "accent_mint": 30828,
     "accent_amber": 30829,
+    # Why Home's banner features a title (window.featured_label).
+    "featured_new_in": 30852,
+    "featured_new": 30853,
+    "featured_on_list": 30854,
+    "featured_top_rated_in": 30855,
+    "featured_top_rated": 30856,
 }
 
 # Words that count, by name: their first id, the form "one", then "many"
@@ -735,6 +741,13 @@ def setting(name: str) -> str:
 
 def setting_int(name: str) -> int:
     return addon().getSettingInt(name)
+
+
+def setting_now(name: str) -> bool:
+    """A yes-or-no setting as it is now, for Pley's window, which outlives
+    the Addon it was opened with: that one keeps the settings as they were."""
+    _call.pop("addon", None)
+    return addon().getSettingBool(name)
 
 
 def set_setting(name: str, value: str) -> None:

@@ -2215,6 +2215,41 @@ msgctxt "#30787"
 msgid "%s collections"
 msgstr "%s collections"
 
+#. A setting: Home opens on its rows unless it is on
+msgctxt "#30850"
+msgid "Home banner"
+msgstr "Bannière de l’accueil"
+
+#. The Home banner setting's hint
+msgctxt "#30851"
+msgid "Featured titles at the top of Home"
+msgstr "Des titres à la une en haut de l’accueil"
+
+#. Over a title Home's banner features, in capitals: %s is its library
+msgctxt "#30852"
+msgid "New in %s"
+msgstr "Nouveau dans %s"
+
+#. Over a title Home's banner features, in capitals, when its library has no name
+msgctxt "#30853"
+msgid "New"
+msgstr "Nouveau"
+
+#. Over a title Home's banner features from My List, in capitals
+msgctxt "#30854"
+msgid "On your list"
+msgstr "Dans votre liste"
+
+#. Over a top rated title Home's banner features, in capitals: %s is its library
+msgctxt "#30855"
+msgid "Top rated in %s"
+msgstr "Mieux notés dans %s"
+
+#. Over a top rated title Home's banner features, in capitals, when its library has no name
+msgctxt "#30856"
+msgid "Top rated"
+msgstr "Mieux notés"
+
 #. Named in itself, the same in every language
 msgctxt "#30608"
 msgid "简体中文"

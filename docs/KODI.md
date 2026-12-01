@@ -76,6 +76,24 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   Settings. With more libraries, Libraries takes Collections' place. Its
   entries keep fixed places, nine of them over Settings at the other TV
   apps' size, so beside Live TV it lists four libraries.
+- **Home** opens on its rows, as on Android TV: focus on the first tile,
+  and over the rows an info block about the tile focus rests on, with its
+  backdrop. Back goes to the rail. Settings → Screens → Home banner puts
+  Android TV's banner over them: the newest movies and shows not yet
+  watched that have a backdrop, a library's at a time, then My List's (the
+  newest watched ones once everything has been), and in every third place
+  one of the movie and show libraries' Top Rated not yet watched, the same
+  ones all day (the first two places are always the newest). Over each
+  title is why it is there ("New in Movies", "Top rated in Shows", "On
+  your list"), and under it Play (or Resume), From start, Info and My List
+  (Mark as watched for anything but a movie or a show). The banner turns
+  to the next title every 9 seconds while Pley's window is on top with no
+  dialog over it, each key starting the time over. Dashes at the top right,
+  one per title, show which is on, its dash longer and filling with its
+  time: Up from the buttons reaches them, Left and Right turn to the title
+  before or after (round the ends), Select to the next, and Down goes
+  back to Play. With nothing to feature, the banner is Continue Watching's
+  first and stays. Home follows the setting as it is saved.
 - **The profile's menu** has Discover and Your requests where the server
   takes requests; they open in Kodi's lists ([Requests](#requests)).
 - **Pictures:** a tile shows its title's gradient with Pley's mark on it

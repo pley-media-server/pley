@@ -18,6 +18,13 @@ describes how they are made.
 
 - A profile's avatar is in its own color in every theme, in the rail and
   on "Who's watching?", with its initial.
+- Home opens on its rows, as on Android TV. Settings → Screens → Home
+  banner puts a banner of featured titles over them: the newest movies and
+  shows you haven't watched, with a top rated one every third, each saying
+  why it is there. It turns to the next title every 9 seconds, with a dash
+  for each at the top right that Up reaches and Left and Right turn.
+- The hero puts a movie or a show on My List, as on the other TV apps,
+  where it offered Mark as watched.
 
 ## [0.1.14] - 2026-11-28
 

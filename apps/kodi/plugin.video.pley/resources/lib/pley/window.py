@@ -14,6 +14,7 @@ over the window.
 
 from __future__ import annotations
 
+import datetime
 import json
 import threading
 import time
@@ -42,6 +43,13 @@ NUMBERS = tuple(range(58, 68))
 # Focus rests this long on a tile before the backdrop and the info block
 # follow it (TvHome's rememberRested).
 REST = 0.4
+# Home's banner shows each title this long while no key is pressed (the
+# web's banner's, TvHome's TURN_MS); the skin's dash fills over as long.
+TURN = 9.0
+# Kodi's id for no dialog (getCurrentWindowDialogId).
+NO_DIALOG = 9999
+# The setting that puts Home's banner on.
+BANNER = "home_banner"
 UI = kodi.WINDOW_OPEN
 
 SORTS = ("title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate")
@@ -101,6 +109,8 @@ HERO_BUTTONS = (
     L.ITEM_ADD_TO_PLAYLIST,
     L.ITEM_MORE,
 )
+# Home's hero's buttons.
+HOME_HERO_BUTTONS = (L.HOME_PLAY, L.HOME_FROM_START, L.HOME_INFO, L.HOME_WATCHED, L.HOME_UNWATCHED, L.HOME_ADD_TO_LIST, L.HOME_IN_LIST)
 
 
 def color(text: str, argb: str) -> str:
@@ -216,6 +226,11 @@ class Monitor(xbmc.Monitor):
         elif method.endswith("changed"):
             self.window.changed()
 
+    def onSettingsChanged(self):
+        # Saved in the add-on's settings, which the rail's Settings opens
+        # over the window: Home follows its banner setting.
+        self.window.settings_changed()
+
 
 class Session:
     """The server, through the service's proxy, and the details asked of it."""
@@ -267,6 +282,11 @@ class Window(xbmcgui.WindowXML):
         self.household = []
         # GET /api/live: whether the rail has Live TV.
         self.live = {}
+        # The libraries' Top Rated that Home's banner draws on, as last heard,
+        # so Home shows the same mix again at once while it asks again.
+        self.top_rated = []
+        # Kodi's id for this window, to tell whether it is on top.
+        self.window_id = None
         self.rest_token = 0
         self.rest_timer = None
         self.toast_timer = None
@@ -337,6 +357,7 @@ class Window(xbmcgui.WindowXML):
 
     def onInit(self) -> None:
         with self.lock:
+            self.window_id = xbmcgui.getCurrentWindowId()
             if self.ready:
                 # Back from playing, or a dialog: what changed shows.
                 if self.screen is not None:
@@ -381,6 +402,7 @@ class Window(xbmcgui.WindowXML):
     def switched(self) -> None:
         """Acting as another profile: the rail and Home are its own."""
         self.session.forget()
+        self.top_rated = []
         try:
             # Live TV may not be open to this profile (an age limit).
             self.me, self.libraries, self.live = api.together(
@@ -466,6 +488,22 @@ class Window(xbmcgui.WindowXML):
             if rail is not None and self.getFocusId() != rail:
                 # Someone in the rail stays there, whatever the page redrew.
                 self.setFocusId(rail)
+
+    def settings_changed(self) -> None:
+        """The add-on's settings were saved: Home shows its banner, or not, as
+        they now say (once it is on top again, when a page covers it)."""
+        with self.lock:
+            if self.closing or not isinstance(self.screen, Home):
+                return
+            try:
+                self.screen.follow_setting()
+            except api.ApiError as e:
+                kodi.log("Home after the settings: %s" % e.message, xbmc.LOGWARNING)
+
+    def in_front(self) -> bool:
+        """Whether this window is on top, with no dialog over it: Home's
+        banner turns only while it is seen."""
+        return xbmcgui.getCurrentWindowId() == self.window_id and xbmcgui.getCurrentWindowDialogId() == NO_DIALOG
 
     # ---------------------------------------------------------- navigation
 
@@ -855,6 +893,8 @@ class Window(xbmcgui.WindowXML):
             if self.closing:
                 return
             code = action.getId()
+            if self.screen is not None:
+                self.screen.pressed()
             if code in BACK:
                 return self.back()
             focus = self.getFocusId()
@@ -1354,17 +1394,27 @@ class Screen:
     def number(self, digit: int) -> None:
         """A number key."""
 
+    def pressed(self) -> None:
+        """Any key, before the window acts on it."""
 
-def hero_lines(win: Window, ids: dict, info: dict, gaps: dict) -> int:
+
+def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, buttons_at=None) -> int:
     """Places a hero's pieces down its column as the Android app stacks
     them (a missing one closes its gap), and returns the buttons' top.
-    `ids`/`gaps`: by piece; `info`: the texts."""
+    `ids`/`gaps`: by piece; `info`: the texts. `title_top`: the title
+    starts there and grows down, under a label, rather than sitting on the
+    foot of its box; `buttons_at`: the buttons stay there, the summary
+    giving up lines to leave them room."""
     title = info.get("title") or ""
     count = lines(title, 60, L.TEXT_WIDTH, 2, bold=True)
-    # The title sits on the foot of its box, which ends at 248.
-    win.place(ids["title"], L.GUTTER, 248 - max(count, 1) * 82)
+    if title_top is None:
+        # The title sits on the foot of its box, which ends at 248.
+        win.place(ids["title"], L.GUTTER, 248 - max(count, 1) * 82)
+        y = 248
+    else:
+        win.place(ids["title"], L.GUTTER, title_top)
+        y = title_top + max(count, 1) * 82
     win.put(ids["title"], title)
-    y = 248
     for piece in ("context", "meta", "left", "genres", "summary", "credits"):
         if piece not in ids:
             continue
@@ -1373,11 +1423,14 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict) -> int:
         if piece == "summary":
             win.visible(ids[piece], shown)
             if shown:
-                count = lines(value, 30, L.TEXT_WIDTH, info.get("summary_lines", 3))
+                most = info.get("summary_lines", 3)
+                if buttons_at is not None:
+                    most = max(1, min(most, (buttons_at - gaps["buttons"] - y - gaps[piece]) // 42))
+                count = lines(value, 30, L.TEXT_WIDTH, most)
                 y += gaps[piece]
                 win.place(ids[piece], L.GUTTER, y)
                 win.c(ids[piece]).setHeight(count * 42)
-                win.text(ids[piece], clamp(value, 30, L.TEXT_WIDTH, info.get("summary_lines", 3)))
+                win.text(ids[piece], clamp(value, 30, L.TEXT_WIDTH, most))
                 y += count * 42
             continue
         if piece == "meta":
@@ -1397,7 +1450,7 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict) -> int:
             win.place(ids[piece], L.GUTTER, y)
             win.put(ids[piece], value)
             y += height
-    return y + gaps["buttons"]
+    return buttons_at if buttons_at is not None else y + gaps["buttons"]
 
 
 def meta_parts(item: dict, detail=None, lead: str = "") -> list:
@@ -1438,10 +1491,37 @@ def about(item: dict, detail=None) -> dict:
     }
 
 
+def featured_label(pick: dict, libraries: list) -> str:
+    """Why the banner features `pick` (tiles.featured_of): "New in Movies" or
+    "Top rated in Movies" with its library's name, "New" or "Top rated"
+    without it, "On your list" for one from My List."""
+    if pick.get("from_list"):
+        return T("featured_on_list")
+    library = next((lib.get("name") for lib in libraries or () if lib.get("id") == pick["item"].get("library_id")), None)
+    if pick.get("top_rated"):
+        return T("featured_top_rated_in") % library if library else T("featured_top_rated")
+    return T("featured_new_in") % library if library else T("featured_new")
+
+
+def today() -> int:
+    """The day it is here, as days since 1970: which top rated titles the
+    banner features changes with it."""
+    return datetime.date.today().toordinal() - EPOCH_DAY
+
+
+EPOCH_DAY = datetime.date(1970, 1, 1).toordinal()
+# The libraries whose Top Rated the banner draws on: the first few movie
+# and show libraries, a request each.
+TOP_RATED_LIBRARIES = 6
+
+
 class Home(Screen):
-    """Home (TvHome): the hero for what to watch next over its backdrop,
-    then the server's rows; in the rows, an info block about the tile focus
-    rests on, and its backdrop."""
+    """Home (TvHome): the server's rows, under an info block about the tile
+    focus rests on, and its backdrop. With Home banner on in the settings,
+    the hero over its backdrop at rest first: the titles the banner features
+    (tiles.featured_of), taking turns every TURN seconds while no key is
+    pressed, with dashes at the top right that show which is on and turn
+    them; with none to feature, what to watch next."""
 
     name = "home"
     rail = "home"
@@ -1454,6 +1534,21 @@ class Home(Screen):
         self.model = []
         self.in_rows = False
         self.about_id = None
+        # The setting as Home was drawn with it.
+        self.banner = False
+        # The banner's titles ({"item", "label"}), and which is on.
+        self.featured = []
+        self.turn = 0
+        # The row focus was last in, without a hero to go back to.
+        self.row_at = 0
+        # The banner's clock: a turn of it, and which of each dash's two
+        # fills draws it (the skin's, pley.dash.clock).
+        self.clock_token = 0
+        self.clock_timer = None
+        self.clock = "a"
+        self.asked_top_rated = False
+
+    # ------------------------------------------------------------- loading
 
     def load(self) -> None:
         hubs = self.session.get("/api/hubs/home", summaries=1).get("hubs", [])
@@ -1469,7 +1564,75 @@ class Home(Screen):
             for hub in hubs
             if hub.get("items")
         ]
-        self.hero = tiles.hero_of(self.model)
+        self.banner = kodi.setting_now(BANNER)
+        self.pick()
+
+    def pick(self) -> None:
+        """The banner's titles from the rows and the libraries' top rated as
+        last heard; the one on stays on, wherever it now is among them.
+        Without the banner, no hero and nothing featured."""
+        if not self.banner:
+            self.featured, self.hero, self.turn = [], None, 0
+            return
+        on = self.hero.get("id") if self.featured and self.hero else None
+        picks = tiles.featured_of(self.model, self.win.top_rated, today())
+        self.featured = [{"item": p["item"], "label": featured_label(p, self.win.libraries)} for p in picks]
+        if self.featured:
+            ids = [f["item"].get("id") for f in self.featured]
+            self.turn = ids.index(on) if on in ids else self.turn % len(ids)
+            self.hero = self.featured[self.turn]["item"]
+        else:
+            self.turn = 0
+            self.hero = tiles.hero_of(self.model)
+
+    def ask_top_rated(self) -> None:
+        """The movie and show libraries' Top Rated, for the banner, away from
+        the window's thread: Home shows the newest at once, and the mix once
+        they come. A library that doesn't answer gives none."""
+        session = self.session
+        ids = [lib["id"] for lib in self.win.libraries if lib.get("kind") in ("movies", "shows")][:TOP_RATED_LIBRARIES]
+        if not ids:
+            return
+
+        def row(library_id):
+            def ask():
+                try:
+                    hubs = session.get("/api/libraries/%d/hubs" % library_id).get("hubs", [])
+                except api.ApiError:
+                    return []
+                return next((hub.get("items") or [] for hub in hubs if hub.get("key") == "top_rated:%d" % library_id), [])
+
+            return ask
+
+        self.win.later(lambda: [item for found in api.together(*[row(i) for i in ids]) for item in found or ()], self.took_top_rated)
+
+    def took_top_rated(self, found: list) -> None:
+        win = self.win
+        if found == win.top_rated:
+            return
+        win.top_rated = found
+        if win.screen is not self or not self.banner:
+            return
+        on, turn = self.hero, self.turn
+        self.pick()
+        self.place_dashes()
+        if self.hero is not on:
+            self.draw_hero()
+            if not self.in_rows:
+                win.prop("pley.backdrop", tiles.backdrop(self.session.base, self.hero))
+        if self.turn != turn or self.clock_timer is None:
+            # Its dash is another, which fills from the start, so its time
+            # starts over; or the banner has titles to turn now.
+            self.wind()
+        self.ask_details()
+
+    def ask_details(self) -> None:
+        """Each featured title's details, ahead, so turning to one shows it
+        whole."""
+        session = self.session
+        wanted = [f["item"]["id"] for f in self.featured if session.cached(f["item"]["id"]) is None]
+        if wanted:
+            self.win.later(lambda: [session.detail(i) for i in wanted], lambda _: None)
 
     def instead(self):
         if self.model:
@@ -1489,36 +1652,103 @@ class Home(Screen):
         scanning = any(lib.get("scanning") for lib in win.libraries)
         return Notice(win, T("scanning") if scanning else T("nothing_yet"), T("nothing_yet_body"), retry=self)
 
+    # ------------------------------------------------------------- drawing
+
     def show(self, filled: bool) -> None:
         win = self.win
+        banner = kodi.setting_now(BANNER)
+        if banner != self.banner:
+            # Turned on or off while a page or the settings covered Home.
+            self.banner = banner
+            self.pick()
+            filled = False
+            self.in_rows = False
         if not filled:
             self.rows.fill(self.model)
             self.draw_hero()
+            if self.banner:
+                self.ask_top_rated()
+                self.ask_details()
+        win.visible(L.HOME_HERO, self.hero is not None)
         if self.in_rows and filled and self.last_focus:
             found = self.rows.find(self.last_focus)
             if found:
                 self.rows_mode(found[0])
                 win.setFocusId(self.last_focus)
                 return
+        if self.hero is None:
+            return self.at_rows()
         self.hero_mode()
 
+    def at_rows(self, take_focus: bool = True) -> None:
+        """Without a hero Home opens on its rows: the first row's header where
+        a focused row's comes, focus on its first tile, and the info block and
+        backdrop telling of it."""
+        if not self.model:
+            return
+        self.rows_mode(0)
+        if take_focus:
+            self.rows.focus(0)
+        self.tell(self.model[0]["items"][0])
+
     def draw_hero(self) -> None:
+        win = self.win
+        self.place_dashes()
         if self.hero is None:
             return
-        win = self.win
         detail = self.session.cached(self.hero["id"])
         info = about(self.hero, detail)
+        label = self.featured[self.turn]["label"] if self.featured else ""
+        win.put(L.HOME_LABEL, label.upper())
+        win.visible(L.HOME_LABEL, bool(label))
         ids = {"title": L.HOME_TITLE, "context": L.HOME_CONTEXT, "meta": L.HOME_META, "left": L.HOME_LEFT, "summary": L.HOME_SUMMARY}
         gaps = {"context": 20, "meta": 16, "left": 20, "summary": 20, "buttons": 40}
-        top = hero_lines(win, ids, info, gaps)
+        if label:
+            # Under its label, and the buttons stay where they are as it turns.
+            top = hero_lines(win, ids, info, gaps, title_top=L.HOME_FEATURED_TITLE_Y, buttons_at=L.HOME_FEATURED_BUTTONS_Y)
+        else:
+            top = hero_lines(win, ids, info, gaps)
         win.place(L.HOME_BUTTONS_BOX, L.GUTTER, top)
         win.put(L.HOME_PLAY, T("resume") if info["progress"] else T("play"))
         win.visible(L.button_box(L.HOME_FROM_START), info["progress"])
-        win.visible(L.button_box(L.HOME_WATCHED), not info["watched"])
-        win.visible(L.button_box(L.HOME_UNWATCHED), info["watched"])
+        # Movies and shows go on My List, the rest is marked watched.
+        listable = self.hero.get("kind") in tiles.LISTABLE
+        listed = bool((detail or {}).get("in_watchlist"))
+        win.visible(L.button_box(L.HOME_WATCHED), not listable and not info["watched"])
+        win.visible(L.button_box(L.HOME_UNWATCHED), not listable and info["watched"])
+        win.visible(L.button_box(L.HOME_ADD_TO_LIST), listable and not listed)
+        win.visible(L.button_box(L.HOME_IN_LIST), listable and listed)
         if detail is None:
             hero = self.hero
             win.later(lambda: self.session.detail(hero["id"]), lambda _: self.hero is hero and self.draw_hero())
+
+    def place_dashes(self) -> None:
+        """A dash for each title the banner features, the one on longer, at the
+        top right of the hero; none for a hero that stays."""
+        win = self.win
+        count = len(self.featured)
+        shown = self.hero is not None and count > 1
+        win.visible(L.HOME_DASHES_BOX, shown)
+        if not shown:
+            return
+        span = L.DASH_LONG + (count - 1) * (L.DASH_SHORT + L.DASH_GAP)
+        start = L.DASHES_END - span
+        x = start
+        for i in range(L.HOME_DASH_SLOTS):
+            win.visible(L.HOME_DASH + i, i < count)
+            if i >= count:
+                continue
+            width = L.DASH_LONG if i == self.turn else L.DASH_SHORT
+            win.place(L.HOME_DASH + i, x, (L.DASHES_BOX[3] - L.DASH_HEIGHT) // 2)
+            for track in (L.HOME_DASH_TRACK + i, L.HOME_DASH_TRACK_LIT + i):
+                win.c(track).setWidth(width)
+            x += width + L.DASH_GAP
+        win.prop("pley.dash.on", str(self.turn))
+        # The dashes take focus from just before the left chevron to the box's end.
+        win.place(L.HOME_CHEVRON_LEFT, start - L.DASH_GAP - L.CHEVRON, (L.DASHES_BOX[3] - L.CHEVRON) // 2)
+        left = start - L.DASH_GAP - 2 * L.CHEVRON
+        win.place(L.HOME_DASHES, left, 0)
+        win.c(L.HOME_DASHES).setWidth(L.DASHES_BOX[2] - left)
 
     def hero_mode(self, take_focus: bool = True) -> None:
         win = self.win
@@ -1531,14 +1761,83 @@ class Home(Screen):
         self.rows.place(None, 768)
         if take_focus:
             win.setFocusId(L.HOME_PLAY)
+        self.wind()
 
     def rows_mode(self, i: int) -> None:
         self.in_rows = True
+        self.row_at = i
+        self.stop_clock()
         self.win.prop("pley.mode", "rows")
         self.win.prop("pley.scrim", "rows")
         self.rows.place(i, 0)
 
+    # --------------------------------------------------------- the turns
+
+    def turning(self) -> bool:
+        return not self.in_rows and len(self.featured) > 1 and self.win.screen is self and not self.win.closing
+
+    def wind(self) -> None:
+        """The title on has TURN seconds again, and its dash fills from the
+        start; then the next one comes on, unless a key comes first."""
+        self.stop_clock()
+        if not self.turning():
+            return
+        self.clock = "b" if self.clock == "a" else "a"
+        self.win.prop("pley.dash.clock", self.clock)
+        token = self.clock_token
+
+        def ring():
+            if token != self.clock_token or self.win.closing:
+                return
+            if not self.win.in_front():
+                # Under the player, a dialog or another window, the title
+                # waits; it turns once Home is seen again.
+                arm()
+                return
+            self.win.post(lambda: token == self.clock_token and self.turn_by(1))
+
+        def arm():
+            timer = threading.Timer(TURN, ring)
+            timer.daemon = True
+            self.clock_timer = timer
+            timer.start()
+
+        arm()
+
+    def stop_clock(self) -> None:
+        self.clock_token += 1
+        if self.clock_timer is not None:
+            self.clock_timer.cancel()
+            self.clock_timer = None
+
+    def turn_by(self, by: int) -> None:
+        """To the title `by` after the one on (before it, below 0), round the
+        ends. Focus on the hero's buttons goes back to Play, whose neighbors
+        may not be there for the next title; on the dashes it stays."""
+        if len(self.featured) < 2 or self.win.screen is not self:
+            return
+        self.turn = (self.turn + by) % len(self.featured)
+        self.hero = self.featured[self.turn]["item"]
+        self.draw_hero()
+        self.win.prop("pley.backdrop", tiles.backdrop(self.session.base, self.hero))
+        if self.win.getFocusId() in HOME_HERO_BUTTONS:
+            self.win.setFocusId(L.HOME_PLAY)
+        self.wind()
+
+    def pressed(self) -> None:
+        # Each key starts the title's time over, and its dash with it.
+        if self.clock_timer is not None and self.turning():
+            self.wind()
+
+    def follow_setting(self) -> None:
+        if kodi.setting_now(BANNER) != self.banner:
+            self.refresh()
+
+    # ------------------------------------------------------------- focus
+
     def first(self) -> int:
+        if self.hero is None and self.model:
+            return L.slot_list(L.HOME_ROWS, 0, self.model[0]["shape"])
         return L.HOME_PLAY
 
     def focused(self, control_id: int) -> None:
@@ -1551,14 +1850,16 @@ class Home(Screen):
                 self.rested(control_id)
             else:
                 self.rested_later(control_id)
-        elif control_id in (L.HOME_PLAY, L.HOME_FROM_START, L.HOME_INFO, L.HOME_WATCHED, L.HOME_UNWATCHED) and self.in_rows:
+        elif control_id in HOME_HERO_BUTTONS and self.in_rows and self.hero is not None:
             self.hero_mode()
 
     def moved(self, control_id: int, action: int) -> None:
+        if control_id == L.HOME_DASHES and action in (LEFT, RIGHT):
+            return self.turn_by(-1 if action == LEFT else 1)
         found = self.rows.find(control_id)
         if found is None:
             return
-        if action == UP and found[0] == 0 and self.win.getFocusId() == control_id:
+        if action == UP and found[0] == 0 and self.win.getFocusId() == control_id and self.hero is not None:
             # Up from the first row: back to the hero (its group was hidden,
             # so Kodi couldn't move there itself).
             self.win.visible(L.HOME_HERO, True)
@@ -1572,7 +1873,10 @@ class Home(Screen):
         found = self.rows.selected(control_id)
         if found is None or self.win.getFocusId() != control_id:
             return
-        _, _, item = found
+        self.tell(found[2])
+
+    def tell(self, item: dict) -> None:
+        """The info block and the backdrop about `item`, the tile focus is on."""
         if item.get("kind") == "seeall":
             return
         self.about_id = item["id"]
@@ -1589,25 +1893,37 @@ class Home(Screen):
         win.meta(L.HOME_INFO_META, meta_parts(item, detail, lead=info["context"]))
         win.text(L.HOME_INFO_SUMMARY, clamp(info["summary"], 27, L.TEXT_WIDTH, 2))
 
+    def leave(self) -> None:
+        super().leave()
+        self.stop_clock()
+
     def back(self) -> bool:
-        if self.in_rows:
-            # Back from the rows: to the hero (TvHome's BackHandler).
+        if self.in_rows and self.hero is not None:
+            # Back from the rows: to the hero (TvHome's BackHandler). Without
+            # one, to the rail, as from any page of rows.
             self.win.visible(L.HOME_HERO, True)
             self.hero_mode()
             return True
         return False
 
+    # ------------------------------------------------------------- actions
+
     def click(self, control_id: int) -> None:
         win = self.win
+        if control_id == L.HOME_DASHES:
+            return self.turn_by(1)
         if control_id == L.HOME_PLAY and self.hero:
             return win.play(self.hero)
         if control_id == L.HOME_FROM_START and self.hero:
             return win.play(self.hero, from_start=True)
         if control_id == L.HOME_INFO and self.hero:
             return win.open_item(self.hero)
-        if control_id in (L.HOME_WATCHED, L.HOME_UNWATCHED) and self.hero:
+        if control_id in (L.HOME_WATCHED, L.HOME_UNWATCHED, L.HOME_ADD_TO_LIST, L.HOME_IN_LIST) and self.hero:
             try:
-                win.set_watched(self.hero, control_id == L.HOME_WATCHED)
+                if control_id in (L.HOME_WATCHED, L.HOME_UNWATCHED):
+                    win.set_watched(self.hero, control_id == L.HOME_WATCHED)
+                else:
+                    win.set_listed(self.hero, control_id == L.HOME_ADD_TO_LIST)
             except api.ApiError as e:
                 win.toast(T("server_error") % e.message, 6)
             return
@@ -1620,12 +1936,33 @@ class Home(Screen):
         if found is not None and found[2].get("kind") != "seeall":
             self.win.tile_menu(found[2], continue_watching=found[1]["key"].startswith("continue"))
 
+    def resume(self) -> None:
+        self.refresh()
+        if self.banner:
+            self.ask_top_rated()
+
     def refresh(self) -> None:
-        focus = self.win.getFocusId()
+        win = self.win
+        focus = win.getFocusId()
         found = self.rows.selected(focus)
+        banner = self.banner
         self.load()
         if not self.model:
             return
+        in_rail = win.focus_in_rail()
+        if self.banner != banner:
+            # Home banner turned on or off: Home as it opens now, focus kept
+            # in the rail when it is there.
+            self.in_rows = False
+            self.rows.fill(self.model)
+            self.draw_hero()
+            win.visible(L.HOME_HERO, self.hero is not None)
+            if self.banner:
+                self.ask_top_rated()
+                self.ask_details()
+            if self.hero is None:
+                return self.at_rows(take_focus=not in_rail)
+            return self.hero_mode(take_focus=not in_rail)
         self.rows.fill(self.model)
         self.draw_hero()
         if self.in_rows and found is not None:
@@ -1633,14 +1970,17 @@ class Home(Screen):
             i, row, item = found
             at = next((n for n, r in enumerate(self.model) if r["key"] == row["key"]), None)
             if at is None:
-                return self.hero_mode()
+                return self.at_rows() if self.hero is None else self.hero_mode()
             ids = [x.get("id") for x in self.model[at]["items"]]
-            position = ids.index(item.get("id")) if item.get("id") in ids else min(self.win.c(focus).getSelectedPosition(), len(ids) - 1)
+            position = ids.index(item.get("id")) if item.get("id") in ids else min(win.c(focus).getSelectedPosition(), len(ids) - 1)
             self.rows_mode(at)
             self.rows.focus(at, max(position, 0))
+        elif self.hero is None:
+            # Focus in the rail, or elsewhere: the rows stay where they were.
+            self.rows_mode(min(self.row_at, len(self.model) - 1))
         elif not self.in_rows:
             # Focus in the rail stays there.
-            self.hero_mode(take_focus=not self.win.focus_in_rail())
+            self.hero_mode(take_focus=not in_rail)
 
 
 class Item(Screen):

@@ -47,7 +47,10 @@ BORDER = color("border")
 BORDER_STRONG = color("border-strong")
 FG = color("fg")
 FG_85 = color("fg-85")
+FG_80 = color("fg-80")
 FG_75 = color("fg-75")
+FG_50 = color("fg-50")
+FG_30 = color("fg-30")
 FG_20 = color("fg-20")
 FG_15 = color("fg-15")
 FG_12 = color("fg-12")
@@ -264,6 +267,30 @@ HOME_INFO_BLOCK = 2050
 HOME_INFO_TITLE, HOME_INFO_META, HOME_INFO_SUMMARY = 2051, 2150, 2053
 HOME_ROWS = 2200
 HOME_SLOTS = 10  # Continue Watching, My List and the libraries' rows
+# My List on the hero, for movies and shows, in Watched's place.
+HOME_ADD_TO_LIST, HOME_IN_LIST = 2304, 2305
+# The banner (TvHomeHero with the featured titles): why the title is there
+# over it, and at the top right a dash for each title, the one on longer
+# and filling with its time. The dashes take focus as one button.
+HOME_LABEL = 2306
+HOME_DASHES = 2300
+HOME_DASHES_BOX = 2301
+HOME_CHEVRON_LEFT, HOME_CHEVRON_RIGHT = 2302, 2303
+HOME_DASH = 2310  # dash i's group: HOME_DASH + i
+HOME_DASH_TRACK, HOME_DASH_TRACK_LIT = 2320, 2330  # its track at rest and focused
+HOME_DASH_SLOTS = 6  # as many as the banner features (tiles.FEATURED_COUNT)
+# The banner's lines: its label's middle level with the dashes', the title
+# under it, and the buttons where they stay as it turns.
+HOME_LABEL_Y = 60
+HOME_FEATURED_TITLE_Y = 120
+HOME_FEATURED_BUTTONS_Y = 560
+# The dashes' box at the safe area's top right, and in it a dash's height,
+# lengths (the one on, the rest) and the gap between two, the dashes'
+# right end, and a chevron each side while it has focus.
+DASHES_BOX = (WIDTH - SAFE_X - 320, SAFE_Y, 320, 48)
+DASH_HEIGHT, DASH_LONG, DASH_SHORT, DASH_GAP = 6, 56, 20, 12
+CHEVRON = 24
+DASHES_END = DASHES_BOX[2] - CHEVRON - DASH_GAP
 
 # An item's page (TvItemScreen).
 ITEM_HERO = 3010

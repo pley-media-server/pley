@@ -732,6 +732,51 @@ def rail() -> list:
     return [group(L.RAIL, 0, 0, 600, L.HEIGHT, out, visible="!" + is_("pley.screen", "profiles"))]
 
 
+def dashes() -> ET.Element:
+    """The banner's dashes (HeroPager), one per title, at the top right: the
+    window places them and sets their tracks' lengths. The one on fills with
+    its time: Kodi draws the fill itself, growing from the left over the 9
+    seconds a title stays, from when it shows. The window starts it again by
+    showing the other of its two fills (pley.dash.clock a or b), as a title
+    comes on or a key is pressed. Focused, they brighten and grow a little,
+    a chevron at each end."""
+    box_left, box_top, box_width, box_height = L.DASHES_BOX
+    focused = "Control.HasFocus(%d)" % L.HOME_DASHES
+    top = (box_height - L.DASH_HEIGHT) // 2
+    fill = "effect=zoom start=%d,100 end=100,100 center=0,%d time=9000 tween=linear" % (
+        round(100 * L.DASH_HEIGHT / L.DASH_LONG),
+        L.DASH_HEIGHT // 2,
+    )
+    children = []
+    for i in range(L.HOME_DASH_SLOTS):
+        parts = [
+            image(0, 0, L.DASH_SHORT, L.DASH_HEIGHT, "round4.png", id_=L.HOME_DASH_TRACK + i, color=L.FG_30, border=3, visible="!" + focused),
+            image(0, 0, L.DASH_SHORT, L.DASH_HEIGHT, "round4.png", id_=L.HOME_DASH_TRACK_LIT + i, color=L.FG_50, border=3, visible=focused),
+        ]
+        for clock in ("a", "b"):
+            on = "%s + %s" % (is_("pley.dash.on", str(i)), is_("pley.dash.clock", clock))
+            for color, lit in ((L.FG_80, "!" + focused), (L.FG, focused)):
+                parts.append(image(0, 0, L.DASH_LONG, L.DASH_HEIGHT, "round4.png", color=color, border=3, visible="%s + %s" % (on, lit), animations=[anim("Visible", fill)]))
+        children.append(group(L.HOME_DASH + i, 0, top, L.DASH_LONG, L.DASH_HEIGHT, parts))
+    chevron_top = (box_height - L.CHEVRON) // 2
+    children += [
+        image(0, chevron_top, L.CHEVRON, L.CHEVRON, "icon-chevron-right.png", id_=L.HOME_CHEVRON_LEFT, color=L.FG, visible=focused, animations=[anim("Conditional", "effect=rotate end=180 center=auto time=0", "true")]),
+        image(box_width - L.CHEVRON, chevron_top, L.CHEVRON, L.CHEVRON, "icon-chevron-right.png", id_=L.HOME_CHEVRON_RIGHT, color=L.FG, visible=focused),
+        # Left and Right turn the titles, Select the next (window.Home): no
+        # neighbors those ways. Down goes back to Play.
+        button(L.HOME_DASHES, 0, 0, box_width, box_height, None, None, navigation=nav(ondown=str(L.HOME_PLAY))),
+    ]
+    return group(
+        L.HOME_DASHES_BOX,
+        box_left,
+        box_top,
+        box_width,
+        box_height,
+        children,
+        animations=[anim("Conditional", "effect=zoom end=105 time=150 tween=cubic easing=out center=auto", focused)],
+    )
+
+
 def home() -> ET.Element:
     hero_buttons = L.HOME_BUTTONS
     to_rows = str(L.slot(L.HOME_ROWS, 0))
@@ -747,9 +792,12 @@ def home() -> ET.Element:
             round_button(L.HOME_INFO, "info", L.word(30102)),
             round_button(L.HOME_WATCHED, "circle-check", L.word(30019)),
             round_button(L.HOME_UNWATCHED, "circle-check", L.word(30020)),
+            round_button(L.HOME_ADD_TO_LIST, "bookmark-plus", L.word(30021)),
+            round_button(L.HOME_IN_LIST, "bookmark-check", L.word(30103)),
         ],
         gap=L.BUTTON_GAP,
-        navigation=nav(ondown=to_rows, onleft=str(L.RAIL)),
+        # Up reaches the banner's dashes, while there are some.
+        navigation=nav(onup=str(L.HOME_DASHES), ondown=to_rows, onleft=str(L.RAIL)),
     )
     hero = group(
         L.HOME_HERO,
@@ -758,6 +806,8 @@ def home() -> ET.Element:
         L.WIDTH,
         L.HEIGHT,
         [
+            dashes(),
+            label(L.GUTTER, L.HOME_LABEL_Y, L.TEXT_WIDTH, 36, L.FONT_LABEL, L.FG_85, id_=L.HOME_LABEL),
             label(L.GUTTER, 104, L.TEXT_WIDTH, 164, L.FONT_HERO, L.FG, id_=L.HOME_TITLE, wrap=True, aligny="top"),
             label(L.GUTTER, 268, L.TEXT_WIDTH, 44, L.FONT_TITLE, L.FG, id_=L.HOME_CONTEXT),
             meta_line(L.HOME_META, L.GUTTER, 330),

@@ -199,6 +199,90 @@ def see_all_of(hub: dict):
     return None
 
 
+# Home's banner (featuredOf in the Android app's HomeState.kt): how many
+# titles it takes turns showing, and one place in this many of them is a
+# library's top rated (the third and the sixth of six).
+FEATURED_COUNT = 6
+TOP_RATED_EVERY = 3
+LISTABLE = ("movie", "show")
+_MASK = (1 << 64) - 1
+
+
+def featured_of(rows: list, top_rated=(), day: int = 0, count: int = FEATURED_COUNT) -> list:
+    """The titles Home's banner features, as the Android app and the web pick
+    them: the newest unwatched movies and shows with a backdrop, taken in
+    turn from each library's Recently Added (so movies and shows alternate),
+    then from My List when that is too few; when everything has been
+    watched, the newest all the same. In every third place comes one of the
+    libraries' top rated not yet watched (`top_rated`) while there are some,
+    in an order that depends on `day` alone: the same titles all day, and a
+    title watched or added moves no other. The first two places are always
+    the newest. Each pick: {"item", "from_list", "top_rated"}."""
+    newest = _pick_featured(rows, count, lambda item: _has_art(item) and not words.state(item).get("watched"))
+    if not newest:
+        newest = _pick_featured(rows, count, _has_art)
+    taken = {pick["item"].get("id") for pick in newest}
+    rated, seen = [], set()
+    for item in top_rated:
+        if _has_art(item) and not words.state(item).get("watched") and item.get("id") not in taken and item.get("id") not in seen:
+            seen.add(item.get("id"))
+            rated.append(item)
+    if not rated:
+        return newest
+    rated.sort(key=lambda item: day_order(item.get("id") or 0, day))
+    picked, fresh, best = [], 0, 0
+    while len(picked) < count and (fresh < len(newest) or best < len(rated)):
+        its_place = len(picked) % TOP_RATED_EVERY == TOP_RATED_EVERY - 1
+        if best < len(rated) and (its_place or fresh >= len(newest)):
+            picked.append({"item": rated[best], "from_list": False, "top_rated": True})
+            best += 1
+        else:
+            picked.append(newest[fresh])
+            fresh += 1
+    return picked
+
+
+def day_order(item_id: int, day: int) -> int:
+    """Where `item_id` comes among the top rated on `day`: an order that
+    looks shuffled, is the same all day, and in which a title's place
+    doesn't hang on which others there are (SplitMix64's mixing, as the
+    Android app's dayOrder, so both feature the same titles)."""
+    x = (item_id * 0x9E3779B97F4A7C15 + day * 0xB4B82F3A5181F3B5) & _MASK
+    x = ((x ^ (x >> 30)) * 0xBF58476D1CE4E5B9) & _MASK
+    x = ((x ^ (x >> 27)) * 0x94D049BB133111EB) & _MASK
+    x ^= x >> 31
+    # Compared as the Android app compares its Long.
+    return x - (1 << 64) if x >> 63 else x
+
+
+def _has_art(item: dict) -> bool:
+    return item.get("kind") in LISTABLE and bool(item.get("backdrop_url"))
+
+
+def _pick_featured(rows: list, count: int, featurable) -> list:
+    sources = [[item for item in row["items"] if featurable(item)] for row in rows if row["key"].startswith("recently_added")]
+    picked, seen = [], set()
+
+    def take(item, from_list):
+        if len(picked) < count and item.get("id") not in seen:
+            seen.add(item.get("id"))
+            picked.append({"item": item, "from_list": from_list, "top_rated": False})
+
+    i = 0
+    while len(picked) < count and any(i < len(source) for source in sources):
+        for source in sources:
+            if i < len(source):
+                take(source[i], False)
+        i += 1
+    for row in rows:
+        if row["key"] == "my_list":
+            for item in row["items"]:
+                if featurable(item):
+                    take(item, True)
+            break
+    return picked
+
+
 def hero_of(rows: list):
     """The item Home's hero shows: the first of Continue Watching, else the
     newest video in the rows, else the newest item."""

@@ -124,6 +124,407 @@
         <width>1920</width>
         <height>1080</height>
         <animation effect="fade" start="100" end="0" time="200" condition="!String.IsEqual(Window.Property(pley.mode),hero)">Conditional</animation>
+        <control type="group" id="2301">
+          <left>1504</left>
+          <top>54</top>
+          <width>320</width>
+          <height>48</height>
+          <animation effect="zoom" end="105" time="150" tween="cubic" easing="out" center="auto" condition="Control.HasFocus(2300)">Conditional</animation>
+          <control type="group" id="2310">
+            <left>0</left>
+            <top>21</top>
+            <width>56</width>
+            <height>6</height>
+            <control type="image" id="2320">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>!Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-30)]" border="3">round4.png</texture>
+            </control>
+            <control type="image" id="2330">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-50)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),0) + String.IsEqual(Window.Property(pley.dash.clock),a) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),0) + String.IsEqual(Window.Property(pley.dash.clock),a) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),0) + String.IsEqual(Window.Property(pley.dash.clock),b) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),0) + String.IsEqual(Window.Property(pley.dash.clock),b) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+          </control>
+          <control type="group" id="2311">
+            <left>0</left>
+            <top>21</top>
+            <width>56</width>
+            <height>6</height>
+            <control type="image" id="2321">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>!Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-30)]" border="3">round4.png</texture>
+            </control>
+            <control type="image" id="2331">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-50)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),1) + String.IsEqual(Window.Property(pley.dash.clock),a) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),1) + String.IsEqual(Window.Property(pley.dash.clock),a) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),1) + String.IsEqual(Window.Property(pley.dash.clock),b) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),1) + String.IsEqual(Window.Property(pley.dash.clock),b) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+          </control>
+          <control type="group" id="2312">
+            <left>0</left>
+            <top>21</top>
+            <width>56</width>
+            <height>6</height>
+            <control type="image" id="2322">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>!Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-30)]" border="3">round4.png</texture>
+            </control>
+            <control type="image" id="2332">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-50)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),2) + String.IsEqual(Window.Property(pley.dash.clock),a) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),2) + String.IsEqual(Window.Property(pley.dash.clock),a) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),2) + String.IsEqual(Window.Property(pley.dash.clock),b) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),2) + String.IsEqual(Window.Property(pley.dash.clock),b) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+          </control>
+          <control type="group" id="2313">
+            <left>0</left>
+            <top>21</top>
+            <width>56</width>
+            <height>6</height>
+            <control type="image" id="2323">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>!Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-30)]" border="3">round4.png</texture>
+            </control>
+            <control type="image" id="2333">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-50)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),3) + String.IsEqual(Window.Property(pley.dash.clock),a) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),3) + String.IsEqual(Window.Property(pley.dash.clock),a) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),3) + String.IsEqual(Window.Property(pley.dash.clock),b) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),3) + String.IsEqual(Window.Property(pley.dash.clock),b) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+          </control>
+          <control type="group" id="2314">
+            <left>0</left>
+            <top>21</top>
+            <width>56</width>
+            <height>6</height>
+            <control type="image" id="2324">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>!Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-30)]" border="3">round4.png</texture>
+            </control>
+            <control type="image" id="2334">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-50)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),4) + String.IsEqual(Window.Property(pley.dash.clock),a) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),4) + String.IsEqual(Window.Property(pley.dash.clock),a) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),4) + String.IsEqual(Window.Property(pley.dash.clock),b) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),4) + String.IsEqual(Window.Property(pley.dash.clock),b) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+          </control>
+          <control type="group" id="2315">
+            <left>0</left>
+            <top>21</top>
+            <width>56</width>
+            <height>6</height>
+            <control type="image" id="2325">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>!Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-30)]" border="3">round4.png</texture>
+            </control>
+            <control type="image" id="2335">
+              <left>0</left>
+              <top>0</top>
+              <width>20</width>
+              <height>6</height>
+              <visible>Control.HasFocus(2300)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-50)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),5) + String.IsEqual(Window.Property(pley.dash.clock),a) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),5) + String.IsEqual(Window.Property(pley.dash.clock),a) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),5) + String.IsEqual(Window.Property(pley.dash.clock),b) + !Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-80)]" border="3">round4.png</texture>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>56</width>
+              <height>6</height>
+              <visible>String.IsEqual(Window.Property(pley.dash.on),5) + String.IsEqual(Window.Property(pley.dash.clock),b) + Control.HasFocus(2300)</visible>
+              <animation effect="zoom" start="11,100" end="100,100" center="0,3" time="9000" tween="linear">Visible</animation>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="3">round4.png</texture>
+            </control>
+          </control>
+          <control type="image" id="2302">
+            <left>0</left>
+            <top>12</top>
+            <width>24</width>
+            <height>24</height>
+            <visible>Control.HasFocus(2300)</visible>
+            <animation effect="rotate" end="180" center="auto" time="0" condition="true">Conditional</animation>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-chevron-right.png</texture>
+          </control>
+          <control type="image" id="2303">
+            <left>296</left>
+            <top>12</top>
+            <width>24</width>
+            <height>24</height>
+            <visible>Control.HasFocus(2300)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-chevron-right.png</texture>
+          </control>
+          <control type="button" id="2300">
+            <left>0</left>
+            <top>0</top>
+            <height>48</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <ondown>2017</ondown>
+            <width>320</width>
+          </control>
+        </control>
+        <control type="label" id="2306">
+          <left>192</left>
+          <top>60</top>
+          <width>928</width>
+          <height>36</height>
+          <font>font27</font>
+          <textcolor>$INFO[Window(Home).Property(pley.color.fg-85)]</textcolor>
+          <align>left</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <label />
+        </control>
         <control type="label" id="2011">
           <left>192</left>
           <top>104</top>
@@ -502,6 +903,7 @@
             <orientation>horizontal</orientation>
             <itemgap>20</itemgap>
             <usecontrolcoords>true</usecontrolcoords>
+            <onup>2300</onup>
             <ondown>2200</ondown>
             <onleft>100</onleft>
             <control type="group">
@@ -582,6 +984,7 @@
                 <width>80</width>
                 <onleft>2017</onleft>
                 <onright>2079</onright>
+                <onup>2300</onup>
                 <ondown>2200</ondown>
               </control>
               <control type="group">
@@ -652,6 +1055,7 @@
                 <width>80</width>
                 <onleft>2078</onleft>
                 <onright>2080</onright>
+                <onup>2300</onup>
                 <ondown>2200</ondown>
               </control>
               <control type="group">
@@ -722,6 +1126,7 @@
                 <width>80</width>
                 <onleft>2079</onleft>
                 <onright>2081</onright>
+                <onup>2300</onup>
                 <ondown>2200</ondown>
               </control>
               <control type="group">
@@ -791,6 +1196,8 @@
                 <label />
                 <width>80</width>
                 <onleft>2080</onleft>
+                <onright>2364</onright>
+                <onup>2300</onup>
                 <ondown>2200</ondown>
               </control>
               <control type="group">
@@ -838,6 +1245,147 @@
                 <aligny>center</aligny>
                 <scroll>false</scroll>
                 <label>$INFO[Window(Home).Property(pley.word.30020)]</label>
+              </control>
+            </control>
+            <control type="group" id="2364">
+              <width>80</width>
+              <height>128</height>
+              <control type="button" id="2304">
+                <left>0</left>
+                <top>0</top>
+                <height>80</height>
+                <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+                <texturefocus border="14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">round12.png</texturefocus>
+                <texturenofocus border="14" colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]">round12.png</texturenofocus>
+                <font>font27</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+                <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <textoffsetx>40</textoffsetx>
+                <label />
+                <width>80</width>
+                <onleft>2081</onleft>
+                <onright>2365</onright>
+                <onup>2300</onup>
+                <ondown>2200</ondown>
+              </control>
+              <control type="group">
+                <left>0</left>
+                <top>0</top>
+                <width>80</width>
+                <height>80</height>
+                <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto" condition="Control.HasFocus(2304)">Conditional</animation>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>80</width>
+                  <height>80</height>
+                  <visible>!Control.HasFocus(2304)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.control)]" border="14">edge12.png</texture>
+                </control>
+                <control type="image">
+                  <left>20</left>
+                  <top>20</top>
+                  <width>40</width>
+                  <height>40</height>
+                  <visible>!Control.HasFocus(2304)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-bookmark-plus.png</texture>
+                </control>
+                <control type="image">
+                  <left>20</left>
+                  <top>20</top>
+                  <width>40</width>
+                  <height>40</height>
+                  <visible>Control.HasFocus(2304)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-fg)]">icon-bookmark-plus.png</texture>
+                </control>
+              </control>
+              <control type="label" id="2374">
+                <left>-110</left>
+                <top>92</top>
+                <width>300</width>
+                <height>34</height>
+                <visible>Control.HasFocus(2304)</visible>
+                <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+                <animation effect="fade" start="100" end="0" time="150">Hidden</animation>
+                <font>font12</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[Window(Home).Property(pley.word.30021)]</label>
+              </control>
+            </control>
+            <control type="group" id="2365">
+              <width>80</width>
+              <height>128</height>
+              <control type="button" id="2305">
+                <left>0</left>
+                <top>0</top>
+                <height>80</height>
+                <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+                <texturefocus border="14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">round12.png</texturefocus>
+                <texturenofocus border="14" colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]">round12.png</texturenofocus>
+                <font>font27</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+                <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <textoffsetx>40</textoffsetx>
+                <label />
+                <width>80</width>
+                <onleft>2364</onleft>
+                <onup>2300</onup>
+                <ondown>2200</ondown>
+              </control>
+              <control type="group">
+                <left>0</left>
+                <top>0</top>
+                <width>80</width>
+                <height>80</height>
+                <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto" condition="Control.HasFocus(2305)">Conditional</animation>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>80</width>
+                  <height>80</height>
+                  <visible>!Control.HasFocus(2305)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.control)]" border="14">edge12.png</texture>
+                </control>
+                <control type="image">
+                  <left>20</left>
+                  <top>20</top>
+                  <width>40</width>
+                  <height>40</height>
+                  <visible>!Control.HasFocus(2305)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-bookmark-check.png</texture>
+                </control>
+                <control type="image">
+                  <left>20</left>
+                  <top>20</top>
+                  <width>40</width>
+                  <height>40</height>
+                  <visible>Control.HasFocus(2305)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-fg)]">icon-bookmark-check.png</texture>
+                </control>
+              </control>
+              <control type="label" id="2375">
+                <left>-110</left>
+                <top>92</top>
+                <width>300</width>
+                <height>34</height>
+                <visible>Control.HasFocus(2305)</visible>
+                <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+                <animation effect="fade" start="100" end="0" time="150">Hidden</animation>
+                <font>font12</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[Window(Home).Property(pley.word.30103)]</label>
               </control>
             </control>
           </control>

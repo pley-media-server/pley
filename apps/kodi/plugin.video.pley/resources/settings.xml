@@ -86,6 +86,13 @@
             <heading>30161</heading>
           </control>
         </setting>
+        <!-- Pley's look: Home opens on its rows unless this is on, as on
+             Android TV. -->
+        <setting id="home_banner" type="boolean" label="30850" help="30851">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
       </group>
       <group id="2">
         <!-- This device's language: Automatic is Kodi's where Pley has it,

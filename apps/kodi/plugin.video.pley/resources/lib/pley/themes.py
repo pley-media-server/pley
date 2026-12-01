@@ -46,8 +46,10 @@ LAST = "appearance.shown"
 # token, opacity.
 MADE = (
     ("fg-85", "fg", 0.85),  # summaries
-    ("fg-80", "fg", 0.80),  # a theme preview's heading
+    ("fg-80", "fg", 0.80),  # a theme preview's heading; Home's dash in use
     ("fg-75", "fg", 0.75),  # a library card's second line
+    ("fg-50", "fg", 0.50),  # Home's dashes, focused
+    ("fg-30", "fg", 0.30),  # Home's dashes
     ("fg-20", "fg", 0.20),  # tracks under progress, a swatch's edge
     ("fg-15", "fg", 0.15),  # a theme preview's lines of text
     ("fg-12", "fg", 0.12),  # a library card's icon box
