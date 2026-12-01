@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-01
+
 ### Added
 
 - Settings › Playback › Player can play everything on AVPlay instead of
@@ -275,5 +277,6 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/7e14bb9d498d054a73b2176cd8949b6864ffacd9...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01.2...HEAD
+[0.1.0]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01.2
 [0.0.1]: https://github.com/pley-media-server/pley/tree/7e14bb9d498d054a73b2176cd8949b6864ffacd9
