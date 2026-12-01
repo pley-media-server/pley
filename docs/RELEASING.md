@@ -27,9 +27,8 @@ at their commit.
    TV:").
 2. On GitHub: **Actions → Prepare release → Run workflow**, or
    `gh workflow run prepare-release.yml`. Leave **Units** blank for every
-   unit with Unreleased entries but the web Samsung app (`samsung`), or name
-   them, each with its own bump where it differs from the default:
-   `server kodi:minor`. On the branch
+   unit with Unreleased entries, or name them, each with its own bump where
+   it differs from the default: `server kodi:minor`. On the branch
    `release/next`, made from master, it bumps each unit and opens a pull
    request whose description is the release's notes.
 3. Review the pull request and merge it. The merge starts the Release

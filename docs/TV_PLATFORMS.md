@@ -756,6 +756,11 @@ web app's package is signed with a Samsung certificate, so it is made by hand
 (`bun run tizen`); keep the author certificate, since every store update
 must be signed with it.
 
+The web app is released with the other units all the same, so its version
+goes up with its changes. Community catalogs such as Apps2Samsung build its
+package from master and offer an installed app an update only when the
+version in its `config.xml` is newer.
+
 Store requirements (**Samsung Apps TV Seller Office**): a public seller
 launches in the United States only; other countries need a partner
 contract. Reviewers need a demo server. Mandatory: launch within 10 s (5 s
