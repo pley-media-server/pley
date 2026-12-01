@@ -473,6 +473,25 @@ TEXT = {
     "featured_on_list": 30854,
     "featured_top_rated_in": 30855,
     "featured_top_rated": 30856,
+    # Audiobooks (books.py).
+    "audiobook": 30870,
+    "audiobooks": 30871,
+    "book_by": 30872,
+    "book_read_by": 30873,
+    "book_series_place": 30874,
+    "book_and": 30875,
+    "listen_again": 30876,
+    "mark_finished": 30877,
+    "mark_unfinished": 30878,
+    "book_parts": 30879,
+    "book_chapters": 30880,
+    "book_chapter": 30881,
+    "book_heard": 30882,
+    "book_up_to": 30883,
+    "book_percent_heard": 30884,
+    "book_nothing_to_play": 30885,
+    "pause": 30886,
+    "listen": 30887,
 }
 
 # Words that count, by name: their first id, the form "one", then "many"
@@ -504,6 +523,8 @@ COUNTS = {
     "stars": 30779,
     "episodes_in_library": 30782,
     "collections": 30785,
+    "parts": 30890,
+    "books": 30893,
 }
 
 # The months' and the days' short names, January and Monday first.

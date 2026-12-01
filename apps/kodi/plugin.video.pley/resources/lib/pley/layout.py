@@ -307,6 +307,10 @@ ITEM_INFO_LINE = 3055  # an episode's "Season 1 · Episode 3 · 45 min"
 ITEM_SEASONS = 3060  # the season tabs
 ITEM_ROWS = 3200
 ITEM_SLOTS = 4  # episodes (an artist's albums, an album's tracks), extras, cast, more like this
+# An audiobook's page is an item page: how far the profile is in it, a bar
+# under its line of how much is heard (BookView's).
+ITEM_BAR = 12001
+ITEM_BAR_WIDTH = 480
 
 # A library (TvLibraryScreen): its tabs, its controls, its grid; its
 # Recommended tab's rows.
@@ -336,7 +340,7 @@ LIBRARY_SLOTS = 10
 SEARCH_FIELD = 5011
 SEARCH_EMPTY_TITLE, SEARCH_EMPTY_BODY = 5012, 5013
 SEARCH_ROWS = 5200
-SEARCH_SLOTS = 7  # movies, shows, episodes, people, music, Live TV's channels and Discover
+SEARCH_SLOTS = 8  # movies, shows, episodes, music, audiobooks, Live TV's channels, people and Discover
 
 # A grid page: playlists, a playlist, collections, a collection, a person.
 GRID_TITLE, GRID_SUBTITLE = 6011, 6012

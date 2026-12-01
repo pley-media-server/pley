@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import xbmcgui
 
+from . import kodi
 from . import layout as L
 from . import words
 from .listing import image
@@ -18,6 +19,7 @@ BACKDROP_WIDTH = 1280
 
 PLAYABLE = ("movie", "episode", "extra", "track")
 VIDEO = ("movie", "show", "season", "episode")
+BOOKS = ("audiobook", "part")
 
 # The glyph cut out of Pley's mark on a tile's placeholder, by the item's
 # kind (the API's): its library's, else DEFAULT_GLYPH. Every app draws the
@@ -52,6 +54,9 @@ def picture(base: str, item: dict, shape: str):
         else:
             url = item.get("thumb_url") or item.get("backdrop_url")
         url = url or item.get("poster_url")
+        if not url and kind == "part" and item.get("parent_id"):
+            # A book's part shows its book's cover.
+            url = "/api/items/%d/images/poster" % item["parent_id"]
     else:
         url = item.get("poster_url")
         for parent in ("parent_id", "grandparent_id"):
@@ -82,6 +87,12 @@ def captions(item: dict, shape: str) -> tuple:
         # An album's tracks, numbered, with their length (the web's track list).
         numbered = "%d. %s" % (item["index"], title) if item.get("index") is not None else title
         return numbered, words.clock(item.get("duration_ms"))
+    if shape == "episode" and item.get("kind") == "part":
+        # A book's parts, numbered, with their length and how far each is
+        # heard (BookView's part rows).
+        numbered = "%d. %s" % (item["index"], title) if item.get("index") is not None else title
+        heard = kodi.text("book_heard") if words.state(item).get("watched") else left
+        return numbered, " · ".join(p for p in (words.clock(item.get("duration_ms")), heard) if p)
     if shape == "landscape" and item.get("kind") == "episode":
         show = item.get("grandparent_title") or title
         second = left or (title if show != title else "")
@@ -172,12 +183,14 @@ def see_all(text: str) -> xbmcgui.ListItem:
 
 def row_shape(hub: dict, library_kind=None) -> str:
     """A row's tiles, as the web's hubAspect: Continue Watching as stills,
-    music as squares, the rest by their first item."""
-    if hub.get("key", "").startswith("continue"):
-        return "landscape"
-    if library_kind == "music":
-        return "square"
+    music and audiobooks (Continue Listening too) as squares, the rest by
+    their first item."""
+    key = hub.get("key", "")
     first = (hub.get("items") or [{}])[0].get("kind")
+    if key.startswith("continue_listening") or library_kind in ("music", "audiobooks") or first in BOOKS:
+        return "square"
+    if key.startswith("continue"):
+        return "landscape"
     if first == "episode":
         return "landscape"
     if first in ("artist", "album", "track"):
@@ -285,9 +298,10 @@ def _pick_featured(rows: list, count: int, featurable) -> list:
 
 def hero_of(rows: list):
     """The item Home's hero shows: the first of Continue Watching, else the
-    newest video in the rows, else the newest item."""
+    newest video in the rows, else the newest item. Continue Listening's
+    books are listened to from their rows, as on the other TV apps."""
     for row in rows:
-        if row["key"].startswith("continue") and row["items"]:
+        if row["key"].startswith("continue") and row["items"] and row["items"][0].get("kind") not in BOOKS:
             return row["items"][0]
     every = [item for row in rows for item in row["items"]]
     videos = [item for item in every if item.get("kind") in VIDEO]

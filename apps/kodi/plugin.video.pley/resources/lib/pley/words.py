@@ -109,6 +109,11 @@ def card_subtitle(item: dict) -> str:
         return " · ".join(p for p in (item.get("parent_title") or "", year) if p)
     if kind == "track":
         return " · ".join(p for p in (item.get("grandparent_title") or "", item.get("parent_title") or "") if p)
+    # A book is known by its writers, as on the web; its part by its book.
+    if kind == "audiobook":
+        return ", ".join(a for a in item.get("authors") or [] if isinstance(a, str))
+    if kind == "part":
+        return item.get("parent_title") or ""
     return ""
 
 

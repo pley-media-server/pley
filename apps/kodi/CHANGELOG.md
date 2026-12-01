@@ -13,6 +13,11 @@ describes how they are made.
 - Themes: Appearance, in your profile's menu and in the add-on's settings
   (Screens), picks one of the nine themes and an accent over it, kept for
   each profile on this Kodi, as on the other TVs.
+- Audiobooks: book libraries in the rail, Continue Listening on Home,
+  books in search, and a page for each book with who wrote and reads it,
+  how far you are, Play where you left off on any device, From the start,
+  Mark as finished, and its parts or chapters. Books play in Kodi's music
+  player, part after part, and in Kodi's lists too.
 
 ### Changed
 
@@ -25,6 +30,11 @@ describes how they are made.
   for each at the top right that Up reaches and Left and Right turn.
 - The hero puts a movie or a show on My List, as on the other TV apps,
   where it offered Mark as watched.
+
+### Fixed
+
+- A track sent to Kodi from another device with a place to start at
+  starts there, where it started from its beginning.
 
 ## [0.1.14] - 2026-11-28
 

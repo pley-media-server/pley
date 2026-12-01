@@ -81,8 +81,9 @@ const add = (name, width, height, body) => pictures.push({ name, width, height, 
 for (const name of [
   "search", "house", "clapperboard", "tv", "music", "image", "folder", "list-music", "layers", "settings",
   "play", "refresh-cw", "arrow-up-narrow-wide", "arrow-down-wide-narrow", "sliders-horizontal", "chevron-down",
-  "check", "circle-check", "server", "log-out", "lock", "tv-minimal", "chevron-right", "arrow-up-down",
-  "rotate-ccw", "eye-off", "bookmark-plus", "bookmark-check", "list-plus", "film", "ellipsis", "info", "shuffle",
+  "check", "circle-check", "server", "log-out", "lock", "tv-minimal", "chevron-right", "book-headphones",
+  "arrow-up-down", "rotate-ccw", "eye-off", "bookmark-plus", "bookmark-check", "list-plus", "film", "ellipsis",
+  "info", "shuffle",
 ]) {
   add(`icon-${name}.png`, 40, 40, icon(name, 40, WHITE));
 }

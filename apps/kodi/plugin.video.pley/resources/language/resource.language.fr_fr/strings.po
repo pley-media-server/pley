@@ -2250,6 +2250,117 @@ msgctxt "#30856"
 msgid "Top rated"
 msgstr "Mieux notés"
 
+msgctxt "#30870"
+msgid "Audiobook"
+msgstr "Livre audio"
+
+msgctxt "#30871"
+msgid "Audiobooks"
+msgstr "Livres audio"
+
+#. A book's writers: By A and B
+msgctxt "#30872"
+msgid "By %s"
+msgstr "De %s"
+
+#. A book's narrators
+msgctxt "#30873"
+msgid "Read by %s"
+msgstr "Lu par %s"
+
+#. A book's series, and its place in it
+msgctxt "#30874"
+msgid "%s, book %s"
+msgstr "%s, tome %s"
+
+#. Between the last two names of a list: A, B and C
+msgctxt "#30875"
+msgid "and"
+msgstr "et"
+
+msgctxt "#30876"
+msgid "Listen again"
+msgstr "Réécouter"
+
+msgctxt "#30877"
+msgid "Mark as finished"
+msgstr "Marquer comme terminé"
+
+msgctxt "#30878"
+msgid "Mark as not finished"
+msgstr "Marquer comme non terminé"
+
+#. A book's files, in order
+msgctxt "#30879"
+msgid "Parts"
+msgstr "Parties"
+
+msgctxt "#30880"
+msgid "Chapters"
+msgstr "Chapitres"
+
+msgctxt "#30881"
+msgid "Chapter %d"
+msgstr "Chapitre %d"
+
+#. A book's part, heard to its end
+msgctxt "#30882"
+msgid "Finished"
+msgstr "Terminée"
+
+#. The part of a book Play goes on from
+msgctxt "#30883"
+msgid "Up to %s"
+msgstr "Vous en êtes à %s"
+
+#. How much of a book is heard: 37% heard
+msgctxt "#30884"
+msgid "%s%% heard"
+msgstr "%s %% écouté"
+
+msgctxt "#30885"
+msgid "Nothing to play: this book has no parts."
+msgstr "Rien à écouter : ce livre n’a aucune partie."
+
+msgctxt "#30886"
+msgid "Pause"
+msgstr "Pause"
+
+#. A book's Play
+msgctxt "#30887"
+msgid "Play"
+msgstr "Écouter"
+
+#. Counted, one: 1 in English and Spanish, 0 and 1 in French
+msgctxt "#30890"
+msgid "%s part"
+msgstr "%s partie"
+
+#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
+msgctxt "#30891"
+msgid "%s parts"
+msgstr "%s de parties"
+
+#. Counted, other
+msgctxt "#30892"
+msgid "%s parts"
+msgstr "%s parties"
+
+#. Counted, one: 1 in English and Spanish, 0 and 1 in French
+msgctxt "#30893"
+msgid "%s book"
+msgstr "%s livre"
+
+#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
+msgctxt "#30894"
+msgid "%s books"
+msgstr "%s de livres"
+
+#. Counted, other
+msgctxt "#30895"
+msgid "%s books"
+msgstr "%s livres"
+
 #. Named in itself, the same in every language
 msgctxt "#30608"
 msgid "简体中文"

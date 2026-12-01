@@ -2250,6 +2250,117 @@ msgctxt "#30856"
 msgid "Top rated"
 msgstr "评分最高"
 
+msgctxt "#30870"
+msgid "Audiobook"
+msgstr "有声书"
+
+msgctxt "#30871"
+msgid "Audiobooks"
+msgstr "有声书"
+
+#. A book's writers: By A and B
+msgctxt "#30872"
+msgid "By %s"
+msgstr "作者：%s"
+
+#. A book's narrators
+msgctxt "#30873"
+msgid "Read by %s"
+msgstr "朗读：%s"
+
+#. A book's series, and its place in it
+msgctxt "#30874"
+msgid "%s, book %s"
+msgstr "%s，第 %s 册"
+
+#. Between the last two names of a list: A, B and C
+msgctxt "#30875"
+msgid "and"
+msgstr "和"
+
+msgctxt "#30876"
+msgid "Listen again"
+msgstr "再听一遍"
+
+msgctxt "#30877"
+msgid "Mark as finished"
+msgstr "标记为已听完"
+
+msgctxt "#30878"
+msgid "Mark as not finished"
+msgstr "标记为未听完"
+
+#. A book's files, in order
+msgctxt "#30879"
+msgid "Parts"
+msgstr "分段"
+
+msgctxt "#30880"
+msgid "Chapters"
+msgstr "章节"
+
+msgctxt "#30881"
+msgid "Chapter %d"
+msgstr "第 %d 章"
+
+#. A book's part, heard to its end
+msgctxt "#30882"
+msgid "Finished"
+msgstr "已听完"
+
+#. The part of a book Play goes on from
+msgctxt "#30883"
+msgid "Up to %s"
+msgstr "听到 %s"
+
+#. How much of a book is heard: 37% heard
+msgctxt "#30884"
+msgid "%s%% heard"
+msgstr "已听 %s%%"
+
+msgctxt "#30885"
+msgid "Nothing to play: this book has no parts."
+msgstr "无法播放：这本书没有任何分段。"
+
+msgctxt "#30886"
+msgid "Pause"
+msgstr "暂停"
+
+#. A book's Play
+msgctxt "#30887"
+msgid "Play"
+msgstr "播放"
+
+#. Counted, one: 1 in English and Spanish, 0 and 1 in French
+msgctxt "#30890"
+msgid "%s part"
+msgstr "%s 个分段"
+
+#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
+msgctxt "#30891"
+msgid "%s parts"
+msgstr "%s 个分段"
+
+#. Counted, other
+msgctxt "#30892"
+msgid "%s parts"
+msgstr "%s 个分段"
+
+#. Counted, one: 1 in English and Spanish, 0 and 1 in French
+msgctxt "#30893"
+msgid "%s book"
+msgstr "%s 本书"
+
+#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
+msgctxt "#30894"
+msgid "%s books"
+msgstr "%s 本书"
+
+#. Counted, other
+msgctxt "#30895"
+msgid "%s books"
+msgstr "%s 本书"
+
 #. Named in itself, the same in every language
 msgctxt "#30608"
 msgid "简体中文"

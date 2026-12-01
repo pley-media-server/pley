@@ -24,7 +24,7 @@ from urllib.parse import quote_plus, urlencode
 import xbmc
 import xbmcgui
 
-from . import api, categories, kodi, language, livetv, playback, profiles, requests, themes, tiles, tracks, words
+from . import api, books, categories, kodi, language, livetv, playback, profiles, requests, themes, tiles, tracks, words
 from . import layout as L
 from .asking import AWAY, FOUND_SHOWN
 from .listing import image, list_item
@@ -59,7 +59,12 @@ SORTS = ("title", "year", "added", "rating", "user_rating", "release", "duration
 KIND_SORTS = {
     "shows": tuple(s for s in SORTS if s != "duration"),
     "music": ("title", "added", "user_rating", "last_played"),
+    # Books by title, year or when they came (the web's BookLibrary).
+    "audiobooks": ("title", "year", "added"),
 }
+# Libraries whose Library tab only sorts, in a grid of squares, and which
+# have no Collections tab.
+SQUARE_KINDS = ("music", "audiobooks")
 SORT_NAMES = {
     "title": "sort_title",
     "added": "sort_added",
@@ -77,7 +82,7 @@ QUALITY_FILTERS = {
     "resolution": ("resolutions", lambda: words.RESOLUTIONS),
     "dynamic_range": ("dynamic_ranges", words.dynamic_ranges),
 }
-LIBRARY_ICONS = {"movies": "icon-clapperboard.png", "shows": "icon-tv.png", "music": "icon-music.png"}
+LIBRARY_ICONS = {"movies": "icon-clapperboard.png", "shows": "icon-tv.png", "music": "icon-music.png", "audiobooks": "icon-book-headphones.png"}
 PAGE = 120
 # What a playlist takes (shows, seasons, artists and albums add their
 # episodes or tracks), and of which kind.
@@ -1003,9 +1008,12 @@ class Window(xbmcgui.WindowXML):
 
     def play(self, item: dict, from_start: bool = False) -> None:
         """Plays `item` (a show or season: the episode to watch next; an
-        artist or album: its tracks)."""
+        artist or album: its tracks; an audiobook: its parts, from where
+        the profile is in it)."""
         if item.get("kind") in MUSIC_PAGES:
             return self.play_music(item)
+        if item.get("kind") in tiles.BOOKS:
+            return self.play_book(item, from_start)
         try:
             if item.get("kind") in ("show", "season"):
                 found = self.session.get("/api/items/%d/on-deck" % item["id"]).get("item")
@@ -1035,6 +1043,22 @@ class Window(xbmcgui.WindowXML):
             return self.toast(T("no_tracks"))
         queue, at = playback.queue(self.session.base, tracks, at, shuffle)
         xbmc.Player().play(queue, startpos=at)
+
+    def play_book(self, item: dict, from_start: bool = False) -> None:
+        """An audiobook in Kodi's music playlist, its parts in order, from
+        where the profile is in it on any device, asked of the server now
+        (playback.book_queue); `from_start`: from its first part's start."""
+        try:
+            parts, at, start = playback.book_queue(self.session, item, from_start)
+        except api.ApiError as e:
+            return self.toast(T("server_error") % e.message, 6)
+        self.play_parts(parts, at, start)
+
+    def play_parts(self, parts: list, at: int, start_ms: int) -> None:
+        """A book's `parts` from part `at`, `start_ms` into it."""
+        if not parts:
+            return self.toast(T("book_nothing_to_play"))
+        playback.play_book(self.session.base, parts, at, start_ms, xbmc.Player())
 
     def set_watched(self, item: dict, watched: bool) -> None:
         self.session.client.post("/api/items/%d/%s" % (item["id"], "watched" if watched else "unwatched"))
@@ -1148,6 +1172,9 @@ class Window(xbmcgui.WindowXML):
             return self.play(item, from_start=True)
         if kind == "track":
             return self.play(item, from_start=True)
+        if kind == "part" and item.get("parent_id"):
+            # A book's part: the book's page.
+            return self.open(Item(self, item["parent_id"]))
         self.open(Item(self, item["id"], item))
 
 
@@ -1209,7 +1236,7 @@ def named_tokens(tokens, names: dict) -> list:
 
 
 # What a library of each kind holds, as kodi.COUNTS names it.
-LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "music": "artists"}
+LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "music": "artists", "audiobooks": "books"}
 
 
 def library_noun(library: dict) -> str:
@@ -1415,10 +1442,19 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
         win.place(ids["title"], L.GUTTER, title_top)
         y = title_top + max(count, 1) * 82
     win.put(ids["title"], title)
-    for piece in ("context", "meta", "left", "genres", "summary", "credits"):
+    for piece in ("context", "meta", "left", "bar", "genres", "summary", "credits"):
         if piece not in ids:
             continue
         value = info.get(piece)
+        if piece == "bar":
+            # How much of a book is heard, 0 to 1 (None: no bar).
+            win.visible(ids[piece], value is not None)
+            if value is not None:
+                y += gaps[piece]
+                win.place(ids[piece], L.GUTTER, y)
+                win.c(ids[piece]).setPercent(value * 100.0)
+                y += 8
+            continue
         shown = bool(value)
         if piece == "summary":
             win.visible(ids[piece], shown)
@@ -1998,8 +2034,10 @@ class Item(Screen):
         self.summary = summary
         self.rows = Rows(win, L.ITEM_ROWS, L.ITEM_SLOTS, ("poster", "landscape", "episode", "person", "square"))
         self.detail = {}
-        # An artist's albums, an album's tracks.
+        # An artist's albums, an album's tracks, an audiobook's parts.
         self.children = []
+        # The chapters of an audiobook in one file (books.playable_chapters).
+        self.chapters = []
         self.seasons = []
         self.season = None
         self.episodes = []
@@ -2042,6 +2080,10 @@ class Item(Screen):
             calls.append(("episodes", lambda: s.get("/api/items/%d/children" % parent, summaries=1).get("items", [])))
         elif kind in MUSIC_PAGES:
             calls.append(("children", lambda: s.get("/api/items/%d/children" % self.item_id).get("items", [])))
+        elif kind == "audiobook":
+            # Its parts, and the one Play goes on in.
+            calls.append(("children", lambda: playback.book_parts(s, self.item_id)))
+            calls.append(("on_deck", lambda: s.get("/api/items/%d/on-deck" % self.item_id).get("item")))
         if kind in ("movie", "show"):
             calls.append(("related", lambda: s.get("/api/items/%d/related" % self.item_id).get("items", [])))
         answers = dict(zip([name for name, _ in calls], api.together(*[call for _, call in calls]))) if calls else {}
@@ -2051,6 +2093,11 @@ class Item(Screen):
         self.children = answers.get("children") or []
         if kind == "artist":
             self.children = newest_first(self.children)
+        self.chapters = []
+        if kind == "audiobook" and len(self.children) == 1:
+            # A book in one file is gone through by its chapters.
+            files = s.detail(self.children[0]["id"]).get("files") or []
+            self.chapters = books.playable_chapters(files[0] if files else None)
         if kind == "show":
             self.seasons = answers.get("seasons") or []
             wanted = (self.on_deck or {}).get("parent_id")
@@ -2067,6 +2114,12 @@ class Item(Screen):
             rows.append({"key": "albums", "title": T("albums"), "shape": "square", "items": self.children})
         if d["kind"] == "album" and self.children:
             rows.append({"key": "tracks", "title": T("tracks_row"), "shape": "episode", "items": self.children})
+        if d["kind"] == "audiobook" and self.chapters:
+            base = self.session.base
+            chapters = [dict(chapter, at=at) for at, chapter in enumerate(self.chapters)]
+            rows.append({"key": "chapters", "title": T("book_chapters"), "shape": "episode", "items": chapters, "tile": lambda c: chapter_tile(base, d, c)})
+        elif d["kind"] == "audiobook" and self.children:
+            rows.append({"key": "parts", "title": T("book_parts"), "shape": "episode", "items": self.children})
         if self.episodes:
             title = words.season_title((self.season or {}).get("title"), (self.season or {}).get("index"))
             if d["kind"] in ("season", "episode"):
@@ -2100,6 +2153,10 @@ class Item(Screen):
             return (T("resume") if words.in_progress(d) else T("play")), d, words.in_progress(d)
         if d["kind"] in MUSIC_PAGES:
             return (T("play"), d, False) if self.children else (T("unavailable"), None, False)
+        if d["kind"] == "audiobook":
+            if not self.children:
+                return T("unavailable"), None, False
+            return books.play_label(d, self.children), d, books.started(d, self.children)
         target = self.on_deck
         if not target:
             return T("unavailable"), None, False
@@ -2147,6 +2204,7 @@ class Item(Screen):
         elif kind == "album":
             context = d.get("parent_title") or ""
         music = kind in MUSIC_PAGES
+        book = kind == "audiobook"
         label, target, resumes = self.primary()
         genres = list(d.get("genres") or [])
         info = {
@@ -2154,27 +2212,41 @@ class Item(Screen):
             "context": context,
             "meta": self.meta_line(),
             "left": words.time_left(words.state(target).get("position_ms"), target.get("duration_ms")) if resumes and target else "",
+            "bar": None,
             "genres": " · ".join(genres),
             "summary": (d.get("summary") or "").strip(),
             "credits": credits_line(d),
         }
+        if book:
+            # Who wrote it under its title, who reads it at the foot, and
+            # how far the profile is in it, with a bar (BookView's).
+            info.update(context=books.byline(d), left=books.progress(d, self.children, self.on_deck), credits=books.read_by(d))
+            if resumes:
+                info["bar"] = books.fraction(d, self.children)
+            if self.playing_part() is not None:
+                # Kodi plays it: Play pauses it, or plays it on.
+                label = T("resume") if xbmc.getCondVisibility("Player.Paused") else T("pause")
         ids = {
             "title": L.ITEM_TITLE,
             "context": L.ITEM_CONTEXT,
             "meta": L.ITEM_META,
             "left": L.ITEM_LEFT,
+            "bar": L.ITEM_BAR,
             "genres": L.ITEM_GENRES,
             "summary": L.ITEM_SUMMARY,
             "credits": L.ITEM_CREDITS,
         }
-        gaps = {"context": 16, "meta": 24, "left": 16, "genres": 12, "summary": 20, "credits": 16, "buttons": 44}
+        gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "summary": 20, "credits": 16, "buttons": 44}
         top = hero_lines(win, ids, info, gaps)
         win.place(L.ITEM_BUTTONS_BOX, L.GUTTER, top)
         self.first_y = top + L.BUTTON + L.BUTTON_LABEL_ROOM + 16 + L.ROW_GAP
         win.put(L.ITEM_PLAY, label)
         self.playable = target is not None
         win.c(L.ITEM_PLAY).setEnabled(self.playable)
-        watched = bool(words.state(d).get("watched"))
+        watched = books.finished(self.children) if book else bool(words.state(d).get("watched"))
+        # A book is finished, not watched.
+        win.put(L.button_label(L.ITEM_WATCHED), T("mark_finished") if book else T("mark_watched"))
+        win.put(L.button_label(L.ITEM_UNWATCHED), T("mark_unfinished") if book else T("mark_unwatched"))
         listable = kind in ("movie", "show")
         # Music is played and added to playlists; it isn't marked watched.
         shown = {
@@ -2214,10 +2286,35 @@ class Item(Screen):
             ids_ = [e["id"] for e in self.episodes]
             if current in ids_:
                 win.c(L.slot_list(L.ITEM_ROWS, 0, "episode")).selectItem(ids_.index(current))
+        # A book's parts start on the one Play goes on in, its chapters on
+        # the one it is in.
+        at = self.book_place() if book else 0
+        if at > 0:
+            win.c(L.slot_list(L.ITEM_ROWS, 0, "episode")).selectItem(at)
+
+    def book_place(self) -> int:
+        """The part Play goes on in, or the chapter of a book in one file
+        the profile is in."""
+        if self.chapters:
+            part = self.children[0]
+            return max(books.chapter_at(self.chapters, playback.resume_at(part)), 0)
+        ids_ = [p.get("id") for p in self.children]
+        current = (self.on_deck or {}).get("id")
+        return ids_.index(current) if current in ids_ else 0
+
+    def playing_part(self):
+        """The part of this book Kodi's music player has (None: another
+        book, other music, or none)."""
+        return playback.playing_part(self.children) if self.detail.get("kind") == "audiobook" else None
 
     def meta_line(self) -> list:
         d = self.detail
-        found = words.music_meta(d, self.children) if d["kind"] in MUSIC_PAGES else words.item_meta(d, self.seasons)
+        if d["kind"] == "audiobook":
+            found = books.meta(d, self.children)
+        elif d["kind"] in MUSIC_PAGES:
+            found = words.music_meta(d, self.children)
+        else:
+            found = words.item_meta(d, self.seasons)
         return found[: L.META_PIECES]
 
     def trailer(self):
@@ -2241,7 +2338,9 @@ class Item(Screen):
             # The plugin's picker (null: TMDB's seasons weren't known yet).
             title = d.get("title") or ""
             actions.append((T("request_more_seasons"), lambda: run_plugin(route="more_seasons", id=d["id"], title=title)))
-        actions.append((T("your_rating"), self.rate))
+        if d["kind"] != "audiobook":
+            # Books aren't rated (docs/API.md).
+            actions.append((T("your_rating"), self.rate))
         return actions
 
     def rate(self) -> None:
@@ -2390,7 +2489,12 @@ class Item(Screen):
     def click(self, control_id: int) -> None:
         win, d = self.win, self.detail
         try:
-            if control_id == L.ITEM_PLAY:
+            if control_id == L.ITEM_PLAY and self.playing_part() is not None:
+                # The book plays in Kodi: Play pauses it, or plays it on.
+                paused = xbmc.getCondVisibility("Player.Paused")
+                xbmc.Player().pause()
+                win.put(L.ITEM_PLAY, T("pause") if paused else T("resume"))
+            elif control_id == L.ITEM_PLAY:
                 _, target, _ = self.primary()
                 if target is not None:
                     win.play(target)
@@ -2424,14 +2528,36 @@ class Item(Screen):
                     elif row["key"] == "tracks":
                         # The album plays on from the track.
                         win.play_music(d, at=self.children.index(item), tracks=self.children)
+                    elif row["key"] == "parts":
+                        self.play_part(item)
+                    elif row["key"] == "chapters":
+                        self.play_chapter(item)
                     else:
                         win.open_item(item)
         except api.ApiError as e:
             win.toast(T("server_error") % e.message, 6)
 
+    def play_part(self, part: dict) -> None:
+        """A part of the book: the part Kodi plays pauses or plays on;
+        another plays the book from it, where it was left in it."""
+        if self.playing_part() is part:
+            return xbmc.Player().pause()
+        self.win.play_parts(self.children, self.children.index(part), playback.resume_at(part))
+
+    def play_chapter(self, chapter: dict) -> None:
+        """A chapter of a book in one file: from its start, the part Kodi
+        plays moved there."""
+        if self.playing_part() is not None:
+            player = xbmc.Player()
+            player.seekTime(chapter["start_ms"] / 1000.0)
+            if xbmc.getCondVisibility("Player.Paused"):
+                player.pause()
+            return
+        self.win.play_parts(self.children, 0, int(chapter["start_ms"]))
+
     def menu(self, control_id: int) -> None:
         found = self.rows.selected(control_id)
-        if found is not None and found[1]["key"] != "cast":
+        if found is not None and found[1]["key"] not in ("cast", "parts", "chapters"):
             self.win.tile_menu(found[2])
 
     def refresh(self) -> None:
@@ -2517,8 +2643,9 @@ class Library(Screen):
         self.loading = False
 
     def tabs(self) -> tuple:
-        """Recommended, Library and Collections; music has no Collections."""
-        if self.library.get("kind") == "music":
+        """Recommended, Library and Collections; music and audiobooks have
+        no Collections."""
+        if self.library.get("kind") in SQUARE_KINDS:
             return ("recommended", "all")
         return ("recommended", "all", "collections")
 
@@ -2533,7 +2660,7 @@ class Library(Screen):
 
     @property
     def shape(self) -> str:
-        return "square" if self.library.get("kind") == "music" else "grid"
+        return "square" if self.library.get("kind") in SQUARE_KINDS else "grid"
 
     def sorts(self) -> tuple:
         return KIND_SORTS.get(self.library.get("kind"), SORTS)
@@ -2686,9 +2813,9 @@ class Library(Screen):
             win.visible(L.LIBRARY_SORT_DOWN, self.descending)
             for control in (L.LIBRARY_SORT, L.LIBRARY_SORT_DOWN):
                 win.put(control, sort_name)
-            # Music only sorts (TvLibraryScreen's chips); a filter that is on
-            # shows its twin, with a check.
-            music = self.library.get("kind") == "music"
+            # Music and audiobooks only sort (TvLibraryScreen's chips); a
+            # filter that is on shows its twin, with a check.
+            music = self.library.get("kind") in SQUARE_KINDS
             win.put(L.LIBRARY_FILTER, T("filter"))
             for chip, on, text in self.chips():
                 win.visible(chip, not music and not on)
@@ -3051,6 +3178,19 @@ class Library(Screen):
         self.rows.focus(i, max(min(at, last), 0))
 
 
+def chapter_tile(base: str, book: dict, chapter: dict) -> xbmcgui.ListItem:
+    """A chapter of a book in one file: its number and name, where it
+    starts, and the book's cover."""
+    at = chapter["at"]
+    li = xbmcgui.ListItem("%d. %s" % (at + 1, books.chapter_title(chapter, at)), words.clock(chapter["start_ms"]) or "0:00", offscreen=True)
+    found = tiles.picture(base, book, "episode")
+    if found:
+        li.setArt({"tile": found})
+    tiles.placeholder(li, book.get("title") or "", "audiobook")
+    li.setProperty("kind", "chapter")
+    return li
+
+
 def collection_line(collection: dict) -> str:
     """What a collection's page says under its name: its category (none for
     Other), then its summary."""
@@ -3189,6 +3329,7 @@ class Search(Screen):
                 (T("shows"), ("show", "season"), "poster"),
                 (T("episodes"), ("episode",), "episode"),
                 (T("music"), ("artist", "album", "track"), "square"),
+                (T("audiobooks"), ("audiobook",), "square"),
             ):
                 found = by_kind(kinds)
                 if found:

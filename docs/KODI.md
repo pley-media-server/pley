@@ -219,6 +219,44 @@ that something follows (an after-credits scene, a show's last minutes)
 keep Skip Credits, and Up Next comes when the file ends, as it does for an
 episode without credits.
 
+### Audiobooks
+
+Audiobook libraries are in the rail with a book's icon, as in the
+[Android app](ANDROID.md#libraries). The add-on asks for them with every
+request (`X-Pley-Features: audiobooks`, the proxy's too, for Kodi's player
+and artwork cache); an older server gives none.
+
+- **A book library** has Recommended (Continue Listening, Recently Added)
+  and Library, its books as square covers sorted by title, year or date
+  added, with no filters and no collections. Home has Continue Listening,
+  the books being heard, as squares; search finds books in a row of their
+  own. A book's tile says who wrote it.
+- **A book's page** says who wrote it under its title; its series ("Roads,
+  book 2", else Audiobook), year, length and parts; how far the profile
+  is in it, as a bar, the share heard, the time left and the part Play
+  goes on from ("Up to Part 4"); and who reads it, at its foot. **Play**
+  goes on where the profile is in the book on any device (the server's
+  on-deck part, from where it stopped), asked of the server as it is
+  pressed: Resume once started, Listen again once finished. From the
+  start and Mark as finished are beside it. Under it are the parts, each
+  with its length, how far it is heard, and a tick once heard to its end;
+  one plays the book from it, where it was left. A book in one file lists
+  its chapters instead, each from where it starts, and starts on the one
+  the profile is in.
+- **Playing:** a book plays in Kodi's music player, its parts as the music
+  queue, so Previous and Next go from part to part. Kodi's music player
+  starts a file at its beginning: once it plays, the service takes it to
+  where it goes on, and a moment of the file's start can be heard first.
+  Parts report their progress as tracks do, and one counts as heard in
+  its last 30 seconds (or its last tenth, when that is shorter), as the
+  server counts it. While Kodi plays the book, its page's Play pauses and
+  plays it on, the part playing does the same, and a chapter is sought.
+- **Kodi's lists** show a book library's books as folders, and a book's
+  parts under Resume (or Play, or Listen again), which plays the book as
+  its page's Play does. A part there goes on where it was left.
+- **Casts and the remote:** a book sent to Kodi plays as its Play does, a
+  part the book from it; the remote controls it as music.
+
 ### Live TV
 
 Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
@@ -662,9 +700,11 @@ needs the server and transcoder built
 PLEY_BIN=target/debug/pley PLEY_FFMPEG_DIR=/usr/bin python -m unittest test_e2e
 ```
 
-`test_asking.py` covers Discover, search's Discover entry, the picker
-and the requests' lists and actions, `test_news.py` the service's
-summary, refreshes and notices, and `test_requests.py` the rules and
+`test_books.py` covers audiobooks: the header, a book's page and its
+words, where Play starts, the service's seek and when a part is heard,
+Kodi's lists and casts. `test_asking.py` covers Discover, search's
+Discover entry, the picker and the requests' lists and actions,
+`test_news.py` the service's summary, refreshes and notices, and `test_requests.py` the rules and
 words; none reaches TMDB. `test_language.py` holds every language to
 English's words with the same values, French and Spanish to their
 punctuation, Chinese to one plural form and Western numbers, the language
@@ -695,9 +735,11 @@ add-on's changelog.
   profile's; a title's Details, the library's letter bar and a
   person's page; downloads; playing a video playlist through (a title in
   one opens its page).
-- No audiobooks: the server gives the add-on no audiobook library, nor
-  their books on Home, in search or in history. They are in the web and
-  desktop apps.
+- Audiobooks have no Speed, nor the other apps' back 15 seconds and
+  forward 30 seconds: Kodi's music player has no speed setting, and its
+  own skip steps apply. Previous and Next go from part to part, not
+  through the chapters of a book in one file, which its page lists; Kodi's
+  player names the part, not the chapter.
 - Picture subtitles picked in Kodi's player during a converted stream don't
   show; the profile's choice is burned in from the start.
 - Discover and the requests open in Kodi's lists, not Pley's own screens.

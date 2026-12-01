@@ -12683,6 +12683,14 @@
           <scroll>false</scroll>
           <label />
         </control>
+        <control type="progress" id="12001">
+          <left>192</left>
+          <top>416</top>
+          <width>480</width>
+          <height>8</height>
+          <texturebg colordiffuse="$INFO[Window(Home).Property(pley.color.fg-20)]" border="4">round4.png</texturebg>
+          <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="4">round4.png</midtexture>
+        </control>
         <control type="label" id="3015">
           <left>192</left>
           <top>420</top>
@@ -41092,6 +41100,7 @@
         <width>1920</width>
         <height>600</height>
         <onup>5250</onup>
+        <ondown>5270</ondown>
         <onleft>100</onleft>
         <control type="label" id="5261">
           <left>192</left>
@@ -41509,6 +41518,7 @@
             </control>
           </focusedlayout>
           <onup>5250</onup>
+          <ondown>5270</ondown>
           <onleft>100</onleft>
         </control>
         <control type="list" id="5265">
@@ -41737,6 +41747,7 @@
             </control>
           </focusedlayout>
           <onup>5250</onup>
+          <ondown>5270</ondown>
           <onleft>100</onleft>
         </control>
         <control type="fixedlist" id="5266">
@@ -41891,6 +41902,7 @@
             </control>
           </focusedlayout>
           <onup>5250</onup>
+          <ondown>5270</ondown>
           <onleft>100</onleft>
         </control>
         <control type="fixedlist" id="5264">
@@ -42297,6 +42309,7 @@
             </control>
           </focusedlayout>
           <onup>5250</onup>
+          <ondown>5270</ondown>
           <onleft>100</onleft>
         </control>
         <control type="fixedlist" id="5267">
@@ -42523,6 +42536,1447 @@
             </control>
           </focusedlayout>
           <onup>5250</onup>
+          <ondown>5270</ondown>
+          <onleft>100</onleft>
+        </control>
+      </control>
+      <control type="group" id="5270">
+        <left>0</left>
+        <top>1080</top>
+        <width>1920</width>
+        <height>600</height>
+        <onup>5260</onup>
+        <onleft>100</onleft>
+        <control type="label" id="5271">
+          <left>192</left>
+          <top>0</top>
+          <width>1500</width>
+          <height>48</height>
+          <font>font36_title</font>
+          <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+          <align>left</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <label />
+        </control>
+        <control type="fixedlist" id="5272">
+          <left>-52</left>
+          <top>46</top>
+          <width>1972</width>
+          <height>450</height>
+          <orientation>horizontal</orientation>
+          <focusposition>1</focusposition>
+          <movement>0</movement>
+          <scrolltime tween="cubic" easing="out">200</scrolltime>
+          <itemlayout width="244" height="450">
+            <control type="group">
+              <left>0</left>
+              <top>30</top>
+              <width>216</width>
+              <height>324</height>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>216</width>
+                <height>324</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-poster.png">$INFO[ListItem.Property(ph)]</texture>
+              </control>
+              <control type="image">
+                <left>65</left>
+                <top>119</top>
+                <width>86</width>
+                <height>86</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture>$INFO[ListItem.Property(mark)]</texture>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>216</width>
+                <height>324</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-poster.png" background="true">$INFO[ListItem.Art(tile)]</texture>
+                <aspectratio scalediffuse="false">scale</aspectratio>
+                <fadetime>150</fadetime>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>216</width>
+                <height>324</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="10">hairline.png</texture>
+              </control>
+              <control type="progress">
+                <left>0</left>
+                <top>316</top>
+                <width>216</width>
+                <height>8</height>
+                <visible>ListItem.IsResumable</visible>
+                <texturebg colordiffuse="99000000">pley-white.png</texturebg>
+                <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">pley-white.png</midtexture>
+                <info>ListItem.PercentPlayed</info>
+              </control>
+              <control type="image">
+                <left>164</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>164</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">tick-check.png</texture>
+              </control>
+              <control type="image">
+                <left>164</left>
+                <top>12</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),1)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>164</left>
+                <top>12</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),1)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>152</left>
+                <top>12</top>
+                <width>52</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),2)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>152</left>
+                <top>12</top>
+                <width>52</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),2)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>140</left>
+                <top>12</top>
+                <width>64</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),3)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>140</left>
+                <top>12</top>
+                <width>64</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),3)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>216</width>
+                <height>324</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.surface-2)]" border="10">round8.png</texture>
+              </control>
+              <control type="image">
+                <left>84</left>
+                <top>98</top>
+                <width>48</width>
+                <height>48</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-arrow-right.png</texture>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>162</top>
+                <width>216</width>
+                <height>48</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font32_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>382</top>
+              <width>234</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>416</top>
+              <width>234</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </itemlayout>
+          <focusedlayout width="244" height="450">
+            <control type="group">
+              <left>0</left>
+              <top>30</top>
+              <width>216</width>
+              <height>324</height>
+              <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>216</width>
+                <height>324</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-poster.png">$INFO[ListItem.Property(ph)]</texture>
+              </control>
+              <control type="image">
+                <left>65</left>
+                <top>119</top>
+                <width>86</width>
+                <height>86</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture>$INFO[ListItem.Property(mark)]</texture>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>216</width>
+                <height>324</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-poster.png" background="true">$INFO[ListItem.Art(tile)]</texture>
+                <aspectratio scalediffuse="false">scale</aspectratio>
+                <fadetime>150</fadetime>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>216</width>
+                <height>324</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="10">hairline.png</texture>
+              </control>
+              <control type="progress">
+                <left>0</left>
+                <top>316</top>
+                <width>216</width>
+                <height>8</height>
+                <visible>ListItem.IsResumable</visible>
+                <texturebg colordiffuse="99000000">pley-white.png</texturebg>
+                <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">pley-white.png</midtexture>
+                <info>ListItem.PercentPlayed</info>
+              </control>
+              <control type="image">
+                <left>164</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>164</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">tick-check.png</texture>
+              </control>
+              <control type="image">
+                <left>164</left>
+                <top>12</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),1)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>164</left>
+                <top>12</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),1)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>152</left>
+                <top>12</top>
+                <width>52</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),2)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>152</left>
+                <top>12</top>
+                <width>52</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),2)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>140</left>
+                <top>12</top>
+                <width>64</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),3)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>140</left>
+                <top>12</top>
+                <width>64</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),3)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>216</width>
+                <height>324</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.surface-2)]" border="10">round8.png</texture>
+              </control>
+              <control type="image">
+                <left>84</left>
+                <top>98</top>
+                <width>48</width>
+                <height>48</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-arrow-right.png</texture>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>162</top>
+                <width>216</width>
+                <height>48</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font32_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+              <control type="image">
+                <left>-12</left>
+                <top>-12</top>
+                <width>240</width>
+                <height>348</height>
+                <visible>Control.HasFocus(5272)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="24">ring.png</texture>
+              </control>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>382</top>
+              <width>234</width>
+              <height>34</height>
+              <visible>Control.HasFocus(5272) + String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font25_title</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>382</top>
+              <width>234</width>
+              <height>34</height>
+              <visible>!Control.HasFocus(5272) + String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>416</top>
+              <width>234</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </focusedlayout>
+          <onup>5260</onup>
+          <onleft>100</onleft>
+        </control>
+        <control type="list" id="5275">
+          <left>162</left>
+          <top>46</top>
+          <width>1758</width>
+          <height>334</height>
+          <orientation>horizontal</orientation>
+          <scrolltime tween="cubic" easing="out">200</scrolltime>
+          <itemlayout width="404" height="334">
+            <control type="group">
+              <left>30</left>
+              <top>0</top>
+              <control type="group">
+                <left>0</left>
+                <top>30</top>
+                <width>368</width>
+                <height>208</height>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>368</width>
+                  <height>208</height>
+                  <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                  <texture diffuse="mask-episode.png">$INFO[ListItem.Property(ph)]</texture>
+                </control>
+                <control type="image">
+                  <left>142</left>
+                  <top>62</top>
+                  <width>83</width>
+                  <height>83</height>
+                  <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                  <texture>$INFO[ListItem.Property(mark)]</texture>
+                </control>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>368</width>
+                  <height>208</height>
+                  <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                  <texture diffuse="mask-episode.png" background="true">$INFO[ListItem.Art(tile)]</texture>
+                  <aspectratio scalediffuse="false">scale</aspectratio>
+                  <fadetime>150</fadetime>
+                </control>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>368</width>
+                  <height>208</height>
+                  <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="10">hairline.png</texture>
+                </control>
+                <control type="progress">
+                  <left>0</left>
+                  <top>200</top>
+                  <width>368</width>
+                  <height>8</height>
+                  <visible>ListItem.IsResumable</visible>
+                  <texturebg colordiffuse="99000000">pley-white.png</texturebg>
+                  <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">pley-white.png</midtexture>
+                  <info>ListItem.PercentPlayed</info>
+                </control>
+                <control type="image">
+                  <left>316</left>
+                  <top>12</top>
+                  <width>40</width>
+                  <height>40</height>
+                  <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>316</left>
+                  <top>12</top>
+                  <width>40</width>
+                  <height>40</height>
+                  <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">tick-check.png</texture>
+                </control>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>266</top>
+                <width>394</width>
+                <height>34</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font12</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>left</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>300</top>
+                <width>394</width>
+                <height>34</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font12</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+                <align>left</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label2]</label>
+              </control>
+            </control>
+          </itemlayout>
+          <focusedlayout width="404" height="334">
+            <control type="group">
+              <left>30</left>
+              <top>0</top>
+              <control type="group">
+                <left>0</left>
+                <top>30</top>
+                <width>368</width>
+                <height>208</height>
+                <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>368</width>
+                  <height>208</height>
+                  <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                  <texture diffuse="mask-episode.png">$INFO[ListItem.Property(ph)]</texture>
+                </control>
+                <control type="image">
+                  <left>142</left>
+                  <top>62</top>
+                  <width>83</width>
+                  <height>83</height>
+                  <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                  <texture>$INFO[ListItem.Property(mark)]</texture>
+                </control>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>368</width>
+                  <height>208</height>
+                  <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                  <texture diffuse="mask-episode.png" background="true">$INFO[ListItem.Art(tile)]</texture>
+                  <aspectratio scalediffuse="false">scale</aspectratio>
+                  <fadetime>150</fadetime>
+                </control>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>368</width>
+                  <height>208</height>
+                  <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="10">hairline.png</texture>
+                </control>
+                <control type="progress">
+                  <left>0</left>
+                  <top>200</top>
+                  <width>368</width>
+                  <height>8</height>
+                  <visible>ListItem.IsResumable</visible>
+                  <texturebg colordiffuse="99000000">pley-white.png</texturebg>
+                  <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">pley-white.png</midtexture>
+                  <info>ListItem.PercentPlayed</info>
+                </control>
+                <control type="image">
+                  <left>316</left>
+                  <top>12</top>
+                  <width>40</width>
+                  <height>40</height>
+                  <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]" border="6">round4.png</texture>
+                </control>
+                <control type="image">
+                  <left>316</left>
+                  <top>12</top>
+                  <width>40</width>
+                  <height>40</height>
+                  <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">tick-check.png</texture>
+                </control>
+                <control type="image">
+                  <left>-12</left>
+                  <top>-12</top>
+                  <width>392</width>
+                  <height>232</height>
+                  <visible>Control.HasFocus(5275)</visible>
+                  <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="24">ring.png</texture>
+                </control>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>266</top>
+                <width>394</width>
+                <height>34</height>
+                <visible>Control.HasFocus(5275) + String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font25_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>left</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>266</top>
+                <width>394</width>
+                <height>34</height>
+                <visible>!Control.HasFocus(5275) + String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font12</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>left</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>300</top>
+                <width>394</width>
+                <height>34</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font12</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+                <align>left</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label2]</label>
+              </control>
+            </control>
+          </focusedlayout>
+          <onup>5260</onup>
+          <onleft>100</onleft>
+        </control>
+        <control type="fixedlist" id="5276">
+          <left>-28</left>
+          <top>46</top>
+          <width>1948</width>
+          <height>318</height>
+          <orientation>horizontal</orientation>
+          <focusposition>1</focusposition>
+          <movement>0</movement>
+          <scrolltime tween="cubic" easing="out">200</scrolltime>
+          <itemlayout width="220" height="318">
+            <control type="group">
+              <left>0</left>
+              <top>30</top>
+              <width>192</width>
+              <height>192</height>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>192</width>
+                <height>192</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-circle.png">$INFO[ListItem.Property(ph)]</texture>
+              </control>
+              <control type="image">
+                <left>57</left>
+                <top>57</top>
+                <width>77</width>
+                <height>77</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture>$INFO[ListItem.Property(mark)]</texture>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>192</width>
+                <height>192</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-circle.png" background="true">$INFO[ListItem.Art(tile)]</texture>
+                <aspectratio scalediffuse="false">scale</aspectratio>
+                <fadetime>150</fadetime>
+              </control>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>250</top>
+              <width>192</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>284</top>
+              <width>192</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </itemlayout>
+          <focusedlayout width="220" height="318">
+            <control type="group">
+              <left>0</left>
+              <top>30</top>
+              <width>192</width>
+              <height>192</height>
+              <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>192</width>
+                <height>192</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-circle.png">$INFO[ListItem.Property(ph)]</texture>
+              </control>
+              <control type="image">
+                <left>57</left>
+                <top>57</top>
+                <width>77</width>
+                <height>77</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture>$INFO[ListItem.Property(mark)]</texture>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>192</width>
+                <height>192</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-circle.png" background="true">$INFO[ListItem.Art(tile)]</texture>
+                <aspectratio scalediffuse="false">scale</aspectratio>
+                <fadetime>150</fadetime>
+              </control>
+              <control type="image">
+                <left>-12</left>
+                <top>-12</top>
+                <width>216</width>
+                <height>216</height>
+                <visible>Control.HasFocus(5276)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]">ring-circle.png</texture>
+              </control>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>250</top>
+              <width>192</width>
+              <height>34</height>
+              <visible>Control.HasFocus(5276) + String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font25_title</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>250</top>
+              <width>192</width>
+              <height>34</height>
+              <visible>!Control.HasFocus(5276) + String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>284</top>
+              <width>192</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+              <align>center</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </focusedlayout>
+          <onup>5260</onup>
+          <onleft>100</onleft>
+        </control>
+        <control type="fixedlist" id="5274">
+          <left>-100</left>
+          <top>46</top>
+          <width>2020</width>
+          <height>390</height>
+          <orientation>horizontal</orientation>
+          <focusposition>1</focusposition>
+          <movement>0</movement>
+          <scrolltime tween="cubic" easing="out">200</scrolltime>
+          <itemlayout width="292" height="390">
+            <control type="group">
+              <left>0</left>
+              <top>30</top>
+              <width>264</width>
+              <height>264</height>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>264</width>
+                <height>264</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-square.png">$INFO[ListItem.Property(ph)]</texture>
+              </control>
+              <control type="image">
+                <left>79</left>
+                <top>79</top>
+                <width>106</width>
+                <height>106</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture>$INFO[ListItem.Property(mark)]</texture>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>264</width>
+                <height>264</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-square.png" background="true">$INFO[ListItem.Art(tile)]</texture>
+                <aspectratio scalediffuse="false">scale</aspectratio>
+                <fadetime>150</fadetime>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>264</width>
+                <height>264</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="10">hairline.png</texture>
+              </control>
+              <control type="progress">
+                <left>0</left>
+                <top>256</top>
+                <width>264</width>
+                <height>8</height>
+                <visible>ListItem.IsResumable</visible>
+                <texturebg colordiffuse="99000000">pley-white.png</texturebg>
+                <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">pley-white.png</midtexture>
+                <info>ListItem.PercentPlayed</info>
+              </control>
+              <control type="image">
+                <left>212</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>212</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">tick-check.png</texture>
+              </control>
+              <control type="image">
+                <left>212</left>
+                <top>12</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),1)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>212</left>
+                <top>12</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),1)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>200</left>
+                <top>12</top>
+                <width>52</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),2)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>200</left>
+                <top>12</top>
+                <width>52</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),2)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>188</left>
+                <top>12</top>
+                <width>64</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),3)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>188</left>
+                <top>12</top>
+                <width>64</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),3)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>264</width>
+                <height>264</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.surface-2)]" border="10">round8.png</texture>
+              </control>
+              <control type="image">
+                <left>108</left>
+                <top>68</top>
+                <width>48</width>
+                <height>48</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-arrow-right.png</texture>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>132</top>
+                <width>264</width>
+                <height>48</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font32_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>322</top>
+              <width>282</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>356</top>
+              <width>282</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </itemlayout>
+          <focusedlayout width="292" height="390">
+            <control type="group">
+              <left>0</left>
+              <top>30</top>
+              <width>264</width>
+              <height>264</height>
+              <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>264</width>
+                <height>264</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-square.png">$INFO[ListItem.Property(ph)]</texture>
+              </control>
+              <control type="image">
+                <left>79</left>
+                <top>79</top>
+                <width>106</width>
+                <height>106</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture>$INFO[ListItem.Property(mark)]</texture>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>264</width>
+                <height>264</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture diffuse="mask-square.png" background="true">$INFO[ListItem.Art(tile)]</texture>
+                <aspectratio scalediffuse="false">scale</aspectratio>
+                <fadetime>150</fadetime>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>264</width>
+                <height>264</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="10">hairline.png</texture>
+              </control>
+              <control type="progress">
+                <left>0</left>
+                <top>256</top>
+                <width>264</width>
+                <height>8</height>
+                <visible>ListItem.IsResumable</visible>
+                <texturebg colordiffuse="99000000">pley-white.png</texturebg>
+                <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">pley-white.png</midtexture>
+                <info>ListItem.PercentPlayed</info>
+              </control>
+              <control type="image">
+                <left>212</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>212</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">tick-check.png</texture>
+              </control>
+              <control type="image">
+                <left>212</left>
+                <top>12</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),1)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>212</left>
+                <top>12</top>
+                <width>40</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),1)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>200</left>
+                <top>12</top>
+                <width>52</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),2)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>200</left>
+                <top>12</top>
+                <width>52</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),2)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>188</left>
+                <top>12</top>
+                <width>64</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),3)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="6">round4.png</texture>
+              </control>
+              <control type="label">
+                <left>188</left>
+                <top>12</top>
+                <width>64</width>
+                <height>36</height>
+                <visible>String.IsEqual(ListItem.Property(countsize),3)</visible>
+                <font>font20_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Property(count)]</label>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>264</width>
+                <height>264</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.surface-2)]" border="10">round8.png</texture>
+              </control>
+              <control type="image">
+                <left>108</left>
+                <top>68</top>
+                <width>48</width>
+                <height>48</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-arrow-right.png</texture>
+              </control>
+              <control type="label">
+                <left>0</left>
+                <top>132</top>
+                <width>264</width>
+                <height>48</height>
+                <visible>!String.IsEmpty(ListItem.Property(seeall))</visible>
+                <font>font32_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <scroll>false</scroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+              <control type="image">
+                <left>-12</left>
+                <top>-12</top>
+                <width>288</width>
+                <height>288</height>
+                <visible>Control.HasFocus(5274)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="24">ring.png</texture>
+              </control>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>322</top>
+              <width>282</width>
+              <height>34</height>
+              <visible>Control.HasFocus(5274) + String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font25_title</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>322</top>
+              <width>282</width>
+              <height>34</height>
+              <visible>!Control.HasFocus(5274) + String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>356</top>
+              <width>282</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </focusedlayout>
+          <onup>5260</onup>
+          <onleft>100</onleft>
+        </control>
+        <control type="fixedlist" id="5277">
+          <left>-212</left>
+          <top>46</top>
+          <width>2132</width>
+          <height>334</height>
+          <orientation>horizontal</orientation>
+          <focusposition>1</focusposition>
+          <movement>0</movement>
+          <scrolltime tween="cubic" easing="out">200</scrolltime>
+          <itemlayout width="404" height="334">
+            <control type="group">
+              <left>0</left>
+              <top>30</top>
+              <width>368</width>
+              <height>208</height>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>368</width>
+                <height>208</height>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.surface-2)]" border="10">round8.png</texture>
+              </control>
+              <control type="textbox">
+                <left>16</left>
+                <top>58</top>
+                <width>336</width>
+                <height>92</height>
+                <visible>String.IsEmpty(ListItem.Art(tile))</visible>
+                <font>font32_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>center</align>
+                <autoscroll>false</autoscroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+              <control type="image">
+                <left>32</left>
+                <top>24</top>
+                <width>304</width>
+                <height>160</height>
+                <texture background="true">$INFO[ListItem.Art(tile)]</texture>
+                <aspectratio>keep</aspectratio>
+                <fadetime>150</fadetime>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>368</width>
+                <height>208</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="10">hairline.png</texture>
+              </control>
+              <control type="progress">
+                <left>0</left>
+                <top>200</top>
+                <width>368</width>
+                <height>8</height>
+                <visible>ListItem.IsResumable</visible>
+                <texturebg colordiffuse="99000000">pley-white.png</texturebg>
+                <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">pley-white.png</midtexture>
+                <info>ListItem.PercentPlayed</info>
+              </control>
+              <control type="image">
+                <left>316</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>316</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">tick-check.png</texture>
+              </control>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>266</top>
+              <width>394</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>300</top>
+              <width>394</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </itemlayout>
+          <focusedlayout width="404" height="334">
+            <control type="group">
+              <left>0</left>
+              <top>30</top>
+              <width>368</width>
+              <height>208</height>
+              <animation effect="zoom" start="100" end="108" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>368</width>
+                <height>208</height>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.surface-2)]" border="10">round8.png</texture>
+              </control>
+              <control type="textbox">
+                <left>16</left>
+                <top>58</top>
+                <width>336</width>
+                <height>92</height>
+                <visible>String.IsEmpty(ListItem.Art(tile))</visible>
+                <font>font32_title</font>
+                <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+                <align>center</align>
+                <autoscroll>false</autoscroll>
+                <label>$INFO[ListItem.Label]</label>
+              </control>
+              <control type="image">
+                <left>32</left>
+                <top>24</top>
+                <width>304</width>
+                <height>160</height>
+                <texture background="true">$INFO[ListItem.Art(tile)]</texture>
+                <aspectratio>keep</aspectratio>
+                <fadetime>150</fadetime>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>368</width>
+                <height>208</height>
+                <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]" border="10">hairline.png</texture>
+              </control>
+              <control type="progress">
+                <left>0</left>
+                <top>200</top>
+                <width>368</width>
+                <height>8</height>
+                <visible>ListItem.IsResumable</visible>
+                <texturebg colordiffuse="99000000">pley-white.png</texturebg>
+                <midtexture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">pley-white.png</midtexture>
+                <info>ListItem.PercentPlayed</info>
+              </control>
+              <control type="image">
+                <left>316</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.on-art)]" border="6">round4.png</texture>
+              </control>
+              <control type="image">
+                <left>316</left>
+                <top>12</top>
+                <width>40</width>
+                <height>40</height>
+                <visible>String.IsEqual(ListItem.Property(state),watched)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">tick-check.png</texture>
+              </control>
+              <control type="image">
+                <left>-12</left>
+                <top>-12</top>
+                <width>392</width>
+                <height>232</height>
+                <visible>Control.HasFocus(5277)</visible>
+                <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="24">ring.png</texture>
+              </control>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>266</top>
+              <width>394</width>
+              <height>34</height>
+              <visible>Control.HasFocus(5277) + String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font25_title</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>266</top>
+              <width>394</width>
+              <height>34</height>
+              <visible>!Control.HasFocus(5277) + String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>0</left>
+              <top>300</top>
+              <width>394</width>
+              <height>34</height>
+              <visible>String.IsEmpty(ListItem.Property(seeall))</visible>
+              <font>font12</font>
+              <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+              <align>left</align>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </focusedlayout>
+          <onup>5260</onup>
           <onleft>100</onleft>
         </control>
       </control>

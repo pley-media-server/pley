@@ -2248,6 +2248,116 @@ msgstr ""
 #. Over a top rated title Home's banner features, in capitals, when its library has no name
 msgctxt "#30856"
 msgid "Top rated"
+
+msgctxt "#30870"
+msgid "Audiobook"
+msgstr ""
+
+msgctxt "#30871"
+msgid "Audiobooks"
+msgstr ""
+
+#. A book's writers: By A and B
+msgctxt "#30872"
+msgid "By %s"
+msgstr ""
+
+#. A book's narrators
+msgctxt "#30873"
+msgid "Read by %s"
+msgstr ""
+
+#. A book's series, and its place in it
+msgctxt "#30874"
+msgid "%s, book %s"
+msgstr ""
+
+#. Between the last two names of a list: A, B and C
+msgctxt "#30875"
+msgid "and"
+msgstr ""
+
+msgctxt "#30876"
+msgid "Listen again"
+msgstr ""
+
+msgctxt "#30877"
+msgid "Mark as finished"
+msgstr ""
+
+msgctxt "#30878"
+msgid "Mark as not finished"
+msgstr ""
+
+#. A book's files, in order
+msgctxt "#30879"
+msgid "Parts"
+msgstr ""
+
+msgctxt "#30880"
+msgid "Chapters"
+msgstr ""
+
+msgctxt "#30881"
+msgid "Chapter %d"
+msgstr ""
+
+#. A book's part, heard to its end
+msgctxt "#30882"
+msgid "Finished"
+msgstr ""
+
+#. The part of a book Play goes on from
+msgctxt "#30883"
+msgid "Up to %s"
+msgstr ""
+
+#. How much of a book is heard: 37% heard
+msgctxt "#30884"
+msgid "%s%% heard"
+msgstr ""
+
+msgctxt "#30885"
+msgid "Nothing to play: this book has no parts."
+msgstr ""
+
+msgctxt "#30886"
+msgid "Pause"
+msgstr ""
+
+#. A book's Play
+msgctxt "#30887"
+msgid "Play"
+msgstr ""
+
+#. Counted, one: 1 in English and Spanish, 0 and 1 in French
+msgctxt "#30890"
+msgid "%s part"
+msgstr ""
+
+#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
+msgctxt "#30891"
+msgid "%s parts"
+msgstr ""
+
+#. Counted, other
+msgctxt "#30892"
+msgid "%s parts"
+msgstr ""
+
+#. Counted, one: 1 in English and Spanish, 0 and 1 in French
+msgctxt "#30893"
+msgid "%s book"
+msgstr ""
+
+#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
+msgctxt "#30894"
+msgid "%s books"
+msgstr ""
+
+#. Counted, other
+msgctxt "#30895"
+msgid "%s books"
 msgstr ""
 
 #. Named in itself, the same in every language
