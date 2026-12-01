@@ -2224,3 +2224,149 @@ msgstr "简体中文"
 msgctxt "#30609"
 msgid "繁體中文"
 msgstr "繁體中文"
+
+#. Pley's settings page of themes and accents
+msgctxt "#30800"
+msgid "Appearance"
+msgstr "Apparence"
+
+msgctxt "#30801"
+msgid "Theme"
+msgstr "Thème"
+
+msgctxt "#30802"
+msgid "How Pley looks for you on this device. Each profile keeps its own."
+msgstr "L’apparence de Pley pour vous sur cet appareil. Chaque profil garde la sienne."
+
+msgctxt "#30803"
+msgid "Accent"
+msgstr "Accent"
+
+msgctxt "#30804"
+msgid "Affects buttons, links and other focal items."
+msgstr "S’applique aux boutons, aux liens et aux autres éléments mis en avant."
+
+#. The theme's own accent
+msgctxt "#30805"
+msgid "Default"
+msgstr "Par défaut"
+
+#. A theme's name
+msgctxt "#30806"
+msgid "Midnight"
+msgstr "Minuit"
+
+#. A theme's name
+msgctxt "#30807"
+msgid "Midday"
+msgstr "Midi"
+
+#. A theme's name
+msgctxt "#30808"
+msgid "Twilight"
+msgstr "Crépuscule"
+
+#. A theme's name
+msgctxt "#30809"
+msgid "Starlight"
+msgstr "Clair d’étoiles"
+
+#. A theme's name
+msgctxt "#30810"
+msgid "Moonlight"
+msgstr "Clair de lune"
+
+#. A theme's name
+msgctxt "#30811"
+msgid "Nightshade"
+msgstr "Belladone"
+
+#. A theme's name
+msgctxt "#30812"
+msgid "Greenlight"
+msgstr "Feu vert"
+
+#. A theme's name
+msgctxt "#30813"
+msgid "Sunshine"
+msgstr "Soleil"
+
+#. A theme's name
+msgctxt "#30814"
+msgid "Blacklight"
+msgstr "Lumière noire"
+
+#. A theme's caption, under its name
+msgctxt "#30815"
+msgid "Lights off, popcorn on"
+msgstr "Lumière éteinte, pop-corn prêt"
+
+#. A theme's caption, under its name
+msgctxt "#30816"
+msgid "Midnight, but it's brunch"
+msgstr "Minuit, version brunch"
+
+#. A theme's caption, under its name
+msgctxt "#30817"
+msgid "Sunset, no sunburn"
+msgstr "Coucher de soleil, sans coup de soleil"
+
+#. A theme's caption, under its name
+msgctxt "#30818"
+msgid "Champagne, no hangover"
+msgstr "Champagne, sans gueule de bois"
+
+#. A theme's caption, under its name
+msgctxt "#30819"
+msgid "Tuxedo mode"
+msgstr "Mode smoking"
+
+#. A theme's caption, under its name
+msgctxt "#30820"
+msgid "Lurking in the ferns"
+msgstr "Tapi dans les fougères"
+
+#. A theme's caption, under its name
+msgctxt "#30821"
+msgid "Touch grass, indoors"
+msgstr "Toucher l’herbe sans sortir"
+
+#. A theme's caption, under its name
+msgctxt "#30822"
+msgid "Juice box approved"
+msgstr "Validé à l’heure du goûter"
+
+#. A theme's caption, under its name
+msgctxt "#30823"
+msgid "Zero colors given"
+msgstr "Aucune couleur, aucun regret"
+
+#. An accent's name
+msgctxt "#30824"
+msgid "Sky"
+msgstr "Ciel"
+
+#. An accent's name
+msgctxt "#30825"
+msgid "Violet"
+msgstr "Violet"
+
+#. An accent's name
+msgctxt "#30826"
+msgid "Miami"
+msgstr "Miami"
+
+#. An accent's name
+msgctxt "#30827"
+msgid "Gold"
+msgstr "Or"
+
+#. An accent's name
+msgctxt "#30828"
+msgid "Mint"
+msgstr "Menthe"
+
+#. An accent's name
+msgctxt "#30829"
+msgid "Amber"
+msgstr "Ambre"

@@ -30,9 +30,10 @@ class Control:
         self.position = None
         self.items = []
 
-    def setLabel(self, text, font=None, textColor=None):
+    def setLabel(self, text, font=None, textColor=None, disabledColor=None, shadowColor=None, focusedColor=None):
         self.label = text
         self.text_color = textColor
+        self.focused_color = focusedColor
 
     def setColorDiffuse(self, color):
         self.diffuse = color
@@ -43,8 +44,14 @@ class Control:
     def setPosition(self, x, y):
         self.position = (x, y)
 
+    def getY(self):
+        return self.position[1] if self.position else 0
+
     def setHeight(self, height):
         self.height = height
+
+    def setWidth(self, width):
+        self.width = width
 
     def reset(self):
         self.items = []
@@ -620,7 +627,7 @@ class WindowTest(unittest.TestCase):
         # Filter's twin says what is chosen, and keeps focus.
         self.assertFalse(win.made[L.LIBRARY_FILTER].visible)
         self.assertTrue(win.made[L.LIBRARY_FILTER_ON].visible)
-        self.assertEqual(win.made[L.LIBRARY_FILTER_ON].label, window.ICON_ROOM + "4K")
+        self.assertEqual(win.made[L.LIBRARY_FILTER_ON].label, "4K")
         self.assertEqual(win.focused, L.LIBRARY_FILTER_ON)
         self.assertEqual(win.made[L.LIBRARY_COUNT].label, "2 of 342 movies")
         with Dialogs(picks=[6, 2]) as dialogs:
@@ -628,7 +635,7 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(dialogs.shown[0][0][5:], ["Resolution: 4K", "Dynamic range: All dynamic ranges", window.T("clear_filters"), window.T("save_as")])
         self.assertEqual(dialogs.shown[1], (["All dynamic ranges", "Any HDR", "Dolby Vision", "SDR"], 0))
         self.assertEqual(asked[-1][1]["dynamic_range"], "dolby_vision")
-        self.assertEqual(win.made[L.LIBRARY_FILTER_ON].label, window.ICON_ROOM + "4K · DV")
+        self.assertEqual(win.made[L.LIBRARY_FILTER_ON].label, "4K · DV")
         # Save as…: after the year, before unwatched, in Plex's syntax (Pley's dynamicRange).
         library.genre, library.year, library.watched = "Drama", 1999, False
         self.assertEqual(library.smart_filter(), "genre=Drama&year=1999&resolution=4k&dynamicRange=dolby_vision&unwatched=1&sort=titleSort")
@@ -837,13 +844,13 @@ class WindowTest(unittest.TestCase):
         self.addCleanup(window.kodi.xbmcaddon.settings.pop, "server_name", None)
         requests_off(self)
         # The profile's menu: Choose a server, Audio and subtitles, Profile
-        # language, Sign out.
-        with Dialogs(picks=[3], yes=[False]) as asked:
+        # language, Appearance, Sign out.
+        with Dialogs(picks=[4], yes=[False]) as asked:
             win.account()
         # Short: the question, the server, and Sign out to say yes.
         self.assertEqual(asked.asked, [("Sign out?", "You'll be signed out of Living room.", window.T("cancel"), window.T("sign_out"))])
         self.assertEqual(left, [])
-        with Dialogs(picks=[3], yes=[True]):
+        with Dialogs(picks=[4], yes=[True]):
             win.account()
         self.assertEqual(left, ["sign_out"])
 
@@ -1058,7 +1065,7 @@ class WindowTest(unittest.TestCase):
         red = "[COLOR %s](3)[/COLOR]" % window.requests.RED
         self.assertEqual(asked.shown[0][0], [
             window.T("discover"), window.T("requests_page") + " " + red, window.T("choose_server"), window.T("tracks"),
-            window.T("profile_language"), window.T("sign_out"),
+            window.T("profile_language"), window.T("appearance"), window.T("sign_out"),
         ])
         # Kodi's own list of them, once the window has closed.
         self.assertEqual((left, win.listing), (["listing"], "plugin://plugin.video.pley/?route=requests"))
@@ -1291,7 +1298,7 @@ class WindowTest(unittest.TestCase):
         then(work())
         self.assertEqual(asked_of[-1], ("/api/discover/search", {"q": ("halcyon " + "x" * 300)[:200], "missing": 1}), "as the server takes them")
         # The row says why, under "Nothing in your libraries matches", with Try again.
-        down = "%s · [COLOR %s]%s[/COLOR]" % (window.T("discover"), L.DANGER_TEXT, window.T("tmdb_down"))
+        down = "%s · [COLOR %s]%s[/COLOR]" % (window.T("discover"), window.themes.color("danger"), window.T("tmdb_down"))
         self.assertEqual([row["title"] for row in page.rows.rows], [down])
         self.assertEqual(win.made[L.SEARCH_EMPTY_TITLE].label, window.T("nothing_in_libraries"))
         row = L.slot_list(L.SEARCH_ROWS, 0, "poster")
@@ -1308,7 +1315,7 @@ class WindowTest(unittest.TestCase):
         page.search("halcyon")
         work, then, _ = later.pop()
         then(work())
-        self.assertEqual(page.rows.rows[0]["title"], "%s · [COLOR %s]%s[/COLOR]" % (window.T("discover"), L.DANGER_TEXT, window.T("tmdb_key")))
+        self.assertEqual(page.rows.rows[0]["title"], "%s · [COLOR %s]%s[/COLOR]" % (window.T("discover"), window.themes.color("danger"), window.T("tmdb_key")))
         self.assertEqual([li.label for li in win.made[row].items], [window.T("see_all")])
         left = []
         win.leave_for = left.append

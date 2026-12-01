@@ -2224,3 +2224,149 @@ msgstr "简体中文"
 msgctxt "#30609"
 msgid "繁體中文"
 msgstr "繁體中文"
+
+#. Pley's settings page of themes and accents
+msgctxt "#30800"
+msgid "Appearance"
+msgstr "外观"
+
+msgctxt "#30801"
+msgid "Theme"
+msgstr "主题"
+
+msgctxt "#30802"
+msgid "How Pley looks for you on this device. Each profile keeps its own."
+msgstr "你在此设备上看到的 Pley 外观。每个配置文件各自保存。"
+
+msgctxt "#30803"
+msgid "Accent"
+msgstr "强调色"
+
+msgctxt "#30804"
+msgid "Affects buttons, links and other focal items."
+msgstr "应用于按钮、链接和其他焦点元素。"
+
+#. The theme's own accent
+msgctxt "#30805"
+msgid "Default"
+msgstr "默认"
+
+#. A theme's name
+msgctxt "#30806"
+msgid "Midnight"
+msgstr "午夜"
+
+#. A theme's name
+msgctxt "#30807"
+msgid "Midday"
+msgstr "正午"
+
+#. A theme's name
+msgctxt "#30808"
+msgid "Twilight"
+msgstr "暮光"
+
+#. A theme's name
+msgctxt "#30809"
+msgid "Starlight"
+msgstr "星光"
+
+#. A theme's name
+msgctxt "#30810"
+msgid "Moonlight"
+msgstr "月光"
+
+#. A theme's name
+msgctxt "#30811"
+msgid "Nightshade"
+msgstr "夜影"
+
+#. A theme's name
+msgctxt "#30812"
+msgid "Greenlight"
+msgstr "绿光"
+
+#. A theme's name
+msgctxt "#30813"
+msgid "Sunshine"
+msgstr "阳光"
+
+#. A theme's name
+msgctxt "#30814"
+msgid "Blacklight"
+msgstr "黑光"
+
+#. A theme's caption, under its name
+msgctxt "#30815"
+msgid "Lights off, popcorn on"
+msgstr "关灯，爆米花就位"
+
+#. A theme's caption, under its name
+msgctxt "#30816"
+msgid "Midnight, but it's brunch"
+msgstr "午夜，但在吃早午餐"
+
+#. A theme's caption, under its name
+msgctxt "#30817"
+msgid "Sunset, no sunburn"
+msgstr "看日落，不晒伤"
+
+#. A theme's caption, under its name
+msgctxt "#30818"
+msgid "Champagne, no hangover"
+msgstr "香槟，不宿醉"
+
+#. A theme's caption, under its name
+msgctxt "#30819"
+msgid "Tuxedo mode"
+msgstr "燕尾服模式"
+
+#. A theme's caption, under its name
+msgctxt "#30820"
+msgid "Lurking in the ferns"
+msgstr "潜伏在蕨丛里"
+
+#. A theme's caption, under its name
+msgctxt "#30821"
+msgid "Touch grass, indoors"
+msgstr "足不出户，摸摸草"
+
+#. A theme's caption, under its name
+msgctxt "#30822"
+msgid "Juice box approved"
+msgstr "果汁盒认证"
+
+#. A theme's caption, under its name
+msgctxt "#30823"
+msgid "Zero colors given"
+msgstr "零色彩，零烦恼"
+
+#. An accent's name
+msgctxt "#30824"
+msgid "Sky"
+msgstr "天蓝"
+
+#. An accent's name
+msgctxt "#30825"
+msgid "Violet"
+msgstr "紫罗兰"
+
+#. An accent's name
+msgctxt "#30826"
+msgid "Miami"
+msgstr "迈阿密"
+
+#. An accent's name
+msgctxt "#30827"
+msgid "Gold"
+msgstr "金色"
+
+#. An accent's name
+msgctxt "#30828"
+msgid "Mint"
+msgstr "薄荷"
+
+#. An accent's name
+msgctxt "#30829"
+msgid "Amber"
+msgstr "琥珀"

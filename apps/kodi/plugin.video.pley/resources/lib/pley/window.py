@@ -23,7 +23,7 @@ from urllib.parse import quote_plus, urlencode
 import xbmc
 import xbmcgui
 
-from . import api, categories, kodi, language, livetv, playback, profiles, requests, tiles, tracks, words
+from . import api, categories, kodi, language, livetv, playback, profiles, requests, themes, tiles, tracks, words
 from . import layout as L
 from .asking import AWAY, FOUND_SHOWN
 from .listing import image, list_item
@@ -43,8 +43,6 @@ NUMBERS = tuple(range(58, 68))
 # follow it (TvHome's rememberRested).
 REST = 0.4
 UI = kodi.WINDOW_OPEN
-# Room for a pill's icon before its label (pill-*.png keep it unstretched).
-ICON_ROOM = " " * 8
 
 SORTS = ("title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate")
 # What each kind of library sorts by, in the web's order (LibraryPage.tsx):
@@ -184,6 +182,9 @@ def clamp(text: str, size: int, width: int, most: int) -> str:
 POSTED = "pley.posted"
 # The add-on acts as another profile (profiles.SWITCHED).
 SWITCHED = profiles.SWITCHED
+# Appearance was asked for from the add-on's settings while the window is
+# open (plugin.route_appearance).
+APPEARANCE = "pley.appearance"
 
 
 class Monitor(xbmc.Monitor):
@@ -207,6 +208,11 @@ class Monitor(xbmc.Monitor):
             with self.window.lock:
                 if not self.window.closing:
                     self.window.switched()
+        elif method.endswith(APPEARANCE):
+            # Appearance, from the add-on's settings over the window.
+            with self.window.lock:
+                if not self.window.closing and self.window.screen is not None and (self.window.me or {}).get("id"):
+                    self.window.appearance()
         elif method.endswith("changed"):
             self.window.changed()
 
@@ -274,6 +280,10 @@ class Window(xbmcgui.WindowXML):
         # "listing": open the plugin's listing at self.listing.
         self.after = None
         self.listing = None
+        # The profile's theme and accent on this Kodi (themes.py).
+        self.pick = (themes.MIDNIGHT, "")
+        # A page to open over Home as the window starts ("appearance").
+        self.first = None
 
     # ------------------------------------------------------------ controls
 
@@ -313,7 +323,7 @@ class Window(xbmcgui.WindowXML):
                     self.put(badge, value)
                     self.visible(badge, True)
                 else:
-                    self.put(text, color(value, L.FG) if kind in ("lead", "rating") else value)
+                    self.put(text, color(value, themes.color("fg")) if kind in ("lead", "rating") else value)
                     self.visible(text, True)
                     self.visible(badge, False)
             else:
@@ -364,6 +374,9 @@ class Window(xbmcgui.WindowXML):
             # Kodi starts.
             return self.go(Profiles(self, self.household, gate=True))
         self.go(Home(self))
+        if self.first == "appearance":
+            self.open(Appearance(self))
+        self.first = None
 
     def switched(self) -> None:
         """Acting as another profile: the rail and Home are its own."""
@@ -382,11 +395,32 @@ class Window(xbmcgui.WindowXML):
         self.go(Home(self))
 
     def heard(self, me: dict) -> None:
-        """The profile as the server says it now: its own language shows,
-        from the pages drawn next."""
+        """The profile as the server says it now: its own language and its
+        theme show, from the pages drawn next."""
         kodi.heard_account(me)
         kodi.follow_language()
         self.language = kodi.language()
+        self.pick = themes.pick_of(*self.profile_key(me))
+
+    def profile_key(self, me=None) -> tuple:
+        """The server and the profile (`me`, else the one signed in) a theme
+        is kept for on this Kodi."""
+        return kodi.setting("server_id") or kodi.setting("server_url"), (me or self.me or {}).get("id") or ""
+
+    def style(self, screen) -> None:
+        """Draws the window in the profile's pick, or in Midnight outside a
+        profile: "Who's watching?", and before the server said who is
+        signed in (a start that couldn't reach it)."""
+        outside = isinstance(screen, Profiles) or not (self.me or {}).get("id")
+        wanted = (themes.MIDNIGHT, "") if outside else self.pick
+        if themes.shown() != wanted:
+            themes.show(*wanted)
+
+    def choose_style(self, theme: str, accent: str) -> None:
+        """A pick on Appearance: kept for the profile on this Kodi, and shown
+        at once."""
+        themes.keep(*self.profile_key(), theme, accent)
+        self.pick = themes.theme_shown(theme), themes.accent_shown(accent)
 
     def relanguage(self) -> None:
         """The language shown changed (the profile's, the add-on's setting):
@@ -463,6 +497,7 @@ class Window(xbmcgui.WindowXML):
             kodi.set_property(profiles.PICKING, "1")
         else:
             kodi.clear_property(profiles.PICKING)
+        self.style(screen)
         for name, group in L.SCREENS.items():
             if name != screen.name:
                 self.visible(group, False)
@@ -472,8 +507,11 @@ class Window(xbmcgui.WindowXML):
         self.prop("pley.backdrop.on", "1" if screen.backdrop else "")
         if not screen.backdrop:
             self.prop("pley.backdrop", "")
-        filled = self.owner.get(screen.name) is screen
+        # A page drawn in another theme draws again: some of its words carry
+        # their colors ([COLOR]).
+        filled = self.owner.get(screen.name) is screen and screen.drawn_in == themes.shown()
         self.owner[screen.name] = screen
+        screen.drawn_in = themes.shown()
         screen.show(back and filled)
 
     def back(self) -> None:
@@ -511,11 +549,10 @@ class Window(xbmcgui.WindowXML):
         name = self.me.get("name") or self.me.get("username") or ""
         self.prop("pley.avatar.name", name)
         self.prop("pley.avatar.server", kodi.setting("server_name") or "")
-        tint = (self.me.get("avatar_color") or "").lstrip("#")
-        # Text on a light color is dark, as the Android app's avatar draws it.
-        light = len(tint) == 6 and luminance(tint) > 0.45
-        self.c(L.RAIL_COLOR).setColorDiffuse("FF" + tint.upper() if len(tint) == 6 else L.SURFACE3)
-        self.c(L.RAIL_INITIAL).setLabel(name[:1].upper(), textColor=L.ON_ACCENT if light else L.FG)
+        # The profile's own colors, the same in every theme.
+        circle, initial, ink = themes.avatar(name, self.me.get("avatar_color"))
+        self.c(L.RAIL_COLOR).setColorDiffuse(circle)
+        self.c(L.RAIL_INITIAL).setLabel(initial, textColor=ink)
         # None: the initial shows (another profile's picture mustn't stay).
         self.prop("pley.avatar.picture", image(self.session.base, self.me.get("avatar_url"), 128))
         live = livetv.available(self.live)
@@ -611,12 +648,20 @@ class Window(xbmcgui.WindowXML):
         actions.append((T("choose_server"), lambda: self.leave_for("choose_server")))
         actions.append((T("tracks"), self.track_defaults))
         actions.append((T("profile_language"), self.profile_language))
+        actions.append((T("appearance"), self.appearance))
         if len(self.libraries) > 1:
             actions.append((T("sort_libraries"), self.sort_libraries))
         actions.append((T("sign_out"), self.sign_out))
         chosen = xbmcgui.Dialog().contextmenu([name for name, _ in actions])
         if chosen >= 0:
             actions[chosen][1]()
+
+    def appearance(self) -> None:
+        """Appearance, over the page (Settings → Appearance on the other
+        TVs): the profile's theme and accent on this Kodi."""
+        if isinstance(self.screen, Appearance):
+            return self.setFocusId(L.APPEARANCE_THEMES)
+        self.open(Appearance(self))
 
     def switch_profile(self) -> None:
         """"Who's watching?", the household as it is now."""
@@ -1138,12 +1183,6 @@ def library_count(library: dict) -> str:
     return kodi.count(library_noun(library), library["item_count"])
 
 
-def luminance(hex_rgb: str) -> float:
-    r, g, b = (int(hex_rgb[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
-    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
-    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-
-
 # ----------------------------------------------------------------- rows
 
 
@@ -1264,6 +1303,8 @@ class Screen:
         self.win = win
         self.session = win.session
         self.last_focus = None
+        # The theme and accent the page was drawn in (Window.show).
+        self.drawn_in = None
 
     def load(self) -> None:
         """Asks the server for what the page shows (may raise ApiError)."""
@@ -1471,7 +1512,7 @@ class Home(Screen):
         gaps = {"context": 20, "meta": 16, "left": 20, "summary": 20, "buttons": 40}
         top = hero_lines(win, ids, info, gaps)
         win.place(L.HOME_BUTTONS_BOX, L.GUTTER, top)
-        win.put(L.HOME_PLAY, ICON_ROOM + (T("resume") if info["progress"] else T("play")))
+        win.put(L.HOME_PLAY, T("resume") if info["progress"] else T("play"))
         win.visible(L.button_box(L.HOME_FROM_START), info["progress"])
         win.visible(L.button_box(L.HOME_WATCHED), not info["watched"])
         win.visible(L.button_box(L.HOME_UNWATCHED), info["watched"])
@@ -1790,7 +1831,7 @@ class Item(Screen):
         top = hero_lines(win, ids, info, gaps)
         win.place(L.ITEM_BUTTONS_BOX, L.GUTTER, top)
         self.first_y = top + L.BUTTON + L.BUTTON_LABEL_ROOM + 16 + L.ROW_GAP
-        win.put(L.ITEM_PLAY, ICON_ROOM + label)
+        win.put(L.ITEM_PLAY, label)
         self.playable = target is not None
         win.c(L.ITEM_PLAY).setEnabled(self.playable)
         watched = bool(words.state(d).get("watched"))
@@ -2089,10 +2130,10 @@ def credits_line(detail: dict) -> str:
     parts = []
     if makers:
         made = T("directed_by") if makers[0].get("role") == "director" else T("created_by")
-        parts.append("%s %s" % (color(made, L.MUTED), ", ".join(c["name"] for c in makers[:2])))
+        parts.append("%s %s" % (color(made, themes.color("muted")), ", ".join(c["name"] for c in makers[:2])))
     if stars:
-        parts.append("%s %s" % (color(T("starring"), L.MUTED), ", ".join(c["name"] for c in stars)))
-    return color(" · ", L.SUBTLE).join(parts)
+        parts.append("%s %s" % (color(T("starring"), themes.color("muted")), ", ".join(c["name"] for c in stars)))
+    return color(" · ", themes.color("subtle")).join(parts)
 
 
 class Library(Screen):
@@ -2295,7 +2336,7 @@ class Library(Screen):
             for chip, offered, on, text in self.collection_chips():
                 win.visible(chip, offered and not on)
                 win.visible(chip + 100, offered and on)
-                win.put(chip + 100, ICON_ROOM + text)
+                win.put(chip + 100, text)
         for chip in hidden:
             win.visible(chip, False)
             win.visible(chip + 100, False)
@@ -2304,15 +2345,15 @@ class Library(Screen):
             win.visible(L.LIBRARY_SORT, not self.descending)
             win.visible(L.LIBRARY_SORT_DOWN, self.descending)
             for control in (L.LIBRARY_SORT, L.LIBRARY_SORT_DOWN):
-                win.put(control, ICON_ROOM + sort_name)
+                win.put(control, sort_name)
             # Music only sorts (TvLibraryScreen's chips); a filter that is on
             # shows its twin, with a check.
             music = self.library.get("kind") == "music"
-            win.put(L.LIBRARY_FILTER, ICON_ROOM + T("filter"))
+            win.put(L.LIBRARY_FILTER, T("filter"))
             for chip, on, text in self.chips():
                 win.visible(chip, not music and not on)
                 win.visible(chip + 100, not music and on)
-                win.put(chip + 100, ICON_ROOM + text)
+                win.put(chip + 100, text)
             noun = library_noun(self.library)
             every = self.library.get("item_count")
             if self.filtered and every is not None and every >= self.total:
@@ -2354,7 +2395,7 @@ class Library(Screen):
             [
                 {
                     "key": "category:%s" % categories.key(category),
-                    "title": "%s  %s" % (categories.title(category), color(kodi.number(len(found)), L.MUTED)),
+                    "title": "%s  %s" % (categories.title(category), color(kodi.number(len(found)), themes.color("muted"))),
                     "shape": "poster",
                     "items": found,
                     "tile": lambda c: collection_tile(base, c),
@@ -2711,7 +2752,7 @@ class Search(Screen):
 
     def show(self, filled: bool) -> None:
         win = self.win
-        win.put(L.SEARCH_FIELD, self.query or color(T("search_hint"), L.MUTED))
+        win.put(L.SEARCH_FIELD, self.query or color(T("search_hint"), themes.color("muted")))
         if not filled:
             self.draw()
         win.setFocusId(self.last_focus if filled and self.last_focus else L.SEARCH_FIELD)
@@ -2736,7 +2777,7 @@ class Search(Screen):
         }
         if self.refused:
             title, _, retry = self.refused
-            row["title"] += " · " + color(title, L.DANGER_TEXT)
+            row["title"] += " · " + color(title, themes.color("danger"))
             if retry:
                 row["see_all_label"] = T("try_again")
         return row
@@ -2821,7 +2862,7 @@ class Search(Screen):
             people = answer.get("people") or []
             if people:
                 self.found.append({"key": "people", "title": T("people"), "shape": "person", "items": people})
-        self.win.put(L.SEARCH_FIELD, self.query or color(T("search_hint"), L.MUTED))
+        self.win.put(L.SEARCH_FIELD, self.query or color(T("search_hint"), themes.color("muted")))
         self.draw()
 
     def look_on_tmdb(self) -> None:
@@ -3806,7 +3847,7 @@ class Libraries(Screen):
         cards = win.c(L.LIBRARIES_LIST)
         cards.reset()
         cards.addItems([library_card(lib) for lib in win.libraries])
-        win.put(L.LIBRARIES_SORT, ICON_ROOM + T("sort_libraries"))
+        win.put(L.LIBRARIES_SORT, T("sort_libraries"))
         win.visible(L.LIBRARIES_SORT, len(win.libraries) > 1)
 
     def refresh(self) -> None:
@@ -3977,14 +4018,139 @@ def profile_face(base: str, profile: dict, me: dict) -> xbmcgui.ListItem:
     for the one in use)."""
     name = profile.get("name") or ""
     li = xbmcgui.ListItem(name, offscreen=True)
-    li.setProperty("ph", words.placeholder(name))
-    li.setProperty("initial", name.strip()[:1].upper() or "?")
+    circle, initial, ink = themes.avatar(name, profile.get("avatar_color"))
+    li.setProperty("circle", circle)
+    li.setProperty("initial", initial)
+    li.setProperty("ink", ink)
     found = image(base, profile.get("avatar_url"), 256)
     if found:
         li.setArt({"tile": found})
     if profiles.needs_pin(profile, me):
         li.setProperty("locked", "1")
     return li
+
+
+# What a theme's preview is drawn with (skin.theme_preview), from its palette.
+PREVIEW_COLORS = ("bg", "surface", "border", "accent", "fg-15", "fg-80", "muted-50", "surface-3", "fg-10")
+
+
+class Appearance(Screen):
+    """Appearance (TvAppearanceScreen; docs/THEMES.md, "In every app"): the
+    nine themes as small previews of Pley in their colors, each in the
+    accent shown, five to a row with their names and captions, then the
+    accents, Default (the theme's own) first, each a swatch in the color it
+    gives the theme shown. What is in use is marked; focus starts on its
+    theme, and Up and Down between the themes and the accents land on what
+    is in use. A pick shows at once and is kept for the profile on this
+    Kodi."""
+
+    name = "appearance"
+    rail = "profile"
+
+    def __init__(self, win: Window):
+        super().__init__(win)
+        self.at = None  # where focus was, to land on what is in use
+
+    def choices(self) -> list:
+        """The accents' ids, the theme's own ("") first."""
+        return [""] + themes.accent_ids()
+
+    def show(self, filled: bool) -> None:
+        self.draw()
+        self.at = L.APPEARANCE_THEMES
+        self.win.setFocusId(L.APPEARANCE_THEMES)
+
+    def draw(self) -> None:
+        win = self.win
+        theme, accent = win.pick
+        for title, hint, words_ in ((L.APPEARANCE_THEME, L.APPEARANCE_THEME_HINT, "appearance_hint"), (L.APPEARANCE_ACCENT, L.APPEARANCE_ACCENT_HINT, "accent_hint")):
+            # The hint after its section's name, on the same line.
+            name = T("theme") if title == L.APPEARANCE_THEME else T("accent")
+            win.place(hint, L.GUTTER + int(text_width(name, 30)) + 32, win.c(title).getY())
+            win.put(hint, T(words_))
+        cards = win.c(L.APPEARANCE_THEMES)
+        cards.reset()
+        items = []
+        for id_ in themes.theme_ids():
+            li = xbmcgui.ListItem(T("theme_" + id_), T("theme_about_" + id_), offscreen=True)
+            colors = themes.palette(id_, accent)
+            for color_ in PREVIEW_COLORS:
+                li.setProperty("c." + color_, colors[color_])
+            li.setProperty("glow", themes.backdrop(id_))
+            li.setProperty("sidebar", themes.sidebar(id_))
+            li.setProperty("picked", "1" if id_ == theme else "")
+            items.append(li)
+        cards.addItems(items)
+        cards.selectItem(themes.theme_ids().index(theme))
+        on = themes.palette(theme, accent)
+        for i, choice in enumerate(self.choices()):
+            box, name, fill, edge, ring, swatch, swatch_edge, check_ring, check = L.accent_chip(i)
+            text = T("accent_" + choice) if choice else T("accent_own")
+            width = L.accent_chip_width(text_width(text, 30))
+            for control in (box, name, fill, edge):
+                win.c(control).setWidth(width)
+            win.c(ring).setWidth(width + 24)
+            picked = choice == accent
+            # The one in use: filled with the accent, its words on it and a
+            # check for its swatch; the others' swatch is the accent they
+            # would give the theme shown.
+            words_ = on["accent-fg"] if picked else on["fg"]
+            win.c(name).setLabel(text, textColor=words_, focusedColor=words_)
+            win.visible(fill, picked)
+            win.visible(swatch, not picked)
+            win.visible(swatch_edge, not picked)
+            win.visible(check_ring, picked)
+            win.visible(check, picked)
+            win.c(swatch).setColorDiffuse(themes.palette(theme, choice)["accent"])
+            win.c(check_ring).setColorDiffuse(themes.faded(words_, 0.6))
+            win.c(check).setColorDiffuse(words_)
+
+    def chip_of(self, control_id: int):
+        for i in range(L.APPEARANCE_CHIPS):
+            if L.accent_chip(i)[1] == control_id:
+                return i
+        return None
+
+    def first(self) -> int:
+        return L.APPEARANCE_THEMES
+
+    def focused(self, control_id: int) -> None:
+        win = self.win
+        came, self.at = self.at, control_id
+        theme, accent = win.pick
+        if self.chip_of(control_id) is not None and self.chip_of(came) is None:
+            # Down from the themes: to the accent in use.
+            found = L.accent_chip(self.choices().index(accent))[1]
+            if found != control_id:
+                self.at = found
+                win.setFocusId(found)
+        elif control_id == L.APPEARANCE_THEMES and self.chip_of(came) is not None:
+            # Up from the accents: to the theme in use.
+            win.c(L.APPEARANCE_THEMES).selectItem(themes.theme_ids().index(theme))
+
+    def click(self, control_id: int) -> None:
+        win = self.win
+        theme, accent = win.pick
+        if control_id == L.APPEARANCE_THEMES:
+            at = win.c(control_id).getSelectedPosition()
+            ids = themes.theme_ids()
+            if 0 <= at < len(ids) and ids[at] != theme:
+                self.pick(ids[at], accent, control_id, at)
+            return
+        i = self.chip_of(control_id)
+        if i is not None and self.choices()[i] != accent:
+            self.pick(theme, self.choices()[i], control_id)
+
+    def pick(self, theme: str, accent: str, focus: int, at: int = 0) -> None:
+        """Shows a pick everywhere at once, this page too, focus where it was."""
+        win = self.win
+        win.choose_style(theme, accent)
+        self.drawn_in = themes.shown()
+        self.draw()
+        if focus == L.APPEARANCE_THEMES:
+            win.c(focus).selectItem(at)
+        win.setFocusId(focus)
+        self.at = focus
 
 
 class Notice(Screen):
@@ -4005,7 +4171,7 @@ class Notice(Screen):
         win.put(L.NOTICE_TITLE, self.title)
         win.put(L.NOTICE_BODY, self.body)
         first = T("sign_in") if self.sign_in else T("try_again")
-        win.put(L.NOTICE_FIRST, ICON_ROOM + first)
+        win.put(L.NOTICE_FIRST, first)
         win.put(L.NOTICE_SECOND, T("choose_server"))
         win.visible(L.NOTICE_FIRST, self.retry is not None or self.sign_in)
         win.setFocusId(L.NOTICE_FIRST if (self.retry is not None or self.sign_in) else L.NOTICE_SECOND)
@@ -4029,14 +4195,21 @@ class Notice(Screen):
             win.leave_for("choose_server")
 
 
-def run(plugin, base: str) -> None:
+def run(plugin, base: str, screen: str = "") -> None:
     """Opens pley's window until it is closed. Choosing a server and signing
     in, asked from it, happen with it closed, and it opens again after
-    when the add-on is signed in."""
+    when the add-on is signed in. `screen`: "appearance" opens on
+    Appearance (from the add-on's settings) once inside the profile."""
+    first = screen
     while True:
+        # In the theme shown last, so a start straight into a profile is in
+        # its pick from the first frame.
+        themes.show_last()
         window = Window(L.WINDOW, kodi.addon_dir(), "default", "1080i")
         window.session = Session(base)
         window.plugin = plugin
+        window.first = first
+        first = None
         window.doModal()
         after, listing = window.after, window.listing
         del window

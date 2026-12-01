@@ -108,6 +108,16 @@
           </control>
         </setting>
       </group>
+      <group id="3">
+        <!-- The profile's theme and accent on this Kodi, on Pley's own page. -->
+        <setting id="appearance" type="action" label="30800">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.pley/?route=appearance)</data>
+          <control type="button" format="action">
+            <close>true</close>
+          </control>
+        </setting>
+      </group>
     </category>
     <category id="playback" label="30043">
       <group id="1">

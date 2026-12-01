@@ -8,6 +8,17 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Themes: Appearance, in your profile's menu and in the add-on's settings
+  (Screens), picks one of the nine themes and an accent over it, kept for
+  each profile on this Kodi, as on the other TVs.
+
+### Changed
+
+- A profile's avatar is in its own color in every theme, in the rail and
+  on "Who's watching?", with its initial.
+
 ## [0.1.14] - 2026-11-28
 
 ### Changed

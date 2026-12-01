@@ -2224,3 +2224,149 @@ msgstr ""
 msgctxt "#30609"
 msgid "繁體中文"
 msgstr ""
+
+#. Pley's settings page of themes and accents
+msgctxt "#30800"
+msgid "Appearance"
+msgstr ""
+
+msgctxt "#30801"
+msgid "Theme"
+msgstr ""
+
+msgctxt "#30802"
+msgid "How Pley looks for you on this device. Each profile keeps its own."
+msgstr ""
+
+msgctxt "#30803"
+msgid "Accent"
+msgstr ""
+
+msgctxt "#30804"
+msgid "Affects buttons, links and other focal items."
+msgstr ""
+
+#. The theme's own accent
+msgctxt "#30805"
+msgid "Default"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30806"
+msgid "Midnight"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30807"
+msgid "Midday"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30808"
+msgid "Twilight"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30809"
+msgid "Starlight"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30810"
+msgid "Moonlight"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30811"
+msgid "Nightshade"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30812"
+msgid "Greenlight"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30813"
+msgid "Sunshine"
+msgstr ""
+
+#. A theme's name
+msgctxt "#30814"
+msgid "Blacklight"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30815"
+msgid "Lights off, popcorn on"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30816"
+msgid "Midnight, but it's brunch"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30817"
+msgid "Sunset, no sunburn"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30818"
+msgid "Champagne, no hangover"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30819"
+msgid "Tuxedo mode"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30820"
+msgid "Lurking in the ferns"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30821"
+msgid "Touch grass, indoors"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30822"
+msgid "Juice box approved"
+msgstr ""
+
+#. A theme's caption, under its name
+msgctxt "#30823"
+msgid "Zero colors given"
+msgstr ""
+
+#. An accent's name
+msgctxt "#30824"
+msgid "Sky"
+msgstr ""
+
+#. An accent's name
+msgctxt "#30825"
+msgid "Violet"
+msgstr ""
+
+#. An accent's name
+msgctxt "#30826"
+msgid "Miami"
+msgstr ""
+
+#. An accent's name
+msgctxt "#30827"
+msgid "Gold"
+msgstr ""
+
+#. An accent's name
+msgctxt "#30828"
+msgid "Mint"
+msgstr ""
+
+#. An accent's name
+msgctxt "#30829"
+msgid "Amber"
+msgstr ""

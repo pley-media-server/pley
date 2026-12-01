@@ -513,6 +513,37 @@ same answers.
   settings screen, and Kodi's own dialogs' buttons. Track languages in the
   player's notices are named as Kodi's menus name them.
 
+### Appearance
+
+Pley's nine themes and six accents ([THEMES.md](THEMES.md)) are on the
+Appearance page, opened from the profile's menu (the rail's avatar) and
+from the add-on's settings (Screens → Appearance), laid out as on the
+other TVs: Theme and its hint, the themes five to a row, each a small Pley
+in its colors (in the accent shown) with its name and caption; then Accent
+and its hint, the accents as chips, Default (the theme's own) first, each
+a swatch in the color it gives the theme shown. The theme in use is
+outlined in the accent and checked, the accent in use filled. Focus starts
+on the theme in use, and Up and Down between the themes and the accents
+land on what is in use. A pick shows at once on every page of Pley's
+window.
+
+- **Kept for each profile on this Kodi**, in `remembered.json` by the
+  server's id and the profile's; nothing goes to the server. A profile
+  that picked none here is Midnight in its own accent. Outside a profile
+  ("Who's watching?", a start that couldn't reach the server) Pley's
+  window is Midnight in its own accent, and the sign-in window always is.
+  The window opens in the pick shown last, so a start straight into a
+  profile is in its pick from the first frame.
+- **Backdrops:** Twilight's sunset, Moonlight's moon, Nightshade's light
+  and Sunshine's bubbles are one picture under every page (the web's
+  `--glow`), and Sunshine's rainbow is over the open rail.
+- **Profile colors:** a profile's avatar, in the rail and on "Who's
+  watching?", is its own color with its initial, the same in every theme
+  ([THEMES.md](THEMES.md#profile-colors)).
+- **What Kodi draws itself** keeps its skin's look: Kodi's lists, its
+  player and its dialogs. Skip and Up Next over the video are see-through
+  black and white in every theme, as players stay dark.
+
 ## Building and testing
 
 ### How it works
@@ -562,6 +593,20 @@ same answers.
   fail. `bun scripts/render-kodi-skin.mjs` renders its pictures from the
   Android app's icons, and `bun scripts/render-icons.mjs` the add-on's icon
   and fanart.
+- **The themes' colors** are `packages/themes/themes.json`'s, which
+  `apps/kodi/skin.py` copies into the add-on (`resources/lib/pley/themes.json`).
+  The window's XML reads each color from a Home property,
+  `pley.color.<name>`, that `themes.py` fills: the tokens, and the few the
+  Android TV app makes of them (fg at 85 %, bg at 80 % on pictures, the
+  control edge…). Kodi reads a color's `$INFO` again as it draws, so a pick
+  shows at once; words the add-on colors itself (`[COLOR]`) are drawn
+  again as their page shows. The pictures are white and tinted, each part
+  of a control in a color of its own a picture of its own. Kodi gives a
+  button one picture, sized to its label: a pill or a chip with an icon is
+  a cap holding the icon beside its label's button, and a pill's edge at
+  rest is fg at half rather than the control color, as one tint colors its
+  whole picture. `test_themes.py` holds every theme under every accent to
+  the file, and the avatars to `packages/tv/test/fixtures/avatar.json`.
 - **The words** are in `resources/language/resource.language.<code>/strings.po`
   (`en_gb`, `fr_fr`, `es_es`, `zh_cn`, `zh_tw`), in Kodi's layout, each by
   its id. Kodi's `getLocalizedString` would give them in Kodi's language
@@ -642,8 +687,6 @@ add-on's changelog.
   With no title page to stop on, a show partly in a library opens there,
   as one a library has whole does, with Request more seasons in its
   context menu; the other apps open its Discover page.
-- No themes: the add-on's own screens are drawn in Midnight, whichever theme
-  a profile picked in the other apps ([THEMES.md](THEMES.md)).
 - Live TV has no guide grid: Kodi draws one only for PVR add-ons. Kodi's
   PVR IPTV Simple client isn't used either: it would mean another add-on to
   set up, and favorites and recents the server doesn't know.

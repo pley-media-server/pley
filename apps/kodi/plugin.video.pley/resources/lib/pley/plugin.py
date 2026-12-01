@@ -181,8 +181,9 @@ class Plugin(asking.Asking):
     def route_retry(self) -> None:
         xbmc.executebuiltin("Container.Refresh")
 
-    def open_window(self) -> None:
-        """pley's window (window.py), once a server is chosen and signed in to."""
+    def open_window(self, screen: str = "") -> None:
+        """pley's window (window.py), once a server is chosen and signed in
+        to; `screen`: a page it opens on (window.run)."""
         try:
             if not server_setting():
                 self.route_choose_server()
@@ -192,7 +193,7 @@ class Plugin(asking.Asking):
                 return
             from . import window
 
-            window.run(self, self.proxy_base or self.proxy())
+            window.run(self, self.proxy_base or self.proxy(), screen)
         except api.ApiError as e:
             # Its list ended already: what went wrong is said, not listed.
             kodi.log("Pley's window: %s %s" % (e.code, e.message), xbmc.LOGWARNING)
@@ -718,6 +719,15 @@ class Plugin(asking.Asking):
             lambda words, error: kodi.notify(words, error=error),
         )
 
+    def route_appearance(self) -> None:
+        """Appearance (from the add-on's settings): a profile's theme and
+        accent on this Kodi, on Pley's own page: over the window when it is
+        open, else in the window, opened on it."""
+        if kodi.get_property(kodi.WINDOW_OPEN):
+            xbmc.executebuiltin("NotifyAll(%s,%s)" % (kodi.ADDON_ID, "pley.appearance"))
+            return
+        self.open_window(screen="appearance")
+
     def route_subtitles(self) -> None:
         """Kodi's subtitle dialog (Subtitles → Download in the player), with
         pley as one of its services: the results for the title pley plays,
@@ -1011,6 +1021,7 @@ ACTIONS = (
     "settings",
     "tracks",
     "language",
+    "appearance",
     "profiles",
     "rename_playlist",
     "delete_playlist",
