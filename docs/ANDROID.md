@@ -786,8 +786,9 @@ Books play in the app's music, as tracks do, at the books' own speed. Now
 Playing (phone, TV and the notification) has back 15 seconds and forward
 30 seconds in place of Shuffle and Repeat, and Speed (0.8, 1, 1.25, 1.5,
 1.8 and 2 times): a list on the phone, each Select the next speed on a
-TV; the car's button goes through 1, 1.25 and 1.5 times only. The speed
-is kept on the device for every book, the car included. Previous and
+TV; the car's button, and the notification's where it shows, goes
+through 1, 1.25 and 1.5 times only. The speed is kept on the device for
+every book, the car included. Previous and
 Next go from chapter to chapter in a file with chapters, then from part
 to part, and Now Playing and the bar of what plays are named for the
 chapter playing, the book under it. A book's
