@@ -222,11 +222,24 @@ interface MusicControl {
 }
 
 /**
- * The speeds a book plays at, in the order the car's Speed button goes
- * through them (each has Media3's icon that says it); the app's pages list
- * them slowest first.
+ * The speeds a book plays at, in the order a TV's Speed goes through them;
+ * the phone lists them slowest first.
  */
-val BOOK_SPEEDS: List<Float> = listOf(1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 0.8f)
+val BOOK_SPEEDS: List<Float> = listOf(1.0f, 1.25f, 1.5f, 1.8f, 2.0f, 0.8f)
+
+/**
+ * The speeds the media session's Speed button (a car's Now Playing, the
+ * system's media controls) goes through: few, so a driver is at the one
+ * they want in a press or two.
+ */
+val CAR_BOOK_SPEEDS: List<Float> = listOf(1.0f, 1.25f, 1.5f)
+
+/**
+ * The speed the session's Speed button goes to from [speed]: the next of
+ * [CAR_BOOK_SPEEDS] above it, else back to 1× (from 1.5×, or from a
+ * speed picked on the phone that the button doesn't go through).
+ */
+fun nextCarBookSpeed(speed: Float): Float = CAR_BOOK_SPEEDS.firstOrNull { it > speed } ?: CAR_BOOK_SPEEDS.first()
 
 /**
  * Which of [chapters] (by start) [positionMs] is in, -1 before the first:

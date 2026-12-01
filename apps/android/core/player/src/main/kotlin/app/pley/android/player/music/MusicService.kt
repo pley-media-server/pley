@@ -34,12 +34,14 @@ import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.LiveChannel
 import app.pley.android.network.OfflineException
-import app.pley.android.player.BOOK_SPEEDS
+import app.pley.android.player.CAR_BOOK_SPEEDS
 import app.pley.android.player.MusicError
 import app.pley.android.player.MusicQueueState
 import app.pley.android.player.MusicRepeat
+import app.pley.android.player.PlaybackSpeeds
 import app.pley.android.player.PlayerGraphOwner
 import app.pley.android.player.R
+import app.pley.android.player.nextCarBookSpeed
 import app.pley.android.player.music.library.KeptSearches
 import app.pley.android.player.music.library.MusicArt
 import app.pley.android.player.music.library.MusicCallers
@@ -484,7 +486,9 @@ class MusicService : MediaLibraryService() {
      * have them: back 15 seconds and forward 30 beside Previous and Next
      * (which go from chapter to chapter, and part to part), then Speed,
      * showing the speed it plays at, which a press takes to the next
-     * ([BOOK_SPEEDS]).
+     * ([CAR_BOOK_SPEEDS]). Speed's pictures are Pley's, the speed drawn in
+     * rounded lines as Shuffle and Repeat are: Media3's numbers are blocky,
+     * and it has none for 1.25×.
      */
     private fun bookButtons(res: android.content.res.Resources): List<CommandButton> {
         val back = CommandButton.Builder(CommandButton.ICON_SKIP_BACK_15)
@@ -498,23 +502,23 @@ class MusicService : MediaLibraryService() {
             .setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW)
             .build()
         val now = MusicHub.playback?.bookSpeed?.value ?: 1f
-        val icon = SPEEDS.firstOrNull { it.first == now }?.second ?: CommandButton.ICON_PLAYBACK_SPEED
+        // Media3's icon for controllers that draw their own (it has none for 1.25×), and Pley's picture for those that don't.
+        val (icon, picture) = when (now) {
+            1.0f -> CommandButton.ICON_PLAYBACK_SPEED_1_0 to R.drawable.music_session_speed_1
+            1.25f -> CommandButton.ICON_PLAYBACK_SPEED to R.drawable.music_session_speed_1_25
+            1.5f -> CommandButton.ICON_PLAYBACK_SPEED_1_5 to R.drawable.music_session_speed_1_5
+            1.8f -> CommandButton.ICON_PLAYBACK_SPEED_1_8 to R.drawable.music_session_speed_1_8
+            2.0f -> CommandButton.ICON_PLAYBACK_SPEED_2_0 to R.drawable.music_session_speed_2
+            0.8f -> CommandButton.ICON_PLAYBACK_SPEED_0_8 to R.drawable.music_session_speed_0_8
+            else -> CommandButton.ICON_PLAYBACK_SPEED to null
+        }
         val speed = CommandButton.Builder(icon)
-            .setDisplayName(res.getString(R.string.music_library_speed, speedText(now)))
+            .apply { picture?.let(::setCustomIconResId) }
+            .setDisplayName(res.getString(R.string.music_library_speed, PlaybackSpeeds.label(now, res.configuration.locales[0])))
             .setSessionCommand(SPEED)
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
         return listOf(back, forward, speed)
-    }
-
-    /** "1.5×", "1×". */
-    private fun speedText(speed: Float): String =
-        java.text.NumberFormat.getNumberInstance(AppLanguage.resources(this).configuration.locales[0]).apply { maximumFractionDigits = 1 }.format(speed) + "×"
-
-    /** Books play at the next of [BOOK_SPEEDS] (kept on the device by the app's music). */
-    private fun nextBookSpeed(playback: MusicPlayback) {
-        val at = BOOK_SPEEDS.indexOf(playback.bookSpeed.value)
-        playback.setBookSpeed(BOOK_SPEEDS[(at + 1) % BOOK_SPEEDS.size])
     }
 
     /** The covers' addresses of the track playing and those Next and Previous go to. */
@@ -653,7 +657,8 @@ class MusicService : MediaLibraryService() {
             val queue = playback.queueState.value
             if (speed) {
                 if (!queue.isBook) return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
-                nextBookSpeed(playback)
+                // Kept on the device by the app's music, for every book.
+                playback.setBookSpeed(nextCarBookSpeed(playback.bookSpeed.value))
                 (session as MediaLibrarySession).setMediaButtonPreferences(buttons(queue))
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
@@ -991,18 +996,8 @@ class MusicService : MediaLibraryService() {
         /** Repeat's button: the queue repeats, then the track, then nothing again. */
         val REPEAT = SessionCommand("app.pley.music.REPEAT", Bundle.EMPTY)
 
-        /** A book's Speed button: the next of [BOOK_SPEEDS]. */
+        /** A book's Speed button: the next of [CAR_BOOK_SPEEDS]. */
         val SPEED = SessionCommand("app.pley.music.SPEED", Bundle.EMPTY)
-
-        /** Each of [BOOK_SPEEDS] with Media3's icon that says it. */
-        val SPEEDS = listOf(
-            1.0f to CommandButton.ICON_PLAYBACK_SPEED_1_0,
-            1.2f to CommandButton.ICON_PLAYBACK_SPEED_1_2,
-            1.5f to CommandButton.ICON_PLAYBACK_SPEED_1_5,
-            1.8f to CommandButton.ICON_PLAYBACK_SPEED_1_8,
-            2.0f to CommandButton.ICON_PLAYBACK_SPEED_2_0,
-            0.8f to CommandButton.ICON_PLAYBACK_SPEED_0_8,
-        )
 
         /** The session's player and the output it shows, kept for the process's life (queuePlayer). */
         var made: Pair<EngineMusicOutput, QueuePlayer>? = null

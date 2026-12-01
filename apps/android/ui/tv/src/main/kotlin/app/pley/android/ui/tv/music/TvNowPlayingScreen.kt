@@ -92,6 +92,7 @@ import app.pley.android.player.BOOK_SPEEDS
 import app.pley.android.player.MusicError
 import app.pley.android.player.MusicRepeat
 import app.pley.android.player.NowPlaying
+import app.pley.android.player.PlaybackSpeeds
 import app.pley.android.screens.R as ScreensR
 import app.pley.android.screens.music.NowPlayingState
 import app.pley.android.screens.music.NowPlayingViewModel
@@ -101,7 +102,6 @@ import app.pley.android.ui.tv.kit.HeldEnds
 import app.pley.android.ui.tv.kit.heldKeyStaysIn
 import app.pley.android.ui.tv.kit.initialFocus
 import app.pley.android.ui.tv.shell.LocalTvNavigator
-import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -359,7 +359,7 @@ private fun RowScope.BookControls(now: NowPlaying, model: NowPlayingViewModel) {
     Box(Modifier.padding(top = BESIDE_PLAY)) { TvRoundButton(stringResource(ScreensR.string.book_forward), PleyIcons.RotateCw, onClick = model::forward, onArt = true) }
     val speed by model.bookSpeed.collectAsStateWithLifecycle()
     val locale = LocalResources.current.configuration.locales[0]
-    val shown = remember(speed, locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(speed) + "×" }
+    val shown = remember(speed, locale) { PlaybackSpeeds.label(speed, locale) }
     Box(Modifier.padding(top = BESIDE_PLAY)) {
         TvRoundButton(
             stringResource(ScreensR.string.book_speed_value, shown),

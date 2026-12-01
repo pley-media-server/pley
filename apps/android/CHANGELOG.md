@@ -15,6 +15,12 @@ describes how they are made.
 - A movie or show library's settings, on a phone, choose what its titles
   hide of their spoilers.
 
+### Changed
+
+- In the car, a book's Speed button goes from 1× to 1.25× to 1.5× and
+  back to 1×, and shows the speed in a clearer picture. On the phone and
+  TV, 1.25× takes the place of 1.2×.
+
 ## [0.1.22] - 2026-12-01
 
 ### Changed

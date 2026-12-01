@@ -104,6 +104,7 @@ import app.pley.android.player.BOOK_SPEEDS
 import app.pley.android.player.MusicError
 import app.pley.android.player.MusicRepeat
 import app.pley.android.player.NowPlaying
+import app.pley.android.player.PlaybackSpeeds
 import app.pley.android.screens.PleyKey
 import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.ui.phone.player.CarGap
@@ -117,7 +118,6 @@ import app.pley.android.ui.phone.player.CarSized
 import app.pley.android.ui.phone.player.LocalCarScreen
 import app.pley.android.ui.phone.player.onCarScreen
 import androidx.compose.foundation.layout.BoxScope
-import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.pley.android.screens.R as ScreensR
@@ -648,7 +648,7 @@ private fun StepButton(icon: PleyIcon, stepMs: Long, label: String, onClick: () 
 }
 
 /**
- * The speed a book plays at ("1.2×"), in the top bar: a press lists the
+ * The speed a book plays at ("1.25×"), in the top bar: a press lists the
  * speeds, slowest first, the one it plays at checked.
  */
 @Composable
@@ -683,11 +683,11 @@ private fun SpeedButton(model: NowPlayingViewModel) {
     }
 }
 
-/** "1.5×", "1×", in the language shown. */
+/** "1.25×", "1×", in the language shown. */
 @Composable
 internal fun speedText(speed: Float): String {
     val locale = LocalResources.current.configuration.locales[0]
-    return remember(speed, locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(speed) + "×" }
+    return remember(speed, locale) { PlaybackSpeeds.label(speed, locale) }
 }
 
 /** Shuffle or Repeat: in accent while [on], named for what a press does. */

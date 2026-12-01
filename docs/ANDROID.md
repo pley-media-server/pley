@@ -784,12 +784,14 @@ Playing as the book plays.
 
 Books play in the app's music, as tracks do, at the books' own speed. Now
 Playing (phone, TV and the notification) has back 15 seconds and forward
-30 seconds in place of Shuffle and Repeat, and Speed (1 to 2 times, and
-0.8): a list on the phone, each Select the next speed on a TV, as the
-car's button does; the speed is kept on the device for every book, the
-car included. Previous and Next go from chapter to chapter in a file with
-chapters, then from part to part, and Now Playing and the bar of what
-plays are named for the chapter playing, the book under it. A book's
+30 seconds in place of Shuffle and Repeat, and Speed (0.8, 1, 1.25, 1.5,
+1.8 and 2 times): a list on the phone, each Select the next speed on a
+TV; the car's button, and the notification's where it shows, goes
+through 1, 1.25 and 1.5 times only. The speed is kept on the device for
+every book, the car included. Previous and
+Next go from chapter to chapter in a file with chapters, then from part
+to part, and Now Playing and the bar of what plays are named for the
+chapter playing, the book under it. A book's
 parts play once, in their order: it never shuffles or repeats, whatever
 asks (a car's own controls, the Assistant), and Repeat set for the music
 before it ends as the book starts, as it does when the music stops.
@@ -1335,11 +1337,14 @@ Previous and Next go from part to part; in a part with chapters (an
 back to the start of the chapter after its first 3 seconds, and Now
 Playing is named for the chapter playing. In place of Shuffle and Repeat,
 a book has back 15 seconds, forward 30 seconds, and Speed, which goes
-through 1, 1.2, 1.5, 1.8, 2 and 0.8 times and shows the speed it plays at;
-the speed is the books' alone (music always plays as recorded) and is
-kept on the phone for the next drive. Where the profile is in each part
-goes to the server as for a track, so the web app's Continue Listening
-and its book pages follow, and the other way round.
+from 1 to 1.25 to 1.5 times and back to 1, few enough to reach in a press
+or two while driving, and shows the speed it plays at, written in Pley's
+own picture (a speed picked on the phone outside these goes on to the
+next above it, else to 1). The speed is the books' alone (music always
+plays as recorded) and is kept on the phone for the next drive. Where
+the profile is in each part goes to the server as for a track, so the
+web app's Continue Listening and its book pages follow, and the other
+way round.
 
 A server that doesn't give books (an older one) leaves the Books tab out.
 

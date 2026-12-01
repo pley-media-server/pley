@@ -109,7 +109,7 @@ class CarMusicSizesTest {
         val density = compose.density.density
         // The sheet's rows, not the button, which says the speed too.
         fun choice(text: String) = compose.onNode(hasText(text) and isSelectable())
-        for (text in listOf("0.8×", "1×", "1.2×")) {
+        for (text in listOf("0.8×", "1×", "1.25×")) {
             val height = choice(text).fetchSemanticsNode().layoutInfo.height / density
             assertTrue("$screen: $text is $height dp tall", height >= 64f - 0.5f)
         }
