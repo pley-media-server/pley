@@ -129,9 +129,9 @@ class MusicPlaybackTest {
         music.play(album)
         runCurrent()
         assertEquals(1f, output.playsAt)
-        music.setBookSpeed(1.2f)
+        music.setBookSpeed(1.25f)
         assertEquals(1f, output.playsAt)
-        assertEquals(1.2f, music.bookSpeed.value)
+        assertEquals(1.25f, music.bookSpeed.value)
     }
 
     @Test

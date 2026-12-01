@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
 import androidx.media3.session.CustomCommandPendingIntentBuilder
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaBrowser
@@ -20,6 +21,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import androidx.test.core.app.ApplicationProvider
 import app.pley.android.model.Hub
 import app.pley.android.model.Hubs
@@ -30,6 +32,7 @@ import app.pley.android.model.SearchResults
 import app.pley.android.model.caps.ClientCaps
 import app.pley.android.player.PlayerGraph
 import app.pley.android.player.PlayerGraphOwner
+import app.pley.android.player.R
 import app.pley.android.player.music.library.MusicCallers
 import app.pley.android.player.music.library.MusicId
 import app.pley.android.player.session.SessionReporter
@@ -82,7 +85,8 @@ import org.robolectric.shadows.ShadowBinder
  * Media3 browser stands for each here, checked by the same name and uid.
  *
  * What the car is answered when it names nothing ("play music") is here
- * too: music started on the phone as something was looked up plays on.
+ * too: music started on the phone as something was looked up plays on. So
+ * is a book's Speed in the car, the speed it goes to and its picture.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = MusicServiceCallersTest.App::class, shadows = [MusicServiceCallersTest.SignedPackages::class])
@@ -266,6 +270,30 @@ class MusicServiceCallersTest {
     }
 
     @Test
+    fun aBooksSpeedInTheCarGoesFrom1To1_25To1_5AndBackTo1ShowingEach() {
+        // A book's parts, waiting for Play: the car has the book's buttons.
+        playback.cue(album.map { it.copy(kind = ItemKind.Part) })
+        installAndroidAuto()
+        val car = browser(MusicCallers.ANDROID_AUTO, carUid)
+        await { speedButton(car) != null }
+        assertEquals(R.drawable.music_session_speed_1, speedButton(car)?.iconResId)
+        assertEquals("Speed 1×", speedButton(car)?.displayName)
+
+        val presses = listOf(
+            Triple(1.25f, R.drawable.music_session_speed_1_25, "Speed 1.25×"),
+            Triple(1.5f, R.drawable.music_session_speed_1_5, "Speed 1.5×"),
+            Triple(1f, R.drawable.music_session_speed_1, "Speed 1×"),
+        )
+        for ((speed, picture, name) in presses) {
+            assertEquals(SessionResult.RESULT_SUCCESS, done(car.sendCustomCommand(SessionCommand(SPEED, Bundle.EMPTY), Bundle.EMPTY)).resultCode)
+            assertEquals(speed, playback.bookSpeed.value)
+            await { speedButton(car)?.iconResId == picture }
+            assertEquals(picture, speedButton(car)?.iconResId)
+            assertEquals(name, speedButton(car)?.displayName)
+        }
+    }
+
+    @Test
     fun aRequestThatNamesNothingLeavesMusicStartedMeanwhilePlaying() {
         // "Play music" from the car, with nothing playing and nothing kept: something new is looked up, the album
         // added last, on a server slow to answer.
@@ -352,6 +380,10 @@ class MusicServiceCallersTest {
     /** The ids of the library's tabs, as [browser] is given them. */
     private fun tabsOf(browser: MediaBrowser): List<String> = done(browser.getChildren(MusicId.Root.text, 0, PAGE, null)).value.orEmpty().map { it.mediaId }
 
+    /** A book's Speed among the buttons [controller] is given beside Previous, Play and Next. */
+    private fun speedButton(controller: MediaController): CommandButton? =
+        controller.mediaButtonPreferences.firstOrNull { it.sessionCommand?.customAction == SPEED }
+
     /** The ids of the tracks the music holds. */
     private fun queued(): List<Long> = playback.queueState.value.tracks.map { it.id }
 
@@ -430,6 +462,9 @@ class MusicServiceCallersTest {
         /** How Media3 names a player's command sent as a custom one, and where its parameter goes (CommandButton). */
         const val PLAYER_COMMAND = "androidx.media3.session.PLAYER_COMMAND_"
         const val COMMAND_PARAMETER = "androidx.media3.session.CUSTOM_COMMAND_PARAMETER"
+
+        /** What a book's Speed button sends. */
+        const val SPEED = "app.pley.music.SPEED"
 
         val LIBRARY_COMMANDS = listOf(
             SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT,
