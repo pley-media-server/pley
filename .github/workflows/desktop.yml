@@ -116,7 +116,10 @@ jobs:
   # ---- Release (called by release.yml) ---------------------------------------
 
   # The installers, unsigned: MSI and setup.exe for Windows, a disk image for
-  # macOS (Apple silicon), .deb, .rpm and AppImage for Linux.
+  # macOS (Apple silicon), .deb, .rpm and AppImage for Linux. The macOS app is
+  # signed ad hoc (tauri.conf.json's signingIdentity "-"): with the linker's
+  # signature alone, which covers the binary but not the bundle, Gatekeeper
+  # calls a downloaded copy damaged and offers no way to open it.
   installers:
     name: Installers (${{ matrix.os }})
     if: inputs.release

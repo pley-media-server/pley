@@ -930,6 +930,7 @@ async fn transcodes_keep_hdr_where_the_transcoder_can() {
         accel,
         main10,
         low_power: false,
+        reorder_frames: None,
     };
     let rockchip = vec![
         encoder("h264_rkmpp", VideoCodec::H264, HwAccel::Rkmpp, false),

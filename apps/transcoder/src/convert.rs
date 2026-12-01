@@ -316,6 +316,23 @@ impl Conversions {
             }
             plan = Plan::build(&req, &media, &self.ff, Some(&first)).map_err(|err| anyhow!(err))?;
         }
+        // tonemapx reads no HDR10 metadata: media info from before probes
+        // read the peak it is told has the first frames read for it, as a
+        // job's has (`Plan::wants_hdr10_peak`), and only that taken.
+        let media = match plan.wants_hdr10_peak(&media) {
+            Some(stream) => {
+                let mut read = (*media).clone();
+                let found = self.prober.read_first_frames_of(&input, &mut read, stream).await;
+                let mut known = (*media).clone();
+                let video = known.streams.iter_mut().find(|s| s.index == stream);
+                if let (true, Some(video), Some(said)) = (found, video, read.stream(stream)) {
+                    (video.hdr10_metadata, video.hdr10_peak) = (said.hdr10_metadata, said.hdr10_peak);
+                }
+                plan = Plan::build(&req, &known, &self.ff, Some(&first)).map_err(|err| anyhow!(err))?;
+                Arc::new(known)
+            }
+            None => media,
+        };
         let duration_ms = media.duration_ms.unwrap_or(0).max(1);
         conversion.update(|s| {
             s.state = ConversionState::Running;
@@ -614,6 +631,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },
@@ -713,6 +731,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },

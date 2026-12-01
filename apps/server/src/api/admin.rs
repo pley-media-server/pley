@@ -683,6 +683,8 @@ pub async fn system(State(state): State<AppState>, AdminUser(admin): AdminUser) 
                     .collect()
             })
             .unwrap_or_default(),
+        // By the settings' names, which the web app offers them by: `zscale`
+        // is the CPU's, tonemapx or zimg's chain, as `tonemapping` says.
         tonemapping: info
             .as_ref()
             .map(|i| i.capabilities.tonemappers.iter().map(|t| t.as_str().to_owned()).collect())

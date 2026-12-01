@@ -1294,7 +1294,6 @@ html.avplay .engine-host { background: transparent; }
   opacity: 0;
   transition: opacity 150ms linear;
 }
-.pbtn-box.big .pbtn-label { top: 52px; }
 .pbtn[data-focused] + .pbtn-label { opacity: 1; }
 
 .seek-preview { position: absolute; width: 240px; z-index: 4; }

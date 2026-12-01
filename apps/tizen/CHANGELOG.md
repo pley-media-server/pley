@@ -47,6 +47,8 @@ describes how they are made.
 
 ### Changed
 
+- The player's Previous, Play/Pause and Next show no name under them when
+  focused: their icons say what they do. The other buttons keep theirs.
 - The avatar at the top of the rail shows the profile's picture, or its
   own color, under every theme.
 - Up Next's card shows the next title's name without its picture, so it

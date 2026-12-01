@@ -373,7 +373,8 @@ playing, then a row of buttons: Chapters (for a file with two or more) at
 the left, Previous, Play/Pause and Next in the middle (Previous and Next
 for an episode, a queue or chapters), Subtitles, Audio (where the file has
 tracks), Quality and Info at the right. The focused button fills with the
-accent and says its name.
+accent and says its name, but Previous, Play/Pause and Next, whose icons
+say what they do.
 
 - **Showing them:** OK, Up, Left or Right bring them up on the scrubber,
   Down on Play/Pause; the person's pause brings them up too. They hide 5 s

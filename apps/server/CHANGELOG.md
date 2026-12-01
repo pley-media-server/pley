@@ -11,16 +11,84 @@ describes how they are made.
 
 ### Added
 
-- Themes: Account → Appearance picks Midnight, Midday, Twilight, Starlight,
-  Moonlight, Nightshade, Greenlight, Sunshine (a bright one for children)
-  or Blacklight (black and white), and an accent over any of them (Sky,
-  Violet, Miami, Gold, Mint or Amber) that colors the logo too, kept for
-  each profile on each device.
 - Spoiler protection for competition shows: hide a show or movie from
   its ⋯ menu or Settings → Spoilers (or with a `no-spoilers` label), a
   whole library from its settings, or new episodes and movies for a few
   days, and its episodes are titled by number, without descriptions,
   guest stars or stills, in every app and in Plex and Jellyfin apps.
+
+## [0.1.20] - 2026-12-01
+
+### Added
+
+- The dashboard shows the quality a transcode's HDR is tone mapped at
+  (high, balanced or fast).
+- Rockchip boards in Docker can tone map HDR on their Mali GPU with
+  `compose.mali.yaml`, which hands Pley the system's own Mali driver. It
+  stays off unless turned on (`deploy/docker/README.md` says why), and
+  the log says what is missing where the GPU is there but OpenCL doesn't
+  work with it.
+
+### Changed
+
+- Where Rockchip's MPP can't read the device tree, the log's warning names
+  the Docker option that is missing: `systempaths=unconfined` where Docker
+  hides it, `apparmor=unconfined` where AppArmor refuses it.
+- The Docker image warns in its log when Pley runs as the host's root
+  (`PUID=0` outside rootless Docker) where it could change the host's
+  kernel settings: with Rockchip's add-on, or in a privileged container.
+- With the software encoder's preset on automatic, a transcode starts and
+  seeks on a quick preset, so the picture comes sooner, then moves to the
+  best-looking one the computer is measured to encode at twice real time,
+  up to `faster`. Several transcodes at once leave room for each other.
+- A playback or a seek starts sooner while other transcodes run: those
+  well ahead of their players pause for that moment.
+- A skip forward to just past what a transcode has made starts at once,
+  rather than waiting for the transcode to get there.
+- HDR tone mapped to SDR on the processor is about twice as fast, so a
+  computer without a GPU tone mapper (a Rockchip board, say) keeps up
+  better, and it looks as it does tone mapped on a GPU. Dolby Vision
+  profile 5 keeps its colors there too.
+
+### Fixed
+
+- The desktop app no longer stops on an error once signed in to a server
+  at an http address.
+- Rockchip in Docker decodes HEVC, VP9 and AV1 on the chip on a host with
+  AppArmor too, Ubuntu among them: Docker's AppArmor profile denies reading
+  the device tree that `compose.rockchip.yaml` shows, and
+  `compose.rockchip.apparmor.yaml` runs Pley without that profile.
+  `setup.sh` adds it on a first run; an installation set up before adds it
+  to `COMPOSE_FILE` in `.env` (`setup.sh` says when).
+- The web app no longer stops loading, for up to a minute, after Pley's
+  address is opened several times in a row in one browser: each page the
+  browser kept for Back held one of the six connections it opens to a
+  server.
+- A software transcode at 50 or 60 frames a second starts quickly on a
+  small computer.
+- A transcode tone mapping HDR on the GPU goes back to its best quality
+  once the others beside it end.
+- The dashboard shows no speed for a transcode paused ahead of its player,
+  and the frames a second it makes now.
+- A transcode whose bitrate changes as it plays (Samsung, LG, Kodi and Roku
+  on Automatic) shows the bitrate it is made at.
+- A transcode moving to another preset or tone mapping as it plays no
+  longer, now and then, writes again a segment a player is fetching.
+- A transcode that moves to another preset, bitrate or GPU share as it
+  plays leaves no gap in the sound where its new process takes over,
+  whether the CPU or the GPU encodes it, which made the web player stop
+  for a moment. MPEG-TS, MPEG-PS and Ogg files and `.strm` media
+  are read as before.
+
+## [0.1.19] - 2026-11-28
+
+### Added
+
+- Themes: Account → Appearance picks Midnight, Midday, Twilight, Starlight,
+  Moonlight, Nightshade, Greenlight, Sunshine (a bright one for children)
+  or Blacklight (black and white), and an accent over any of them (Sky,
+  Violet, Miami, Gold, Mint or Amber) that colors the logo too, kept for
+  each profile on each device.
 
 ### Changed
 
@@ -1349,7 +1417,9 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-27...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24

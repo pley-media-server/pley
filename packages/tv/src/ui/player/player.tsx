@@ -527,9 +527,9 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
             )}
           </div>
           <div class="row-centre">
-            {hasPrevNext && <PlayerButton fid="previous" icon="skip-back" iconSize={24} label={t("player.controls.previous")} onSelect={() => media("previous")} />}
-            <PlayerButton fid="playpause" icon={playing ? "pause" : "play"} label={playing ? t("player.controls.pause") : t("common.actions.play")} big onSelect={playPause} />
-            {hasPrevNext && <PlayerButton fid="next" icon="skip-forward" iconSize={24} label={t("player.controls.next")} onSelect={() => media("next")} />}
+            {hasPrevNext && <PlayerButton fid="previous" icon="skip-back" iconSize={24} label={t("player.controls.previous")} bare onSelect={() => media("previous")} />}
+            <PlayerButton fid="playpause" icon={playing ? "pause" : "play"} label={playing ? t("player.controls.pause") : t("common.actions.play")} big bare onSelect={playPause} />
+            {hasPrevNext && <PlayerButton fid="next" icon="skip-forward" iconSize={24} label={t("player.controls.next")} bare onSelect={() => media("next")} />}
           </div>
           <div class="row-right">
             {/* Without subtitles too: Find subtitles… is there. */}
@@ -606,7 +606,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
  * A button of the control row (the Android TV app's PlayerRoundButton): 36 px
  * with a 20 px glyph (Play/Pause 44 and 26; the transport's 24), the glyph
  * alone until focused, its label 8 under it while focused. `bare`, the label
- * is only heard (a star that says it all).
+ * is only heard: a star says it all, and so do Previous, Play/Pause and Next.
  */
 export function PlayerButton(p: { fid: string; icon: IconName; label: string; big?: boolean; bare?: boolean; iconSize?: number; onSelect: () => void }) {
   return (

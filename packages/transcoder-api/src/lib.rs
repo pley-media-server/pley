@@ -249,6 +249,14 @@ pub struct MediaStream {
     /// probed by an older transcoder).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hdr10_metadata: Option<bool>,
+    /// The brightness HDR10's static metadata gives the video, in cd/m²:
+    /// its brightest pixel (MaxCLL) where it says, else its mastering
+    /// display's peak, as FFmpeg's tone mappers take it. Read with
+    /// [`MediaStream::hdr10_metadata`], MaxCLL even without a mastering
+    /// display; `tonemapx`, which reads no metadata itself, is given it.
+    /// `None`: not said, or not looked for (probed by an older transcoder).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hdr10_peak: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_transfer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -461,7 +469,9 @@ pub enum Tonemapper {
     Libplacebo,
     /// GPU via OpenCL (`tonemap_opencl`).
     Opencl,
-    /// CPU via zimg (`zscale` + `tonemap`).
+    /// The CPU's tone mapper: FFmpeg's `tonemapx` where it has it
+    /// ([`Capabilities::tonemapx`]), else zimg (`zscale` + `tonemap`). The
+    /// name stays, for the settings and servers that know it.
     Zscale,
     /// Intel's GPU via Quick Sync's scaler (`vpp_qsv`), in place of
     /// libplacebo where the GPU falls behind: the transcoder's choice, never
@@ -538,6 +548,7 @@ pub enum TonemapMode {
     Auto,
     Libplacebo,
     Opencl,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]).
     Zscale,
     None,
 }
@@ -567,6 +578,12 @@ pub struct EncoderInfo {
     /// mapping and runs faster at the same picture quality.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub low_power: bool,
+    /// How many frames a hardware encoder shows a keyframe after it decodes
+    /// it, with the options jobs give it: measured at start-up, as its
+    /// driver decides on B-frames. `None` where that failed, and for the
+    /// software encoders, whose delay the transcoder knows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reorder_frames: Option<u8>,
 }
 
 /// A hardware pipeline that keeps frames in GPU memory from decode to encode.
@@ -637,7 +654,8 @@ pub struct Capabilities {
     pub hwaccels: Vec<String>,
     /// Working tone mappers, best first.
     pub tonemappers: Vec<Tonemapper>,
-    /// Dolby Vision profile 5 can be rendered correctly (requires libplacebo).
+    /// Dolby Vision profile 5 can be rendered correctly: libplacebo, or
+    /// `tonemapx` on the CPU ([`Capabilities::tonemapx`]), reshapes it.
     pub dolby_vision: bool,
     /// Codecs the GPU decodes straight into Vulkan memory, enabling a
     /// zero-copy decode → libplacebo tone mapping pipeline.
@@ -747,6 +765,12 @@ pub struct Capabilities {
     /// Dolby Vision's reshaping, and is given that curve.
     #[serde(default)]
     pub opencl_bt2390: bool,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]) is FFmpeg's `tonemapx`
+    /// (Pley's FFmpeg and jellyfin-ffmpeg), which passed a start-up test:
+    /// BT.2390 as OpenCL's, and Dolby Vision profile 5's reshaping, in a
+    /// fraction of the time zimg's chain takes. Older transcoders use zimg's.
+    #[serde(default)]
+    pub tonemapx: bool,
     /// AMF encoders get frames FFmpeg uploaded to the AMD GPU (Direct3D 11)
     /// rather than frames in system memory, which AMF copies over itself
     /// several times slower (Windows).
@@ -765,8 +789,10 @@ pub struct Capabilities {
     pub hevc_metadata: bool,
     /// Rockchip's video engines are here, but their library (MPP) can't
     /// read the device tree it tells the chip by: a container that hides it
-    /// (Docker, without `systempaths=unconfined`). MPP then takes the chip
-    /// for one with H.264 and none of HEVC, VP9 or AV1.
+    /// (Docker, without `systempaths=unconfined`), or one whose AppArmor
+    /// profile refuses reading it (Docker's, without
+    /// `apparmor=unconfined`). MPP then takes the chip for one with H.264
+    /// and none of HEVC, VP9 or AV1.
     #[serde(default)]
     pub rockchip_chip_unknown: bool,
     /// Live channels: an MPEG-TS stream sent in as it comes made into a
@@ -1417,6 +1443,11 @@ pub struct VideoPlan {
     /// ([`Tonemapper::QuickSync`]); `tonemap` is then `None`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tonemap_quick_sync: bool,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]) is FFmpeg's
+    /// `tonemapx` ([`Capabilities::tonemapx`]) rather than zimg's chain;
+    /// `tonemap` still says `zscale`, which older servers know.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemapx: bool,
     /// What libplacebo does of its work (`tonemap` libplacebo only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tonemap_quality: Option<TonemapQuality>,

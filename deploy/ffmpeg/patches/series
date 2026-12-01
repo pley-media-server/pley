@@ -11,6 +11,7 @@
 0033-add-d3d11va-dxva2-hevc-422-444-decoding-on-intel.patch
 0036-skip-loading-plugins-on-vpl-runtime.patch
 0040-sync-intel-d3d11va-textures-before-mapping-to-opencl.patch
+0053-add-simd-optimized-tonemapx-filter.patch
 0058-fix-the-sub2video-perf-regressions.patch
 0059-allow-vpl-qsv-to-init-with-the-legacy-msdk-path.patch
 0064-use-dynamic-pool-for-vpl-qsv-hwupload.patch
@@ -27,3 +28,4 @@
 0106-unref-the-last-frame-on-filter-graph-cleanup.patch
 1001-add-dovi-compose-filter.patch
 1002-add-fallback-peak-to-libplacebo.patch
+1003-keep-one-dovi-metadata-buffer-in-tonemapx.patch

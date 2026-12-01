@@ -70,7 +70,10 @@ RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "ffmpeg-$FFMPEG_
 # uses (apps/transcoder/src/ffmpeg.rs), and the libraries that read what
 # FFmpeg can't by itself. The image's own flags link its compiler's
 # libraries into the programs. FFmpeg must have found how D3D11's frames
-# are shared with OpenCL, which it leaves out silently otherwise.
+# are shared with OpenCL, which it leaves out silently otherwise. So must
+# the assembler take the option that makes AVX's aligned moves unaligned
+# (patch 0053): GCC can't align Windows' stack to 32 bytes, and tonemapx's
+# AVX2 code could crash on it.
 RUN cd "ffmpeg-$FFMPEG_VERSION" \
     && ./configure --prefix=/usr/local --extra-version=pley \
         $FFBUILD_TARGET_FLAGS --pkg-config-flags=--static --extra-ldflags=-pthread \
@@ -89,6 +92,7 @@ RUN cd "ffmpeg-$FFMPEG_VERSION" \
         --enable-libjxl --enable-libopenjpeg --enable-libopenmpt --enable-libgme --enable-libsnappy \
         --enable-libsrt --enable-librist --enable-libssh \
     && grep -qx '#define HAVE_OPENCL_D3D11 1' config.h \
+    && grep -q -- '-Wa,-muse-unaligned-vector-move' ffbuild/config.mak \
     && make -j"${JOBS:-$(nproc)}"
 # The programs load nothing but Windows' own libraries: one more would be a
 # DLL to ship, and a program that doesn't start without it.

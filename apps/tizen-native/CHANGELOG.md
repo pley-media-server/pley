@@ -10,10 +10,22 @@ describes how they are made.
 
 ### Added
 
-- The themes and accents, picked under Settings → Appearance and kept for each
-  profile on this TV.
 - A show whose spoilers are hidden has a shh mark on its poster, and a
   hidden title's page says "Spoilers hidden" beside its quality tags.
+
+## [0.1.17] - 2026-12-01
+
+### Changed
+
+- The player's Previous, Play/Pause and Next show no name under them when
+  focused: their icons say what they do. The other buttons keep theirs.
+
+## [0.1.16] - 2026-11-28
+
+### Added
+
+- The themes and accents, picked under Settings → Appearance and kept for each
+  profile on this TV.
 
 ### Changed
 
@@ -601,7 +613,9 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-27...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
 [0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-22

@@ -6,8 +6,8 @@
 //! A test that runs FFmpeg is skipped where FFmpeg, ffprobe, or an encoder or
 //! filter it needs isn't there, unless `PLEY_TEST_FFMPEG=1` (which CI sets):
 //! then it fails. What only some builds or versions of FFmpeg have (libx265
-//! with HDR10+, FFmpeg 7.1's `dovi_rpu` filter) is skipped either way, saying
-//! so.
+//! with HDR10+, FFmpeg 7.1's `dovi_rpu` filter, Pley's FFmpeg's `tonemapx`)
+//! is skipped either way, saying so.
 //!
 //! A [`tempfile::TempDir`] removes its folder when dropped, but Windows
 //! doesn't remove a file that's open, and these close theirs only after the
@@ -66,6 +66,21 @@ pub fn has_encoder(name: &str) -> bool {
 #[track_caller]
 pub fn has_filter(name: &str) -> bool {
     has_ffmpeg() && has_named(&listed("-filters"), name, "filter")
+}
+
+/// Whether FFmpeg and ffprobe are here and FFmpeg has the filter `name`
+/// that only some builds have (`tonemapx`: Pley's FFmpeg and
+/// jellyfin-ffmpeg); skipped either way, saying so, where it hasn't.
+#[track_caller]
+pub fn has_build_filter(name: &str) -> bool {
+    if !has_ffmpeg() {
+        return false;
+    }
+    let found = names(&listed("-filters")).any(|listed| listed == name);
+    if !found {
+        eprintln!("FFmpeg without the {name} filter, which only some builds have: skipped");
+    }
+    found
 }
 
 #[track_caller]

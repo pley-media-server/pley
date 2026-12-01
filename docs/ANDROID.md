@@ -1746,8 +1746,9 @@ pwsh ..\..\scripts\check-android.ps1   # the release's libraries, native code an
 .\gradlew.bat :app:generateBaselineProfile   # by hand, on API 33 or later; commit the result
 ```
 
-- Two flavors: `store` (Google Play and the Amazon Appstore, no
-  self-updater) and `direct` (the APK to sideload, with an update check).
+- Two flavors: `store` (Google Play and the Amazon Appstore) and
+  `direct` (the APK to sideload, which adds Android Auto's parked videos).
+  Neither checks for updates.
 - Debug APKs: `app/build/outputs/apk/{store,direct}/debug/`.
 - Unit tests run on Robolectric's Android 16 (SDK 36, robolectric.properties)
   and, where a test asks for it, 8.1 (SDK 27). Gradle fetches those runtimes

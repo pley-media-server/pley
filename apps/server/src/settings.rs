@@ -454,7 +454,10 @@ pub fn tonemap_problem(mode: TonemapMode, caps: Option<&Capabilities>) -> Option
         TonemapMode::Opencl => {
             (Tonemapper::Opencl, "OpenCL tone mapping isn't available here: it needs a GPU with OpenCL drivers")
         }
-        TonemapMode::Zscale => (Tonemapper::Zscale, "zscale isn't available here: this FFmpeg was built without zimg"),
+        TonemapMode::Zscale => (
+            Tonemapper::Zscale,
+            "zscale isn't available here: this FFmpeg has neither tonemapx nor zimg to tone map on the CPU",
+        ),
         TonemapMode::Auto | TonemapMode::None => return None,
     };
     let caps = caps.filter(|caps| caps.ffmpeg_available)?;
@@ -567,7 +570,10 @@ pub fn accel_use(caps: &Capabilities, hwaccel: HwAccel) -> AccelUse {
 /// mapping into the GPU's encoder costs a fraction of x265's work, which
 /// fell far behind real time on such computers (a third of it on an
 /// RK3588). Unless nothing would tone map it (tone mapping turned off, or
-/// no tone mapper works), which would wash its colors out.
+/// no tone mapper works), which would wash its colors out. With Vulkan
+/// chosen no GPU counts as encoding H.264 (`h264_vulkan` is its pipeline's
+/// alone, never among the transcoder's encoders), so HDR stays, also where
+/// that pipeline could tone map it on the GPU.
 pub fn keeps_hdr(caps: &Capabilities, hwaccel: HwAccel, tonemapping: TonemapMode) -> bool {
     caps.hdr_transcode && (tonemapping == TonemapMode::None || !tone_maps_for_gpu(caps, hwaccel))
 }
@@ -1287,6 +1293,7 @@ mod tests {
             accel,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
@@ -1474,9 +1481,28 @@ mod tests {
         intel.encoders.retain(|e| e.name != "hevc_qsv");
         intel.encoders.push(hevc("hevc_qsv", HwAccel::Qsv, false));
         assert!(!keeps(&intel, HwAccel::Qsv));
-        // Vulkan encodes no HEVC: Automatic's encoders keep HDR, as the transcoder picks them.
-        intel.encoders.push(hevc("hevc_nvenc", HwAccel::Nvenc, true));
-        assert!(keeps(&intel, HwAccel::Vulkan));
+        // Vulkan's h264_vulkan is never among the encoders: only the
+        // planner's Vulkan pipeline uses it. With Vulkan chosen the rule
+        // sees H.264 encoded in software, so no GPU encodes and HDR stays,
+        // here where libplacebo could tone map it into h264_vulkan too.
+        let mut vulkan = Capabilities {
+            tonemappers: vec![Tonemapper::Libplacebo, Tonemapper::Zscale],
+            vulkan_decode: vec!["hevc10".into()],
+            vulkan_encode: true,
+            ..intel
+        };
+        assert!(!keeps(&vulkan, HwAccel::Auto), "Automatic tone maps into h264_qsv");
+        assert!(keeps(&vulkan, HwAccel::Vulkan), "h264_vulkan is its pipeline's, not an encoder the server counts");
+        let using = accel_use(&vulkan, HwAccel::Vulkan);
+        assert!(!using.hdr_to_sdr);
+        // x265 keeps it: HEVC Main 10 is encoded as Automatic encodes it.
+        assert_eq!(using.software, ["h264", "hevc", "hdr"]);
+        // A GPU keeps it once one encodes Main 10.
+        vulkan.encoders.push(hevc("hevc_nvenc", HwAccel::Nvenc, true));
+        assert!(keeps(&vulkan, HwAccel::Vulkan));
+        let using = accel_use(&vulkan, HwAccel::Vulkan);
+        assert!(!using.hdr_to_sdr);
+        assert_eq!(using.software, ["h264", "hevc"]);
 
         // A transcoder that can't keep HDR never does.
         let older = Capabilities { hdr_transcode: false, ..cpu };

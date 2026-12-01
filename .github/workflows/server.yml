@@ -559,7 +559,7 @@ jobs:
             rkmpp=$(ff -h decoder=h264_rkmpp)
             grep -qw afbc <<<"$rkmpp" || fail "FFmpeg's h264_rkmpp decoder isn't jellyfin-ffmpeg's"
           fi
-          for name in "${hw_filters[@]}" libplacebo tonemap_opencl zscale subtitles; do
+          for name in "${hw_filters[@]}" libplacebo tonemap_opencl tonemapx zscale subtitles; do
             grep -qw "$name" <<<"$filters" || fail "FFmpeg has no $name filter"
           done
           # libsvtav1 and libvpx-vp9 make the clips that test GPU decoding of AV1 and VP9.
@@ -580,7 +580,8 @@ jobs:
           fi
       # Transcodes as the transcoder runs them, on an HDR10 clip: libplacebo
       # tone mapping with its shader cache (the option FFmpeg 7.1 lacked),
-      # on Mesa's Vulkan on the CPU, zscale's, and subtitles burned in.
+      # on Mesa's Vulkan on the CPU, tonemapx's and zscale's on the CPU, and
+      # subtitles burned in.
       - name: Transcode with the image's FFmpeg
         run: |
           fail() { echo "::error::$*"; exit 1; }
@@ -599,11 +600,20 @@ jobs:
           ff -i hdr10.mkv -vf "zscale=w=1280:h=720:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p" \
             -c:v libx264 -preset veryfast -f hls -hls_time 2 -hls_segment_filename 'zscale%d.ts' zscale.m3u8 ||
             fail "zscale didn't tone map"
+          # tonemapx from planar frames, as the CPU decodes and scales them,
+          # and from P010 into NV12, as a GPU's scaler brings them, told the
+          # peak the probe read.
+          ff -i hdr10.mkv -vf "scale=1280:720:flags=bicubic,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv:apply_dovi=0:format=yuv420p" \
+            -c:v libx264 -preset veryfast -f hls -hls_time 2 -hls_segment_filename 'tonemapx%d.ts' tonemapx.m3u8 ||
+            fail "tonemapx didn't tone map"
+          ff -i hdr10.mkv -vf "scale=1280:720:flags=bicubic,format=p010le,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv:peak=400:apply_dovi=0:format=nv12,format=nv12" \
+            -c:v libx264 -preset veryfast -f hls -hls_time 2 -hls_segment_filename 'tonemapx-p010-%d.ts' tonemapx-p010.m3u8 ||
+            fail "tonemapx didn't tone map P010"
           printf '1\n00:00:00,000 --> 00:00:03,000\nPley\n' > "$work/sub.srt"
           ff -f lavfi -i color=black:s=640x360:d=3 -vf subtitles=sub.srt -c:v libx264 -preset veryfast subs.mp4 ||
             fail "subtitles weren't burned in"
           # MPEG-TS lists each stream twice: under its program, then alone.
-          for out in placebo0.ts zscale0.ts; do
+          for out in placebo0.ts zscale0.ts tonemapx0.ts tonemapx-p010-0.ts; do
             got=$(run ffprobe -v error -select_streams v -show_entries stream=codec_name,pix_fmt,width -of csv=p=0 "$out")
             grep -x h264,1280,yuv420p <<<"$got" >/dev/null || fail "$out is $got"
           done
@@ -614,11 +624,17 @@ jobs:
           PLEY_ROCKCHIP_GID: "44"
         run: |
           python3 -c 'import xml.etree.ElementTree as e; e.parse("../unraid/pley.xml")'
-          for addon in vaapi nvidia rockchip proxy plex jellyfin; do
+          for addon in vaapi nvidia rockchip mali proxy plex jellyfin; do
             docker compose -f compose.yaml -f "compose.$addon.yaml" config --quiet
           done
           ports=$(docker compose -f compose.yaml -f compose.proxy.yaml config --format json | jq '.services.pley.ports // [] | length')
           test "$ports" = 0 || { echo "::error::compose.proxy.yaml leaves a port published"; exit 1; }
+          # Rockchip's add-ons lift Docker's masks and its AppArmor profile, and
+          # leave the rest of the lockdown as compose.yaml has it.
+          docker compose -f compose.yaml -f compose.rockchip.yaml -f compose.rockchip.apparmor.yaml config --format json |
+            jq -e '.services.pley | (.security_opt | sort) == ["apparmor=unconfined", "no-new-privileges:true", "systempaths=unconfined"]
+              and .cap_drop == ["ALL"] and .read_only == true and .user == "1000:1000"' >/dev/null ||
+            { echo "::error::Rockchip's add-ons change more of the lockdown than Docker's masks and AppArmor's profile"; exit 1; }
       # The documented setup, with the image just built.
       - name: Start Pley with setup.sh
         env:
@@ -677,6 +693,60 @@ jobs:
           grep -q '^CapBnd:[[:space:]]*0*$' <<<"$status" || fail "capabilities left"
           grep -q '^NoNewPrivs:[[:space:]]*1$' <<<"$status" || fail "no-new-privileges is off"
           docker exec as-root pley health || fail "pley health, run as root, failed"
+      # What Rockchip's add-ons lift, on a file the runner has: Docker hides
+      # /sys/firmware, where the device tree is, and where it is shown
+      # AppArmor's profile for Docker refuses reading it. The transcoder
+      # tells the two by the error (apps/transcoder/src/devices.rs).
+      - name: Check what keeps /sys/firmware from a container
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          # One of sysfs's own (-xdev): a container has no efivarfs in it.
+          file=
+          while read -r found; do
+            if cat "$found" >/dev/null 2>&1; then file=$found; break; fi
+          done < <(find /sys/firmware -xdev -maxdepth 3 -type f -perm -004 2>/dev/null)
+          if [ -z "$file" ]; then
+            echo "::notice::Nothing in /sys/firmware can be read here: Docker's mask and AppArmor's rule weren't checked"
+            exit 0
+          fi
+          # Reads it as Pley's user, and prints what cat says when it can't.
+          read_it() { { docker run --rm --user 1000:1000 "$@" --entrypoint cat pley:local "$file" >/dev/null; } 2>&1; }
+          shown=(--security-opt systempaths=unconfined)
+          if said=$(read_it); then fail "Docker's defaults don't hide $file"; fi
+          grep 'No such file' <<<"$said" >/dev/null || fail "$file should be missing where Docker hides it: $said"
+          if docker info --format '{{.SecurityOptions}}' | grep 'name=apparmor' >/dev/null; then
+            if said=$(read_it "${shown[@]}"); then fail "AppArmor's profile for Docker doesn't refuse reading $file"; fi
+            grep 'Permission denied' <<<"$said" >/dev/null || fail "AppArmor should refuse reading $file with \"Permission denied\": $said"
+            read_it "${shown[@]}" --security-opt apparmor=unconfined ||
+              fail "$file can't be read with systempaths=unconfined and apparmor=unconfined"
+          else
+            echo "::notice::Docker has no AppArmor here: that its profile refuses reading /sys/firmware wasn't checked"
+            read_it "${shown[@]}" || fail "$file can't be read with systempaths=unconfined"
+          fi
+      # pley.sh warns when Pley stays the host's root where Docker doesn't
+      # mount the kernel's settings read-only, as with Rockchip's
+      # systempaths=unconfined, and says nothing with Docker's defaults.
+      - name: Check the warning to the host's root
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          logged() { docker logs "$1" 2>&1 | grep "$2" >/dev/null; }
+          warning="running as the host's root"
+          docker run -d --name root-unmasked -e PUID=0 --security-opt systempaths=unconfined pley:local
+          for _ in $(seq 30); do
+            logged root-unmasked "$warning" && break
+            sleep 1
+          done
+          logged root-unmasked "$warning" ||
+            { docker logs root-unmasked; fail "no warning as root with systempaths=unconfined"; }
+          docker rm -f root-unmasked
+          # Docker's defaults: by Pley's own lines, the warning would be there.
+          docker run -d --name root-masked -e PUID=0 pley:local
+          for _ in $(seq 30); do
+            logged root-masked 'listening on http' && break
+            sleep 1
+          done
+          if logged root-masked "$warning"; then fail "a warning as root with Docker's defaults"; fi
+          docker rm -f root-masked
       - name: Its log
         if: always()
         run: |

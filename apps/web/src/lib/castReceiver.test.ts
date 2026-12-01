@@ -21,6 +21,7 @@ const desktop = (on: boolean) => {
 afterEach(() => {
   desktop(false);
   localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 describe("the desktop app as a receiver of casts", () => {
@@ -41,6 +42,15 @@ describe("the desktop app as a receiver of casts", () => {
     // One the server wouldn't take is made anew.
     localStorage.setItem("pley.receiver", "not valid!");
     expect(receiverId()).not.toBe("not valid!");
+  });
+
+  it("makes its id over plain http, where crypto.randomUUID is missing", () => {
+    // Outside a secure context (the desktop app on a server's http address)
+    // the web view leaves randomUUID out of crypto.
+    vi.spyOn(crypto, "randomUUID").mockImplementation(() => {
+      throw new TypeError("crypto.randomUUID is not a function");
+    });
+    expect(receiverId()).toMatch(/^desktop-[0-9a-f]{32}$/);
   });
 
   it("is named for its system, as the user's remotes list it", () => {

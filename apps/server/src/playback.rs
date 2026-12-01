@@ -371,8 +371,10 @@ pub struct PlaybackRequest {
     /// this server doesn't know is left out rather than refused.
     #[serde(default, deserialize_with = "known_device_kind")]
     pub device_kind: Option<DeviceKind>,
-    /// The transcoder keeps HDR in transcodes (its `hdr_transcode`
-    /// capability): set by the server, never read from the player.
+    /// Transcodes keep HDR: for playback, where the transcoder can and its
+    /// encoder for it keeps up ([`crate::settings::keeps_hdr`]); for a
+    /// download, wherever it can (its `hdr_transcode` capability). Set by
+    /// the server, never read from the player.
     #[serde(skip)]
     pub hdr_transcodes: bool,
     /// The transcoder makes fMP4 segments (its `fmp4_segments`
@@ -2781,6 +2783,9 @@ pub struct TranscodeInfo {
     /// `gpu` (decode → filters → encode on one GPU), `hybrid`, `cpu` or `copy`.
     pub pipeline: Option<String>,
     pub tonemap: Option<String>,
+    /// How much of its work libplacebo does now (`high`, `balanced` or
+    /// `fast`): it follows what else the GPU has to do.
+    pub tonemap_quality: Option<&'static str>,
     /// What a remux does with Dolby Vision: `kept` (named in the master
     /// playlist), `converted to 8.1` (profile 7); `None` otherwise.
     pub dolby_vision: Option<&'static str>,
@@ -2902,13 +2907,23 @@ pub fn transcode_info(job: &JobStatus) -> TranscodeInfo {
         decoder: video.and_then(|v| v.decoder.clone()),
         pipeline: video.and_then(|v| v.pipeline.clone()),
         // Only for SDR out: libplacebo also converts between HDR formats
-        // (HLG to HDR10), which keeps the video HDR.
+        // (HLG to HDR10), which keeps the video HDR. The CPU's tone mapper
+        // by the filter that runs: tonemapx, or zimg's (`zscale`).
         tonemap: video
             .filter(|v| !v.dynamic_range_out.is_some_and(|r| r.is_hdr()))
-            .and_then(
-                |v| if v.tonemap_quick_sync { Some(pley_transcoder_api::Tonemapper::QuickSync) } else { v.tonemap },
-            )
-            .map(|t| t.as_str().to_owned()),
+            .and_then(|v| {
+                let mapper =
+                    if v.tonemap_quick_sync { Some(pley_transcoder_api::Tonemapper::QuickSync) } else { v.tonemap };
+                mapper.map(|t| match t {
+                    pley_transcoder_api::Tonemapper::Zscale if v.tonemapx => "tonemapx",
+                    t => t.as_str(),
+                })
+            })
+            .map(str::to_owned),
+        tonemap_quality: video
+            .filter(|v| !v.dynamic_range_out.is_some_and(|r| r.is_hdr()))
+            .and_then(|v| v.tonemap_quality)
+            .map(|q| q.as_str()),
         dolby_vision: video.and_then(|v| v.dolby_vision).and_then(|m| match m {
             DolbyVisionMode::Copy => None,
             DolbyVisionMode::Signal => Some("kept"),
@@ -4014,9 +4029,17 @@ mod tests {
         let with = |plan: VideoPlan| transcode_info(&JobStatus { video: Some(plan), ..job.clone() });
         let p7 = with(plan.clone());
         assert_eq!(p7.video_in.as_deref(), Some("HEVC 3840×2160 Dolby Vision P7 FEL + HDR10+"));
-        assert_eq!(p7.tonemap.as_deref(), Some("libplacebo"));
+        assert_eq!((p7.tonemap.as_deref(), p7.tonemap_quality), (Some("libplacebo"), None));
+        // With the quality libplacebo is at now, which follows the GPU's load.
+        let balanced =
+            VideoPlan { tonemap_quality: Some(pley_transcoder_api::TonemapQuality::Balanced), ..plan.clone() };
+        assert_eq!(with(balanced).tonemap_quality, Some("balanced"));
         let quick_sync = VideoPlan { tonemap: None, tonemap_quick_sync: true, ..plan.clone() };
         assert_eq!(with(quick_sync).tonemap.as_deref(), Some("vpp_qsv"));
+        // The CPU's tone mapper by the filter that runs.
+        let cpu = VideoPlan { tonemap: Some(pley_transcoder_api::Tonemapper::Zscale), ..plan.clone() };
+        assert_eq!(with(cpu.clone()).tonemap.as_deref(), Some("zscale"));
+        assert_eq!(with(VideoPlan { tonemapx: true, ..cpu }).tonemap.as_deref(), Some("tonemapx"));
         plan.dynamic_range_out = Some(DynamicRange::Hdr10);
         assert_eq!(with(plan).tonemap, None);
         assert_eq!(transcode_info(&JobStatus { video: None, audio: None, ..job }).video, "none");
