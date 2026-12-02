@@ -62,6 +62,8 @@ describes how they are made.
 - Now Playing's scrubber is drawn as the video player's: a thumb on its
   track that grows with a ring in the accent while it has the focus, and
   the times in the player's words ("−3:20").
+- An album's and an artist's Now playing button has the rail's Now Playing
+  icon, as on Android TV, rather than a note.
 
 ### Fixed
 

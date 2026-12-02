@@ -496,5 +496,6 @@ sub test_content_action_chips()
     tkEqual(chips[1], { label: "", icon: "shuffle", name: "Shuffle", width: 0 }, "the rest round, named")
     tkEqual(chips[2].icon, "user-round")
     tkEqual(contentActionChips(["Play", "Delete"], ["play", "delete"])[1].icon, "trash-2", "a playlist's Delete a trash can, as on Android TV")
+    tkEqual(contentActionChips(["Play", "Now playing"], ["play", "nowPlaying"])[1].icon, "audio-lines", "the rail's Now Playing icon")
     tkEqual(contentActionChips(["Rename"], ["unknown"])[0].icon, "info")
 end sub
