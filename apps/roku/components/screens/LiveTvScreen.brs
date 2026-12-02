@@ -93,6 +93,10 @@ sub init()
     m.guide.observeField("programFocusedDetails", "onProgramFocused")
     m.guide.observeField("programSelected", "onProgramSelected")
     m.guide.observeField("leftEdgeTargetTime", "onLeftEdge")
+    ' The channel cell of the row with the focus fills (items/GuideChannel),
+    ' while the guide has it.
+    m.markedRow = -1
+    m.guide.observeField("focusedChild", "onGuideFocusChain")
     m.cards.observeField("itemSelected", "onCardSelected")
     m.cards.observeField("itemFocused", "onCardFocused")
     m.clock.observeField("fire", "onClock")
@@ -570,6 +574,7 @@ sub onGuide(event as object)
     m.guide.contentStartTime = m.guideStart
     ' Its logos too.
     m.guide.setHttpAgent(m.top.getScene().getHttpAgent())
+    m.markedRow = -1
     m.guide.content = content
     m.guide.jumpToChannel = row
     m.guide.leftEdgeTargetTime = left
@@ -636,6 +641,7 @@ sub onProgramFocused()
         count = m.page.channels.Count()
         wasRow = m.lastRow
         m.lastRow = row
+        markGuideRow()
         if m.jumped
             m.jumped = false
         else if m.page.total > count and count > 2 and not m.loading and liveMayAskAgain(m.failedAt, m.span.TotalMilliseconds())
@@ -653,6 +659,24 @@ sub onProgramFocused()
         end if
     end if
     showProgram()
+end sub
+
+sub onGuideFocusChain()
+    markGuideRow()
+end sub
+
+' Marks the channel of the row with the focus (its node's rowFocused, which
+' its cell watches), none while the focus is out of the guide.
+sub markGuideRow()
+    content = m.guide.content
+    if content = invalid then return
+    row = -1
+    if m.guide.isInFocusChain() then row = m.lastRow
+    if row = m.markedRow then return
+    count = content.getChildCount()
+    if m.markedRow >= 0 and m.markedRow < count then content.getChild(m.markedRow).rowFocused = false
+    if row >= 0 and row < count then content.getChild(row).rowFocused = true
+    m.markedRow = row
 end sub
 
 ' The channel and program in focus: { channel, program } (program

@@ -685,8 +685,10 @@ function liveGuidePrograms(kept as object, channelId as integer) as object
 end function
 
 ' The TimeGrid's channels for channels: [{ fields, programs }], fields
-' the channel's ContentNode's (its name as the guide writes it when the
-' logo doesn't show, the logo, its id) and programs its children's
+' the channel's ContentNode's (its number and name apart for its cell,
+' items/GuideChannel, and together as its title, its logo, whether it is a
+' favorite, its id, and whether its row has the focus, which the screen
+' sets) and programs its children's
 ' (TITLE, PLAYSTART, PLAYDURATION; the details as the screen above the
 ' grid shows them). Between from and upto (what is fetched), time the
 ' guide says nothing of is a program too (id "gap"), else the TimeGrid
@@ -713,7 +715,8 @@ function liveGuideRows(channels as object, kept as object, from as integer, upto
             if p.ends > at then at = p.ends
         end for
         if upto - at >= 60 then programs.Push(liveGuideGap(at, upto, gapTitle))
-        out.Push({ fields: { id: channel.id.ToStr(), title: liveTitle(channel), hdSmallIconUrl: channel.logo }, programs: programs })
+        fields = { id: channel.id.ToStr(), title: liveTitle(channel), number: channel.number, name: channel.name, hdSmallIconUrl: channel.logo, favorite: httpTrue(channel.favorite), rowFocused: false }
+        out.Push({ fields: fields, programs: programs })
     end for
     return out
 end function

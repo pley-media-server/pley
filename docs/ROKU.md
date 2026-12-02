@@ -522,11 +522,13 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
 - **Search** (the entry over the categories, or Replay) is typed on
   Roku's keyboard; Clear in it, or Back, goes back to the category shown
   before.
-- **Guide:** Roku's TimeGrid, 50 channels by two hours. Rewind and fast
-  forward move two hours, Play goes back to now. OK on what's on watches
-  the channel; on a later program it shows its details, as Options (\*)
-  does on any program (on a card, what's on), with Watch and the
-  favorite.
+- **Guide:** Roku's TimeGrid, 50 channels by two hours, each channel's
+  cell Android TV's (`items/GuideChannel`): its logo on a plate, its
+  number (a star for a favorite) over its name, the row with the focus
+  filled. Rewind and fast forward move two hours, Play goes back to
+  now. OK on what's on watches the channel; on a later program it shows
+  its details, as Options (\*) does on any program (on a card, what's
+  on), with Watch and the favorite.
 - **Channels:** the other tab, as cards with what's on and what's next.
 - **What's on moves on** each 15 s: the program above the guide, the
   cards in view and the player's banner and list show how far along it
