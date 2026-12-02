@@ -36,6 +36,7 @@ describes how they are made.
 - Signing in, choosing a server, the server out of reach, Sort libraries
   and the pages of text (Diagnostics, the licenses) start at the same
   margin as the other pages, as on Android TV.
+- Signing in ends on a check over who it signed in as, as on Android TV.
 
 ### Fixed
 

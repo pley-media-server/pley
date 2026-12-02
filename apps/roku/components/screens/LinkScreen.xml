@@ -43,6 +43,12 @@
                 <Poster id="qr" translation="[0, 52]" width="440" height="440" loadDisplayMode="scaleToFit" />
             </Group>
         </Group>
+        <!-- Signed in: a check on the success color over who it is, as
+             Android TV's, the title and the server under it. -->
+        <Group id="done" translation="[192, 180]" visible="false">
+            <Poster id="doneBack" width="128" height="128" uri="pkg:/images/ui/r12.9.png" />
+            <Poster id="doneCheck" translation="[32, 32]" width="64" height="64" uri="pkg:/images/ui/icon-check-40.png" />
+        </Group>
         <Label id="status" translation="[192, 812]" width="1152" wrap="true" maxLines="2" color="0xA1A9B6FF" font="font:MediumSystemFont" />
         <PillButtons id="actions" translation="[192, 900]" layoutDirection="horiz" minWidth="380" />
         <Timer id="leave" duration="1.2" />

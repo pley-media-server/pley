@@ -259,6 +259,13 @@ sub signedIn()
     m.steps.visible = false
     m.intro.visible = false
     m.twoStep.visible = false
+    ' A check over who it is, the globe gone: nothing is left to pick.
+    m.top.findNode("doneBack").blendColor = m.c.success
+    m.top.findNode("doneCheck").blendColor = m.c.bg
+    m.top.findNode("done").visible = true
+    m.title.translation = [192, 348]
+    m.server.translation = [192, 430]
+    m.globe.visible = false
     m.title.text = t("signin.link.signedIn")
     setStatus("", invalid, false)
     setButtons([])
