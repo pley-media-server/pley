@@ -37,6 +37,8 @@ describes how they are made.
   and the pages of text (Diagnostics, the licenses) start at the same
   margin as the other pages, as on Android TV.
 - Signing in ends on a check over who it signed in as, as on Android TV.
+- The languages offered before signing in open in a side panel as
+  Settings' choices do, over the screen dimmed.
 
 ### Fixed
 
