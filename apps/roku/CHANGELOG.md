@@ -61,6 +61,10 @@ describes how they are made.
 - A side panel (Settings' choices, a title's menus, a library's sort and
   filters) dims the rail with the page under it: the rail's strip stayed
   bright, most of all in a light theme.
+- After the server was out of reach as the app started or as it was chosen,
+  Try again brings back the profile's avatar in the rail, Discover and the
+  requests, and the profile's theme: the app went on without knowing who
+  was signed in.
 
 ## [0.1.16] - 2026-11-28
 

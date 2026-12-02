@@ -61,6 +61,9 @@ sub apiRun()
     ' at all (authJobGoes).
     m.switches = 0
     m.profileAsked = 0
+    ' Who the sign-in acts as went unanswered (the server out of reach as
+    ' it was chosen, or at a start): asked again once the server answers.
+    m.profileMissed = false
     ' What the server said of this Roku's network, for each server
     ' (aqNetworkKept): forgotten with each sign-in and profile.
     m.networkKept = {}
@@ -425,6 +428,7 @@ sub apiCallAnswered(job as object, status as integer, body as string, headers as
     answer = httpAnswer(status, body)
     if job.network <> "" then aqNetworkKeep(m.networkKept, job.network, answer, m.clock.TotalMilliseconds())
     if httpTrue(job.me) then apiKnowProfile(job, answer)
+    if m.profileMissed and answer.ok and job.auth and job.server = m.server then apiAskProfile()
     if httpTrue(job.profile) then apiProfileLanguage(job, answer)
     if answer.ok and job.play and apiAbandoned(job.request)
         ' The player left before its session came: the server would go on
@@ -766,6 +770,8 @@ sub apiFailWaiting(answer as object)
     jobs = m.waiting
     m.waiting = []
     for each job in jobs
+        ' The profile's question has no screen to answer: it is told.
+        if httpTrue(job.me) then apiKnowProfile(job, answer)
         apiAnswer(job.request, answer)
     end for
     if m.switchWaiting <> invalid
@@ -900,6 +906,7 @@ end sub
 ' Who the sign-in acts as (GET /api/auth/me), for the screens: asked as a
 ' server is chosen signed in, and after each sign-in.
 sub apiAskProfile()
+    m.profileMissed = false
     m.networkKept = {}
     m.session.profileId = 0
     m.session.profileName = ""
@@ -919,9 +926,13 @@ sub apiAskProfile()
 end sub
 
 ' The profile, unless another sign-in came meanwhile; whether it has a PIN
-' is kept for the next start.
+' is kept for the next start. Without an answer, the screens would go on
+' without it (the rail's avatar, the requests, the profile's theme): it is
+' asked again as the server answers again (apiCallAnswered).
 sub apiKnowProfile(job as object, answer as object)
-    if not answer.ok or job.asked <> m.profileAsked then return
+    if job.asked <> m.profileAsked then return
+    m.profileMissed = not answer.ok and answer.error = "network"
+    if not answer.ok then return
     data = httpObject(answer.data)
     if data = invalid then return
     m.session.profileId = httpNumber(data.id, 0)
