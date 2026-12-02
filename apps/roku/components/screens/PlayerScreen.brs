@@ -1948,13 +1948,13 @@ sub onHideTimer()
     hideControls()
 end sub
 
-' Skip's right edge at the safe area's, its bottom at y 978, or over the
-' scrubber while the controls show (Android TV's).
+' Skip's right edge at the safe area's, its bottom at y 978, or at 710 over
+' the scrubber while the controls show (Android TV's).
 sub placeSkip()
     if m.controls.shown
-        m.skip.translation = [1544, 650]
+        m.skip.translation = [1544, 638]
     else
-        m.skip.translation = [1544, 918]
+        m.skip.translation = [1544, 906]
     end if
 end sub
 

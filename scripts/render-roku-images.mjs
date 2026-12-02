@@ -98,6 +98,8 @@ const ICONS_40 = [
 for (const name of ICONS_40) add(`icon-${name}-40.png`, 40, 40, icon(name, 40, "#ffffff"));
 for (const name of ["skip-back", "skip-forward"]) add(`icon-${name}-48.png`, 48, 48, icon(name, 48, "#ffffff"));
 for (const name of ["play", "pause"]) add(`icon-${name}-52.png`, 52, 52, icon(name, 52, "#ffffff"));
+// Skip Intro's chevrons after its words, 36 px (18 dp), as Android TV's.
+add("icon-chevrons-right-36.png", 36, 36, icon("chevrons-right", 36, "#ffffff"));
 
 // Rounded boxes to tint: corners of 4 (badges), 6 (the focus in lists: the
 // rail, Settings' rows, side panels), 8 (tiles, buttons and the player's

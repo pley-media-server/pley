@@ -79,6 +79,8 @@ describes how they are made.
 - The live player's banner fades in over the picture, as on Android TV,
   rather than starting at a hard edge under the tuning channel's words.
   Its Live chip is a badge of the height and corners of the one beside it.
+- Skip Intro and Skip Credits are a button with rounded corners, its words
+  followed by chevrons, as on Android TV, rather than a square outline.
 
 ### Fixed
 

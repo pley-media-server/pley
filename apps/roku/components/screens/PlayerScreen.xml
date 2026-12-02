@@ -58,7 +58,7 @@
             <!-- In the Video node, as Roku's own controls are: drawn
                  elsewhere, some Rokus put them under the picture. -->
             <PlayerControls id="controls" />
-            <SkipButton id="skip" translation="[1544, 918]" visible="false" />
+            <SkipButton id="skip" translation="[1544, 906]" visible="false" />
         </Video>
         <!-- The title for 4 s as each item begins, where the controls put
              it, over a band of black fading to clear (Android TV's title
