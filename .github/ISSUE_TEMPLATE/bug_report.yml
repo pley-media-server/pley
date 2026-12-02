@@ -33,7 +33,8 @@ body:
         - Desktop app (Windows, macOS, Linux)
         - Android phone or tablet
         - Android TV, Google TV or Fire TV
-        - Samsung TV
+        - "Samsung TV: Pley"
+        - "Samsung TV: Pley (native)"
         - LG TV
         - Roku
         - Kodi
@@ -75,7 +76,7 @@ body:
     id: log
     attributes:
       label: The server's log
-      description: "From when it happened, in `logs/pley.log` in the data folder or `docker logs`. Remove anything private, such as titles, user names, addresses and the setup code."
+      description: "From when it happened, in `logs/pley.log` in the data folder (on Windows, the Start menu's Pley Media Server logs) or `docker logs`. Remove anything private, such as titles, user names, addresses and the setup code."
       render: text
   - type: checkboxes
     id: checks
