@@ -8,8 +8,8 @@ checks to run, licensing, security, and how commits read.
 
 Bugs and feature requests go in issues, each with its own form, and
 questions to [Discord](https://discord.gg/wSsVdRRnT3)
-([SUPPORT.md](SUPPORT.md)). Discuss a large change in an issue before
-opening a pull request.
+([SUPPORT.md](SUPPORT.md)). Talk a large change over on Discord or in an
+issue before opening a pull request.
 
 ## The license of a contribution
 
