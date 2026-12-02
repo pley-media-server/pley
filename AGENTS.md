@@ -253,7 +253,9 @@ gets the type that matches its kind (`gh issue create --type`): Bug for
 issue's kind and type.
 
 - One kind: `bug`, `enhancement`, `documentation` for a change to docs
-  alone, or `release` for a release's pull request.
+  alone, or `release` for a release's pull request. A pull request from a
+  fork, which its author can't label, takes its kind from the box ticked
+  in its description ([the template](.github/pull_request_template.md)).
 - Every area it touches: `area: playback`, `area: live tv`,
   `area: library`, `area: interface`, `area: integrations` (Plex sync,
   the compatibility APIs, Requests), `area: languages`, `area: accounts`,

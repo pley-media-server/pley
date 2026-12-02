@@ -1,0 +1,50 @@
+name: Labels
+
+# A pull request's kind, ticked in its description
+# (.github/pull_request_template.md), becomes its label: bug, enhancement or
+# documentation (AGENTS.md, Labels). Its author can't label it when it comes
+# from a fork. With no kind ticked, or more than one, its labels stay as they
+# are.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened]
+
+permissions: {}
+
+concurrency:
+  group: labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  kind:
+    name: Kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write # label the pull request
+    steps:
+      # pull_request_target gets a token that writes, even for a fork's pull
+      # request, so nothing here checks out or runs its code, and its
+      # description reaches the script through the environment, never as
+      # part of it.
+      - name: Label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          ticked() { grep -qiE '^[[:space:]]*[-*] \[x\] '"$1"'[[:space:]]*$' <<< "$BODY"; }
+          kinds=()
+          if ticked "Bug fix"; then kinds+=(bug); fi
+          if ticked "Feature or improvement"; then kinds+=(enhancement); fi
+          if ticked "Docs only"; then kinds+=(documentation); fi
+          if [ "${#kinds[@]}" -ne 1 ]; then
+            echo "${#kinds[@]} kinds ticked: the labels stay as they are"
+            exit 0
+          fi
+          args=(--add-label "${kinds[0]}")
+          for kind in bug enhancement documentation; do
+            if [ "$kind" != "${kinds[0]}" ]; then args+=(--remove-label "$kind"); fi
+          done
+          gh pr edit "$NUMBER" "${args[@]}"
