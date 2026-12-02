@@ -87,7 +87,13 @@ sealed class LibraryScreen : ShellPage
         {
             if (i >= 0 && i < chipPlaces.Count) ScrollChips(chipPlaces[i].Left, chipPlaces[i].Width);
         };
-        tabs.Exit = d => d == Direction.Left && Scrolling.Left(gate, Shell.FocusRail);
+        tabs.Exit = d => d switch
+        {
+            Direction.Left => Scrolling.Left(gate, Shell.FocusRail),
+            // Down lands on the first chip, as on Android TV, not on the grid the page opened on.
+            Direction.Down => chips.Children.Count > 0 && chips.Children[0] is FocusItem first && Tree.Focus(first),
+            _ => false,
+        };
         watches.Add(model.State.Watch(Show));
     }
 

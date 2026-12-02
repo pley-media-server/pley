@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Down from a library's tabs lands on its first chip, as on Android TV,
+  rather than on the grid.
+
 ## [0.1.17] - 2026-12-01
 
 ### Changed
