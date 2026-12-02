@@ -39,6 +39,8 @@ describes how they are made.
 - Signing in ends on a check over who it signed in as, as on Android TV.
 - The languages offered before signing in open in a side panel as
   Settings' choices do, over the screen dimmed.
+- "Who's watching?" writes the names as Android TV does, bold on the face
+  with the focus, and gives a long name more room.
 
 ### Fixed
 
