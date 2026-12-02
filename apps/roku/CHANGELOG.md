@@ -35,6 +35,7 @@ describes how they are made.
   black, and the line along a tile's edge shows on a light picture.
 - Search's keyboard is in the theme's colors: its keys were white, unreadable
   in a light theme, and its focus is the accent, as in the other keyboards.
+- Settings marks the category whose rows have the focus in a light theme too.
 
 ## [0.1.16] - 2026-11-28
 
