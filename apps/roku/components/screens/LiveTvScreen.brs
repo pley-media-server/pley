@@ -231,26 +231,18 @@ sub pageRail(by as integer)
     m.rail.jumpToItem = target
 end sub
 
-' Rewind and fast forward in the guide: two hours earlier or later, within
-' what it spans; Play: back to now, the focus on what's on now on its
+' Play in the guide: back to now, the focus on what's on now on its
 ' channel (the left edge alone left a later program in focus while it was
-' still in view).
-sub pageGuide(key as string)
+' still in view). Rewind and fast forward never come here: a Roku's
+' TimeGrid takes them to page its channels, ignoreTrickPlayKeys or not.
+sub guideToNow()
     if m.guide.content = invalid then return
-    span = guideShown()
-    left = guideLeft()
-    if key = "play"
-        left = nowSeconds()
-    else if key = "rewind"
-        left = left - span
-    else
-        left = left + span
-    end if
-    last = m.guideStart + liveGuideSpan() - span
+    left = nowSeconds()
+    last = m.guideStart + liveGuideSpan() - guideShown()
     if left > last then left = last
     if left < m.guideStart then left = m.guideStart
     m.guide.leftEdgeTargetTime = left
-    if key = "play" then m.guide.jumpToTime = left
+    m.guide.jumpToTime = left
 end sub
 
 ' The time at the guide's left edge (the Roku keeps it as the grid scrolls
@@ -307,7 +299,7 @@ function backToNow() as boolean
     end if
     if not liveGuideAway(guideLeft(), guideShown(), from, upto, nowSeconds()) then return false
     if guidePlace() = m.backedTo then return false
-    pageGuide("play")
+    guideToNow()
     m.backedTo = guidePlace()
     return true
 end function
@@ -1205,8 +1197,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         pageRail(by)
         return true
     end if
-    if (key = "rewind" or key = "fastforward" or key = "play") and m.guide.isInFocusChain()
-        pageGuide(key)
+    if key = "play" and m.guide.isInFocusChain()
+        guideToNow()
         return true
     end if
     if key = "right" and m.searchRow.isInFocusChain() and contentShown()

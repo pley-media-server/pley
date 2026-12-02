@@ -534,13 +534,15 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
   time in the app's clock ("11:30 AM", "11:30"), a day's name where one
   begins, and the time now in a pill over the now line, in place of a
   time it would cover. The TimeGrid's own words there write the Roku's
-  ("11:30 a.m.", its date), so they are clear. Rewind and fast forward
-  move two hours, Play goes back to now with the focus on what's on. A
-  program the focus reaches in the guide's last half hour brings it on,
-  half an hour at a time, and the focus stays on its program as more of
-  the guide loads. OK on what's on watches the channel; on a later program
-  it shows its details, as Options (\*) does on any program (on a card,
-  what's on), with Watch and the favorite.
+  ("11:30 a.m.", its date), so they are clear. Play goes back to now with
+  the focus on what's on. Rewind and fast forward are the TimeGrid's: a
+  Roku pages its channels with them, whatever `ignoreTrickPlayKeys` says,
+  so Android TV's two hours back and on aren't there. A program the focus
+  reaches in the guide's last half hour brings it on, half an hour at a
+  time, and the focus stays on its program as more of the guide loads. OK
+  on what's on watches the channel; on a later program it shows its
+  details, as Options (\*) does on any program (on a card, what's on),
+  with Watch and the favorite.
 - **Channels:** the other tab, as cards with what's on and what's next.
 - **What's on moves on** each 15 s: the program above the guide, the
   cards in view and the player's banner and list show how far along it
@@ -1150,8 +1152,9 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   tests), one fetch at a time, the odd dropped key, and no measure of a
   Roku's speed. Its TimeGrid differs from a Roku's: it lays the duration
   over the width in view (a Roku over the screen's less the channels),
-  and draws the time bar under the grid's origin (a Roku above it), so
-  its pictures of the guide's time bar don't line up; a Roku's do.
+  draws the time bar under the grid's origin (a Roku above it) and lets
+  rewind and fast forward through, so its pictures of the guide's time bar
+  don't line up; a Roku's do.
 - **Images:** `bun run images` runs `scripts/make_images.py` (Python
   standard library). The pictures of the Android TV look (`images/ui`:
   Lucide's icons from the Android app's set, rounded boxes as nine-patch

@@ -48,9 +48,10 @@
             <Label id="infoMeta" translation="[0, 86]" width="940" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
             <Label id="infoText" translation="[0, 120]" width="1200" wrap="true" maxLines="1" lineSpacing="2" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
         </Group>
-        <!-- Rewind, fast forward and Replay are the screen's (Replay opens
-             Search): it pages the guide through time itself. Cut at the
-             right margin (x 1824), as the pages' content is: a TimeGrid
+        <!-- Play and Replay are the screen's (now, and Search); a Roku's
+             TimeGrid keeps rewind and fast forward to page its channels,
+             ignoreTrickPlayKeys or not (brs-node lets them through). Cut at
+             the right margin (x 1824), as the pages' content is: a TimeGrid
              lays its duration over the screen's width less its channels
              (1592 px) as if it began at x 0, so from here it runs 624 px
              past the screen's edge. 13140 s over 1592 px puts the two

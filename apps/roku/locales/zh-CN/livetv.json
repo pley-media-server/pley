@@ -37,7 +37,7 @@
     "noFavourites": "还没有收藏：在频道上按“选项”(*) 键即可收藏。",
     "nothingWatched": "还没有观看记录。",
     "empty": "这里没有频道。",
-    "guideHint": "确定：观看 · 选项(*)：收藏 · 快退和快进：更早和更晚 · 播放：现在 · 重播：搜索",
+    "guideHint": "确定：观看 · 选项(*)：收藏 · 播放：现在 · 重播：搜索",
     "cardsHint": "确定：观看 · 选项(*)：收藏 · 重播：搜索"
   },
   "channelRange": "第 {{from, number}}–{{to, number}} 个，共 {{total, number}} 个频道",

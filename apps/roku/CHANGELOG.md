@@ -80,6 +80,8 @@ describes how they are made.
 - The start of a focused row in Settings, Sort libraries or Live TV's
   categories is no longer shaded by the rail.
 - With the rail open over Settings, the category shown keeps its fill.
+- Live TV's guide no longer offers Rewind and fast forward for earlier
+  and later times, which a Roku's guide keeps to page its channels.
 - In Traditional Chinese, 简体中文 in the language list no longer starts
   with an empty box.
 - A poster's time left is no longer cut short in French, Spanish and

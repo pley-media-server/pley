@@ -41,7 +41,7 @@
     "noFavourites": "Aucun favori pour l’instant : ajoutez une chaîne avec la touche Options (*).",
     "nothingWatched": "Rien de regardé pour l’instant.",
     "empty": "Aucune chaîne ici.",
-    "guideHint": "OK : regarder   ·   Options (*) : favori   ·   Retour/Avance rapide : avant, après   ·   Lecture : direct   ·   Relecture : chercher",
+    "guideHint": "OK : regarder   ·   Options (*) : favori   ·   Lecture : direct   ·   Relecture : chercher",
     "cardsHint": "OK : regarder   ·   Options (*) : favori   ·   Relecture : chercher"
   },
   "channelRange": "Chaînes {{from, number}}–{{to, number}} sur {{total, number}}",
