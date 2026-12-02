@@ -3381,13 +3381,14 @@ fn describe(created: &JobCreated) -> String {
             v.width_out.unwrap_or(0),
             v.height_out.unwrap_or(0),
             v.encoder.as_deref().map(|e| format!(" via {e}")).unwrap_or_default(),
-            match (v.dynamic_range_out.filter(|r| r.is_hdr()), v.tonemap) {
-                (Some(out), Some(t)) => format!(" {} to {}", t.as_str(), out.label()),
+            // The tone mapper by the filter that runs, as the command names it.
+            match (v.dynamic_range_out.filter(|r| r.is_hdr()), v.tonemapper_name()) {
+                (Some(out), Some(t)) => format!(" {t} to {}", out.label()),
                 (Some(out), None) => format!(" keeping {}", out.label()),
                 (None, t) => t
                     .map(|t| {
                         let quality = v.tonemap_quality.map(|q| format!(" ({})", q.as_str())).unwrap_or_default();
-                        format!(" tonemap {}{quality}", t.as_str())
+                        format!(" tonemap {t}{quality}")
                     })
                     .unwrap_or_default(),
             },
@@ -3484,6 +3485,26 @@ mod tests {
         assert_eq!(parse_list_line("index.m3u8"), None);
         assert_eq!(parse_list_line("frame=12,1,2"), None);
         assert_eq!(parse_list_line(""), None);
+    }
+
+    /// The log names the tone mapper by the filter in the command: tonemapx
+    /// where it stands in for zimg's chain, Quick Sync's scaler too.
+    #[test]
+    fn the_log_names_the_tone_mapper_that_runs() {
+        use pley_transcoder_api::{DynamicRange, Tonemapper, VideoPlan};
+        let line = |video: VideoPlan| describe(&JobCreated { video: Some(video), ..Default::default() });
+        let cpu = VideoPlan {
+            codec_in: "hevc".into(),
+            codec_out: "h264".into(),
+            dynamic_range_out: Some(DynamicRange::Sdr),
+            tonemap: Some(Tonemapper::Zscale),
+            ..Default::default()
+        };
+        assert!(line(cpu.clone()).contains(" tonemap zscale"), "{}", line(cpu.clone()));
+        let tonemapx = line(VideoPlan { tonemapx: true, ..cpu.clone() });
+        assert!(tonemapx.contains(" tonemap tonemapx") && !tonemapx.contains("zscale"), "{tonemapx}");
+        let quick_sync = line(VideoPlan { tonemap: None, tonemap_quick_sync: true, ..cpu });
+        assert!(quick_sync.contains(" tonemap vpp_qsv"), "{quick_sync}");
     }
 
     #[test]

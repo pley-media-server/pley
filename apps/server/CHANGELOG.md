@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- The transcoder's log names the tone mapper that runs: `tonemapx` where
+  it said `zscale`, and Quick Sync's scaler where it named none.
+
 ## [0.1.20] - 2026-12-01
 
 ### Added
