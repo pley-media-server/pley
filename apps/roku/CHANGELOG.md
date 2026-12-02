@@ -121,6 +121,9 @@ describes how they are made.
   name in the middle of its row, no longer at its top over an empty line.
 - Live TV's guide names the day over its channels in the app's language,
   not the Roku's.
+- An album's page has Android TV's proportions, larger art in a wider
+  column, so its buttons fit in every language: with music playing, the
+  last ran under the tracks in Spanish.
 
 ## [0.1.16] - 2026-11-28
 

@@ -27,13 +27,29 @@ sub onContent()
     m.title.text = track.title
     m.subtitle.text = track.subtitle
     m.duration.text = track.duration
-    ' Up to the artist's column, or to the length 16 px before it.
-    if track.subtitle <> ""
-        m.title.width = 760
-    else
-        m.title.width = 936
-    end if
+    placeTitle()
     onFocus()
+end sub
+
+' As wide as the list's items: the length 32 px in from the right, the
+' artist's column before it.
+sub onWidth()
+    w = m.top.width
+    if w <= 0 then return
+    m.fill.width = w
+    m.heading.width = w - 64
+    m.duration.translation = [w - 32 - m.duration.width, 0]
+    m.subtitle.translation = [m.duration.translation[0] - 4 - m.subtitle.width, 0]
+    placeTitle()
+end sub
+
+' Up to the artist's column, or to the length 16 px before it.
+sub placeTitle()
+    if m.subtitle.text <> ""
+        m.title.width = m.subtitle.translation[0] - 8 - 32
+    else
+        m.title.width = m.duration.translation[0] - 16 - 32
+    end if
 end sub
 
 ' Focused, the accent fills the row and the words go dark on it.

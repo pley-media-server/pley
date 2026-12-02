@@ -81,7 +81,7 @@ sub onAlbum(event as object)
     m.title.text = httpSentence(m.album.title)
     showLine()
     showButtons()
-    image = contentTileImage(m.album, m.global.session.server, false, 420)
+    image = contentTileImage(m.album, m.global.session.server, false, 440)
     agent = m.top.getScene().getHttpAgent()
     m.cover.setHttpAgent(agent)
     m.cover.uri = image
