@@ -30,6 +30,10 @@ const SORTS_BY_KIND: Record<LibraryKind, LibrarySort[]> = {
   music: ["title", "added", "user_rating", "last_played"],
   audiobooks: ["title", "year", "added", "user_rating", "duration", "last_played"],
 };
+const ALBUM_SORTS: LibrarySort[] = ["title", "year", "added", "user_rating", "last_played"];
+
+/** What a music library's Library tab lists (`list` in its address): its artists, or all its albums. */
+type MusicListing = "artists" | "albums";
 
 function defaultOrder(sort: LibrarySort): SortOrder {
   return sort === "title" ? "asc" : "desc";
@@ -204,7 +208,12 @@ function LibraryTab({
   const toast = useToast();
   const scan = useScanLibrary();
   const [saving, setSaving] = useState(false);
-  const sorts = SORTS_BY_KIND[kind];
+  const listing: MusicListing | undefined = kind === "music" ? (params.get("list") === "albums" ? "albums" : "artists") : undefined;
+  const albums = listing === "albums";
+  const sorts = albums ? ALBUM_SORTS : SORTS_BY_KIND[kind];
+  // The library's count is of its artists, so albums are only counted as listed.
+  const counted = albums ? "albums" : kind;
+  const ofTotal = albums ? undefined : libraryTotal;
   const rawSort = params.get("sort") as LibrarySort | null;
   const sort: LibrarySort = rawSort && sorts.includes(rawSort) ? rawSort : "title";
   const order: SortOrder = params.get("order") === "asc" || params.get("order") === "desc" ? (params.get("order") as SortOrder) : defaultOrder(sort);
@@ -217,8 +226,8 @@ function LibraryTab({
   const dynamicRange = kind === "music" ? undefined : rangeFilterOf(params.get("dynamic_range"));
 
   const query = useMemo(
-    () => ({ sort, order, watched, genre, year, resolution, dynamic_range: dynamicRange }),
-    [sort, order, watched, genre, year, resolution, dynamicRange],
+    () => ({ kind: albums ? ("album" as const) : undefined, sort, order, watched, genre, year, resolution, dynamic_range: dynamicRange }),
+    [albums, sort, order, watched, genre, year, resolution, dynamicRange],
   );
   const items = useLibraryItems(libraryId, query, ready);
   const filters = useLibraryFilters(libraryId, ready && kind !== "music");
@@ -235,6 +244,26 @@ function LibraryTab({
     <>
       <div className="sticky top-16 z-10 mt-3 border-b border-fg/[0.04] bg-bg/85 px-4 py-2.5 backdrop-blur-md sm:px-8">
         <div className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0 [&>*]:shrink-0">
+          {listing ? (
+            <div className="flex rounded-lg bg-surface-2 p-0.5" role="radiogroup" aria-label={t("library.listing.label")}>
+              {(["artists", "albums"] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  aria-checked={listing === name}
+                  // Each list starts on its own default sort: the two sort by different things.
+                  onClick={() => setParam({ list: name === "artists" ? null : name, sort: null, order: null })}
+                  className={cn(
+                    "rounded-md px-3 py-1 text-sm font-medium transition-colors",
+                    listing === name ? "bg-surface-3 text-fg shadow" : "text-muted hover:text-fg",
+                  )}
+                >
+                  {t(`library.listing.${name}`)}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <Select
             aria-label={t("library.sortBy")}
             value={sort}
@@ -341,9 +370,9 @@ function LibraryTab({
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden text-sm tabular-nums text-muted sm:inline">
               {items.data
-                ? filtered && libraryTotal != null && libraryTotal >= items.data.total
-                  ? t(`library.countOf.${kind}`, { shown: items.data.total, count: libraryTotal })
-                  : t(`library.count.${kind}`, { count: items.data.total })
+                ? filtered && ofTotal != null && ofTotal >= items.data.total
+                  ? t(`library.countOf.${kind}`, { shown: items.data.total, count: ofTotal })
+                  : t(`library.count.${counted}`, { count: items.data.total })
                 : ""}
             </span>
             <input
