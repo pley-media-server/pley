@@ -48,6 +48,8 @@ describes how they are made.
 - A library's Filter panel names each filter at the left and what it keeps
   at the right, with a chevron on the rows that open a list, as on
   Android TV.
+- Playlists are square covers, five across, as on Android TV, and what
+  each holds reads whole under it.
 
 ### Fixed
 
