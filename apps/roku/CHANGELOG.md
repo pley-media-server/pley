@@ -64,6 +64,9 @@ describes how they are made.
   the times in the player's words ("−3:20").
 - An album's and an artist's Now playing button has the rail's Now Playing
   icon, as on Android TV, rather than a note.
+- An album's page names its artist on a line of their own, with the year,
+  tracks and length under it, as on Android TV; on one line they ran onto
+  a second, breaking the length in two.
 
 ### Fixed
 

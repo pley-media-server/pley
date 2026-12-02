@@ -11,6 +11,9 @@ sub init()
     m.backdrop = m.top.findNode("backdrop")
     m.cover = m.top.findNode("cover")
     m.title = m.top.findNode("title")
+    m.column = m.top.findNode("column")
+    m.artistName = m.top.findNode("artist")
+    m.artistName.font = uiType("label")
     m.line = m.top.findNode("line")
     m.buttons = m.top.findNode("buttons")
     m.tracks = m.top.findNode("tracks")
@@ -52,6 +55,9 @@ sub onActive()
         return
     end if
     m.started = true
+    ' Out of the column until the album says whose it is (made, the scene
+    ' has given it the theme's colors).
+    m.column.removeChild(m.artistName)
     m.title.text = httpSentence(m.top.params.title)
     m.top.setFocus(true)
     path = "/api/items/" + urlValue(m.top.params.id)
@@ -83,8 +89,22 @@ sub onAlbum(event as object)
     m.backdrop.uri = image
 end sub
 
+' The artist on a line of their own and the year, tracks and length under
+' it, as Android TV's: on one line they ran to two, a length broken across
+' them.
 sub showLine()
-    if m.album <> invalid then m.line.text = musicAlbumLine(m.album, m.queue)
+    if m.album = invalid then return
+    m.line.text = musicAlbumLine(m.album, m.queue)
+    artist = httpSentence(m.album.parent_title)
+    m.artistName.text = artist
+    placed = m.column.getChildCount() = 4
+    if artist <> "" and not placed
+        m.column.insertChild(m.artistName, 1)
+        m.column.itemSpacings = [8, 6, 40]
+    else if artist = "" and placed
+        m.column.removeChild(m.artistName)
+        m.column.itemSpacings = [12, 40]
+    end if
 end sub
 
 sub onTracks(event as object)

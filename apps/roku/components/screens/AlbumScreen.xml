@@ -13,6 +13,7 @@
     <script type="text/brightscript" uri="pkg:/components/screens/AlbumScreen.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Titles.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Url.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Http.brs" />
@@ -27,10 +28,12 @@
         <Poster id="backdrop" width="1920" height="1080" loadWidth="320" loadHeight="320" loadDisplayMode="scaleToZoom" opacity="0.12" />
         <Rectangle translation="[192, 64]" width="420" height="420" color="0x191D24FF" />
         <Poster id="cover" translation="[192, 64]" width="420" height="420" loadWidth="420" loadHeight="420" loadDisplayMode="scaleToZoom" />
-        <!-- The title, the line under it and the buttons, one under the other
-             whatever the title takes (one line or two). -->
-        <LayoutGroup translation="[192, 508]" layoutDirection="vert" itemSpacings="[12, 40]">
+        <!-- The title, its artist, the line under it and the buttons, one
+             under the other whatever the title takes (one line or two); the
+             artist once the album says whose it is (showLine). -->
+        <LayoutGroup id="column" translation="[192, 508]" layoutDirection="vert" itemSpacings="[12, 40]">
             <Label id="title" width="460" wrap="true" maxLines="2" color="0xE9EBEFFF" font="font:LargeBoldSystemFont" />
+            <Label id="artist" width="460" color="0xE9EBEFFF" />
             <Label id="line" width="460" wrap="true" maxLines="2" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
             <ChipRow id="buttons" look="buttons" pad="64" visible="false" />
         </LayoutGroup>
