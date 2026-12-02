@@ -451,6 +451,9 @@ sub test_requests_title_page_of_a_movie()
     page = reqTitlePage(reqTestDetail({}), summary, "http://nas:7539", reqTestNow(), 0)
     tkEqual(page.title, "Inception")
     tkEqual(page.line, "2010 · 2 h 28 min · PG-13 · ★ 8.4")
+    ' The same facts as MetaRow draws them: the certification boxed, the
+    ' rating after a star, as a library title's page has its own.
+    tkEqual(page.parts, [{ text: "2010" }, { text: "2 h 28 min" }, { text: "PG-13", boxed: true }, { text: "8.4", star: true }])
     tkEqual(page.genres, "Action, Science Fiction, Adventure")
     tkEqual(page.poster, "http://nas:7539/api/discover/images/poster/inc.jpg?w=420")
     tkEqual(page.backdrop, "http://nas:7539/api/discover/images/backdrop/inc.jpg?w=640")
@@ -524,6 +527,7 @@ sub test_requests_title_page_of_a_show()
     detail = reqTestDetail({ kind: "show", title: "Breaking Bad", status: "partial", item_id: 99, seasons: seasons, runtime_minutes: invalid, certification: "TV-MA", rating: 8.9, year: 2008 })
     page = reqTitlePage(detail, reqTestSummary({}), "", now, 0)
     tkEqual(page.line, "2008 · 3 seasons · TV-MA · ★ 8.9")
+    tkEqual(page.parts, [{ text: "2008" }, { text: "3 seasons" }, { text: "TV-MA", boxed: true }, { text: "8.9", star: true }])
     tkEqual(page.buttons, ["Open", "Request more seasons"])
     tkEqual(page.actions, ["open", "pick"])
     detail.status = "none"

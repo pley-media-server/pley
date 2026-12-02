@@ -151,7 +151,7 @@ sub showDetail()
     m.shown = reqTitlePage(m.detail, reqSummaryOf(m.top.requestSummary), m.global.session.server, CreateObject("roDateTime").AsSeconds(), fmtZoneSeconds())
     m.message.visible = false
     m.heading.text = m.shown.title
-    m.line.text = m.shown.line
+    if FormatJson(m.line.parts) <> FormatJson(m.shown.parts) then m.line.parts = m.shown.parts
     m.genres.text = m.shown.genres
     m.tagline.text = m.shown.tagline
     m.overview.text = m.shown.overview
@@ -206,7 +206,7 @@ sub layoutText()
     shown = [m.heading]
     spacings = []
     parts = [
-        { node: m.line, gap: 20, filled: m.line.text <> "" },
+        { node: m.line, gap: 20, filled: m.shown.parts.Count() > 0 },
         { node: m.genres, gap: 8, filled: m.genres.text <> "" },
         { node: m.tagline, gap: 28, filled: m.tagline.text <> "" },
         { node: m.overview, gap: 20, filled: m.overview.text <> "" },

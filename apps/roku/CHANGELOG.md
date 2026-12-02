@@ -13,6 +13,8 @@ describes how they are made.
 - Home's tiles sit as close under their row's title as on the other pages,
   and the first row shows whole under the hero.
 - See all has an arrow over its words, as on Android TV.
+- A TMDB title's page draws its facts as a library title's: its
+  certification boxed, its rating after a star.
 
 ### Fixed
 
