@@ -58,9 +58,10 @@
             timeLabelColor="0xA1A9B6FF" timeLabelFont="font:SmallestSystemFont" timeBarHeight="48"
             nowBarBlendColor="0x38BDF8FF" visible="false" />
         </Group>
-        <!-- Three across, Android TV's tiles' size doubled, and two rows,
+        <!-- Three across, Android TV's tiles' size doubled and their gap,
+             from the page's edge to the guide's right edge, and two rows,
              which end above the hint. -->
-        <QuickGrid id="cards" translation="[624, 168]" itemComponentName="LiveCard" numColumns="3" numRows="2" itemSize="[368, 312]" itemSpacing="[36, 40]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
+        <QuickGrid id="cards" translation="[624, 168]" itemComponentName="LiveCard" numColumns="3" numRows="2" itemSize="[376, 316]" itemSpacing="[36, 40]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
         <Label id="message" translation="[624, 480]" width="1200" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:MediumSystemFont" />
         <!-- Under what failed with nothing to show. -->
         <PillButtons id="retry" translation="[1064, 640]" minWidth="320" visible="false" />
