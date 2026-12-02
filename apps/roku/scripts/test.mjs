@@ -2,7 +2,8 @@
 // this computer with brs-node, lvcabral's BrightScript engine: no Roku and
 // no SceneGraph. Every `sub test_…()` in tests/*.test.brs is a test; this
 // script writes the Main that runs them all, then reads the results. The
-// catalogs of words are checked first (scripts/locales.mjs).
+// catalogs of words are checked first (scripts/locales.mjs), and the
+// Chinese fonts against them (scripts/font-check.mjs).
 //
 //   node scripts/test.mjs            failures and the count
 //   node scripts/test.mjs --verbose  every test
@@ -13,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkLocales } from "./locales.mjs";
 import { checkBroadcastSafe } from "./broadcast-check.mjs";
+import { checkFonts } from "./font-check.mjs";
 
 const require = createRequire(import.meta.url);
 const brs = require("brs-node");
@@ -29,6 +31,12 @@ console.log(`words: ${wordProblems.length === 0 ? "every language has every word
 const safeProblems = checkBroadcastSafe(root);
 for (const problem of safeProblems) console.log(`broadcast-safe: ${problem}`);
 console.log(`broadcast-safe: ${safeProblems.length === 0 ? "the splash and the artwork are within the range" : `${safeProblems.length} problems`}`);
+
+// The Chinese fonts, cut to the app's characters, have every character
+// their language's words and the code write (font-check.mjs).
+const fontProblems = checkFonts(root);
+for (const problem of fontProblems) console.log(`fonts: ${problem}`);
+console.log(`fonts: ${fontProblems.length === 0 ? "each Chinese font has every character its language shows" : `${fontProblems.length} problems`}`);
 
 const brsFiles = (dir) =>
   readdirSync(join(root, dir))
@@ -131,4 +139,4 @@ if (summary === null) {
   process.exit(1);
 }
 console.log(summary);
-process.exit(failed || wordProblems.length > 0 || safeProblems.length > 0 ? 1 : 0);
+process.exit(failed || wordProblems.length > 0 || safeProblems.length > 0 || fontProblems.length > 0 ? 1 : 0);
