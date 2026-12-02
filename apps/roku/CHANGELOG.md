@@ -42,6 +42,9 @@ describes how they are made.
 - "Who's watching?" writes the names as Android TV does, bold on the face
   with the focus, and gives a long name more room; what went wrong is in
   red, as on the sign-in screens.
+- A library's sort and filters are chips, as on Android TV: the filters'
+  leads with the sliders, or with a check once some are kept, as a chosen
+  category does; its tabs are as wide as their words.
 
 ### Fixed
 

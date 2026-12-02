@@ -128,7 +128,7 @@ sub onActive()
         end if
         chips = []
         for each shownTab in m.tabList
-            chips.Push({ label: libTabLabel(shownTab), width: 270 })
+            chips.Push({ label: libTabLabel(shownTab), width: 0 })
         end for
         m.tabs.chips = chips
         m.letters.letters = libLetters()
@@ -484,30 +484,36 @@ sub showViewChips()
         return
     end if
     ' As wide as their words, the filters' at most 420 pixels, so that many
-    ' filters clear the tabs.
+    ' filters clear the tabs; the filters' led by the sliders, as Android
+    ' TV's Filter chip, or by the accent's check once some are kept.
     filterLabel = libFilterLabel(m.view)
     filterWidth = 0
     if Len(filterLabel) > 20 then filterWidth = 420
-    m.viewChips.chips = [libSortChip(m.view.sort, m.view.order), { label: filterLabel, width: filterWidth }]
+    filterIcon = "sliders-horizontal"
+    if libFiltered(m.view) then filterIcon = "check"
+    m.viewChips.chips = [libSortChip(m.view.sort, m.view.order), { label: filterLabel, icon: filterIcon, width: filterWidth }]
     m.viewChips.current = -1
     if libFiltered(m.view) then m.viewChips.current = 1
     m.viewChips.translation = [1824 - m.viewChips.rowWidth, 132]
 end sub
 
 sub showCollectionChips()
-    m.viewChips.chips = [chipOf(collectionCategoryLabel())]
+    chosen = m.collectionCategory <> ""
+    m.viewChips.chips = [chipOf(collectionCategoryLabel(), chosen)]
     m.viewChips.current = -1
-    if m.collectionCategory <> "" then m.viewChips.current = 0
+    if chosen then m.viewChips.current = 0
     m.viewChips.focusIndex = 0
     m.viewChips.translation = [1824 - m.viewChips.rowWidth, 132]
 end sub
 
 ' A chip as wide as its words, at most 400 pixels: a long category's name
-' clears the tabs.
-function chipOf(label as string) as object
+' clears the tabs. A category chosen leads with the accent's check.
+function chipOf(label as string, chosen as boolean) as object
     width = 0
     if Len(label) > 22 then width = 400
-    return { label: label, width: width }
+    chip = { label: label, width: width }
+    if chosen then chip.icon = "check"
+    return chip
 end function
 
 ' The category the Collections tab shows, in words.

@@ -184,6 +184,9 @@ sub onLook()
         chip.edge.visible = look = "buttons" and not lit
         chip.label.color = words
         if chip.icon <> invalid then chip.icon.blendColor = words
+        ' A chip chosen (a filter kept) leads with the accent's check, as
+        ' Android TV's selected chips: a mark, not a fill.
+        if chip.icon <> invalid and look = "chips" and i = m.top.current and not lit then chip.icon.blendColor = m.c.accent
         if chip.number <> invalid then lookNumber(chip.number, lit, words)
         if chip.caption <> invalid then chip.caption.visible = lit
     end for
