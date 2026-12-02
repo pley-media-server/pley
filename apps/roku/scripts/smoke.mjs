@@ -196,7 +196,7 @@ function readyNoticeDrawn() {
   return false;
 }
 
-// A Settings text page's text (TextScreen.xml, from 96, 180), in the app's
+// A Settings text page's text (TextScreen.xml, from 192, 180), in the app's
 // text color.
 function pageTextDrawn() {
   if (!frame) return false;
