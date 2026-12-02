@@ -216,7 +216,13 @@ sub showButtons()
     if FormatJson(labels) <> m.labelsShown
         m.labelsShown = FormatJson(labels)
         hadFocus = m.buttons.isInFocusChain()
-        m.buttons.chips = contentActionChips(labels, actions)
+        chips = contentActionChips(labels, actions)
+        ' Each library's own collection says which in words, as Android
+        ' TV's chips do: round buttons of one icon couldn't be told apart.
+        for i = 0 to chips.Count() - 1
+            if actions[i] = "collection" then chips[i] = { label: labels[i], icon: "layers", width: 0 }
+        end for
+        m.buttons.chips = chips
         contentKeepChip(m.buttons, m.buttons.focusIndex, hadFocus)
     end if
     m.actions = actions
