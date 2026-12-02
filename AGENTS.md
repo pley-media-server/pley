@@ -247,7 +247,10 @@ anywhere else people can see.
 
 Every pull request and issue gets labels when it's opened (`gh pr create
 --label`, `gh issue create --label`), and one that came without them is
-labeled when it's picked up. `gh label list` has them all.
+labeled when it's picked up. `gh label list` has them all. An issue also
+gets the type that matches its kind (`gh issue create --type`): Bug for
+`bug`, Feature for `enhancement`, Task otherwise. The issue forms set an
+issue's kind and type.
 
 - One kind: `bug`, `enhancement`, `documentation` for a change to docs
   alone, or `release` for a release's pull request.

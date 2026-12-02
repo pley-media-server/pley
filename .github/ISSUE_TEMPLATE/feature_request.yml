@@ -1,6 +1,7 @@
 name: Request a feature
 description: A small, clear request. Most ideas are better started in Discussions → Ideas.
 labels: [enhancement]
+type: Feature
 body:
   - type: markdown
     attributes:
