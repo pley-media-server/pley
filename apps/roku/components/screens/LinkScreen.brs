@@ -266,6 +266,9 @@ sub signedIn()
     m.title.translation = [192, 348]
     m.server.translation = [192, 430]
     m.globe.visible = false
+    ' Approved while the languages were open: their panel and its dim go
+    ' with the globe, off the check.
+    m.languages.visible = false
     m.title.text = t("signin.link.signedIn")
     setStatus("", invalid, false)
     setButtons([])
