@@ -15,6 +15,12 @@ sub init()
     m.summary = m.top.findNode("summary")
     m.note = m.top.findNode("note")
     m.buttons = m.top.findNode("buttons")
+    ' The buttons' height with a round button's name under them, as ChipRow
+    ' draws them: 72, then the name 16 px under, a line of caption type.
+    name = CreateObject("roSGNode", "Label")
+    name.font = uiType("caption")
+    name.text = "Ag"
+    m.buttonsRoom = 72 + 16 + Int(name.boundingRect().height)
     m.rows = m.top.findNode("rows")
     m.message = m.top.findNode("message")
     m.stage = m.top.findNode("stage")
@@ -448,12 +454,20 @@ end function
 
 ' The rows 64 px under the title's words and buttons, not at a fixed
 ' place: a short summary left a third of the screen empty above them.
-' Between 560 and 940; the page slides by as much to bring them to 360,
-' under the info block.
+' Under the buttons they keep the room of a round button's name, which
+' shows while it has the focus, as Android TV keeps it: measured with
+' the name or without it, as the focus was when a row came, the rows
+' moved. Between 560 and 940; the page slides by as much to bring them
+' to 360, under the info block.
 sub placeRows()
     rect = m.column.boundingRect()
     if rect.height <= 0 then return
-    y = Int(rect.y + rect.height + 64)
+    bottom = rect.y + rect.height
+    if m.buttons.visible
+        text = m.text.boundingRect()
+        bottom = rect.y + text.y + text.height + m.column.itemSpacings[0] + m.buttonsRoom
+    end if
+    y = Int(bottom + 64)
     if y < 560 then y = 560
     if y > 940 then y = 940
     if m.rows.translation[1] <> y then m.rows.translation = [168, y]

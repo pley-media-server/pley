@@ -41,6 +41,8 @@ describes how they are made.
 - Appearance: the focus shows on the accent in use, its ring standing off
   the chip; the theme in use's check is edged, and the themes' names and
   captions are in Android TV's sizes.
+- A title's page no longer moves its rows as the focus goes along its
+  buttons, nor a collection's page its posters.
 
 ## [0.1.16] - 2026-11-28
 
