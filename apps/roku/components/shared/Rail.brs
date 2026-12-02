@@ -205,14 +205,16 @@ function onSettings() as boolean
 end function
 
 ' Settings's row takes the focus (true) or gives it to the list's last
-' entry; its look follows.
+' entry; its look follows. The list takes the focus before it jumps: a
+' Roku gives a list its own last focused row back as it takes the focus,
+' which, the rail having opened on Settings, was the profile's at the top.
 sub focusSettings(take as boolean)
     if take
         m.settings.setFocus(true)
     else
+        m.list.setFocus(true)
         last = m.keys.Count() - 1
         if last >= 0 and m.list.itemFocused <> last then m.list.jumpToItem = last
-        m.list.setFocus(true)
     end if
     m.settings.itemHasFocus = take
     showListOpen(take)
