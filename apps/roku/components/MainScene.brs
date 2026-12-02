@@ -975,6 +975,9 @@ end sub
 sub onDialogCard()
     card = m.top.dialogCard
     if card = invalid then return
+    ' A Roku tells this field's observers of changes to the card it holds,
+    ' not only when it is set: a card that closed never shows again.
+    if card.wasClosed then return
     if m.dialogShown <> invalid and card.isSameNode(m.dialogShown) then return
     returnTo = focusedNode()
     old = m.dialogShown

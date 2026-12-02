@@ -149,7 +149,9 @@ sub layOut(c as object)
             y = y + height
         else
             m.clip.translation = [size.pad + width - rowWidth, y]
-            m.clip.clippingRect = [0, 0, 0, 0]
+            ' The row's own room and some around it: a Roku draws nothing
+            ' inside a clippingRect of [0, 0, 0, 0], where brs-node draws all.
+            m.clip.clippingRect = [-12, -12, rowWidth + 24, size.button + 24]
             y = y + size.button
         end if
         m.buttons.translation = [0, 0]
