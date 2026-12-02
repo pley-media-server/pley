@@ -3,6 +3,7 @@
     "hours": "{{hours}} 小時",
     "minutes": "{{minutes}} 分鐘",
     "hoursMinutes": "{{hours}} 小時 {{minutes}} 分鐘",
+    "hoursMinutesShort": "{{hours}}小時{{minutes}}分",
     "left": "剩餘 {{time}}"
   },
   "episode": {

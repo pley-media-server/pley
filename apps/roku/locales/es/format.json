@@ -3,6 +3,7 @@
     "hours": "{{hours}} h",
     "minutes": "{{minutes}} min",
     "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "hoursMinutesShort": "{{hours}} h {{minutes}}",
     "left": "Quedan {{time}}"
   },
   "episode": {

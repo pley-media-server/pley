@@ -80,6 +80,8 @@ describes how they are made.
 - With the rail open over Settings, the category shown keeps its fill.
 - In Traditional Chinese, 简体中文 in the language list no longer starts
   with an empty box.
+- A poster's time left is no longer cut short in French, Spanish and
+  Chinese: it reads "Quedan 1 h 30".
 
 ## [0.1.16] - 2026-11-28
 

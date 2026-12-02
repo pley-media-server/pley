@@ -217,7 +217,10 @@ nor their books on Home, in search or in history.
 
 - **Library** is a grid of posters, 70 at a time as the focus comes near
   the next ones; places a jump passes over show empty frames until their
-  titles come.
+  titles come. Under a poster, its year, or how long is left of one begun,
+  the hours' minutes short where the language writes them so ("Reste 1 h
+  30", "Quedan 1 h 30", "剩余 1小时30分"): the whole words are wider than a
+  poster.
 - **Pictures:** a title without one, or whose picture fails, shows Pley's
   mark in its frame, as the other apps do on their placeholder; the line
   under it names it. The glyph on the mark's front poster is the title's

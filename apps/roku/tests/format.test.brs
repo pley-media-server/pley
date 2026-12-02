@@ -18,6 +18,24 @@ sub test_format_durations()
     tkEqual(fmtLeft(3000000, 3000000), "")
 end sub
 
+' A poster's caption is narrow (192 px): its time left writes the hours'
+' minutes without their word where the language does, so "Quedan 1 h 30"
+' fits where "Quedan 1 h 30 min" was cut; English fits whole.
+sub test_format_short_time_left_on_posters()
+    tkEqual(fmtLeft(600000, 6000000, true), "1 h 30 min left")
+    i18nUse("fr")
+    tkEqual(fmtLeft(600000, 6000000, true), "Reste 1 h 30")
+    tkEqual(fmtLeft(600000, 6000000), "Reste 1 h 30 min", "a page writes it whole")
+    i18nUse("es")
+    tkEqual(fmtLeft(600000, 6000000, true), "Quedan 1 h 30")
+    tkEqual(fmtLeft(600000, 3000000, true), "Quedan 40 min")
+    tkEqual(fmtLeft(0, 7200000, true), "Quedan 2 h")
+    i18nUse("zh-CN")
+    tkEqual(fmtLeft(600000, 6000000, true), "剩余 1小时30分")
+    i18nUse("zh-TW")
+    tkEqual(fmtLeft(600000, 6000000, true), "剩餘 1小時30分")
+end sub
+
 sub test_format_progress()
     tkEqual(fmtProgress(500, 1000), 0.5)
     tkEqual(fmtProgress(0, 1000), 0)

@@ -96,7 +96,7 @@ function contentTile(item as object, server as string, wide as boolean) as objec
     progress = 0.0
     if not watched then progress = fmtProgress(position, duration)
     if progress > 0 and progress < 1 and (kind = "movie" or kind = "episode" or kind = "extra")
-        left = fmtLeft(position, duration)
+        left = fmtLeft(position, duration, not wide)
         if left <> ""
             subtitle = left
             if kind = "episode" and showTitle <> "" and code <> "" then subtitle = code + " · " + left
