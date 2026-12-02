@@ -195,6 +195,11 @@
       "dolbyVisionNeeds": "Dolby Vision 需要帶 libplacebo 的 FFmpeg，以及可透過 Vulkan 存取的 GPU：<builds/>。使用 --ffmpeg 和 --ffprobe，或在 pley.toml 中指定其位置。",
       "tonemapInstead": "{{reason}}：{{fallback}}",
       "tonemapWithAnother": "{{reason}}：改用其他方式進行色調對映轉碼。",
+      "fel": "Dolby Vision FEL",
+      "felHint": "允許轉碼器為 FEL 影片重建完整畫面。用戶端須支援 HDR。",
+      "felFull": "提供完整增強層",
+      "felFullUnavailable": "需要 Pley 自帶的 FFmpeg，它能讀取增強層。",
+      "experimental": "實驗性",
       "builds": {
         "windows": "Pley 的 Windows 安裝程式隨附的 FFmpeg、<gyan>gyan.dev 的完整構建</gyan> 或 <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "linux": "Pley 的 Docker 映像隨附的 FFmpeg，或 <jellyfin>jellyfin-ffmpeg</jellyfin>",

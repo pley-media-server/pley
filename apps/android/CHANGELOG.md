@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- On Android TV, the player's Quality panel has an experimental Enable FEL
+  rebuild switch where the server offers it, which says what the title
+  plays as. The device keeps it on or off.
+
 ### Changed
 
 - In the car, a book's Speed button goes from 1× to 1.25× to 1.5× and

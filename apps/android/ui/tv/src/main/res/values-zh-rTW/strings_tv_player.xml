@@ -45,6 +45,11 @@
     <string name="tv_player_subtitles_toast">字幕：%1$s</string>
     <string name="tv_player_play_original">播放原始</string>
     <string name="tv_player_play_original_hint">再次嘗試原始畫質</string>
+    <string name="tv_player_fel_enable">啟用 FEL 重建</string>
+    <string name="tv_player_fel_experimental">實驗性</string>
+    <string name="tv_player_fel_plays_sdr">以 SDR 播放</string>
+    <string name="tv_player_fel_plays_hdr10">以 HDR10 播放</string>
+    <string name="tv_player_fel_plays_hlg">以 HLG 播放</string>
     <string name="tv_player_info_title">播放詳情</string>
     <string name="tv_player_info_how">播放方式</string>
     <string name="tv_player_info_device">這臺電視</string>
