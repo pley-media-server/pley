@@ -508,6 +508,10 @@ sub focusRows(onRows as boolean)
         else
             m.top.setFocus(true)
         end if
+        ' The rows back at their first (fixedFocus keeps the one Back was
+        ' pressed in at the top, the rows above it cut), as Home's do; out of
+        ' the focus, onRowFocused asks for no season's episodes.
+        if m.rowKeys <> invalid and m.rowKeys.Count() > 0 then m.rows.jumpToItem = 0
     end if
 end sub
 
