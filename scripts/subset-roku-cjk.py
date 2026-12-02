@@ -60,7 +60,11 @@ for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW')]:
     source = os.path.join(fonts, f'NotoSans{script}[wght].ttf')
     for weight in (400, 500, 700):
         font = TTFont(source)
-        static = instancer.instantiateVariableFont(font, {'wght': weight})
+        # Named for its weight ("Noto Sans SC Bold", the bold bits set), not
+        # all for the variable font's default (Thin): a renderer that finds
+        # a face by its name, as brs-node does, would draw every weight
+        # alike.
+        static = instancer.instantiateVariableFont(font, {'wght': weight}, updateFontNames=True)
         options = subset.Options()
         options.layout_features = ['*']
         options.name_IDs = ['*']
