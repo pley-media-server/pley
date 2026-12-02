@@ -398,17 +398,18 @@ end sub
 ' A movie is asked for once the question is answered.
 sub confirmAsk()
     confirm = reqAskConfirm(m.shown.title, m.shown.access, m.shown.allowance, CreateObject("roDateTime").AsSeconds())
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = confirm.title
     dialog.message = confirm.lines
-    dialog.buttons = [t("requests.buttons.request"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("requests.buttons.request")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onAskConfirmed")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onAskConfirmed(event as object)
     uiCloseDialog()
-    if event.getData() = 0 then ask(invalid)
+    if event.getData() = 1 then ask(invalid)
 end sub
 
 ' Asks for the title (POST /api/requests): a movie, or Tell me too (a

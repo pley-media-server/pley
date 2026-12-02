@@ -209,22 +209,24 @@ end sub
 
 sub askPin(profile as object, problem as string)
     m.picked = profile
-    dialog = CreateObject("roSGNode", "StandardPinPadDialog")
+    dialog = uiDialog("pin")
     dialog.title = t("signin.profiles.pinFor", { name: profile.title })
     lines = []
     if problem <> "" then lines.Push(problem)
     dialog.message = lines
-    dialog.buttons = [t("common.actions.ok"), t("common.actions.cancel")]
+    dialog.problem = problem <> ""
+    dialog.buttons = [t("common.actions.cancel"), t("common.actions.ok")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onPin")
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onPin(event as object)
     pin = ""
     if m.dialog <> invalid then pin = httpString(m.dialog.pin)
     closeDialog()
-    if event.getData() <> 0 or m.picked = invalid then return
+    if event.getData() <> 1 or m.picked = invalid then return
     if Len(pin) < 4
         askPin(m.picked, t("signin.profiles.pinLength"))
         return
@@ -235,18 +237,19 @@ end sub
 ' The profile needs its password, which apps never see: sign in to it with
 ' a code instead, choosing it in the browser.
 sub askSignIn(profile as object)
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = profile.title
     dialog.message = [t("signin.profiles.needsPassword")]
-    dialog.buttons = [t("signin.profiles.signInWithCode"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("signin.profiles.signInWithCode")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onSignIn")
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onSignIn(event as object)
     closeDialog()
-    if event.getData() = 0 then uiNavigate({ to: "link" })
+    if event.getData() = 1 then uiNavigate({ to: "link" })
 end sub
 
 sub closeDialog()

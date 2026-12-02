@@ -54,6 +54,11 @@ describes how they are made.
   its banner fades in, reads "Next 10:00 AM · Title" and has a matching
   Live badge.
 - Skip Intro and Skip Credits are a rounded button with chevrons.
+- Dialogs are Pley's own, as on Android TV, in the app's type and theme: a
+  card over the dimmed page with its buttons in a row, Cancel first and
+  focused where an action can't be undone, and what the Options key offers
+  as a column of buttons. Words and PINs are typed on the Roku's keyboard
+  and PIN pad inside the card, and Back closes it.
 
 ### Fixed
 

@@ -40,10 +40,11 @@ when that profile has no PIN. In a household of more than one profile, it
 asks "Who's watching?" at start when that profile has a PIN, where going
 on as it asks the PIN, as on the other TVs; with Always start as, the
 start opens on that profile's PIN pad, and Cancel shows the other
-profiles. A PIN is typed on Roku's own PIN pad: a wrong one, or too many,
-asks again saying why; a PIN locked after too many wrong tries is said on
-the screen, since Roku's pad can't be dimmed. A profile that needs its
-password is signed in to with a code, choosing it in the browser.
+profiles. A PIN is typed on Roku's own PIN pad in a dialog: a wrong one,
+or too many, asks again saying why in the danger color; a PIN locked
+after too many wrong tries is said on the screen, since Roku's pad can't
+be dimmed. A profile that needs its password is signed in to with a
+code, choosing it in the browser.
 
 ### Home
 
@@ -110,6 +111,32 @@ yet, Scanning your libraries…, or Nothing here yet.
 | Options (\*) | The live player | Add to or remove from favorites |
 | Replay | The live player | Playback details |
 | Replay | Live TV, the live player's channel list | Search (Roku remotes have no search key for apps) |
+
+### Dialogs
+
+Dialogs are the Android TV app's (its `TvDialog`), drawn by the app
+(`components/shared/DialogCard`) in Pley's type and the theme's colors,
+not Roku's own dialogs, which draw in the Roku's font: a card in
+surface-2, square as the side panels are, at most 1120 wide and centered
+over the screen dimmed as under the side panels; the title, the message
+muted under it, then the buttons at the right of a row, Cancel first and
+the action last, as on Android TV. Where the action can't be undone
+(Sign out, Forget a server, Delete a playlist, Withdraw, Remove or
+Delete a request) its words are in the danger color and Cancel has the
+focus; elsewhere the action has it. What the Options key offers (on a
+title, a playlist entry, a play in the history, a request or a channel),
+and Add to playlist's playlists, is a menu: its buttons in a column,
+which scrolls when it is taller than the screen. Words are typed on
+Roku's keyboard (DynamicKeyboard) and PINs on its PIN pad
+(DynamicPinPad), each with its text box and voice entry, in the card
+between the message and the buttons, the card as wide as the keyboard
+needs: Down from the keyboard's last row goes to the buttons, on the
+action, and Up back. Left and Right go along a row of buttons, Up and
+Down along a column; Back closes the dialog as Cancel does. While one
+shows, the focus stays in it, nothing behind it moves, and it goes back
+to what opened it as the dialog closes. Over a player, the card is in
+the player's colors. Long text wraps, and a message is cut at a word
+after six lines.
 
 ### A title's page
 
@@ -943,8 +970,8 @@ the unit tests run against it.
   English), then English, Français, Español, 简体中文 and 繁體中文, the
   choice in force checked. A choice shows at once and is kept on the Roku
   (registry section `language`);
-  Automatic forgets it. Typing an address is Roku's own keyboard dialog,
-  which has no room for the globe.
+  Automatic forgets it. Typing an address is a dialog with Roku's
+  keyboard ([Dialogs](#dialogs)), which has no room for the globe.
 - **At a start** the app shows the language it showed last, never another
   while it waits, which would flash. Signed in, it changes once the
   account has been heard (`GET /api/auth/me`); on a Roku in a language
@@ -993,10 +1020,10 @@ the unit tests run against it.
 | Path | What |
 |---|---|
 | `source/main.brs` | Starts the scene |
-| `components/MainScene.*` | The screen stack, the HTTP agent for pictures, sign-in when the server ends it, what the user's remotes cast here, the theme shown |
+| `components/MainScene.*` | The screen stack, the HTTP agent for pictures, sign-in when the server ends it, what the user's remotes cast here, the theme shown, the dialog showing |
 | `components/MusicPlayer.*` | The music queue on the scene's Audio node |
 | `components/screens/` | One component per screen |
-| `components/shared/` | Screen helpers (`Ui.brs`), the theme's colors (`Paint.brs`), title actions (`Titles.brs`), the language's globe and panel, the logo |
+| `components/shared/` | Screen helpers (`Ui.brs`), the theme's colors (`Paint.brs`), title actions (`Titles.brs`), the dialogs (`DialogCard`), the language's globe and panel, the logo |
 | `components/items/` | Tiles, rows, the player's skip button, the ready-to-watch card |
 | `components/tasks/ApiTask` | The only code that talks to the server |
 | `components/tasks/DiscoveryTask` | `pley?` to UDP port 7539 (`apps/server/src/discovery.rs`) |

@@ -88,10 +88,10 @@ function uiThemed(color as string, colors as object) as string
     return themed
 end function
 
-' Dialogs and keyboards in the theme's colors: the Scene's palette. A
-' keyboard on a page (Search's) reads the keys without Dialog, which take
-' the same colors: without them its keys are white, unreadable on a light
-' theme's page.
+' Roku's own keyboards and dialogs in the theme's colors: the Scene's
+' palette. A keyboard (Search's, a DialogCard's) reads the keys without
+' Dialog, which take the same colors: without them its keys are white,
+' unreadable on a light theme's page.
 function uiPalette(colors as object) as object
     palette = CreateObject("roSGNode", "RSGPalette")
     palette.colors = {

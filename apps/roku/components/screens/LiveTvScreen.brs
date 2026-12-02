@@ -370,26 +370,28 @@ end sub
 ' Roku's keyboard: every channel whose name, number or program on now
 ' has the words in it, and the groups whose names do.
 sub askSearch()
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog = uiDialog("keyboard")
     dialog.title = t("livetv.search.title")
-    dialog.message = [t("livetv.search.prompt")]
+    dialog.hint = t("livetv.search.prompt")
     dialog.text = m.query
-    ' What each button does, in their order: Clear only with words.
-    buttons = [t("livetv.search.search")]
-    m.searchActions = ["search"]
+    ' What each button does, in their order: Clear only with words, Search
+    ' last, which Down from the keyboard reaches.
+    buttons = [t("common.actions.cancel")]
+    m.searchActions = ["cancel"]
     if m.query <> ""
         buttons.Push(t("livetv.search.clear"))
         m.searchActions.Push("clear")
     end if
-    buttons.Push(t("common.actions.cancel"))
-    m.searchActions.Push("cancel")
+    buttons.Push(t("livetv.search.search"))
+    m.searchActions.Push("search")
     dialog.buttons = buttons
+    dialog.focusButton = buttons.Count() - 1
     dialog.observeField("buttonSelected", "onSearchAnswered")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onSearchAnswered(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     text = ""
     if dialog <> invalid then text = dialog.text.Trim()
     uiCloseDialog()
@@ -1123,7 +1125,7 @@ sub channelOptions(channel as object, p as dynamic)
         buttons.Push(t("livetv.favourites.add"))
     end if
     buttons.Push(t("common.actions.cancel"))
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = liveTitle(channel)
     if p <> invalid
         lines = [p.title, daySpan(p, nowSeconds())]
@@ -1131,8 +1133,9 @@ sub channelOptions(channel as object, p as dynamic)
         dialog.message = lines
     end if
     dialog.buttons = buttons
+    dialog.menu = true
     dialog.observeField("buttonSelected", "onOptionChosen")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onOptionChosen(event as object)

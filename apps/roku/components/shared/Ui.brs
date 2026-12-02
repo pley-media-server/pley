@@ -142,18 +142,38 @@ function uiLanguageFacts() as object
     }
 end function
 
+' A dialog in Pley's look (shared/DialogCard), of kind "message",
+' "keyboard" (words typed) or "pin": uiShowDialog shows it once its fields
+' are set. Roku's own dialogs draw in the Roku's font and colors.
+function uiDialog(kind = "message" as string) as object
+    dialog = CreateObject("roSGNode", "DialogCard")
+    dialog.kind = kind
+    return dialog
+end function
+
+' Shows a dialog over everything, the scene's: the focus is in it until it
+' closes, then back where it was.
+sub uiShowDialog(dialog as object)
+    m.top.getScene().dialogCard = dialog
+end sub
+
+' The dialog shown last (it may have closed since), or invalid.
+function uiShownDialog() as dynamic
+    return m.top.getScene().dialogCard
+end function
+
 ' A message with an OK button.
 sub uiMessage(title as string, lines as object)
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = title
     dialog.message = lines
     dialog.buttons = [t("common.actions.ok")]
     dialog.observeField("buttonSelected", "uiCloseDialog")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub uiCloseDialog()
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     if dialog <> invalid then dialog.close = true
 end sub
 

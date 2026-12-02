@@ -81,7 +81,9 @@ sub onFocusButton()
 end sub
 
 ' Focused, the accent fills the pill and its edge goes, its words dark on
-' it; the others are the control's edge around the text color at 12 %.
+' it; the others are the control's edge around the text color at 12 %, a
+' danger button's words in the danger color, as Android TV's dialogs have
+' them.
 sub onLook()
     focused = m.top.hasFocus()
     for i = 0 to m.pills.Count() - 1
@@ -93,6 +95,7 @@ sub onLook()
         else
             pill.back.blendColor = themeAlpha(m.c.fg, "1F")
             pill.label.color = m.c.fg
+            if i = m.top.dangerButton then pill.label.color = m.c.danger
         end if
         pill.edge.visible = not lit
     end for

@@ -92,21 +92,24 @@ sub onButton(event as object)
     else if action = "shuffle"
         play(0, true)
     else if action = "rename"
-        dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+        dialog = uiDialog("keyboard")
         dialog.title = t("titles.playlist.renameTitle")
         dialog.text = m.playlist.title
-        dialog.buttons = [t("titles.actions.rename"), t("common.actions.cancel")]
+        dialog.buttons = [t("common.actions.cancel"), t("titles.actions.rename")]
+        dialog.focusButton = 1
         dialog.observeField("buttonSelected", "onRename")
         m.dialog = dialog
-        m.top.getScene().dialog = dialog
+        uiShowDialog(dialog)
     else
-        dialog = CreateObject("roSGNode", "StandardMessageDialog")
+        ' Cancel has the focus, as on Android TV: deleting can't be undone.
+        dialog = uiDialog()
         dialog.title = t("titles.playlist.deleteTitle", { title: m.playlist.title })
         dialog.message = [t("titles.playlist.deleteBody")]
-        dialog.buttons = [t("common.actions.delete"), t("common.actions.cancel")]
+        dialog.buttons = [t("common.actions.cancel"), t("common.actions.delete")]
+        dialog.dangerButton = 1
         dialog.observeField("buttonSelected", "onDelete")
         m.dialog = dialog
-        m.top.getScene().dialog = dialog
+        uiShowDialog(dialog)
     end if
 end sub
 
@@ -146,13 +149,13 @@ sub onRename(event as object)
     name = ""
     if m.dialog <> invalid then name = m.dialog.text.Trim()
     closeDialog()
-    if event.getData() <> 0 or name = "" or name = m.playlist.title then return
+    if event.getData() <> 1 or name = "" or name = m.playlist.title then return
     uiRequest({ method: "PATCH", path: "/api/playlists/" + urlValue(m.top.params.id), json: { title: name } }, "onChanged")
 end sub
 
 sub onDelete(event as object)
     closeDialog()
-    if event.getData() <> 0 then return
+    if event.getData() <> 1 then return
     uiRequest({ method: "DELETE", path: "/api/playlists/" + urlValue(m.top.params.id) }, "onDeleted")
 end sub
 
@@ -198,13 +201,14 @@ sub entryOptions()
         labels.Push(option.label)
     end for
     labels.Push(t("common.actions.cancel"))
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = entry.title
     dialog.buttons = labels
+    dialog.menu = true
     dialog.observeField("buttonSelected", "onEntryOption")
     m.entryOptions = { tile: tile, entryId: entry.entryId, options: options }
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onEntryOption(event as object)

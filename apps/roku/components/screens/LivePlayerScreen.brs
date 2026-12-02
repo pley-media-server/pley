@@ -515,22 +515,23 @@ end function
 ' Replay in the list: Roku's keyboard, every channel whose name, number or
 ' program on now has the words in it.
 sub askListSearch()
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog = uiDialog("keyboard")
     dialog.title = t("livetv.search.channelsTitle")
-    dialog.message = [t("livetv.search.channelsPrompt")]
+    dialog.hint = t("livetv.search.channelsPrompt")
     if Left(m.listCategory, 7) = "search:" then dialog.text = Mid(m.listCategory, 8)
-    dialog.buttons = [t("livetv.search.search"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("livetv.search.search")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onListSearch")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
-' The first button searches, the other cancels.
+' The second button searches, the first cancels.
 sub onListSearch(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     text = ""
     if dialog <> invalid then text = dialog.text.Trim()
     uiCloseDialog()
-    if event.getData() <> 0 then return
+    if event.getData() <> 1 then return
     query = httpSentence(text)
     if query = "" then return
     ' The category shown as the first of the searches made here began.

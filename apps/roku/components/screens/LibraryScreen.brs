@@ -735,20 +735,21 @@ end sub
 sub saveAs()
     closePanel()
     m.smartFilter = libSmartFilter(m.view)
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog = uiDialog("keyboard")
     dialog.title = t("browse.library.saveFilters")
     dialog.message = [t("browse.library.saveFiltersHint", { filters: libSmartFilterWords(m.view).Join(" · ") })]
-    dialog.buttons = [t("common.actions.save"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("common.actions.save")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onSaveNamed")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onSaveNamed(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     name = ""
     if dialog <> invalid then name = dialog.text.Trim()
     uiCloseDialog()
-    if event.getData() <> 0 or name = "" then return
+    if event.getData() <> 1 or name = "" then return
     uiRequest({ method: "POST", path: "/api/playlists", json: { title: name, library_id: m.library.id, smart_filter: m.smartFilter } }, "onSaved")
 end sub
 
