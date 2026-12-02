@@ -40,11 +40,11 @@ when that profile has no PIN. In a household of more than one profile, it
 asks "Who's watching?" at start when that profile has a PIN, where going
 on as it asks the PIN, as on the other TVs; with Always start as, the
 start opens on that profile's PIN pad, and Cancel shows the other
-profiles. A PIN is typed on Roku's own PIN pad in a dialog: a wrong one,
-or too many, asks again saying why in the danger color; a PIN locked
-after too many wrong tries is said on the screen, since Roku's pad can't
-be dimmed. A profile that needs its password is signed in to with a
-code, choosing it in the browser.
+profiles. A PIN, 4 to 8 digits, is typed on Roku's own PIN pad in a
+dialog: a wrong one, or too many, asks again saying why in the danger
+color; a PIN locked after too many wrong tries is said on the screen,
+since Roku's pad can't be dimmed. A profile that needs its password is
+signed in to with a code, choosing it in the browser.
 
 ### Home
 

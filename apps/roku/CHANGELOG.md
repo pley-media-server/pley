@@ -95,6 +95,7 @@ describes how they are made.
   the card while the card shows.
 - In light themes, Live TV's guide no longer has a black time bar or a dark
   fade under its rows.
+- A profile's PIN can have up to 8 digits, as on the other apps.
 
 ## [0.1.16] - 2026-11-28
 

@@ -175,6 +175,10 @@ sub makeEntry(kind as string, c as object)
     m.entry.palette = palette
     field = m.entry.textEditBox
     if kind = "pin"
+        ' PINs are 4 to 8 digits: the pad takes 4 unless told (its own
+        ' field on a Roku, its text box's in brs-node).
+        if m.entry.hasField("maxTextLength") then m.entry.maxTextLength = 8
+        if field <> invalid then field.maxTextLength = 8
         m.entry.observeField("text", "onPinTyped")
         return
     end if
