@@ -9,7 +9,8 @@
 // collections played (movies and a smart one of shows), a Home row of two
 // libraries' collections opened together and one library's from it, a
 // show's page, its episodes and a person's
-// page, music (an artist, an album, Now Playing), playlists, Live TV (its
+// page, music (a library's artists and its albums, an artist, an album,
+// Now Playing), playlists, Live TV (its
 // guide, a channel watched, its banner's badge and playback details, the next one, the
 // channel list, a favorite
 // and another category listed there, every connection in use, the
@@ -951,6 +952,38 @@ async function walk() {
   await settle();
   await press("down"); // the artists
   shoot("music");
+  // Albums, the chip after Artists, before the sort: the library's albums
+  // by title (kind=album), the Filter panel with the albums' own genres and
+  // years, and an album's page from them. Then Artists again, by title.
+  since = mark();
+  await press("up"); // the tabs, on Library
+  await press("right"); // the chips, on Artists
+  await press("right"); // Albums
+  await press("select");
+  await waitFor(/^GET \/api\/libraries\/3\/items\?(?=.*kind=album)(?=.*sort=title)(?=.*order=asc)/, since, "Music's albums");
+  await settle();
+  shoot("music-albums");
+  since = mark();
+  await press("right", 2); // past the sort to the filters
+  await press("select");
+  await waitFor(/^GET \/api\/libraries\/3\/filters\?kind=album$/, since, "what the albums can be filtered by");
+  await sleep(300);
+  shoot("music-albums-filters");
+  await press("back"); // the panel closes, the focus on the chips
+  since = mark();
+  await press("down"); // the albums, on the first
+  await press("select");
+  await waitFor(/^GET \/api\/items\/5100\/children$/, since, "an album, from the library's albums");
+  await settle();
+  await press("back");
+  await settle();
+  since = mark();
+  await press("up"); // the tabs
+  await press("right"); // the chips, on Artists
+  await press("select");
+  await waitFor(/^GET \/api\/libraries\/3\/items\?(?!.*kind=)(?=.*offset=0)/, since, "Music's artists again");
+  await settle();
+  await press("down"); // the artists
   since = mark();
   await press("select"); // the artist
   await waitFor(/^GET \/api\/items\/5000\/children$/, since, "an artist's albums");

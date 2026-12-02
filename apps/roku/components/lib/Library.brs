@@ -1,8 +1,9 @@
 ' A library's page as the web app has it (apps/web/src/pages/LibraryPage.tsx):
 ' its tabs (Recommended, Library, and Collections for movies and shows),
-' and the Library tab's sort and filters. A library opens on Recommended;
-' the sort and filters it was left with are kept on the Roku for each
-' server, profile and library, and the Library tab shows them again.
+' and the Library tab's listing (a music library's artists or albums),
+' sort and filters. A library opens on Recommended; the listing, sort and
+' filters it was left with are kept on the Roku for each server, profile
+' and library, and the Library tab shows them again.
 
 ' The tabs of a library of kind, in order.
 function libTabs(kind as string) as object
@@ -16,10 +17,47 @@ function libTabLabel(which as string) as string
     return t("browse.library.tabs.library")
 end function
 
-' The sorts a library of kind offers, in order: [{ id, label }].
-function libSorts(kind as string) as object
+' What the Library tab of a library of kind can list, as the web's toggle:
+' a music library its artists ("", the library's own titles) or its albums
+' ("albums", kind=album); none for the rest, which list their own titles.
+function libLists(kind as string) as object
+    if kind = "music" then return ["", "albums"]
+    return []
+end function
+
+' The listings as chips before the sort's, the one shown selected:
+' Artists and Albums in a music library, none elsewhere.
+function libListChips(kind as string, list as string) as object
+    chips = []
+    for each shown in libLists(kind)
+        label = t("browse.library.listing.artists")
+        if shown = "albums" then label = t("browse.library.listing.albums")
+        chips.Push({ label: label, selected: shown = list, width: 0 })
+    end for
+    return chips
+end function
+
+' The other listing chosen: the top of it, by title A to Z, as each listing
+' sorts by its own things; the filters stay, as on the web.
+sub libChooseList(view as object, list as string)
+    view.list = list
+    view.sort = "title"
+    view.order = libDefaultOrder("title")
+end sub
+
+' The Library tab's count: "8 albums" for the albums, which the library's
+' own count, of its artists, doesn't give.
+function libListedCount(count as dynamic, kind as string, list as string) as string
+    if list = "albums" then return t("browse.counts.albums", { count: Int(httpNumber(count, 0)) })
+    return fmtCount(count, kind)
+end function
+
+' The sorts a library of kind offers, in order: [{ id, label }]; a music
+' library's albums (list "albums") by year too.
+function libSorts(kind as string, list = "" as string) as object
     ids = ["title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate"]
     if kind = "music" then ids = ["title", "added", "user_rating", "last_played"]
+    if kind = "music" and list = "albums" then ids = ["title", "year", "added", "user_rating", "last_played"]
     sorts = []
     for each id in ids
         if kind <> "shows" or id <> "duration" then sorts.Push({ id: id, label: t("browse.library.sorts." + libSortKey(id)) })
@@ -50,17 +88,19 @@ function libSortChip(sort as string, order as string) as object
     return { label: t("browse.library.sorts." + libSortKey(sort)), icon: icon, iconAfter: true, width: 0 }
 end function
 
-' The view a library opens on: Recommended, the Library tab by title,
-' nothing filtered. watched: "" for every title, "false" unwatched only,
-' "true" watched only; genre "" and year 0 for any; resolution and
-' dynamic_range a token of fmtResolutions and fmtDynamicRanges, "" for any.
+' The view a library opens on: Recommended, the Library tab listing the
+' library's own titles (list "", libLists) by title, nothing filtered.
+' watched: "" for every title, "false" unwatched only, "true" watched
+' only; genre "" and year 0 for any; resolution and dynamic_range a token
+' of fmtResolutions and fmtDynamicRanges, "" for any.
 function libDefaultView() as object
-    return { tab: "recommended", sort: "title", order: "asc", watched: "", genre: "", year: 0, resolution: "", dynamic_range: "" }
+    return { tab: "recommended", list: "", sort: "title", order: "asc", watched: "", genre: "", year: 0, resolution: "", dynamic_range: "" }
 end function
 
 ' The view a row's See all opens a library on: the Library tab in the
-' row's order (newest or best first), nothing filtered; a sort the library
-' doesn't offer is Title. It isn't kept until the person changes it.
+' row's order (newest or best first), its own titles (a music library's
+' artists), nothing filtered; a sort the library doesn't offer is Title.
+' It isn't kept until the person changes it.
 function libSeeAllView(sort as string, kind as string) as object
     view = libDefaultView()
     view.tab = "library"
@@ -71,9 +111,11 @@ function libSeeAllView(sort as string, kind as string) as object
     return view
 end function
 
-' The query of the Library tab's page at offset.
+' The query of the Library tab's page at offset: kind=album for a music
+' library's albums, no kind for its own titles.
 function libQuery(view as object, offset as integer, limit as integer) as object
     query = { sort: view.sort, order: view.order, offset: offset, limit: limit }
+    if view.list = "albums" then query.kind = "album"
     if view.watched <> "" then query.watched = view.watched
     if view.genre <> "" then query.genre = view.genre
     if view.year > 0 then query.year = view.year
@@ -274,15 +316,20 @@ function libViewKey(server as string, profileId as dynamic, libraryId as dynamic
     return server + "|" + urlValue(profileId) + "|" + urlValue(libraryId)
 end function
 
-' The view kept for key, checked against what a library of kind offers;
-' the default for anything else, and on Recommended whatever tab was
-' left. Music has no resolutions or dynamic ranges to filter by.
+' The view kept for key, checked against what a library of kind offers
+' (its listings, and their sorts); the default for anything else, and on
+' Recommended whatever tab was left. Music has no resolutions or dynamic
+' ranges to filter by.
 function libLoadView(section as object, key as string, kind as string) as object
     view = libDefaultView()
     kept = httpObject(httpJson(section.Read(key)))
     if kept = invalid then return view
+    list = httpString(kept.list)
+    for each known in libLists(kind)
+        if known = list then view.list = list
+    end for
     sort = httpString(kept.sort)
-    for each known in libSorts(kind)
+    for each known in libSorts(kind, view.list)
         if known.id = sort then view.sort = sort
     end for
     view.order = libDefaultOrder(view.sort)

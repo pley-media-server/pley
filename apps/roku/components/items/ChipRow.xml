@@ -7,12 +7,14 @@
      end with a number (the requests' tabs). -->
 <component name="ChipRow" extends="Group">
     <interface>
-        <!-- [{ label, icon, name, width, count, accent, danger }]: icon
-             (optional) a Lucide icon's name in images/ui; with no label, a
+        <!-- [{ label, icon, name, width, count, accent, danger, selected }]:
+             icon (optional) a Lucide icon's name in images/ui; with no label, a
              round button, its name (optional) under it while focused. A chip's width in pixels; 0, as wide as its icon and
              words. count (optional): its
              number's words, "" for none; accent or danger: the number in
-             that color, as the menu's. -->
+             that color, as the menu's. selected (optional): true stands
+             out as the current one does, beside it (a library's listing
+             chosen, beside a filter set). -->
         <field id="chips" type="array" onChange="onChips" />
         <!-- "tabs" (words alone, the current tab on surface3), "chips"
              (surface3) or "buttons" (pills inside the control's edge). -->

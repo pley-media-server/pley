@@ -1,12 +1,12 @@
 ' A library as the web app shows it: Recommended (GET
 ' /api/libraries/{id}/hubs, as rows), Library (GET …/items a page at a time,
-' sorted and filtered as the chips at the right say, with the A to Z beside
-' it when sorted by title) and Collections (GET …/collections, grouped by
-' GET /api/collection-categories as the web's tab: a row a category when
-' there are several, else a grid, filtered by Category for this visit).
-' The tab, sort and filters it was left on are kept on the Roku for each
-' server, profile and library (lib/Library.brs), and it opens on them
-' again.
+' a music library's artists or albums, sorted and filtered as the chips at
+' the right say, with the A to Z beside it when sorted by title) and
+' Collections (GET …/collections, grouped by GET /api/collection-categories
+' as the web's tab: a row a category when there are several, else a grid,
+' filtered by Category for this visit). The tab, listing, sort and filters
+' it was left on are kept on the Roku for each server, profile and library
+' (lib/Library.brs), and it opens on them again.
 
 sub init()
     m.c = uiColors()
@@ -121,7 +121,7 @@ sub onActive()
             m.seeAll = true
         end if
         m.tabList = libTabs(m.library.kind)
-        ' A music library's artists are square.
+        ' A music library's artists and albums are square.
         if m.library.kind = "music"
             m.grid.itemSize = [220, 320]
             m.grid.numRows = 3
@@ -154,7 +154,7 @@ sub onActive()
     end if
 end sub
 
-' Where each library's tab, sort and filters are kept on this Roku.
+' Where each library's tab, listing, sort and filters are kept on this Roku.
 function viewSection() as object
     return CreateObject("roRegistrySection", "libraryViews")
 end function
@@ -276,7 +276,7 @@ end sub
 
 sub showCount()
     if m.view.tab = "library" and m.total >= 0
-        m.countLabel.text = fmtCount(m.total, m.library.kind)
+        m.countLabel.text = libListedCount(m.total, m.library.kind, m.view.list)
     else if m.view.tab = "collections" and m.collections <> invalid
         m.countLabel.text = t("browse.counts.collections", { count: m.collectionsShown })
     else
@@ -473,9 +473,10 @@ sub onRowTile(event as object)
     uiOpenTile(tile)
 end sub
 
-' The sort and the filters as chips, at the right of the tabs; on the
-' Collections tab, its Category filter, where there are two groups or
-' more to choose between.
+' The listings (a music library's Artists and Albums, the one shown
+' selected), the sort and the filters as chips, at the right of the tabs;
+' on the Collections tab, its Category filter, where there are two groups
+' or more to choose between.
 sub showViewChips()
     m.viewChips.visible = m.view.tab = "library" or (m.view.tab = "collections" and m.collectionTiles <> invalid and m.categories <> invalid and m.categoryGroups.Count() > 1)
     if not m.viewChips.visible and m.viewChips.isInFocusChain() then m.tabs.setFocus(true)
@@ -488,9 +489,24 @@ sub showViewChips()
     filterLabel = libFilterLabel(m.view)
     filterWidth = 0
     if Len(filterLabel) > 20 then filterWidth = 420
-    m.viewChips.chips = [libSortChip(m.view.sort, m.view.order), { label: filterLabel, width: filterWidth }]
+    filterChip = { label: filterLabel, width: filterWidth }
+    chips = libListChips(m.library.kind, m.view.list)
+    chips.Push(libSortChip(m.view.sort, m.view.order))
+    chips.Push(filterChip)
+    m.viewChips.chips = chips
+    ' Where they would still reach the tabs (beside the listings, or a long
+    ' sort's name), the filters' chip is narrower, its words cut short.
+    room = 1824 - 192 - m.tabs.rowWidth - 32
+    if m.viewChips.rowWidth > room
+        chips.Pop()
+        m.viewChips.chips = chips
+        filterChip.width = room - m.viewChips.rowWidth - 16
+        if filterChip.width < 160 then filterChip.width = 160
+        chips.Push(filterChip)
+        m.viewChips.chips = chips
+    end if
     m.viewChips.current = -1
-    if libFiltered(m.view) then m.viewChips.current = 1
+    if libFiltered(m.view) then m.viewChips.current = chips.Count() - 1
     m.viewChips.translation = [1824 - m.viewChips.rowWidth, 132]
 end sub
 
@@ -622,11 +638,25 @@ sub onViewChosen(event as object)
         openCollectionCategories()
         return
     end if
-    if event.getData() = 0
+    at = event.getData()
+    lists = libLists(m.library.kind)
+    if at < lists.Count()
+        chooseList(lists[at])
+    else if at = lists.Count()
         openSort()
     else
         openFilters()
     end if
+end sub
+
+' Artists or Albums: the other listing from its top, by title A to Z (lib/
+' Library.brs libChooseList), kept as a sort is; the focus stays on its
+' chip. Its filters' choices (its own genres and years) are asked anew.
+sub chooseList(list as string)
+    if list = m.view.list then return
+    libChooseList(m.view, list)
+    m.filters = invalid
+    applyView()
 end sub
 
 ' The Collections tab's Category filter: every category, then each of
@@ -647,7 +677,7 @@ sub openSort()
     labels = []
     values = []
     current = 0
-    for each sort in libSorts(m.library.kind)
+    for each sort in libSorts(m.library.kind, m.view.list)
         if sort.id = m.view.sort then current = values.Count()
         labels.Push(sort.label)
         values.Push(sort.id)
@@ -711,10 +741,14 @@ sub onMenu(event as object)
     end if
 end sub
 
+' The listing's: a music library's albums have genres and years of their
+' own (kind=album).
 sub askFilters()
     if m.filtersAsked then return
     m.filtersAsked = true
-    uiRequest({ method: "GET", path: "/api/libraries/" + urlValue(m.library.id) + "/filters" }, "onFilters")
+    query = invalid
+    if m.view.list = "albums" then query = { kind: "album" }
+    uiRequest({ method: "GET", path: urlWithQuery("/api/libraries/" + urlValue(m.library.id) + "/filters", query), list: m.view.list }, "onFilters")
 end sub
 
 ' --- Save as… ---
@@ -757,6 +791,12 @@ end sub
 ' takes the rows it adds.
 sub onFilters(event as object)
     m.filtersAsked = false
+    ' The other listing's, chosen meanwhile: the panel, if it waits, asks
+    ' for this one's.
+    if event.getRoSGNode().spec.list <> m.view.list
+        if m.panel.visible and m.panelKind = "filters" then askFilters()
+        return
+    end if
     wanted = m.filterWanted
     m.filterWanted = ""
     answer = event.getData()

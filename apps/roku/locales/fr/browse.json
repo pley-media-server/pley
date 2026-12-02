@@ -97,6 +97,10 @@
       "library": "Bibliothèque",
       "collections": "Collections"
     },
+    "listing": {
+      "artists": "Artistes",
+      "albums": "Albums"
+    },
     "sorts": {
       "title": "Titre",
       "year": "Année",

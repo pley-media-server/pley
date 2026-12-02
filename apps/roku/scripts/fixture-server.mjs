@@ -653,11 +653,25 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
     // so HDR, which takes in Dolby Vision, and no Any HDR), the one show and
     // music don't.
     if ((match = path.match(/^\/api\/libraries\/(\d+)\/filters$/))) {
+      const kind = url.searchParams.get("kind");
+      if (kind !== null && !(kind === "album" && match[1] === "3")) {
+        problems.push(`a library ${match[1]}'s filters asked by kind ${JSON.stringify(kind)}`);
+        return json(400, { code: "bad_request", message: `this library lists no '${kind}'` });
+      }
+      // The albums' own genres and years.
+      if (kind === "album") return json(200, { genres: ["Jazz"], years: [2005, 2001], resolutions: [], dynamic_ranges: [] });
       const quality = match[1] === "1" ? { resolutions: ["4k", "1080"], dynamic_ranges: ["hdr10", "dolby_vision", "sdr"] } : { resolutions: [], dynamic_ranges: [] };
       return json(200, { genres: ["Drama", "Mystery"], years: [2022, 2019], ...quality });
     }
     if ((match = path.match(/^\/api\/libraries\/(\d+)\/items$/))) {
-      let listed = match[1] === "1" ? movies : match[1] === "2" ? [show] : [artist];
+      // kind=album lists the music library's albums, as the server does;
+      // anywhere else, as any other kind, the server refuses it.
+      const kind = url.searchParams.get("kind");
+      if (kind !== null && !(kind === "album" && match[1] === "3")) {
+        problems.push(`a library ${match[1]} listed by kind ${JSON.stringify(kind)}`);
+        return json(400, { code: "bad_request", message: `this library lists no '${kind}'` });
+      }
+      let listed = match[1] === "1" ? movies : match[1] === "2" ? [show] : kind === "album" ? [album, newerAlbum] : [artist];
       const resolution = url.searchParams.get("resolution") ?? "";
       const range = url.searchParams.get("dynamic_range") ?? "";
       const known = (resolution === "" || RESOLUTIONS.some(([token]) => token === resolution)) && (range === "" || ["hdr", "dolby_vision", "hdr10plus", "hdr10", "hlg", "sdr"].includes(range));

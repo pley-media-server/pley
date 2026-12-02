@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort. Albums show their artist and year under their
+  title.
+
 ## [0.1.16] - 2026-11-28
 
 ### Added
