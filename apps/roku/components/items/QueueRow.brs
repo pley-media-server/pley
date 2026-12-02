@@ -31,8 +31,9 @@ sub onContent()
     onFocus()
 end sub
 
-' The track playing on its ground and in the accent; the focused one on a
-' lighter ground with the bar.
+' The track playing on a wash of the words' color and in the accent, as
+' Android TV's (a light theme's surface, white, would outshine the focused
+' one); the focused one on a lighter ground with the bar.
 sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus
     m.bar.visible = focused
@@ -41,7 +42,7 @@ sub onFocus()
         m.background.color = m.c.surface3
         m.title.color = m.c.accentHover
     else
-        m.background.color = m.c.surface
+        m.background.color = themeAlpha(m.c.fg, "0F")
         m.title.color = m.c.fg
         if m.isCurrent then m.title.color = m.c.accent
     end if
