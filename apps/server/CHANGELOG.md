@@ -9,6 +9,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- On Rockchip boards whose Mali GPU tone maps HDR (`compose.mali.yaml`),
+  the video stays on the chip from decoder to encoder rather than being
+  copied through memory around the tone mapping, where a start-up test
+  of that route passes. Where it fails on a video, the CPU tone maps it.
+
 ### Fixed
 
 - The transcoder's log names the tone mapper that runs: `tonemapx` where

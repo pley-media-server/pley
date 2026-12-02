@@ -23,7 +23,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 32;
+const DETECTION_REVISION: u32 = 33;
 
 pub struct Ffmpeg {
     pub ffmpeg: PathBuf,
@@ -231,6 +231,9 @@ fn gpu_summary(caps: &Capabilities) -> String {
     }
     if caps.qsv_opencl_dovi {
         parts.push("Dolby Vision on OpenCL".to_owned());
+    }
+    if caps.rkmpp_opencl {
+        parts.push("HDR tone mapped on the Mali GPU".to_owned());
     }
     parts.iter().map(|p| format!(", {p}")).collect()
 }
@@ -1075,6 +1078,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     caps.qsv_tonemap = gpu.qsv_tonemap;
     caps.qsv_overlay = gpu.qsv_overlay;
     caps.qsv_opencl_dovi = gpu.qsv_opencl_dovi;
+    caps.rkmpp_opencl = gpu.rkmpp_opencl;
     if libplacebo && libplacebo_on_gpu {
         caps.tonemap_speed = measure_tonemap_speed(ffmpeg).await;
     }
@@ -1094,6 +1098,7 @@ struct GpuDetection {
     qsv_tonemap: bool,
     qsv_overlay: bool,
     qsv_opencl_dovi: bool,
+    rkmpp_opencl: bool,
 }
 
 /// x265's options for the 10-bit test clip: a 1000-nit P3 mastering display
@@ -1469,6 +1474,29 @@ async fn detect_gpu_pipelines(
         args.extend(["-c:v", "h264_qsv", "-f", "null", "-"].map(String::from));
         run_test(args).await
     };
+    // HDR10 tone mapped by OpenCL on a Rockchip board's Mali GPU, from
+    // Rockchip's decoder through RGA into its encoder, the frames mapped
+    // rather than copied, on the route and with the rate control jobs use
+    // (see `plan::rkmpp_opencl_tonemap`). Its process is stopped at the
+    // timeout: a GPU whose firmware doesn't match its driver can hang. Only
+    // where OpenCL tone maps from memory too, which takes over where this
+    // fails, and with BT.2390's curve (Pley's FFmpeg, jellyfin-ffmpeg),
+    // whose builds have Arm's import of DMA buffers and the mapping back.
+    let rkmpp_opencl_test = async {
+        let Some((_, clip)) = clips.iter().find(|(k, _)| *k == "hevc10") else { return false };
+        let opencl = caps.tonemappers.contains(&Tonemapper::Opencl) && caps.opencl_bt2390;
+        if !(rkmpp && opencl && filters.contains("hwmap")) {
+            return false;
+        }
+        let mut args = base("error", &crate::plan::RKMPP_DECODE, clip);
+        let vf = format!("{HDR_TAGS},{}", crate::plan::rkmpp_opencl_tonemap(160, 120, crate::plan::OPENCL_BT2390));
+        args.extend(["-vf".to_string(), vf, "-c:v".into(), "h264_rkmpp".into()]);
+        args.extend(crate::plan::RKMPP_VBR.map(String::from));
+        args.extend(["-b:v", "1000k", "-maxrate", "1000k"].map(String::from));
+        args.extend(crate::plan::RKMPP_IN_ORDER.map(String::from));
+        args.extend(["-f", "null", "-"].map(String::from));
+        run_test(args).await
+    };
     let (
         vulkan_results,
         vaapi_vulkan_results,
@@ -1479,6 +1507,7 @@ async fn detect_gpu_pipelines(
         qsv_tonemap,
         qsv_overlay,
         qsv_opencl_dovi,
+        rkmpp_opencl,
     ) = tokio::join!(
         vulkan_tests,
         vaapi_vulkan_tests,
@@ -1488,7 +1517,8 @@ async fn detect_gpu_pipelines(
         rkmpp_memory_tests,
         qsv_tonemap_test,
         qsv_overlay_test,
-        qsv_opencl_dovi_test
+        qsv_opencl_dovi_test,
+        rkmpp_opencl_test
     );
     let _ = std::fs::remove_dir_all(&dir);
 
@@ -1526,6 +1556,7 @@ async fn detect_gpu_pipelines(
         qsv_tonemap,
         qsv_overlay,
         qsv_opencl_dovi,
+        rkmpp_opencl,
     }
 }
 

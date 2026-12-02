@@ -403,6 +403,23 @@ impl Conversions {
             }
             let _ = tokio::fs::remove_file(&part).await;
             let lines: Vec<String> = tail.lock().iter().cloned().collect();
+            // OpenCL on the Mali GPU failing before the first frame: the CPU
+            // tone maps in its place, as a job's next process does. Not
+            // where a software encoder stood in, whose frames came through
+            // memory.
+            if plan.tonemaps_on_mali() && fallback.is_none() && conversion.status.lock().progress <= 0.0 {
+                tracing::warn!(
+                    conversion = %id,
+                    "OpenCL failed to tone map on the Mali GPU ({}): tone mapping on the CPU",
+                    lines.join(" / ")
+                );
+                plan = plan.without_mali_tonemapping();
+                conversion.update(|s| {
+                    s.video = plan.video_plan(&media, None);
+                    s.progress = 0.0;
+                });
+                continue;
+            }
             // Rockchip's decoder has no software fallback: where it failed
             // before the first frame, once, the CPU decodes in its place, as
             // a job's next process does. A failure later on is the file's,

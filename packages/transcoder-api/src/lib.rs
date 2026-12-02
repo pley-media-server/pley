@@ -683,6 +683,12 @@ pub struct Capabilities {
     /// that carries the metadata.
     #[serde(default)]
     pub qsv_opencl_dovi: bool,
+    /// OpenCL tone maps HDR on a Rockchip board's Mali GPU between
+    /// Rockchip's decoder and its encoder, the frames mapped from one to
+    /// the other rather than copied (Arm's OpenCL driver, with Pley's
+    /// FFmpeg or jellyfin-ffmpeg). A start-up test, on the route jobs take.
+    #[serde(default)]
+    pub rkmpp_opencl: bool,
     /// Tone mappers whose frames reach a VAAPI encoder (Linux): libplacebo
     /// on a Vulkan device and OpenCL on a device made from the VAAPI one,
     /// the frames uploaded back to it. A start-up test; zimg always does.
