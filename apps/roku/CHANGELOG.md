@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Home's tiles sit as close under their row's title as on the other pages,
+  and the first row shows whole under the hero.
+
 ### Fixed
 
 - Back from one of Home's lower rows brings the hero back over the first
