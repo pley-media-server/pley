@@ -4,14 +4,12 @@
 tested, and [AGENTS.md](AGENTS.md) the rules every change keeps: the
 checks to run, licensing, security, and how commits read.
 
-## Bugs, ideas and questions
+## Bugs, feature requests and questions
 
-Bugs go in issues. Start feature requests in
-[Discussions → Ideas](https://github.com/pley-media-server/pley/discussions/categories/ideas)
-(a small, clear one can be an issue) and questions in
-[Q&A](https://github.com/pley-media-server/pley/discussions/categories/q-a)
-([SUPPORT.md](SUPPORT.md)). Discuss a large change before opening a pull
-request.
+Bugs and feature requests go in issues, each with its own form, and
+questions to [Discord](https://discord.gg/wSsVdRRnT3)
+([SUPPORT.md](SUPPORT.md)). Discuss a large change in an issue before
+opening a pull request.
 
 ## The license of a contribution
 

@@ -1,12 +1,12 @@
 name: Request a feature
-description: A small, clear request. Most ideas are better started in Discussions → Ideas.
+description: Something Pley could do, or do better.
 labels: [enhancement]
 type: Feature
 body:
   - type: markdown
     attributes:
       value: |
-        Most ideas are better started in **[Discussions → Ideas](https://github.com/pley-media-server/pley/discussions/new?category=ideas)**, where others can vote on them. Use an issue for a small, clear request.
+        One idea per issue. If it's already been asked for, give that issue a 👍 instead of opening another. To talk an idea over first, there's [Discord](https://discord.gg/wSsVdRRnT3).
   - type: textarea
     id: idea
     attributes:
@@ -40,5 +40,5 @@ body:
     attributes:
       label: Before you send it
       options:
-        - label: I searched the issues and Ideas and it isn't requested yet.
+        - label: I searched the issues and it isn't requested yet.
           required: true
