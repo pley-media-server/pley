@@ -16,16 +16,14 @@ describes how they are made.
 ### Changed
 
 - On Rockchip boards whose Mali GPU tone maps HDR (`compose.mali.yaml`),
-  the video stays on the chip from decoder to encoder rather than being
-  copied through memory around the tone mapping, where a start-up test
-  of that route passes. Where it fails on a video, the CPU tone maps it.
+  transcodes of HDR take less of the processor.
 
 ### Fixed
 
 - A music library's artists sorted by last played are in the order they
   were played.
-- The transcoder's log names the tone mapper that runs: `tonemapx` where
-  it said `zscale`, and Quick Sync's scaler where it named none.
+- The transcoder's log names the tone mapper that runs, `tonemapx` and
+  Quick Sync's scaler included.
 
 ## [0.1.20] - 2026-12-01
 
