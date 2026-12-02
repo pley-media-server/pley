@@ -45,6 +45,9 @@ describes how they are made.
 - A library's sort and filters are chips, as on Android TV: the filters'
   leads with the sliders, or with a check once some are kept, as a chosen
   category does; its tabs are as wide as their words.
+- A library's Filter panel names each filter at the left and what it keeps
+  at the right, with a chevron on the rows that open a list, as on
+  Android TV.
 
 ### Fixed
 
