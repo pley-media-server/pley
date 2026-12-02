@@ -28,6 +28,9 @@ describes how they are made.
   Watching now says when a channel is scaled down.
 - The transcoder's log names the tone mapper that runs, `tonemapx` and
   Quick Sync's scaler included.
+- HDR10+ video that OpenCL tone maps is decoded by Rockchip's or Quick
+  Sync's decoder rather than the processor, so 4K HDR10+ plays without
+  stalling.
 
 ## [0.1.20] - 2026-12-01
 

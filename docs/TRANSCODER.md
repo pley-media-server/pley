@@ -1115,9 +1115,10 @@ the start-up test.
   for MPP's encoder without a conversion either way. Otherwise 10-bit
   video is decoded on the CPU (MPP's 10-bit frames are packed NV15).
 - **CPU decoding** for video past RGA's limits (8× scaling, under 68
-  pixels wide), interlaced video, Dolby Vision or HDR10+ that libplacebo
-  or OpenCL reads, and Dolby Vision profile 5 that `tonemapx` reshapes.
-  MPP still encodes.
+  pixels wide), interlaced video, Dolby Vision that libplacebo or OpenCL
+  reads, HDR10+ that libplacebo reads, and Dolby Vision profile 5 that
+  `tonemapx` reshapes. MPP still encodes. OpenCL reads no HDR10+, only the
+  static HDR10 metadata MPP's decoder brings too: MPP decodes HDR10+ for it.
 - **Tone mapping** is on the Mali GPU (`tonemap_opencl`) where OpenCL
   works with it: the Mali GPU's vendor driver (`/dev/mali0`) and Arm's
   user-space driver, libmali, which the Docker image doesn't carry; an

@@ -531,7 +531,8 @@ pub struct VideoOut {
     pub base_layer_only: bool,
     /// OpenCL's tone mapper has BT.2390 ([`Capabilities::opencl_bt2390`]).
     pub opencl_bt2390: bool,
-    /// HDR10 whose frames carry no mastering display metadata
+    /// HDR10 (HDR10+ included, whose dynamic metadata OpenCL doesn't read)
+    /// whose frames carry no mastering display metadata
     /// ([`MediaStream::hdr10_metadata`]), which OpenCL's tone mapper is
     /// given a peak for ([`OPENCL_FALLBACK_PEAK`]).
     pub unknown_peak: bool,
@@ -1096,20 +1097,23 @@ impl Plan {
                     // at all, and VAAPI's scales none in 10 bits. Not 8-bit
                     // video kept at its size: Quick Sync's copy to memory
                     // costs the CPU more than Direct3D's.
-                    // Nor Dolby Vision or HDR10+ that libplacebo or OpenCL
-                    // tone maps, nor profile 5 that tonemapx reshapes:
-                    // Quick Sync's decoder reads neither's metadata, and
-                    // profile 5's colors are only in it.
+                    // Nor Dolby Vision that libplacebo or OpenCL tone maps,
+                    // nor HDR10+ that libplacebo does, nor profile 5 that
+                    // tonemapx reshapes: Quick Sync's decoder reads neither's
+                    // metadata, and profile 5's colors are only in it.
+                    // OpenCL reads no HDR10+, only the static HDR10 metadata
+                    // every decoder brings: HDR10+ is HDR10 to it.
                     let resized = (width, height) != (src_width, src_height);
-                    let has_scene_metadata = (range == DynamicRange::DolbyVision && !fel_base)
-                        || range == DynamicRange::Hdr10plus
-                        || src.hdr10plus == Some(true);
+                    let dolby_vision_metadata = range == DynamicRange::DolbyVision && !fel_base;
+                    let has_scene_metadata =
+                        dolby_vision_metadata || range == DynamicRange::Hdr10plus || src.hdr10plus == Some(true);
                     let scene_metadata = has_scene_metadata && tonemap == Some(Tonemapper::Libplacebo);
+                    let metadata_read =
+                        scene_metadata || (dolby_vision_metadata && tonemap == Some(Tonemapper::Opencl));
                     let qsv_first = qsv_decodes(encoder.accel)
                         && !deinterlace
                         && !turned
-                        && !(has_scene_metadata
-                            && matches!(tonemap, Some(Tonemapper::Libplacebo | Tonemapper::Opencl)))
+                        && !metadata_read
                         && !reshaped_on_cpu
                         && (resized || ten_bits || src.bit_depth.unwrap_or(8) > 8);
                     // What Quick Sync could take over where the computer
@@ -1129,17 +1133,16 @@ impl Plan {
                     // where RGA makes P010 (RGA3), never in its own packed
                     // 10-bit format: where its tests didn't pass for the
                     // video, or RGA can't take its size, the CPU decodes.
-                    // Nor Dolby Vision or HDR10+ that libplacebo or OpenCL
-                    // tone maps by their metadata, nor profile 5 that
-                    // tonemapx reshapes by it, which FFmpeg's own decoder
-                    // brings, as for Quick Sync.
+                    // Nor the metadata the tone mapper reads, which FFmpeg's
+                    // own decoder brings, as for Quick Sync: Dolby Vision's
+                    // for libplacebo or OpenCL, HDR10+'s for libplacebo, and
+                    // profile 5's that tonemapx reshapes by.
                     let rkmpp_decodes = encoder.accel == HwAccel::Rkmpp
                         && encoder.hardware
                         && !deinterlace
                         && !turned
                         && rga
-                        && !(has_scene_metadata
-                            && matches!(tonemap, Some(Tonemapper::Libplacebo | Tonemapper::Opencl)))
+                        && !metadata_read
                         && !reshaped_on_cpu
                         && ff.caps.gpu_pipelines.iter().any(|p| {
                             p.accel == HwAccel::Rkmpp && p.codecs.contains(&key) && (!ten_bits || p.p010.contains(&key))
@@ -1251,7 +1254,8 @@ impl Plan {
                         mali_fallback,
                         base_layer_only: fel_base,
                         opencl_bt2390: ff.caps.opencl_bt2390,
-                        unknown_peak: range == DynamicRange::Hdr10 && src.hdr10_metadata == Some(false),
+                        unknown_peak: matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
+                            && src.hdr10_metadata == Some(false),
                         placebo_fallback_peak: ff.caps.placebo_fallback_peak,
                         tonemapx,
                         amf_upload,
@@ -4127,6 +4131,17 @@ mod tests {
         assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), None));
         let v = Plan::build(&request(), &hdr, &opencl, None).unwrap().video.unwrap();
         assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), Some("rkmpp")));
+        // So does HDR10+: OpenCL reads none of it, only the static HDR10
+        // metadata Rockchip's decoder brings too.
+        let mut plus = ten_bit(media(DynamicRange::Hdr10plus, None));
+        plus.streams[0].hdr10plus = Some(true);
+        let v = Plan::build(&request(), &plus, &opencl, None).unwrap().video.unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), Some("rkmpp")));
+        // Not Dolby Vision that also has HDR10+: OpenCL reads its metadata.
+        let mut dv_plus = dv.clone();
+        dv_plus.streams[0].hdr10plus = Some(true);
+        let v = Plan::build(&request(), &dv_plus, &opencl, None).unwrap().video.unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), None));
 
         // RGA2 (RK3568) makes none: the CPU decodes, as it scales.
         let ff = rockchip(&["hevc", "hevc10"], &[]);
@@ -4199,6 +4214,11 @@ mod tests {
         unknown.streams[0].hdr10_metadata = Some(false);
         let args = args_string(&Plan::build(&request(), &unknown, &ff, None).unwrap(), 0, 2);
         assert!(args.contains(&mali_route(&format!("{OPENCL_BT2390}:peak=10"))), "{args}");
+        let mut unknown_plus = unknown.clone();
+        (unknown_plus.streams[0].dynamic_range, unknown_plus.streams[0].hdr10plus) =
+            (Some(DynamicRange::Hdr10plus), Some(true));
+        let args = args_string(&Plan::build(&request(), &unknown_plus, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains(&mali_route(&format!("{OPENCL_BT2390}:peak=10"))), "HDR10+ alike: {args}");
         // Profile 7's base layer alone, its metadata unread.
         let mut fel = ten_bit(media(DynamicRange::DolbyVision, Some(7)));
         fel.streams[0].dv_bl_compat = Some(6);
@@ -4206,6 +4226,12 @@ mod tests {
         let plan = Plan::build(&request(), &fel, &ff, None).unwrap();
         assert!(plan.tonemaps_on_mali());
         assert!(args_string(&plan, 0, 2).contains(&mali_route(&format!("{OPENCL_BT2390}:apply_dovi=0"))));
+        // HDR10+ as HDR10, its dynamic metadata unread by OpenCL.
+        let mut plus = ten_bit(media(DynamicRange::Hdr10plus, None));
+        plus.streams[0].hdr10plus = Some(true);
+        let plan = Plan::build(&request(), &plus, &ff, None).unwrap();
+        assert!(plan.tonemaps_on_mali() && plan.decodes_on_rkmpp());
+        assert!(args_string(&plan, 0, 2).contains(&format!("[0:0]{tags},{}", mali_route(OPENCL_BT2390))));
         // HEVC out: the same route into hevc_rkmpp.
         let mut hevc = mali();
         hevc.caps.encoders.insert(0, EncoderInfo { name: "hevc_rkmpp".into(), codec: VideoCodec::Hevc, ..rkmpp() });
@@ -5023,6 +5049,10 @@ mod tests {
         assert_ne!(v.hw_decode.as_deref(), Some("qsv"));
         let args = args_string(&plan, 0, 2);
         assert!(!args.contains("-hwaccel qsv") && !args.contains("vpp_qsv"), "{args}");
+        // HDR10+ is HDR10 to OpenCL: Quick Sync decodes and scales it.
+        let plan = Plan::build(&request(), &hdr10plus, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), Some("qsv")));
     }
 
     /// Picture subtitles are burned in on the CPU. Quick Sync decodes and
