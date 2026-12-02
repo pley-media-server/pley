@@ -70,6 +70,8 @@ describes how they are made.
 - Live TV's categories and the live player's channel list fill the row
   with the focus with the accent, as the other lists do; the channel list
   marked it with an edge on a grey row, unlike the categories beside it.
+- The live player's banner writes what's next as Android TV does, "Next
+  10:00 AM · Title", rather than with wide gaps between its parts.
 
 ### Fixed
 

@@ -93,7 +93,7 @@
   "player": {
     "tuning": "Sintonizando…",
     "radio": "Radio",
-    "next": "A continuación   {{time}}   {{title}}",
+    "next": "A continuación {{time}} · {{title}}",
     "bannerHint": "Arriba y abajo: canales   ·   Izquierda: {{category}}   ·   Opciones (*): favorito   ·   OK: cerrar",
     "bannerMoreHint": "Repetir: detalles de reproducción",
     "listHint": "OK: ver   ·   Opciones (*): favorito   ·   Atrás: cerrar",
