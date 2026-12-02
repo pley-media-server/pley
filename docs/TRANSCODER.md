@@ -1147,10 +1147,11 @@ the start-up test.
   failing before its first frame retries so. Tone mapping on the chip, the
   first such failure hands the tone mapping to the CPU instead
   (`tonemapx`, else zimg's, else OpenCL from memory), the decoder and
-  encoder kept. Failing again is the decoder's, and so was the first: the
-  CPU decodes, and OpenCL tone maps from memory. Three playbacks failing
+  encoder kept. Failing again before that made anything is the decoder's,
+  and so was the first: the CPU decodes, and OpenCL tone maps from memory
+  (the CPU, while jobs are kept off the Mali GPU). Three playbacks failing
   on the Mali GPU within half an hour (a playback's renditions count once,
-  and one whose failure was the decoder's or the encoder's not at all)
+  and one stops counting once its failure turns out to be the decoder's)
   keep every job off it for that long.
 - **The chip's name.** MPP tells which chip it runs on, and so which
   codecs it has, only from `/proc/device-tree/compatible`, which points
