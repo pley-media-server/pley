@@ -49,6 +49,11 @@ ICONS.palette ??= {
 };
 // Its Accent row: Lucide's droplet.
 ICONS.droplet ??= { filled: false, paths: ["M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"] };
+// A playlist's Delete: Lucide's trash-2, as the Android TV app's own (TvTrashIcon).
+ICONS["trash-2"] ??= {
+  filled: false,
+  paths: ["M10 11v6", "M14 11v6", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", "M3 6h18", "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"],
+};
 
 /** Icon [name], [size] px, in [color], with its top left at (x, y), as SVG elements. */
 function icon(name, size, color, x = 0, y = 0) {
@@ -88,7 +93,7 @@ const ICONS_40 = [
   "star", "chevron-right", "chevron-left", "arrow-up-narrow-wide", "arrow-down-wide-narrow", "sliders-horizontal",
   "skip-forward", "skip-back", "x", "clock", "calendar-days", "user-round", "users", "image", "library-big",
   "tv-minimal", "arrow-right", "arrow-up-down", "globe", "history", "activity", "log-out", "server", "plus", "pencil", "square",
-  "app-window", "arrow-left", "palette", "droplet",
+  "app-window", "arrow-left", "palette", "droplet", "trash-2",
 ];
 for (const name of ICONS_40) add(`icon-${name}-40.png`, 40, 40, icon(name, 40, "#ffffff"));
 for (const name of ["skip-back", "skip-forward"]) add(`icon-${name}-48.png`, 48, 48, icon(name, 48, "#ffffff"));

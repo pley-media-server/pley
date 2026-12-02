@@ -52,6 +52,8 @@ describes how they are made.
   each holds reads whole under it.
 - Sort libraries has the rail and starts at the pages' edge, as Watch
   history does, its libraries in the side panels' rows.
+- A playlist's Delete is a trash can, as on Android TV, rather than a
+  cross.
 
 ### Fixed
 
