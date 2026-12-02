@@ -50,7 +50,7 @@
         <Group id="page">
             <!-- The requests' button and TMDB's credit on the heading's
                  middle line (y 87), the credit after the button
-                 (placeCredit): over the page, not the backdrop at the
+                 (showChips): over the page, not the backdrop at the
                  right, where a light theme's words don't read. -->
             <Label id="heading" translation="[192, 54]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
             <ChipRow id="chips" translation="[460, 51]" />
