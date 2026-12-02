@@ -72,6 +72,8 @@ describes how they are made.
   marked it with an edge on a grey row, unlike the categories beside it.
 - The live player's banner writes what's next as Android TV does, "Next
   10:00 AM · Title", rather than with wide gaps between its parts.
+- The live player's banner fades in over the picture, as on Android TV,
+  rather than starting at a hard edge under the tuning channel's words.
 
 ### Fixed
 

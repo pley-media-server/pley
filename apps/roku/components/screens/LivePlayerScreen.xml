@@ -61,7 +61,12 @@
         <!-- What's on, when asked for (OK or Right, or the Options key as
              it changes the favorite, whose star shows here). -->
         <Group id="banner" visible="false">
-            <Rectangle translation="[0, 680]" width="1920" height="400" color="0x0B0D10E6" />
+            <!-- Its ground fades in over the 144 px above its words, as
+                 Android TV's bar and the player's scrim do, rather than
+                 cutting the picture (and the tuning card's words) with an
+                 edge. -->
+            <Poster translation="[0, 600]" width="1920" height="144" uri="pkg:/images/ui/fade-down.png" blendColor="0x0B0D10E6" />
+            <Rectangle translation="[0, 744]" width="1920" height="336" color="0x0B0D10E6" />
             <Rectangle translation="[96, 752]" width="240" height="120" color="0x222731FF" />
             <Label id="bannerInitials" translation="[96, 752]" width="240" height="120" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" color="0xA1A9B6FF">
                 <Font role="font" uri="pkg:/fonts/roboto-700.ttf" size="26" />
