@@ -33,6 +33,9 @@ describes how they are made.
 - Open, the rail names the profile over Switch profile and widens for a
   library's long name; Discover's icon carries the number of what waits in
   the requests, and the current page's mark is rounded, as on Android TV.
+- Signing in, choosing a server, the server out of reach, Sort libraries
+  and the pages of text (Diagnostics, the licenses) start at the same
+  margin as the other pages, as on Android TV.
 
 ### Fixed
 
