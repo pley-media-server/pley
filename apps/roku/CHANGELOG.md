@@ -24,6 +24,7 @@ describes how they are made.
   the row under the buttons, as on Android TV; its genres are separated
   by dots. In the rows' info block an episode's time and whether it was
   watched follow its name in muted words.
+- A person's page shows their photo larger, as on Android TV.
 - The page of a Home row of several libraries' collections names each
   library's own collection on its button.
 

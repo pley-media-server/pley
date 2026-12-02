@@ -50,7 +50,7 @@ sub test_pages_person_has_a_row_per_role()
     ] }
     page = pagePerson(person, "http://nas:7539")
     tkEqual(page.name, "Amy Adams")
-    tkEqual(page.photo, "http://nas:7539/api/people/7/photo?v=1&w=160")
+    tkEqual(page.photo, "http://nas:7539/api/people/7/photo?v=1&w=320", "as wide as it shows, Android TV's 160 dp")
     tkEqual(page.initials, "AA")
     tkEqual(page.line, "2 movies · 1 show in your libraries", "each title once, movies and shows only")
     rows = []

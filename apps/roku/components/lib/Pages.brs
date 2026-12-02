@@ -463,9 +463,9 @@ function pagePerson(person as object, server as string) as object
     return { name: name, photo: urlImage(server, person.photo_url, pagePhotoWidth()), initials: pageInitials(name), line: line, rows: rows }
 end function
 
-' The size of a person's photo on their page, round.
+' The size of a person's photo on their page, round: Android TV's 160 dp.
 function pagePhotoWidth() as integer
-    return 160
+    return 320
 end function
 
 ' What someone did in a title, as the other apps say it: "as Neo",
