@@ -18,6 +18,10 @@ sub init()
     m.open = false
     ' Not in a list: closed until the rail opens.
     m.settings.listHasFocus = false
+    ' Whether the list's rows are told the rail is open: only while
+    ' Settings's row has the focus, the list's own focus telling them
+    ' otherwise (showListOpen).
+    m.listOpen = false
     m.list.observeField("itemSelected", "onSelected")
     m.top.observeField("focusedChild", "onFocus")
     ' Its shadow in the theme's shade (the scene makes it in the theme).
@@ -67,8 +71,7 @@ sub onEntries()
         item.Append(entry)
         item.Delete("library")
         item.current = key = m.top.current
-        ' Open with the rail, Settings's row having the focus too.
-        item.open = m.open
+        item.open = m.listOpen
         if key = "settings"
             m.settingsEntry = item
             showSettings()
@@ -156,25 +159,26 @@ sub onCurrent()
     if not m.open then showClosed()
 end sub
 
-' Settings's row, current and open as the rail is (a row reads its
+' Settings's row, current as the rail's entry says (a row reads its
 ' content as it comes: a new node each time).
 sub showSettings()
     item = m.settingsEntry
     if item = invalid then return
     item.current = m.top.current = "settings"
-    item.open = m.open
     m.settings.itemContent = nodesContent([item]).getChild(0)
 end sub
 
-' The list's rows open with the rail: their names show while the focus
-' is in Settings's row too.
-sub showOpen()
+' The list's rows drawn open while Settings's row has the focus: theirs
+' is the list's focus, which they lose then. Only on those moves, so
+' opening and closing the rail updates no row.
+sub showListOpen(open as boolean)
+    if open = m.listOpen then return
+    m.listOpen = open
     content = m.list.content
     if content = invalid then return
     for i = 0 to content.getChildCount() - 1
-        content.getChild(i).open = m.open
+        content.getChild(i).open = open
     end for
-    showSettings()
 end sub
 
 ' Closed, the rail shows from its top, or as far down as the current
@@ -211,6 +215,7 @@ sub focusSettings(take as boolean)
         m.list.setFocus(true)
     end if
     m.settings.itemHasFocus = take
+    showListOpen(take)
 end sub
 
 ' Open while it has the focus: on the current entry as it comes.
@@ -228,7 +233,6 @@ sub onFocus()
     if open = m.open then return
     m.open = open
     m.settings.listHasFocus = open
-    showOpen()
     if open
         for i = 0 to m.keys.Count() - 1
             if m.keys[i] = m.top.current then m.list.jumpToItem = i
@@ -237,6 +241,7 @@ sub onFocus()
         m.opening.control = "start"
     else
         m.settings.itemHasFocus = false
+        showListOpen(false)
         m.opening.control = "stop"
         m.closing.control = "start"
         showClosed()
