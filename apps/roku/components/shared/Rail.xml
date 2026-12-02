@@ -23,6 +23,9 @@
         <!-- The theme's picture over the open rail (Sunshine's rainbow), ""
              for none; the scene sets it as it makes the rail. -->
         <field id="sidebar" type="uri" onChange="onSidebar" />
+        <!-- The page's side panel shows, its dim over the page: the scene
+             dims the rail with it. -->
+        <field id="dimmed" type="boolean" onChange="onDimmed" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/shared/Rail.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
@@ -42,6 +45,10 @@
             <Poster id="shadow" translation="[520, 0]" width="48" height="1080" uri="pkg:/images/ui/shadow.png" />
         </Group>
         <QuickList id="list" translation="[0, 60]" itemComponentName="RailRow" itemSize="[520, 80]" itemSpacing="[0, 8]" numRows="11" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <!-- The page's dim over the shade and the entries while a side
+             panel shows (dimmed), in the shade's own fade: where the shade
+             thins out, the page under it is dimmed already. -->
+        <Poster id="dim" width="184" height="1080" uri="pkg:/images/ui/fade-left.png" visible="false" />
         <Animation id="opening" duration="0.15" easeFunction="outCubic">
             <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 1]" fieldToInterp="panel.opacity" />
         </Animation>

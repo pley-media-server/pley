@@ -21,6 +21,19 @@ sub onSidebar()
     sidebar.visible = m.top.sidebar <> ""
 end sub
 
+' Dimmed as the page under a side panel is, by the screens' own dim (the
+' theme's shade at half): the rail is over the pages, out of the dim's
+' reach.
+sub onDimmed()
+    veil = m.top.findNode("dim")
+    if m.top.dimmed
+        shade = themeShade(uiColors(), 0.5)
+        veil.blendColor = Left(shade, 8) + "FF"
+        veil.opacity = Val(Right(shade, 2), 16) / 255
+    end if
+    veil.visible = m.top.dimmed
+end sub
+
 ' An entry's key: its action, a library's with its id.
 function railKey(entry as object) as string
     if entry.action = "library" and entry.library <> invalid then return "library:" + urlValue(entry.library.id)

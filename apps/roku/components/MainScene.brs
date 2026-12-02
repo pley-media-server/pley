@@ -51,6 +51,9 @@ sub init()
     m.rail = makeRail()
     m.railShown = ""
     m.railReturn = invalid
+    ' The side panel of the page on top, whose dim the rail takes
+    ' (watchPanel).
+    m.pagePanel = invalid
     for each field in ["railLibraries", "railLive", "requestSummary"]
         m.top.observeField(field, "buildRail")
     end for
@@ -1101,7 +1104,7 @@ sub remakeRail()
     old.unobserveField("chosen")
     old.unobserveField("leave")
     m.rail = makeRail()
-    m.rail.setFields({ entries: old.entries, current: old.current, home: old.home, visible: old.visible })
+    m.rail.setFields({ entries: old.entries, current: old.current, home: old.home, visible: old.visible, dimmed: old.dimmed })
     m.over.removeChild(old)
 end sub
 
@@ -1182,6 +1185,7 @@ function renew(at as integer) as object
     m.stack[at] = screen
     m.screens.replaceChild(screen, at)
     if at = m.stack.Count() - 1
+        watchPanel(screen)
         screen.active = true
     else
         screen.visible = false
@@ -1366,6 +1370,30 @@ sub placeRail()
     if not top.hasField("railEntry") then top.addFields({ railEntry: current })
     m.rail.current = current
     m.rail.home = m.stack.Count() = 1
+    watchPanel(top)
+end sub
+
+' The side panel of the page on top (its child "panel": a row's choices, a
+' title's menus, a library's sort and filters) dims the page under it,
+' and the rail with it while it shows: the rail is over the pages, out of
+' the page's dim. Looked for among the page's own children: findNode goes
+' on to the rest of the scene (another page's panel, the rail's own).
+sub watchPanel(top as object)
+    panel = invalid
+    for each child in top.getChildren(-1, 0)
+        if child.id = "panel" then panel = child
+    end for
+    if m.pagePanel <> invalid
+        if panel <> invalid and panel.isSameNode(m.pagePanel) then return
+        m.pagePanel.unobserveFieldScoped("visible")
+    end if
+    m.pagePanel = panel
+    if panel <> invalid then panel.observeFieldScoped("visible", "onPagePanel")
+    onPagePanel()
+end sub
+
+sub onPagePanel()
+    m.rail.dimmed = m.pagePanel <> invalid and m.pagePanel.visible
 end sub
 
 ' Left at a page's edge (the page left it), or Back on Home: the rail

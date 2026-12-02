@@ -58,6 +58,9 @@ describes how they are made.
   brings the row with the focus up whole, under the title; it stayed at
   the bottom of the screen, cut.
 - A show's Episodes page checks the season it shows.
+- A side panel (Settings' choices, a title's menus, a library's sort and
+  filters) dims the rail with the page under it: the rail's strip stayed
+  bright, most of all in a light theme.
 
 ## [0.1.16] - 2026-11-28
 
