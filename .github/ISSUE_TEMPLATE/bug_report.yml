@@ -71,7 +71,7 @@ body:
     id: media
     attributes:
       label: The file
-      description: "For playback bugs, the container, codecs, HDR and subtitles (MediaInfo's summary)."
+      description: "For playback bugs, the container, codecs, HDR and subtitles: MediaInfo's summary, with the file's name and path taken out."
   - type: textarea
     id: log
     attributes:
