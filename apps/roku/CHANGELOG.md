@@ -38,6 +38,9 @@ describes how they are made.
 - Settings marks the category whose rows have the focus in a light theme too.
 - In a light theme, Now Playing's focused track no longer looks dimmer than
   the one playing.
+- Appearance: the focus shows on the accent in use, its ring standing off
+  the chip; the theme in use's check is edged, and the themes' names and
+  captions are in Android TV's sizes.
 
 ## [0.1.16] - 2026-11-28
 
