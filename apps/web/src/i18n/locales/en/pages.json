@@ -480,6 +480,11 @@
       "library": "library",
       "collections": "collections"
     },
+    "listing": {
+      "label": "Show",
+      "artists": "Artists",
+      "albums": "Albums"
+    },
     "sorts": {
       "title": "Title",
       "year": "Year",
@@ -499,7 +504,9 @@
       "music_one": "{{count, number}} artist",
       "music_other": "{{count, number}} artists",
       "audiobooks_one": "{{count, number}} book",
-      "audiobooks_other": "{{count, number}} books"
+      "audiobooks_other": "{{count, number}} books",
+      "albums_one": "{{count, number}} album",
+      "albums_other": "{{count, number}} albums"
     },
     "countOf": {
       "movies_one": "{{shown, number}} of {{count, number}} movie",

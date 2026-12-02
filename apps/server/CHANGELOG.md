@@ -9,6 +9,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library's Library tab lists its albums as well as its artists.
+
 ### Changed
 
 - On Rockchip boards whose Mali GPU tone maps HDR (`compose.mali.yaml`),
@@ -18,6 +22,8 @@ describes how they are made.
 
 ### Fixed
 
+- A music library's artists sorted by last played are in the order they
+  were played.
 - The transcoder's log names the tone mapper that runs: `tonemapx` where
   it said `zscale`, and Quick Sync's scaler where it named none.
 

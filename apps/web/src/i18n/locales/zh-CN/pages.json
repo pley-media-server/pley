@@ -478,6 +478,11 @@
       "library": "媒体库",
       "collections": "合集"
     },
+    "listing": {
+      "label": "显示",
+      "artists": "艺人",
+      "albums": "专辑"
+    },
     "sorts": {
       "title": "标题",
       "year": "年份",
@@ -493,7 +498,8 @@
       "movies_other": "{{count, number}} 部电影",
       "shows_other": "{{count, number}} 部剧集",
       "music_other": "{{count, number}} 位艺人",
-      "audiobooks_other": "{{count, number}} 本书"
+      "audiobooks_other": "{{count, number}} 本书",
+      "albums_other": "{{count, number}} 张专辑"
     },
     "countOf": {
       "movies_other": "{{count, number}} 部电影中的 {{shown, number}} 部",
