@@ -944,6 +944,19 @@ opened from.
   `--glow` drawn at half the screen, and Sunshine's rainbow is over the
   open rail. A title's picture, and the fade from it to the page, cover
   the backdrop where they are, as the Roku can't mask a picture cheaply.
+- **Sunshine is rounder**, as its web page is: the web's radii in Sunshine,
+  doubled as every size here is, take the corners of tiles (their artwork,
+  line and ring), the guide's logo plates, buttons, the player's controls
+  and Skip Intro from 8 px to 12, and those of chips, tabs, the cards here
+  and the player's cards and toasts from 12 to 20. Its pictures are the
+  others drawn rounder, under the same names in `images/ui/sunshine`;
+  `themeShapes` in `components/lib/Themes.brs` picks the theme's, and each
+  component sets them as it is made, the players too. Rows, menus, side
+  panels and the rail keep their corners in every theme, and so do badges
+  (the web's smallest radius, which Sunshine leaves) and the seek
+  preview's frame, whose picture keeps square corners. The type stays
+  Roboto: the web rounds it only where the device has a rounded type,
+  which a Roku hasn't.
 - **The Live TV guide** (Roku's TimeGrid) takes pictures, not colors: its
   boxes, focus and what has aired are drawn in every theme's colors by
   `bun run images` (`images/guide/`), and the tests check that every theme
@@ -1082,6 +1095,11 @@ Rules the code keeps:
   picture or a video. Pictures are white, tinted (`blendColor`). A theme
   picked makes the pages again rather than recoloring every node in
   place, as a language does.
+- **Shapes:** the rounded boxes Sunshine rounds further (tiles, buttons,
+  chips, cards, the player's controls) are the theme's: a component sets
+  their pictures from `uiShapes()` (`Paint.brs`) once, as it is made,
+  never on a key. Badges, rows, side panels and the rail name their
+  pictures themselves, the same in every theme.
 - Sign-in asks for `library play playlists profiles`, and `requests
   approvals` when the server's metadata lists them in `scopes_supported`
   (an older server refuses scopes it doesn't know). A sign-in from before
@@ -1189,8 +1207,9 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
 - **Images:** `bun run images` runs `scripts/make_images.py` (Python
   standard library). The pictures of the Android TV look (`images/ui`:
   Lucide's icons from the Android app's set, rounded boxes as nine-patch
-  pictures, the scrubber's parts, the player's scrim, the logo's shapes and
-  the themes' backdrops from the web's `index.css`) come from
+  pictures and Sunshine's rounder ones in `images/ui/sunshine`, the
+  scrubber's parts, the player's scrim, the logo's shapes and the themes'
+  backdrops from the web's `index.css`) come from
   `bun scripts/render-roku-images.mjs` at the repository root, through a
   headless Chrome or Edge, as the Kodi skin's do. The home screen icons and
   splash screens come from `bun scripts/render-icons.mjs` there too,

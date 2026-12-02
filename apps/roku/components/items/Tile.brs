@@ -1,6 +1,8 @@
 sub init()
     m.c = uiColors()
     uiRecolor(m.top, m.c)
+    ' The theme's corners for the artwork, its line and its ring.
+    m.shapes = uiShapes()
     m.art = m.top.findNode("art")
     m.grow = m.top.findNode("grow")
     m.wellWidth = m.top.findNode("wellWidth")
@@ -24,6 +26,7 @@ sub init()
     m.arrow = m.top.findNode("arrow")
     m.poster = m.top.findNode("poster")
     m.hairline = m.top.findNode("hairline")
+    m.hairline.uri = m.shapes.hairline
     m.track = m.top.findNode("track")
     m.fill = m.top.findNode("fill")
     m.watched = m.top.findNode("watched")
@@ -50,7 +53,7 @@ sub init()
     effect = "Effect"
     m.round = CreateObject("roSGNode", effect)
     if m.round <> invalid and m.round.supported
-        m.round.borderRadius = [8]
+        m.round.borderRadius = [m.shapes.tile]
         m.well.effect = m.round
         m.poster.shaderCompatible = true
         m.poster.effect = m.round
@@ -207,9 +210,9 @@ end sub
 ' The artwork, its well, ring and growth for its size and shape.
 sub layoutShape(w as float, imageHeight as integer)
     ' A person's picture is a circle, its ring one too; the others' corners
-    ' round 8 px.
+    ' round the theme's (8 px, Sunshine's 12).
     if m.round <> invalid and m.round.supported
-        radius = 8
+        radius = m.shapes.tile
         if m.person then radius = w / 2
         m.round.borderRadius = [radius]
         ' A person's picture takes the mask instead (onLoaded keeps the
@@ -229,7 +232,7 @@ sub layoutShape(w as float, imageHeight as integer)
     if m.person
         m.ring.uri = "pkg:/images/ui/ring-round.png"
     else
-        m.ring.uri = "pkg:/images/ui/ring.9.png"
+        m.ring.uri = m.shapes.ring
     end if
     m.imageWidth = w
     m.imageHeight = imageHeight

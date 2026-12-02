@@ -62,6 +62,7 @@ end function
 ' The screen in the theme shown: its words, the cards and the chips.
 sub draw()
     m.c = uiColors()
+    m.shapes = uiShapes()
     m.theme = m.global.theme
     m.accent = m.global.accent
     m.top.findNode("title").update({ text: t("settings.appearance.title"), color: m.c.fg })
@@ -96,11 +97,11 @@ sub drawThemes()
         picked = id = m.theme
         card = m.themes.createChild("Group")
         card.translation = [(i mod 5) * 332, Int(i / 5) * 334]
-        if picked then addPoster(card, "pkg:/images/ui/r12.9.png", 0, 0, 302, 300, themeAlpha(m.c.accent, "14"))
+        if picked then addPoster(card, m.shapes.r12, 0, 0, 302, 300, themeAlpha(m.c.accent, "14"))
         edge = m.c.border
         if picked then edge = m.c.accent
-        edges = [addPoster(card, "pkg:/images/ui/edge.9.png", 0, 0, 302, 300, edge)]
-        if picked then edges.Push(addPoster(card, "pkg:/images/ui/edge.9.png", 1, 1, 300, 298, edge))
+        edges = [addPoster(card, m.shapes.edge, 0, 0, 302, 300, edge)]
+        if picked then edges.Push(addPoster(card, m.shapes.edge, 1, 1, 300, 298, edge))
         preview = card.createChild("Group")
         preview.translation = [12, 12]
         drawPreview(preview, themeColors(id, m.accent), id)
@@ -111,7 +112,7 @@ sub drawThemes()
         name.maxLines = 1
         about = addLabel(card, t("settings.appearance.about." + id), "caption", m.c.muted, 16, 218, 280)
         about.update({ wrap: true, maxLines: 2, lineSpacing: 2 })
-        ring = addPoster(card, "pkg:/images/ui/ring12.9.png", -6, -6, 314, 312, m.c.accentHover)
+        ring = addPoster(card, m.shapes.ring12, -6, -6, 314, 312, m.c.accentHover)
         ring.visible = false
         m.cards.Push({ ring: ring, edges: edges })
     end for
@@ -173,12 +174,12 @@ sub drawAccents()
         label.text = words
         width = 80 + Int(label.boundingRect().width) + 2 + 32
         if picked
-            addPoster(chip, "pkg:/images/ui/r12.9.png", 0, 0, width, 80, m.c.accent)
+            addPoster(chip, m.shapes.r12, 0, 0, width, 80, m.c.accent)
             addPoster(chip, "pkg:/images/ui/edge-round.png", 24, 20, 40, 40, themeAlpha(m.c.accentFg, "99"))
             addIcon(chip, "check", 32, 28, 24, m.c.accentFg)
             label.color = m.c.accentFg
         else
-            edges.Push(addPoster(chip, "pkg:/images/ui/edge.9.png", 0, 0, width, 80, m.c.border))
+            edges.Push(addPoster(chip, m.shapes.edge, 0, 0, width, 80, m.c.border))
             addPoster(chip, "pkg:/images/ui/circle.png", 24, 20, 40, 40, colors.accent)
             addPoster(chip, "pkg:/images/ui/edge-round.png", 24, 20, 40, 40, themeAlpha(m.c.fg, "33"))
             label.color = m.c.fg
@@ -188,7 +189,7 @@ sub drawAccents()
         ' The ring stands 4 px off the chip, as Android's does: flush with
         ' the picked one's fill it would merge into it, an accent's hover
         ' being close to the accent in every theme.
-        ring = addPoster(chip, "pkg:/images/ui/ring12.9.png", -10, -10, width + 20, 100, m.c.accentHover)
+        ring = addPoster(chip, m.shapes.ring12, -10, -10, width + 20, 100, m.c.accentHover)
         ring.visible = false
         m.chips.Push({ ring: ring, edges: edges, x: x, width: width })
         x = x + width + 22

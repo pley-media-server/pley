@@ -3,6 +3,10 @@ sub init()
     m.fill = m.top.findNode("fill")
     m.edge = m.top.findNode("edge")
     m.chevrons = m.top.findNode("chevrons")
+    ' A button's corners in the theme's shapes (Sunshine's rounder).
+    shapes = uiShapes()
+    m.fill.uri = shapes.r8
+    m.edge.uri = shapes.edge8
 end sub
 
 ' The words in Android TV's label type, then 16 px and the chevrons, with

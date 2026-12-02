@@ -21,7 +21,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
         <Poster id="back" uri="pkg:/images/ui/r6.9.png" visible="false" />
-        <Poster id="plate" uri="pkg:/images/ui/r8.9.png" width="112" height="68" />
+        <Poster id="plate" width="112" height="68" />
         <Label id="initials" width="96" height="68" horizAlign="center" vertAlign="center" />
         <Poster id="logo" loadDisplayMode="scaleToFit" width="80" height="36" loadWidth="80" loadHeight="36" />
         <Label id="number" height="32" vertAlign="center" />

@@ -1,6 +1,6 @@
-' Pley's colors, shared by screens and items: the theme's (lib/Themes.brs,
-' kept on m.global by the scene) and the markup recolored into them
-' (lib/Colors.brs).
+' Pley's colors and shapes, shared by screens and items: the theme's
+' (lib/Themes.brs, kept on m.global by the scene) and the markup recolored
+' into them (lib/Colors.brs).
 
 ' The colors of the pages in the theme shown, by token (lib/Themes.brs's
 ' themeColors: m.c.bg, m.c.accentFg…), which the scene keeps on m.global
@@ -29,6 +29,14 @@ end function
 ' (PanelRow, LiveRailItem) ask with each content.
 function uiItemColors(content as dynamic) as object
     return uiColorsOf(content <> invalid and content.hasField("dark") and content.dark = true)
+end function
+
+' The rounded shapes of the theme shown, the pages' and the players' alike
+' (lib/Themes.brs's themeShapes: m.global's shapes.r8, shapes.ring…,
+' Sunshine's rounder). A component reads them once, as it is made, and
+' sets its pictures' uri from them: a theme picked makes it again.
+function uiShapes() as object
+    return m.global.shapes
 end function
 
 ' Gives node and everything under it colors' where its markup has

@@ -59,6 +59,8 @@ describes how they are made.
   focused where an action can't be undone, and what the Options key offers
   as a column of buttons. Words and PINs are typed on the Roku's keyboard
   and PIN pad inside the card, and Back closes it.
+- Sunshine is rounder, as on the web: tiles and their focus ring, buttons,
+  chips, cards and the player's controls have larger corners.
 
 ### Fixed
 

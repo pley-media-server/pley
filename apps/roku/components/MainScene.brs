@@ -5,7 +5,7 @@ sub init()
     ' or Midnight) until the first screen says whether it is inside a
     ' profile (themeForRoute).
     m.appearance = CreateObject("roRegistrySection", "appearance")
-    m.global.addFields({ theme: "", accent: "", colors: {}, playerColors: {}, sentinels: themeSentinels() })
+    m.global.addFields({ theme: "", accent: "", colors: {}, playerColors: {}, shapes: {}, sentinels: themeSentinels() })
     m.backdrop = m.top.findNode("backdrop")
     m.over = m.top.findNode("over")
     pick = themeFor(m.appearance, "", 0, false)
@@ -1057,15 +1057,15 @@ end sub
 ' --- The theme ---
 
 ' Shows a theme and an accent (ids as kept: Midnight, and the theme's own
-' accent, for none or one this app doesn't know): the colors the screens
-' read (m.global's colors and playerColors), the scene's background and
-' backdrop, and the palette of Roku's dialogs and keyboards.
+' accent, for none or one this app doesn't know): the colors and shapes the
+' screens read (m.global's colors, playerColors and shapes), the scene's
+' background and backdrop, and the palette of Roku's dialogs and keyboards.
 sub showTheme(theme as dynamic, accent as dynamic)
     theme = themeShown(theme)
     accent = themeAccentShown(accent)
     colors = themeColors(theme, accent)
     m.themeKey = colors.key
-    m.global.setFields({ theme: theme, accent: accent, colors: colors, playerColors: themePlayerColors(theme, accent) })
+    m.global.setFields({ theme: theme, accent: accent, colors: colors, playerColors: themePlayerColors(theme, accent), shapes: themeShapes(theme) })
     m.top.backgroundColor = colors.bg
     backdrop = themeBackdrop(theme)
     m.backdrop.uri = backdrop

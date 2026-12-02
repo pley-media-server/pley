@@ -10,16 +10,18 @@
         <field id="playKey" type="string" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/items/SkipButton.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Colors.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
         <!-- Quiet over the picture, as Android TV's: dark and see-through
              inside a light outline, which it always has, holding the focus
-             while it shows; a button's height and corners, its words then
-             Lucide's chevrons. As wide as they need (onText), its right
-             edge at x 280, where the player puts it. -->
-        <Poster id="fill" translation="[0, 0]" width="280" height="72" uri="pkg:/images/ui/r8.9.png" blendColor="0x000000A6" />
-        <Poster id="edge" translation="[0, 0]" width="280" height="72" uri="pkg:/images/ui/edge8.9.png" blendColor="0xE9EBEFE6" />
+             while it shows; a button's height and corners (the theme's:
+             init), its words then Lucide's chevrons. As wide as they need
+             (onText), its right edge at x 280, where the player puts it. -->
+        <Poster id="fill" translation="[0, 0]" width="280" height="72" blendColor="0x000000A6" />
+        <Poster id="edge" translation="[0, 0]" width="280" height="72" blendColor="0xE9EBEFE6" />
         <Label id="label" height="72" vertAlign="center" color="0xE9EBEFFF" />
         <Poster id="chevrons" width="36" height="36" uri="pkg:/images/ui/icon-chevrons-right-36.png" blendColor="0xE9EBEFFF" />
     </children>

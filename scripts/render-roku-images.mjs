@@ -8,10 +8,10 @@
 // The pictures are white, for the screens to tint in the theme's colors (a
 // Poster's blendColor); what sits on a picture keeps black, which no tint
 // changes. Nine-patch pictures (.9.png) carry Roku's one-pixel border:
-// black on the top and left edges marks what stretches. Pley's logo comes
-// as a picture per shape (Logo.tsx's), and the themes' backdrops (the
-// web's --glow and --sidebar in apps/web/src/index.css) as pictures in
-// their colors.
+// black on the top and left edges marks what stretches; Sunshine's rounder
+// ones are in sunshine/. Pley's logo comes as a picture per shape
+// (Logo.tsx's), and the themes' backdrops (the web's --glow and --sidebar
+// in apps/web/src/index.css) as pictures in their colors.
 //
 //   bun scripts/render-roku-images.mjs
 
@@ -215,6 +215,26 @@ add("edge-round.png", 72, 72, `<circle cx="36" cy="36" r="35" fill="none" stroke
 // A settings switch's track (TvSwitch), tinted by the row.
 add("switch.png", 80, 44, box(80, 44, 22, "#ffffff"));
 
+// Sunshine's rounder shapes, as its web page's (apps/web/src/index.css's
+// radii against Tailwind's own), doubled as every size here is: a corner of
+// 8 (the web's 4 px, --radius-sm, 6 px in Sunshine) rounds to 12, one of 12
+// (--radius-md, 6 px, 10 in Sunshine) to 20, and what follows those corners
+// with them (the line along a tile's edge, the rings, the edges). The same
+// names in sunshine/ (lib/Themes.brs's themeShapes picks them). Badges (the
+// web's 2 px, which Sunshine leaves), the rows' focus, side panels and the
+// rail keep theirs, and so does the seek preview's frame: the picture in it
+// keeps square corners, which a rounder frame would leave further outside
+// it.
+ninePatch("sunshine/r8.9.png", 48, 48, 12, box(48, 48, 12, "#ffffff"));
+ninePatch("sunshine/r12.9.png", 80, 80, 20, box(80, 80, 20, "#ffffff"));
+ninePatch("sunshine/edge8.9.png", 48, 48, 12, `<rect x="1" y="1" width="46" height="46" rx="11" fill="none" stroke="#ffffff" stroke-width="2"/>`);
+ninePatch("sunshine/edge.9.png", 80, 80, 20, `<rect x="1" y="1" width="78" height="78" rx="19" fill="none" stroke="#ffffff" stroke-width="2"/>`);
+ninePatch("sunshine/hairline.9.png", 48, 48, 14, `<rect x="1" y="1" width="46" height="46" rx="11" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>`);
+// The rings stand against their box all round, their inner corners the
+// box's: 12 around a tile, 20 around a card.
+ninePatch("sunshine/ring.9.png", 64, 64, 22, `<rect x="3" y="3" width="58" height="58" rx="15" fill="none" stroke="#ffffff" stroke-width="6"/>`);
+ninePatch("sunshine/ring12.9.png", 80, 80, 30, `<rect x="3" y="3" width="74" height="74" rx="23" fill="none" stroke="#ffffff" stroke-width="6"/>`);
+
 // The page's dark under the rail's collapsed icons, as Android TV's
 // (RailFadeSolidUntil): the background (white, tinted) at 90 % to 88 px of
 // the 184 the rail stretches it over, thinning to nothing at 160. Android TV
@@ -281,11 +301,15 @@ for (const theme of themes) {
   if (sidebar !== "none") pictures.push({ name: `sidebar-${theme.id}.png`, width: 4, height: 540, svg: html(4, 540, sidebar) });
 }
 
-mkdirSync(out, { recursive: true });
-// Pictures this script made before and no longer makes go.
+// Pictures this script made before and no longer makes go, in each folder
+// it writes (images/ui and Sunshine's sunshine/).
 const made = new Set(pictures.map((p) => p.name));
-for (const name of readdirSync(out)) {
-  if (!made.has(name) && name.endsWith(".png")) rmSync(join(out, name));
+for (const folder of new Set(pictures.map((p) => dirname(p.name)))) {
+  mkdirSync(join(out, folder), { recursive: true });
+  for (const name of readdirSync(join(out, folder))) {
+    const path = folder === "." ? name : `${folder}/${name}`;
+    if (!made.has(path) && name.endsWith(".png")) rmSync(join(out, path));
+  }
 }
 const r = await renderer();
 try {

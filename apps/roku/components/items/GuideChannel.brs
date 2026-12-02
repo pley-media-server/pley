@@ -8,6 +8,8 @@ sub init()
     m.star = m.top.findNode("star")
     m.name = m.top.findNode("name")
     m.back.blendColor = m.c.surface3
+    ' The logo's plate has a tile's corners, the theme's.
+    m.plate.uri = uiShapes().r8
     m.plate.blendColor = m.c.surface3
     m.initials.color = m.c.muted
     m.number.color = m.c.subtle

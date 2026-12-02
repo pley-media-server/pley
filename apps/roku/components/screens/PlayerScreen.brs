@@ -27,6 +27,12 @@ sub init()
     m.c = uiPlayerColors()
     ' The page dimmed behind the panel, in the theme's shade.
     m.top.findNode("menuScrim").color = themeShade(m.c, 0.5)
+    ' Up Next's card, the sync card and the toasts in the theme's shapes
+    ' (Sunshine's rounder).
+    shapes = uiShapes()
+    for each id in ["upNextBack", "syncBack", "toastBack"]
+        m.top.findNode(id).uri = shapes.r12
+    end for
     ' What holds the focus while nothing else does: the player's keys come
     ' to it (onKeyEvent). The screen itself can't take the focus back from
     ' a part of it that has it.
