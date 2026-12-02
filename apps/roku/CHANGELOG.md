@@ -107,6 +107,9 @@ describes how they are made.
   was signed in.
 - An album's long track titles run to the track's length; they were cut
   halfway along the row.
+- Live TV's Channels tab shows its cards three across, at Android TV's
+  size, in two rows above the keys' hint, which was drawn over the third
+  row, itself cut at the foot of the screen.
 
 ## [0.1.16] - 2026-11-28
 
