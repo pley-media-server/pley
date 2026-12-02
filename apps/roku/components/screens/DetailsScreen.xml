@@ -77,8 +77,11 @@
                 <!-- What plays, a pill; the rest round icons (Android TV's). -->
                 <ChipRow id="buttons" look="buttons" pad="64" visible="false" />
             </LayoutGroup>
-            <!-- Its top shows under the buttons; the page slides up to it. -->
-            <QuickRowList id="rows" translation="[168, 940]" itemComponentName="Tile" itemSize="[1728, 470]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="floatingFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
+            <!-- Its top shows under the buttons; the page slides up to it.
+                 The row with the focus stays at its top, under the info
+                 block, as Android TV's: one lower went past the screen's
+                 bottom. -->
+            <QuickRowList id="rows" translation="[168, 940]" clippingRect="[-48, 0, 1800, 1080]" itemComponentName="Tile" itemSize="[1728, 470]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
         </Group>
         <!-- With the focus in the rows, the info block at the top over
              them, as Android TV's: the title on one line, its line of

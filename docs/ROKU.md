@@ -115,8 +115,8 @@ shows its poster at the right. Audio and subtitles and More
 open a panel at the right; Back closes it, and Down from the buttons goes
 to the rows under them, which keep the room of a round button's name
 under the buttons, so they stay put as the focus moves. In the rows, as
-on Android TV, an info block stays at the top over them: the title on
-one line, its line of facts and
+on Android TV, the row with the focus comes up under an info block at
+the top: the title on one line, its line of facts and
 two lines of the summary, or, on an episode, its name, its time and two
 lines of its own summary. Over the summary, as on Android TV, a line says
 who made it and who is in it ("Directed by Grace Hopper · Starring Ada

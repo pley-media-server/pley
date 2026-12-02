@@ -43,6 +43,9 @@ describes how they are made.
   captions are in Android TV's sizes.
 - A title's page no longer moves its rows as the focus goes along its
   buttons, nor a collection's page its posters.
+- Going down the rows of a title's page, a person's page or Collections
+  brings the row with the focus up whole, under the title; it stayed at
+  the bottom of the screen, cut.
 
 ## [0.1.16] - 2026-11-28
 
