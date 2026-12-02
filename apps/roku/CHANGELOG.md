@@ -119,6 +119,8 @@ describes how they are made.
   row, itself cut at the foot of the screen.
 - In the live player's channel list, a channel with nothing on has its
   name in the middle of its row, no longer at its top over an empty line.
+- Live TV's guide names the day over its channels in the app's language,
+  not the Roku's.
 
 ## [0.1.16] - 2026-11-28
 

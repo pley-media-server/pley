@@ -573,6 +573,7 @@ sub onGuide(event as object)
     m.guide.content = content
     m.guide.jumpToChannel = row
     m.guide.leftEdgeTargetTime = left
+    showGuideDay()
     m.message.visible = false
     hideRetry()
     m.guide.visible = true
@@ -615,6 +616,7 @@ end sub
 ' Scrolled near what is fetched: the next six hours, for the channels
 ' shown, counted as fetched once they come.
 sub onLeftEdge()
+    showGuideDay()
     if m.loading or m.page = invalid or m.guide.content = invalid then return
     if not liveMayAskAgain(m.failedAt, m.span.TotalMilliseconds()) then return
     missing = liveGuideMissing(m.guideStart, m.loadedTo, m.guide.leftEdgeTargetTime, Int(m.guide.duration))
@@ -731,6 +733,11 @@ function dayLabel(seconds as integer, now as integer) as string
     if at = today then return ""
     if at = today + 1 then return t("livetv.time.tomorrow")
     if at = today - 1 then return t("livetv.time.yesterday")
+    return weekday(seconds)
+end function
+
+' The day of the week, in the language shown.
+function weekday(seconds as integer) as string
     when = CreateObject("roDateTime")
     when.FromSeconds(seconds)
     when.ToLocalTime()
@@ -738,6 +745,13 @@ function dayLabel(seconds as integer, now as integer) as string
     days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
     return t("livetv.time.days." + days[when.GetDayOfWeek()])
 end function
+
+' Over the channels, the TimeGrid names the day at its left edge in the
+' Roku's own language (brs-node in English): the day in the app's.
+sub showGuideDay()
+    day = weekday(guideLeft())
+    if m.guide.channelInfoColumnLabel <> day then m.guide.channelInfoColumnLabel = day
+end sub
 
 function localDay(seconds as integer) as integer
     when = CreateObject("roDateTime")
