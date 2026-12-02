@@ -97,6 +97,7 @@ describes how they are made.
   the card while the card shows.
 - In light themes, Live TV's guide no longer has a black time bar or a dark
   fade under its rows.
+- A title's page no longer goes blank once a side panel over it closes.
 - A profile's PIN can have up to 8 digits, as on the other apps.
 - A long message from the server ends at a word, with an ellipsis, rather
   than in the middle of one.

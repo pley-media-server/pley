@@ -805,12 +805,14 @@ end sub
 
 ' The page under the panel is drawn only where the panel leaves it, at
 ' its left: the panel is opaque, and drawing the whole page beneath it
-' too held its scrolling near 40 fps.
+' too held its scrolling near 40 fps. Without the panel, the whole screen:
+' a Roku draws nothing inside a clippingRect of [0, 0, 0, 0] (brs-node
+' draws all), which left the page blank once a panel closed.
 sub onPanel()
     if m.panel.visible
         m.under.clippingRect = [0, 0, 720, 1080]
     else
-        m.under.clippingRect = [0, 0, 0, 0]
+        m.under.clippingRect = [0, 0, 1920, 1080]
     end if
 end sub
 
