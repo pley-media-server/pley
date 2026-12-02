@@ -67,9 +67,11 @@ pages, closing the pages opened over Home, as Android TV's rail does; Back
 on Home's rail leaves the app. The pages start at Android TV's gutter,
 right of the collapsed rail, as do the screens without it (signing in,
 choosing a server, a server out of reach, a page of text), and libraries
-show seven posters a row, as its grid does. A page's side panel (a row's choices, a title's menus, a
-library's sort and filters) dims the rail with the page under it. The
-players, signing in and text pages have the screen to themselves.
+show seven posters a row, as its grid does. Now Playing has the rail
+too, as on Android TV. A page's side panel (a row's choices, a title's
+menus, a library's sort and filters) dims the rail with the page under
+it. The players, signing in and text pages have the screen to
+themselves.
 
 Beside it, as on Android TV and the native Samsung app, a hero shows the
 first of Continue Watching, else the newest title in the rows: its
