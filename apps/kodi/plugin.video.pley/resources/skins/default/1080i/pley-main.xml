@@ -18034,7 +18034,8 @@
           <itemgap>20</itemgap>
           <usecontrolcoords>true</usecontrolcoords>
           <onup>4012</onup>
-          <ondown>4030</ondown>
+          <ondown condition="Control.IsVisible(4032)">4032</ondown>
+          <ondown condition="!Control.IsVisible(4032)">4030</ondown>
           <onleft>100</onleft>
           <control type="button" id="4027">
             <top>0</top>

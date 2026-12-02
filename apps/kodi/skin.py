@@ -849,8 +849,16 @@ def library() -> ET.Element:
             control("label", L.LIBRARY_COUNT, width="auto", height=80, font=L.FONT_LABEL, textcolor=L.MUTED, aligny="center", label=""),
         ],
         gap=20,
-        navigation=nav(onup=str(L.LIBRARY_TABS), ondown=str(L.grid_list(L.LIBRARY_GRID, "grid")), onleft=str(L.RAIL)),
+        navigation=nav(onup=str(L.LIBRARY_TABS), onleft=str(L.RAIL)),
     )
+    # Down to the grid shown: a music library's squares, else the posters
+    # (and past them, when hidden, to the Collections tab's categories).
+    # Kodi follows a hidden control's own navigation, which from the
+    # posters leads to the rows, never to the squares.
+    squares, posters = str(L.grid_list(L.LIBRARY_GRID, "square")), str(L.grid_list(L.LIBRARY_GRID, "grid"))
+    at = list(controls).index(controls.find("onleft"))
+    controls.insert(at, el("ondown", posters, condition="!Control.IsVisible(%s)" % squares))
+    controls.insert(at, el("ondown", squares, condition="Control.IsVisible(%s)" % squares))
     content = [
         label(L.GUTTER, 64, 900, 68, L.FONT_PAGE, L.FG, id_=L.LIBRARY_TITLE),
         grouplist(L.LIBRARY_TABS, 1000, 58, L.WIDTH - L.SAFE_X - 1000, 80, tabs, gap=16, align="right", navigation=down),

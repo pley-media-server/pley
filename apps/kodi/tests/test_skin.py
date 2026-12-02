@@ -108,6 +108,14 @@ class SkinTest(unittest.TestCase):
         chips = [int(c.get("id")) for c in row.findall("control")]
         self.assertEqual(chips[:5], [L.LIBRARY_ARTISTS, L.LIBRARY_ARTISTS_ON, L.LIBRARY_ALBUMS, L.LIBRARY_ALBUMS_ON, L.LIBRARY_SORT])
 
+    def test_down_from_the_chips_reaches_the_grid_shown(self):
+        # A hidden target passes focus on by its own navigation: from the
+        # posters' grid, down to the rows, never to a music library's squares.
+        row = next(c for c in parse(L.WINDOW).iter("control") if c.get("id") == str(L.LIBRARY_CONTROLS))
+        squares = L.grid_list(L.LIBRARY_GRID, "square")
+        downs = [(d.get("condition"), d.text) for d in row.findall("ondown")]
+        self.assertEqual(downs, [("Control.IsVisible(%d)" % squares, str(squares)), ("!Control.IsVisible(%d)" % squares, str(L.grid_list(L.LIBRARY_GRID, "grid")))])
+
     def test_library_posters_draw_their_quality_badges(self):
         from pley import window
 
