@@ -33,6 +33,8 @@ describes how they are made.
   it no longer show through.
 - In a light theme, a title's watched tick sits on the page's color, not
   black, and the line along a tile's edge shows on a light picture.
+- Search's keyboard is in the theme's colors: its keys were white, unreadable
+  in a light theme, and its focus is the accent, as in the other keyboards.
 
 ## [0.1.16] - 2026-11-28
 

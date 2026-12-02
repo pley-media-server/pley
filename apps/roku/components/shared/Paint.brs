@@ -88,7 +88,10 @@ function uiThemed(color as string, colors as object) as string
     return themed
 end function
 
-' Dialogs and keyboards in the theme's colors: the Scene's palette.
+' Dialogs and keyboards in the theme's colors: the Scene's palette. A
+' keyboard on a page (Search's) reads the keys without Dialog, which take
+' the same colors: without them its keys are white, unreadable on a light
+' theme's page.
 function uiPalette(colors as object) as object
     palette = CreateObject("roSGNode", "RSGPalette")
     palette.colors = {
@@ -101,7 +104,14 @@ function uiPalette(colors as object) as object
         DialogSecondaryItemColor: colors.muted,
         DialogInputFieldColor: colors.surface3,
         DialogKeyboardColor: colors.surface2,
-        DialogFootprintColor: colors.surface3
+        DialogFootprintColor: colors.surface3,
+        PrimaryTextColor: colors.fg,
+        SecondaryTextColor: colors.muted,
+        SecondaryItemColor: colors.muted,
+        FocusColor: colors.accent,
+        FocusItemColor: colors.accentFg,
+        InputFieldColor: colors.surface3,
+        KeyboardColor: colors.surface2
     }
     return palette
 end function
