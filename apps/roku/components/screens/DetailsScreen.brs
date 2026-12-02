@@ -511,12 +511,17 @@ sub focusRows(onRows as boolean)
     end if
 end sub
 
-' The info block: the title and its line as the page has them, then the
-' episode focus is on (tile), or the title's own summary.
+' The info block: the title and its line as the page has them, an
+' episode's "S1 E2 · Pilot" first on it (the page shows it on a line of its
+' own, which the block takes the place of), as Home's info block does; then
+' the episode focus is on (tile), or the title's own summary.
 sub fillInfo(tile as dynamic)
     if m.detail = invalid then return
     m.infoTitle.text = m.detail.heading
-    m.infoLine.parts = m.line.parts
+    parts = []
+    if m.detail.context <> invalid and m.detail.context <> "" then parts.Push({ text: m.detail.context })
+    parts.Append(m.line.parts)
+    m.infoLine.parts = parts
     m.infoTile = invalid
     infoFor(tile, true)
 end sub
