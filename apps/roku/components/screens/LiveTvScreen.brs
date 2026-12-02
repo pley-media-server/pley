@@ -28,6 +28,19 @@ sub init()
     m.guide.programBackgroundBitmapUri = themeGuidePicture("cell", colors.surface2)
     m.guide.channelInfoBackgroundBitmapUri = themeGuidePicture("cell", colors.surface2)
     m.guide.pastTimeScreenBitmapUri = themeGuidePicture("past", colors.surface)
+    ' Its time bar's words (showGuideDay, showTimes): the day, a label for
+    ' each half hour shown, made as needed, and the time now in its pill.
+    m.times = m.top.findNode("times")
+    m.timesDay = m.top.findNode("timesDay")
+    m.timesDay.font = uiType("caption")
+    m.timesDay.color = colors.fg
+    m.slots = m.top.findNode("slots")
+    m.timeLabels = []
+    m.nowPill = m.top.findNode("nowPill")
+    m.nowTime = m.top.findNode("nowTime")
+    m.nowPill.blendColor = colors.accent
+    m.nowTime.color = colors.accentFg
+    m.nowTime.font = uiType("badge")
     m.cards = m.top.findNode("cards")
     m.message = m.top.findNode("message")
     m.retry = m.top.findNode("retry")
@@ -93,6 +106,7 @@ sub init()
     m.guide.observeField("programFocusedDetails", "onProgramFocused")
     m.guide.observeField("programSelected", "onProgramSelected")
     m.guide.observeField("leftEdgeTargetTime", "onLeftEdge")
+    m.guide.observeField("visible", "onGuideShown")
     ' The channel cell of the row with the focus fills (items/GuideChannel),
     ' while the guide has it.
     m.markedRow = -1
@@ -619,6 +633,7 @@ sub onGuide(event as object)
     ' focus, which new content gives to what's on now, while it is in view.
     if spec.focus = "keep" and keepTime >= left and keepTime < left + guideShown() then m.guide.jumpToTime = keepTime
     showGuideDay()
+    showTimes()
     m.message.visible = false
     hideRetry()
     m.guide.visible = true
@@ -662,6 +677,7 @@ end sub
 ' shown, counted as fetched once they come.
 sub onLeftEdge()
     showGuideDay()
+    showTimes()
     if m.loading or m.page = invalid or m.guide.content = invalid then return
     if not liveMayAskAgain(m.failedAt, m.span.TotalMilliseconds()) then return
     missing = liveGuideMissing(m.guideStart, m.loadedTo, m.guide.leftEdgeTargetTime, guideShown())
@@ -811,12 +827,90 @@ function weekday(seconds as integer) as string
     return t("livetv.time.days." + days[when.GetDayOfWeek()])
 end function
 
-' Over the channels, the TimeGrid names the day at its left edge in the
-' Roku's own language (brs-node in English): the day in the app's.
+' Over the channels, the day at the guide's left edge, in the app's
+' language: the TimeGrid's own date there writes the Roku's, and its words
+' are clear (the markup).
 sub showGuideDay()
-    day = weekday(guideLeft())
-    if m.guide.channelInfoColumnLabel <> day then m.guide.channelInfoColumnLabel = day
+    m.timesDay.text = weekday(guideLeft())
 end sub
+
+' The times over the programs show with the guide.
+sub onGuideShown()
+    m.times.visible = m.guide.visible
+    showTimes()
+end sub
+
+' A TimeGrid's scale, in px a second: it lays its duration over the
+' screen's width less its channels and their gap (the markup's).
+function guideScale() as float
+    return (1920 - m.guide.channelInfoWidth - m.guide.infoGridGap) / m.guide.duration
+end function
+
+' The times over the programs, as Android TV's guide writes them: each
+' half hour's at its start in the app's clock (a day's name where a day
+' begins), and the time now in a pill over the now line, which takes the
+' place of a time it would cover (now within 8 minutes before a time to 26
+' after, Android TV's room for the pill and a time). The TimeGrid writes
+' its own in the Roku's words ("11:30 a.m."): the markup leaves them
+' clear. Drawn again as the grid's edge moves and with the clock, not at
+' every key.
+sub showTimes()
+    if not m.guide.visible or m.guide.content = invalid then return
+    left = guideLeft()
+    shown = guideShown()
+    now = nowSeconds()
+    scale = guideScale()
+    colors = uiColors()
+    nowShows = now >= left and now < left + shown
+    ' Whole half hours, by integer division: a float's 24 bits round
+    ' today's seconds over 1800 up near a half hour's end.
+    slot = (left \ 1800) * 1800
+    if slot < left then slot = slot + 1800
+    used = 0
+    while slot < left + shown
+        if not (nowShows and now > slot - 480 and now < slot + 1560)
+            label = timeLabel(used)
+            if localDay(slot) <> localDay(slot - 1)
+                label.text = weekday(slot)
+                label.color = colors.fg
+            else
+                label.text = liveClock(slot, m.twelve)
+                label.color = colors.muted
+            end if
+            label.translation = [Int((slot - left) * scale) + 12, 0]
+            label.visible = true
+            used = used + 1
+        end if
+        slot = slot + 1800
+    end while
+    for i = used to m.timeLabels.Count() - 1
+        m.timeLabels[i].visible = false
+    end for
+    m.nowPill.visible = nowShows
+    m.nowTime.visible = nowShows
+    if not nowShows then return
+    m.nowTime.width = 0
+    m.nowTime.text = liveClock(now, m.twelve)
+    width = Int(m.nowTime.boundingRect().width) + 24
+    x = Int((now - left) * scale) - Int(width / 2)
+    m.nowPill.width = width
+    m.nowPill.translation = [x, 7]
+    m.nowTime.width = width
+    m.nowTime.translation = [x, 7]
+end sub
+
+' The label for the at-th time shown, made the first time: under the now
+' pill, as the group's first children are drawn first.
+function timeLabel(at as integer) as object
+    if at < m.timeLabels.Count() then return m.timeLabels[at]
+    label = CreateObject("roSGNode", "Label")
+    label.height = 48
+    label.vertAlign = "center"
+    label.font = uiType("caption")
+    m.slots.insertChild(label, 0)
+    m.timeLabels.Push(label)
+    return label
+end function
 
 function localDay(seconds as integer) as integer
     when = CreateObject("roDateTime")
@@ -947,7 +1041,10 @@ end function
 ' program listed as on now has ended, those cards asked for again (the
 ' guide's programs are fetched hours ahead).
 sub onClock()
-    if m.guide.visible then showProgram()
+    if m.guide.visible
+        showProgram()
+        showTimes()
+    end if
     if not m.cards.visible or m.cards.content = invalid then return
     now = nowSeconds()
     shown = cardsInView()

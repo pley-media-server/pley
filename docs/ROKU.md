@@ -529,13 +529,18 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
 - **Guide:** Roku's TimeGrid, 50 channels by two hours at Android TV's
   scale (7.2 px a minute), each channel's cell Android TV's
   (`items/GuideChannel`): its logo on a plate, its number (a star for a
-  favorite) over its name, the row with the focus filled. Rewind and fast
-  forward move two hours, Play goes back to now with the focus on what's
-  on. A program the focus reaches in the guide's last half hour brings it
-  on, half an hour at a time, and the focus stays on its program as more
-  of the guide loads. OK on what's on watches the channel; on a later
-  program it shows its details, as Options (\*) does on any program (on a
-  card, what's on), with Watch and the favorite.
+  favorite) over its name, the row with the focus filled. Its time bar
+  is written as Android TV's: the day over the channels, each half hour's
+  time in the app's clock ("11:30 AM", "11:30"), a day's name where one
+  begins, and the time now in a pill over the now line, in place of a
+  time it would cover. The TimeGrid's own words there write the Roku's
+  ("11:30 a.m.", its date), so they are clear. Rewind and fast forward
+  move two hours, Play goes back to now with the focus on what's on. A
+  program the focus reaches in the guide's last half hour brings it on,
+  half an hour at a time, and the focus stays on its program as more of
+  the guide loads. OK on what's on watches the channel; on a later program
+  it shows its details, as Options (\*) does on any program (on a card,
+  what's on), with Watch and the favorite.
 - **Channels:** the other tab, as cards with what's on and what's next.
 - **What's on moves on** each 15 s: the program above the guide, the
   cards in view and the player's banner and list show how far along it
@@ -1143,7 +1148,10 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   only once it plays, have only unit tests), sockets that connect but send
   nothing (the event stream, and the casts it brings, have only unit
   tests), one fetch at a time, the odd dropped key, and no measure of a
-  Roku's speed.
+  Roku's speed. Its TimeGrid differs from a Roku's: it lays the duration
+  over the width in view (a Roku over the screen's less the channels),
+  and draws the time bar under the grid's origin (a Roku above it), so
+  its pictures of the guide's time bar don't line up; a Roku's do.
 - **Images:** `bun run images` runs `scripts/make_images.py` (Python
   standard library). The pictures of the Android TV look (`images/ui`:
   Lucide's icons from the Android app's set, rounded boxes as nine-patch
