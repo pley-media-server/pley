@@ -40,7 +40,8 @@ describes how they are made.
 - The languages offered before signing in open in a side panel as
   Settings' choices do, over the screen dimmed.
 - "Who's watching?" writes the names as Android TV does, bold on the face
-  with the focus, and gives a long name more room.
+  with the focus, and gives a long name more room; what went wrong is in
+  red, as on the sign-in screens.
 
 ### Fixed
 

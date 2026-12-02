@@ -8,13 +8,15 @@
 ' PIN pad opens first; Cancel shows the profiles.
 
 sub init()
+    m.c = uiColors()
     m.title = m.top.findNode("title")
     m.profiles = m.top.findNode("profiles")
     m.message = m.top.findNode("message")
     m.buttons = m.top.findNode("buttons")
-    ' What the message says ({ key, values, text }) and the buttons under
-    ' it ("tryAgain", "signInAgain"), drawn again in a new language.
-    m.words = { key: "", values: invalid, text: "" }
+    ' What the message says ({ key, values, text, problem }) and the
+    ' buttons under it ("tryAgain", "signInAgain"), drawn again in a new
+    ' language. A problem is in the danger color, as the sign-in screens'.
+    m.words = { key: "", values: invalid, text: "", problem: false }
     m.buttonActions = []
     m.started = false
     m.list = []
@@ -129,28 +131,31 @@ end sub
 ' The message: key's words ("" for none), and the buttons under it, by
 ' what they do.
 sub showMessage(key as string, buttons as object)
-    m.words = { key: key, values: invalid, text: "" }
+    m.words = { key: key, values: invalid, text: "", problem: false }
     m.buttonActions = buttons
     showWords()
     if buttons.Count() > 0 and m.top.isInFocusChain() then m.buttons.setFocus(true)
 end sub
 
-' The message as it came written (an answer's), with its buttons.
+' The message as it came written (an answer's: what failed), with its
+' buttons.
 sub showMessageText(text as string, buttons as object)
-    m.words = { key: "", values: invalid, text: text }
+    m.words = { key: "", values: invalid, text: text, problem: true }
     m.buttonActions = buttons
     showWords()
     if buttons.Count() > 0 and m.top.isInFocusChain() then m.buttons.setFocus(true)
 end sub
 
-' A word under the profiles, the buttons staying ("" for none).
-sub say(key as string, values = invalid as dynamic)
-    m.words = { key: key, values: values, text: "" }
+' A word under the profiles, the buttons staying ("" for none); problem:
+' what went wrong.
+sub say(key as string, values = invalid as dynamic, problem = false as boolean)
+    m.words = { key: key, values: values, text: "", problem: problem }
     showWords()
 end sub
 
+' What failed, as the answer wrote it.
 sub sayText(text as string)
-    m.words = { key: "", values: invalid, text: text }
+    m.words = { key: "", values: invalid, text: text, problem: true }
     showWords()
 end sub
 
@@ -158,6 +163,11 @@ sub showWords()
     text = m.words.text
     if m.words.key <> "" then text = t(m.words.key, m.words.values)
     m.message.text = text
+    if m.words.problem
+        m.message.color = m.c.danger
+    else
+        m.message.color = m.c.muted
+    end if
     words = { tryAgain: "common.actions.tryAgain", signInAgain: "signin.profiles.signInAgain" }
     labels = []
     for each action in m.buttonActions
@@ -193,7 +203,7 @@ sub onPicked(event as object)
     else if choice = "approve"
         askSignIn(profile)
     else
-        say("signin.profiles.unusable")
+        say("signin.profiles.unusable", invalid, true)
     end if
 end sub
 
@@ -261,7 +271,7 @@ sub onSwitched(event as object)
         return
     end if
     if answer.ok
-        say("signin.profiles.couldntSwitch", { name: m.picked.title })
+        say("signin.profiles.couldntSwitch", { name: m.picked.title }, true)
         return
     end if
     say("")
