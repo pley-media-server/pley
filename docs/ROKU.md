@@ -136,7 +136,8 @@ Down along a column; Back closes the dialog as Cancel does. While one
 shows, the focus stays in it, nothing behind it moves, and it goes back
 to what opened it as the dialog closes. Over a player, the card is in
 the player's colors. Long text wraps, and a message is cut at a word
-after six lines.
+after six lines; a message from the server, which the app keeps to 200
+characters, ends at a word too, with an ellipsis.
 
 ### A title's page
 

@@ -96,6 +96,8 @@ describes how they are made.
 - In light themes, Live TV's guide no longer has a black time bar or a dark
   fade under its rows.
 - A profile's PIN can have up to 8 digits, as on the other apps.
+- A long message from the server ends at a word, with an ellipsis, rather
+  than in the middle of one.
 
 ## [0.1.16] - 2026-11-28
 
