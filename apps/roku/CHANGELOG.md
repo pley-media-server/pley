@@ -23,6 +23,11 @@ describes how they are made.
   in.
 - Home's info block no longer stays on the last title while See all has
   the focus.
+- “Details and pictures from TMDB.” reads in every theme: on Discover it
+  follows the requests' button and on a title's page it sits under the
+  buttons, no longer over the backdrop. A title's page no longer shows it
+  cut at the top over its rows, nor its cast's names cut at the foot of
+  the screen.
 
 ## [0.1.16] - 2026-11-28
 
