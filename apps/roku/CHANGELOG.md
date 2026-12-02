@@ -31,6 +31,8 @@ describes how they are made.
   the screen.
 - The ready-to-watch card is solid: the badges and words of the page under
   it no longer show through.
+- In a light theme, a title's watched tick sits on the page's color, not
+  black, and the line along a tile's edge shows on a light picture.
 
 ## [0.1.16] - 2026-11-28
 

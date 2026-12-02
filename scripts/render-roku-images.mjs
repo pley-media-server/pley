@@ -159,16 +159,19 @@ add("ring-round.png", 204, 204, `<circle cx="102" cy="102" r="99" fill="none" st
 add("face.png", 220, 220, `<circle cx="110" cy="110" r="110" fill="#ffffff"/>`);
 add("ring-face.png", 244, 244, `<circle cx="122" cy="122" r="119" fill="none" stroke="#ffffff" stroke-width="6"/>`);
 
-// The line along a tile's inner edge (white at 6 %), corners 8.
+// The line along a tile's inner edge: white at 6 %, for the tile to tint in
+// the words' color; corners 8.
 ninePatch("hairline.9.png", 32, 32, 10, `<rect x="1" y="1" width="30" height="30" rx="7" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>`);
 
-// The watched tick on a picture: black at 80 %, corners 4, and a white check
-// the tile tints in the accent (the black stays black).
+// The watched tick's check on a picture, white for the tile to tint in the
+// accent. It stands on a box in the theme's background at 80 % (r4.9.png),
+// as the other apps draw it: on black, a light theme's deep accent reads
+// poorly.
 add(
   "tick.png",
   40,
   40,
-  box(40, 40, 4, "rgba(0,0,0,0.8)") + `<path d="M28 14 17 25l-5-5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  `<path d="M28 14 17 25l-5-5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
 );
 
 // The backdrop's scrims, in white for the theme's background: from the left

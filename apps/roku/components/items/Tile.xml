@@ -47,10 +47,17 @@
                  which brs-node doesn't draw. -->
             <Group id="grow">
                 <Group id="art">
-                    <Poster id="hairline" uri="pkg:/images/ui/hairline.9.png" />
+                    <!-- In the words' color, as Android TV's: a white line
+                         can't edge a light picture on a light page. -->
+                    <Poster id="hairline" uri="pkg:/images/ui/hairline.9.png" blendColor="0xE9EBEFFF" />
                     <Rectangle id="track" color="0x00000099" visible="false" />
                     <Rectangle id="fill" color="0x38BDF8FF" visible="false" />
-                    <Poster id="watched" uri="pkg:/images/ui/tick.png" blendColor="0x38BDF8FF" width="40" height="40" visible="false" />
+                    <!-- The watched tick: the accent's check on the page's
+                         color at 80 %, as the other apps draw it. -->
+                    <Group id="watched" visible="false">
+                        <Poster uri="pkg:/images/ui/r4.9.png" blendColor="0x0B0D10CC" width="40" height="40" />
+                        <Poster uri="pkg:/images/ui/tick.png" blendColor="0x38BDF8FF" width="40" height="40" />
+                    </Group>
                     <Poster id="badgeBack" uri="pkg:/images/ui/r4.9.png" height="36" visible="false" />
                     <Label id="badge" height="36" vertAlign="center" color="0x0B0D10FF" visible="false" />
                     <!-- Two quality badges at most: "4K" and the dynamic range,
