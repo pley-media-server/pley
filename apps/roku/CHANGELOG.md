@@ -59,6 +59,9 @@ describes how they are made.
 - An album's tracks and Now Playing's Up next look as on Android TV: the
   tracks sit on the page, without a bar each, and the one with the focus
   fills with the accent, so it no longer looks like the one playing.
+- Now Playing's scrubber is drawn as the video player's: a thumb on its
+  track that grows with a ring in the accent while it has the focus, and
+  the times in the player's words ("−3:20").
 
 ### Fixed
 
