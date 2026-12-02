@@ -375,6 +375,8 @@ impl Conversions {
             preset: preset.as_deref(),
             shader_cache: self.shader_cache.as_deref(),
         };
+        // The Mali GPU's plan, kept while the CPU tone maps in its place.
+        let mut on_mali = None;
         loop {
             let args = plan.file_args(&ctx, &media, &part, container);
             tracing::debug!(conversion = %id, "ffmpeg {}", args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" "));
@@ -413,7 +415,8 @@ impl Conversions {
                     "OpenCL failed to tone map on the Mali GPU ({}): tone mapping on the CPU",
                     lines.join(" / ")
                 );
-                plan = plan.without_mali_tonemapping();
+                let on_cpu = plan.without_mali_tonemapping();
+                on_mali = Some(std::mem::replace(&mut plan, on_cpu));
                 conversion.update(|s| {
                     s.video = plan.video_plan(&media, None);
                     s.progress = 0.0;
@@ -423,10 +426,12 @@ impl Conversions {
             // Rockchip's decoder has no software fallback: where it failed
             // before the first frame, once, the CPU decodes in its place, as
             // a job's next process does. A failure later on is the file's,
-            // its share's or its disk's.
+            // its share's or its disk's. Failing with the CPU in the Mali
+            // GPU's place, the first failure was the decoder's too: OpenCL
+            // tone maps the CPU's frames from memory, as without the route.
             if plan.decodes_on_rkmpp() && conversion.status.lock().progress <= 0.0 {
                 tracing::warn!(conversion = %id, "Rockchip's decoder failed ({}): decoding on the CPU", lines.join(" / "));
-                plan = plan.without_rkmpp_decoding();
+                plan = on_mali.take().unwrap_or(plan).without_rkmpp_decoding();
                 // Made again from the start: the first try's progress
                 // would pass for the second's.
                 conversion.update(|s| {

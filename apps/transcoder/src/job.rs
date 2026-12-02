@@ -527,6 +527,10 @@ struct Runtime {
     /// job's or [`OPENCL_FAILURES`] others' having failed there
     /// ([`JobManager::mali_fails`]).
     mali_off: bool,
+    /// The job's playback counts among those that failed on the Mali GPU
+    /// ([`JobManager::mali_fails`]), until a later failure shows the first
+    /// was the decoder's or the encoder's.
+    mali_counted: bool,
     failures: HashMap<u32, u32>,
     /// The automatic preset of the running process (index in
     /// [`adaptive::LADDER`]), and when it started or moved.
@@ -1573,7 +1577,10 @@ impl JobManager {
     /// Whether OpenCL failed to tone map `job`'s HDR on the Mali GPU, or
     /// that of [`OPENCL_FAILURES`] jobs before it: an Arm driver or firmware
     /// that passed the start-up test and fails on real videos, say. The CPU
-    /// tone maps it then ([`Plan::without_mali_tonemapping`]).
+    /// tone maps it then ([`Plan::without_mali_tonemapping`]). A playback
+    /// stops counting once a later failure shows its first was the
+    /// decoder's or the encoder's: a file that fails every way isn't the
+    /// Mali GPU's doing.
     fn mali_fails(&self, job: &Job) -> bool {
         if !job.plan.tonemaps_on_mali() {
             return false;
@@ -1581,15 +1588,23 @@ impl JobManager {
         let now = Instant::now();
         let mut failed = self.opencl_failed.lock();
         failed.retain(|_, at| now.duration_since(*at) < LATCH_HOLDS);
+        let mut rt = job.runtime.lock();
+        if rt.mali_counted && !rt.mali_failed {
+            failed.remove(playback_id(job));
+            rt.mali_counted = false;
+        }
         let given_up = failed.len() >= OPENCL_FAILURES;
-        let this = job.runtime.lock().mali_failed;
-        if this && !given_up && failed.insert(playback_id(job).to_owned(), now).is_none() {
-            let from_here_on =
-                if failed.len() >= OPENCL_FAILURES { ", and every job for the next half hour" } else { "" };
-            tracing::warn!(
-                job = %job.id,
-                "OpenCL failed to tone map on the Mali GPU before its first segment: the CPU tone maps this job{from_here_on}"
-            );
+        let this = rt.mali_failed;
+        if this && !given_up {
+            rt.mali_counted = true;
+            if failed.insert(playback_id(job).to_owned(), now).is_none() {
+                let from_here_on =
+                    if failed.len() >= OPENCL_FAILURES { ", and every job for the next half hour" } else { "" };
+                tracing::warn!(
+                    job = %job.id,
+                    "OpenCL failed to tone map on the Mali GPU before its first segment: the CPU tone maps this job{from_here_on}"
+                );
+            }
         }
         this || given_up
     }
@@ -1802,6 +1817,9 @@ impl JobManager {
         let mali_off = self.mali_fails(job);
         if mali_off {
             job.warn(MALI_FAILED);
+        } else if job.plan.tonemaps_on_mali() {
+            // Back on the Mali GPU once the others' failures lapsed.
+            job.runtime.lock().warnings.retain(|w| w != MALI_FAILED);
         }
         let failed_on_gpu = qsv_decode_failed || rkmpp_decode_failed || mali_off;
         let adjusted = (share.is_some() || bitrate.is_some() || failed_on_gpu).then(|| {
@@ -2738,7 +2756,8 @@ impl Job {
                 // So is OpenCL's on the Mali GPU (its driver, or firmware
                 // that doesn't match it), where the process took that route:
                 // the CPU tone maps for the next one, Rockchip's decoder and
-                // encoder kept. A second failure is the decoder's (below).
+                // encoder kept. A second failure is the decoder's, and so was
+                // the first (below).
                 rt.mali_failed = true;
             } else if made_nothing && !rt.qsv_decode_failed && self.quick_sync_decoded(&rt) {
                 // So is Quick Sync's own decoder failing before it made
@@ -2758,6 +2777,13 @@ impl Job {
                 rt.decoded_in_software = true;
                 if !rt.warnings.iter().any(|w| w == GPU_DECODING_FAILED) {
                     rt.warnings.push(GPU_DECODING_FAILED.to_owned());
+                }
+                // Failing with the CPU in the Mali GPU's place, the first
+                // failure was the decoder's too: OpenCL tone maps the CPU's
+                // frames from memory, as without the Mali GPU's route.
+                if rt.mali_failed {
+                    rt.mali_failed = false;
+                    rt.warnings.retain(|w| w != MALI_FAILED);
                 }
             } else {
                 *rt.failures.entry(next).or_insert(0) += 1;
@@ -5271,9 +5297,11 @@ mod tests {
     /// HDR tone mapped on the Mali GPU between Rockchip's decoder and
     /// encoder: a process there that fails before its first segment hands
     /// the tone mapping to the CPU, the decoder and encoder kept, without
-    /// counting against the segment. Failing again is the decoder's, then
-    /// the encoder's, which clears the other two. Three playbacks failing
-    /// there keep every job off it, a playback's renditions counting once.
+    /// counting against the segment. Failing again is the decoder's, and so
+    /// was the first failure: OpenCL tone maps the CPU's frames from memory.
+    /// Then the encoder's, which clears the decoder's. Three playbacks
+    /// failing there keep every job off it, a playback's renditions counting
+    /// once and one whose failure was the decoder's not at all.
     #[tokio::test]
     async fn the_mali_gpu_gives_way_to_the_cpu_where_it_fails() {
         use pley_transcoder_api::{
@@ -5341,6 +5369,8 @@ mod tests {
             let off = jobs.mali_fails(job);
             if off {
                 job.warn(MALI_FAILED);
+            } else {
+                job.runtime.lock().warnings.retain(|w| w != MALI_FAILED);
             }
             let mut rt = job.runtime.lock();
             rt.mali_off = off;
@@ -5361,8 +5391,10 @@ mod tests {
             assert!(rt.mali_failed && !rt.rkmpp_decode_failed && !rt.hardware_failed);
             assert_eq!(rt.failures.get(&1), None, "the segment is tried again");
         }
-        // tonemapx from RGA's frames in memory, MPP still decoding.
+        // tonemapx from RGA's frames in memory, MPP still decoding; the
+        // playback counts against the Mali GPU.
         started(&film);
+        assert!(jobs.opencl_failed.lock().contains_key("film"));
         let status = film.status();
         assert_eq!(status.warnings, [MALI_FAILED]);
         let shown = status.video.unwrap();
@@ -5370,11 +5402,26 @@ mod tests {
             (shown.pipeline.as_deref(), shown.decoder.as_deref(), shown.tonemapper_name()),
             (Some("hybrid"), Some("rkmpp"), Some("tonemapx"))
         );
-        // Failing there too: the decoder's, then the encoder's, which the
-        // first two were as well.
+        // Failing there too: the decoder's, and so was the first failure.
         film.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
-        assert!(film.runtime.lock().rkmpp_decode_failed);
-        fail(&film);
+        {
+            let rt = film.runtime.lock();
+            assert!(rt.rkmpp_decode_failed && !rt.mali_failed);
+            assert_eq!(rt.failures.get(&1), None);
+        }
+        // The CPU decodes, OpenCL tone maps its frames from memory, and the
+        // playback no longer counts against the Mali GPU.
+        started(&film);
+        assert!(jobs.opencl_failed.lock().is_empty());
+        let status = film.status();
+        assert_eq!(status.warnings, [GPU_DECODING_FAILED]);
+        let shown = status.video.unwrap();
+        assert_eq!(
+            (shown.pipeline.as_deref(), shown.decoder.as_deref(), shown.tonemap),
+            (Some("hybrid"), Some("cpu"), Some(Tonemapper::Opencl))
+        );
+        // Then the encoder's, which the first two were as well.
+        film.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
         {
             let rt = film.runtime.lock();
             assert!(rt.hardware_failed && !rt.rkmpp_decode_failed && !rt.mali_failed);
@@ -5388,6 +5435,7 @@ mod tests {
             fail(&variant);
             assert!(jobs.mali_fails(&variant));
         }
+        assert_eq!(jobs.opencl_failed.lock().len(), 1);
         let other = hdr_job("other");
         assert!(!jobs.mali_fails(&other));
         // The third playback to fail there is the last to try.
@@ -5397,10 +5445,14 @@ mod tests {
         assert!(!jobs.mali_fails(&third));
         fail(&third);
         assert!(jobs.mali_fails(&third));
-        assert!(jobs.mali_fails(&hdr_job("fourth")));
+        // A job started while they hold says so, until they lapse.
+        let fourth = hdr_job("fourth");
+        started(&fourth);
+        assert_eq!(fourth.status().warnings, [MALI_FAILED]);
         let long_ago = Instant::now() - LATCH_HOLDS - Duration::from_secs(1);
         jobs.opencl_failed.lock().values_mut().for_each(|at| *at = long_ago);
-        assert!(!jobs.mali_fails(&hdr_job("fourth")));
+        started(&fourth);
+        assert!(!fourth.runtime.lock().mali_off && fourth.status().warnings.is_empty());
     }
 
     /// Quick Sync's own decoder has no software fallback: a process whose

@@ -4314,9 +4314,24 @@ mod tests {
         assert!(args.contains("-c:v h264_rkmpp"), "{args}");
         let status = taken.video_plan(&hdr, None).unwrap();
         assert_eq!((status.pipeline.as_deref(), status.tonemap), (Some("hybrid"), Some(Tonemapper::Zscale)));
-        // Its decoder failing next: the CPU decodes too.
+        // Its decoder failing too while every job is kept off the Mali GPU:
+        // the CPU decodes as well.
         let args = args_string(&taken.without_rkmpp_decoding(), 0, 2);
         assert!(!args.contains("rkmpp=rk") && args.contains("zscale=") && args.contains("-c:v h264_rkmpp"), "{args}");
+        // Where it was the decoder that failed on the Mali GPU's route: the
+        // CPU decodes, and OpenCL tone maps its frames from memory, as
+        // without the route.
+        let decoded = plan.without_rkmpp_decoding();
+        let v = decoded.video.as_ref().unwrap();
+        assert!(!decoded.tonemaps_on_mali() && !decoded.decodes_on_rkmpp());
+        assert_eq!((v.pipeline, v.tonemap), (Pipeline::Software, Some(Tonemapper::Opencl)));
+        let args = args_string(&decoded, 0, 2);
+        assert!(
+            !args.contains("rkmpp=rk") && args.contains("-init_hw_device opencl=ocl -filter_hw_device ocl"),
+            "{args}"
+        );
+        assert!(args.contains("format=p010,hwupload,tonemap_opencl=") && !args.contains("hwmap"), "{args}");
+        assert!(args.contains("-c:v h264_rkmpp"), "{args}");
 
         // tonemapx where FFmpeg has it, told the peak, from RGA's P010 into
         // NV12 for the encoder. The Mali GPU's own plan reads no first

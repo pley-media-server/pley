@@ -1142,13 +1142,15 @@ the start-up test.
   `hevc_metadata` writes the source's (`MediaStream.sample_aspect_ratio`).
   Video under 1920 pixels wide probed before this is probed again.
 - **Failures.** An MPP decoder failing before the first segment hands
-  decoding to the CPU, not counted against the segment. A conversion
-  failing before its first frame retries once on the CPU. A process that
-  tone maps on the chip and fails before its first segment hands the tone
-  mapping to the CPU first (`tonemapx`, else zimg's), the decoder and
-  encoder kept; three playbacks failing so within half an hour (a
-  playback's renditions count once) keep every job off the Mali GPU for
-  that long.
+  decoding to the CPU, not counted against the segment; a conversion
+  failing before its first frame retries so. Tone mapping on the chip, the
+  first such failure hands the tone mapping to the CPU instead
+  (`tonemapx`, else zimg's, else OpenCL from memory), the decoder and
+  encoder kept. Failing again is the decoder's, and so was the first: the
+  CPU decodes, and OpenCL tone maps from memory. Three playbacks failing
+  on the Mali GPU within half an hour (a playback's renditions count once,
+  and one whose failure was the decoder's or the encoder's not at all)
+  keep every job off it for that long.
 - **The chip's name.** MPP tells which chip it runs on, and so which
   codecs it has, only from `/proc/device-tree/compatible`, which points
   into `/sys/firmware`: Docker hides it unless the container has
