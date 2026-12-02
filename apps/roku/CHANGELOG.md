@@ -67,6 +67,9 @@ describes how they are made.
 - An album's page names its artist on a line of their own, with the year,
   tracks and length under it, as on Android TV; on one line they ran onto
   a second, breaking the length in two.
+- Live TV's categories and the live player's channel list fill the row
+  with the focus with the accent, as the other lists do; the channel list
+  marked it with an edge on a grey row, unlike the categories beside it.
 
 ### Fixed
 

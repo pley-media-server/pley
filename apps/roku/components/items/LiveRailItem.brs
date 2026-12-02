@@ -60,23 +60,23 @@ end sub
 
 sub onFocus()
     if m.heading
-        m.back.color = themeAlpha(m.c.bg, "00")
+        m.back.visible = false
         m.title.color = m.c.subtle
         return
     end if
     focused = m.top.itemHasFocus and m.top.listHasFocus
+    m.back.visible = focused or m.current
     if focused
-        m.back.color = m.c.accent
+        m.back.blendColor = m.c.accent
         m.title.color = m.c.accentFg
         m.count.color = m.c.accentFg
         m.mark.color = m.c.accentFg
         return
     end if
     if m.current
-        m.back.color = themeAlpha(m.c.accent, "26")
+        m.back.blendColor = themeAlpha(m.c.accent, "26")
         m.title.color = m.c.accentHover
     else
-        m.back.color = themeAlpha(m.c.bg, "00")
         m.title.color = m.c.muted
     end if
     m.count.color = m.c.subtle
