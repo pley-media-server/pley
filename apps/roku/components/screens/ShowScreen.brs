@@ -138,6 +138,7 @@ sub onEpisodes(event as object)
     end if
     keep = 0
     if seasonId = m.shownSeason then keep = m.episodes.itemFocused
+    if seasonId <> m.shownSeason then markSeason(seasonId)
     m.shownSeason = seasonId
     m.episodes.content = request.content
     if keep > 0 and keep < answer.data.size then m.episodes.jumpToItem = keep
@@ -147,6 +148,22 @@ sub onEpisodes(event as object)
     else
         m.message.visible = false
     end if
+end sub
+
+' The season whose episodes show is checked in the list, as a panel's
+' choice is: with the focus on the episodes, nothing said which season
+' they were. The list's rows read their entries as they bind, so the
+' entries are made again, the focus staying where it was.
+sub markSeason(seasonId as dynamic)
+    content = m.seasons.content
+    if content = invalid then return
+    entries = []
+    for each season in content.getChildren(-1, 0)
+        entries.Push({ itemId: season.itemId, title: season.title, index: season.index, episodes: season.episodes, watchedEpisodes: season.watchedEpisodes, checked: season.itemId = seasonId })
+    end for
+    focused = m.seasons.itemFocused
+    m.seasons.content = nodesContent(entries)
+    if focused > 0 then m.seasons.jumpToItem = focused
 end sub
 
 sub onEpisode(event as object)

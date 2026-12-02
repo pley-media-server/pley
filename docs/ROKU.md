@@ -130,7 +130,8 @@ season as the page opens, then the season focus rests on (0.3 s), in
 goes down into its episodes, on the one to watch. Then come Extras and
 Cast & crew, in Android TV's order: Cast & crew are circles with their
 names and roles under them, as on Android TV, and so are the people
-Search finds.
+Search finds. A show's Episodes opens its seasons at the left, the one
+shown checked, and its episodes at the right.
 
 - **Audio and subtitles** (a movie or an episode with several files, or
   whose file has two audio tracks or more, or subtitles):

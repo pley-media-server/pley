@@ -56,6 +56,7 @@ describes how they are made.
 - Going down the rows of a title's page, a person's page or Collections
   brings the row with the focus up whole, under the title; it stayed at
   the bottom of the screen, cut.
+- A show's Episodes page checks the season it shows.
 
 ## [0.1.16] - 2026-11-28
 
