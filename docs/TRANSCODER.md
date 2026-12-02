@@ -1136,8 +1136,9 @@ the start-up test.
   tonemap_opencl=…:format=nv12,hwmap=derive_device=rkmpp:reverse=1,
   format=drm_prime`. Through memory, each 10-bit frame is copied out,
   uploaded to OpenCL and copied out again. The frames are tagged BT.2020
-  with PQ (HLG for HLG), as in the test. Video that the CPU decodes or
-  draws subtitles on is tone mapped from memory as before.
+  with PQ, as the test's 10-bit HEVC is, or with HLG for HLG. Video that
+  the CPU decodes or draws subtitles on is tone mapped from memory as
+  before.
 - **Pixel shape.** MPP writes no sample aspect ratio, so `h264_metadata` or
   `hevc_metadata` writes the source's (`MediaStream.sample_aspect_ratio`).
   Video under 1920 pixels wide probed before this is probed again.

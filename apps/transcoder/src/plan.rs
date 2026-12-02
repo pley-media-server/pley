@@ -448,7 +448,7 @@ pub fn untagged_hdr_fix(stream: &MediaStream) -> Option<String> {
 /// A `setparams` filter tagging HDR frames BT.2020 with PQ, or with HLG for
 /// HLG's picture, whatever their decoder said: OpenCL's tone mapper goes by
 /// the tags, and the Mali GPU's route ([`rkmpp_opencl_tonemap`]) passed its
-/// start-up test with frames tagged so.
+/// start-up test with frames tagged PQ.
 fn hdr_tags(stream: &MediaStream) -> String {
     let trc = if hlg_source(stream) { "arib-std-b67" } else { "smpte2084" };
     format!("setparams=color_primaries=bt2020:color_trc={trc}:colorspace=bt2020nc")
@@ -1147,9 +1147,10 @@ impl Plan {
                     // HDR that OpenCL tone maps stays on the chip on the Mali
                     // GPU, where that passed its start-up test
                     // (`rkmpp_opencl`), from Rockchip's decoder into its
-                    // encoder, tagged as the test's frames were. Not with
-                    // subtitles burned in, which the CPU draws. The CPU's
-                    // tone mapping takes over where it fails.
+                    // encoder, tagged BT.2020 with PQ as the test's frames
+                    // were, or with HLG. Not with subtitles burned in, which
+                    // the CPU draws. The CPU's tone mapping takes over where
+                    // it fails.
                     let mali = ff.caps.rkmpp_opencl
                         && rkmpp_decodes
                         && hardware_decoding
