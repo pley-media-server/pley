@@ -444,17 +444,23 @@ sub onInfo(event as object)
 end sub
 
 ' Focus moved in the rows: once it rests 0.4 s on a title, the info block
-' and the backdrop follow it, as on the other TVs.
+' and the backdrop follow it, as on the other TVs; on See all, the block
+' goes, as Discover's does, rather than go on about the title left.
 sub onTileFocused()
     tile = focusedNode()
     m.restingOn = 0
     if tile <> invalid then m.restingOn = tile.itemId
     m.rest.control = "stop"
-    if m.restingOn > 0 and m.rows.isInFocusChain() then m.rest.control = "start"
+    if m.rows.isInFocusChain() then m.rest.control = "start"
 end sub
 
 sub onRested()
-    if m.restingOn = 0 or not m.rows.isInFocusChain() then return
+    if not m.rows.isInFocusChain() then return
+    if m.restingOn = 0
+        m.info.visible = false
+        m.infoShown = 0
+        return
+    end if
     tile = focusedNode()
     if tile = invalid or tile.itemId <> m.restingOn then return
     known = m.infos[urlValue(tile.itemId)]
