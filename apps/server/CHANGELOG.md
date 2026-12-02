@@ -13,6 +13,12 @@ describes how they are made.
 
 - `.strm` files can point to a local media file path as well as an `http` or `https` address.
 
+### Fixed
+
+- A movie's NFO file written as an episode's (`<episodedetails>`), as some
+  tools write for every video, gives the movie its title, summary, date
+  and other details, from the next scan.
+
 ## [0.1.21] - 2026-12-03
 
 ### Added

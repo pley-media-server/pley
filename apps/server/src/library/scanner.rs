@@ -3010,13 +3010,21 @@ fn find_nfo(
 }
 
 /// The entry of an NFO file that describes `row`: the movie, show or season
-/// it holds, or the link to its page (a movie's mustn't name a show); of a
+/// it holds, or the link to its page (a movie's mustn't name a show), else
+/// for a movie the first episode's entry ([`Nfo::as_movie`]); of a
 /// multi-episode file, the episode with the item's season and number.
 fn entry_for(row: &NfoRow, entries: Vec<Nfo>) -> Option<Nfo> {
     let mut entries = entries.into_iter();
     match row.kind.as_str() {
-        "movie" => entries
-            .find(|e| e.kind == NfoKind::Movie || (e.kind == NfoKind::Link && e.links_to != Some(NfoKind::TvShow))),
+        "movie" => {
+            let (movies, others): (Vec<Nfo>, Vec<Nfo>) = entries.partition(|e| {
+                e.kind == NfoKind::Movie || (e.kind == NfoKind::Link && e.links_to != Some(NfoKind::TvShow))
+            });
+            movies
+                .into_iter()
+                .next()
+                .or_else(|| others.into_iter().find(|e| e.kind == NfoKind::Episode).map(Nfo::as_movie))
+        }
         "show" => entries.find(is_show_entry),
         "season" => entries.find(|e| e.kind == NfoKind::Season),
         "episode" => {
@@ -3354,6 +3362,70 @@ mod tests {
         );
         // An episode's ids decide nothing.
         assert_eq!(ids(Some(8077), None, None, None).without_nfo("episode", &gone, ItemIds::default), None);
+    }
+
+    fn nfo_row(kind: &str, season: Option<i64>, idx: Option<i64>) -> NfoRow {
+        NfoRow {
+            id: 1,
+            kind: kind.into(),
+            path: None,
+            idx,
+            parent_id: None,
+            grandparent_id: None,
+            season,
+            title: String::new(),
+            ids: ItemIds::default(),
+            metadata_locked: false,
+            rematched: false,
+            nfo_path: None,
+            nfo_size: None,
+            nfo_mtime: None,
+            nfo_ids: None,
+            nfo_fields: None,
+            nfo_locked: None,
+        }
+    }
+
+    /// Some tools write `<episodedetails>` for every video they keep: beside
+    /// a movie it describes the movie, but its ids, an episode's, aren't
+    /// taken.
+    #[test]
+    fn a_movie_takes_an_episodes_entry_without_its_ids() {
+        let written = nfo::parse(
+            br#"<?xml version="1.0"?>
+<episodedetails>
+  <title>Title my movie</title>
+  <premiered>2026-05-13</premiered>
+  <plot>undefined
+my content
+</plot>
+  <uniqueid type="tmdb">62085</uniqueid>
+  <season>1</season>
+  <episode>2</episode>
+  <lockdata>true</lockdata>
+</episodedetails>"#,
+        );
+        let movie = entry_for(&nfo_row("movie", None, None), written.clone()).unwrap();
+        let f = &movie.fields;
+        assert_eq!(f.title.as_deref(), Some("Title my movie"));
+        assert_eq!((f.year, f.release_date.as_deref()), (Some(2026), Some("2026-05-13")));
+        assert_eq!(f.summary.as_deref(), Some("undefined\nmy content"));
+        assert_eq!((movie.ids, movie.season, movie.episode), (NfoIds::default(), None, None));
+        assert!(movie.locked);
+        // An episode's file is its own, ids and all.
+        let episode = entry_for(&nfo_row("episode", Some(1), Some(2)), written).unwrap();
+        assert_eq!(episode.ids.tmdb, Some(62085));
+
+        // A movie's entry wins, wherever it is; of several episodes', the first.
+        let movie = |xml: &[u8]| entry_for(&nfo_row("movie", None, None), nfo::parse(xml)).and_then(|e| e.fields.title);
+        let both = b"<episodedetails><title>An episode</title></episodedetails><movie><title>A movie</title></movie>";
+        assert_eq!(movie(both).as_deref(), Some("A movie"));
+        let two =
+            b"<episodedetails><title>One</title></episodedetails><episodedetails><title>Two</title></episodedetails>";
+        assert_eq!(movie(two).as_deref(), Some("One"));
+        // A show's or a season's doesn't describe a movie.
+        assert_eq!(movie(b"<tvshow><title>A show</title></tvshow>"), None);
+        assert_eq!(movie(b"<season><title>Season 1</title></season>"), None);
     }
 
     /// An NFO file's ids are applied only to the ids the scan saw; when they

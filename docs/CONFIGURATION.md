@@ -144,6 +144,11 @@ TV libraries, at each scan:
 | Season | `season.nfo` in the season's folder: its title and summary only |
 | Episode | `<video name>.nfo`; a file of several episodes holds one `<episodedetails>` each |
 
+Some tools write every video's file as an episode's, `<episodedetails>`
+instead of `<movie>`. Beside a movie, Pley reads it as the movie's, as
+Jellyfin and Emby do: its fields and lock are the movie's. Its ids aren't,
+as they would name an episode, so the movie is searched for by name.
+
 - **Ids**: TMDB, IMDb, TheTVDB and TVmaze (`<uniqueid>`, or the older
   `<tmdbid>`, `<imdbid>`, `<tvdbid>`, `<id>`), or a link to the title's page
   on one of those sites, as in Kodi's NFO files that hold only a link. A
