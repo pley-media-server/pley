@@ -29,6 +29,8 @@ describes how they are made.
   buttons, no longer over the backdrop. A title's page no longer shows it
   cut at the top over its rows, nor its cast's names cut at the foot of
   the screen.
+- The ready-to-watch card is solid: the badges and words of the page under
+  it no longer show through.
 
 ## [0.1.16] - 2026-11-28
 
