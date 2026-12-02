@@ -27,6 +27,12 @@ describes how they are made.
 - A person's page shows their photo larger, as on Android TV.
 - The page of a Home row of several libraries' collections names each
   library's own collection on its button.
+- The rail keeps Settings at its foot, also under a long list of
+  libraries, and holds still as the app starts: the profile's avatar has
+  its place before the server says who it is.
+- Open, the rail names the profile over Switch profile and widens for a
+  library's long name; Discover's icon carries the number of what waits in
+  the requests, and the current page's mark is rounded, as on Android TV.
 
 ### Fixed
 

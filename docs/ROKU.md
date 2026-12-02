@@ -50,15 +50,19 @@ password is signed in to with a code, choosing it in the browser.
 The rail, at the left of Home and every page browsed from it, is the
 Android TV app's: the profile's avatar, its picture or its initial on its
 color as every app draws it ([Profile colors](THEMES.md#profile-colors);
-OK switches profiles), then Search, Home, Discover and the requests
-(where the server has them), Live TV, the libraries, Playlists, Collections (every library's collections, a
-row each), Now Playing while music plays, and Settings, each with its icon
-(a library's by its kind). Every entry is in view, Settings at the
-foot: up to eleven 80 px tall, thirteen at 72 and fourteen at 64, past
-which the list scrolls. Collapsed, it shows the icons alone, the
-current page's with an accent mark; Left at a page's edge, or Back on
-Home, opens it over the page, their names beside them, and Right or Back
-closes it, the focus back where it was. An entry chosen there switches
+OK switches profiles), its place kept until the server says who it is,
+then Search, Home, Discover and the requests (where the server has them,
+the number of what waits in them on Discover's icon), Live TV, the
+libraries, Playlists, Collections (every library's collections, a row
+each), Now Playing while music plays, and Settings, each with its icon
+(a library's by its kind). Settings is at the foot, whatever comes above
+it, and the entries above it are all in view: up to eleven 80 px tall,
+thirteen at 72 and fourteen at 64, past which they scroll. Collapsed, it
+shows the icons alone, the current page's with an accent mark; Left at a
+page's edge, or Back on Home, opens it over the page, their names beside
+them (the profile's over Switch profile), as wide as the longest needs
+up to 640 px, and Right or Back closes it, the focus back where it was.
+An entry chosen there switches
 pages, closing the pages opened over Home, as Android TV's rail does; Back
 on Home's rail leaves the app. The pages start at Android TV's gutter,
 right of the collapsed rail, and libraries show seven posters a row, as

@@ -59,6 +59,7 @@ sub init()
     end for
     m.music.observeField("state", "buildRail")
     m.global.session.observeField("profileName", "buildRail")
+    m.global.session.observeField("signedIn", "buildRail")
     m.global.observeField("language", "buildRail")
     m.music.observeField("stoppedBy", "onMusicStoppedBy")
 
@@ -1324,20 +1325,33 @@ function railRoutes() as object
 end function
 
 ' The rail's entries, as Home's menu was (Home.brs's homeMenu): the
-' profile first, its avatar (its picture, or its initial on its color),
-' then each entry with its icon.
+' profile first, its avatar (its picture, or its initial on its color)
+' and its name over Switch profile, its place kept while the server
+' hasn't said who it is, so nothing moves as it does; then each entry
+' with its icon, Discover with the number of what waits in the requests
+' (reqBadge).
 sub buildRail()
-    discover = reqShowsDiscover(reqSummaryOf(m.top.requestSummary))
+    summary = reqSummaryOf(m.top.requestSummary)
+    discover = reqShowsDiscover(summary)
     libraries = httpArray(m.top.railLibraries)
     entries = homeMenu(libraries, m.top.railLive, discover, m.global.music.state <> "stopped")
     session = m.global.session
-    name = session.profileName
-    avatar = session.profileAvatar
-    if name <> invalid and name <> "" and avatar <> invalid and avatar.initial <> invalid
-        entries.Unshift({ title: name, action: "profiles", initial: avatar.initial, color: avatar.color, ink: avatar.ink, image: urlImage(session.server, avatar.picture, 56) })
+    if session.signedIn
+        profile = { title: "", subtitle: t("settings.rows.switchProfile"), action: "profiles", avatar: true, initial: "", image: "" }
+        name = session.profileName
+        avatar = session.profileAvatar
+        if name <> invalid and name <> "" and avatar <> invalid and avatar.initial <> invalid
+            profile.Append({ title: name, initial: avatar.initial, color: avatar.color, ink: avatar.ink, image: urlImage(session.server, avatar.picture, 56) })
+        end if
+        entries.Unshift(profile)
     end if
     for each entry in entries
         entry.icon = homeMenuIcon(entry)
+        if entry.action = "discover"
+            badge = reqBadge(summary)
+            entry.count = badge.count
+            entry.danger = badge.danger
+        end if
     end for
     shown = FormatJson(entries)
     if shown = m.railShown then return
