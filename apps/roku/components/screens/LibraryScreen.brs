@@ -276,7 +276,11 @@ end sub
 
 sub showCount()
     if m.view.tab = "library" and m.total >= 0
-        m.countLabel.text = fmtCount(m.total, m.library.kind)
+        ' Filtered, how many of the library's: "3 of 175 movies".
+        text = ""
+        if libFiltered(m.view) and httpNumber(m.library.itemCount, -1) >= m.total then text = fmtCountOf(m.total, m.library.itemCount, m.library.kind)
+        if text = "" then text = fmtCount(m.total, m.library.kind)
+        m.countLabel.text = text
     else if m.view.tab = "collections" and m.collections <> invalid
         m.countLabel.text = t("browse.counts.collections", { count: m.collectionsShown })
     else

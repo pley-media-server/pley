@@ -48,6 +48,19 @@ sub test_format_library_counts()
     tkEqual(fmtCount(3, "other"), "3 titles")
 end sub
 
+sub test_format_library_counts_of_the_whole()
+    tkEqual(fmtCountOf(3, 175, "movies"), "3 of 175 movies")
+    tkEqual(fmtCountOf(0, 1, "shows"), "0 of 1 show", "the noun as many as the library holds")
+    tkEqual(fmtCountOf(2, 12, "music"), "2 of 12 artists")
+    tkEqual(fmtCountOf(3, 10, "other"), "", "a library of other titles has no such words")
+    i18nUse("fr")
+    tkEqual(fmtCountOf(0, 1, "shows"), "0 sur 1 série")
+    tkEqual(fmtCountOf(2, 12, "music"), "2 sur 12 artistes")
+    i18nUse("zh-CN")
+    tkEqual(fmtCountOf(3, 175, "movies"), "175 部电影中的 3 部")
+    i18nUse("en")
+end sub
+
 sub test_format_sizes_as_the_other_apps()
     tkEqual(fmtBytes(512), "512 B")
     tkEqual(fmtBytes(1536), "1.5 KB")

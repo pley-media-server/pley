@@ -21,7 +21,16 @@
     "artists_other": "{{count, number}} artistas",
     "titles_one": "{{count, number}} título",
     "titles_many": "{{count, number}} de títulos",
-    "titles_other": "{{count, number}} títulos"
+    "titles_other": "{{count, number}} títulos",
+    "moviesOf_one": "{{shown, number}} de {{count, number}} película",
+    "moviesOf_many": "{{shown, number}} de {{count, number}} de películas",
+    "moviesOf_other": "{{shown, number}} de {{count, number}} películas",
+    "showsOf_one": "{{shown, number}} de {{count, number}} serie",
+    "showsOf_many": "{{shown, number}} de {{count, number}} de series",
+    "showsOf_other": "{{shown, number}} de {{count, number}} series",
+    "artistsOf_one": "{{shown, number}} de {{count, number}} artista",
+    "artistsOf_many": "{{shown, number}} de {{count, number}} de artistas",
+    "artistsOf_other": "{{shown, number}} de {{count, number}} artistas"
   },
   "bitrate": {
     "mbps": "{{n}} Mbps",

@@ -266,7 +266,8 @@ nor their books on Home, in search or in history.
   HDR, which takes in Dolby Vision and HDR+, Dolby Vision, HDR+, HLG,
   SDR). Those two show once the server says the titles differ in them,
   offering the choices it lists, or while one is chosen; a title counts by
-  its best file, a show by its best episode. The chip says what is kept ("Unwatched, 4K, Dolby Vision").
+  its best file, a show by its best episode. The chip says what is kept ("Unwatched, 4K, Dolby Vision"),
+  led by a check, and the count how many of the library's titles it keeps ("3 of 175 movies").
 - **Save as…:** once filters are set, the Filter panel ends with Clear
   filters and Save as…, which saves them and the order as a smart playlist
   (`POST /api/playlists` with `library_id` and `smart_filter`, written as

@@ -54,6 +54,8 @@ describes how they are made.
   history does, its libraries in the side panels' rows.
 - A playlist's Delete is a trash can, as on Android TV, rather than a
   cross.
+- Filtered, a library's count says how many of its titles the filters
+  keep ("3 of 175 movies"), as on Android TV.
 
 ### Fixed
 
