@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronsRight } from "lucide-react";
 import type { ItemDetail, Marker } from "@/api/types";
@@ -8,6 +8,8 @@ import { cn } from "@/lib/cn";
 const TAIL_MS = 1_000;
 /** Skip Intro lands this long before the intro ends, so it plays out. */
 const INTRO_LEAD_MS = 750;
+/** Credits ending this close to the end of their file run to it (the server's `CREDITS_TAIL_MS`). */
+const CREDITS_TAIL_MS = 15_000;
 
 /** Markers of the file being played (the item's first file when unknown). */
 export function fileMarkers(item: ItemDetail, fileId: number | null | undefined): Marker[] {
@@ -30,18 +32,31 @@ export function skipTarget(marker: Marker): number {
 }
 
 /**
+ * Credits that run to the end of their file, `durationMs` long (0 when
+ * unknown, and then they don't). Only these bring Up Next: its countdown
+ * would skip what follows other credits (an after-credits scene, a show's
+ * last minutes), so they only offer Skip Credits.
+ */
+export function reachesEnd(marker: Marker, durationMs: number): boolean {
+  return marker.kind === "credits" && durationMs > 0 && durationMs - marker.end_ms <= CREDITS_TAIL_MS;
+}
+
+/**
  * Skip Intro / Skip Credits behavior. Returns the marker the playhead is in.
- * Entering credits calls `onCredits` (Up Next for episodes), once per
- * segment, so seeking back into them later lets them play.
+ * Entering credits that run to the end of the file (`durationMs` long, 0
+ * when unknown) calls `onCredits` (Up Next for episodes), once per segment,
+ * so seeking back into them later lets them play.
  */
 export function useSkipMarkers({
   markers,
   seconds,
+  durationMs,
   enabled,
   onCredits,
 }: {
   markers: Marker[];
   seconds: number;
+  durationMs: number;
   enabled: boolean;
   onCredits: (marker: Marker) => void;
 }): Marker | null {
@@ -49,21 +64,77 @@ export function useSkipMarkers({
   const handled = useRef(new Set<string>());
   const key = marker ? `${marker.file_id}:${marker.kind}:${marker.start_ms}` : null;
   const reached = useEffectEvent((m: Marker) => onCredits(m));
+  const final = marker !== null && reachesEnd(marker, durationMs);
 
   useEffect(() => {
-    if (!marker || !key || marker.kind !== "credits" || handled.current.has(key)) return;
+    if (!marker || !key || !final || handled.current.has(key)) return;
     handled.current.add(key);
     reached(marker);
-    // Runs when the playhead enters a different segment.
+    // Runs when the playhead enters a different segment, or the file's
+    // length becomes known inside the credits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, final]);
 
   return marker;
 }
 
-export function SkipButton({ marker, onSkip, lifted }: { marker: Marker; onSkip: () => void; lifted: boolean }) {
+/** Skip shows on its own this long after the playhead enters a segment; after that, only with the controls. */
+export const SKIP_ALONE_MS = 8_000;
+
+/**
+ * Whether Skip shows on its own: for `SKIP_ALONE_MS` once the playhead is in
+ * `marker` and Skip can show (`showable`: not while the stream still loads,
+ * so a slow start inside a segment takes nothing from it), and again each
+ * time the playhead enters a segment anew. Inside one the time counts on
+ * whatever happens: a seek doesn't start it over, nor does the stream
+ * loading again. After that Skip shows only with the controls, so it doesn't
+ * sit over a whole intro or the credits.
+ */
+export function useSkipAlone(marker: Marker | null, showable: boolean): boolean {
+  const key = marker ? `${marker.file_id}:${marker.kind}:${marker.start_ms}` : null;
+  const [entered, setEntered] = useState(key);
+  const [counting, setCounting] = useState(false);
+  const [expired, setExpired] = useState(false);
+  // A new segment (or none) starts over, at once rather than an effect later.
+  if (key !== entered) {
+    setEntered(key);
+    setCounting(false);
+    setExpired(false);
+  } else if (key && showable && !counting) {
+    setCounting(true);
+  }
+  useEffect(() => {
+    if (!key || !counting) return;
+    const timer = window.setTimeout(() => setExpired(true), SKIP_ALONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [key, counting]);
+  return key !== null && key === entered && !expired;
+}
+
+export function SkipButton({
+  marker,
+  onSkip,
+  lifted,
+  onHover,
+}: {
+  marker: Marker;
+  onSkip: () => void;
+  lifted: boolean;
+  /** The mouse comes over the button (true) or leaves it: the controls stay while it is there, and Skip with them. */
+  onHover: (over: boolean) => void;
+}) {
   const { t } = useTranslation("player");
   const label = t(`skip.${marker.kind}`);
+  const hovered = useRef(false);
+  const hover = (over: boolean) => {
+    hovered.current = over;
+    onHover(over);
+  };
+  // A button that goes from under the mouse (skipped, or its segment over) hears no mouseleave.
+  const gone = useEffectEvent(() => {
+    if (hovered.current) onHover(false);
+  });
+  useEffect(() => () => gone(), []);
   return (
     <button
       type="button"
@@ -72,6 +143,8 @@ export function SkipButton({ marker, onSkip, lifted }: { marker: Marker; onSkip:
         onSkip();
       }}
       onDoubleClick={(e) => e.stopPropagation()}
+      onMouseEnter={() => hover(true)}
+      onMouseLeave={() => hover(false)}
       title={`${label} (s)`}
       // Quiet over the picture: dark and see-through with a faint outline, firmer on hover or focus.
       className={cn(

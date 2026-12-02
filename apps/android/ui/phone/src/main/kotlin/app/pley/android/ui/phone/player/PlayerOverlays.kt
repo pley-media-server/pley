@@ -1,13 +1,9 @@
 package app.pley.android.ui.phone.player
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,9 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +43,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -60,6 +55,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -69,8 +65,7 @@ import app.pley.android.designsystem.PleyMotion
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
-import app.pley.android.designsystem.image.Artwork
-import app.pley.android.designsystem.image.ArtworkImage
+import app.pley.android.designsystem.countdownFill
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.player.PlayerPhase
 import app.pley.android.player.PlayerUiState
@@ -150,15 +145,17 @@ internal fun rememberSpinning(state: PlayerScreenState): Boolean {
 /**
  * Skip Intro or Skip Credits (design spec §3.5): a quiet pill at the bottom
  * right, dark and see-through with a faint outline, so it asks little of
- * the eye over the picture. Shown even with the controls hidden, above the
- * seek bar while they show. It steps aside for Up Next and while the seek
- * bar is dragged, and is announced when it appears.
+ * the eye over the picture. It shows by itself for its first 8 s
+ * ([PlayerUiState.skipAlone]), then only with the controls, above the seek
+ * bar while they show. It steps aside for Up Next and while the seek bar
+ * is dragged, and is announced when it appears.
  */
 @Composable
 internal fun BoxScope.SkipButton(state: PlayerScreenState) {
     PlayerProbe.composed?.invoke("skip")
     val label = state.skipLabel
-    val shown = label != null && state.upNext == null && !state.scrubbing && !state.locked && state.sheet == null
+    val shown = label != null && (state.skipAlone || state.controlsVisible) && state.upNext == null && !state.scrubbing && !state.locked &&
+        state.sheet == null
     val lift by animateDpAsState(if (state.controlsVisible) AboveControls else 0.dp, PleyMotion.overlay(reducedMotion()), label = "skip")
     var last by remember { mutableStateOf(label) }
     if (label != null) last = label
@@ -195,11 +192,11 @@ internal fun BoxScope.SkipButton(state: PlayerScreenState) {
 }
 
 /**
- * What plays next, from the credits on: its still, "Up next · S1 E4", the
- * title, Play now with the seconds left (a fill sweeping across it once a
- * second) and Cancel. It is announced once, not every second. While the
- * controls show, it goes up above them without its still, so on a phone on
- * its side it stays on screen and clear of the top bar.
+ * What plays next, from credits that run to the end on, else from the end:
+ * "Up next · S1 E4", the title, Play now with the seconds left (a fill
+ * sweeping smoothly across it) and Cancel; no still, so it covers little of
+ * the credits. It is announced once, not every second. While the controls
+ * show, it goes up above them, clear of the top bar on a phone on its side.
  */
 @Composable
 internal fun BoxScope.UpNextCard(state: PlayerScreenState) {
@@ -232,15 +229,6 @@ private fun UpNextContent(card: UpNextUi, state: PlayerScreenState) {
             .background(PleyColors.Surface2.copy(alpha = 0.96f))
             .padding(12.dp),
     ) {
-        AnimatedVisibility(
-            !state.controlsVisible,
-            enter = if (reduced) EnterTransition.None else fadeIn(PleyMotion.overlay()) + expandVertically(PleyMotion.overlay()),
-            exit = if (reduced) ExitTransition.None else fadeOut(PleyMotion.overlay()) + shrinkVertically(PleyMotion.overlay()),
-        ) {
-            Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).aspectRatio(16f / 9f).clip(PleyShape.Card)) {
-                Artwork(card.imageUrl?.let { ArtworkImage(listOf(it)) }, card.title, Modifier.fillMaxSize())
-            }
-        }
         Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
             Text(card.heading, style = MaterialTheme.typography.labelMedium, color = PleyColors.AccentBright, maxLines = 1)
             Text(
@@ -252,16 +240,17 @@ private fun UpNextContent(card: UpNextUi, state: PlayerScreenState) {
                 modifier = Modifier.semantics { heading() },
             )
         }
-        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Side by side while both fit; a longer label (French, Spanish, a car's 24 sp) puts Cancel under it.
+        val stacked = remember(card.itemId) { BooleanArray(1) }
+        PlayAndCancel(stacked, Modifier.padding(top = 10.dp)) {
             val left = card.secondsLeft
             val label = when {
                 left == null -> stringResource(R.string.player_play_now)
                 reduced -> stringResource(R.string.player_next_in, left)
                 else -> stringResource(R.string.player_play_now_in, left)
             }
-            val total = UP_NEXT_SECONDS.toFloat()
-            val done = if (left == null) 0f else ((total - left) / total).coerceIn(0f, 1f)
-            Box(Modifier.weight(1f)) {
+            val done = countdownFill(left, UP_NEXT_SECONDS, smooth = !reduced)
+            Box {
                 PrimaryButton(
                     label,
                     onClick = {
@@ -271,26 +260,62 @@ private fun UpNextContent(card: UpNextUi, state: PlayerScreenState) {
                     icon = PleyIcons.Play,
                     modifier = Modifier
                         .fillMaxWidth()
-                        // The countdown: a darker sweep across the button, stepped once a
-                        // second. Over it, not behind: the button's own fill would hide it.
+                        // The countdown: a darker sweep across the button, moving smoothly
+                        // (stepped once a second with reduced motion). Over it, not behind:
+                        // the button's own fill would hide it.
                         .drawWithContent {
                             drawContent()
-                            if (done > 0f) {
+                            val swept = done.value
+                            if (swept > 0f) {
                                 drawRoundRect(
                                     Color.Black.copy(alpha = 0.18f),
                                     topLeft = Offset.Zero,
-                                    size = Size(size.width * done, size.height),
+                                    size = Size(size.width * swept, size.height),
                                     cornerRadius = CornerRadius(PleyShape.ControlRadius.toPx()),
                                 )
                             }
                         },
                 )
             }
-            Spacer(Modifier.width(4.dp))
             PleyTextButton(stringResource(R.string.player_cancel), onClick = {
                 state.touched()
                 state.controller.cancelUpNext()
             })
+        }
+    }
+}
+
+/**
+ * Play now and Cancel, [content]'s two children: side by side when both fit
+ * at their full width, Play now taking what Cancel leaves; else Play now
+ * across the card and Cancel under it at the end. Once a card's are stacked
+ * ([stacked]) they stay so, as the countdown's label grows shorter.
+ */
+@Composable
+private fun PlayAndCancel(stacked: BooleanArray, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    // A car's two targets stand 24 dp apart, as its other controls do.
+    val between = if (LocalCarScreen.current) CarGap else 4.dp
+    Layout(content, modifier) { measurables, constraints ->
+        val (play, cancel) = measurables
+        val gap = between.roundToPx()
+        val width = constraints.maxWidth
+        val fits = play.maxIntrinsicWidth(Constraints.Infinity) + gap + cancel.maxIntrinsicWidth(Constraints.Infinity) <= width
+        if (!fits) stacked[0] = true
+        if (!stacked[0]) {
+            val second = cancel.measure(Constraints(maxWidth = width))
+            val first = play.measure(Constraints.fixedWidth((width - gap - second.width).coerceAtLeast(0)))
+            val height = maxOf(first.height, second.height)
+            layout(width, height) {
+                first.placeRelative(0, (height - first.height) / 2)
+                second.placeRelative(width - second.width, (height - second.height) / 2)
+            }
+        } else {
+            val first = play.measure(Constraints.fixedWidth(width))
+            val second = cancel.measure(Constraints(maxWidth = width))
+            layout(width, first.height + gap + second.height) {
+                first.placeRelative(0, 0)
+                second.placeRelative(width - second.width, first.height + gap)
+            }
         }
     }
 }
@@ -331,6 +356,7 @@ internal fun BoxScope.SeekRunBadge(state: PlayerScreenState) {
 /** The volume or brightness while a drag sets it: an icon over a 4 dp bar, on the side dragged. */
 @Composable
 internal fun BoxScope.LevelIndicator(state: PlayerScreenState) {
+    val palette = PleyColors.palette
     PlayerProbe.composed?.invoke("level")
     // Which level shows is read here; how far, only while drawing, so a drag moves the bar without recomposing.
     val shown by remember(state) { derivedStateOf { state.levelDrag?.volume } }
@@ -354,9 +380,9 @@ internal fun BoxScope.LevelIndicator(state: PlayerScreenState) {
                 .size(4.dp, 120.dp)
                 .drawBehind {
                     val r = CornerRadius(size.width / 2f)
-                    drawRoundRect(PleyColors.Fg.copy(alpha = 0.25f), cornerRadius = r)
+                    drawRoundRect(palette.fg.copy(alpha = 0.25f), cornerRadius = r)
                     val h = size.height * state.levelDrag?.level.let { it ?: 0f }
-                    drawRoundRect(PleyColors.Accent, topLeft = Offset(0f, size.height - h), size = Size(size.width, h), cornerRadius = r)
+                    drawRoundRect(palette.accent, topLeft = Offset(0f, size.height - h), size = Size(size.width, h), cornerRadius = r)
                 },
         )
     }

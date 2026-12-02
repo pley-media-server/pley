@@ -1,29 +1,33 @@
 {
   "title": "Paramètres",
-  "server": "Serveur",
-  "signedInAs": "Connecté en tant que",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Lecture",
+    "appearance": "Apparence",
+    "server": "Serveur",
+    "diagnostics": "Diagnostic",
+    "about": "À propos"
+  },
+  "serverValue": "Le serveur qu’utilise ce Roku",
   "thisRoku": "Ce Roku",
-  "app": "Pley pour Roku",
   "tmdb": "Ce produit utilise l’API de TMDB, mais n’est ni approuvé ni certifié par TMDB.",
   "web": "Gérer votre compte sur le web",
   "webHint": "Nom, photo, mot de passe, code PIN, connexion en deux étapes, appareils et applications, depuis un téléphone ou un ordinateur sur le même réseau.",
   "unreachable": "Le serveur est injoignable pour le moment.",
   "rows": {
-    "language": "Langue : {{value}}",
-    "quality": "Qualité : {{value}}",
-    "autoplay": "Épisode suivant automatique : {{value}}",
     "history": "Historique de visionnage",
     "switchProfile": "Changer de profil",
-    "alwaysStartAs": "Toujours démarrer avec : {{value}}",
     "sortLibraries": "Trier les bibliothèques",
     "switchServer": "Changer de serveur",
     "signOut": "Se déconnecter"
   },
   "language": {
     "title": "Langue",
-    "automatic": "Automatique ({{language}})"
+    "automatic": "Automatique ({{language}})",
+    "tooOld": "Mettez Pley à jour sur le serveur pour garder {{language}} pour le compte."
   },
   "quality": "Qualité",
+  "autoplay": "Épisode suivant automatique",
   "alwaysStartAs": "Toujours démarrer avec",
   "usedLast": "Dernier profil utilisé",
   "signOut": {
@@ -35,10 +39,53 @@
   "changeOnWeb": "Modifiez-les sur le web, à l’adresse {{address}}.",
   "readOnly": "Ce serveur ne permet pas à l’application de les modifier : modifiez-les sur le web, à l’adresse {{address}}.",
   "diagnostics": "Diagnostic",
+  "openDiagnostics": "Ouvrir le diagnostic",
+  "openDiagnosticsValue": "Ce que ce Roku lit",
   "licences": "Licences open source",
+  "version": "Version",
   "diagnosticsPage": {
     "app": "Pley pour Roku {{version}}",
     "plays": "Ce qu’il lit"
   },
-  "licence": "Pley pour Roku est un logiciel libre distribué sous la licence publique générale GNU Affero, version 3 (AGPL-3.0-only)."
+  "licence": "Pley pour Roku est un logiciel libre distribué sous la licence publique générale GNU Affero, version 3 (AGPL-3.0-only).",
+  "appearance": {
+    "title": "Apparence",
+    "theme": "Thème",
+    "hint": "L’apparence de Pley pour vous sur ce téléviseur. Chaque profil garde la sienne.",
+    "names": {
+      "midnight": "Minuit",
+      "midday": "Midi",
+      "starlight": "Clair d’étoiles",
+      "twilight": "Crépuscule",
+      "moonlight": "Clair de lune",
+      "nightshade": "Belladone",
+      "greenlight": "Feu vert",
+      "sunshine": "Soleil",
+      "blacklight": "Lumière noire"
+    },
+    "about": {
+      "midnight": "Lumière éteinte, pop-corn prêt",
+      "midday": "Minuit, version brunch",
+      "starlight": "Champagne, sans gueule de bois",
+      "twilight": "Coucher de soleil, sans coup de soleil",
+      "moonlight": "Mode smoking",
+      "nightshade": "Tapi dans les fougères",
+      "greenlight": "Toucher l’herbe sans sortir",
+      "sunshine": "Validé à l’heure du goûter",
+      "blacklight": "Aucune couleur, aucun regret"
+    },
+    "accent": {
+      "title": "Accent",
+      "hint": "S’applique aux boutons, aux liens et aux autres éléments mis en avant.",
+      "own": "Par défaut",
+      "names": {
+        "sky": "Ciel",
+        "violet": "Violet",
+        "miami": "Miami",
+        "gold": "Or",
+        "mint": "Menthe",
+        "amber": "Ambre"
+      }
+    }
+  }
 }

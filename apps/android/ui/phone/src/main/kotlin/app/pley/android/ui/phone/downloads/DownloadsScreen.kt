@@ -48,6 +48,7 @@ import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.Artwork
 import app.pley.android.designsystem.image.ArtworkImage
+import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.text.asString
 import app.pley.android.designsystem.text.formatWords
 import app.pley.android.model.ItemKind
@@ -206,7 +207,7 @@ private fun DownloadRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(112.dp).aspectRatio(16f / 9f).clip(PleyShape.TilePhone)) {
-            Artwork(entry.imageUri?.let { ArtworkImage(listOf(it)) }, entry.title, Modifier.fillMaxSize())
+            Artwork(entry.imageUri?.let { ArtworkImage(listOf(it)) }, entry.title, Modifier.fillMaxSize(), mark = MarkGlyph.of(entry.kind))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -243,14 +244,15 @@ private fun DownloadRow(
 /** A 3 dp bar: accent for what is down, fg 20 % for the rest. */
 @Composable
 private fun ProgressLine(fraction: Float) {
+    val palette = PleyColors.palette
     Box(
         Modifier
             .fillMaxWidth()
             .height(3.dp)
             .drawBehind {
                 val r = CornerRadius(size.height / 2f)
-                drawRoundRect(PleyColors.Fg.copy(alpha = 0.2f), cornerRadius = r)
-                drawRoundRect(PleyColors.Accent, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height), cornerRadius = r)
+                drawRoundRect(palette.fg.copy(alpha = 0.2f), cornerRadius = r)
+                drawRoundRect(palette.accent, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height), cornerRadius = r)
             },
     )
 }

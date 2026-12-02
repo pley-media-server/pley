@@ -7,6 +7,9 @@
     <string name="tv_music_pause">暫停</string>
     <string name="tv_music_shuffle">隨機播放</string>
     <string name="tv_music_shuffle_off">關閉隨機播放</string>
+    <string name="tv_music_repeat">重複播放</string>
+    <string name="tv_music_repeat_one">單曲重複</string>
+    <string name="tv_music_repeat_off">關閉重複播放</string>
     <string name="tv_music_now_playing">正在播放</string>
     <string name="tv_music_disc">第 %1$d 張光碟</string>
     <string name="tv_music_no_albums">未找到專輯。</string>
@@ -25,8 +28,6 @@
     <string name="tv_music_next">下一首</string>
     <string name="tv_music_previous">上一首</string>
     <string name="tv_music_position">播放進度</string>
-    <!-- The sleep timer's button while it runs: "Sleep timer: 30 min". -->
-    <string name="tv_music_sleep_running">%1$s：%2$s</string>
     <string name="tv_music_loading">載入中…</string>
     <string name="tv_music_nothing_playing">目前沒有播放</string>
     <string name="tv_music_nothing_playing_body">播放專輯或藝人後，會顯示在這裡。</string>
@@ -34,4 +35,7 @@
     <string name="tv_music_error_signed_out">請重新登入後再播放。</string>
     <string name="tv_music_error_stopped">播放已被伺服器停止。</string>
     <string name="tv_music_error_unplayable">此曲目無法播放。</string>
+    <plurals name="tv_music_error_unplayable_next">
+        <item quantity="other">此曲目無法播放。%1$d 秒後播放下一首。</item>
+    </plurals>
 </resources>

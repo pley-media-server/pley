@@ -85,7 +85,8 @@ export function SeasonPicker({
             width={64}
             alt=""
             title={title.title}
-            className="aspect-[2/3] w-16 shrink-0 rounded-md ring-1 ring-white/10"
+            mark="shows"
+            className="aspect-[2/3] w-16 shrink-0 rounded-md ring-1 ring-fg/10"
           />
           <div className="min-w-0 space-y-1">
             <div className="font-semibold leading-snug">{title.title}</div>

@@ -1,6 +1,8 @@
 //! The icons the app draws: Lucide's (ISC license), on a 24-unit grid, as the
-//! Android TV app and the web TV app draw them. `pley-gfx` holds their paths
-//! and rasterises them at device pixels.
+//! Android TV app and the web TV app draw them, and Pley's mark. `pley-gfx`
+//! holds their paths and rasterises them at device pixels.
+
+use crate::mark::MarkGlyph;
 
 /// An icon by its Lucide name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -37,6 +39,7 @@ pub enum Icon {
     CornerLeftUp,
     Delete,
     Disc3,
+    Droplet,
     Ellipsis,
     EyeOff,
     FastForward,
@@ -62,11 +65,15 @@ pub enum Icon {
     Lock,
     LogOut,
     Monitor,
-    Moon,
     Music,
+    Palette,
     Pause,
     Pencil,
     Play,
+    /// Pley's mark (not Lucide's, [`crate::mark`]): its three posters, back to
+    /// front, at 16, 24 and 36 % of the tint, the glyph cut out of the front
+    /// one, as a placeholder without a picture shows it.
+    PleyMark(MarkGlyph),
     Plus,
     Radio,
     RefreshCw,

@@ -64,6 +64,36 @@ pub const ZSCALE_TONEMAP: &str = "zscale=t=linear:npl=100,format=gbrpf32le,zscal
 pub fn zscale_tonemap(w: i64, h: i64) -> String {
     ZSCALE_TONEMAP.replacen("zscale=t=linear", &format!("zscale=w={w}:h={h}:t=linear"), 1)
 }
+
+/// The CPU's tone mapping where FFmpeg has `tonemapx` ([`Capabilities::tonemapx`]):
+/// BT.2390's curve on the brightest of the three colors with its knee at
+/// 1.0, which is what OpenCL's tone mapping is told
+/// ([`OPENCL_BT2390`], `tonemap_mode=max`), so the picture is the GPU's. It
+/// works on 10-bit 4:2:0 frames in its loops for the CPU's SIMD, on every
+/// filter thread, where zimg's chain made each pixel 32-bit floats.
+const TONEMAPX: &str = "tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv";
+
+/// [`TONEMAPX`] for frames whose HDR10 metadata gives `peak` (cd/m²,
+/// [`MediaStream::hdr10_peak`]), from P010 frames (`p010`) or planar ones,
+/// Dolby Vision profile 5 reshaped by its metadata (`reshape`).
+///
+/// - tonemapx reads no HDR10 metadata: without a peak it takes 1000 cd/m²,
+///   as libplacebo and OpenCL take HDR10 that says none. It takes the peak
+///   in tens of cd/m², and anything up to 100 cd/m² for 1000.
+/// - Dolby Vision's metadata is read only to reshape profile 5: read, it
+///   gives other profiles its own peak (L0) where none is told, so a
+///   process whose frames come another way (another rendition's GPU
+///   scaler, a decoder fallen back) would tone map them otherwise.
+/// - From planar frames it makes planar ones (`yuv420p`).
+/// - From P010 it makes NV12 without converting either, but stops the
+///   process on profile 5's metadata: profile 5 never comes to it that way,
+///   and the metadata is left unread there whatever is asked.
+pub fn tonemapx(peak: Option<u32>, reshape: bool, p010: bool) -> String {
+    let peak = peak.map(|nits| format!(":peak={}", f64::from(nits.min(10_000)) / 10.0)).unwrap_or_default();
+    let unread = if reshape && !p010 { "" } else { ":apply_dovi=0" };
+    let format = if p010 { "nv12" } else { "yuv420p" };
+    format!("{TONEMAPX}{peak}{unread}:format={format}")
+}
 /// libplacebo tone maps by the stream's own metadata (HDR10's mastering
 /// display and content light levels, Dolby Vision's and HDR10+'s per scene)
 /// rather than by the peak it measures in the frames it has seen. Each
@@ -102,6 +132,14 @@ fn has_full_enhancement_layer(video: &MediaStream) -> bool {
 /// transcodes make it.
 pub fn placebo_still_options(video: Option<&MediaStream>) -> &'static str {
     if video.is_some_and(has_full_enhancement_layer) { ":apply_dolbyvision=0" } else { "" }
+}
+
+/// [`tonemapx`] for a still of `video` (seek previews, frame grabs), from
+/// planar frames at its size: as transcodes tone map it, by its HDR10
+/// peak, profile 5 reshaped.
+pub fn tonemapx_still(video: Option<&MediaStream>) -> String {
+    let peak = video.and_then(|v| v.hdr10_peak.filter(|_| v.has_hdr10_base()));
+    tonemapx(peak, video.is_some_and(MediaStream::is_dolby_vision_only), false)
 }
 
 /// The peak libplacebo assumes for HDR10 that carries no metadata of its
@@ -418,6 +456,9 @@ pub struct VideoOut {
     pub src_height: i64,
     pub width: i64,
     pub height: i64,
+    /// The source's frames a second (24 where it doesn't say), which the
+    /// encoder's reorder delay is counted in ([`reorder_ms`]).
+    pub frame_rate: f64,
     pub bitrate_kbps: u32,
     pub tonemap: Option<Tonemapper>,
     /// What libplacebo does of its work (see [`tonemap_quality`]).
@@ -455,6 +496,9 @@ pub struct VideoOut {
     /// libplacebo takes a peak for HDR10 without metadata
     /// ([`Capabilities::placebo_fallback_peak`]).
     pub placebo_fallback_peak: bool,
+    /// The CPU tone maps (`tonemap` [`Tonemapper::Zscale`]) with `tonemapx`
+    /// ([`Capabilities::tonemapx`]), told this; `None` with zimg's chain.
+    pub tonemapx: Option<Tonemapx>,
     /// FFmpeg uploads the frames to the AMD GPU for AMF ([`AMF_D3D11_DEVICE`]),
     /// which copies them from memory itself several times slower.
     pub amf_upload: bool,
@@ -462,6 +506,12 @@ pub struct VideoOut {
     /// H.264's VUI), which it leaves unsaid: players then guess, and some
     /// take BT.2020 for 4K.
     pub vui_primaries: Option<u8>,
+    /// The shape of the source's pixels where they aren't square
+    /// ([`MediaStream::sample_aspect_ratio`]), which Rockchip's encoder
+    /// leaves out of its stream (`h264_rkmpp`, `hevc_rkmpp`): it is
+    /// written in, at the output's size, after the encoder
+    /// ([`VideoOut::rkmpp_sample_aspect`]).
+    pub sample_aspect: Option<(i64, i64)>,
     pub hw_decode: Option<String>,
     /// The decoder that takes over where Quick Sync's own (`hw_decode` "qsv")
     /// fails: FFmpeg's paired with the encoder, or the CPU's (`None`). See
@@ -493,6 +543,19 @@ pub struct VideoOut {
     pub hdr: Option<HdrOut>,
 }
 
+/// What `tonemapx` is told of a video ([`tonemapx`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tonemapx {
+    /// The brightness its HDR10 metadata gives ([`MediaStream::hdr10_peak`]),
+    /// for HDR10 and Dolby Vision over an HDR10 base layer.
+    pub peak: Option<u32>,
+    /// Dolby Vision profile 5, reshaped by its metadata where Pley's FFmpeg
+    /// tone maps ([`crate::ffmpeg::reshapes_on_the_cpu`]): its frames come
+    /// to tonemapx planar, from FFmpeg's own decoder, which reads it. The
+    /// only video whose Dolby Vision metadata tonemapx reads.
+    pub reshape: bool,
+}
+
 /// What a transcode that keeps HDR comes out as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HdrOut {
@@ -508,12 +571,23 @@ impl VideoOut {
     /// The GPU that scales the frames it decoded, when `pipeline` brings them
     /// to memory (the CPU's filters, a software encoder) and their size
     /// changes: only the output's pixels are copied and scaled no more on the
-    /// CPU (4K to 1080p, a quarter of them). Quick Sync's frames whatever
-    /// their size: its decoder keeps them on the GPU, so they come to memory
-    /// through its scaler.
+    /// CPU (4K to 1080p, a quarter of them). Quick Sync's and Rockchip's
+    /// frames whatever their size: their decoders keep them on the GPU, so
+    /// they come to memory through its scaler (Rockchip's 10-bit frames
+    /// would come in its own packed format otherwise).
     pub fn scales_on_gpu(&self, pipeline: Pipeline) -> Option<HwAccel> {
         let resized = self.width != self.src_width || self.height != self.src_height;
-        self.gpu_scale.filter(|accel| pipeline == Pipeline::Software && (resized || *accel == HwAccel::Qsv))
+        self.gpu_scale.filter(|accel| {
+            pipeline == Pipeline::Software && (resized || matches!(accel, HwAccel::Qsv | HwAccel::Rkmpp))
+        })
+    }
+
+    /// The sample aspect ratio Rockchip's encoder's stream is made to say:
+    /// the source's pixel shape at the output's size, as FFmpeg's scalers
+    /// (RGA's too) carry it on the frames; `None` for square pixels.
+    pub fn rkmpp_sample_aspect(&self) -> Option<(i64, i64)> {
+        let (num, den) = self.sample_aspect?;
+        sample_aspect_at(num * self.src_width * self.height, den * self.src_height * self.width)
     }
 
     /// Whether OpenCL tone maps the frames mapped to it from Direct3D 11's
@@ -608,6 +682,8 @@ pub fn vulkan_encoder() -> EncoderInfo {
         accel: HwAccel::Vulkan,
         main10: false,
         low_power: false,
+        // Jobs give it no B-frames ([`encoder_options`]).
+        reorder_frames: Some(0),
     }
 }
 
@@ -725,6 +801,14 @@ pub struct Plan {
     pub warnings: Vec<String>,
     /// How its segments are packaged (see [`Plan::build`]).
     pub segment_format: SegmentFormat,
+    /// Whether a process that starts past the beginning may read its sound
+    /// from an input of its own (see [`Plan::ffmpeg_args`]). Not from an
+    /// address ([`crate::source`]): it would be asked twice at once, where
+    /// whoever relays the media keeps one connection to it. Nor from a file
+    /// whose timestamps may jump ([`timestamps_jump`]): FFmpeg sets a jump
+    /// right an input at a time, by the stream that meets it, and the
+    /// sound read apart would come loose from the picture.
+    pub sound_read_apart: bool,
 }
 
 impl Plan {
@@ -799,6 +883,7 @@ impl Plan {
                         src_height,
                         width: src_width,
                         height: src_height,
+                        frame_rate: frame_rate(src),
                         bitrate_kbps: 0,
                         tonemap: None,
                         tonemap_quality: TonemapQuality::High,
@@ -810,8 +895,10 @@ impl Plan {
                         opencl_bt2390: false,
                         unknown_peak: false,
                         placebo_fallback_peak: false,
+                        tonemapx: None,
                         amf_upload: false,
                         vui_primaries: None,
+                        sample_aspect: None,
                         hw_decode: None,
                         qsv_fallback_decode: None,
                         gpu_scale: None,
@@ -861,8 +948,9 @@ impl Plan {
                             // (no tone mapping, or Dolby Vision 5's colors),
                             // the software encoder takes them instead.
                             let (any, any_w) = ff.pick_tonemapper(mode, dv5, false);
-                            let lost = (choice.is_none() && any.is_some())
-                                || (dv5 && any == Some(Tonemapper::Libplacebo) && choice != any);
+                            let reshapes = |t: Option<Tonemapper>| t.is_some_and(|t| ff.reshapes_dolby_vision(t));
+                            let lost =
+                                (choice.is_none() && any.is_some()) || (dv5 && reshapes(any) && !reshapes(choice));
                             if let Some(software) = ff.software_encoder_for(vreq.codec, false).filter(|_| vaapi && lost)
                             {
                                 let mapper = any.map_or("", |m| m.as_str());
@@ -885,6 +973,15 @@ impl Plan {
                         Some(Tonemapper::Zscale | Tonemapper::Opencl | Tonemapper::Libplacebo) => untagged_hdr_fix(src),
                         _ => None,
                     };
+                    // The CPU's tone mapping with tonemapx: told the peak of
+                    // an HDR10 picture, which it reads no metadata for;
+                    // profile 5 reshaped by Pley's FFmpeg's, as only
+                    // FFmpeg's own decoder brings it (below).
+                    let tonemapx = (tonemap == Some(Tonemapper::Zscale) && ff.caps.tonemapx).then(|| Tonemapx {
+                        peak: src.hdr10_peak.filter(|_| src.has_hdr10_base()),
+                        reshape: src.is_dolby_vision_only() && ff.reshapes_dolby_vision(Tonemapper::Zscale),
+                    });
+                    let reshaped_on_cpu = tonemapx.is_some_and(|t| t.reshape);
                     // Before a VAAPI encoder, Vulkan's device is made from VAAPI's.
                     let vulkan_decode = if vaapi { &ff.caps.vaapi_vulkan_decode } else { &ff.caps.vulkan_decode };
                     // Quick Sync lays picture subtitles over 8-bit SDR
@@ -897,6 +994,8 @@ impl Plan {
                         && hdr.is_none()
                         && src.bit_depth.unwrap_or(8) <= 8
                         && burn.as_ref().is_some_and(|b| !matches!(b, Burn::Text { .. }));
+                    // RGA scales Rockchip's frames within its limits only.
+                    let rga = rga_fits((src_width, src_height), (width, height));
                     // Turned frames stay in memory, where FFmpeg turns them.
                     let pipeline = if !hardware_decoding || deinterlace || turned {
                         Pipeline::Software
@@ -919,6 +1018,7 @@ impl Plan {
                             .gpu_pipelines
                             .iter()
                             .filter(|p| hdr.is_none() || p.accel == HwAccel::Nvenc || p.main10.contains(&key))
+                            .filter(|p| p.accel != HwAccel::Rkmpp || rga)
                             .find(|p| p.accel == encoder.accel && p.codecs.contains(&key))
                             .map_or(Pipeline::Software, |p| match p.accel {
                                 HwAccel::Amf => Pipeline::D3d11 { encode_on_gpu: true },
@@ -944,8 +1044,9 @@ impl Plan {
                     // video kept at its size: Quick Sync's copy to memory
                     // costs the CPU more than Direct3D's.
                     // Nor Dolby Vision or HDR10+ that libplacebo or OpenCL
-                    // tone maps: Quick Sync's decoder reads neither's
-                    // metadata, and profile 5's colors are only in it.
+                    // tone maps, nor profile 5 that tonemapx reshapes:
+                    // Quick Sync's decoder reads neither's metadata, and
+                    // profile 5's colors are only in it.
                     let resized = (width, height) != (src_width, src_height);
                     let has_scene_metadata = (range == DynamicRange::DolbyVision && !fel_base)
                         || range == DynamicRange::Hdr10plus
@@ -956,6 +1057,7 @@ impl Plan {
                         && !turned
                         && !(has_scene_metadata
                             && matches!(tonemap, Some(Tonemapper::Libplacebo | Tonemapper::Opencl)))
+                        && !reshaped_on_cpu
                         && (resized || ten_bits || src.bit_depth.unwrap_or(8) > 8);
                     // What Quick Sync could take over where the computer
                     // falls behind: the HDR10 picture under that metadata.
@@ -969,11 +1071,32 @@ impl Plan {
                         && qsv_decodes(encoder.accel)
                         && !deinterlace
                         && !turned;
+                    // Rockchip's decoder brings frames that come to memory
+                    // through RGA, in 8 bits, or in 10 for the tone mapper
+                    // where RGA makes P010 (RGA3), never in its own packed
+                    // 10-bit format: where its tests didn't pass for the
+                    // video, or RGA can't take its size, the CPU decodes.
+                    // Nor Dolby Vision or HDR10+ that libplacebo or OpenCL
+                    // tone maps by their metadata, nor profile 5 that
+                    // tonemapx reshapes by it, which FFmpeg's own decoder
+                    // brings, as for Quick Sync.
+                    let rkmpp_decodes = encoder.accel == HwAccel::Rkmpp
+                        && encoder.hardware
+                        && !deinterlace
+                        && !turned
+                        && rga
+                        && !(has_scene_metadata
+                            && matches!(tonemap, Some(Tonemapper::Libplacebo | Tonemapper::Opencl)))
+                        && !reshaped_on_cpu
+                        && ff.caps.gpu_pipelines.iter().any(|p| {
+                            p.accel == HwAccel::Rkmpp && p.codecs.contains(&key) && (!ten_bits || p.p010.contains(&key))
+                        });
                     let hw_decode = match pipeline {
                         Pipeline::Vulkan { .. } => Some("vulkan".to_owned()),
                         Pipeline::D3d11 { .. } => Some("d3d11va".to_owned()),
                         Pipeline::Gpu(accel) => Some(gpu_decoder_name(accel).to_owned()),
                         Pipeline::Software if hardware_decoding && qsv_first => Some("qsv".to_owned()),
+                        Pipeline::Software if hardware_decoding && rkmpp_decodes => Some("rkmpp".to_owned()),
                         Pipeline::Software if hardware_decoding => pick_hw_decoder(ff, &encoder),
                         Pipeline::Software => None,
                     };
@@ -985,17 +1108,20 @@ impl Plan {
                     // anyway (a software encoder standing in for its own too).
                     // VAAPI's scaler in 8 bits only: its start-up test makes
                     // NV12, and 10 bits on the GPU were tried with CUDA and
-                    // Quick Sync alone.
+                    // Quick Sync alone. Rockchip's decodes only what RGA
+                    // brings to memory (above), as Quick Sync's.
                     let gpu_scale = match hw_decode.as_deref() {
                         Some("cuda") => Some(HwAccel::Nvenc),
                         Some("vaapi") if !ten_bits => Some(HwAccel::Vaapi),
                         Some("qsv") => Some(HwAccel::Qsv),
+                        Some("rkmpp") => Some(HwAccel::Rkmpp),
                         _ => None,
                     }
                     .filter(|accel| {
                         !deinterlace
                             && !turned
-                            && (tonemap != Some(Tonemapper::Libplacebo) || *accel == HwAccel::Qsv)
+                            && (tonemap != Some(Tonemapper::Libplacebo)
+                                || matches!(accel, HwAccel::Qsv | HwAccel::Rkmpp))
                             && ff.caps.gpu_pipelines.iter().any(|p| p.accel == *accel && p.codecs.contains(&key))
                     });
                     // Dolby Vision that OpenCL could tone map by its metadata
@@ -1035,6 +1161,7 @@ impl Plan {
                         src_height,
                         width,
                         height,
+                        frame_rate: frame_rate(src),
                         bitrate_kbps: bitrate,
                         tonemap,
                         // Alone on the GPU: a job counts the others (see
@@ -1048,6 +1175,7 @@ impl Plan {
                         opencl_bt2390: ff.caps.opencl_bt2390,
                         unknown_peak: range == DynamicRange::Hdr10 && src.hdr10_metadata == Some(false),
                         placebo_fallback_peak: ff.caps.placebo_fallback_peak,
+                        tonemapx,
                         amf_upload,
                         // BT.709 out of every tone mapper; the source's otherwise.
                         vui_primaries: (ff.caps.h264_metadata
@@ -1056,6 +1184,15 @@ impl Plan {
                             && hdr.is_none())
                         .then(|| if tonemap.is_some() { Some(1) } else { h264_primaries(src) })
                         .flatten(),
+                        // Where FFmpeg has the filter that writes it into the
+                        // stream; turned frames' pixels turn with them.
+                        sample_aspect: src
+                            .sample_aspect()
+                            .filter(|_| match vreq.codec {
+                                VideoCodec::H264 => ff.caps.h264_metadata,
+                                VideoCodec::Hevc => ff.caps.hevc_metadata,
+                            })
+                            .map(|(n, d)| if src.shown_sideways() { (d, n) } else { (n, d) }),
                         hw_decode,
                         qsv_fallback_decode,
                         gpu_scale,
@@ -1172,6 +1309,7 @@ impl Plan {
             catchup: req.options.throttle && ff.caps.readrate && ff.caps.readrate_catchup,
             warnings,
             segment_format,
+            sound_read_apart: !crate::source::is_remote(Path::new(&req.input)) && !timestamps_jump(media),
         })
     }
 
@@ -1199,6 +1337,7 @@ impl Plan {
             dv_bl_compat: src.and_then(|s| s.dv_bl_compat),
             tonemap: v.tonemap.filter(|t| *t != Tonemapper::QuickSync),
             tonemap_quick_sync: v.tonemap == Some(Tonemapper::QuickSync),
+            tonemapx: v.tonemap == Some(Tonemapper::Zscale) && v.tonemapx.is_some(),
             tonemap_quality: (v.tonemap == Some(Tonemapper::Libplacebo)).then_some(v.tonemap_quality),
             encoder: if v.copy { None } else { encoder_override.or(v.encoder.as_ref()).map(|e| e.name.clone()) },
             decoder: Some(if v.copy { "copy".into() } else { v.hw_decode.clone().unwrap_or_else(|| "cpu".into()) }),
@@ -1228,6 +1367,17 @@ impl Plan {
             dv_el: src.and_then(|s| s.dv_el),
             hdr10plus: src.is_some_and(|s| s.hdr10plus == Some(true)),
         })
+    }
+
+    /// The video stream tonemapx tone maps where it is an HDR10 picture
+    /// whose peak `media` doesn't say, from before probes read it
+    /// ([`MediaStream::hdr10_peak`]): tonemapx reads no metadata itself,
+    /// and would take 1000 cd/m² for a film mastered brighter, its
+    /// highlights darker than its mid-tones.
+    pub fn wants_hdr10_peak(&self, media: &MediaInfo) -> Option<i64> {
+        let v = self.video.as_ref().filter(|v| !v.copy && v.tonemapx.is_some_and(|t| t.peak.is_none()))?;
+        let src = media.stream(v.stream_index)?;
+        (src.has_hdr10_base() && crate::probe::hdr10_peak_wanted(src)).then_some(v.stream_index)
     }
 
     /// Whether libplacebo tone maps its video, on the GPU.
@@ -1343,6 +1493,29 @@ impl Plan {
             .is_some_and(|v| !v.copy && v.pipeline == Pipeline::Software && v.hw_decode.as_deref() == Some("qsv"))
     }
 
+    /// Whether this plan's frames come from Rockchip's decoder (`-hwaccel
+    /// rkmpp`), in its zero-copy pipeline or into memory, which has no
+    /// software fallback: a video it can't decode fails the process.
+    pub fn decodes_on_rkmpp(&self) -> bool {
+        self.video.as_ref().is_some_and(|v| !v.copy && v.hw_decode.as_deref() == Some("rkmpp"))
+    }
+
+    /// This plan with the CPU decoding in place of Rockchip's decoder,
+    /// where that one failed on the video ([`Plan::decodes_on_rkmpp`]): the
+    /// frames come to memory whole, scaled by the CPU, into the same
+    /// encoder.
+    pub fn without_rkmpp_decoding(&self) -> Plan {
+        let mut plan = self.clone();
+        if plan.decodes_on_rkmpp()
+            && let Some(v) = plan.video.as_mut()
+        {
+            v.hw_decode = None;
+            v.gpu_scale = None;
+            v.pipeline = Pipeline::Software;
+        }
+        plan
+    }
+
     /// This plan with FFmpeg's decoder paired with the encoder in place of
     /// Quick Sync's own, where that one failed on the video
     /// ([`Plan::decodes_on_quick_sync`]): FFmpeg decodes on the CPU what
@@ -1358,12 +1531,50 @@ impl Plan {
         plan
     }
 
+    /// This plan as FFmpeg runs it where it couldn't set the GPU's decoder
+    /// up for the video (`-hwaccel`, which falls back): the CPU decodes it,
+    /// and the frames come to memory whole, as for a job planned to decode
+    /// there. What its encode is then ([`Plan::encode_kind`]).
+    pub fn without_gpu_decoding(&self) -> Plan {
+        let mut plan = self.clone();
+        if let Some(v) = plan.video.as_mut().filter(|v| !v.copy && v.hw_decode.is_some()) {
+            v.hw_decode = None;
+            v.gpu_scale = None;
+            v.pipeline = Pipeline::Software;
+        }
+        plan
+    }
+
     /// The pixels a frame of the source has and its frame rate: what
     /// decoding it takes (see [`crate::share::decode_cores`]).
     pub fn source_rate(&self, media: &MediaInfo) -> Option<(u64, f64)> {
         let v = self.video.as_ref().filter(|v| !v.copy)?;
-        let fps = media.stream(v.stream_index).and_then(|s| s.frame_rate).filter(|f| f.is_finite() && *f > 0.0);
-        Some((v.src_width.max(1) as u64 * v.src_height.max(1) as u64, fps.unwrap_or(24.0).min(120.0)))
+        let fps = media.stream(v.stream_index).map_or(24.0, frame_rate);
+        Some((v.src_width.max(1) as u64 * v.src_height.max(1) as u64, fps))
+    }
+
+    /// What a software encode of this video takes of its computer, besides
+    /// the preset: the codecs, the sizes, the frame rate, and what is done to
+    /// the frames on the way. Jobs alike share what each preset was measured
+    /// to make ([`crate::adaptive::Speeds`]). `None` for a copy.
+    pub fn encode_kind(&self, media: &MediaInfo) -> Option<String> {
+        let v = self.video.as_ref().filter(|v| !v.copy)?;
+        let (_, fps) = self.source_rate(media)?;
+        let codec_in = media.stream(v.stream_index).map_or("", |s| s.codec.as_str());
+        Some(format!(
+            "{codec_in} {}x{} to {:?} {}x{} at {fps:.0}, decoder {:?}, scaler {:?}, tone mapper {:?}, {}{}{}",
+            v.src_width,
+            v.src_height,
+            v.codec,
+            v.width,
+            v.height,
+            v.hw_decode,
+            v.gpu_scale,
+            v.tonemap,
+            if v.hdr.is_some() { "HDR " } else { "" },
+            if v.deinterlace { "deinterlaced " } else { "" },
+            if self.burn.is_some() { "subtitles" } else { "" },
+        ))
     }
 
     /// This plan for one process with `share` of the GPU: its tone mapping
@@ -1700,6 +1911,7 @@ impl Plan {
                 Pipeline::Gpu(HwAccel::Videotoolbox) => {
                     a.push_all(["-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld"])
                 }
+                Pipeline::Gpu(HwAccel::Rkmpp) => a.push_all(RKMPP_DECODE),
                 Pipeline::Gpu(_) => {
                     a.push_all(["-hwaccel", "cuda", "-hwaccel_output_format", "cuda", "-extra_hw_frames", "8"])
                 }
@@ -1723,7 +1935,10 @@ impl Plan {
                         _ if vaapi => a.push_all(["-vaapi_device", vaapi_device()]),
                         _ => {}
                     }
-                    if let Some(dec) = &v.hw_decode {
+                    if v.hw_decode.as_deref() == Some("rkmpp") {
+                        // Its frames on its device, for RGA (`scales_on_gpu`).
+                        a.push_all(RKMPP_DECODE);
+                    } else if let Some(dec) = &v.hw_decode {
                         a.push_all(["-hwaccel", dec.as_str()]);
                         // Decoded on the GPU that encodes.
                         if upload && dec == "d3d11va" {
@@ -1745,13 +1960,16 @@ impl Plan {
         }
 
         // Main input.
-        if self.throttle {
-            let (rate, burst) = (trim_float(READRATE), (READRATE_BURST_MS / 1000).to_string());
-            a.push_all(["-readrate", &rate, "-readrate_initial_burst", &burst]);
-            if self.catchup {
-                a.push_all(["-readrate_catchup", &trim_float(READRATE_CATCHUP)]);
+        let throttle = |a: &mut Args| {
+            if self.throttle {
+                let (rate, burst) = (trim_float(READRATE), (READRATE_BURST_MS / 1000).to_string());
+                a.push_all(["-readrate", &rate, "-readrate_initial_burst", &burst]);
+                if self.catchup {
+                    a.push_all(["-readrate_catchup", &trim_float(READRATE_CATCHUP)]);
+                }
             }
-        }
+        };
+        throttle(&mut a);
         if seek_ms > 0 {
             // Converted audio starts at the keyframe like the copied video,
             // instead of at the seek point: no hole where an older process's
@@ -1761,12 +1979,16 @@ impl Plan {
             }
             a.push_all(["-ss", &secs(seek_ms)]);
         }
-        if let Some((au, (option, value))) = self.audio.as_ref().and_then(|au| au.partial_decode.map(|d| (au, d))) {
-            a.push_all([&format!("-{option}:{}", au.stream_index), value]);
-        }
+        let partial_decode = |a: &mut Args| {
+            if let Some((au, (option, value))) = self.audio.as_ref().and_then(|au| au.partial_decode.map(|d| (au, d))) {
+                a.push_all([&format!("-{option}:{}", au.stream_index), value]);
+            }
+        };
+        partial_decode(&mut a);
         a.push_all(input_options(ctx.input).iter().copied());
         a.push("-i");
         a.push_os(input_arg(ctx.input));
+        let mut inputs = 1;
 
         // Optional bitmap subtitle file as a second input.
         if let Some(Burn::ImageFile { path, .. }) = &self.burn {
@@ -1776,7 +1998,55 @@ impl Plan {
             a.push_all(MEDIA_INPUT_OPTIONS);
             a.push("-i");
             a.push_os(input_arg(path));
+            inputs += 1;
         }
+
+        // A process that starts past the beginning (another preset, a seek)
+        // starts its sound as one going on through its first keyframe would
+        // have. The segment muxer cuts where that keyframe comes in decoding
+        // order, which the encoder's reorder delay puts that much before it
+        // is shown: the sound up to it went into this segment, and the one
+        // before, made by the process before, ends that much short. Started
+        // with the video, the sound would leave a hole there, which players
+        // stop at. It comes from a reading of the input of its own, that
+        // much earlier, and up to as much before the end, its timestamps
+        // that much below the video's: copied, the packets from there on
+        // (FFmpeg would drop all those under the video's first as before the
+        // seek point); converted, the sound from there on, as the seek's
+        // own trim would leave out the same. Not where the input can't be
+        // read twice alike ([`Plan::sound_read_apart`]): there the sound
+        // starts with the video, as it did.
+        let lead_ms = match (&self.video, encoder, &self.audio) {
+            (Some(v), Some(enc), Some(_))
+                if seek_ms > 0 && !copy && self.segment_format == SegmentFormat::Ts && self.sound_read_apart =>
+            {
+                reorder_ms(enc, v, ctx.preset).min(seek_ms)
+            }
+            _ => 0,
+        };
+        // Where that sound ends, for a process that ends before the file
+        // does (segments made before come after it): before the video's
+        // first frame where the lead is longer than the process, at a frame
+        // every second or fewer. Neither sound ends by a length given to
+        // the reading (`-t`): FFmpeg takes none under zero, and without an
+        // accurate seek counts it from the keyframe the seek landed on,
+        // seconds before in a file with few of them.
+        let sound_ends_ms = (lead_ms > 0 && end < self.segment_count()).then(|| end_ms - seek_ms - lead_ms);
+        let audio_input = if lead_ms > 0 {
+            throttle(&mut a);
+            let copied = self.audio.as_ref().is_some_and(|au| au.copy);
+            if !copied {
+                a.push("-noaccurate_seek");
+            }
+            a.push_all(["-ss", &secs(seek_ms - lead_ms), "-itsoffset", &format!("-{}", secs(lead_ms))]);
+            partial_decode(&mut a);
+            a.push_all(input_options(ctx.input).iter().copied());
+            a.push("-i");
+            a.push_os(input_arg(ctx.input));
+            inputs
+        } else {
+            0
+        };
 
         if seek_ms > 0 {
             a.push_all(["-output_ts_offset", &secs(seek_ms)]);
@@ -1796,6 +2066,12 @@ impl Plan {
                 if let Some(primaries) = v.vui_primaries.filter(|_| encoder.is_some_and(|e| e.accel == HwAccel::Amf)) {
                     a.push_all(["-bsf:v", &format!("h264_metadata=colour_primaries={primaries}")]);
                 }
+                if let Some((num, den)) =
+                    v.rkmpp_sample_aspect().filter(|_| encoder.is_some_and(|e| e.accel == HwAccel::Rkmpp))
+                {
+                    let filter = if v.codec == VideoCodec::H264 { "h264_metadata" } else { "hevc_metadata" };
+                    a.push_all(["-bsf:v", &format!("{filter}=sample_aspect_ratio={num}/{den}")]);
+                }
                 let keyint = format!("expr:gte(t,n_forced*{})", trim_float(self.segment_seconds));
                 a.push_all(["-force_key_frames", &keyint]);
             }
@@ -1805,8 +2081,13 @@ impl Plan {
         // Audio.
         match &self.audio {
             Some(au) => {
-                a.push_all(["-map", &format!("0:{}", au.stream_index)]);
-                if au.copy {
+                a.push_all(["-map", &format!("{audio_input}:{}", au.stream_index)]);
+                if au.copy && lead_ms > 0 {
+                    let ends =
+                        sound_ends_ms.map(|ms| format!("+gte(pts*tb\\,{})", signed_secs(ms))).unwrap_or_default();
+                    let drop = format!("noise=drop=lt(pts*tb\\,-{}){ends}", secs(lead_ms));
+                    a.push_all(["-c:a", "copy", "-bsf:a", &drop]);
+                } else if au.copy {
                     a.push_all(["-c:a", "copy"]);
                     // FFmpeg copies the packets the demuxer's seek landed
                     // on before the seek point too (`-copypriorss` -1): up
@@ -1820,8 +2101,13 @@ impl Plan {
                         a.push_all(["-copypriorss:a", "0"]);
                     }
                 } else {
-                    if let Some(downmix) = au.downmix {
-                        a.push_all(["-af", downmix]);
+                    let trim = (lead_ms > 0).then(|| {
+                        let ends = sound_ends_ms.map(|ms| format!(":end={}", signed_secs(ms))).unwrap_or_default();
+                        format!("atrim=start=-{}{ends}", secs(lead_ms))
+                    });
+                    let filters: Vec<&str> = trim.as_deref().into_iter().chain(au.downmix).collect();
+                    if !filters.is_empty() {
+                        a.push_all(["-af", &filters.join(",")]);
                     }
                     a.push_all([
                         "-c:a",
@@ -1907,6 +2193,7 @@ impl Plan {
                 }
                 HwAccel::Qsv => format!("vpp_qsv=w={w}:h={h}:format={format}"),
                 HwAccel::Videotoolbox => format!("scale_vt=w={w}:h={h}"),
+                HwAccel::Rkmpp => rkmpp_scale(w, h, format),
                 _ => format!("scale_cuda=w={w}:h={h}:format={format}"),
             };
             return format!("{input}{scaler}[vout]");
@@ -1953,16 +2240,19 @@ impl Plan {
             Some(accel) => {
                 let format = if v.tonemap.is_some() || v.hdr.is_some() { "p010le" } else { "nv12" };
                 let scaler = match accel {
-                    HwAccel::Vaapi => "scale_vaapi",
-                    HwAccel::Qsv => "vpp_qsv",
-                    _ => "scale_cuda",
+                    HwAccel::Vaapi => format!("scale_vaapi=w={w}:h={h}:format={format}"),
+                    HwAccel::Qsv => format!("vpp_qsv=w={w}:h={h}:format={format}"),
+                    HwAccel::Rkmpp => rkmpp_scale(w, h, format),
+                    _ => format!("scale_cuda=w={w}:h={h}:format={format}"),
                 };
-                pre.push(format!("{scaler}=w={w}:h={h}:format={format},hwdownload,format={format}"));
+                pre.push(format!("{scaler},hwdownload,format={format}"));
                 false
             }
             None => scale_needed,
         };
         let hardware = encoder.is_some_and(|e| e.hardware);
+        // The tone mapper makes NV12, which the GPUs' encoders take as it is.
+        let mut nv12_out = false;
         match v.tonemap {
             Some(Tonemapper::Libplacebo) => {
                 let vulkan = matches!(pipeline, Pipeline::Vulkan { .. });
@@ -2021,7 +2311,23 @@ impl Plan {
             }
             Some(Tonemapper::Zscale) => {
                 pre.extend(v.tonemap_input.clone());
-                pre.push(if scale_needed { zscale_tonemap(v.width, v.height) } else { ZSCALE_TONEMAP.into() });
+                match v.tonemapx {
+                    // At the output's size: scaled first in 10 bits on the
+                    // CPU, or by the GPU that decoded the frames, which
+                    // brings them in P010, tone mapped into NV12 as they
+                    // are. Not profile 5, which tonemapx reshapes from
+                    // planar frames only: FFmpeg converts those for it.
+                    Some(t) => {
+                        if scale_needed {
+                            pre.push(format!("scale={}:{}:flags=bicubic", v.width, v.height));
+                        }
+                        nv12_out = v.scales_on_gpu(pipeline).is_some() && !t.reshape;
+                        pre.push(tonemapx(t.peak, t.reshape, nv12_out));
+                    }
+                    None => {
+                        pre.push(if scale_needed { zscale_tonemap(v.width, v.height) } else { ZSCALE_TONEMAP.into() })
+                    }
+                }
             }
             // Done as Quick Sync scaled (only it decodes for it).
             Some(Tonemapper::QuickSync) => {}
@@ -2055,7 +2361,10 @@ impl Plan {
             None if vulkan => {}
             Some("p010le") if vulkan => {}
             Some(format) => post.push(format!("format={format}")),
-            None if hardware && v.tonemap == Some(Tonemapper::Libplacebo) => post.push("format=nv12".into()),
+            None if encoder.is_some_and(|e| e.accel == HwAccel::Rkmpp) => post.push("format=nv12".into()),
+            None if hardware && (v.tonemap == Some(Tonemapper::Libplacebo) || nv12_out) => {
+                post.push("format=nv12".into())
+            }
             None => post.push("format=yuv420p".into()),
         }
 
@@ -2211,10 +2520,127 @@ pub fn qsv_codes_alike(codec: VideoCodec, w: i64, h: i64) -> bool {
 /// VAAPI's rate control: variable, capped by `-maxrate`.
 pub const VAAPI_VBR: [&str; 2] = ["-rc_mode", "VBR"];
 
+/// Rockchip's rate control: variable, between a sixteenth of the bitrate
+/// and `-maxrate` (jellyfin-ffmpeg's `rkmppenc.c`).
+pub const RKMPP_VBR: [&str; 2] = ["-rc_mode", "VBR"];
+
+/// Rockchip's encoder one frame in, one out. Otherwise it keeps up to four
+/// frames queued, and a keyframe forced on a frame (which it asks for as
+/// the frame is queued) could start before it, off the segment's boundary.
+pub const RKMPP_IN_ORDER: [&str; 2] = ["-flags:v", "+low_delay"];
+
+/// Rockchip's decoder (MPP), its frames kept in DRM PRIME buffers on its
+/// device for RGA's scaler. `-hwaccel rkmpp` picks MPP's decoder for the
+/// codec, which has no software fallback: a stream it can't decode fails
+/// the process, so it decodes only what its start-up test passed.
+pub const RKMPP_DECODE: [&str; 8] = [
+    "-init_hw_device",
+    "rkmpp=rk",
+    "-hwaccel",
+    "rkmpp",
+    "-hwaccel_device",
+    "rk",
+    "-hwaccel_output_format",
+    "drm_prime",
+];
+
+/// RGA's scaler making `w`×`h` frames in `format` (`nv12`, or `p010le` on
+/// RGA3). It keeps the source's shape unless told not to: the planned size
+/// is kept as the other GPUs' scalers keep it.
+pub fn rkmpp_scale(w: i64, h: i64, format: &str) -> String {
+    format!("scale_rkrga=w={w}:h={h}:format={format}:force_original_aspect_ratio=disable")
+}
+
+/// Whether RGA scales `src` frames to `out`: within 8 times either way,
+/// which RGA3 (RK3588) takes and RGA2 too, from sources 68 pixels wide or
+/// more, which RGA3 needs.
+pub fn rga_fits(src: (i64, i64), out: (i64, i64)) -> bool {
+    let within = |a: i64, b: i64| a > 0 && b > 0 && a <= 8 * b && b <= 8 * a;
+    src.0 >= 68 && within(src.0, out.0) && within(src.1, out.1)
+}
+
+/// `num`:`den` as H.264's and HEVC's VUI write a sample aspect ratio, in
+/// lowest terms below 65536 (16 bits each); `None` for square pixels.
+pub fn sample_aspect_at(num: i64, den: i64) -> Option<(i64, i64)> {
+    if num <= 0 || den <= 0 {
+        return None;
+    }
+    let gcd = |mut a: i64, mut b: i64| {
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        a
+    };
+    let g = gcd(num, den);
+    let (mut n, mut d) = (num / g, den / g);
+    if n.max(d) > 65_535 {
+        // Approximated to 1/10000 of its value (rounding sizes to even
+        // numbers makes such ratios).
+        let ratio = num as f64 / den as f64;
+        (n, d) = ((ratio * 10_000.0).round() as i64, 10_000);
+        let g = gcd(n, d);
+        (n, d) = (n / g, d / g);
+    }
+    (n != d).then_some((n, d))
+}
+
+/// [`secs`] of a time that may be before zero.
+fn signed_secs(ms: i64) -> String {
+    if ms < 0 { format!("-{}", secs(-ms)) } else { secs(ms) }
+}
+
+/// Whether FFmpeg sets jumps in this file's timestamps right as it reads
+/// it: it does for the formats that say theirs may jump (MPEG-TS, MPEG-PS
+/// and Ogg, of those Pley reads), recordings and joined files above all.
+fn timestamps_jump(media: &MediaInfo) -> bool {
+    match media.format_name.as_deref() {
+        Some(name) => name.split(',').any(|n| matches!(n, "mpegts" | "mpegtsraw" | "mpeg" | "ogg")),
+        None => matches!(media.container.as_deref(), Some("ts" | "mpeg" | "ogg")),
+    }
+}
+
+/// A video stream's frames a second: 24 where it doesn't say, 120 at most.
+fn frame_rate(src: &MediaStream) -> f64 {
+    src.frame_rate.filter(|f| f.is_finite() && *f > 0.0).unwrap_or(24.0).min(120.0)
+}
+
+/// How long the encoder holds a frame back between coding and showing it
+/// (ms): x264 and x265 put their B-frames in a pyramid, two frames deep,
+/// but for x264's own `ultrafast`, which codes none (the automatic preset's
+/// keeps them, see [`encoder_options`]). The GPU's encoders, whose drivers
+/// decide, as measured at start-up ([`EncoderInfo::reorder_frames`]); none
+/// where that failed.
+fn reorder_ms(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> i64 {
+    let frames = if !matches!(enc.accel, HwAccel::None | HwAccel::Auto) {
+        enc.reorder_frames.unwrap_or(0)
+    } else {
+        let preset = preset.unwrap_or(if v.preset == AUTO { "veryfast" } else { &v.preset });
+        if v.codec == VideoCodec::H264 && preset == "ultrafast" && v.preset != AUTO { 0 } else { 2 }
+    };
+    (f64::from(frames) * 1000.0 / v.frame_rate).round() as i64
+}
+
 fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<String> {
-    let br = v.bitrate_kbps;
     // `auto` is the transcoder's to choose; one it didn't is a plain default.
-    let preset = preset.unwrap_or(if v.preset == AUTO { "veryfast" } else { &v.preset }).to_owned();
+    let auto = v.preset == AUTO;
+    let preset = preset.unwrap_or(if auto { "veryfast" } else { &v.preset });
+    encoder_options(enc, v.codec, v.bitrate_kbps, v.hdr, preset, auto)
+}
+
+/// The options jobs give the encoder `enc` for `codec` at `kbps`, in `hdr`
+/// where HDR is kept, at the software encoder's `preset` (`auto`: the
+/// automatic preset's). The start-up measurement of a hardware encoder's
+/// delay takes them too ([`crate::ffmpeg`]).
+pub fn encoder_options(
+    enc: &EncoderInfo,
+    codec: VideoCodec,
+    kbps: u32,
+    hdr: Option<HdrOut>,
+    preset: &str,
+    auto: bool,
+) -> Vec<String> {
+    let br = kbps;
+    let preset = preset.to_owned();
     let rate = |s: &mut Vec<String>| {
         s.extend([
             "-b:v".into(),
@@ -2225,9 +2651,9 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
             format!("{}k", br * 2),
         ]);
     };
-    let h264 = v.codec == VideoCodec::H264;
+    let h264 = codec == VideoCodec::H264;
     // HDR is kept in HEVC Main 10 (see `hdr_output`).
-    let profile = match (h264, v.hdr.is_some()) {
+    let profile = match (h264, hdr.is_some()) {
         (true, _) => "high",
         (false, false) => "main",
         (false, true) => "main10",
@@ -2276,14 +2702,20 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
             s.extend(VAAPI_VBR.iter().map(|o| o.to_string()));
             rate(&mut s);
             s.extend(["-g", "9999"].map(String::from));
-            if v.hdr.is_some() {
+            if hdr.is_some() {
                 s.extend(["-profile:v", profile].map(String::from));
             }
+        }
+        HwAccel::Rkmpp => {
+            s.extend(RKMPP_VBR.map(String::from));
+            rate(&mut s);
+            s.extend(["-g", "9999", "-profile:v", profile].map(String::from));
+            s.extend(RKMPP_IN_ORDER.map(String::from));
         }
         HwAccel::Videotoolbox => {
             rate(&mut s);
             s.extend(["-allow_sw", "1", "-realtime", "1", "-g", "9999"].map(String::from));
-            if v.hdr.is_some() {
+            if hdr.is_some() {
                 s.extend(["-profile:v", profile].map(String::from));
             }
         }
@@ -2296,7 +2728,18 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
         }
         HwAccel::None | HwAccel::Auto => {
             if h264 {
+                // The automatic preset's quickest rung keeps the B-frames and
+                // 8×8 transforms ultrafast leaves out: the stream stays High
+                // profile with the others' two frames of delay, so a move
+                // between rungs (a start's hand-over above all) changes
+                // neither, where players would see a jump in decoding times.
+                // About a sixth slower than x264's own ultrafast, and better
+                // at the same bitrate.
+                let quick = auto && preset == "ultrafast";
                 s.extend(["-preset".into(), preset, "-crf".into(), "21".into()]);
+                if quick {
+                    s.extend(["-x264-params", "bframes=3:8x8dct=1"].map(String::from));
+                }
                 s.extend(["-maxrate".into(), format!("{br}k"), "-bufsize".into(), format!("{}k", br * 2)]);
                 s.extend(
                     ["-profile:v", "high", "-sc_threshold", "0", "-forced-idr", "1", "-g", "9999"].map(String::from),
@@ -2310,14 +2753,14 @@ fn encoder_args(enc: &EncoderInfo, v: &VideoOut, preset: Option<&str>) -> Vec<St
                     ["-x265-params", "log-level=error:scenecut=0:open-gop=0:keyint=9999:repeat-headers=1"]
                         .map(String::from),
                 );
-                if v.hdr.is_some() {
+                if hdr.is_some() {
                     // A source's Dolby Vision metadata stays out.
                     s.extend(["-profile:v", profile, "-dolbyvision", "0"].map(String::from));
                 }
             }
         }
     }
-    if let Some(hdr) = v.hdr {
+    if let Some(hdr) = hdr {
         // Said in the stream itself, whatever the frames were tagged with.
         s.extend(
             ["-color_primaries", "bt2020", "-color_trc", hdr.transfer(), "-colorspace", "bt2020nc"].map(String::from),
@@ -2353,6 +2796,7 @@ fn gpu_decoder_name(accel: HwAccel) -> &'static str {
         HwAccel::Qsv => "qsv",
         HwAccel::Videotoolbox => "videotoolbox",
         HwAccel::Vulkan => "vulkan",
+        HwAccel::Rkmpp => "rkmpp",
         _ => "cuda",
     }
 }
@@ -2367,6 +2811,8 @@ fn pick_hw_decoder(ff: &Ffmpeg, encoder: &EncoderInfo) -> Option<String> {
         HwAccel::Videotoolbox => "videotoolbox",
         HwAccel::Qsv | HwAccel::Amf if cfg!(windows) => "d3d11va",
         HwAccel::Qsv => "vaapi",
+        // Rockchip's decoder only where its own tests passed (`rkmpp_decodes`).
+        HwAccel::Rkmpp => return None,
         _ if nvidia => "cuda",
         _ if cfg!(target_os = "macos") => "videotoolbox",
         _ => return None,
@@ -2624,6 +3070,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
@@ -2635,6 +3082,7 @@ mod tests {
             accel: HwAccel::Nvenc,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
@@ -2779,6 +3227,194 @@ mod tests {
         }
     }
 
+    /// The automatic preset's rungs make streams of one shape: High profile,
+    /// with the B-frames' two frames between decoding and showing. A move
+    /// between them (a start's hand-over) is no jump in decoding times.
+    #[test]
+    fn the_automatic_presets_rungs_make_streams_alike() {
+        let ff = ffmpeg_with(vec![x264()], vec![]);
+        let mut req = request();
+        req.options.preset = Some(AUTO.into());
+        let plan = Plan::build(&req, &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        let auto = plan.video.clone().unwrap();
+        let by_hand = VideoOut { preset: "ultrafast".into(), ..auto.clone() };
+        let args = |v: &VideoOut, preset: &str| encoder_args(&x264(), v, Some(preset));
+        assert!(args(&auto, "ultrafast").join(" ").contains("-x264-params bframes=3:8x8dct=1"));
+        assert!(!args(&auto, "superfast").join(" ").contains("-x264-params"));
+        assert!(!args(&by_hand, "ultrafast").join(" ").contains("-x264-params"), "x264's own when asked for");
+        if !crate::testing::has_encoder("libx264") {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        // Its profile, B-frame delay, and its first packet's presentation
+        // less decoding time (90 kHz).
+        let shape = |preset: &str| {
+            let out = dir.path().join(format!("{preset}.ts"));
+            let made = std::process::Command::new("ffmpeg")
+                .args([
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "testsrc2=size=640x360:rate=24",
+                ])
+                .args(["-t", "2"])
+                .args(args(&auto, preset))
+                .args(["-f", "mpegts"])
+                .arg(&out)
+                .output()
+                .unwrap();
+            assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+            let probe = |entries: &str, intervals: &[&str]| {
+                let out = std::process::Command::new("ffprobe")
+                    .args(["-v", "error", "-select_streams", "v", "-show_entries", entries, "-of", "csv=p=0"])
+                    .args(intervals)
+                    .arg(&out)
+                    .output()
+                    .unwrap();
+                String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or_default().to_owned()
+            };
+            let stream = probe("stream=profile,has_b_frames", &[]);
+            let packet = probe("packet=pts,dts", &["-read_intervals", "%+#1"]);
+            let times = packet.split(',').filter(|t| !t.trim().is_empty());
+            let delay = times.map(|t| t.trim().parse::<i64>().unwrap()).reduce(|pts, dts| pts - dts);
+            (stream, delay)
+        };
+        let quick = shape(crate::adaptive::LADDER[0]);
+        assert_eq!(quick, (String::from("High,2"), Some(7_500)));
+        for preset in &crate::adaptive::LADDER[1..] {
+            assert_eq!(shape(preset), quick, "{preset}");
+        }
+    }
+
+    /// A process that starts past the beginning reads its sound from the
+    /// input on its own, the encoder's reorder delay earlier, and up to as
+    /// much before its end: where a process going on through its first
+    /// keyframe would have started that segment's sound.
+    #[test]
+    fn a_process_past_the_beginning_starts_its_sound_as_one_going_on_would() {
+        let mut req = request();
+        req.options.preset = Some(AUTO.into());
+        let film = media(DynamicRange::Sdr, None);
+        let plan = Plan::build(&req, &film, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
+        // Two frames at 24 a second: 83 ms. Converted, the sound from there
+        // on.
+        // It ends before the file does (segments made before come after
+        // it): its own trim ends the sound as much before that, where a
+        // length given to the reading would count from the keyframe the
+        // seek landed on.
+        let args = args_string(&plan, 3, 6);
+        assert!(args.contains("-noaccurate_seek -ss 11.917 -itsoffset -0.083 "), "{args}");
+        assert!(!args.contains("-itsoffset -0.083 -t "), "{args}");
+        assert!(args.contains("-map 1:1 ") && args.contains("-af atrim=start=-0.083:end=11.917"), "{args}");
+        assert!(args.contains("-output_ts_offset 12.000") && !args.contains("copypriorss"), "{args}");
+        // Copied, its packets from there on.
+        let mut copied = req.clone();
+        copied.audio = Some(AudioRequest { mode: AudioMode::Copy, ..Default::default() });
+        let plan_copied = Plan::build(&copied, &film, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
+        let args = args_string(&plan_copied, 3, 6);
+        assert!(args.contains("-ss 11.917 -itsoffset -0.083 ") && !args.contains("-noaccurate_seek"), "{args}");
+        assert!(!args.contains("-itsoffset -0.083 -t "), "{args}");
+        assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)+gte(pts*tb\\,11.917) "), "{args}");
+        assert!(!args.contains("copypriorss"), "{args}");
+        let to_end = args_string(&plan, 3, plan.segment_count());
+        assert!(to_end.contains("-ss 11.917 -itsoffset -0.083 ") && !to_end.contains("-t "), "{to_end}");
+        assert!(to_end.contains("-af atrim=start=-0.083") && !to_end.contains(":end="), "{to_end}");
+        let copied_to_end = args_string(&plan_copied, 3, plan_copied.segment_count());
+        assert!(copied_to_end.contains("noise=drop=lt(pts*tb\\,-0.083) "), "{copied_to_end}");
+        // A frame every four seconds: the lead's two frames are longer than
+        // a process of one segment, whose sound ends before its video
+        // starts.
+        let mut slides = film.clone();
+        slides.streams[0].frame_rate = Some(0.25);
+        let plan = Plan::build(&req, &slides, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
+        let args = args_string(&plan, 3, 4);
+        assert!(args.contains("-ss 4.000 -itsoffset -8.000 ") && !args.contains("-itsoffset -8.000 -t "), "{args}");
+        assert!(args.contains("-af atrim=start=-8.000:end=-4.000"), "{args}");
+        let plan = Plan::build(&copied, &slides, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
+        let args = args_string(&plan, 3, 4);
+        assert!(args.contains("noise=drop=lt(pts*tb\\,-8.000)+gte(pts*tb\\,-4.000) "), "{args}");
+        // From the beginning, the sound starts with the video.
+        assert!(!args_string(&plan, 0, 3).contains("-itsoffset"));
+        // x264's own ultrafast, asked for, holds no frame back.
+        req.options.preset = Some("ultrafast".into());
+        let plan = Plan::build(&req, &film, &ffmpeg_with(vec![x264()], vec![]), None).unwrap();
+        assert!(!args_string(&plan, 3, 6).contains("-itsoffset"));
+        // Nor for a GPU's encoder whose delay start-up couldn't measure.
+        req.options.preset = None;
+        let plan = Plan::build(&req, &film, &ffmpeg_with(vec![nvenc()], vec![]), None).unwrap();
+        let args = args_string(&plan, 3, 6);
+        assert!(args.contains("h264_nvenc") && !args.contains("-itsoffset"), "{args}");
+        // Measured, as for x264: NVENC's driver holding two frames back,
+        // VAAPI's one (42 ms), another none.
+        let measured = |req: &JobRequest, enc: EncoderInfo, frames: u8| {
+            let enc = EncoderInfo { reorder_frames: Some(frames), ..enc };
+            let plan = Plan::build(req, &film, &ffmpeg_with(vec![enc], vec![]), None).unwrap();
+            args_string(&plan, 3, 6)
+        };
+        let args = measured(&req, nvenc(), 2);
+        assert!(args.contains("-noaccurate_seek -ss 11.917 -itsoffset -0.083 "), "{args}");
+        assert!(!args.contains("-itsoffset -0.083 -t "), "{args}");
+        assert!(args.contains("-map 1:1 ") && args.contains("-af atrim=start=-0.083:end=11.917"), "{args}");
+        let args = measured(&copied, nvenc(), 2);
+        assert!(args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)+gte(pts*tb\\,11.917) "), "{args}");
+        let vaapi = EncoderInfo { name: "h264_vaapi".into(), accel: HwAccel::Vaapi, ..nvenc() };
+        let args = measured(&req, vaapi, 1);
+        assert!(args.contains("h264_vaapi") && args.contains("-ss 11.958 -itsoffset -0.042 "), "{args}");
+        assert!(!measured(&req, nvenc(), 0).contains("-itsoffset"));
+        // x264 standing in for a GPU's encoder holds back its own two.
+        let plan = Plan::build(&req, &film, &ffmpeg_with(vec![nvenc(), x264()], vec![]), None).unwrap();
+        let stand_in = x264();
+        let ctx = ArgsContext {
+            input: Path::new("/media/movie.mkv"),
+            encoder: Some(&stand_in),
+            relative_split_times: true,
+            preset: Some("veryfast"),
+            shader_cache: None,
+        };
+        let args: Vec<String> = plan.ffmpeg_args(&ctx, 3, 6).iter().map(|a| a.to_string_lossy().into()).collect();
+        let args = args.join(" ");
+        assert!(args.contains("libx264") && args.contains("-ss 11.917 -itsoffset -0.083 "), "{args}");
+    }
+
+    /// The sound is read with the video, as it was, where reading the input
+    /// twice wouldn't do: an address is asked once at a time, and FFmpeg sets
+    /// a jump in an MPEG-TS file's timestamps right for each reading by
+    /// itself, which would leave the sound apart from the picture.
+    #[test]
+    fn an_address_or_a_file_whose_timestamps_jump_is_read_once() {
+        let ff = ffmpeg_with(vec![x264()], vec![]);
+        let mut req = request();
+        req.options.preset = Some(AUTO.into());
+        let film = media(DynamicRange::Sdr, None);
+        let inputs = |args: &str| args.split(' ').filter(|arg| *arg == "-i").count();
+        let plan = Plan::build(&req, &film, &ff, None).unwrap();
+        assert!(plan.sound_read_apart);
+        assert_eq!(inputs(&args_string(&plan, 3, 6)), 2);
+
+        let mut recording = film.clone();
+        for (format, container) in [(Some("mpegts"), "ts"), (Some("mpeg"), "mpeg"), (Some("ogg"), "ogg"), (None, "ts")]
+        {
+            recording.format_name = format.map(String::from);
+            recording.container = Some(container.into());
+            let plan = Plan::build(&req, &recording, &ff, None).unwrap();
+            assert!(!plan.sound_read_apart, "{format:?} {container}");
+            let args = args_string(&plan, 3, 6);
+            assert_eq!(inputs(&args), 1, "{args}");
+            assert!(args.contains("-ss 12.000") && !args.contains("-itsoffset") && !args.contains("atrim"), "{args}");
+        }
+
+        req.input = "http://127.0.0.1:7539/api/strm/0123456789abcdef/media.mkv".into();
+        let plan = Plan::build(&req, &film, &ff, None).unwrap();
+        assert!(!plan.sound_read_apart);
+        let args = args_string(&plan, 3, 6);
+        assert_eq!(inputs(&args), 1, "{args}");
+        assert!(!args.contains("-itsoffset"), "{args}");
+    }
+
     #[test]
     fn a_conversion_to_mp4_makes_text_subtitles_its_own_and_tags_hevc_for_quicktime() {
         let ff = ffmpeg_with(vec![x264()], vec![]);
@@ -2885,6 +3521,7 @@ mod tests {
             catchup: false,
             warnings: vec![],
             segment_format: SegmentFormat::Ts,
+            sound_read_apart: true,
         };
         assert_eq!(plan.segment_for(0), 0);
         assert_eq!(plan.segment_for(3_999), 0);
@@ -3103,6 +3740,7 @@ mod tests {
                 accel: HwAccel::Qsv,
                 main10: false,
                 low_power,
+                reorder_frames: None,
             };
             let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ffmpeg_with(vec![enc], vec![]), None)
                 .unwrap();
@@ -3126,6 +3764,7 @@ mod tests {
                 accel,
                 main10: false,
                 low_power: false,
+                reorder_frames: None,
             };
             let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ffmpeg_with(vec![enc], vec![]), None)
                 .unwrap();
@@ -3263,6 +3902,226 @@ mod tests {
         }
     }
 
+    fn rkmpp() -> EncoderInfo {
+        EncoderInfo { name: "h264_rkmpp".into(), accel: HwAccel::Rkmpp, ..nvenc() }
+    }
+
+    /// A Rockchip board: MPP's encoder, its decoder into RGA's scaler for
+    /// the clips in `codecs`, RGA's P010 for those in `p010` (RGA3, the
+    /// RK3588's), and zimg tone mapping on the CPU.
+    fn rockchip(codecs: &[&str], p010: &[&str]) -> Ffmpeg {
+        let mut ff = ffmpeg_with(vec![rkmpp(), x264()], vec![Tonemapper::Zscale]);
+        ff.caps.hwaccels = vec!["rkmpp".into()];
+        (ff.caps.h264_metadata, ff.caps.hevc_metadata) = (true, true);
+        ff.caps.gpu_pipelines = vec![GpuPipeline {
+            accel: HwAccel::Rkmpp,
+            codecs: codecs.iter().map(|c| c.to_string()).collect(),
+            p010: p010.iter().map(|c| c.to_string()).collect(),
+            ..Default::default()
+        }];
+        ff
+    }
+
+    const RKMPP_DECODE_ARGS: &str =
+        "-init_hw_device rkmpp=rk -hwaccel rkmpp -hwaccel_device rk -hwaccel_output_format drm_prime";
+
+    #[test]
+    fn rockchip_keeps_sdr_on_its_video_engines() {
+        let ff = rockchip(&["hevc", "hevc10"], &["hevc10"]);
+        let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.pipeline, v.hw_decode.as_deref()), (Pipeline::Gpu(HwAccel::Rkmpp), Some("rkmpp")));
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains(RKMPP_DECODE_ARGS), "{args}");
+        assert!(
+            args.contains("[0:0]scale_rkrga=w=1920:h=1080:format=nv12:force_original_aspect_ratio=disable[vout]"),
+            "{args}"
+        );
+        // VBR under the cap, the keyframes where they are forced.
+        assert!(args.contains("-c:v h264_rkmpp -rc_mode VBR -b:v 8000k -maxrate 8000k -bufsize 16000k"), "{args}");
+        assert!(args.contains("-g 9999 -profile:v high -flags:v +low_delay"), "{args}");
+        assert!(!args.contains("cuda") && !args.contains("-bsf:v"), "{args}");
+        assert_eq!(plan.video_plan(&media(DynamicRange::Sdr, None), None).unwrap().pipeline.as_deref(), Some("gpu"));
+
+        // A software encoder standing in: RGA brings the frames to memory.
+        let ctx = ArgsContext {
+            input: Path::new("/media/movie.mkv"),
+            encoder: Some(&ff.caps.encoders[1]),
+            relative_split_times: true,
+            preset: None,
+            shader_cache: None,
+        };
+        let args: Vec<String> = plan.ffmpeg_args(&ctx, 0, 2).iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        let args = args.join(" ");
+        assert!(args.contains(RKMPP_DECODE_ARGS), "{args}");
+        assert!(
+            args.contains(
+                "[0:0]scale_rkrga=w=1920:h=1080:format=nv12:force_original_aspect_ratio=disable,\
+                 hwdownload,format=nv12,format=yuv420p[vout]"
+            ),
+            "{args}"
+        );
+        assert!(args.contains("-c:v libx264") && !args.contains("low_delay"), "{args}");
+
+        // Subtitles burned in: RGA scales, the CPU draws, MPP encodes NV12.
+        let mut req = request();
+        req.subtitle = Some(SubtitleBurnRequest { stream_index: Some(3), external_path: None });
+        let plan = Plan::build(&req, &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.pipeline, v.gpu_scale), (Pipeline::Software, Some(HwAccel::Rkmpp)));
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains(RKMPP_DECODE_ARGS), "{args}");
+        assert!(
+            args.contains("format=nv12:force_original_aspect_ratio=disable,hwdownload,format=nv12,setpts="),
+            "{args}"
+        );
+        assert!(args.contains(",format=nv12[vout]") && args.contains("-c:v h264_rkmpp"), "{args}");
+
+        // Kept at its size, the frames still come through RGA: 10 bits
+        // never come to memory in Rockchip's own packed format.
+        let mut req = request();
+        req.video.as_mut().unwrap().max_height = None;
+        let plan = Plan::build(&req, &ten_bit(media(DynamicRange::Sdr, None)), &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!(v.scales_on_gpu(Pipeline::Software), Some(HwAccel::Rkmpp));
+        assert_eq!(v.pipeline, Pipeline::Gpu(HwAccel::Rkmpp));
+    }
+
+    #[test]
+    fn rockchip_brings_hdr_to_the_tone_mapper_through_rga() {
+        // RGA3 makes P010: decoded by MPP, scaled by RGA, tone mapped on the
+        // CPU at the output's size, encoded by MPP.
+        let ff = rockchip(&["hevc", "hevc10"], &["hevc10"]);
+        let hdr = ten_bit(media(DynamicRange::Hdr10, None));
+        let plan = Plan::build(&request(), &hdr, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!(
+            (v.pipeline, v.hw_decode.as_deref(), v.gpu_scale, v.tonemap),
+            (Pipeline::Software, Some("rkmpp"), Some(HwAccel::Rkmpp), Some(Tonemapper::Zscale))
+        );
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains(RKMPP_DECODE_ARGS), "{args}");
+        assert!(
+            args.contains(&format!(
+                "[0:0]scale_rkrga=w=1920:h=1080:format=p010le:force_original_aspect_ratio=disable,hwdownload,\
+                 format=p010le,setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc,\
+                 {ZSCALE_TONEMAP},format=nv12[vout]"
+            )),
+            "{args}"
+        );
+        assert_eq!(plan.video_plan(&hdr, None).unwrap().pipeline.as_deref(), Some("hybrid"));
+
+        // Dolby Vision that OpenCL tone maps by its metadata: FFmpeg's own
+        // decoder brings it, on the CPU. HDR10 still comes through RGA.
+        let mut opencl = rockchip(&["hevc", "hevc10"], &["hevc10"]);
+        opencl.caps.tonemappers = vec![Tonemapper::Opencl, Tonemapper::Zscale];
+        let dv = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
+        let v = Plan::build(&request(), &dv, &opencl, None).unwrap().video.unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), None));
+        let v = Plan::build(&request(), &hdr, &opencl, None).unwrap().video.unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), Some("rkmpp")));
+
+        // RGA2 (RK3568) makes none: the CPU decodes, as it scales.
+        let ff = rockchip(&["hevc", "hevc10"], &[]);
+        let plan = Plan::build(&request(), &hdr, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.hw_decode.as_deref(), v.gpu_scale), (None, None));
+        let args = args_string(&plan, 0, 2);
+        assert!(!args.contains("rkmpp=rk") && !args.contains("scale_rkrga"), "{args}");
+        assert!(args.contains("-c:v h264_rkmpp"), "{args}");
+    }
+
+    #[test]
+    fn rockchip_leaves_to_the_cpu_what_its_engines_cant_take() {
+        let ff = rockchip(&["hevc", "h264"], &[]);
+        let decoded_by = |req: &JobRequest, media: &MediaInfo| {
+            let v = Plan::build(req, media, &ff, None).unwrap().video.unwrap();
+            (v.pipeline, v.hw_decode)
+        };
+        let cpu = (Pipeline::Software, None);
+        // RGA scales within 8 times: 4K made 240 lines is 9 times.
+        let mut small = request();
+        small.video.as_mut().unwrap().max_height = Some(240);
+        assert_eq!(decoded_by(&small, &media(DynamicRange::Sdr, None)), cpu);
+        small.video.as_mut().unwrap().max_height = Some(270);
+        assert_eq!(decoded_by(&small, &media(DynamicRange::Sdr, None)).0, Pipeline::Gpu(HwAccel::Rkmpp));
+        // RGA3 takes nothing narrower than 68 pixels.
+        let mut tiny = media(DynamicRange::Sdr, None);
+        (tiny.streams[0].width, tiny.streams[0].height) = (Some(64), Some(48));
+        assert_eq!(decoded_by(&request(), &tiny), cpu);
+        // Interlaced video is deinterlaced on the CPU, from the CPU's frames.
+        let mut interlaced = media(DynamicRange::Sdr, None);
+        interlaced.streams[0].interlaced = Some(true);
+        assert_eq!(decoded_by(&request(), &interlaced), cpu);
+        // A codec its tests didn't pass (VP9 here): the CPU, MPP encoding.
+        let mut vp9 = media(DynamicRange::Sdr, None);
+        vp9.streams[0].codec = "vp9".into();
+        assert_eq!(decoded_by(&request(), &vp9), cpu);
+        // Hardware decoding off.
+        let mut off = request();
+        off.options.hardware_decoding = false;
+        assert_eq!(decoded_by(&off, &media(DynamicRange::Sdr, None)), cpu);
+        assert!(rga_fits((1920, 1080), (240, 135)) && !rga_fits((1920, 1080), (238, 134)));
+    }
+
+    #[test]
+    fn rockchip_says_the_pixel_shape_its_encoder_leaves_out() {
+        let ff = rockchip(&["mpeg2video"], &[]);
+        // An anamorphic DVD: 720×480, its pixels 32:27 (16:9).
+        let mut dvd = media(DynamicRange::Sdr, None);
+        dvd.streams[0].codec = "mpeg2video".into();
+        (dvd.streams[0].width, dvd.streams[0].height) = (Some(720), Some(480));
+        dvd.streams[0].sample_aspect_ratio = Some("32:27".into());
+        let plan = Plan::build(&request(), &dvd, &ff, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().pipeline, Pipeline::Gpu(HwAccel::Rkmpp));
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("-bsf:v h264_metadata=sample_aspect_ratio=32/27"), "{args}");
+        // Made smaller (360 lines, 540 wide), the pixels keep their shape.
+        let mut req = request();
+        req.video.as_mut().unwrap().max_height = Some(360);
+        let v = Plan::build(&req, &dvd, &ff, None).unwrap().video.unwrap();
+        assert_eq!(((v.width, v.height), v.rkmpp_sample_aspect()), ((540, 360), Some((32, 27))));
+        // HEVC out: hevc_metadata.
+        req.video.as_mut().unwrap().codec = VideoCodec::Hevc;
+        let mut hevc = rockchip(&["mpeg2video"], &[]);
+        hevc.caps.encoders.insert(0, EncoderInfo { name: "hevc_rkmpp".into(), codec: VideoCodec::Hevc, ..rkmpp() });
+        let args = args_string(&Plan::build(&req, &dvd, &hevc, None).unwrap(), 0, 2);
+        assert!(args.contains("-c:v hevc_rkmpp") && args.contains("-profile:v main"), "{args}");
+        assert!(args.contains("-bsf:v hevc_metadata=sample_aspect_ratio=32/27"), "{args}");
+        // Encoders that write it themselves get no filter.
+        let nvidia = ffmpeg_with(vec![nvenc(), x264()], vec![]);
+        assert!(!args_string(&Plan::build(&request(), &dvd, &nvidia, None).unwrap(), 0, 2).contains("-bsf:v"));
+        // Square pixels say nothing.
+        assert!(
+            !args_string(&Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap(), 0, 2)
+                .contains("-bsf:v")
+        );
+        assert_eq!(sample_aspect_at(64 * 720 * 288, 45 * 576 * 360), Some((64, 45)));
+        assert_eq!(sample_aspect_at(4, 4), None);
+        // Too large for 16 bits: to a 10000th.
+        assert_eq!(sample_aspect_at(100_003, 50_000), Some((20_001, 10_000)));
+    }
+
+    #[test]
+    fn rockchip_decoding_that_failed_goes_to_the_cpu() {
+        let ff = rockchip(&["hevc"], &[]);
+        let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        assert!(plan.decodes_on_rkmpp() && !plan.decodes_on_quick_sync());
+        let taken = plan.without_rkmpp_decoding();
+        let v = taken.video.as_ref().unwrap();
+        assert!(!taken.decodes_on_rkmpp());
+        assert_eq!((v.pipeline, v.hw_decode.as_deref(), v.gpu_scale), (Pipeline::Software, None, None));
+        let args = args_string(&taken, 0, 2);
+        assert!(!args.contains("rkmpp=rk") && !args.contains("scale_rkrga"), "{args}");
+        assert!(args.contains("scale=1920:1080:flags=bicubic,format=nv12[vout]"), "{args}");
+        assert!(args.contains("-c:v h264_rkmpp"), "the encoder stays: {args}");
+        // Other plans are left as they are.
+        let nvidia = ffmpeg_with(vec![nvenc(), x264()], vec![]);
+        let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &nvidia, None).unwrap();
+        assert!(!plan.decodes_on_rkmpp());
+        assert_eq!(args_string(&plan.without_rkmpp_decoding(), 0, 2), args_string(&plan, 0, 2));
+    }
+
     /// HDR tone mapped by zimg or OpenCL comes to memory: the GPU scales it
     /// in 10 bits first, and the tone mapping works at the output's size.
     #[test]
@@ -3340,6 +4199,302 @@ mod tests {
         assert!(!args_string(&plan, 0, 2).contains("hwaccel_output_format"));
     }
 
+    /// The tags [`untagged_hdr_fix`] gives [`media`]'s untagged video.
+    const HDR_TAGS: &str = "setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc";
+
+    /// `ff` whose CPU tone maps with Pley's FFmpeg's tonemapx.
+    fn with_tonemapx(mut ff: Ffmpeg) -> Ffmpeg {
+        ff.caps.tonemapx = true;
+        ff.caps.ffmpeg_version = Some("9.0.2-pley".into());
+        ff
+    }
+
+    #[test]
+    fn tonemapx_is_told_the_peak_in_tens_of_cd_m2() {
+        let curve = "tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv";
+        assert_eq!(tonemapx(Some(4000), false, false), format!("{curve}:peak=400:apply_dovi=0:format=yuv420p"));
+        assert_eq!(tonemapx(Some(1234), false, false), format!("{curve}:peak=123.4:apply_dovi=0:format=yuv420p"));
+        let pq = tonemapx(Some(50_000), false, false);
+        assert_eq!(pq, format!("{curve}:peak=1000:apply_dovi=0:format=yuv420p"), "PQ's peak");
+        // Dolby Vision's metadata read only to reshape profile 5, from planar
+        // frames; from P010 into NV12 it is left unread whatever is asked.
+        assert_eq!(tonemapx(None, true, false), format!("{curve}:format=yuv420p"));
+        assert_eq!(tonemapx(None, true, true), format!("{curve}:apply_dovi=0:format=nv12"));
+    }
+
+    /// The CPU tone maps with tonemapx where FFmpeg has it: at the output's
+    /// size, by the peak HDR10's metadata gives where the probe read it,
+    /// else by tonemapx's own 1000 cd/m² (or Dolby Vision's). The job's
+    /// status says so; the setting and the tone mapper's name stay zscale.
+    #[test]
+    fn the_cpu_tone_maps_with_tonemapx_at_the_outputs_size() {
+        let ff = with_tonemapx(ffmpeg_with(vec![x264()], vec![Tonemapper::Zscale]));
+        let mut m = ten_bit(media(DynamicRange::Hdr10, None));
+        (m.streams[0].hdr10_metadata, m.streams[0].hdr10_peak) = (Some(true), Some(4000));
+        let plan = Plan::build(&request(), &m, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Zscale), None));
+        assert_eq!(v.tonemapx, Some(Tonemapx { peak: Some(4000), reshape: false }));
+        let args = args_string(&plan, 0, 2);
+        assert!(
+            args.contains(&format!(
+                "[0:0]{HDR_TAGS},scale=1920:1080:flags=bicubic,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709\
+                 :r=tv:peak=400:apply_dovi=0:format=yuv420p,format=yuv420p[vout]"
+            )),
+            "{args}"
+        );
+        assert!(!args.contains("zscale"), "{args}");
+        let shown = plan.video_plan(&m, None).unwrap();
+        assert_eq!((shown.tonemap, shown.tonemapx, shown.tonemap_quality), (Some(Tonemapper::Zscale), true, None));
+        assert!(!plan.warnings.iter().any(|w| w.contains("tone map")), "{:?}", plan.warnings);
+
+        // Kept at its size: nothing scales it.
+        let mut req = request();
+        req.video.as_mut().unwrap().max_height = None;
+        let args = args_string(&Plan::build(&req, &m, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains(&format!("[0:0]{HDR_TAGS},tonemapx=tonemap=bt2390:")), "{args}");
+
+        // Without a peak said, or without the metadata: tonemapx's own.
+        let args_for = |m: &MediaInfo| args_string(&Plan::build(&request(), m, &ff, None).unwrap(), 0, 2);
+        for (has, peak) in [(Some(false), None), (None, None), (Some(true), None)] {
+            (m.streams[0].hdr10_metadata, m.streams[0].hdr10_peak) = (has, peak);
+            let args = args_for(&m);
+            assert!(args.contains(":r=tv:apply_dovi=0:format=yuv420p,format=yuv420p[vout]"), "{args}");
+        }
+
+        // HLG, which says no peak, tone mapped from its own transfer (BT.2446's method B).
+        let mut hlg = ten_bit(media(DynamicRange::Hlg, None));
+        hlg.streams[0].color_transfer = Some("arib-std-b67".into());
+        hlg.streams[0].color_primaries = Some("bt2020".into());
+        hlg.streams[0].color_space = Some("bt2020nc".into());
+        let args = args_for(&hlg);
+        assert!(
+            args.contains("[0:0]scale=1920:1080:flags=bicubic,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv:apply_dovi=0:format=yuv420p,"),
+            "{args}"
+        );
+
+        // Dolby Vision over HDR10 by the base layer's peak; profile 7's full
+        // enhancement layer from its base layer, its metadata unread.
+        let mut p81 = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
+        (p81.streams[0].hdr10_metadata, p81.streams[0].hdr10_peak) = (Some(true), Some(1000));
+        assert!(args_for(&p81).contains(":r=tv:peak=100:apply_dovi=0:format=yuv420p,"), "{}", args_for(&p81));
+        let mut fel = ten_bit(media(DynamicRange::DolbyVision, Some(7)));
+        fel.streams[0].dv_bl_compat = Some(6);
+        fel.streams[0].dv_el = Some(DolbyVisionLayer::Fel);
+        (fel.streams[0].hdr10_metadata, fel.streams[0].hdr10_peak) = (Some(true), Some(1000));
+        assert!(args_for(&fel).contains(":r=tv:peak=100:apply_dovi=0:format=yuv420p,"), "{}", args_for(&fel));
+
+        // Where FFmpeg has no tonemapx, zimg's chain, as before.
+        let zimg = ffmpeg_with(vec![x264()], vec![Tonemapper::Zscale]);
+        let plan = Plan::build(&request(), &m, &zimg, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().tonemapx, None);
+        assert!(args_string(&plan, 0, 2).contains(&zscale_tonemap(1920, 1080)));
+        assert!(!plan.video_plan(&m, None).unwrap().tonemapx);
+    }
+
+    /// Dolby Vision profile 5 is reshaped by tonemapx, which needs its
+    /// frames planar and its metadata, which FFmpeg's own decoder reads:
+    /// Rockchip's and Quick Sync's decoders pass none on, so the CPU decodes
+    /// it there. On a CPU's Vulkan it goes to tonemapx rather than
+    /// libplacebo; libplacebo on a GPU keeps it.
+    #[test]
+    fn tonemapx_reshapes_profile_5_from_planar_frames() {
+        let p5 = ten_bit(media(DynamicRange::DolbyVision, Some(5)));
+        let ff = with_tonemapx(ffmpeg_with(vec![x264()], vec![Tonemapper::Zscale]));
+        let plan = Plan::build(&request(), &p5, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.tonemap, v.tonemapx), (Some(Tonemapper::Zscale), Some(Tonemapx { peak: None, reshape: true })));
+        assert!(!plan.warnings.iter().any(|w| w.contains("Dolby Vision")), "{:?}", plan.warnings);
+        let args = args_string(&plan, 0, 2);
+        assert!(
+            args.contains(&format!(
+                "[0:0]{HDR_TAGS},scale=1920:1080:flags=bicubic,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709\
+                 :p=bt709:r=tv:format=yuv420p,format=yuv420p[vout]"
+            )),
+            "{args}"
+        );
+
+        // libplacebo on the CPU's Vulkan comes last, and tonemapx takes it;
+        // on a GPU libplacebo comes first, and keeps it.
+        let on_cpu = with_tonemapx(ffmpeg_with(vec![x264()], vec![Tonemapper::Zscale, Tonemapper::Libplacebo]));
+        assert_eq!(
+            Plan::build(&request(), &p5, &on_cpu, None).unwrap().video.unwrap().tonemap,
+            Some(Tonemapper::Zscale)
+        );
+        let on_gpu = with_tonemapx(ffmpeg_with(vec![x264()], vec![Tonemapper::Libplacebo, Tonemapper::Zscale]));
+        let v = Plan::build(&request(), &p5, &on_gpu, None).unwrap().video.unwrap();
+        assert_eq!((v.tonemap, v.tonemapx), (Some(Tonemapper::Libplacebo), None));
+
+        // NVIDIA's scaler brings it in P010: FFmpeg converts it for tonemapx,
+        // which makes planar frames. HDR10 goes from P010 to NV12 as it is.
+        let mut cuda = with_tonemapx(ffmpeg_with(vec![nvenc(), x264()], vec![Tonemapper::Zscale]));
+        cuda.caps.gpu_pipelines =
+            vec![GpuPipeline { accel: HwAccel::Nvenc, codecs: vec!["hevc10".into()], ..Default::default() }];
+        let args = args_string(&Plan::build(&request(), &p5, &cuda, None).unwrap(), 0, 2);
+        assert!(
+            args.contains(&format!(
+                "[0:0]scale_cuda=w=1920:h=1080:format=p010le,hwdownload,format=p010le,{HDR_TAGS},tonemapx=tonemap=bt2390\
+                 :desat=0:t=bt709:m=bt709:p=bt709:r=tv:format=yuv420p,format=yuv420p[vout]"
+            )),
+            "{args}"
+        );
+        let hdr10 = ten_bit(media(DynamicRange::Hdr10, None));
+        let args = args_string(&Plan::build(&request(), &hdr10, &cuda, None).unwrap(), 0, 2);
+        assert!(
+            args.contains(&format!(
+                "[0:0]scale_cuda=w=1920:h=1080:format=p010le,hwdownload,format=p010le,{HDR_TAGS},tonemapx=tonemap=bt2390\
+                 :desat=0:t=bt709:m=bt709:p=bt709:r=tv:apply_dovi=0:format=nv12,format=nv12[vout]"
+            )),
+            "{args}"
+        );
+        assert!(args.contains("-c:v h264_nvenc"), "{args}");
+
+        // Rockchip: HDR10 through RGA in P010, tone mapped into NV12 for its
+        // encoder; profile 5 decoded by the CPU instead of MPP.
+        let rk = with_tonemapx(rockchip(&["hevc", "hevc10"], &["hevc10"]));
+        let plan = Plan::build(&request(), &hdr10, &rk, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().hw_decode.as_deref(), Some("rkmpp"));
+        let args = args_string(&plan, 0, 2);
+        assert!(
+            args.contains(&format!(
+                "[0:0]scale_rkrga=w=1920:h=1080:format=p010le:force_original_aspect_ratio=disable,hwdownload,\
+                 format=p010le,{HDR_TAGS},tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv:apply_dovi=0\
+                 :format=nv12,format=nv12[vout]"
+            )),
+            "{args}"
+        );
+        let plan = Plan::build(&request(), &p5, &rk, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.hw_decode.as_deref(), v.gpu_scale), (None, None));
+        let args = args_string(&plan, 0, 2);
+        assert!(!args.contains("rkmpp=rk") && !args.contains("scale_rkrga"), "{args}");
+        assert!(args.contains(":r=tv:format=yuv420p,format=nv12[vout]"), "{args}");
+        assert!(args.contains("-c:v h264_rkmpp"), "{args}");
+        // zimg's chain doesn't read the metadata: MPP decodes it, as before.
+        let v = Plan::build(&request(), &p5, &rockchip(&["hevc", "hevc10"], &["hevc10"]), None).unwrap().video.unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Zscale), Some("rkmpp")));
+
+        // Quick Sync: HDR10 decoded and scaled by it, in P010; profile 5
+        // decoded by FFmpeg's own decoder, whole, scaled on the CPU.
+        let mut qsv = with_tonemapx(intel(HwAccel::Qsv, false));
+        qsv.caps.tonemappers = vec![Tonemapper::Zscale];
+        let plan = Plan::build(&request(), &hdr10, &qsv, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().hw_decode.as_deref(), Some("qsv"));
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("[0:0]vpp_qsv=w=1920:h=1080:format=p010le,hwdownload,format=p010le,"), "{args}");
+        assert!(args.contains(":apply_dovi=0:format=nv12,format=nv12[vout]"), "{args}");
+        let plan = Plan::build(&request(), &p5, &qsv, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert!(v.hw_decode.as_deref() != Some("qsv") && v.gpu_scale.is_none(), "{:?}", v.hw_decode);
+        let args = args_string(&plan, 0, 2);
+        assert!(
+            args.contains("scale=1920:1080:flags=bicubic,tonemapx=") && args.contains(":r=tv:format=yuv420p,"),
+            "{args}"
+        );
+
+        // VAAPI's encoder takes tonemapx's frames, uploaded.
+        let mut vaapi = with_tonemapx(intel(HwAccel::Vaapi, false));
+        vaapi.caps.tonemappers = vec![Tonemapper::Zscale];
+        vaapi.caps.vaapi_tonemappers = vec![Tonemapper::Zscale];
+        let plan = Plan::build(&request(), &p5, &vaapi, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().encoder.as_ref().unwrap().name, "h264_vaapi");
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains(":r=tv:format=yuv420p,format=nv12,hwupload=derive_device=vaapi[vout]"), "{args}");
+    }
+
+    /// Media info from before probes read HDR10's peak has the first frames
+    /// of the stream tonemapx tone maps read for it at the job's start.
+    #[test]
+    fn tonemapx_wants_the_peak_media_info_from_before_lacks() {
+        let ff = with_tonemapx(ffmpeg_with(vec![x264()], vec![Tonemapper::Zscale]));
+        let wants = |has: Option<bool>, peak: Option<u32>, ff: &Ffmpeg| {
+            let mut m = ten_bit(media(DynamicRange::Hdr10, None));
+            (m.streams[0].hdr10_metadata, m.streams[0].hdr10_peak) = (has, peak);
+            Plan::build(&request(), &m, ff, None).unwrap().wants_hdr10_peak(&m)
+        };
+        assert_eq!(wants(None, None, &ff), Some(0), "not looked for");
+        assert_eq!(wants(Some(true), None, &ff), Some(0), "looked for before the peak was");
+        assert_eq!(wants(Some(true), Some(1000), &ff), None);
+        // MaxCLL alone is read too: without a mastering display, a peak
+        // not said may be from before it was.
+        assert_eq!(wants(Some(false), None, &ff), Some(0));
+        assert_eq!(wants(Some(false), Some(800), &ff), None);
+        let zimg = ffmpeg_with(vec![x264()], vec![Tonemapper::Zscale]);
+        assert_eq!(wants(None, None, &zimg), None, "zimg's chain reads it itself");
+        let placebo = with_tonemapx(ffmpeg_with(vec![x264()], vec![Tonemapper::Libplacebo, Tonemapper::Zscale]));
+        assert_eq!(wants(None, None, &placebo), None);
+        // Neither HLG nor profile 5 has an HDR10 picture.
+        for m in [ten_bit(media(DynamicRange::Hlg, None)), ten_bit(media(DynamicRange::DolbyVision, Some(5)))] {
+            assert_eq!(Plan::build(&request(), &m, &ff, None).unwrap().wants_hdr10_peak(&m), None);
+        }
+        // The stream tonemapx tone maps, not the file's first.
+        let mut two = ten_bit(media(DynamicRange::Sdr, None));
+        let mut second = ten_bit(media(DynamicRange::Hdr10, None)).streams[0].clone();
+        second.index = 4;
+        two.streams.push(second);
+        let mut req = request();
+        req.video.as_mut().unwrap().stream_index = Some(4);
+        assert_eq!(Plan::build(&req, &two, &ff, None).unwrap().wants_hdr10_peak(&two), Some(4));
+    }
+
+    /// Dolby Vision's metadata is read only to reshape profile 5: other
+    /// Dolby Vision is tone mapped by the peak HDR10's metadata gives, or
+    /// 1000 cd/m², whether the CPU or the GPU scaled it, so renditions and
+    /// processes made either way match.
+    #[test]
+    fn other_dolby_vision_tone_maps_alike_however_its_frames_come() {
+        let mut p81 = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
+        (p81.streams[0].hdr10_metadata, p81.streams[0].hdr10_peak) = (Some(false), None);
+        let mut p84 = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
+        p84.streams[0].dv_bl_compat = Some(4);
+        p84.streams[0].color_transfer = Some("arib-std-b67".into());
+        let cpu = with_tonemapx(ffmpeg_with(vec![x264()], vec![Tonemapper::Zscale]));
+        let mut gpu = with_tonemapx(ffmpeg_with(vec![nvenc(), x264()], vec![Tonemapper::Zscale]));
+        gpu.caps.gpu_pipelines =
+            vec![GpuPipeline { accel: HwAccel::Nvenc, codecs: vec!["hevc10".into()], ..Default::default() }];
+        for m in [&p81, &p84] {
+            let on_cpu = args_string(&Plan::build(&request(), m, &cpu, None).unwrap(), 0, 2);
+            assert!(on_cpu.contains("scale=1920:1080:flags=bicubic,tonemapx="), "{on_cpu}");
+            assert!(on_cpu.contains(":r=tv:apply_dovi=0:format=yuv420p,"), "{on_cpu}");
+            let on_gpu = args_string(&Plan::build(&request(), m, &gpu, None).unwrap(), 0, 2);
+            assert!(on_gpu.contains("scale_cuda=") && on_gpu.contains(":r=tv:apply_dovi=0:format=nv12,"), "{on_gpu}");
+        }
+    }
+
+    /// jellyfin-ffmpeg's tonemapx keeps every frame's Dolby Vision metadata
+    /// it reshapes by (Pley's patch 1003 fixes it in Pley's FFmpeg): it tone
+    /// maps HDR10 and HLG there, and profile 5 goes where it went before,
+    /// its metadata unread by tonemapx.
+    #[test]
+    fn only_pleys_tonemapx_reshapes_profile_5() {
+        let p5 = ten_bit(media(DynamicRange::DolbyVision, Some(5)));
+        let mut jellyfin = with_tonemapx(ffmpeg_with(vec![x264()], vec![Tonemapper::Zscale, Tonemapper::Libplacebo]));
+        jellyfin.caps.ffmpeg_version = Some("7.1.3-Jellyfin".into());
+        // libplacebo, on the CPU's Vulkan, reshapes it.
+        let v = Plan::build(&request(), &p5, &jellyfin, None).unwrap().video.unwrap();
+        assert_eq!(v.tonemap, Some(Tonemapper::Libplacebo));
+        // Without it, tonemapx tone maps it as zimg's chain did: off colors,
+        // with a warning, decoded by MPP on a Rockchip board.
+        jellyfin.caps.tonemappers = vec![Tonemapper::Zscale];
+        let plan = Plan::build(&request(), &p5, &jellyfin, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!(v.tonemapx, Some(Tonemapx { peak: None, reshape: false }));
+        assert!(args_string(&plan, 0, 2).contains(":r=tv:apply_dovi=0:format=yuv420p,"));
+        assert!(
+            plan.warnings.iter().any(|w| w.contains("Dolby Vision P5 plays with off colors")),
+            "{:?}",
+            plan.warnings
+        );
+        let mut rk = with_tonemapx(rockchip(&["hevc", "hevc10"], &["hevc10"]));
+        rk.caps.ffmpeg_version = Some("7.1.3-Jellyfin".into());
+        let v = Plan::build(&request(), &p5, &rk, None).unwrap().video.unwrap();
+        assert_eq!((v.hw_decode.as_deref(), v.tonemapx.map(|t| t.reshape)), (Some("rkmpp"), Some(false)));
+        // HDR10 is tone mapped by it all the same.
+        let hdr10 = ten_bit(media(DynamicRange::Hdr10, None));
+        let v = Plan::build(&request(), &hdr10, &jellyfin, None).unwrap().video.unwrap();
+        assert_eq!(v.tonemapx, Some(Tonemapx { peak: None, reshape: false }));
+    }
+
     /// What an Intel N100 (or any recent Intel graphics) passes at start-up:
     /// Quick Sync's encoders on Windows (`Qsv`) or VAAPI's on Linux, their
     /// zero-copy pipeline for the codecs they decode, and Vulkan's decoder
@@ -3354,6 +4509,7 @@ mod tests {
             accel,
             main10,
             low_power: false,
+            reorder_frames: None,
         };
         let mappers = [Tonemapper::Libplacebo, Tonemapper::Opencl, Tonemapper::Zscale];
         let mappers = mappers.into_iter().filter(|m| vulkan || *m != Tonemapper::Libplacebo).collect();
@@ -4340,6 +5496,7 @@ mod tests {
             accel: HwAccel::Amf,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let mut ff = ffmpeg_with(vec![amf, x264()], vec![Tonemapper::Libplacebo, Tonemapper::Opencl]);
         ff.caps.hwaccels = ["d3d11va", "vulkan"].map(String::from).to_vec();
@@ -4370,6 +5527,7 @@ mod tests {
             accel: HwAccel::Amf,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
@@ -4904,8 +6062,11 @@ mod tests {
         assert!(plan.video.as_ref().unwrap().copy);
     }
 
-    /// Copied sound beside transcoded video starts at the seek point, as the
-    /// video does, not with the packets before it the seek landed on.
+    /// Copied sound beside transcoded video leaves out the packets before
+    /// the seek point the seek landed on: it starts where a process going on
+    /// through would have started the segment's sound, the encoder's reorder
+    /// delay before the video, or with the video for an encoder that holds
+    /// no frame back.
     #[test]
     fn copied_audio_after_a_restart_leaves_out_what_came_before_the_seek() {
         let ff = ffmpeg_with(vec![x264()], vec![]);
@@ -4914,7 +6075,16 @@ mod tests {
         let plan = Plan::build(&req, &media(DynamicRange::Sdr, None), &ff, None).unwrap();
         assert!(plan.audio.as_ref().unwrap().copy && !plan.video.as_ref().unwrap().copy);
         let args = args_string(&plan, 3, 8);
+        assert!(args.contains("-ss 11.917 -itsoffset -0.083"), "{args}");
+        assert!(
+            args.contains("-c:a copy -bsf:a noise=drop=lt(pts*tb\\,-0.083)+gte(pts*tb\\,19.917) -map_metadata"),
+            "{args}"
+        );
+        req.options.preset = Some("ultrafast".into());
+        let plan = Plan::build(&req, &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        let args = args_string(&plan, 3, 8);
         assert!(args.contains("-ss 12.000") && args.contains("-c:a copy -copypriorss:a 0 -map_metadata"), "{args}");
+        req.options.preset = None;
         // Nothing to leave out from the start.
         assert!(!args_string(&plan, 0, 8).contains("copypriorss"));
         // A remux keeps the sound from its keyframe, with its video.
@@ -5002,13 +6172,9 @@ mod tests {
         assert!(!seeks_back(&m), "no B-frames, no back-off");
     }
 
-    /// FFmpeg, when it is on the PATH (it isn't in CI).
+    /// FFmpeg with libx264, as the tests that make clips need it.
     fn real_ffmpeg() -> bool {
-        let found = std::process::Command::new("ffmpeg").arg("-version").output().is_ok_and(|o| o.status.success());
-        if !found {
-            eprintln!("ffmpeg not found: skipped");
-        }
-        found
+        crate::testing::has_encoder("libx264")
     }
 
     /// First packet time of each stream kind (`v`, `a`) in an MPEG-TS file.
@@ -5143,12 +6309,7 @@ mod tests {
     /// FFmpeg finds the fonts in a folder whose name needs escaping.
     #[test]
     fn ffmpeg_reads_fonts_from_an_escaped_folder() {
-        if !real_ffmpeg() {
-            return;
-        }
-        let filters = std::process::Command::new("ffmpeg").args(["-hide_banner", "-filters"]).output().unwrap();
-        if !String::from_utf8_lossy(&filters.stdout).contains(" subtitles ") {
-            eprintln!("ffmpeg without libass: skipped");
+        if !crate::testing::has_filter("subtitles") {
             return;
         }
         let dir = tempfile::tempdir().unwrap();

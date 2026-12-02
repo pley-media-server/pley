@@ -8,8 +8,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-01
+
 ### Added
 
+- Settings › Playback › Player can play everything on AVPlay instead of
+  choosing a player for each file.
+- Themes and accents, under Settings → Appearance, kept for each profile
+  on the TV.
 - A library's Collections are grouped by category, and can be narrowed
   to one category; a collection's page shows its category.
 - A row's See all opens the collection it shows, and a Home row of
@@ -37,43 +43,7 @@ describes how they are made.
   a key is pressed on the TV.
 - When the server has video transcoding turned off, the Quality menu
   offers only Original.
-
-### Changed
-
-- English words are spelled the American way: color, favorite, program.
-- Recommended no longer ends with a row of every collection: it shows
-  the rows administrators chose.
-- The TV starts straight into Home as the profile it was left on when it
-  has no PIN, where a household of several profiles was asked "Who's
-  watching?" each time. A profile with a PIN still asks first, and Switch
-  profile still shows every profile. Settings' Always start as
-  calls this Profile used last, where it said Ask who's watching.
-
-### Security
-
-- A crafted file's picture subtitles (PGS, DVB, VobSub) can no longer keep
-  the app busy: decoding one moment of them stops after a set amount of
-  work, far more than real subtitles take, and that moment isn't shown.
-- A crafted file's picture subtitles can no longer run the app out of
-  memory: a track is read up to 100,000 samples and 512 MiB, a moment's
-  pictures are a 4K screen's pixels at most (2 pictures for PGS, 32 for
-  DVB), and the frames kept decoded hold 128 MiB besides the one showing.
-  Real subtitles show as before.
-- The token goes only to the server's own origin, never to an address
-  elsewhere that the server hands out.
-- Before the token goes to the server's address, the server proves it is
-  the one the TV signed in to, at that address: the access token waits for
-  a proof made on this network within the half hour, the refresh token and
-  a profile's PIN for one made then. Another device at the address on
-  another network gets nothing, nor does one passing the challenge on to
-  the server from elsewhere; the TV says "Another device answers there."
-  One that takes the address on the TV's own network may get an access
-  token (an hour's) within the half hour, never the refresh token. A
-  sign-in from before starts checking within the hour, as its token is
-  renewed.
-
-### Added
-
+- Live TV's player shows how a channel plays, as a film's player does.
 - Pley for Samsung TV is in French and Spanish as well as English: the
   account's language, else the TV's, else the server's. Settings → Profile
   → Language picks the account's, on all its devices, and the app changes
@@ -135,6 +105,30 @@ describes how they are made.
 
 ### Changed
 
+- The player's Previous, Play/Pause and Next show no name under them when
+  focused: their icons say what they do. The other buttons keep theirs.
+- The avatar at the top of the rail shows the profile's picture, or its
+  own color, under every theme.
+- Up Next's card shows the next title's name without its picture, so it
+  covers less of the credits. Its countdown is in Play now: "Play now (7)"
+  with a sweep that fills the button.
+- Playback details name Rockchip MPP when a Rockchip server's video
+  engines made the transcode.
+- Movies, shows and music without a picture show Pley's mark on their
+  placeholder instead of their title, which the caption under it shows,
+  with a clapperboard, a TV or notes in it for their kind of library.
+- English words are spelled the American way: color, favorite, program.
+- Recommended no longer ends with a row of every collection: it shows
+  the rows administrators chose.
+- The TV starts straight into Home as the profile it was left on when it
+  has no PIN, where a household of several profiles was asked "Who's
+  watching?" each time. A profile with a PIN still asks first, and Switch
+  profile still shows every profile. Settings' Always start as
+  calls this Profile used last, where it said Ask who's watching.
+- Skip Intro and Skip Credits show on their own for 8 seconds as an intro
+  or the credits begin, then only with the controls, so they don't sit
+  over the picture for the whole segment. Once they go, OK and the arrows
+  work as with nothing on screen.
 - Requests: a sign-in from before the app could ask says "Sign in again to ask for movies
   and shows" without a second line, and its button reads Sign in.
 - The app's icon is square, as the TV's menu draws the other apps, where
@@ -186,9 +180,19 @@ describes how they are made.
 
 - The player's Back 10 seconds and Forward 10 seconds buttons. Left and
   Right still seek.
+- The player's controls no longer say "Ends at" with a time under the
+  clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos and music.
 
 ### Fixed
 
+- Seeking and resuming work in files played as they are on 2019 and older
+  sets, and a stream on them keeps its sound.
+- Seeking in a song works when the TV won't seek in its file, and holding
+  a key on Now Playing seeks once.
+- A title whose size isn't known yet shows none, not "0 B".
+- Up Next no longer comes during credits that something follows (an
+  after-credits scene, a show's last minutes); it comes at the end instead.
 - A video whose audio the TV can't decode plays with the audio converted
   by the server, or another track, instead of failing after a transcode.
 - A collection's page shows its titles under Play and Shuffle, where they
@@ -243,6 +247,29 @@ describes how they are made.
   a show, 單集 for an episode, 藝人 for an artist, 類型 for a genre, 項目
   for an item and 設定檔 for a Dolby Vision profile, and quotes with 「」.
 
+### Security
+
+- A crafted file's picture subtitles (PGS, DVB, VobSub) can no longer keep
+  the app busy: decoding one moment of them stops after a set amount of
+  work, far more than real subtitles take, and that moment isn't shown.
+- A crafted file's picture subtitles can no longer run the app out of
+  memory: a track is read up to 100,000 samples and 512 MiB, a moment's
+  pictures are a 4K screen's pixels at most (2 pictures for PGS, 32 for
+  DVB), and the frames kept decoded hold 128 MiB besides the one showing.
+  Real subtitles show as before.
+- The token goes only to the server's own origin, never to an address
+  elsewhere that the server hands out.
+- Before the token goes to the server's address, the server proves it is
+  the one the TV signed in to, at that address: the access token waits for
+  a proof made on this network within the half hour, the refresh token and
+  a profile's PIN for one made then. Another device at the address on
+  another network gets nothing, nor does one passing the challenge on to
+  the server from elsewhere; the TV says "Another device answers there."
+  One that takes the address on the TV's own network may get an access
+  token (an hour's) within the half hour, never the refresh token. A
+  sign-in from before starts checking within the hour, as its token is
+  renewed.
+
 ## [0.0.1] - 2026-10-29
 
 ### Added
@@ -250,5 +277,6 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/7e14bb9d498d054a73b2176cd8949b6864ffacd9...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01.2...HEAD
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01.2
 [0.0.1]: https://github.com/pley-media-server/pley/tree/7e14bb9d498d054a73b2176cd8949b6864ffacd9

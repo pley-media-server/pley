@@ -89,6 +89,9 @@
       "strm": ".strm files",
       "strmHint": "Use .strm files to play videos from web addresses.",
       "strmToggle": "Read .strm files",
+      "strmProbe": "Preload media info from .strm files",
+      "strmProbeHint": "After each library scan, request each new .strm file's address and store the video's media info (tracks, length, size).",
+      "strmProbeToggle": "Preload media info from .strm files",
       "markers": "Detect intros and credits",
       "markersHint": "Compare the audio of episodes in the background to offer Skip Intro and Skip Credits. Chapters named Intro or Credits are always used.",
       "noChromaprint": "This FFmpeg lacks Chromaprint, so only chapters can mark intros and credits.",
@@ -177,6 +180,7 @@
       "detected": "Detected encoders: {{encoders}}",
       "accelHint": "Encoder used for video transcodes.",
       "softwareInstead": "{{reason}}: transcodes are encoded in software instead.",
+      "rockchipChipUnknown": "Rockchip's video engines can't read which chip they are on, so they decode and encode H.264 but not HEVC, VP9 or AV1. In Docker, give the container security_opt: systempaths=unconfined, and apparmor=unconfined where AppArmor runs.",
       "decoding": "Hardware decoding",
       "decodingHint": "Decode on the GPU when possible.",
       "decodedOnCpu": "{{reason}}: videos are decoded on the CPU.",
@@ -193,9 +197,10 @@
       "tonemapInstead": "{{reason}}: {{fallback}}",
       "tonemapWithAnother": "{{reason}}: transcodes tone map with another instead.",
       "builds": {
-        "windows": "<gyan>gyan.dev's full build</gyan> or <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "windows": "the one Pley's Windows installer brings, <gyan>gyan.dev's full build</gyan> or <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "linux": "the one Pley's Docker image brings, or <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "macos": "Homebrew's ffmpeg-full",
-        "any": "<gyan>gyan.dev's full build</gyan> on Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> on Windows and Linux, or Homebrew's ffmpeg-full on a Mac"
+        "any": "the one Pley's Docker image or Windows installer brings, <gyan>gyan.dev's full build</gyan> on Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> on Windows and Linux, or Homebrew's ffmpeg-full on a Mac"
       }
     },
     "load": {
@@ -230,7 +235,8 @@
       "qsv": "needs an Intel graphics chip",
       "amf": "needs an AMD graphics card",
       "vaapi": "needs an Intel or AMD graphics chip",
-      "videotoolbox": "needs an FFmpeg with VideoToolbox"
+      "videotoolbox": "needs an FFmpeg with VideoToolbox",
+      "rkmpp": "needs a Rockchip chip and Rockchip's kernel"
     },
     "tonemapNeeds": {
       "libplacebo": "needs libplacebo and a Vulkan GPU",
@@ -247,6 +253,8 @@
     "fitDecoding": "Turned on: {{accel}} decodes on the GPU.",
     "presetHevc": "{{name}} encodes H.264 here: this applies to HEVC, and when software encodes instead.",
     "presetHdr": "{{name}} encodes here: this applies to transcodes that keep HDR, and when software encodes instead.",
+    "presetHdrDownloads": "{{name}} encodes here: this applies to downloads that keep HDR, and when software encodes instead.",
+    "hdrToSdr": "{{name}} encodes no 10-bit HEVC here: HDR is tone mapped to SDR for playback, HDR screens included, rather than kept by the far slower software encoder. Downloads keep it.",
     "presetSoftware": "{{name}} encodes here: this applies only when software encodes instead.",
     "newerTranscoder": "needs a newer transcoder",
     "notAvailableHere": "not available here",
@@ -754,7 +762,12 @@
       "restarts_other": "{{count}} restarts",
       "burnIn": "burn-in subs",
       "copied": "{{codec}} (copy)",
-      "preset": "preset {{preset}}"
+      "preset": "preset {{preset}}",
+      "tonemapQuality": {
+        "high": "high quality",
+        "balanced": "balanced quality",
+        "fast": "fast quality"
+      }
     },
     "live": {
       "runningJobs": "Running jobs",

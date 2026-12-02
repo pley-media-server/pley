@@ -48,6 +48,7 @@ import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.Artwork
 import app.pley.android.designsystem.image.ArtworkImage
+import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.tile.ArtworkTile
 import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.designsystem.tile.TileCaption
@@ -56,6 +57,7 @@ import app.pley.android.designsystem.tile.TileStyle
 import app.pley.android.model.CastMember
 import app.pley.android.model.DiscoverDetail
 import app.pley.android.model.DiscoverSeason
+import app.pley.android.model.ItemKind
 import app.pley.android.model.SeasonState
 import app.pley.android.model.TitleKind
 import app.pley.android.model.format.formatRuntime
@@ -211,6 +213,7 @@ private fun TitlePage(page: TitleUiState.Ready, texts: RequestTexts, vm: Discove
  */
 @Composable
 private fun TitleHeader(page: TitleUiState.Ready, texts: RequestTexts, on: TitleActionHandlers, onRetry: () -> Unit) {
+    val palette = PleyColors.palette
     val metrics = LocalPhoneMetrics.current
     val tier = LocalPhoneDeviceTier.current
     val wide = metrics.widthClass != WidthClass.Compact
@@ -230,8 +233,8 @@ private fun TitleHeader(page: TitleUiState.Ready, texts: RequestTexts, on: Title
                 .drawWithCache {
                     val fade = Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.45f to PleyColors.Bg.copy(alpha = 0.35f),
-                        1f to PleyColors.Bg,
+                        0.45f to palette.bg.copy(alpha = 0.35f),
+                        1f to palette.bg,
                         startY = size.height * 0.4f,
                         endY = size.height,
                     )
@@ -268,7 +271,7 @@ private fun Poster(detail: DiscoverDetail, origin: String, width: Dp) {
     Artwork(
         image = remember(detail.posterUrl, origin) { ArtworkImage.of(detail.posterUrl, origin) },
         title = detail.title,
-        titleStyle = MaterialTheme.typography.labelMedium,
+        mark = MarkGlyph.of(detail.kind),
         modifier = Modifier
             .width(width)
             .aspectRatio(2f / 3f)
@@ -359,7 +362,7 @@ private fun SeasonRow(season: DiscoverSeason, detail: DiscoverDetail, manage: Bo
         Artwork(
             image = remember(season.posterUrl, origin) { ArtworkImage.of(season.posterUrl, origin) },
             title = name,
-            titleStyle = MaterialTheme.typography.labelSmall,
+            mark = MarkGlyph.of(ItemKind.Season),
             modifier = Modifier
                 .width(SeasonPosterWidth)
                 .aspectRatio(2f / 3f)

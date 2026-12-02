@@ -1,16 +1,18 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { markGlyph } from "pley-placeholder";
 import { errorMessage, isApiError } from "../../api/client";
 import type { HistoryEntry, SubtitleMode } from "../../api/types";
 import { displayAddress } from "../../auth/addresses";
 import { episodeLabel, languageName, relativeTime } from "../../format/format";
 import { currentLanguage, LANGUAGES as APP_LANGUAGES, pickLanguage, supportedLanguage, t, type Language } from "../../i18n";
-import type { Probe } from "../../platform";
+import type { PlayerChoice, Probe } from "../../platform";
 import { AUTO, ORIGINAL, PRESETS, presetById } from "../../player/quality";
 import type { AppState, Settings } from "../../state";
 import { fontsHere, SUBTITLE_FONTS, SUBTITLE_POSITIONS } from "../../subs/style";
 import { useUi } from "../context";
 import { Art, artCandidates } from "../kit/art";
+import { ProfileAvatar } from "../kit/avatar";
 import { Pill, TextButton } from "../kit/buttons";
 import { F, G } from "../kit/focusable";
 import { Icon, type IconName } from "../kit/icons";
@@ -21,9 +23,9 @@ import { Dialog, failedTitle, problem, sentence, useApp } from "./common";
 import { licenseRows } from "../../licenses";
 import { pageOf } from "./item-actions";
 import { librarySorting, sortNeedsNewer } from "./library";
-import { ProfileAvatar, QrCode } from "./onboarding/kit";
+import { QrCode } from "./onboarding/kit";
 
-type Category = "profile" | "playback" | "audio" | "display" | "server" | "diagnostics" | "about" | "signout";
+type Category = "profile" | "playback" | "audio" | "display" | "appearance" | "server" | "diagnostics" | "about" | "signout";
 
 /** The categories, their names in `settings.categories`. */
 const CATEGORIES: { id: Category; icon: IconName }[] = [
@@ -31,6 +33,7 @@ const CATEGORIES: { id: Category; icon: IconName }[] = [
   { id: "playback", icon: "play" },
   { id: "audio", icon: "audio-lines" },
   { id: "display", icon: "captions" },
+  { id: "appearance", icon: "palette" },
   { id: "server", icon: "server" },
   { id: "diagnostics", icon: "gauge" },
   { id: "about", icon: "info" },
@@ -164,7 +167,7 @@ export function SettingsScreen(p: { entry: Entry }) {
         <div key="header" class="settings-profile">
           {me ? (
             <>
-              <ProfileAvatar name={me.display_name || me.name} color={me.avatar_color} picture={me.avatar_url} size={48} />
+              <ProfileAvatar name={me.name} color={me.avatar_color} picture={me.avatar_url} size={48} />
               <div style="margin-left:16px;min-width:0">
                 <div class="t-title c-fg one-line">{me.display_name || me.name}</div>
                 {/* A managed profile says so; an account needs no word for what it is (Android's header). */}
@@ -343,6 +346,24 @@ export function SettingsScreen(p: { entry: Entry }) {
           onSelect={() => setting({ playbackDetails: !settings.playbackDetails })}
         />,
       );
+      rows.push(
+        <SettingRow
+          key="player"
+          fid="row-player"
+          icon="monitor"
+          label={t("settings.playback.player")}
+          value={playerName(settings.player)}
+          onSelect={() =>
+            choose(
+              "row-player",
+              t("settings.playback.player"),
+              PLAYER_CHOICES.map((v) => ({ value: v, label: playerName(v), hint: playerHint(v) })),
+              settings.player,
+              (v) => setting({ player: v as PlayerChoice }),
+            )
+          }
+        />,
+      );
       break;
     case "audio":
       rows.push(
@@ -461,6 +482,33 @@ export function SettingsScreen(p: { entry: Entry }) {
         />,
       );
       break;
+    case "appearance": {
+      // The picker is a page of its own: nine previews and the accents don't fit beside the categories.
+      const accent = app.accent.value;
+      rows.push(
+        <SettingRow
+          key="theme"
+          fid="row-theme"
+          icon="palette"
+          label={t("settings.theme.title")}
+          value={t(`settings.theme.names.${app.theme.value}`)}
+          chevron
+          onSelect={() => ui.nav.open({ name: "appearance" })}
+        />,
+      );
+      rows.push(
+        <SettingRow
+          key="accent"
+          fid="row-accent"
+          icon="droplet"
+          label={t("settings.theme.accent.title")}
+          value={accent ? t(`settings.theme.accent.names.${accent}`) : t("settings.theme.accent.own")}
+          chevron
+          onSelect={() => ui.nav.open({ name: "appearance", accent: true })}
+        />,
+      );
+      break;
+    }
     case "server":
       rows.push(
         <SettingRow
@@ -541,7 +589,13 @@ export function SettingsScreen(p: { entry: Entry }) {
       <div class="t-page c-fg" style="position:absolute;left:96px;top:27px">
         {t("settings.title")}
       </div>
-      <G kind="col" restore class="settings-categories">
+      <G
+        kind="col"
+        restore
+        class="settings-categories"
+        // Back from a page a row opened (Appearance, Diagnostics), Left returns to that row's category, not the one beside it.
+        onEnter={(dir) => (dir === "left" ? document.querySelector<HTMLElement>(`[data-fid="category-${shown}"]`) : null)}
+      >
         {CATEGORIES.map((c) => (
           <SettingRow
             key={c.id}
@@ -608,6 +662,16 @@ export function SettingsScreen(p: { entry: Entry }) {
       )}
     </div>
   );
+}
+
+const PLAYER_CHOICES: PlayerChoice[] = ["auto", "avplay"];
+
+function playerName(choice: PlayerChoice): string {
+  return choice === "avplay" ? t("settings.playback.playerAvplay") : t("settings.playback.playerAuto");
+}
+
+function playerHint(choice: PlayerChoice): string {
+  return choice === "avplay" ? t("settings.playback.playerAvplayHint") : t("settings.playback.playerAutoHint");
 }
 
 /** "Automatic", "Original", "30 Mbps 4K": as the player's Quality menu says. */
@@ -802,7 +866,7 @@ export function HistoryScreen(p: { entry: Entry }) {
                   onLongSelect={() => remove(e)}
                 >
                   <div class={`history-art${e.item.kind === "track" || e.item.kind === "album" || e.item.kind === "artist" ? " square" : ""}`}>
-                    <Art candidates={artCandidates(e.item, "poster")} width={48} title={e.item.title} class="tile-clip" />
+                    <Art candidates={artCandidates(e.item, "poster")} width={48} title={e.item.title} mark={markGlyph(e.item.kind)} class="tile-clip" />
                   </div>
                   <div style="flex:1;min-width:0;margin-left:16px">
                     <div class="t-body one-line">{historyTitle(e)}</div>
@@ -957,7 +1021,7 @@ export function SignOutDialog(p: { server: string | null; onCancel: () => void; 
       onDismiss={p.onCancel}
       buttons={[
         { label: t("common.actions.cancel"), initial: true, onSelect: p.onCancel },
-        { label: t("settings.signOut.button"), color: "var(--danger-text)", onSelect: p.onSignOut },
+        { label: t("settings.signOut.button"), color: "var(--danger)", onSelect: p.onSignOut },
       ]}
     />
   );

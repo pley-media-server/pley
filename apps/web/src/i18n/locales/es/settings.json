@@ -89,6 +89,9 @@
       "strm": "Archivos .strm",
       "strmHint": "Usa los archivos .strm para reproducir videos desde direcciones web.",
       "strmToggle": "Leer los archivos .strm",
+      "strmProbe": "Precargar la información multimedia de los archivos .strm",
+      "strmProbeHint": "Tras cada análisis de la biblioteca, consultar la dirección de cada archivo .strm nuevo y guardar la información multimedia del video (pistas, duración, tamaño).",
+      "strmProbeToggle": "Precargar la información multimedia de los archivos .strm",
       "markers": "Detectar intros y créditos",
       "markersHint": "Compara el audio de los episodios en segundo plano para ofrecer Saltar intro y Saltar créditos. Los capítulos llamados Intro o Credits se usan siempre.",
       "noChromaprint": "Este FFmpeg no tiene Chromaprint, así que solo los capítulos pueden marcar las intros y los créditos.",
@@ -178,6 +181,7 @@
       "detected": "Codificadores detectados: {{encoders}}",
       "accelHint": "Codificador usado para transcodificar el video.",
       "softwareInstead": "{{reason}}: las transcodificaciones se codifican por software en su lugar.",
+      "rockchipChipUnknown": "Los motores de video de Rockchip no pueden leer en qué chip están, así que decodifican y codifican H.264, pero no HEVC, VP9 ni AV1. En Docker, añade al contenedor security_opt: systempaths=unconfined, y apparmor=unconfined si AppArmor está activo.",
       "decoding": "Decodificación por hardware",
       "decodingHint": "Decodificar en la GPU cuando sea posible.",
       "decodedOnCpu": "{{reason}}: los videos se decodifican en la CPU.",
@@ -194,9 +198,10 @@
       "tonemapInstead": "{{reason}}: {{fallback}}",
       "tonemapWithAnother": "{{reason}}: las transcodificaciones usan otro mapeo de tonos en su lugar.",
       "builds": {
-        "windows": "<gyan>la versión completa de gyan.dev</gyan> o <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "windows": "el que trae el instalador de Pley para Windows, <gyan>la versión completa de gyan.dev</gyan> o <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "linux": "el que trae la imagen Docker de Pley, o <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "macos": "ffmpeg-full de Homebrew",
-        "any": "<gyan>la versión completa de gyan.dev</gyan> en Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> en Windows y Linux, o ffmpeg-full de Homebrew en un Mac"
+        "any": "el que traen la imagen Docker o el instalador para Windows de Pley, <gyan>la versión completa de gyan.dev</gyan> en Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> en Windows y Linux, o ffmpeg-full de Homebrew en un Mac"
       }
     },
     "load": {
@@ -231,7 +236,8 @@
       "qsv": "necesita un chip gráfico Intel",
       "amf": "necesita una tarjeta gráfica AMD",
       "vaapi": "necesita un chip gráfico Intel o AMD",
-      "videotoolbox": "necesita un FFmpeg con VideoToolbox"
+      "videotoolbox": "necesita un FFmpeg con VideoToolbox",
+      "rkmpp": "necesita un chip Rockchip y el kernel de Rockchip"
     },
     "tonemapNeeds": {
       "libplacebo": "necesita libplacebo y una GPU con Vulkan",
@@ -248,6 +254,8 @@
     "fitDecoding": "Activada: {{accel}} decodifica en la GPU.",
     "presetHevc": "{{name}} codifica H.264 aquí: esto se aplica a HEVC y cuando el software codifica en su lugar.",
     "presetHdr": "{{name}} codifica aquí: esto se aplica a las transcodificaciones que conservan el HDR y cuando el software codifica en su lugar.",
+    "presetHdrDownloads": "{{name}} codifica aquí: esto se aplica a las descargas que conservan el HDR y cuando el software codifica en su lugar.",
+    "hdrToSdr": "{{name}} no codifica HEVC de 10 bits aquí: al reproducir, el HDR se convierte a SDR, también en pantallas HDR, en lugar de conservarlo con el codificador por software, mucho más lento. Las descargas lo conservan.",
     "presetSoftware": "{{name}} codifica aquí: esto solo se aplica cuando el software codifica en su lugar.",
     "newerTranscoder": "necesita un transcodificador más reciente",
     "notAvailableHere": "no disponible aquí",
@@ -764,7 +772,12 @@
       "restarts_other": "{{count}} reinicios",
       "burnIn": "subtítulos incrustados",
       "copied": "{{codec}} (copia)",
-      "preset": "preajuste {{preset}}"
+      "preset": "preajuste {{preset}}",
+      "tonemapQuality": {
+        "high": "calidad alta",
+        "balanced": "calidad equilibrada",
+        "fast": "calidad rápida"
+      }
     },
     "live": {
       "runningJobs": "Tareas en curso",

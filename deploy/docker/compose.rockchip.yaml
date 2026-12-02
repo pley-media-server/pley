@@ -1,0 +1,26 @@
+# Add-on: Rockchip hardware transcoding (RK3588, RK3568 and the like, on
+# Rockchip's own kernel). setup.sh turns it on when it finds
+# /dev/mpp_service; by hand, add this file to COMPOSE_FILE in .env and set
+# PLEY_ROCKCHIP_GID. A host with AppArmor also needs
+# compose.rockchip.apparmor.yaml after it, which setup.sh adds on a first
+# run.
+services:
+  pley:
+    devices:
+      - /dev/mpp_service:/dev/mpp_service
+      - /dev/rga:/dev/rga
+      - /dev/dma_heap:/dev/dma_heap
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${PLEY_ROCKCHIP_GID:?set PLEY_ROCKCHIP_GID in .env to the group of Rockchip's devices, from: stat -c %g /dev/mpp_service}"
+    # MPP knows the chip, and so its codecs, only from the device tree
+    # (/proc/device-tree, in /sys/firmware), which Docker hides: without
+    # it, MPP takes the chip for one that has H.264 and none of HEVC, VP9
+    # or AV1. This shows Docker's hidden /proc and /sys files; Pley still
+    # runs as a user without capabilities, which can't write them. Root
+    # could, the host's kernel settings among them: never with PLEY_UID=0
+    # outside rootless Docker (setup.sh refuses it). On a host with
+    # AppArmor, Docker's AppArmor profile still denies reading the device
+    # tree: compose.rockchip.apparmor.yaml, after this file, lifts that.
+    security_opt:
+      - systempaths=unconfined

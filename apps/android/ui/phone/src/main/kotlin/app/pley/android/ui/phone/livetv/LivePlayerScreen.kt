@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -89,18 +90,27 @@ import app.pley.android.designsystem.tile.skeleton
 import app.pley.android.model.BusyConnection
 import app.pley.android.model.LiveCategory
 import app.pley.android.model.LiveChannel
+import app.pley.android.model.LiveNames
+import app.pley.android.player.PlaybackDetailsUi
 import app.pley.android.player.engine.VideoSurface
+import app.pley.android.player.live.LiveDetails
 import app.pley.android.player.live.LivePhase
 import app.pley.android.player.live.LiveState
 import app.pley.android.player.live.LiveTrouble
 import app.pley.android.screens.livetv.ChannelDigits
 import app.pley.android.screens.livetv.LivePlayerViewModel
-import app.pley.android.screens.livetv.LiveTv
 import app.pley.android.ui.phone.R
 import app.pley.android.ui.phone.kit.PleyIconButton
 import app.pley.android.ui.phone.kit.PleyTextButton
 import app.pley.android.ui.phone.kit.PrimaryButton
 import app.pley.android.ui.phone.kit.TonalButton
+import app.pley.android.ui.phone.player.CarGap
+import app.pley.android.ui.phone.player.DetailsReadout
+import app.pley.android.ui.phone.player.LocalCarScreen
+import app.pley.android.ui.phone.player.MethodBadge
+import app.pley.android.ui.phone.player.PlaybackDetailsBody
+import app.pley.android.ui.phone.player.SheetFrame
+import app.pley.android.ui.phone.player.SheetTitle
 import app.pley.android.ui.phone.remote.CastTarget
 import app.pley.android.ui.phone.remote.PlayOnButton
 import kotlin.math.abs
@@ -112,16 +122,19 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * SurfaceView; while tuning its logo and what's on; a card that says why
  * it doesn't play (the server's own sentence: which channels hold every
  * connection) with Try again and Other channels. A tap shows the
- * controls: Back, the channel and what's on, the favorite, the channel
- * list; Live; channel down and up. Live TV is watched as it airs: no
- * pause, no going back (as the web's). A swipe up or
+ * controls: Back, the channel and what's on, how it plays (the video
+ * player's badge, which opens Playback details in its sheet), the
+ * favorite, the channel list; Live; channel down and up. Live TV is
+ * watched as it airs: no pause, no going back (as the web's). A swipe up or
  * down changes channel. What's on and next shows for 5 s when a tap brings
  * the controls, not on its own as a channel tunes. [onPip], where picture in
  * picture is allowed, is a button in the top bar; [inPip], the small window
- * shows the picture alone ([PipOverlay]).
+ * shows the picture alone ([PipOverlay]). [showDetails] (Settings →
+ * Playback details) keeps the video player's readout over the picture
+ * while the controls are hidden ([LiveReadout]).
  */
 @Composable
-internal fun LivePlayerScreen(vm: LivePlayerViewModel, onBack: () -> Unit, inPip: Boolean = false, onPip: (() -> Unit)? = null) {
+internal fun LivePlayerScreen(vm: LivePlayerViewModel, onBack: () -> Unit, inPip: Boolean = false, onPip: (() -> Unit)? = null, showDetails: Boolean = false) {
     val state by vm.state.collectAsStateWithLifecycle()
     val engine by vm.engine.collectAsStateWithLifecycle()
     val channel by vm.channel.collectAsStateWithLifecycle()
@@ -129,9 +142,13 @@ internal fun LivePlayerScreen(vm: LivePlayerViewModel, onBack: () -> Unit, inPip
     val now by vm.now.collectAsStateWithLifecycle()
     val digits by vm.digits.collectAsStateWithLifecycle()
     val category by vm.category.collectAsStateWithLifecycle()
+    val how by vm.how.collectAsStateWithLifecycle()
+    val resources = LocalResources.current
+    val method = remember(how, resources) { how?.let { LiveDetails.build(resources, it) } }
     var controls by remember { mutableStateOf(true) }
     var poked by remember { mutableIntStateOf(0) }
     var panel by rememberSaveable { mutableStateOf(false) }
+    var details by rememberSaveable { mutableStateOf(false) }
     // What's on and next shows when asked for (a tap that brings the controls), never on its own as a channel tunes.
     var banner by remember(state.channelId) { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -142,10 +159,13 @@ internal fun LivePlayerScreen(vm: LivePlayerViewModel, onBack: () -> Unit, inPip
     }
 
     BackHandler(enabled = panel) { panel = false }
+    BackHandler(enabled = details) { details = false }
+    // A channel that stopped says why, with what to do about it: nothing stays over that.
+    LaunchedEffect(state.phase is LivePhase.Failed) { if (state.phase is LivePhase.Failed) details = false }
     // Each opening starts on the category zapped through.
     LaunchedEffect(panel) { if (panel) vm.openList() }
-    LaunchedEffect(poked, controls, playing, panel) {
-        if (controls && playing && !panel) {
+    LaunchedEffect(poked, controls, playing, panel, details) {
+        if (controls && playing && !panel && !details) {
             delay(HIDE_CONTROLS_MS)
             controls = false
         }
@@ -215,11 +235,12 @@ internal fun LivePlayerScreen(vm: LivePlayerViewModel, onBack: () -> Unit, inPip
             }
         }
         AnimatedVisibility(controls && state.phase !is LivePhase.Failed, enter = fadeIn(), exit = fadeOut()) {
-            Controls(state, shown, origin, now, vm, onBack = onBack, onChannels = { panel = true }, onPoke = poke, onPip = onPip)
+            Controls(state, shown, origin, now, vm, method, onBack = onBack, onChannels = { panel = true }, onDetails = { details = true }, onPoke = poke, onPip = onPip)
         }
+        LiveReadout(vm, method, shown = showDetails && playing && !controls && !panel && !details)
         if (shown != null) {
             AnimatedVisibility(
-                banner && playing && !panel,
+                banner && playing && !panel && !details,
                 enter = fadeIn() + slideInVertically { it / 4 },
                 exit = fadeOut() + slideOutVertically { it / 4 },
                 modifier = Modifier.align(Alignment.BottomStart),
@@ -247,8 +268,49 @@ internal fun LivePlayerScreen(vm: LivePlayerViewModel, onBack: () -> Unit, inPip
                 },
             )
         }
+        DetailsSheet(details, vm, onClose = { details = false })
     }
     }
+}
+
+/**
+ * Playback details, as the video player's (PlayerSheet): how the channel
+ * plays and why, what the provider sends and what the server makes of it,
+ * then this device's side. Asked of the server while the sheet shows
+ * ([LivePlayerViewModel.details]).
+ */
+@Composable
+private fun BoxScope.DetailsSheet(open: Boolean, vm: LivePlayerViewModel, onClose: () -> Unit) {
+    SheetFrame(open, onClose) {
+        SheetTitle(stringResource(R.string.player_details), onBack = null, onClose = onClose)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp).testTag(LIVE_PLAYER_DETAILS_SHEET)) {
+            val playing by vm.details.collectAsStateWithLifecycle()
+            val engine by vm.engine.collectAsStateWithLifecycle()
+            val resources = LocalResources.current
+            PlaybackDetailsBody(remember(playing, resources) { playing?.let { LiveDetails.build(resources, it) } }, engine)
+        }
+    }
+}
+
+/**
+ * Settings → Playback details over a channel, as over a video
+ * ([DetailsReadout]): how it plays and its details' rows, while the
+ * controls are hidden and neither the channel list nor the details' sheet
+ * is open. The server is asked while it shows, as for the sheet, for the
+ * bitrate as it is now ([LivePlayerViewModel.details]); until it answers,
+ * what the badge [knows] is shown.
+ */
+@Composable
+private fun BoxScope.LiveReadout(vm: LivePlayerViewModel, knows: PlaybackDetailsUi?, shown: Boolean) {
+    val resources = LocalResources.current
+    // Collected only while it shows: hidden, nothing is asked.
+    val asked = if (shown) {
+        val playing by vm.details.collectAsStateWithLifecycle()
+        remember(playing, resources) { playing?.let { LiveDetails.build(resources, it) } }
+    } else {
+        null
+    }
+    DetailsReadout(asked ?: knows, shown)
 }
 
 /** The category the player was opened from: names leave out the region its group says. */
@@ -266,7 +328,7 @@ private fun Tuning(channel: LiveChannel, origin: String, now: Long) {
         Spacer(Modifier.height(20.dp))
         CircularProgressIndicator(Modifier.size(28.dp), color = PleyColors.Accent, trackColor = Color.Transparent, strokeWidth = 3.dp)
         Spacer(Modifier.height(16.dp))
-        Text(listOfNotNull(channel.number, LiveTv.channelName(channel, LocalCategory.current)).joinToString("  "), style = MaterialTheme.typography.titleMedium, color = PleyColors.Fg)
+        Text(listOfNotNull(channel.number, LiveNames.channelName(channel, LocalCategory.current)).joinToString("  "), style = MaterialTheme.typography.titleMedium, color = PleyColors.Fg)
         Text(
             channel.onAt(now)?.title ?: stringResource(R.string.live_player_tuning),
             style = MaterialTheme.typography.bodyMedium,
@@ -291,7 +353,14 @@ private fun SoundOnly(channel: LiveChannel, origin: String, now: Long) {
     }
 }
 
-/** The controls over the picture: a top bar, then Live, what's on's times and channel up and down below. */
+/**
+ * The controls over the picture: a top bar, then Live, what's on's times
+ * and channel up and down below. How the channel plays ([method]) is the
+ * video player's badge, after the channel as there after the title, and
+ * opens Playback details. A car's screen has an info button below for
+ * them instead: the video player's has no badge either (its Settings lead
+ * to them), and the buttons there need the room.
+ */
 @Composable
 private fun Controls(
     state: LiveState,
@@ -299,34 +368,47 @@ private fun Controls(
     origin: String,
     now: Long,
     vm: LivePlayerViewModel,
+    method: PlaybackDetailsUi?,
     onBack: () -> Unit,
     onChannels: () -> Unit,
+    onDetails: () -> Unit,
     onPoke: () -> Unit,
     onPip: (() -> Unit)?,
 ) {
     val clock = rememberClock()
     val on = channel?.onAt(now)
+    // On a car's screen, the buttons keep clear of its edges and of each other.
+    val car = LocalCarScreen.current
+    val apart = if (car) Arrangement.spacedBy(CarGap) else Arrangement.Start
     Box(Modifier.fillMaxSize()) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent)))
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 32.dp),
+                .padding(start = if (car) CarGap else 4.dp, end = if (car) CarGap else 8.dp, top = if (car) CarGap else 4.dp, bottom = 32.dp),
+            horizontalArrangement = apart,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PleyIconButton(PleyIcons.ArrowLeft, stringResource(R.string.live_player_back), onClick = onBack)
             if (channel != null) {
                 ChannelTile(channel, origin, Modifier.padding(start = 4.dp).size(width = 56.dp, height = 34.dp), well = Color.White.copy(alpha = 0.1f))
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(
-                        listOfNotNull(channel.number, LiveTv.channelName(channel, LocalCategory.current)).joinToString("  "),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = PleyColors.Fg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    on?.let { Text(it.title, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                // The badge shares the channel's room: on a narrow window it gives way, not the buttons after it.
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(
+                            listOfNotNull(channel.number, LiveNames.channelName(channel, LocalCategory.current)).joinToString("  "),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PleyColors.Fg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        on?.let { Text(it.title, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                    if (!car && method != null) {
+                        MethodBadge(method.method, method.playbackMethod, Modifier.testTag(LIVE_PLAYER_DETAILS), onClick = onDetails)
+                        Spacer(Modifier.size(4.dp))
+                    }
                 }
                 PleyIconButton(
                     if (channel.favorite) PleyIcons.Star else PleyIcons.StarOutline,
@@ -351,9 +433,9 @@ private fun Controls(
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(start = 16.dp, end = 8.dp, top = 40.dp, bottom = 8.dp),
+                .padding(start = if (car) CarGap else 16.dp, end = if (car) CarGap else 8.dp, top = 40.dp, bottom = if (car) CarGap else 8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
                 if (state.phase == LivePhase.Playing) {
                     LiveBadge()
                     Spacer(Modifier.width(12.dp))
@@ -364,6 +446,7 @@ private fun Controls(
                     color = PleyColors.Muted,
                     modifier = Modifier.weight(1f),
                 )
+                if (car) PleyIconButton(PleyIcons.Info, stringResource(R.string.player_details), onClick = onDetails, modifier = Modifier.testTag(LIVE_PLAYER_DETAILS))
                 PleyIconButton(PleyIcons.ChevronDown, stringResource(R.string.live_player_channel_down), onClick = {
                     onPoke()
                     vm.step(-1)
@@ -388,9 +471,9 @@ private fun LiveBadge() {
             .testTag(LIVE_PLAYER_LIVE),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(6.dp).background(Color.White, PleyShape.Circle))
+        Box(Modifier.size(6.dp).background(PleyColors.DangerFg, PleyShape.Circle))
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.live_player_live).uppercase(), style = MaterialTheme.typography.labelSmall, color = Color.White)
+        Text(stringResource(R.string.live_player_live).uppercase(), style = MaterialTheme.typography.labelSmall, color = PleyColors.DangerFg)
     }
 }
 
@@ -635,6 +718,7 @@ private fun ChannelPanel(
     now: Long,
     onTune: (LiveChannel, LiveCategory) -> Unit,
 ) {
+    val palette = PleyColors.palette
     val shown by vm.listCategory.collectAsStateWithLifecycle()
     val listed by vm.listed.collectAsStateWithLifecycle()
     val query by vm.listQuery.collectAsStateWithLifecycle()
@@ -646,7 +730,7 @@ private fun ChannelPanel(
             .fillMaxHeight()
             .width(340.dp)
             .background(PleyColors.Surface)
-            .drawBehind { drawLine(PleyColors.Surface4, Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx()) }
+            .drawBehind { drawLine(palette.border, Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx()) }
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .testTag(LIVE_PLAYER_PANEL),
     ) {
@@ -790,7 +874,7 @@ private fun PanelChannels(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             channel.number?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = PleyColors.Subtle, modifier = Modifier.padding(end = 6.dp)) }
                             Text(
-                                LiveTv.channelName(channel, category),
+                                LiveNames.channelName(channel, category),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = if (isCurrent) PleyColors.AccentBright else PleyColors.Fg,
                                 maxLines = 1,
@@ -816,7 +900,7 @@ private fun categoryLabel(category: LiveCategory): String = when (category) {
     LiveCategory.All -> stringResource(R.string.livetv_category_all)
     LiveCategory.Favorites -> stringResource(R.string.livetv_category_favorites)
     LiveCategory.Recent -> stringResource(R.string.livetv_category_recent)
-    is LiveCategory.Group -> LiveTv.splitRegion(category.name)?.let { (region, label) -> "$region · $label" } ?: category.name
+    is LiveCategory.Group -> LiveNames.splitRegion(category.name)?.let { (region, label) -> "$region · $label" } ?: category.name
 }
 
 /** Controls hide after this long untouched while playing. */
@@ -833,6 +917,8 @@ internal const val LIVE_PLAYER_UP = "pley.live.player.up"
 internal const val LIVE_PLAYER_LIVE = "pley.live.player.live"
 internal const val LIVE_PLAYER_CHANNELS = "pley.live.player.channels"
 internal const val LIVE_PLAYER_PIP = "pley.live.player.pip"
+internal const val LIVE_PLAYER_DETAILS = "pley.live.player.details"
+internal const val LIVE_PLAYER_DETAILS_SHEET = "pley.live.player.details.sheet"
 internal const val LIVE_PLAYER_PANEL = "pley.live.player.panel"
 internal const val LIVE_PLAYER_GROUP = "pley.live.player.group"
 internal const val LIVE_PLAYER_SEARCH = "pley.live.player.search"

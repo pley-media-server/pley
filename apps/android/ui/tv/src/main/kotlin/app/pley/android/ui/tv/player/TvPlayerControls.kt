@@ -82,6 +82,7 @@ import app.pley.android.designsystem.image.ArtworkImage
 import app.pley.android.designsystem.image.ArtworkLoad
 import app.pley.android.designsystem.image.GradientBitmaps
 import app.pley.android.designsystem.image.drawStretched
+import app.pley.android.designsystem.theme.PleyPalette
 import app.pley.android.model.MarkerKind
 import app.pley.android.model.PlaybackMethod
 import app.pley.android.player.PlaybackController
@@ -97,12 +98,11 @@ import app.pley.android.ui.tv.R
  * playhead is read where it is drawn, so the rest doesn't recompose with it.
  */
 
-/** The title, the episode's line, how it plays, the clock and, while paused, when it ends. */
+/** The title, the episode's line, how it plays and the clock. */
 @Composable
 internal fun BoxScope.TvPlayerTopBar(state: State<PlayerUiState>, alpha: State<Float>, now: () -> Long) {
     val title by remember(state) { derivedStateOf { state.value.title } }
     val line by remember(state) { derivedStateOf { TvPlayerText.episodeLine(state.value.subtitle) } }
-    val paused by remember(state) { derivedStateOf { state.value.phase == PlayerPhase.Paused } }
     val method by remember(state) { derivedStateOf { state.value.method } }
     val way by remember(state) { derivedStateOf { state.value.playbackMethod } }
     Column(
@@ -117,32 +117,19 @@ internal fun BoxScope.TvPlayerTopBar(state: State<PlayerUiState>, alpha: State<F
             BasicText(line!!, style = PleyType.Tv.Label.copy(color = PleyColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    Column(
+    Row(
         Modifier
             .align(Alignment.TopEnd)
             .padding(end = TvSafeArea.Horizontal, top = TvSafeArea.Vertical)
             .graphicsLayer { this.alpha = alpha.value },
-        horizontalAlignment = Alignment.End,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         val clock = rememberClock(now)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            method?.let {
-                MethodBadge(it, way)
-                Spacer(Modifier.width(12.dp))
-            }
-            BasicText(clock, style = PleyType.Tv.Label.copy(color = PleyColors.Muted))
+        method?.let {
+            MethodBadge(it, way)
+            Spacer(Modifier.width(12.dp))
         }
-        if (paused) {
-            val context = LocalContext.current
-            val ends by remember(state) {
-                derivedStateOf {
-                    val s = state.value
-                    val left = (s.durationMs - s.positionMs).coerceAtLeast(0)
-                    DateFormat.getTimeFormat(context).format(now() + left)
-                }
-            }
-            BasicText(stringResource(R.string.tv_player_ends_at, ends), style = PleyType.Tv.Label.copy(color = PleyColors.Muted))
-        }
+        BasicText(clock, style = PleyType.Tv.Label.copy(color = PleyColors.Muted))
     }
 }
 
@@ -150,10 +137,11 @@ internal fun BoxScope.TvPlayerTopBar(state: State<PlayerUiState>, alpha: State<F
  * How it plays, badged as the phone's and the web's players do: a file
  * played as it is (direct play, or downloaded) in success, a direct stream
  * in info, a transcode in the accent, on bg 80 % so a bright picture
- * doesn't wash it out. Info, in the control row, says why.
+ * doesn't wash it out. Info, in the control row, says why. The live
+ * player's bar has it too.
  */
 @Composable
-private fun MethodBadge(method: String, way: PlaybackMethod?) {
+internal fun MethodBadge(method: String, way: PlaybackMethod?) {
     val colour = when (way) {
         PlaybackMethod.Direct -> PleyColors.Success
         PlaybackMethod.Remux -> PleyColors.Info
@@ -205,6 +193,7 @@ internal fun BoxScope.TvScrubber(
     alpha: State<Float>,
     skipShown: Boolean,
 ) {
+    val trackPalette = PleyColors.palette
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val thumbScale by animateFloatAsState(if (focused) 1f else 0f, PleyMotion.focus(), label = "thumb")
@@ -254,7 +243,7 @@ internal fun BoxScope.TvScrubber(
                 .focusable(interactionSource = interactions)
                 .drawBehind {
                     val s = state.value
-                    drawTrack(s, scrubberAt(s, seeker, ui), thumbScale)
+                    drawTrack(s, scrubberAt(s, seeker, ui), thumbScale, trackPalette)
                 },
         )
         MarkerLabel(state)
@@ -269,7 +258,7 @@ private fun scrubberAt(s: PlayerUiState, seeker: TvSeeker, ui: TvPlayerUi): Long
     ui.chapter?.let { s.chapters.getOrNull(it)?.startMs } ?: seeker.target ?: s.positionMs
 
 /** The track, the played part and the thumb at [at], the buffered part and chapter gaps. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTrack(s: PlayerUiState, at: Long, focus: Float) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTrack(s: PlayerUiState, at: Long, focus: Float, palette: PleyPalette) {
     val h = TRACK_HEIGHT.toPx()
     val y = size.height / 2f - h / 2f
     val w = size.width
@@ -291,18 +280,18 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTrack(s: Player
         val a = edges[i] + if (i == 0) 0f else gap / 2f
         val b = edges[i + 1] - if (i == edges.size - 2) 0f else gap / 2f
         if (b <= a) continue
-        drawRoundRect(TRACK, Offset(a, y), Size(b - a, h), r)
-        if (buffered > a) drawRoundRect(BUFFERED, Offset(a, y), Size(minOf(buffered, b) - a, h), r)
-        if (played > a) drawRoundRect(PleyColors.Accent, Offset(a, y), Size(minOf(played, b) - a, h), r)
+        drawRoundRect(palette.fg.copy(alpha = TRACK_ALPHA), Offset(a, y), Size(b - a, h), r)
+        if (buffered > a) drawRoundRect(palette.fg.copy(alpha = BUFFERED_ALPHA), Offset(a, y), Size(minOf(buffered, b) - a, h), r)
+        if (played > a) drawRoundRect(palette.accent, Offset(a, y), Size(minOf(played, b) - a, h), r)
     }
     val thumbX = x(at)
     val thumb = PleyTv.ScrubThumb.toPx()
     val radius = (thumb + (PleyTv.ScrubThumbFocused.toPx() - thumb) * focus) / 2f
     val centre = Offset(thumbX.coerceIn(radius, w - radius), size.height / 2f)
-    drawCircle(PleyColors.Fg, radius, centre)
+    drawCircle(palette.fg, radius, centre)
     if (focus > 0f) {
         drawCircle(
-            PleyColors.AccentBright.copy(alpha = focus),
+            palette.accentHover.copy(alpha = focus),
             radius + PleyFocus.ThumbRingOffset.toPx(),
             centre,
             style = Stroke(PleyFocus.ThumbRingStroke.toPx()),
@@ -343,6 +332,7 @@ private fun MarkerLabel(state: State<PlayerUiState>) {
  */
 @Composable
 internal fun BoxScope.TvSeekPreview(state: State<PlayerUiState>, seeker: TvSeeker, controller: PlaybackController) {
+    val palette = PleyColors.palette
     val target = seeker.target ?: return
     val hasThumbs by remember(state) { derivedStateOf { state.value.hasThumbnails } }
     val chapters by remember(state) { derivedStateOf { state.value.chapters } }
@@ -381,7 +371,7 @@ internal fun BoxScope.TvSeekPreview(state: State<PlayerUiState>, seeker: TvSeeke
                     .size(PREVIEW_WIDTH, PREVIEW_HEIGHT)
                     .clip(PleyShape.TileTv)
                     // The well until a picture shows, then black where the picture doesn't reach.
-                    .drawBehind { drawRect(if (picture != null || chapterLoad.loaded) Color.Black else PleyColors.Surface2) }
+                    .drawBehind { drawRect(if (picture != null || chapterLoad.loaded) Color.Black else palette.surface2) }
                     .border(2.dp, PleyColors.Fg.copy(alpha = 0.2f), PleyShape.TileTv)
                     .testTag(TAG_PREVIEW_PICTURE),
             ) {
@@ -421,9 +411,10 @@ internal data class RowOptions(
  * The control row, top y = 441 (design spec §2.7): Previous · Play/Pause ·
  * Next centered; Subtitles · Audio · Quality · Info at the right safe edge;
  * Chapters (their cards over the scrubber, [onChapters]), when the file has
- * them, the sleep timer and Speed at the left one. Up goes back to the
- * scrubber. As in streaming apps' players, the icons stand on the scrim
- * alone until focused.
+ * them, and Speed at the left one. Up goes back to the scrubber. As in
+ * streaming apps' players, the icons stand on the scrim alone until focused.
+ * Previous, Play/Pause and Next stay unnamed when focused: their icons say
+ * what they are, where the others' name them less plainly.
  */
 @Composable
 internal fun BoxScope.TvControlRow(
@@ -457,7 +448,6 @@ internal fun BoxScope.TvControlRow(
             if (options.chapters) {
                 PlayerRoundButton(stringResource(R.string.tv_player_chapters), PleyIcons.ListVideo, onChapters, beside, ui, PlayerFocus.Chapters)
             }
-            PlayerRoundButton(stringResource(R.string.tv_player_sleep), MoonIcon, { ui.openPanel(PlayerPanel.Sleep) }, beside, ui, PlayerFocus.Sleep)
             PlayerRoundButton(stringResource(R.string.tv_player_speed), PleyIcons.FastForward, { ui.openPanel(PlayerPanel.Speed) }, beside, ui, PlayerFocus.Speed)
         }
         Row(
@@ -465,7 +455,7 @@ internal fun BoxScope.TvControlRow(
             horizontalArrangement = Arrangement.spacedBy(TRANSPORT_GAP),
         ) {
             if (options.previousNext) {
-                PlayerRoundButton(stringResource(R.string.tv_player_previous), PleyIcons.SkipBack, onPrevious, beside, ui, null, iconSize = TRANSPORT_ICON)
+                PlayerRoundButton(stringResource(R.string.tv_player_previous), PleyIcons.SkipBack, onPrevious, beside, ui, null, iconSize = TRANSPORT_ICON, named = false)
             }
             PlayerRoundButton(
                 stringResource(if (playing) R.string.tv_player_pause else R.string.tv_player_play),
@@ -476,9 +466,10 @@ internal fun BoxScope.TvControlRow(
                 PlayerFocus.PlayPause,
                 size = PLAY_BUTTON,
                 iconSize = PLAY_ICON,
+                named = false,
             )
             if (options.previousNext) {
-                PlayerRoundButton(stringResource(R.string.tv_player_next), PleyIcons.SkipForward, onNext, beside, ui, null, iconSize = TRANSPORT_ICON)
+                PlayerRoundButton(stringResource(R.string.tv_player_next), PleyIcons.SkipForward, onNext, beside, ui, null, iconSize = TRANSPORT_ICON, named = false)
             }
         }
         Row(
@@ -502,9 +493,9 @@ internal fun BoxScope.TvControlRow(
 /**
  * A button of the player (design spec §2.5): its [icon], [iconSize] square,
  * alone on the scrim, in fg; focused, the accent fills a
- * [control][PleyShape.Control] square behind it, 1.08 larger, and its label
- * fades in 8 dp below (always there for screen readers). [target] names it
- * for focus requests.
+ * [control][PleyShape.Control] square behind it, 1.08 larger, and, when
+ * [named], its label fades in 8 dp below (always there for screen readers).
+ * [target] names it for focus requests.
  */
 @Composable
 private fun PlayerRoundButton(
@@ -516,10 +507,10 @@ private fun PlayerRoundButton(
     target: PlayerFocus?,
     size: Dp = BUTTON,
     iconSize: Dp = ICON,
+    named: Boolean = true,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
-    val labelAlpha by animateFloatAsState(if (focused) 1f else 0f, PleyMotion.reveal(), label = "label")
     Box(modifier.width(size), contentAlignment = Alignment.TopCenter) {
         IconButton(
             onClick = onClick,
@@ -550,20 +541,23 @@ private fun PlayerRoundButton(
         ) {
             Icon(icon, contentDescription = null, size = iconSize, tint = androidx.tv.material3.LocalContentColor.current)
         }
-        BasicText(
-            label,
-            style = PleyType.Tv.Caption.copy(color = PleyColors.Fg, textAlign = TextAlign.Center),
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .padding(top = size + 8.dp)
-                .graphicsLayer { alpha = labelAlpha }
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
-                    val width = constraints.constrainWidth(placeable.width)
-                    layout(width, placeable.height) { placeable.place((width - placeable.width) / 2, 0) }
-                },
-        )
+        if (named) {
+            val labelAlpha by animateFloatAsState(if (focused) 1f else 0f, PleyMotion.reveal(), label = "label")
+            BasicText(
+                label,
+                style = PleyType.Tv.Caption.copy(color = PleyColors.Fg, textAlign = TextAlign.Center),
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .padding(top = size + 8.dp)
+                    .graphicsLayer { alpha = labelAlpha }
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+                        val width = constraints.constrainWidth(placeable.width)
+                        layout(width, placeable.height) { placeable.place((width - placeable.width) / 2, 0) }
+                    },
+            )
+        }
     }
 }
 
@@ -603,8 +597,8 @@ internal const val PREVIEW_STEP_MS = 2_000L
 /** A chapter's picture is asked for this wide, in pixels: the preview's 240 dp on a 1080p TV. */
 internal const val PREVIEW_IMAGE_WIDTH = 480
 
-private val TRACK = PleyColors.Fg.copy(alpha = 0.25f)
-private val BUFFERED = PleyColors.Fg.copy(alpha = 0.45f)
+private const val TRACK_ALPHA = 0.25f
+private const val BUFFERED_ALPHA = 0.45f
 
 private val TRACK_HEIGHT = 4.dp
 private val CHAPTER_GAP = 2.dp

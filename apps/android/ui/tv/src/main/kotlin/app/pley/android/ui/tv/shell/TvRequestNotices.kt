@@ -63,6 +63,7 @@ import app.pley.android.designsystem.TvSafeArea
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.Artwork
+import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.R as ScreensR
@@ -175,6 +176,7 @@ internal fun BoxScope.TvRequestNotices(
  */
 @Composable
 private fun BoxScope.NoticeCard(notice: TvNotice, rail: RailState, onClose: (open: Boolean) -> Unit) {
+    val palette = PleyColors.palette
     val texts = rememberRequestTexts()
     val text = remember(notice, texts) { texts.notice(notice.notice) }
     val openFocus = remember { FocusRequester() }
@@ -217,7 +219,7 @@ private fun BoxScope.NoticeCard(notice: TvNotice, rail: RailState, onClose: (ope
                 clip = true
             }
             .background(PleyColors.Surface2.copy(alpha = 0.96f))
-            .drawBehind { drawRect(PleyColors.Surface4, size = Size(size.width, PleyElevation.Level2Hairline.toPx())) }
+            .drawBehind { drawRect(palette.border, size = Size(size.width, PleyElevation.Level2Hairline.toPx())) }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 touches++
@@ -236,7 +238,9 @@ private fun BoxScope.NoticeCard(notice: TvNotice, rail: RailState, onClose: (ope
         Row(verticalAlignment = Alignment.CenterVertically) {
             val poster = notice.poster
             if (poster != null) {
-                Artwork(poster, "", Modifier.size(PosterWidth, PosterHeight).clip(PleyShape.TileTv).background(PleyColors.Surface3))
+                // Only Ready has a poster; the news beside it names the title.
+                val mark = (notice.notice as? RequestNotice.Ready)?.let { MarkGlyph.of(it.kind) }
+                Artwork(poster, "", Modifier.size(PosterWidth, PosterHeight).clip(PleyShape.TileTv).background(PleyColors.Surface3), mark = mark)
                 Spacer(Modifier.width(14.dp))
             }
             Row(Modifier.weight(1f)) {

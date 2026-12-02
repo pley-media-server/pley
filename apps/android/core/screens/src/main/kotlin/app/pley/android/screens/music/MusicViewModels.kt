@@ -17,10 +17,11 @@ import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.format.formatClockMs
 import app.pley.android.network.ApiException
+import app.pley.android.player.BOOK_BACK_MS
+import app.pley.android.player.BOOK_FORWARD_MS
 import app.pley.android.player.MusicControl
+import app.pley.android.player.MusicRepeat
 import app.pley.android.player.NowPlaying
-import app.pley.android.player.sleep.SleepChoice
-import app.pley.android.player.sleep.SleepState
 import app.pley.android.screens.screensGraph
 import java.util.Locale
 import kotlin.random.Random
@@ -331,13 +332,17 @@ class NowPlayingViewModel(
 
     fun setShuffle(shuffle: Boolean) = music.setShuffle(shuffle)
 
-    /** The music's sleep timer. */
-    val sleep: StateFlow<SleepState> get() = music.sleep
+    fun setRepeat(repeat: MusicRepeat) = music.setRepeat(repeat)
 
-    fun setSleep(choice: SleepChoice) = music.setSleep(choice)
+    /** A book's back 15 seconds and forward 30. */
+    fun back() = music.seekBy(-BOOK_BACK_MS)
 
-    /** "Keep listening" during the timer's notice: the same time again. */
-    fun keepListening() = music.keepListening()
+    fun forward() = music.seekBy(BOOK_FORWARD_MS)
+
+    /** The speed books play at, kept on the device. */
+    val bookSpeed: StateFlow<Float> get() = music.bookSpeed
+
+    fun setBookSpeed(speed: Float) = music.setBookSpeed(speed)
 
     companion object {
         val factory: ViewModelProvider.Factory = viewModelFactory {

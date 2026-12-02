@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BookmarkCheck, BookmarkPlus, Check, Eye, EyeOff, Star, Tag } from "lucide-react";
+import { markGlyph } from "pley-placeholder";
 import { errorMessage } from "@/api/client";
 import { useSetInWatchlist, useSetWatched } from "@/api/hooks";
 import type { ItemDetail, ItemSummary, MediaFile } from "@/api/types";
@@ -43,13 +44,10 @@ export function Backdrop({ item }: { item: ItemSummary }) {
         width={1920}
         alt=""
         title={item.grandparent_title ?? item.parent_title ?? item.title}
-        bare
         eager
-        className="size-full opacity-70"
+        className="size-full backdrop-fade"
         imgClassName="object-cover object-[center_20%]"
       />
-      <div className="absolute inset-0 bg-linear-to-t from-bg via-bg/75 to-bg/10" />
-      <div className="absolute inset-0 bg-linear-to-r from-bg/95 via-bg/50 to-transparent" />
     </div>
   );
 }
@@ -72,10 +70,11 @@ export function ItemArt({
       width={width}
       alt={item.title}
       title={item.title}
+      mark={markGlyph(item.kind)}
       eager
       className={cn(
         ASPECT_CLASS[aspect],
-        "w-full shadow-2xl shadow-black/60 ring-1 ring-white/10",
+        "w-full shadow-2xl shadow-shade/60 ring-1 ring-fg/10",
         item.kind === "artist" ? "rounded-full" : "rounded-lg",
         className,
       )}
@@ -126,7 +125,7 @@ export function RatingBadge({ rating }: { rating: number | null }) {
 
 export function ContentRating({ value }: { value: string | null }) {
   if (!value) return null;
-  return <span className="rounded border border-white/25 px-1.5 py-px text-[11px] font-semibold text-fg/90">{value}</span>;
+  return <span className="rounded border border-fg/25 px-1.5 py-px text-[11px] font-semibold text-fg/90">{value}</span>;
 }
 
 export function Genres({ genres }: { genres: string[] }) {
@@ -134,7 +133,7 @@ export function Genres({ genres }: { genres: string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {genres.map((g) => (
-        <span key={g} className="rounded-full bg-white/[0.07] px-2.5 py-0.5 text-xs text-fg/85">
+        <span key={g} className="rounded-full bg-fg/[0.07] px-2.5 py-0.5 text-xs text-fg/85">
           {g}
         </span>
       ))}

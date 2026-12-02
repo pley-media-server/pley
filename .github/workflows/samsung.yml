@@ -1,7 +1,8 @@
 name: Samsung TV
 
 # The Samsung TV app (apps/tizen, built with packages/tv): one release unit
-# (docs/RELEASING.md). Runs when either changes.
+# (docs/RELEASING.md). Runs when either changes, or the web app's index.css,
+# whose Sunshine rainbow its tests hold the open rail to.
 # Its package is signed with a Samsung certificate only its owner can make,
 # so a release has none: `bun run --cwd apps/tizen package` makes it
 # (docs/TV_PLATFORMS.md). The Release workflow still calls this first.
@@ -11,6 +12,9 @@ on:
     paths:
       - apps/tizen/**
       - packages/tv/**
+      - packages/placeholder/**
+      - packages/themes/**
+      - apps/web/src/index.css
       - package.json
       - bun.lock
       - bunfig.toml
@@ -22,6 +26,9 @@ on:
     paths:
       - apps/tizen/**
       - packages/tv/**
+      - packages/placeholder/**
+      - packages/themes/**
+      - apps/web/src/index.css
       - package.json
       - bun.lock
       - bunfig.toml
@@ -65,6 +72,7 @@ jobs:
       # Its manifests carry one version, which its CHANGELOG has (scripts/version.mjs).
       - run: bun scripts/version.mjs check samsung
       - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/placeholder check
       - run: bun run --cwd packages/tv check
       - run: bun run --cwd apps/tizen check
       # Packaging needs Samsung's tools and certificate; the bundle is built here.

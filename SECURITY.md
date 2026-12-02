@@ -567,9 +567,14 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - `.strm` files are off until an administrator turns them on
   (`strm_files`). Off, scans leave them out, and nothing asks their
   addresses.
-- Nothing asks an address until someone opens or plays its item: a scan
-  reads the files only. An address that fails isn't asked again for 20
-  seconds by a playback, or for 10 minutes by a page opening.
+- By default, nothing asks an address until someone opens or plays its
+  item: a scan reads the files only. With `strm_probe` on, a scan, once
+  done, asks the address of each `.strm` file whose media isn't known yet,
+  a few at a time, for video or audio as above, so writing a `.strm` file
+  in a library folder is enough for Pley to ask its address, with nobody
+  opening it. An address that fails isn't asked again for 20 seconds by a
+  playback, for 10 minutes by a page opening, or for a day by a scan
+  (unless its file names another, or the server restarts).
 
 ### Untrusted media
 
@@ -583,6 +588,11 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   streams do, up to 1 MB for a logo and 4 MB for a picture, and are kept
   only when they are JPEG, PNG, WebP or GIF.
 - A profile picture is decoded only up to 4096 pixels.
+- What the metadata services answer is read up to a limit, whatever its
+  headers say, and refused past it: 32 MiB from TMDB, 16 MiB from TheTVDB,
+  TVmaze, MusicBrainz and the audiobooks' sources, 4 MiB from
+  OpenSubtitles' API. So is the HLS playlist a Live TV channel's stream
+  comes as, at 2 MiB.
 - NFO files are read up to 1 MiB, as XML with no DTD and none but XML's
   own entities. What they say is bounded (500 characters for a title,
   20,000 for a summary, 50 genres, 100 entries a file) and ids are checked
@@ -698,8 +708,9 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   browser.
 - It hands only web and mail links to the system, and opens finished
   downloads in the system's player or file manager.
-- Server pages get none of its commands; only the pages bundled with the
-  app do.
+- Server pages get one of its commands, which tells it the theme and
+  accent they show (ids it knows, from the server shown only); the others
+  are for the pages bundled with the app alone.
 - While the window isn't in front, it follows that server's event stream
   with the window's own session, sent to that server's origin only, and
   tells of requests in the system's notifications: titles, seasons and
@@ -739,6 +750,25 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - Besides its two launchers, the app exports only the sign-in's return
   address, the music service and, on TVs, the Watch Next row's pictures
   (read only, by names nobody can guess).
+- The music service lets in only the app, the system's own media controls,
+  Android Auto and the Google app: those two by the certificate Google signs
+  them with, and only as the app that asks (its name must be the asking
+  uid's). They browse the music and pick what plays, and their covers come
+  through a content provider that isn't exported: each of them is granted
+  reading it alone, and it fetches only the server's item and collection
+  pictures and Live TV's channel logos. No other app reads the library or
+  picks what plays: it only steers what already plays. A media button, from
+  a headset or another app, plays, pauses and skips, as do apps given access
+  to notifications (a watch's companion), which Android lets control any
+  media session. The service is exported, for the car and the system, so an
+  app can also send it what the notification's buttons send, and one with
+  access to notifications can pass for the system's media controls, which
+  Media3 knows by name alone. Either then steers the music as the
+  notification may (seeking, a place in the queue, Shuffle, Repeat, a book's
+  speed, its volume, stopping it), and the second reads what those controls
+  read: what plays, its queue and what played last. What music played last
+  is kept on the device for the profile that played it, and goes when it
+  signs out.
 - The TV launcher plays a title from the Watch Next row only when the link
   carries the signature this installation gave it, so no other app can make
   it play.

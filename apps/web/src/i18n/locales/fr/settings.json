@@ -89,6 +89,9 @@
       "strm": "Fichiers .strm",
       "strmHint": "Utiliser les fichiers .strm pour lire des vidéos depuis des adresses web.",
       "strmToggle": "Lire les fichiers .strm",
+      "strmProbe": "Précharger les informations sur le média des fichiers .strm",
+      "strmProbeHint": "Après chaque analyse de la bibliothèque, interroger l’adresse de chaque nouveau fichier .strm et enregistrer les informations sur le média de la vidéo (pistes, durée, taille).",
+      "strmProbeToggle": "Précharger les informations sur le média des fichiers .strm",
       "markers": "Détecter les intros et les génériques",
       "markersHint": "Comparer l’audio des épisodes en arrière-plan pour proposer Passer l’intro et Passer le générique. Les chapitres nommés Intro ou Credits sont toujours utilisés.",
       "noChromaprint": "Ce FFmpeg n’a pas Chromaprint : seuls les chapitres peuvent marquer les intros et les génériques.",
@@ -178,6 +181,7 @@
       "detected": "Encodeurs détectés : {{encoders}}",
       "accelHint": "Encodeur utilisé pour transcoder la vidéo.",
       "softwareInstead": "{{reason}} : les transcodages sont encodés de façon logicielle à la place.",
+      "rockchipChipUnknown": "Les moteurs vidéo de Rockchip ne peuvent pas lire sur quelle puce ils se trouvent : ils décodent et encodent le H.264, mais ni le HEVC, ni le VP9, ni l'AV1. Avec Docker, ajoutez au conteneur security_opt: systempaths=unconfined, et apparmor=unconfined si AppArmor est actif.",
       "decoding": "Décodage matériel",
       "decodingHint": "Décoder sur le GPU quand c’est possible.",
       "decodedOnCpu": "{{reason}} : les vidéos sont décodées sur le CPU.",
@@ -194,9 +198,10 @@
       "tonemapInstead": "{{reason}} : {{fallback}}",
       "tonemapWithAnother": "{{reason}} : les transcodages utilisent un autre mappage tonal à la place.",
       "builds": {
-        "windows": "<gyan>la version complète de gyan.dev</gyan> ou <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "windows": "celui qu’apporte l’installateur de Pley pour Windows, <gyan>la version complète de gyan.dev</gyan> ou <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "linux": "celui qu’apporte l’image Docker de Pley, ou <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "macos": "ffmpeg-full de Homebrew",
-        "any": "<gyan>la version complète de gyan.dev</gyan> sous Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> sous Windows et Linux, ou ffmpeg-full de Homebrew sur un Mac"
+        "any": "celui qu’apportent l’image Docker ou l’installateur pour Windows de Pley, <gyan>la version complète de gyan.dev</gyan> sous Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> sous Windows et Linux, ou ffmpeg-full de Homebrew sur un Mac"
       }
     },
     "load": {
@@ -231,7 +236,8 @@
       "qsv": "nécessite une puce graphique Intel",
       "amf": "nécessite une carte graphique AMD",
       "vaapi": "nécessite une puce graphique Intel ou AMD",
-      "videotoolbox": "nécessite un FFmpeg avec VideoToolbox"
+      "videotoolbox": "nécessite un FFmpeg avec VideoToolbox",
+      "rkmpp": "nécessite une puce Rockchip et le noyau de Rockchip"
     },
     "tonemapNeeds": {
       "libplacebo": "nécessite libplacebo et un GPU Vulkan",
@@ -248,6 +254,8 @@
     "fitDecoding": "Activé : {{accel}} décode sur le GPU.",
     "presetHevc": "{{name}} encode le H.264 ici : ce réglage s’applique au HEVC, et quand le logiciel encode à la place.",
     "presetHdr": "{{name}} encode ici : ce réglage s’applique aux transcodages qui gardent le HDR, et quand le logiciel encode à la place.",
+    "presetHdrDownloads": "{{name}} encode ici : ce réglage s’applique aux téléchargements qui gardent le HDR, et quand le logiciel encode à la place.",
+    "hdrToSdr": "{{name}} n’encode pas le HEVC 10 bits ici : à la lecture, le HDR est converti en SDR, écrans HDR compris, plutôt que gardé par l’encodeur logiciel, bien plus lent. Les téléchargements le gardent.",
     "presetSoftware": "{{name}} encode ici : ce réglage ne s’applique que quand le logiciel encode à la place.",
     "newerTranscoder": "nécessite un transcodeur plus récent",
     "notAvailableHere": "indisponible ici",
@@ -764,7 +772,12 @@
       "restarts_other": "{{count}} redémarrages",
       "burnIn": "sous-titres incrustés",
       "copied": "{{codec}} (copie)",
-      "preset": "préréglage {{preset}}"
+      "preset": "préréglage {{preset}}",
+      "tonemapQuality": {
+        "high": "qualité élevée",
+        "balanced": "qualité équilibrée",
+        "fast": "qualité rapide"
+      }
     },
     "live": {
       "runningJobs": "Tâches en cours",

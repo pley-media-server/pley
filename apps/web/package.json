@@ -1,7 +1,7 @@
 {
   "name": "pley-web",
   "private": true,
-  "version": "0.1.15",
+  "version": "0.1.20",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "check": "tsc -b && eslint . --max-warnings 0 && vitest run"
+    "check": "tsc -b && eslint . --max-warnings 0 && vitest run",
+    "themes": "bun scripts/themes.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.105.0",
@@ -22,6 +23,7 @@
     "lucide-react": "^1.61.0",
     "mpegts.js": "^1.8.2",
     "pley-picture-subtitles": "*",
+    "pley-placeholder": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^17.1.13",

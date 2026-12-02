@@ -8,6 +8,79 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-01
+
+### Changed
+
+- The player's Previous, Play/Pause and Next show no name under them when
+  focused: their icons say what they do. The other buttons keep theirs.
+
+## [0.1.17] - 2026-11-28
+
+### Added
+
+- Settings → Appearance picks a theme and an accent, as on the web, kept for
+  each profile on this TV.
+
+### Changed
+
+- Up Next's card shows the next title's name without its picture, so it
+  covers less of the credits. Its countdown is in Play now: "Play now (7)"
+  with a sweep that fills the button.
+- Skip Intro and Skip Credits show on their own for 8 seconds, then only
+  with the player's controls, so they don't sit over the whole intro or
+  credits and hold the remote's OK.
+
+### Removed
+
+- The player's controls no longer say "Ends at" with a time under the
+  clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos and music.
+
+### Fixed
+
+- The avatar at the top of the side menu is in the profile's own color, as
+  on "Who's watching?" and the web, in every theme, instead of a gray circle
+  for a profile without a six-digit color.
+
+## [0.1.16] - 2026-11-27
+
+### Added
+
+- Live TV plays HEVC and 10-bit channels as sent where the TV decodes
+  them, and shows how a channel plays as a video does.
+
+### Changed
+
+- Playback details name Rockchip MPP when a Rockchip server's video
+  engines made the transcode.
+
+### Fixed
+
+- A title whose size isn't known yet shows none, not "0 B".
+- Chinese says 隔行扫描 / 隔行掃描 for interlaced video.
+
+## [0.1.15] - 2026-11-25
+
+### Fixed
+
+- A Live TV channel played as it is plays on after a few seconds when its
+  provider's stream starts over.
+
+## [0.1.14] - 2026-11-24
+
+### Changed
+
+- Movies, shows and music without a picture show Pley's mark on their
+  placeholder instead of their title, which the caption under it shows.
+  The mark carries a sign of the title's kind of library: a clapperboard
+  for movies, a TV for shows, notes for music, play for anything else.
+
+### Fixed
+
+- Up Next no longer comes during credits that something follows (an
+  after-credits scene, a show's last minutes); it comes at the end instead.
+
 ## [0.1.13] - 2026-11-22
 
 ### Fixed
@@ -504,7 +577,12 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
+[0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
+[0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
+[0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-22
 [0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-20
 [0.1.11]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-18

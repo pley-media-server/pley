@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A book's Speed in the media session (a car's Now Playing, the system's media controls), at 1.8×: the speed written in rounded lines, as Shuffle's and Repeat's are drawn, in one color the car tints. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M5.17 9.97L6.7 8.37L6.7 15.63M12.58 8.37A1.42 1.63 0 0 0 12.58 11.64A1.42 1.63 0 0 0 12.58 8.37ZM12.58 11.64A1.67 2 0 0 0 12.58 15.63A1.67 2 0 0 0 12.58 11.64ZM16.5 13.31L18.83 15.63M18.83 13.31L16.5 15.63"
+        android:strokeWidth="1.53"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.8 14.72a0.87 0.87 0 1 1 0 1.74a0.87 0.87 0 1 1 0 -1.74z" />
+</vector>

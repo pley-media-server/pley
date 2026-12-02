@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,10 +61,12 @@ import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.Artwork
 import app.pley.android.designsystem.image.ArtworkImage
+import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.model.DiscoverDetail
 import app.pley.android.model.DiscoverSeason
+import app.pley.android.model.ItemKind
 import app.pley.android.model.SeasonState
 import app.pley.android.model.TitleKind
 import app.pley.android.screens.PleyKey
@@ -197,7 +200,12 @@ private fun TitlePage(page: TitleUiState.Ready, vm: DiscoverTitleViewModel, text
         if (backdrop == null && inHero) {
             val poster = remember(detail.posterUrl, page.origin) { ArtworkImage.of(detail.posterUrl, page.origin) }
             if (poster != null) {
-                Artwork(poster, detail.title, Modifier.offset(PosterX, HeroTop).size(PosterWidth, PosterHeight).background(PleyColors.Surface2, PleyShape.Control))
+                Artwork(
+                    poster,
+                    detail.title,
+                    Modifier.offset(PosterX, HeroTop).size(PosterWidth, PosterHeight).background(PleyColors.Surface2, PleyShape.Control),
+                    mark = MarkGlyph.of(detail.kind),
+                )
             }
         }
         TitleInfo(detail, texts, Modifier.graphicsLayer { alpha = infoAlpha })
@@ -417,6 +425,7 @@ private fun SeasonsRow(
                 progress = request?.takeIf { season.state == SeasonState.Requested }?.let(::downloadProgress) ?: 0f,
                 badges = listOfNotNull(badge),
                 description = listOfNotNull(name, badge, line).joinToString(", "),
+                mark = MarkGlyph.of(ItemKind.Season),
             )
         }
     }
@@ -628,7 +637,9 @@ private val HeroMin = 372.dp
 
 /** The text column: x 96 to 560. */
 private val TextColumn = 464.dp
-private val SummaryColor = PleyColors.Fg.copy(alpha = 0.85f)
+private val SummaryColor: Color
+    @Composable @ReadOnlyComposable
+    get() = PleyColors.Fg.copy(alpha = 0.85f)
 
 /** Without a backdrop, the poster at the right of the hero. */
 private val PosterX = 664.dp

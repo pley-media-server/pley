@@ -42,6 +42,55 @@ struct MarkersTests {
         #expect(Markers.skipTarget(marker(.intro, 0, 1_000)) == 500)
     }
 
+    /// The server's `Marker::reaches_end`, on a 1,300 s file.
+    @Test func creditsReachTheEndWhenNothingElseFollowsThem() {
+        #expect(Markers.reachesEnd(credits, durationMs: 1_300_000))
+        // A logo after them.
+        #expect(Markers.reachesEnd(marker(.credits, 1_200_000, 1_286_000), durationMs: 1_300_000))
+        #expect(Markers.reachesEnd(marker(.credits, 1_200_000, 1_285_000), durationMs: 1_300_000))
+        // A scene after them.
+        #expect(!Markers.reachesEnd(marker(.credits, 1_200_000, 1_284_000), durationMs: 1_300_000))
+        #expect(!Markers.reachesEnd(marker(.credits, 1_200_000, 1_240_000), durationMs: 1_300_000))
+        #expect(!Markers.reachesEnd(marker(.intro, 1_200_000, 1_300_000), durationMs: 1_300_000))
+        // A file of unknown length.
+        #expect(!Markers.reachesEnd(credits, durationMs: 0))
+    }
+
+    @Test func skipShowsByItselfFor8SecondsFromWhenItAppears() {
+        var window = SkipWindow()
+        #expect(!window.alone(at: 0))
+        window.offered(Markers.key(intro), at: 1_000)
+        #expect(window.alone(at: 1_000))
+        #expect(window.alone(at: 8_999))
+        #expect(!window.alone(at: 9_000))
+        // The same segment again (a seek inside it) keeps its start.
+        window.offered(Markers.key(intro), at: 9_500)
+        #expect(!window.alone(at: 9_500))
+        // Out and back in: a fresh window.
+        window.offered(nil, at: 10_000)
+        #expect(!window.alone(at: 10_000))
+        window.offered(Markers.key(intro), at: 12_000)
+        #expect(window.alone(at: 19_999))
+        #expect(!window.alone(at: 20_000))
+        // Another segment straight after: its own.
+        window.offered(Markers.key(credits), at: 30_000)
+        #expect(window.alone(at: 30_000))
+        window.reset()
+        #expect(!window.alone(at: 30_000))
+        #expect(SkipWindow.aloneMs == 8_000)
+    }
+
+    @Test func skipShowsAloneOrWithTheControls() {
+        var state = PlayerState()
+        #expect(!state.skipShown(withControls: true))
+        state.skipLabel = "Skip Intro"
+        state.skipAlone = true
+        #expect(state.skipShown(withControls: false))
+        state.skipAlone = false
+        #expect(!state.skipShown(withControls: false))
+        #expect(state.skipShown(withControls: true))
+    }
+
     @Test func announcesTheCreditsOnceEvenWhenSeekingBackIntoThem() {
         var gate = CreditsGate()
         #expect(gate.entered(nil) == nil)

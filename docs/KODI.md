@@ -78,6 +78,13 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   apps' size, so beside Live TV it lists four libraries.
 - **The profile's menu** has Discover and Your requests where the server
   takes requests; they open in Kodi's lists ([Requests](#requests)).
+- **Pictures:** a tile shows its title's gradient with Pley's mark on it
+  until its picture covers it; the caption under the tile names it. The
+  glyph on the mark's front poster is the title's kind of library: a
+  clapperboard for movies, a TV for shows, notes for music, play for the
+  rest. Kodi doesn't tell the window whether a picture loads or won't
+  come, so the mark is there while one loads too, where the other apps
+  show the gradient alone.
 - **The menu key** on a tile: mark watched, My List, add to a playlist,
   remove from Continue Watching, go to the show. In a playlist it also
   moves and removes entries.
@@ -171,6 +178,29 @@ Kodi's part (`autoquality.py`):
   a way up; a stream that can't go higher raises where the next title
   starts instead.
 
+### Skip and Up Next
+
+While the video is on screen, Skip Intro and Skip Credits show as the
+playhead enters a marker (playing or seeking into it, or starting inside
+it), on their own and with the remote's focus for 8 seconds from when they
+appear, then go and leave the remote to the video. A seek inside the
+marker doesn't start the 8 seconds again; entering a marker again (seeking
+out and back in, or the next one) does. While the OSD or a menu is open in
+those 8 seconds, Skip waits behind it and shows again when it closes, for
+what is left of them.
+
+The other apps bring Skip back with their controls until a second before
+the marker's end. Kodi's controls are the skin's OSD, which an add-on
+can't add a button to, and a button over it would take the remote from
+it, so on Kodi Skip stays away until the playhead enters a marker again.
+
+An episode's credits that run to the end of the file (ending 15 seconds or
+less before it) bring Up Next instead: the next episode plays after a
+10-second countdown unless canceled, which leaves Skip Credits. Credits
+that something follows (an after-credits scene, a show's last minutes)
+keep Skip Credits, and Up Next comes when the file ends, as it does for an
+episode without credits.
+
 ### Live TV
 
 Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
@@ -186,7 +216,8 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
 - **Playing:** Kodi plays the provider's MPEG-TS passed through the server
   (`GET /api/live/channels/{id}/stream.ts`), not the server's HLS. Kodi
   deinterlaces it itself, surround reaches a receiver, the server converts
-  nothing, and it starts at once.
+  nothing, and it starts at once. Kodi's own codec info shows what plays,
+  in place of the other apps' Playback details.
 - **Tuning:** the add-on first asks `POST …/watch` with this Kodi's
   `client_id`, then Kodi reads the stream for that session as
   `<client_id>-stream`, so changing channel never holds two connections,
@@ -611,6 +642,8 @@ add-on's changelog.
   With no title page to stop on, a show partly in a library opens there,
   as one a library has whole does, with Request more seasons in its
   context menu; the other apps open its Discover page.
+- No themes: the add-on's own screens are drawn in Midnight, whichever theme
+  a profile picked in the other apps ([THEMES.md](THEMES.md)).
 - Live TV has no guide grid: Kodi draws one only for PVR add-ons. Kodi's
   PVR IPTV Simple client isn't used either: it would mean another add-on to
   set up, and favorites and recents the server doesn't know.

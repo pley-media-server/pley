@@ -11,11 +11,17 @@ import app.pley.android.common.AppLanguage
 import app.pley.android.common.TraceNames
 import app.pley.android.common.perf.FrameRate
 import app.pley.android.common.perf.StartupSignals
+import app.pley.android.data.ProfileScope
+import app.pley.android.data.SessionState
 import app.pley.android.designsystem.PleyImageLoader
+import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.downloads.AppDownloads
 import app.pley.android.downloads.DownloadsOwner
+import app.pley.android.player.PlayerGraph
+import app.pley.android.player.PlayerGraphOwner
 import app.pley.android.screens.PleyGraphOwner
 import app.pley.android.screens.ScreensGraph
+import app.pley.android.ui.phone.player.OtherScreen
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -27,8 +33,11 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The app. Starting builds nothing on the main thread: it starts the one
@@ -36,7 +45,7 @@ import kotlinx.coroutines.launch
  * beside it, and returns (15 ms at most). Before that, the language the
  * app is shown in is set (AppLanguage); LanguageSync keeps it.
  */
-class PleyApplication : Application(), PleyGraphOwner, DownloadsOwner, SingletonImageLoader.Factory {
+class PleyApplication : Application(), PleyGraphOwner, PlayerGraphOwner, DownloadsOwner, SingletonImageLoader.Factory {
     val graph: AppGraph by lazy { AppGraph(this) }
 
     /** What the latest window's first screen was chosen by (StartupRead): read as the process starts, then by [startupFor]. */
@@ -44,6 +53,9 @@ class PleyApplication : Application(), PleyGraphOwner, DownloadsOwner, Singleton
     private lateinit var startup: Deferred<StartupState>
 
     private val windows = AtomicInteger()
+
+    /** The screen the app was last shown on: the players open there. */
+    val shownScreen = ShownScreen()
 
     private lateinit var language: LanguageSync
 
@@ -54,6 +66,10 @@ class PleyApplication : Application(), PleyGraphOwner, DownloadsOwner, Singleton
     override val screensGraph: ScreensGraph
         get() = graph
 
+    /** For the music service and its pictures, which Android starts by themselves. */
+    override val playerGraph: PlayerGraph
+        get() = graph.player
+
     override val appDownloads: AppDownloads
         get() = graph.appDownloads
 
@@ -62,10 +78,17 @@ class PleyApplication : Application(), PleyGraphOwner, DownloadsOwner, Singleton
             super.onCreate()
             AppBuild.commit = BuildConfig.COMMIT
             AppLanguage.started(this)
+            Appearance.attach(this)
             language = LanguageSync(this)
             if (BuildConfig.DEBUG) watchForSlowCalls()
             // The frame-rate counter's switch, read in the background; off, it only follows the activities.
             FrameRate.watch(this, shells = setOf(TvActivity::class.java, MainActivity::class.java))
+            // Players open where the app is shown: a car's screen with Android Auto.
+            registerActivityLifecycleCallbacks(shownScreen)
+            // Whether Android Auto projects: the players are car-sized on its screen alone. Only the sideloaded build
+            // opens on a car's screen (its CAR_LAUNCHER); the store build never does, and doesn't ask Android Auto at
+            // each start, its windows on another screen (a monitor, DeX) never car-sized.
+            if (BuildConfig.FLAVOR == "direct") OtherScreen.follow(this) else OtherScreen.neverACar()
             startup = StartupRead.start(this)
             restartDemoServer()
             warmGraph()
@@ -107,6 +130,25 @@ class PleyApplication : Application(), PleyGraphOwner, DownloadsOwner, Singleton
             }
             graph.data
             launch { language.follow(graph.data.language) }
+            // The theme kept for the profile signed in on this device, once it is known. Signed in
+            // while who is watching isn't known yet, or signed out: Midnight, and no profile to keep
+            // a pick for. While the session is still read at start, the first frame's stays.
+            launch {
+                graph.data.session.state
+                    .mapNotNull { state ->
+                        when (state) {
+                            SessionState.Starting -> null
+                            is SessionState.SignedIn -> state.session.me?.id?.let { ProfileScope.serverKey(state.session.issuer) to it } ?: NO_PROFILE
+                            else -> NO_PROFILE
+                        }
+                    }
+                    .distinctUntilChanged()
+                    .collect { (server, id) ->
+                        withContext(Dispatchers.Main.immediate) {
+                            if (id == NO_PROFILE.second) Appearance.noProfile() else Appearance.showProfile(this@PleyApplication, server, id)
+                        }
+                    }
+            }
             val start = startup.await()
             val server = start.server
             if (server != null && start.signedIn) {
@@ -144,6 +186,9 @@ class PleyApplication : Application(), PleyGraphOwner, DownloadsOwner, Singleton
 
         /** A key no picture has: looking it up opens the picture cache and finds nothing. */
         const val WARM_UP_KEY = "pley-warm-up"
+
+        /** No profile known (signed out, or who is watching not heard yet): profile ids are positive. */
+        val NO_PROFILE: Pair<String, Long> = "" to -1L
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

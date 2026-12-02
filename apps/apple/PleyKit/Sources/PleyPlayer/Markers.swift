@@ -9,6 +9,10 @@ public enum Markers {
     public static let tailMs = 1_000
     /// Skip Intro lands this long before the intro ends, so its last moment plays.
     public static let introLeadMs = 750
+    /// Credits ending this close to the end of their file run to the end, as
+    /// the server counts them: only a studio's logo, a channel's promo or
+    /// black is that short.
+    public static let creditsTailMs = 15_000
 
     /// The markers of the file playing (the item's first file when it isn't known yet).
     public static func forFile(_ item: ItemDetail, fileId: Int?) -> [Marker] {
@@ -28,6 +32,15 @@ public enum Markers {
         return marker.endMs - lead
     }
 
+    /// Whether `marker` is credits that run to the end of their file
+    /// (`durationMs`, 0 when not known). Only those bring up Up Next: its
+    /// countdown would skip what follows other credits (an after-credits
+    /// scene, the last minutes of a show whose music every episode shares),
+    /// so they only offer Skip Credits and Up Next waits for the end.
+    public static func reachesEnd(_ marker: Marker, durationMs: Int) -> Bool {
+        marker.kind == .credits && durationMs > 0 && durationMs - marker.endMs <= creditsTailMs
+    }
+
     /// Identifies a segment, to tell entering it again apart from entering another.
     public static func key(_ marker: Marker) -> String { "\(marker.fileId):\(marker.kind.rawValue):\(marker.startMs)" }
 
@@ -37,8 +50,42 @@ public enum Markers {
     }
 }
 
+/// When Skip shows. It shows by itself for its first 8 seconds in a
+/// segment, on the clock from when it appears; after that, until a second
+/// before the segment ends, only with the player's controls. Entering a
+/// segment again, or another one, starts a fresh 8 seconds; seeking inside
+/// the same one doesn't. While the Up Next card covers it, Skip hasn't
+/// appeared: after Cancel, its 8 seconds start then.
+public struct SkipWindow: Sendable {
+    /// How long Skip shows by itself.
+    public static let aloneMs: Int64 = 8_000
+
+    private var key: String?
+    private var since: Int64 = 0
+
+    public init() {}
+
+    /// The segment whose Skip is offered at `now` (`Markers.key`; `nil`
+    /// when none is, or the Up Next card covers it). Another key than the
+    /// last starts its window.
+    public mutating func offered(_ key: String?, at now: Int64) {
+        guard key != self.key else { return }
+        self.key = key
+        since = now
+    }
+
+    /// Whether Skip shows by itself at `now`, without the controls.
+    public func alone(at now: Int64) -> Bool {
+        key != nil && now - since < Self.aloneMs
+    }
+
+    /// A new item, an end or a failure: nothing is offered.
+    public mutating func reset() { key = nil }
+}
+
 /// Entering credits brings up Up Next, once per segment: seeking back into
-/// them later lets them play.
+/// them later lets them play. The player passes only credits that run to
+/// the end (`Markers.reachesEnd`).
 public struct CreditsGate: Sendable {
     private var announced: Set<String> = []
 

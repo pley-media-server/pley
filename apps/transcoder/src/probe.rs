@@ -29,12 +29,14 @@ const TIMED_PACKETS: &str = "%+#128";
 const MIN_TIMED_PACKETS: usize = 8;
 /// Packets of a suspect stream decoded to see the order its frames come out in.
 const ORDERED_PACKETS: &str = "%+#48";
-/// What ffprobe shows of the first frames' side data: each kind's type, and
+/// What ffprobe shows of the first frames' side data: each kind's type, the
+/// brightness HDR10's static metadata gives ([`hdr10_peak_in_frames`]), and
 /// of Dolby Vision's metadata what tells its profile
 /// ([`dolby_vision_profile_in_frames`]) and what profile 7's enhancement
 /// layer holds ([`dolby_vision_layer_in_frames`]), not its curves.
-const FRAME_ENTRIES: &str = "frame=key_frame:frame_side_data=side_data_type,vdr_rpu_profile,vdr_bit_depth,\
-    bl_video_full_range_flag,el_spatial_resampling_filter_flag,disable_residual_flag,coef_data_type,coef_log2_denom:\
+const FRAME_ENTRIES: &str = "frame=key_frame:frame_side_data=side_data_type,max_luminance,max_content,\
+    vdr_rpu_profile,vdr_bit_depth,bl_video_full_range_flag,el_spatial_resampling_filter_flag,disable_residual_flag,\
+    coef_data_type,coef_log2_denom:\
     frame_side_data_component=nlq_offset,vdr_in_max,linear_deadzone_slope,linear_deadzone_threshold";
 
 pub struct Prober {
@@ -160,6 +162,33 @@ impl Prober {
         Ok(info)
     }
 
+    /// `media` (the server's) with its video's pixel shape where it says
+    /// none, as media info from before probes read it doesn't: from the
+    /// file's own probe, which the prober keeps (`urgent`: one a playback
+    /// waits for, [`Self::probe_now`]). Rockchip's
+    /// encoder needs it said (`plan::VideoOut::sample_aspect`). Anamorphic
+    /// video is narrower than 1080p's (DVDs, 1440×1080): wider video is
+    /// taken for square, unread.
+    pub async fn with_sample_aspect(&self, path: &Path, media: &MediaInfo, urgent: bool) -> MediaInfo {
+        let mut known = media.clone();
+        let unsaid = |s: &MediaStream| {
+            s.kind == StreamKind::Video && s.sample_aspect_ratio.is_none() && s.width.is_some_and(|w| w < 1920)
+        };
+        if !known.streams.iter().any(unsaid) {
+            return known;
+        }
+        let probed = if urgent { self.probe_now(path).await } else { self.probe(path).await };
+        let Ok(probed) = probed else { return known };
+        for stream in known.streams.iter_mut().filter(|s| unsaid(s)) {
+            stream.sample_aspect_ratio = probed
+                .streams
+                .iter()
+                .find(|p| p.index == stream.index && p.kind == StreamKind::Video)
+                .and_then(|p| p.sample_aspect_ratio.clone());
+        }
+        known
+    }
+
     /// What only a video's frames say, so the first few are decoded (a
     /// fraction of a second): whether the video carries closed captions
     /// (CEA-608/708) in its frames, whether 10-bit HEVC the container
@@ -172,12 +201,22 @@ impl Prober {
     /// Also for media info a caller had from before one of these was read
     /// (see [`crate::job::JobManager::create`]): what is known stays.
     pub async fn read_first_frames(&self, path: &Path, info: &mut MediaInfo) {
-        let Some(video) = info.streams.iter_mut().find(|s| s.kind == StreamKind::Video) else {
-            return;
+        if let Some(index) = info.video().map(|v| v.index) {
+            self.read_first_frames_of(path, info, index).await;
+        }
+    }
+
+    /// [`Self::read_first_frames`] of the video stream `index`: whether its
+    /// first frames were read, which they aren't where nothing was wanted
+    /// of them, nor where the read failed or found none (a share that
+    /// didn't answer in time), and `info` is then as it was.
+    pub async fn read_first_frames_of(&self, path: &Path, info: &mut MediaInfo, index: i64) -> bool {
+        let Some(video) = info.streams.iter_mut().find(|s| s.kind == StreamKind::Video && s.index == index) else {
+            return false;
         };
         // An ffprobe before 7.1 says whether there are captions itself.
         if !hdr_wanted(video) && video.closed_captions.is_some() {
-            return;
+            return false;
         }
         let mut cmd = self.ff.probe_command();
         cmd.args(["-v", "error", "-select_streams"])
@@ -189,12 +228,12 @@ impl Prober {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        let Ok(child) = cmd.spawn() else { return };
+        let Ok(child) = cmd.spawn() else { return false };
         let output = match tokio::time::timeout(Duration::from_secs(30), child.wait_with_output()).await {
-            Ok(Ok(output)) if output.status.success() => output.stdout,
+            Ok(Ok(output)) if output.status.success() && frames_shown(&output.stdout) => output.stdout,
             _ => {
                 tracing::debug!("{}: the first frames were not read", path.display());
-                return;
+                return false;
             }
         };
         take_first_frames(video, &output);
@@ -205,6 +244,7 @@ impl Prober {
                 video.dv_profile.unwrap_or_default()
             );
         }
+        true
     }
 
     /// Whether the first frames of `stream`, decoded, come out with times
@@ -265,20 +305,29 @@ fn unnamed_dolby_vision_wanted(video: &MediaStream) -> bool {
 }
 
 /// Whether the first frames of `video` are read for its dynamic range:
-/// Dolby Vision its file doesn't name, HDR10+, HDR10's static metadata, or
-/// what profile 7's enhancement layer holds, not known yet.
+/// Dolby Vision its file doesn't name, HDR10+, HDR10's static metadata and
+/// the brightness it gives, or what profile 7's enhancement layer holds,
+/// not known yet.
 fn hdr_wanted(video: &MediaStream) -> bool {
     unnamed_dolby_vision_wanted(video)
         || match video.dynamic_range() {
             DynamicRange::DolbyVision => {
                 video.hdr10plus.is_none()
-                    || video.hdr10_metadata.is_none()
+                    || hdr10_peak_wanted(video)
                     || (video.dv_profile == Some(7) && video.dv_el.is_none())
             }
-            DynamicRange::Hdr10 => video.hdr10plus.is_none() || video.hdr10_metadata.is_none(),
-            DynamicRange::Hdr10plus => video.hdr10_metadata.is_none(),
+            DynamicRange::Hdr10 => video.hdr10plus.is_none() || hdr10_peak_wanted(video),
+            DynamicRange::Hdr10plus => hdr10_peak_wanted(video),
             _ => false,
         }
+}
+
+/// Whether HDR10's static metadata, or the brightness it gives
+/// ([`MediaStream::hdr10_peak`]), isn't known: media info from before
+/// either was read, or a stream whose frames say neither, which only
+/// reading them again tells apart.
+pub fn hdr10_peak_wanted(video: &MediaStream) -> bool {
+    video.hdr10_metadata.is_none() || video.hdr10_peak.is_none()
 }
 
 /// Takes into `video` what its first frames, as ffprobe shows them
@@ -312,6 +361,9 @@ fn take_first_frames(video: &mut MediaStream, frames: &[u8]) {
     if pq && video.hdr10_metadata.is_none() {
         video.hdr10_metadata = hdr10_metadata_in_frames(frames);
     }
+    if pq && video.hdr10_peak.is_none() {
+        video.hdr10_peak = hdr10_peak_in_frames(frames);
+    }
     if range == DynamicRange::DolbyVision && video.dv_profile == Some(7) && video.dv_el.is_none() {
         video.dv_el = dolby_vision_layer_in_frames(frames);
     }
@@ -330,10 +382,52 @@ pub fn hdr10_metadata_in_frames(json: &[u8]) -> Option<bool> {
     side_data_in_frames(json, "Mastering display")
 }
 
+/// The brightness HDR10's static metadata in frames ffprobe showed gives,
+/// in cd/m², as FFmpeg's tone mappers take it (`ff_determine_signal_peak`):
+/// the content's brightest pixel (MaxCLL, "max_content") where it is said,
+/// else the mastering display's peak ("max_luminance", a fraction); PQ's
+/// 10000 at most. `None` where neither is.
+pub fn hdr10_peak_in_frames(json: &[u8]) -> Option<u32> {
+    let value: serde_json::Value = serde_json::from_slice(json).ok()?;
+    let side_data: Vec<&serde_json::Value> = value
+        .get("frames")?
+        .as_array()?
+        .iter()
+        .flat_map(|frame| frame.get("side_data_list").and_then(|l| l.as_array()).into_iter().flatten())
+        .collect();
+    let of = |kind: &str, key: &str| {
+        side_data
+            .iter()
+            .filter(|sd| sd.get("side_data_type").and_then(|t| t.as_str()).is_some_and(|t| t.contains(kind)))
+            .find_map(|sd| match sd.get(key)? {
+                serde_json::Value::Number(n) => n.as_f64(),
+                serde_json::Value::String(s) => match s.split_once('/') {
+                    Some((num, den)) => {
+                        let (num, den) = (num.trim().parse::<f64>().ok()?, den.trim().parse::<f64>().ok()?);
+                        (den > 0.0).then(|| num / den)
+                    }
+                    None => s.trim().parse().ok(),
+                },
+                _ => None,
+            })
+            .filter(|nits| nits.is_finite() && *nits >= 1.0)
+    };
+    let nits = of("Content light level", "max_content").or_else(|| of("Mastering display", "max_luminance"))?;
+    Some(nits.min(10_000.0).round() as u32)
+}
+
 /// Whether frames ffprobe showed carry closed captions ("ATSC A53 Part 4
 /// Closed Captions", CEA-608/708); `None` without frames.
 pub fn captions_in_frames(json: &[u8]) -> Option<bool> {
     side_data_in_frames(json, "A53")
+}
+
+/// Whether ffprobe showed any frame.
+fn frames_shown(json: &[u8]) -> bool {
+    serde_json::from_slice::<serde_json::Value>(json)
+        .ok()
+        .and_then(|v| v.get("frames")?.as_array().map(|f| !f.is_empty()))
+        .unwrap_or(false)
 }
 
 /// Whether any frame ffprobe showed has side data whose type names `kind`;
@@ -498,6 +592,7 @@ struct RawStream {
     width: Option<i64>,
     height: Option<i64>,
     pix_fmt: Option<String>,
+    sample_aspect_ratio: Option<String>,
     level: Option<i64>,
     field_order: Option<String>,
     has_b_frames: Option<i64>,
@@ -519,6 +614,16 @@ struct RawStream {
     tags: HashMap<String, String>,
     #[serde(default)]
     side_data_list: Vec<serde_json::Value>,
+}
+
+/// ffprobe's sample aspect ratio as the probe keeps it: `1:1` for square
+/// pixels, which says it was read; none where it says none (`0:1`).
+fn pixel_shape(text: &str) -> Option<String> {
+    if let Some((num, den)) = pley_transcoder_api::sample_aspect(text) {
+        return Some(format!("{num}:{den}"));
+    }
+    let (num, den) = text.split_once(':')?;
+    (num.trim() == den.trim() && num.trim().parse::<i64>().is_ok_and(|n| n > 0)).then(|| "1:1".to_owned())
 }
 
 /// The rotation of a stream's display matrix, as ffprobe gives it, to the
@@ -588,6 +693,7 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
                 stream.level = s.level.filter(|l| *l > 0);
                 stream.interlaced = s.field_order.as_deref().map(|f| !matches!(f, "progressive" | "unknown"));
                 stream.rotation = display_rotation(&s.side_data_list);
+                stream.sample_aspect_ratio = s.sample_aspect_ratio.as_deref().and_then(pixel_shape);
                 stream.has_b_frames = s.has_b_frames.map(|n| n > 0);
                 stream.closed_captions = s.closed_captions.map(|n| n > 0);
                 // Suspected only: the prober decodes a few frames to know.
@@ -851,6 +957,58 @@ mod tests {
         // Run at once (and fail: there's no ffprobe here).
         let urgent = tokio::time::timeout(waits, prober.probe_now(&movie)).await;
         assert!(urgent.is_ok_and(|r| r.is_err()), "not in line");
+    }
+
+    /// Media info from before probes read the pixels' shape (the server's)
+    /// gets an anamorphic DVD's from the file; wider video is left unread.
+    #[tokio::test]
+    async fn an_older_probe_gets_the_pixels_shape_from_the_file() {
+        if !crate::testing::has_encoder("mpeg2video") {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let dvd = dir.path().join("dvd.mkv");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=black:s=720x480:r=25:d=0.2"])
+            .args(["-vf", "setsar=32/27", "-c:v", "mpeg2video"])
+            .arg(&dvd)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let ff = Ffmpeg {
+            ffmpeg: "ffmpeg".into(),
+            ffprobe: "ffprobe".into(),
+            caps: pley_transcoder_api::Capabilities { ffprobe_available: true, ..Default::default() },
+            segment_times_relative: true,
+        };
+        let prober = Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 1);
+        let video = MediaStream {
+            index: 0,
+            kind: StreamKind::Video,
+            codec: "mpeg2video".into(),
+            width: Some(720),
+            height: Some(480),
+            ..Default::default()
+        };
+        let older = MediaInfo { streams: vec![video.clone()], ..Default::default() };
+        let known = prober.with_sample_aspect(&dvd, &older, true).await;
+        assert_eq!(known.streams[0].sample_aspect_ratio.as_deref(), Some("32:27"));
+        // 1080p's width and wider: taken for square, unread.
+        let wide =
+            MediaInfo { streams: vec![MediaStream { width: Some(1920), ..video.clone() }], ..Default::default() };
+        assert_eq!(prober.with_sample_aspect(&dvd, &wide, false).await.streams[0].sample_aspect_ratio, None);
+        // Read before: square pixels say so, and aren't read again.
+        let square = MediaInfo {
+            streams: vec![MediaStream { sample_aspect_ratio: Some("1:1".into()), ..video }],
+            ..Default::default()
+        };
+        assert_eq!(
+            prober.with_sample_aspect(&dvd, &square, true).await.streams[0].sample_aspect_ratio.as_deref(),
+            Some("1:1")
+        );
+        assert_eq!(pixel_shape("1:1").as_deref(), Some("1:1"));
+        assert_eq!(pixel_shape("64:45").as_deref(), Some("64:45"));
+        assert_eq!((pixel_shape("0:1"), pixel_shape("N/A")), (None, None));
     }
 
     const SAMPLE: &str = r#"{
@@ -1234,6 +1392,69 @@ mod tests {
         let again = found(known, bare);
         assert_eq!((again.dynamic_range, again.hdr10plus), (Some(DynamicRange::Hdr10), Some(false)));
         assert_eq!(again.hdr10_metadata, Some(false));
+    }
+
+    /// The brightness HDR10's static metadata gives, which tonemapx is told:
+    /// the content's brightest pixel before the mastering display's peak,
+    /// as FFmpeg's tone mappers take it.
+    #[test]
+    fn hdr10s_peak_is_read_from_the_frames() {
+        // As ffprobe shows it with FRAME_ENTRIES.
+        let frames = |mastering: &str, levels: &str| {
+            format!(
+                r#"{{"frames":[{{"key_frame":1,"side_data_list":[
+                {{"side_data_type":"Mastering display metadata"{mastering}}},
+                {{"side_data_type":"Content light level metadata"{levels}}}]}}]}}"#
+            )
+        };
+        let peak = |mastering: &str, levels: &str| hdr10_peak_in_frames(frames(mastering, levels).as_bytes());
+        let master = r#","max_luminance":"40000000/10000""#;
+        assert_eq!(peak(master, r#","max_content":1500,"max_average":400"#), Some(1500));
+        assert_eq!(peak(master, r#","max_content":0,"max_average":0"#), Some(4000), "MaxCLL 0 says nothing");
+        assert_eq!(peak(master, ""), Some(4000));
+        assert_eq!(peak(r#","max_luminance":"1000/1""#, ""), Some(1000));
+        assert_eq!(peak("", r#","max_content":65535"#), Some(10_000), "PQ's peak at most");
+        assert_eq!(peak(r#","max_luminance":"0/1""#, ""), None);
+        assert_eq!(hdr10_peak_in_frames(HDR10_FRAMES.as_bytes()), None, "the types alone");
+        assert_eq!(hdr10_peak_in_frames(br#"{"frames":[]}"#), None);
+
+        // Read with the metadata, and again for media info from before.
+        let found = |mut video: MediaStream, frames: &str| {
+            take_first_frames(&mut video, frames.as_bytes());
+            video
+        };
+        let hdr10 = frames(master, r#","max_content":1500"#);
+        let read = found(hevc("smpte2084"), &hdr10);
+        assert_eq!((read.hdr10_metadata, read.hdr10_peak), (Some(true), Some(1500)));
+        assert!(!hdr10_peak_wanted(&read));
+        let mut before = read.clone();
+        before.hdr10_peak = None;
+        assert!(hdr_wanted(&before) && hdr10_peak_wanted(&before));
+        assert_eq!(found(before, &hdr10).hdr10_peak, Some(1500));
+        // MaxCLL without a mastering display, as zimg's chain took it; none
+        // where the frames say neither, which a later read asks again; none
+        // for HLG.
+        let levels =
+            r#"{"frames":[{"side_data_list":[{"side_data_type":"Content light level metadata","max_content":800}]}]}"#;
+        let read = found(hevc("smpte2084"), levels);
+        assert_eq!((read.hdr10_metadata, read.hdr10_peak), (Some(false), Some(800)));
+        assert!(!hdr10_peak_wanted(&read));
+        let bare =
+            r#"{"frames":[{"side_data_list":[{"side_data_type":"H.26[45] User Data Unregistered SEI message"}]}]}"#;
+        let read = found(hevc("smpte2084"), bare);
+        assert_eq!((read.hdr10_metadata, read.hdr10_peak), (Some(false), None));
+        assert!(hdr10_peak_wanted(&read));
+        assert_eq!(found(hevc("arib-std-b67"), &hdr10).hdr10_peak, None);
+    }
+
+    /// Whether ffprobe showed frames: a read that found none leaves the
+    /// media info as it was, and isn't remembered as done.
+    #[test]
+    fn a_read_without_frames_is_told_apart() {
+        assert!(frames_shown(HDR10_FRAMES.as_bytes()));
+        assert!(!frames_shown(br#"{"frames":[]}"#));
+        assert!(!frames_shown(br#"{}"#));
+        assert!(!frames_shown(b""));
     }
 
     #[test]

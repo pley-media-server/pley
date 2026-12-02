@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+pub mod ts;
+
 /// Protocol version spoken by this crate. Bumped on breaking changes.
 pub const API_VERSION: u32 = 1;
 
@@ -183,6 +185,11 @@ pub struct MediaStream {
     /// -90. Absent when not turned (and in older probes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotation: Option<i64>,
+    /// The shape of its pixels, as ffprobe gives it: `32:27` on an
+    /// anamorphic DVD, `1:1` for square ones. Absent in older probes, and
+    /// where ffprobe gives none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_aspect_ratio: Option<String>,
     /// Frames are stored out of order (B-frames). FFmpeg then seeks a little
     /// before the point asked for in containers that don't seek by
     /// presentation time (Matroska, MPEG-TS).
@@ -242,6 +249,14 @@ pub struct MediaStream {
     /// probed by an older transcoder).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hdr10_metadata: Option<bool>,
+    /// The brightness HDR10's static metadata gives the video, in cd/m²:
+    /// its brightest pixel (MaxCLL) where it says, else its mastering
+    /// display's peak, as FFmpeg's tone mappers take it. Read with
+    /// [`MediaStream::hdr10_metadata`], MaxCLL even without a mastering
+    /// display; `tonemapx`, which reads no metadata itself, is given it.
+    /// `None`: not said, or not looked for (probed by an older transcoder).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hdr10_peak: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_transfer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -313,6 +328,12 @@ impl MediaStream {
     /// Whether the picture is shown on its side: its width and height swap.
     pub fn shown_sideways(&self) -> bool {
         matches!(self.rotation_degrees(), 90 | 270)
+    }
+
+    /// [`MediaStream::sample_aspect_ratio`] as numbers; `None` for square
+    /// pixels or a shape not known.
+    pub fn sample_aspect(&self) -> Option<(i64, i64)> {
+        self.sample_aspect_ratio.as_deref().and_then(sample_aspect)
     }
 
     pub fn dynamic_range(&self) -> DynamicRange {
@@ -436,6 +457,9 @@ pub enum HwAccel {
     Videotoolbox,
     /// Vulkan Video (`h264_vulkan`), used for fully-GPU tone mapping pipelines.
     Vulkan,
+    /// Rockchip's video engines (RK3588, RK3568 and the like): MPP's
+    /// decoders and encoders (`h264_rkmpp`), RGA's scaler (`scale_rkrga`).
+    Rkmpp,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -445,7 +469,9 @@ pub enum Tonemapper {
     Libplacebo,
     /// GPU via OpenCL (`tonemap_opencl`).
     Opencl,
-    /// CPU via zimg (`zscale` + `tonemap`).
+    /// The CPU's tone mapper: FFmpeg's `tonemapx` where it has it
+    /// ([`Capabilities::tonemapx`]), else zimg (`zscale` + `tonemap`). The
+    /// name stays, for the settings and servers that know it.
     Zscale,
     /// Intel's GPU via Quick Sync's scaler (`vpp_qsv`), in place of
     /// libplacebo where the GPU falls behind: the transcoder's choice, never
@@ -522,6 +548,7 @@ pub enum TonemapMode {
     Auto,
     Libplacebo,
     Opencl,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]).
     Zscale,
     None,
 }
@@ -551,6 +578,12 @@ pub struct EncoderInfo {
     /// mapping and runs faster at the same picture quality.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub low_power: bool,
+    /// How many frames a hardware encoder shows a keyframe after it decodes
+    /// it, with the options jobs give it: measured at start-up, as its
+    /// driver decides on B-frames. `None` where that failed, and for the
+    /// software encoders, whose delay the transcoder knows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reorder_frames: Option<u8>,
 }
 
 /// A hardware pipeline that keeps frames in GPU memory from decode to encode.
@@ -565,6 +598,20 @@ pub struct GpuPipeline {
     /// transcoders tried none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub main10: Vec<String>,
+    /// Those whose frames its scaler brings to memory in 10 bits (P010),
+    /// for the tone mapper. Rockchip's only, whose encoders take 8 bits:
+    /// RGA3 (RK3588) makes P010, RGA2 (RK3568 and older) doesn't.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub p010: Vec<String>,
+}
+
+/// A sample aspect ratio as FFmpeg writes it (`64:45`, or `64/45`), where
+/// the pixels aren't square: `None` for `1:1`, and for `0:1` and others
+/// that say nothing.
+pub fn sample_aspect(text: &str) -> Option<(i64, i64)> {
+    let (num, den) = text.split_once([':', '/'])?;
+    let (num, den): (i64, i64) = (num.trim().parse().ok()?, den.trim().parse().ok()?);
+    (num > 0 && den > 0 && num != den && num <= 65_535 && den <= 65_535).then_some((num, den))
 }
 
 /// Codec key used for hardware decode capability checks: `hevc10` for
@@ -607,7 +654,8 @@ pub struct Capabilities {
     pub hwaccels: Vec<String>,
     /// Working tone mappers, best first.
     pub tonemappers: Vec<Tonemapper>,
-    /// Dolby Vision profile 5 can be rendered correctly (requires libplacebo).
+    /// Dolby Vision profile 5 can be rendered correctly: libplacebo, or
+    /// `tonemapx` on the CPU ([`Capabilities::tonemapx`]), reshapes it.
     pub dolby_vision: bool,
     /// Codecs the GPU decodes straight into Vulkan memory, enabling a
     /// zero-copy decode → libplacebo tone mapping pipeline.
@@ -717,15 +765,36 @@ pub struct Capabilities {
     /// Dolby Vision's reshaping, and is given that curve.
     #[serde(default)]
     pub opencl_bt2390: bool,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]) is FFmpeg's `tonemapx`
+    /// (Pley's FFmpeg and jellyfin-ffmpeg), which passed a start-up test:
+    /// BT.2390 as OpenCL's, and Dolby Vision profile 5's reshaping, in a
+    /// fraction of the time zimg's chain takes. Older transcoders use zimg's.
+    #[serde(default)]
+    pub tonemapx: bool,
     /// AMF encoders get frames FFmpeg uploaded to the AMD GPU (Direct3D 11)
     /// rather than frames in system memory, which AMF copies over itself
     /// several times slower (Windows).
     #[serde(default)]
     pub amf_upload: bool,
     /// FFmpeg has the `h264_metadata` bitstream filter, which writes the
-    /// color primaries `h264_amf` leaves unsaid.
+    /// color primaries `h264_amf` leaves unsaid, and the sample aspect ratio
+    /// `h264_rkmpp` does (where that encoder works, only if the filter
+    /// rewrote its stream in a start-up test).
     #[serde(default)]
     pub h264_metadata: bool,
+    /// FFmpeg has the `hevc_metadata` bitstream filter, which writes the
+    /// sample aspect ratio `hevc_rkmpp` leaves unsaid (where that encoder
+    /// works, only if the filter rewrote its stream in a start-up test).
+    #[serde(default)]
+    pub hevc_metadata: bool,
+    /// Rockchip's video engines are here, but their library (MPP) can't
+    /// read the device tree it tells the chip by: a container that hides it
+    /// (Docker, without `systempaths=unconfined`), or one whose AppArmor
+    /// profile refuses reading it (Docker's, without
+    /// `apparmor=unconfined`). MPP then takes the chip for one with H.264
+    /// and none of HEVC, VP9 or AV1.
+    #[serde(default)]
+    pub rockchip_chip_unknown: bool,
     /// Live channels: an MPEG-TS stream sent in as it comes made into a
     /// live HLS stream (`/v1/live`). Older transcoders lack it.
     #[serde(default)]
@@ -908,6 +977,11 @@ pub struct LiveRequest {
     /// in seconds (default 300; at least 30).
     #[serde(default)]
     pub window_seconds: Option<u32>,
+    /// Probe the input at once but make nothing of it until its playlist
+    /// is first asked for: a channel every player reads as the provider
+    /// sends it takes no transcode.
+    #[serde(default)]
+    pub on_demand: bool,
 }
 
 impl Default for LiveRequest {
@@ -921,6 +995,7 @@ impl Default for LiveRequest {
             max_bitrate_kbps: None,
             hwaccel: HwAccel::Auto,
             window_seconds: None,
+            on_demand: false,
         }
     }
 }
@@ -958,15 +1033,23 @@ pub struct LivePlan {
     pub frame_rate: Option<f64>,
     #[serde(default)]
     pub interlaced: bool,
+    /// The input's video bit depth (8, 10, 12), when its pixel format says.
+    #[serde(default)]
+    pub bit_depth: Option<i64>,
     /// The input's audio codec (`aac`, `mp2`, `ac3`…).
     #[serde(default)]
     pub audio_codec: Option<String>,
     #[serde(default)]
     pub audio_channels: Option<i64>,
-    /// `copy`, or the encoder transcoding it (`h264_nvenc`, `libx264`…).
+    /// `copy`, `none`, or the encoder transcoding it (`h264_nvenc`, `libx264`…).
     pub video: String,
-    /// `copy` or `aac`.
+    /// `copy`, `aac` or `none`.
     pub audio: String,
+    /// A transcode's lines and video bitrate (kbit/s); `None` when copied.
+    #[serde(default)]
+    pub out_height: Option<i64>,
+    #[serde(default)]
+    pub video_kbps: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -1360,6 +1443,11 @@ pub struct VideoPlan {
     /// ([`Tonemapper::QuickSync`]); `tonemap` is then `None`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tonemap_quick_sync: bool,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]) is FFmpeg's
+    /// `tonemapx` ([`Capabilities::tonemapx`]) rather than zimg's chain;
+    /// `tonemap` still says `zscale`, which older servers know.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemapx: bool,
     /// What libplacebo does of its work (`tonemap` libplacebo only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tonemap_quality: Option<TonemapQuality>,
@@ -1719,12 +1807,41 @@ pub struct FramesRequest {
     pub start_ms: i64,
     /// How much video to look at; the end of the file may stop it earlier.
     pub duration_ms: i64,
+    /// Subtitles whose cues to report over the same part of the file
+    /// ([`Frames::cues`]), for when people speak. Older transcoders ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitles: Option<CuesSource>,
+}
+
+/// Embedded subtitles to read the cues of.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CuesSource {
+    /// FFmpeg stream index of the subtitle stream.
+    pub stream: Option<i64>,
+    /// Text subtitles give their lines; picture ones (PGS, DVD) only when
+    /// each shows.
+    pub text: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Frames {
     /// Key frames in order of time.
     pub frames: Vec<FrameStats>,
+    /// The cues of [`FramesRequest::subtitles`] in the same part of the file,
+    /// in order of time; `None` when not asked for, not readable, or from a
+    /// transcoder that can't.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cues: Option<Vec<Cue>>,
+}
+
+/// A subtitle cue: when it shows, ms from the beginning of the file, and its
+/// text (empty for picture subtitles).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Cue {
+    pub start_ms: i64,
+    pub end_ms: i64,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub text: String,
 }
 
 /// One key frame, its luma in 8-bit studio range (black is 16).

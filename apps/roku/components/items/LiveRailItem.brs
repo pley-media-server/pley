@@ -1,4 +1,6 @@
 sub init()
+    ' The pages' colors, a player's once its content says it is in one.
+    m.c = uiColors()
     m.back = m.top.findNode("back")
     m.mark = m.top.findNode("mark")
     m.title = m.top.findNode("title")
@@ -6,22 +8,26 @@ sub init()
     m.inner = false
     m.current = false
     m.heading = false
+    ' Pley's type where the markup names Roku's (a list's items are made
+    ' after the scene restyled the screen).
+    uiRestyle(m.top)
 end sub
 
 sub onContent()
     item = m.top.itemContent
     if item = invalid then return
+    m.c = uiItemColors(item)
     m.inner = item.inner = true
     m.current = item.current = true
     m.heading = item.heading = true
     if m.heading
         ' "REGIONS", "MORE GROUPS": a section's title, set at the bottom.
         m.title.text = UCase(item.title)
-        m.title.font = "font:SmallestBoldSystemFont"
+        m.title.font = uiFont("bold", 26)
         m.title.vertAlign = "bottom"
     else
         m.title.text = item.title
-        m.title.font = "font:SmallestSystemFont"
+        m.title.font = uiSystemFont(27)
         m.title.vertAlign = "center"
     end if
     m.count.text = item.countText
@@ -36,8 +42,9 @@ sub onLayout()
     if w <= 0 or h <= 0 then return
     m.back.width = w
     m.back.height = h
-    x = 16
-    if m.inner then x = 48
+    ' The words on the pages' gutter (x 192, the list at 168).
+    x = 24
+    if m.inner then x = 56
     m.mark.translation = [x - 8, 0]
     m.mark.height = h
     textX = x + 28
@@ -53,25 +60,25 @@ end sub
 
 sub onFocus()
     if m.heading
-        m.back.color = "0x16191E00"
-        m.title.color = "0x8B95A5FF"
+        m.back.color = themeAlpha(m.c.bg, "00")
+        m.title.color = m.c.subtle
         return
     end if
     focused = m.top.itemHasFocus and m.top.listHasFocus
     if focused
-        m.back.color = "0x38BDF8FF"
-        m.title.color = "0x16191EFF"
-        m.count.color = "0x16191EFF"
-        m.mark.color = "0x16191EFF"
+        m.back.color = m.c.accent
+        m.title.color = m.c.accentFg
+        m.count.color = m.c.accentFg
+        m.mark.color = m.c.accentFg
         return
     end if
     if m.current
-        m.back.color = "0x38BDF826"
-        m.title.color = "0x7DD3FCFF"
+        m.back.color = themeAlpha(m.c.accent, "26")
+        m.title.color = m.c.accentHover
     else
-        m.back.color = "0x16191E00"
-        m.title.color = "0xA1A9B6FF"
+        m.back.color = themeAlpha(m.c.bg, "00")
+        m.title.color = m.c.muted
     end if
-    m.count.color = "0x8B95A5FF"
-    m.mark.color = "0x8B95A5FF"
+    m.count.color = m.c.subtle
+    m.mark.color = m.c.subtle
 end sub

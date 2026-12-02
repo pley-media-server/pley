@@ -93,6 +93,13 @@ pub async fn put_settings(
             }
         }
     }
+    // Scans find what `.strm` files' media is from now on: what is listed
+    // and not known yet is looked at, without waiting for a scan (one is
+    // coming for the libraries, when they were just turned on).
+    if !before.strm_probe && after.strm_probe && before.strm_files {
+        let state = state.clone();
+        tokio::spawn(async move { crate::strm::walk_all(&state).await });
+    }
     // Requests turned on or off, other limits, another TMDB key: every app
     // fetches its summary again.
     if before.requests != after.requests
@@ -598,6 +605,9 @@ pub struct TranscoderSummary {
     chromaprint: bool,
     /// FFmpeg can hold transcodes back (6.1 and newer).
     throttling: bool,
+    /// Rockchip's MPP can't read the device tree it tells the chip by (a
+    /// container that hides it), so it has H.264 and none of HEVC, VP9 or AV1.
+    rockchip_chip_unknown: bool,
     /// Whether segments can be kept in memory, and how much (`null` while
     /// the transcoder is unavailable, or from one too old to say).
     memory: Option<pley_transcoder_api::MemoryInfo>,
@@ -665,6 +675,8 @@ pub async fn system(State(state): State<AppState>, AdminUser(admin): AdminUser) 
                     .collect()
             })
             .unwrap_or_default(),
+        // By the settings' names, which the web app offers them by: `zscale`
+        // is the CPU's, tonemapx or zimg's chain, as `tonemapping` says.
         tonemapping: info
             .as_ref()
             .map(|i| i.capabilities.tonemappers.iter().map(|t| t.as_str().to_owned()).collect())
@@ -672,6 +684,7 @@ pub async fn system(State(state): State<AppState>, AdminUser(admin): AdminUser) 
         dolby_vision: info.as_ref().is_some_and(|i| i.capabilities.dolby_vision),
         chromaprint: info.as_ref().is_some_and(|i| i.capabilities.chromaprint),
         throttling: info.as_ref().is_some_and(|i| i.capabilities.readrate),
+        rockchip_chip_unknown: info.as_ref().is_some_and(|i| i.capabilities.rockchip_chip_unknown),
         memory: info.as_ref().map(|i| {
             i.memory.clone().unwrap_or_else(|| pley_transcoder_api::MemoryInfo {
                 reason: crate::settings::memory_problem(Some(i)),

@@ -89,6 +89,9 @@
       "strm": ".strm 檔案",
       "strmHint": "使用 .strm 檔案播放來自網路位址的影片。",
       "strmToggle": "讀取 .strm 檔案",
+      "strmProbe": "預先載入 .strm 檔案的媒體資訊",
+      "strmProbeHint": "每次掃描媒體庫後，請求每個新 .strm 檔案的位址並儲存影片的媒體資訊（軌道、時長、大小）。",
+      "strmProbeToggle": "預先載入 .strm 檔案的媒體資訊",
       "markers": "偵測片頭和片尾",
       "markersHint": "在背景比較各集的音訊，以提供「跳過片頭」和「跳過片尾」。名為 Intro 或 Credits 的章節始終使用。",
       "noChromaprint": "此 FFmpeg 缺少 Chromaprint，因此只有章節可以標記片頭和片尾。",
@@ -176,6 +179,7 @@
       "detected": "偵測到的編碼器：{{encoders}}",
       "accelHint": "用於影片轉碼的編碼器。",
       "softwareInstead": "{{reason}}：改用軟體編碼轉碼。",
+      "rockchipChipUnknown": "Rockchip 影片引擎無法讀取所在晶片，因此只能解碼和編碼 H.264，無法處理 HEVC、VP9 或 AV1。在 Docker 中，請為容器加上 security_opt: systempaths=unconfined；若啟用了 AppArmor，還需加上 apparmor=unconfined。",
       "decoding": "硬體解碼",
       "decodingHint": "儘可能在 GPU 上解碼。",
       "decodedOnCpu": "{{reason}}：影片在 CPU 上解碼。",
@@ -192,9 +196,10 @@
       "tonemapInstead": "{{reason}}：{{fallback}}",
       "tonemapWithAnother": "{{reason}}：改用其他方式進行色調對映轉碼。",
       "builds": {
-        "windows": "<gyan>gyan.dev 的完整構建</gyan> 或 <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "windows": "Pley 的 Windows 安裝程式隨附的 FFmpeg、<gyan>gyan.dev 的完整構建</gyan> 或 <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "linux": "Pley 的 Docker 映像隨附的 FFmpeg，或 <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "macos": "Homebrew 的 ffmpeg-full",
-        "any": "Windows 上使用 <gyan>gyan.dev 的完整構建</gyan>，Windows 和 Linux 上使用 <jellyfin>jellyfin-ffmpeg</jellyfin>，Mac 上使用 Homebrew 的 ffmpeg-full"
+        "any": "Pley 的 Docker 映像或 Windows 安裝程式隨附的 FFmpeg，Windows 上使用 <gyan>gyan.dev 的完整構建</gyan>，Windows 和 Linux 上使用 <jellyfin>jellyfin-ffmpeg</jellyfin>，Mac 上使用 Homebrew 的 ffmpeg-full"
       }
     },
     "load": {
@@ -229,7 +234,8 @@
       "qsv": "需要 Intel 顯示卡晶片",
       "amf": "需要 AMD 顯示卡",
       "vaapi": "需要 Intel 或 AMD 顯示卡晶片",
-      "videotoolbox": "需要帶 VideoToolbox 的 FFmpeg"
+      "videotoolbox": "需要帶 VideoToolbox 的 FFmpeg",
+      "rkmpp": "需要 Rockchip 晶片和 Rockchip 核心"
     },
     "tonemapNeeds": {
       "libplacebo": "需要 libplacebo 和 Vulkan GPU",
@@ -246,6 +252,8 @@
     "fitDecoding": "已開啟：{{accel}} 在 GPU 上解碼。",
     "presetHevc": "{{name}} 在此裝置上編碼 H.264：此設定適用於 HEVC，以及改用軟體編碼的情況。",
     "presetHdr": "{{name}} 在此裝置上編碼：此設定適用於保留 HDR 的轉碼，以及改用軟體編碼的情況。",
+    "presetHdrDownloads": "{{name}} 在此裝置上編碼：此設定適用於保留 HDR 的下載，以及改用軟體編碼的情況。",
+    "hdrToSdr": "{{name}} 在此裝置上無法編碼 10 位元 HEVC：播放時 HDR 會色調對映為 SDR（HDR 螢幕也是如此），而不是交給慢得多的軟體編碼器保留。下載仍保留 HDR。",
     "presetSoftware": "{{name}} 在此裝置上編碼：此設定僅在改用軟體編碼時適用。",
     "newerTranscoder": "需要更新版本的轉碼器",
     "notAvailableHere": "此處不可用",
@@ -744,7 +752,12 @@
       "restarts_other": "{{count}} 次重新啟動",
       "burnIn": "內嵌字幕",
       "copied": "{{codec}}（複製）",
-      "preset": "預設 {{preset}}"
+      "preset": "預設 {{preset}}",
+      "tonemapQuality": {
+        "high": "高品質",
+        "balanced": "均衡品質",
+        "fast": "快速品質"
+      }
     },
     "live": {
       "runningJobs": "執行中的任務",

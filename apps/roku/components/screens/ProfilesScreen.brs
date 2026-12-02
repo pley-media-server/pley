@@ -114,7 +114,7 @@ sub showProfiles()
     shown = m.list.Count()
     if shown > 6 then shown = 6
     m.profiles.numColumns = shown
-    m.profiles.translation = [(1920 - shown * 220 - (shown - 1) * 48) / 2, 400]
+    m.profiles.translation = [(1920 - shown * 244 - (shown - 1) * 24) / 2, 388]
     m.profiles.content = nodesContent(m.list)
     for i = 0 to m.list.Count() - 1
         if m.list[i].current then m.profiles.jumpToItem = i
@@ -184,6 +184,7 @@ sub onPicked(event as object)
     say("")
     choice = profChoice(profile, m.me, not m.top.getScene().profileChosen)
     if choice = "done"
+        m.picked = profile
         done()
     else if choice = "switch"
         switchTo(profile, "")
@@ -289,5 +290,5 @@ end function
 ' The profile chosen: Home, everything as that profile sees it.
 sub done()
     m.top.getScene().profileChosen = true
-    uiNavigate({ to: "home", reset: true })
+    uiNavigate({ to: "home", reset: true, profile: m.picked.itemId })
 end sub

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowUpDown, ChevronDown, ChevronUp, GripVertical, ImageUp, Layers, Pencil, Play, Shuffle, Trash2, X } from "lucide-react";
+import { markGlyph } from "pley-placeholder";
 import { errorMessage, isApiError } from "@/api/client";
 import { useLibraries } from "@/api/hooks";
 import {
@@ -89,13 +90,10 @@ function CollectionView({ collection: c }: { collection: CollectionDetail }) {
           width={1920}
           alt=""
           title={c.title}
-          bare
           eager
-          className="size-full opacity-70"
+          className="size-full backdrop-fade"
           imgClassName="object-cover object-[center_20%]"
         />
-        <div className="absolute inset-0 bg-linear-to-t from-bg via-bg/75 to-bg/10" />
-        <div className="absolute inset-0 bg-linear-to-r from-bg/95 via-bg/50 to-transparent" />
       </div>
 
       <div className="relative px-4 pb-16 pt-6 sm:px-8 sm:pt-[10vh] lg:pt-[14vh]">
@@ -106,8 +104,9 @@ function CollectionView({ collection: c }: { collection: CollectionDetail }) {
               width={256}
               alt={c.title}
               title={c.title}
+              mark="play"
               eager
-              className="aspect-[2/3] w-full rounded-lg shadow-2xl shadow-black/60 ring-1 ring-white/10"
+              className="aspect-[2/3] w-full rounded-lg shadow-2xl shadow-shade/60 ring-1 ring-fg/10"
             />
           </div>
           <div className="min-w-0 flex-1 space-y-4">
@@ -275,7 +274,7 @@ function ManageItems({ collection: c }: { collection: CollectionDetail }) {
               key={item.id}
               {...rowProps(i)}
               className={cn(
-                "group flex items-center gap-3 rounded-md border-y-2 border-transparent px-2 py-1.5 transition-colors hover:bg-white/[0.04]",
+                "group flex items-center gap-3 rounded-md border-y-2 border-transparent px-2 py-1.5 transition-colors hover:bg-fg/[0.04]",
                 dragging === i && "opacity-40",
                 mark === "before" && "border-t-accent",
                 mark === "after" && "border-b-accent",
@@ -283,7 +282,7 @@ function ManageItems({ collection: c }: { collection: CollectionDetail }) {
             >
               <GripVertical className="size-4 shrink-0 cursor-grab text-subtle" aria-hidden />
               <span className="w-6 shrink-0 text-right text-sm tabular-nums text-subtle">{i + 1}</span>
-              <Artwork candidates={posterCandidates(item)} width={40} alt="" title={item.title} className="aspect-[2/3] w-10 shrink-0 rounded" />
+              <Artwork candidates={posterCandidates(item)} width={40} alt="" title={item.title} mark={markGlyph(item.kind)} className="aspect-[2/3] w-10 shrink-0 rounded" />
               <div className="min-w-0 flex-1">
                 <Link to={itemUrl(item.id)} draggable={false} className="block truncate text-sm font-medium text-fg hover:text-accent">
                   {item.title}

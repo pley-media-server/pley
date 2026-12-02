@@ -337,6 +337,8 @@ interface Book {                    // from its first part's tags, else its fold
   narrators: string[];              // may be empty
   series: string | null;            // "Series X"
   series_index: number | null;      // the book's place in its series: 2, or 2.5 between two books
+  openlibrary_id?: string;          // the Open Library work it is matched to: "OL21745884W"
+  asin?: string;                    // the Audible recording it is matched to: "B08G9PRS1K"
 }
 
 interface Credit {
@@ -364,7 +366,8 @@ interface Marker {
   file_id: Id;                      // markers belong to a file: versions can be different cuts
   kind: "intro" | "credits";
   start_ms: number;
-  end_ms: number;                   // credits that run to the end of the file end at its duration
+  end_ms: number;                   // credits that run to the end of the file end at its duration:
+                                    // only those bring Up Next (players allow 15 s before it)
   source: "chapter" | "fingerprint" | "frames";
 }
 
@@ -381,7 +384,8 @@ interface MediaFile {
   video_codec: string | null;       // ffprobe codec name: "h264", "hevc", "av1", ...
   audio_codec: string | null;       // codec of the default audio stream
   streams: MediaStream[];
-  edition: string | null;           // from `{edition-Final Cut}` in the file's or its folder's name
+  edition: string | null;           // from `{edition-Final Cut}` in the file's or its folder's name, or of a
+                                    // movie's, its words there (`Film (2010) - Director's Cut`)
   selected_audio: number | null;    // track to start with for this user (their choice, else their
                                     // defaults); null = the file's default. Not player-specific:
                                     // a play request picks that language's best track for its
@@ -429,6 +433,9 @@ interface MediaStream {
                                     // looked for). On Dolby Vision, true means Dolby Vision + HDR10+
   hdr10_metadata?: boolean;         // Dolby Vision and PQ streams: HDR10's mastering display metadata in the
                                     // first frames, which some tone mappers need (absent: not looked for)
+  hdr10_peak?: number;              // Dolby Vision and PQ streams: the brightness HDR10's static metadata gives,
+                                    // in cd/m² (MaxCLL, else the mastering display's peak), which tonemapx is
+                                    // told (absent: not said, or not looked for)
   // Clients name the dynamic range the same way everywhere: "Dolby Vision P8.1", "Dolby Vision P8.4",
   // "Dolby Vision P5", "Dolby Vision P7 FEL" (or MEL; "P7" when not known, never "P7.6"),
   // "Dolby Vision P8.1 + HDR10+", "HDR10+", "HDR10", "HLG". Badges shorten "Dolby Vision" to "DV".
@@ -437,6 +444,8 @@ interface MediaStream {
   interlaced?: boolean;
   rotation?: number;                // degrees counterclockwise the picture is turned to be shown (phone
                                     // video: 90 or -90); absent when not turned
+  sample_aspect_ratio?: string;     // its pixels' shape: "32:27" on an anamorphic DVD, "1:1" square; absent
+                                    // in older probes
   has_b_frames?: boolean;
   color_transfer?: string;          // "smpte2084", "arib-std-b67", …
   color_primaries?: string;
@@ -1719,9 +1728,17 @@ open only some libraries see those, in that order.
   when `ids` aren't the libraries the user may open. It and `DELETE` send
   `libraries_changed` to the user's event streams.
 
-**Audiobooks** are for Pley's own sign-in: the web app and the desktop
-app's window, which show them. A request with an app's token, an
-administrator's included, gets no audiobook library: none in
+**Audiobooks** are for Pley's own sign-in (the web app and the desktop
+app's window, which show them) and for an app's request that says it
+shows them with `X-Pley-Features: audiobooks` (comma-separated features,
+`audiobooks` the only one yet; the Android app sends it with every API
+request and on its event stream, not with pictures, which don't depend
+on it). Such a request gets them as Pley's own
+sign-in does, from the libraries the account may open; an app that sends
+it with some requests only keeps their answers apart from the others' (an
+HTTP cache of their own), as they differ. Any other
+request with an app's token, an administrator's included, gets no
+audiobook library: none in
 `/api/libraries` or among Home's rows, `404` from a library's own routes,
 no `continue_listening` on Home, no book or part in search or history,
 and no scan or change of an audiobook library in `/api/events`, one
@@ -1782,10 +1799,10 @@ user's watch state and their access are unchanged.
 | POST | `/api/items/{id}/unwatched` | `play` | `204` |
 | PUT | `/api/items/{id}/rating` | `play` | `{ rating: number \| null }` → `204`: the user's own rating (`user_state.rating`); `400` outside 0-10 |
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
-| PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, match?, labels? }` → `ItemDetail` |
-| GET | `/api/items/{id}/matches?title=&year=` | `admin` | TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` for movies and shows (needs a TMDB key) |
-| POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
-| GET | `/api/items/{id}/artwork/{poster\|backdrop\|thumb}` | `admin` | TMDB images `{ url, preview_url, width, height, language, votes }[]` |
+| PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
+| GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
+| POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
+| GET | `/api/items/{id}/artwork/{poster\|backdrop\|thumb}` | `admin` | TMDB images `{ url, preview_url, width, height, language, votes }[]`; an audiobook's covers (`poster`) from Audible and Open Library, with `width` and `height` 0 |
 | PUT | `/api/items/{id}/artwork/{kind}` | `admin` | `{ url }` (a TMDB image, or one on another host Pley takes pictures from: [COMPATIBILITY.md](COMPATIBILITY.md#editing)) → `ItemDetail`; downloaded and locked |
 | POST | `/api/items/{id}/artwork/{kind}/upload` | `admin` | raw image bytes (≤ 25 MB) → `ItemDetail`; stored as JPEG, without the file's metadata but Kometa's overlay mark, and locked |
 | DELETE | `/api/items/{id}/artwork/{kind}` | `admin` | `204`; back to local or downloaded artwork |
@@ -1851,15 +1868,32 @@ user's watch state and their access are unchanged.
   Fix Match: the NFO file's ids decide the match again (any other value:
   `400`). `labels` replaces the labels of a movie, show, season, episode,
   artist or album (at most 100, of at most 120 characters); labels aren't
-  metadata, so they aren't locked and no refresh changes them.
+  metadata, so they aren't locked and no refresh changes them. `authors`
+  and `narrators` (lists of at most 50 names of at most 500 characters),
+  `series` and `series_index` (a number from 0) are an audiobook's only
+  (another kind: `400`).
 - **`match`**: a show whose TV source is TVmaze or TheTVDB is found there by
   the chosen entry's IMDb and TheTVDB ids. The choice wins over the NFO
   file's ids, and `locked_fields` then lists `"match"`. When none of the
   NFO file's ids is the chosen entry's, its fields and lockdata stop
   applying and `nfo_fields` is empty, until Fix Match is undone or the
   file names that entry.
+- **Audiobooks' `matches` and `match`** need Open Library and Audnexus on
+  (Settings → Server; else `400`). `matches` searches Open Library by
+  `title` (the book's own when left out) and `author` (with its own title,
+  the book's first writer when `author` is left out; empty asks for no
+  writer), with the book's own recording first when it
+  has an ASIN; a `title` that is an ASIN (ten letters and digits, with a
+  digit) looks that recording up on Audnexus instead. `match` takes one
+  of `openlibrary_id` and `asin`: what the earlier match filled in goes
+  (the book's details are its files' again, and a cover that came from a
+  source), and the chosen work or recording is fetched. It wins over the
+  search and over the ASIN in the book's files until Fix Match is undone,
+  which forgets it the same way and finds the book again. `400` when the
+  chosen book can't be fetched; the choice is kept, for the next refresh.
 - **`refresh`** sources: movies, TMDB; shows, seasons and episodes, the TV
-  source; artists, albums and tracks, MusicBrainz. `400` when that source
+  source; artists, albums and tracks, MusicBrainz; audiobooks, Audnexus
+  and Open Library. `400` when that source
   is off or lacks its key. An item its NFO file locks (`<lockdata>`) is
   never fetched, by `refresh` (still `202`) or by `match` to the title the
   file names.
@@ -1953,8 +1987,9 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 | GET | `/api/search?q=&limit=` | `library` | `{ items: ItemSummary[], people: PersonSummary[], channels: LiveChannel[] }`: `items`, `people` and `channels` each up to `limit` (default 40, 1 to 200): titles, people, and Live TV channels by name, number or what's on, for those Live TV is open to. The apps ask for 200 |
 
 - **Home** hubs, empty ones left out: `continue_watching` (in progress and
-  next up), then `continue_listening` (audiobooks part way through; never
-  for an app's token, see [Audiobooks](#libraries)), then
+  next up), then `continue_listening` (audiobooks part way through; for
+  an app's token only with `X-Pley-Features: audiobooks`, see
+  [Audiobooks](#libraries)), then
   `my_list` ("My List", its 20 newest), then the rows administrators put
   on Home ([Rows](#rows)): collections, and each music and audiobook
   library's `recently_added:<library_id>`.
@@ -2020,7 +2055,8 @@ library's hubs) holds the audiobooks the user is part way through, the
 one heard last first: a part started, or one finished and another still
 to hear. Its items are the books; `on-deck` says where each goes on. A
 finished book leaves it. Audiobooks are never in Continue Watching, and an
-app's token gets no Continue Listening ([Audiobooks](#libraries)).
+app's token gets no Continue Listening unless its request has
+`X-Pley-Features: audiobooks` ([Audiobooks](#libraries)).
 
 **`DELETE /api/continue-watching/{id}`** takes a movie, or for an episode
 (in progress or next up) its whole show, out of the user's Continue
@@ -2444,6 +2480,9 @@ one of an audiobook library is refused (`400`).
   client_id?: string;             // identifies the player (browser tab, device)
   keep_previous?: boolean;        // the client's last session plays on: don't end it (the player ends it
                                   // as it moves over)
+  ahead?: boolean;                // with keep_previous: asked for ahead, to play once what plays ends (music's
+                                  // next track, without a gap): not listed as playing (the dashboard, remotes,
+                                  // the Plex and Jellyfin APIs) until its first progress report
   keyed_urls?: boolean;           // the player can't send the Authorization header: its addresses carry a
                                   // key (Keyed URLs)
   controls?: Control[];           // the remote's commands this player obeys (Remote control); left out: none.
@@ -2900,7 +2939,15 @@ doesn't show) stays HDR when:
 - the screen shows HDR10 (`hdr10` or `hdr10plus` in `hdr_types`) or HLG
   (`hlg`);
 - the server's transcoder can (`hdr_transcode` in its capabilities: a
-  10-bit HEVC encoder works);
+  10-bit HEVC encoder works), on a GPU where one encodes: with the
+  hardware acceleration chosen, HEVC Main 10 is a GPU's, or no GPU
+  encodes at all. Where a GPU encodes H.264 and only x265 encodes HEVC
+  Main 10 (Rockchip's chips, older graphics), HDR is tone mapped into the
+  GPU's H.264, which keeps up where x265 fell far behind, unless nothing
+  would tone map it (Settings → Transcoder → Tone mapping turned off, or
+  no tone mapper works). With Vulkan chosen, which encodes H.264 on the
+  GPU only inside its tone-mapping pipeline, no GPU counts as encoding
+  H.264 and HDR stays. A download keeps HDR whatever encodes it;
 - no picture subtitles are burned in.
 
 The video is then HEVC Main 10, no bigger than the largest such decoder
@@ -3058,6 +3105,14 @@ A `.strm` file in a movie or TV library names the address its media is at
 - `MediaFile.path` is the `.strm` file's. Until the media is known,
   `container` is `"strm"`, `size` is 0 and `streams` holds only the
   subtitle files beside it.
+- With `strm_probe` on, once a scan of the library is done, what the media
+  is gets found for every file it isn't known for yet (as `GET
+  /api/items/{id}` finds it), a few files at a time; the apps are told the
+  library changed (`library_changed`) every 30 s while that goes on and
+  once at its end (what opening or playing an item finds meanwhile, at
+  once, as at any other time, unless the walk is looking at that file
+  then). An address that failed isn't asked again
+  by a scan for a day, unless its file names another.
 - `GET /api/items/{id}` of a movie, an episode or an extra finds what the
   media is when it isn't known, waiting up to 2.5 s for it; a play request
   and `POST /api/conversions` wait for it as long as it takes. Then
@@ -3148,8 +3203,12 @@ Markers come from three sources, best first:
 
 1. **Chapters** (`source: "chapter"`) titled like an intro or credits
    (*Intro*, *Opening*, *OP*, *Opening Credits*, *Ending*, *ED*, *Credits*,
-   *End Credits*, …), for movies and episodes. *Credits* chapters shorter than 15 s (a logo at the
-   very end) are ignored.
+   *End Credits*, …), for movies and episodes; not with a number before the
+   name (*28. Ending*), since a film's numbered chapters are named for their
+   scenes.
+   *Credits* chapters shorter than 15 s (a logo at the very end) are
+   ignored. Chapters named only for more credits right after the credits
+   (*Fan Club Credits*, *Dubbing Credits*) are part of them.
 2. **Audio fingerprints** of episodes (`source: "fingerprint"`), from
    Chromaprint fingerprints of the first half (at most 10 minutes) and the
    last 35 % (at most 8 minutes) of each episode. An intro is audio of 12 s
@@ -3162,6 +3221,47 @@ Markers come from three sources, best first:
    the last stretch of at least 15 s that is mostly text on black, in the
    last 35 % (at most 8 minutes), ending less than 2 minutes before the end
    of the file.
+
+Players offer the next episode when credits that run to the end of the
+file begin; credits that something else follows (an after-credits scene, a
+show's last minutes) only bring Skip Credits, and Up Next waits for the end
+of the file. So credits end at the end of the file only when nothing but
+credits follows them:
+
+- Credits ending 15 s or less before the end run to it: what follows them
+  that briefly is in practice a studio's logo, a channel's promo or black.
+- Shared audio that stops earlier is settled by the key frames after it,
+  which the transcoder reads for those files only (as it does for credits
+  no episode shares). Key frames of true black, or text on it (no color, no
+  gray), from where it stops are more of the credits, up to the first key
+  frame that isn't one. When something else follows and text on black, in
+  any color, comes after that, beginning on black rather than in a dark
+  scene, the shared audio was a scene's music (a game show's thinking
+  music, a song two episodes share) and the text on black are the credits.
+  Otherwise they are credits only if text on black, or true black, shows
+  while the shared audio plays, and stop where the pictures change (an
+  after-credits scene); shared audio over pictures alone, short of the end,
+  is no proof of credits and gives none. Credits this leaves shorter than
+  10 s are none (a fade to black between two shots), and key frames that
+  stop before the shared audio begins leave it as it is.
+- Credits found from key frames begin at the first key frame on black
+  (black, or text of any color on it) from which they run on, pages
+  unbroken, for at least 15 s: a dark scene with flashes of black, or a
+  night scene between black bars, before the roll is the episode's. Failing
+  that, they begin where pages on black run unbroken to their end for at
+  least 10 s (a short roll after shots cut between cards), else at their
+  first page.
+- Credits that still stop short of the end run to it when no one speaks
+  from them to the end of the file: what follows is then a channel's
+  promos, a logo or a preview, not a scene. That takes a full embedded
+  subtitle track (not forced, nor only signs, songs, foreign parts or
+  commentary; text first, then pictures) with three or more lines spoken
+  in the 3 minutes before the credits, and nothing after them but music
+  (♪, "[theme music]") and the subtitles' own credits: a sound
+  ("[gunshot]") is a scene. The credits must also show as text on pure
+  black within 20 s of their start, since their music can begin over a
+  silent last shot; they then begin there. The transcoder reads the
+  subtitles' cues with the key frames.
 
 A background worker analyzes one season at a time after library scans (and
 30 s after start-up) and waits while anything plays. A newer detection
@@ -3295,8 +3395,8 @@ is not a play.
 `item_id` (the item, or the episodes or tracks under it), `library_id`,
 `since` (unix seconds); administrators also `user_id=<id>` or `all=1`.
 Your own plays unless asked otherwise; entries of items you can't see are
-left out, and for an app's token those of audiobooks
-([Audiobooks](#libraries)).
+left out, and for an app's token those of audiobooks, unless its request
+has `X-Pley-Features: audiobooks` ([Audiobooks](#libraries)).
 
 ```ts
 interface HistoryEntry {
@@ -3874,7 +3974,11 @@ the client connects again with a valid token; one whose account became an
 administrator, or stopped being one, follows that, an app's too. One token
 may keep 16 streams open; another answers `429`. A stream that names its
 device as a `receiver` makes the device one the user's remotes cast to,
-while it is open ([Casting](#casting)).
+while it is open ([Casting](#casting)). The web app closes its stream as
+its page is left (`pagehide`) and opens it again if the browser shows the
+page again (`pageshow`): a page the browser keeps for Back would keep its
+stream, one of the six connections a browser opens to a server over
+HTTP/1.1.
 
 ### Stopping a stream
 
@@ -4494,8 +4598,10 @@ interface TranscodeInfo {
   preset: string | null;        // the software encoder's current preset (the automatic one changes)
   decoder: string | null;       // "cuda", "vulkan", "cpu", …
   pipeline: string | null;      // "gpu" (zero-copy), "hybrid", "cpu" or "copy"
-  tonemap: string | null;       // "libplacebo" | "opencl" | "zscale" | "vpp_qsv" (Quick Sync's scaler, VAAPI's
-                                // on Linux) when HDR/DV is tone-mapped to SDR
+  tonemap: string | null;       // "libplacebo" | "opencl" | "tonemapx" or "zscale" (the CPU's, with or
+                                // without tonemapx) | "vpp_qsv" (Quick Sync's scaler, VAAPI's on Linux)
+                                // when HDR/DV is tone-mapped to SDR
+  tonemap_quality: string | null; // libplacebo's quality now: "high" | "balanced" | "fast" (it follows the GPU's load)
   dolby_vision: string | null;  // remuxes: "kept" (named in master.m3u8), "converted to 8.1" (profile 7)
   hdr10plus_stripped: boolean;  // the remux leaves out HDR10+ (Dolby Vision + HDR10+ streams)
   subtitle_burn: boolean;
@@ -4590,7 +4696,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | DELETE | `/api/live/channels/{id}/favorite` | `play` | `204` |
 | POST | `/api/live/channels/{id}/watch` | `play` | optional `{ client_id?, keyed_urls?, take_over?, controls?, device_name?, device_kind? }` → `{ session_id, url, kind: "hls", channel: LiveChannel }`: `url` is the channel's live HLS playlist; with `keyed_urls`, an address carrying a key of its own ([Keyed URLs](#keyed-urls)); `take_over`: see Watching, below; `controls`, `device_name` and `device_kind` as a play request's ([Remote control](#remote-control)) |
 | GET | `/api/live/channels/{id}/stream.ts` | `play` | `?client_id=&take_over=&device_kind=`: the channel's MPEG-TS (`video/mp2t`) as the provider sends it (one served as HLS: its segments, with the default audio track put in when the provider keeps it apart), for as long as it is read (VLC, Kodi, TVs that read MPEG-TS). `take_over` counts only with a token: over plain HTTP, a GET the browser's cookie signs in may be another site's link (Pley's page uses `POST …/watch`). A reader that watches by itself obeys no remote and is named from its User-Agent; `device_kind` says what it plays on ([Remote control](#remote-control)) |
-| GET | `/api/live/sessions/{session}/plan` | `play` | `LivePlan \| null`: what the transcoder makes of the channel, waited for up to 3 s; `null` when not known in time. A player that reads MPEG-TS plays a channel whose video and audio are copied from `stream.ts` (with a client id of its own), sooner than its first segments |
+| GET | `/api/live/sessions/{session}/plan` | `play` | `SessionPlan \| null`: what the channel is and what the transcoder makes of it, waited for up to 3 s; `null` when not known in time. A player that reads MPEG-TS plays from `stream.ts` (with a client id of its own) a channel whose video and audio are copied, or one it decodes as the provider sends it (Direct Play, below). Asked again, it answers at once, with the provider's bitrate as it is now, for a player's details |
 | GET | `/api/live/sessions/{session}/{file}` | `play` | `index.m3u8` or a segment of a watching session; `410 session_stopped` once the session is over, with why as `message` |
 | GET | `/api/live/media/{key}/{file}` | `public` (the key) | the same, for a session watched with `keyed_urls` |
 | DELETE | `/api/live/sessions/{session}` | `play` | `204`: stops watching; `404` when not yours (administrators: any) or already gone |
@@ -4675,10 +4781,17 @@ interface LivePlan {
   video_codec: string | null;          // the input's: "h264", "mpeg2video", "hevc"…
   width: number | null; height: number | null; frame_rate: number | null;
   interlaced: boolean;
+  bit_depth: number | null;            // the input's video: 8, 10, 12
   audio_codec: string | null;          // the input's: "aac", "mp2", "ac3"…
   audio_channels: number | null;
-  video: string;                       // "copy", or the encoder: "h264_nvenc", "libx264"…
+  video: string;                       // "copy", "none", or the encoder: "h264_nvenc", "libx264"…
   audio: "copy" | "aac" | "none";
+  out_height: number | null;           // a transcode's lines; null when copied
+  video_kbps: number | null;           // a transcode's video bitrate; null when copied
+}
+interface SessionPlan extends LivePlan {
+  deinterlace: boolean;                // LiveSettings.deinterlace
+  kbps: number;                        // what the provider sends now, kbit/s
 }
 interface LiveTuner {                  // a connection in use
   channel_id: Id; channel_name: string; source_id: Id; source_name: string;
@@ -4690,6 +4803,7 @@ interface LiveTuner {                  // a connection in use
              kind: "hls" | "stream"; started_at: number }[];
   idle: boolean;                       // nobody watches: it goes soon
   plan: LivePlan | null;               // what the transcoder makes of it, for HLS viewers
+  transcoding: boolean;                // an HLS player asked for it: the transcoder makes it now
 }
 ```
 
@@ -4737,7 +4851,17 @@ interface LiveTuner {                  // a connection in use
 - **The stream.** H.264 is sent as it is; other video, and interlaced
   video while `deinterlace` is on, is made H.264 by the transcoder; audio
   that isn't AAC is made AAC stereo. Every player of a channel reads the
-  same HLS stream, made once.
+  same HLS stream, made once, and only once a player asks for its
+  playlist: the plan alone starts nothing.
+- **Direct Play.** A player that reads MPEG-TS plays the channel from
+  `stream.ts` when it decodes what the provider sends: the plan's video
+  (`video_codec`, at its `bit_depth` and size) and sound (`audio_codec`),
+  or either alone. An HEVC channel on a device that plays HEVC takes no
+  transcode. While the server deinterlaces (`deinterlace`), interlaced
+  video goes to the transcoder unless copied, and so does anything else
+  the device doesn't decode. Players show which it is in their Playback
+  details: Direct play from `stream.ts`, Direct stream for copied HLS,
+  else Transcoding.
 - **Leaving.** An HLS viewer that asked for nothing for 45 s has left,
   unless its device reads the channel's `stream.ts` for it instead (as
   `<client_id>-stream`): it stays while that is read.
@@ -4852,6 +4976,12 @@ on another administrator's account, but for the `GET`s
     its own adapters, loopback aside); `pley_out`: what Pley sent its
     clients, response bodies on every port (the web app's, Plex's and
     Jellyfin's);
+  - `pley_cpu`, `pley_memory`, `net_in` and `net_out` are read with every
+    sample for 30 s after someone asks, and for 30 s after one of Pley's
+    processes began or ended; otherwise every 10 s, and the samples in
+    between take the averages over those 10 s (and Pley's memory at their
+    end). A sample still waiting for them isn't answered: it comes with a
+    later answer, once they are read;
   - `clients`: who Pley is sending to now, the busiest first (50 at most),
     `sent` in bytes a second over the last 10 seconds. `user` and `device`
     are the account and device a request signed in as ("Chrome on
@@ -4874,8 +5004,9 @@ on another administrator's account, but for the `GET`s
   subtitles whose media file is gone.
 - **`PUT /api/settings`** answers `400` for a `hwaccel` or `tonemapping`
   that can't work here, when changed from what is saved:
-  - VAAPI off Linux, VideoToolbox off macOS, NVENC, Quick Sync or AMF on
-    macOS (for a managed transcoder, which runs on Pley's system);
+  - VAAPI or Rockchip MPP off Linux, VideoToolbox off macOS, NVENC, Quick
+    Sync or AMF on macOS (for a managed transcoder, which runs on Pley's
+    system);
   - one the transcoder found no working encoder or tone mapper for
     (`transcoder.accels`, `transcoder.tonemapping`; not checked while it
     isn't running);
@@ -4979,9 +5110,13 @@ interface Settings {
                                     // true; see CONFIGURATION.md). A change scans every library
   strm_files: boolean;              // movie and TV libraries list and play .strm files (default false; see
                                     // .strm files). A change scans those libraries
-  hwaccel: "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "vulkan";
+  strm_probe: boolean;              // after a scan, find what each .strm file's media is before anyone opens
+                                    // it (default false; see .strm files). Of no use while strm_files is off.
+                                    // Turned on, the files listed are looked at at once
+  hwaccel: "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "rkmpp" | "vulkan";
   hardware_decoding: boolean;       // decode on the GPU when possible
-  tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR
+  tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR;
+                                    // "zscale" is the CPU's (tonemapx, or zimg's)
   transcode_video: boolean;         // transcode video for players that can't play a file's as it is, or
                                     // that ask for a lower quality (default true). Off: video is only
                                     // copied (see "A server that converts no video")
@@ -4997,7 +5132,7 @@ interface Settings {
                                     // Turning it on where `transcoder.memory.available` is false: 400;
                                     // saved on before, it stays
   scan_interval_minutes: number;    // 0 disables periodic scans
-  watch_libraries: boolean;         // pick up file changes automatically
+  watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
   detect_markers: boolean;          // find intros and credits in the background (default true)
   seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
@@ -5088,22 +5223,29 @@ interface SystemInfo {
     encoders: string[];             // working video encoders: ["h264_nvenc", "libx264"]
     active_encoder: string | null;  // encoder new transcodes use with the current settings
     hwaccels: string[];             // FFmpeg's decoding hwaccels (`ffmpeg -hwaccels`: built in, not tried)
-    accels: ("nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox")[]; // with a working H.264 encoder, best
+    accels: ("nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "rkmpp")[]; // with a working H.264 encoder, best
                                     // first: the first is the one "auto" uses ([] while unavailable)
     hardware_decoding: boolean;     // some video is decoded on a GPU, so the setting changes something
-    with_accel: { [hwaccel: string]: {   // what each `hwaccel` choice does here, all eight ({} while unavailable)
+    with_accel: { [hwaccel: string]: {   // what each `hwaccel` choice does here, all nine ({} while unavailable)
       hardware_decoding: boolean;   // some video is decoded on a GPU with it (software encoding gets CUDA's
                                     // decoder where an NVIDIA card encodes, VideoToolbox's on a Mac)
       software: ("h264" | "hevc" | "hdr")[]; // what it leaves to software encoders, where one works
                                     // ("hdr": HEVC Main 10, for transcodes that keep HDR)
+      hdr_to_sdr: boolean;          // HDR converted for playback is tone mapped with it, though the
+                                    // transcoder could keep it: only software encodes HEVC Main 10,
+                                    // a GPU encodes H.264 and a tone mapper works (HDR transcodes);
+                                    // not with tone mapping turned off; downloads keep it
       tonemappers: string[] | null; // the tone mappers that work with it, where the transcoder tried them
                                     // (a VAAPI encoder's, whose frames reached it, and zscale);
                                     // null: every one in `tonemapping`
     } };
-    tonemapping: string[];          // available tone mappers: ["libplacebo", "opencl", "zscale"]
+    tonemapping: string[];          // available tone mappers, by the setting's names: ["libplacebo", "opencl",
+                                    // "zscale"] ("zscale": the CPU's, tonemapx or zimg's)
     dolby_vision: boolean;          // Dolby Vision profile 5 can be tone-mapped correctly
     chromaprint: boolean;           // audio fingerprints find intros and credits; without, only chapters
     throttling: boolean;            // FFmpeg can throttle transcodes (6.1 and newer)
+    rockchip_chip_unknown: boolean; // Rockchip's MPP can't read the device tree it tells the chip by (a
+                                    // container that hides it): H.264 only, no HEVC, VP9 or AV1
     memory: { available: boolean; reason?: string; path?: string; budget_bytes: number } | null;
                                     // segments can be kept in RAM (`transcode_in_memory`), and at most how
                                     // much; reason: why not ("works on Linux only"); null while unavailable

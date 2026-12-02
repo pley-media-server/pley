@@ -1,3 +1,5 @@
+import json
+import os
 import unittest
 
 import support  # noqa: F401
@@ -71,6 +73,9 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(words.media_line({"bitrate": None, "size": 157_286_400}), "150 MB")
         self.assertEqual(words.media_line({"bitrate": None, "size": None}), "Bitrate unknown")
         self.assertEqual(words.media_line(None), "")
+        # A .strm file's media before it is found: nothing, not "Bitrate unknown".
+        self.assertEqual(words.media_line({"bitrate": None, "size": 0}), "")
+        self.assertEqual(words.media_line({"bitrate": 8_200_000, "size": 0}), "8.2 Mbps")
         self.assertEqual(words.bitrate(320_400), "320 kbps")
         self.assertEqual(words.bitrate(12_400_000), "12 Mbps")
         self.assertEqual(words.size(1536), "1.5 KB")
@@ -112,6 +117,14 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(words.hue("ab"), 225)
         self.assertEqual(words.placeholder("ab"), "ph-15.png")
         self.assertEqual(words.placeholder(""), "ph-00.png")
+
+    def test_placeholders_hue_as_every_app(self):
+        # packages/placeholder's examples, a title beyond UTF-16's first plane among them.
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "packages", "placeholder", "placeholder.json")
+        with open(path, encoding="utf-8") as f:
+            examples = json.load(f)["examples"]
+        for example in examples:
+            self.assertEqual(words.hue(example["seed"]), example["hue"], example["seed"])
 
 
 # 2026-11-01 12:00 UTC: days are whole in any time zone near it.

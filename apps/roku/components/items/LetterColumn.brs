@@ -1,9 +1,13 @@
 sub init()
+    m.c = uiColors()
     m.top.focusable = true
     m.mark = m.top.findNode("mark")
     m.labels = []
     m.bold = -1
     m.top.observeField("focusedChild", "onLook")
+    ' Pley's type where the markup names Roku's (a list's items are made
+    ' after the scene restyled the screen).
+    uiRestyle(m.top)
 end sub
 
 ' A label a letter, 30 pixels apart.
@@ -16,7 +20,7 @@ sub onLetters()
     y = 0
     for each letter in m.top.letters
         label = m.top.createChild("Label")
-        label.font = "font:TinySystemFont"
+        label.font = uiSystemFont(24)
         label.text = letter
         label.translation = [0, y]
         label.width = 40
@@ -44,28 +48,28 @@ sub onLook()
     if focused then marked = m.top.focusIndex
     ' Only the marked letter is bold: one font changes as the mark moves.
     if m.bold <> marked
-        if m.bold >= 0 and m.bold < m.labels.Count() then m.labels[m.bold].font = "font:TinySystemFont"
-        if marked >= 0 and marked < m.labels.Count() then m.labels[marked].font = "font:TinyBoldSystemFont"
+        if m.bold >= 0 and m.bold < m.labels.Count() then m.labels[m.bold].font = uiSystemFont(24)
+        if marked >= 0 and marked < m.labels.Count() then m.labels[marked].font = uiFont("bold", 22)
         m.bold = marked
     end if
     for i = 0 to m.labels.Count() - 1
         label = m.labels[i]
         if i = marked and focused
-            label.color = "0x16191EFF"
+            label.color = m.c.accentFg
         else if i = marked
-            label.color = "0xEBEBEBFF"
+            label.color = m.c.fg
         else if i < has.Count() and has[i] = true
-            label.color = "0xA1A9B6FF"
+            label.color = m.c.muted
         else
-            label.color = "0x4B5261FF"
+            label.color = m.c.border
         end if
     end for
     m.mark.translation = [0, marked * rowHeight()]
     m.mark.visible = marked >= 0 and marked < m.labels.Count()
     if focused
-        m.mark.color = "0x38BDF8FF"
+        m.mark.color = m.c.accent
     else
-        m.mark.color = "0x2E3440FF"
+        m.mark.color = m.c.surface3
     end if
 end sub
 

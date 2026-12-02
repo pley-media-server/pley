@@ -18,6 +18,7 @@ import {
   choiceLabel,
   decodingReason,
   fitToAccel,
+  hdrNote,
   knownTranscoder,
   memoryReason,
   presetNote,
@@ -47,12 +48,15 @@ const PRESETS: TranscodePreset[] = ["auto", "ultrafast", "superfast", "veryfast"
 const GYAN_BUILDS = "https://www.gyan.dev/ffmpeg/builds/";
 const JELLYFIN_FFMPEG = "https://github.com/jellyfin/jellyfin-ffmpeg/releases";
 
-/** FFmpeg builds with libplacebo for the transcoder's system (every one's, when it runs elsewhere). */
+/**
+ * FFmpeg builds with libplacebo for the transcoder's system (every one's, when it runs elsewhere):
+ * Pley's own first, where Pley ships one.
+ */
 function DolbyVisionBuilds({ os }: { os: string | null }) {
   const { t } = useTranslation("settings");
   const links = { gyan: <Link href={GYAN_BUILDS} />, jellyfin: <Link href={JELLYFIN_FFMPEG} /> };
   if (os === "windows") return <Trans t={t} i18nKey="transcoder.video.builds.windows" components={links} />;
-  if (os === "linux") return <Link href={JELLYFIN_FFMPEG}>jellyfin-ffmpeg</Link>;
+  if (os === "linux") return <Trans t={t} i18nKey="transcoder.video.builds.linux" components={links} />;
   if (os === "macos") return <>{t("transcoder.video.builds.macos")}</>;
   return <Trans t={t} i18nKey="transcoder.video.builds.any" components={links} />;
 }
@@ -162,7 +166,8 @@ export function TranscoderSettings() {
         const os = transcoderOs(system.data);
         const accels = accelChoices(saved?.hwaccel ?? form.hwaccel, system.data);
         const accelProblem = accelReason(form.hwaccel, system.data);
-        const preset = presetNote(form.hwaccel, system.data);
+        const preset = presetNote(form.hwaccel, system.data, form.tonemapping);
+        const hdr = hdrNote(form.hwaccel, system.data, form.tonemapping);
         const tonemaps = tonemapChoices(system.data, form.hwaccel);
         const tonemapProblem = tonemapReason(form.tonemapping, system.data);
         // A combination saved before: the transcoder doesn't use Vulkan then.
@@ -215,6 +220,7 @@ export function TranscoderSettings() {
                   ))}
                 </Select>
                 {accelProblem ? <Note notice>{t("transcoder.video.softwareInstead", { reason: capitalize(accelProblem) })}</Note> : null}
+                {tc?.available && tc.rockchip_chip_unknown ? <Note notice>{t("transcoder.video.rockchipChipUnknown")}</Note> : null}
               </Row>
               <Row label={t("transcoder.video.decoding")} hint={t("transcoder.video.decodingHint")}>
                 <Toggle
@@ -292,6 +298,7 @@ export function TranscoderSettings() {
                 ) : fittedNote("tonemapping") ? (
                   <Note>{fittedNote("tonemapping")}</Note>
                 ) : null}
+                {hdr ? <Note>{hdr}</Note> : null}
               </Row>
             </Group>
 

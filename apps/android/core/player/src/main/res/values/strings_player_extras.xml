@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The sleep timer, subtitle sync and a playback stopped by the server, shared by the phone and the TV. -->
+<!-- A playback stopped by the server, Live TV's details and what a remote did, shared by the phone and the TV. -->
 <resources>
     <!-- A playback the server stopped (docs/API.md, DELETE /api/sessions/{id}). -->
     <string name="session_stopped_by_admin">Playback was stopped by the server\'s administrator.</string>
@@ -10,6 +10,14 @@
     <string name="session_stopped_message" translatable="false">%1$s\n%2$s</string>
     <!-- A channel's stream refused with no sentence of the server's: its HTTP status, "The server answered 503." -->
     <string name="live_server_answered">The server answered %1$d.</string>
+    <!-- Why a channel isn't played as its provider sends it, in its Playback details (docs/API.md, "Live TV"). -->
+    <string name="live_why_interlaced">Interlaced video is made progressive.</string>
+    <!-- The video's codec, with its bit depth above 8: "This device doesn't play HEVC 10-bit video." -->
+    <string name="live_why_video">This device doesn\'t play %1$s video.</string>
+    <!-- The sound's codec: "This device doesn't play EAC3 audio." -->
+    <string name="live_why_audio">This device doesn\'t play %1$s audio.</string>
+    <!-- After a channel's video in its Playback details: "MPEG-2 · 720×576 · 25 fps · interlaced". -->
+    <string name="live_details_interlaced">interlaced</string>
 
     <!-- Something another of the profile's devices sent here (Play on…), said a few seconds as it starts: the device. -->
     <string name="cast_playing_from">Playing from %1$s</string>
@@ -30,22 +38,4 @@
     <string name="session_remote_subtitles">Subtitles: %1$s</string>
     <string name="session_remote_subtitles_off">Subtitles off</string>
     <string name="session_remote_quality">Quality: %1$s</string>
-
-    <!-- The sleep timer's choices. -->
-    <string name="sleep_timer">Sleep timer</string>
-    <string name="sleep_off">Off</string>
-    <string name="sleep_minutes">%1$d min</string>
-    <string name="sleep_end_of_episode">End of this episode</string>
-    <string name="sleep_end_of_track">End of this track</string>
-    <!-- The timer running, beside its row: "42 min left". -->
-    <plurals name="sleep_minutes_left">
-        <item quantity="one">%1$d min left</item>
-        <item quantity="other">%1$d min left</item>
-    </plurals>
-    <!-- 30 s before the timer pauses. -->
-    <string name="sleep_notice">Pausing in %1$d s</string>
-    <string name="sleep_keep_watching">Keep watching</string>
-    <string name="sleep_keep_listening">Keep listening</string>
-
-    <!-- Subtitle sync: moves the subtitles in time. -->
 </resources>

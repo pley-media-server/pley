@@ -216,7 +216,7 @@ jobs:
             echo "::error::Nothing is tagged or published until every job has passed: re-run the failed jobs"
             exit 1
           fi
-      # Samsung's web package is made by hand, and Android's only with its key.
+      # The Samsung (web) package is made by hand, and Android's only with its key.
       - name: Files built
         id: files
         run: |
@@ -267,8 +267,8 @@ jobs:
         run: |
           printf '%s\n' "$NOTES" > notes.md
           if jq -e 'any(. == "samsung")' <<< "$UNITS" > /dev/null; then
-            printf '\n---\n\n%s\n' "The Samsung package is signed with a Samsung certificate, so it is made by hand: \`bun run --cwd apps/tizen package\` (docs/TV_PLATFORMS.md)." >> notes.md
-            echo "::notice::Samsung's package is made by hand: bun run --cwd apps/tizen package, then attach it to $TAG"
+            printf '\n---\n\n%s\n' "The Samsung (web) package is signed with a Samsung certificate, so it is made by hand: \`bun run --cwd apps/tizen package\` (docs/TV_PLATFORMS.md)." >> notes.md
+            echo "::notice::The Samsung (web) package is made by hand: bun run --cwd apps/tizen package, then attach it to $TAG"
           fi
           if jq -e 'any(. == "android")' <<< "$UNITS" > /dev/null && [ "$SIGNED" != true ]; then
             printf '\n---\n\nNo Android APK or Play bundle: the release key was not configured (docs/ANDROID.md, Releases).\n' >> notes.md

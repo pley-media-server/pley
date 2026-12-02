@@ -296,6 +296,12 @@ impl Conversions {
             Some(media) => Arc::new(media),
             None => self.prober.probe(&input).await.context("probe failed")?,
         };
+        // Media info from before probes read the pixels' shape, which
+        // Rockchip's encoder leaves out of its stream and Pley writes in.
+        let rockchip =
+            self.ff.caps.encoders.iter().any(|e| e.hardware && e.accel == pley_transcoder_api::HwAccel::Rkmpp);
+        let media =
+            if rockchip { Arc::new(self.prober.with_sample_aspect(&input, &media, false).await) } else { media };
         // Made at full speed, from the start.
         req.options.throttle = false;
         req.start_ms = None;
@@ -310,6 +316,23 @@ impl Conversions {
             }
             plan = Plan::build(&req, &media, &self.ff, Some(&first)).map_err(|err| anyhow!(err))?;
         }
+        // tonemapx reads no HDR10 metadata: media info from before probes
+        // read the peak it is told has the first frames read for it, as a
+        // job's has (`Plan::wants_hdr10_peak`), and only that taken.
+        let media = match plan.wants_hdr10_peak(&media) {
+            Some(stream) => {
+                let mut read = (*media).clone();
+                let found = self.prober.read_first_frames_of(&input, &mut read, stream).await;
+                let mut known = (*media).clone();
+                let video = known.streams.iter_mut().find(|s| s.index == stream);
+                if let (true, Some(video), Some(said)) = (found, video, read.stream(stream)) {
+                    (video.hdr10_metadata, video.hdr10_peak) = (said.hdr10_metadata, said.hdr10_peak);
+                }
+                plan = Plan::build(&req, &known, &self.ff, Some(&first)).map_err(|err| anyhow!(err))?;
+                Arc::new(known)
+            }
+            None => media,
+        };
         let duration_ms = media.duration_ms.unwrap_or(0).max(1);
         conversion.update(|s| {
             s.state = ConversionState::Running;
@@ -339,7 +362,7 @@ impl Conversions {
             .video
             .as_ref()
             .filter(|v| !v.copy)
-            .map(|v| if v.preset == AUTO { SOFTWARE_PRESET } else { v.preset.as_str() });
+            .map(|v| if v.preset == AUTO { SOFTWARE_PRESET.to_owned() } else { v.preset.clone() });
 
         tokio::fs::create_dir_all(&self.dir).await?;
         let container = req.container.unwrap_or_default();
@@ -349,42 +372,66 @@ impl Conversions {
             input: &input,
             encoder: fallback,
             relative_split_times: self.ff.segment_times_relative,
-            preset,
+            preset: preset.as_deref(),
             shader_cache: self.shader_cache.as_deref(),
         };
-        let args = plan.file_args(&ctx, &media, &part, container);
-        tracing::debug!(conversion = %id, "ffmpeg {}", args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" "));
-        let mut cmd = self.ff.command();
-        // A file for later: never at the cost of a playback.
-        background_priority(&mut cmd);
-        cmd.args(&args).current_dir(&self.dir).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
-        let mut child = cmd.spawn().context("failed to start ffmpeg")?;
-        let stderr = child.stderr.take().ok_or_else(|| anyhow!("ffmpeg's error output is unavailable"))?;
-        let tail = Arc::new(Mutex::new(VecDeque::new()));
-        let reader = tokio::spawn(read_progress(stderr, duration_ms, tail.clone(), conversion.clone()));
-        let (status, removed) = tokio::select! {
-            status = child.wait() => (status?, false),
-            () = conversion.stopped() => {
-                let _ = child.start_kill();
-                (child.wait().await?, true)
+        loop {
+            let args = plan.file_args(&ctx, &media, &part, container);
+            tracing::debug!(conversion = %id, "ffmpeg {}", args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" "));
+            let mut cmd = self.ff.command();
+            // A file for later: never at the cost of a playback.
+            background_priority(&mut cmd);
+            cmd.args(&args).current_dir(&self.dir).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+            let mut child = cmd.spawn().context("failed to start ffmpeg")?;
+            let stderr = child.stderr.take().ok_or_else(|| anyhow!("ffmpeg's error output is unavailable"))?;
+            let tail = Arc::new(Mutex::new(VecDeque::new()));
+            let reader = tokio::spawn(read_progress(stderr, duration_ms, tail.clone(), conversion.clone()));
+            let (status, removed) = tokio::select! {
+                status = child.wait() => (status?, false),
+                () = conversion.stopped() => {
+                    let _ = child.start_kill();
+                    (child.wait().await?, true)
+                }
+            };
+            let _ = reader.await;
+            if removed {
+                let _ = tokio::fs::remove_file(&part).await;
+                bail!("removed");
             }
-        };
-        let _ = reader.await;
-        if removed {
-            let _ = tokio::fs::remove_file(&part).await;
-            bail!("removed");
-        }
-        if !status.success() {
+            if status.success() {
+                break;
+            }
             let _ = tokio::fs::remove_file(&part).await;
             let lines: Vec<String> = tail.lock().iter().cloned().collect();
+            // Rockchip's decoder has no software fallback: where it failed
+            // before the first frame, once, the CPU decodes in its place, as
+            // a job's next process does. A failure later on is the file's,
+            // its share's or its disk's.
+            if plan.decodes_on_rkmpp() && conversion.status.lock().progress <= 0.0 {
+                tracing::warn!(conversion = %id, "Rockchip's decoder failed ({}): decoding on the CPU", lines.join(" / "));
+                plan = plan.without_rkmpp_decoding();
+                // Made again from the start: the first try's progress
+                // would pass for the second's.
+                conversion.update(|s| {
+                    s.video = plan.video_plan(&media, None);
+                    s.progress = 0.0;
+                });
+                continue;
+            }
             if lines.is_empty() {
                 bail!("ffmpeg exited with {status}");
             }
             bail!("ffmpeg exited with {status}: {}", lines.join(" / "));
         }
         // FFmpeg ends a file cut short by a read error (a share that went
-        // away) as if it were whole: it must reach the media's end.
-        let reached = conversion.status.lock().progress;
+        // away) as if it were whole: it must reach the media's end. FFmpeg
+        // before 9 tells its progress by its slowest stream, a subtitle
+        // track whose last line ends long before the credits do among them,
+        // so a file it says is short is measured too.
+        let mut reached = conversion.status.lock().progress;
+        if reached < WHOLE {
+            reached = reached.max(share_made(&self.ff, &part, duration_ms).await);
+        }
         if reached < WHOLE {
             let _ = tokio::fs::remove_file(&part).await;
             bail!("the file stopped at {:.0} % of the media", reached * 100.0);
@@ -472,6 +519,22 @@ async fn read_progress(
     }
 }
 
+/// How much of the media, 0 to 1, the file at `path` holds, by the duration
+/// ffprobe reads in it (0 when it reads none).
+async fn share_made(ff: &Ffmpeg, path: &Path, duration_ms: i64) -> f64 {
+    let mut cmd = ff.probe_command();
+    cmd.args(["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1"])
+        .arg(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let Ok(Ok(out)) = tokio::time::timeout(Duration::from_secs(60), cmd.output()).await else {
+        return 0.0;
+    };
+    let seconds = String::from_utf8_lossy(&out.stdout).trim().parse::<f64>().unwrap_or(0.0);
+    progress_of(seconds * 1_000_000.0, duration_ms)
+}
+
 /// `out_time_us` as a share of the media, 0 to 1.
 fn progress_of(out_time_us: f64, duration_ms: i64) -> f64 {
     if duration_ms <= 0 || out_time_us <= 0.0 {
@@ -527,16 +590,6 @@ mod tests {
         assert_ne!(conversion_id(&request(1080), 100, 6), id);
     }
 
-    fn has_ffmpeg() -> bool {
-        let ok =
-            |tool: &str| std::process::Command::new(tool).arg("-version").output().is_ok_and(|o| o.status.success());
-        let found = ok("ffmpeg") && ok("ffprobe");
-        if !found {
-            eprintln!("ffmpeg not found: skipped");
-        }
-        found
-    }
-
     /// An MP4 conversion, for players that open no Matroska (skipped without
     /// FFmpeg and its x265): HEVC copied and tagged hvc1, SubRip made MP4's
     /// own text, and the index ahead of the media, as QuickTime wants them.
@@ -545,7 +598,7 @@ mod tests {
         use pley_transcoder_api::{
             AudioCodec, AudioMode, AudioRequest, Capabilities, EncoderInfo, HwAccel, Limits, VideoCodec, VideoRequest,
         };
-        if !has_ffmpeg() {
+        if !crate::testing::has_encoder("libx265") {
             return;
         }
         let dir = tempfile::tempdir().unwrap();
@@ -564,10 +617,7 @@ mod tests {
             .arg(&source)
             .status()
             .unwrap();
-        if !made.success() {
-            eprintln!("no x265 here: skipped");
-            return;
-        }
+        assert!(made.success());
         let ff = Arc::new(Ffmpeg {
             ffmpeg: "ffmpeg".into(),
             ffprobe: "ffprobe".into(),
@@ -581,6 +631,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },
@@ -643,7 +694,7 @@ mod tests {
         use pley_transcoder_api::{
             AudioCodec, AudioMode, AudioRequest, Capabilities, EncoderInfo, HwAccel, Limits, VideoCodec, VideoRequest,
         };
-        if !has_ffmpeg() {
+        if !crate::testing::has_encoder("libx264") {
             return;
         }
         let dir = tempfile::tempdir().unwrap();
@@ -680,6 +731,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },
@@ -834,5 +886,42 @@ mod tests {
         assert_eq!(progress_of(90_000_000.0, 60_000), 1.0);
         assert_eq!(progress_of(-1.0, 60_000), 0.0);
         assert_eq!(progress_of(1.0, 0), 0.0);
+    }
+
+    /// A file is measured by its own duration, whatever its subtitles' last
+    /// line: a whole one reaches the media's end, one cut short doesn't.
+    #[tokio::test]
+    async fn a_file_made_is_measured_by_its_own_duration() {
+        if !crate::testing::has_encoder("libx264") {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let srt = dir.path().join("source.srt");
+        std::fs::write(&srt, "1\n00:00:01,000 --> 00:00:02,000\nHello\n").unwrap();
+        let make = |name: &str, seconds: &str| {
+            let made = std::process::Command::new("ffmpeg")
+                .args(["-hide_banner", "-loglevel", "error", "-y"])
+                .args(["-f", "lavfi", "-i", "testsrc2=duration=4:size=320x180:rate=24"])
+                .arg("-i")
+                .arg(&srt)
+                .args(["-map", "0", "-map", "1", "-c:v", "libx264", "-preset", "ultrafast", "-c:s", "srt"])
+                .args(["-t", seconds])
+                .arg(dir.path().join(name))
+                .status()
+                .unwrap();
+            assert!(made.success());
+            dir.path().join(name)
+        };
+        let ff = Ffmpeg {
+            ffmpeg: "ffmpeg".into(),
+            ffprobe: "ffprobe".into(),
+            caps: Default::default(),
+            segment_times_relative: true,
+        };
+        let whole = share_made(&ff, &make("whole.mkv", "4"), 4_000).await;
+        assert!(whole >= WHOLE, "{whole}");
+        let cut = share_made(&ff, &make("cut.mkv", "2"), 4_000).await;
+        assert!(cut < WHOLE, "{cut}");
+        assert_eq!(share_made(&ff, &dir.path().join("none.mkv"), 4_000).await, 0.0);
     }
 }

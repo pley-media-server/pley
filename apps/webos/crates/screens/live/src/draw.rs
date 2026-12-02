@@ -25,7 +25,9 @@ pub struct Well {
 
 impl Well {
     /// The pages' well: Surface3, the tiles' 4 dp corners, the number in `Tv.Label`.
-    pub const PAGE: Well = Well { color: theme::SURFACE3, radius: radius::TILE, name: false, style: theme::LABEL };
+    pub fn page() -> Well {
+        Well { color: theme::surface3(), radius: radius::TILE, name: false, style: theme::LABEL }
+    }
 
     /// The well with the channel's name instead of its number.
     pub fn named(self) -> Well {
@@ -51,7 +53,7 @@ pub fn channel_tile(ui: &mut Ui, cx: &AppCx, rect: Rect, channel: &LiveChannel, 
     let shown = request.as_ref().map(|r| ui.image_state(r, pley_base::Priority::Visible));
     let failed = shown.is_none_or(|s| matches!(s.state, ImageState::Failed));
     if failed {
-        placeholder(ui, rect, &channel.name, "", well.radius);
+        placeholder(ui, rect, &channel.name, "", None, well.radius);
         let label = if well.name {
             channel.name.clone()
         } else {

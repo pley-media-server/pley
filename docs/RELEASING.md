@@ -27,9 +27,8 @@ at their commit.
    TV:").
 2. On GitHub: **Actions → Prepare release → Run workflow**, or
    `gh workflow run prepare-release.yml`. Leave **Units** blank for every
-   unit with Unreleased entries but the web Samsung app (`samsung`), or name
-   them, each with its own bump where it differs from the default:
-   `server kodi:minor`. On the branch
+   unit with Unreleased entries, or name them, each with its own bump where
+   it differs from the default: `server kodi:minor`. On the branch
    `release/next`, made from master, it bumps each unit and opens a pull
    request whose description is the release's notes.
 3. Review the pull request and merge it. The merge starts the Release
@@ -130,8 +129,9 @@ the tags, so fetch them first (`git fetch --tags`).
 - The transcoder, the protocol crate and the web app carry the server's
   version: they ship only inside the server's release files. The server and
   transcoder check compatibility with the protocol's `api_version`.
-- `packages/tv` and `packages/picture-subtitles` have no version: the apps
-  that use them build them in. Neither do the LG app's other crates: they
+- `packages/tv`, `packages/picture-subtitles` and
+  `packages/placeholder` have no version: the apps that use them build
+  them in. Neither do the LG app's other crates: they
   are built into its one binary.
 - webOS takes three numbers for a version, with no suffix.
 - Each unit's `CHANGELOG.md` is in its folder.
@@ -146,6 +146,15 @@ code is above 20003, which Google Play already has. The stores take each
 code once: to upload the same version again, build it with `PLEY_BUILD`
 (1 to 99), which is added to the code.
 
+### Android Auto on Google Play
+
+The store build is an Android Auto media app (`automotive_app_desc.xml`,
+`<uses name="media"/>`). Before the first release that carries it, Android
+Auto is added as a form factor in the Play Console and its terms accepted;
+Google then reviews the app for cars as well as phones, and an update waits
+for both. The sideloaded build's parked videos (`CAR_LAUNCHER`) are not in
+the store build: Google takes video apps for cars from its partners only.
+
 ## CI
 
 Each unit has a workflow named after it. It runs by hand, and on pushes to
@@ -154,18 +163,17 @@ workflow's `on.paths` has the exact list.
 
 | Workflow | Runs for changes in |
 |---|---|
-| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd}` (not their Markdown), `Cargo.*`, the root `package.json`, `LICENSING.md`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog and source scripts |
+| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd}` (not their Markdown), `Cargo.*`, the root `package.json`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
 | Desktop | `apps/desktop`, the root `package.json` |
 | Android | `apps/android`, `scripts/check-android.ps1` |
 | Samsung TV | `apps/tizen`, `packages/tv`, the root `package.json` and `bun.lock`, `scripts/commit.mjs` |
 | Samsung TV (native) | `apps/tizen-native`, `packages/tv/test/fixtures`, `scripts/check-nuget-licenses.mjs`, `scripts/commit.mjs` |
-| LG TV | `apps/webos`, `deny.toml`, `rustfmt.toml`, `LICENSE`, `LICENSING.md`, the license and version scripts |
+| LG TV | `apps/webos`, `deny.toml`, `rustfmt.toml`, the license and version scripts |
 | Kodi | `apps/kodi`, and the server's Rust code: its end-to-end test runs against a server built from the same commit |
 | Roku | `apps/roku`, the root `package.json` (Bun's version) |
 | FFmpeg | `deploy/ffmpeg` on master: publishes the Docker image's FFmpeg ([deploy/ffmpeg](../deploy/ffmpeg/README.md)) |
 | Repository | `.github/workflows/`, the version and release scripts, any `CHANGELOG.md`, `README.md`, a unit's version (the first file in its "Version in") |
 | Release | A unit's version on master (the first file in its "Version in") |
-| CodeQL | Every push to master and pull request, and weekly: GitHub's code scanning of each language, Kotlin and Swift read as the Android and Apple apps compile |
 
 Repository also fails a pull request whose merge would leave a unit's
 version below the one it had at the last release tag (`release.mjs check`).
@@ -174,12 +182,43 @@ passes `version.mjs check`, since they agree with each other, yet would take
 the release back. What waits for the next release, a higher version or
 entries under Unreleased, passes.
 
+Server's Rust jobs test the transcoder with pley-ffmpeg, the FFmpeg Pley
+ships, where it has one: on Windows the build the installers carry, and on
+Linux the Docker image's, which runs on Debian 13 only, so the transcoder's
+tests run there in a Debian 13 container, as the image runs them; the rest
+of the tests run on the runner itself. `scripts/pley-ffmpeg.ps1` takes the
+build the branch's recipe names; while that isn't published yet, master's,
+or on master the one before.
+macOS, for which there is none, has Homebrew's `ffmpeg-full`. The jobs set
+`PLEY_TEST_FFMPEG=1`, so the transcoder's tests that run FFmpeg fail rather
+than skip when it, or an encoder or filter they need, is missing
+([DEVELOPMENT.md](DEVELOPMENT.md#building-and-testing)).
+
+Server builds the Docker image for amd64 and arm64 on master. A pull request
+builds it for arm64 too only when it changes what only the image's build
+reads (`deploy/docker`, `deploy/ffmpeg`, `.dockerignore`, `Cargo.lock`, the
+workflow): the Rust jobs build its code on arm64 already. The web app is
+built beside its checks, so that the Rust jobs start sooner.
+
 Server's Windows job runs its tests under `scripts/test-watchdog.ps1`. A
 test program that runs over 5 minutes is stuck: the watchdog prints its
 threads' stacks when cdb (Debugging Tools for Windows) is there, keeps a
 minidump of it with its program and symbols as the `stuck-test-windows`
 artifact, and ends it, so the job fails at once and names the program
 instead of waiting for its time limit.
+
+Android's unit tests have 15 minutes for each module (`UNIT_TESTS_LIMIT`
+in `apps/android/build-logic`), where the slowest takes a minute or two
+and all of them together 4 to 20. A test that waits for ever fails its
+module's test task at that limit, well inside the job's hour, so the job
+fails and names the module, though not the test, instead of being canceled
+at its own time limit.
+
+Robolectric's Android runtimes, which those tests run on, are dependencies
+in the app's version catalog: Gradle fetches them, with its retries, and
+the Gradle cache CI keeps holds them from one run to the next. Robolectric
+itself would download them from Maven Central during the tests, each run,
+and a failed download failed them.
 
 A CHANGELOG change alone runs only Repository. Prepare release and Audit
 (known vulnerabilities in the lock files) run only by hand.

@@ -1,12 +1,12 @@
 //! Tiles: focus growth, the ring, the press, overlays, placeholders and pictures.
 
-use pley_base::{Cmd, Icon, ImageId, ImageRequest, Key, Point, Rect};
+use pley_base::{Cmd, Color, DisplayList, Icon, ImageId, ImageRequest, Key, MarkGlyph, Point, Rect};
 use pley_ui::testing::{Harness, Step};
 use pley_ui::theme;
 use pley_ui::{Id, Ui};
 
-use super::{close, close_rect, fills_of, scales, settle, strokes, text_at};
-use crate::tile::{ProfileTile, Tile, TileKind};
+use super::{close, close_rect, fills_of, scales, settle, strokes, text_at, text_color};
+use crate::tile::{ProfileTile, Tile, TileKind, placeholder};
 
 fn poster(ui: &mut Ui, tile: Tile) {
     let id = ui.id("arrival");
@@ -23,15 +23,14 @@ fn a_focused_tile_grows_to_1_08_inside_its_ring() {
     assert_eq!(scales(&f.list), vec![(1.08, well.center())]);
     let ring = well.scale_about(well.center(), 1.08).expand(4.5);
     let s = strokes(&f.list);
-    let (rect, color, radius, width) = s.iter().copied().find(|s| s.1 == theme::ACCENT_BRIGHT).unwrap();
+    let (rect, color, radius, width) = s.iter().copied().find(|s| s.1 == theme::accent_bright()).unwrap();
     assert!(close_rect(rect, ring));
-    assert_eq!((color, width), (theme::ACCENT_BRIGHT, 3.0));
+    assert_eq!((color, width), (theme::accent_bright(), 3.0));
     assert!(close(radius, 4.0 * 1.08 + 4.5));
-    // The ring reaches 6 dp past the grown edge; the caption stays put, 14 under the well (the
-    // first "Arrival" is the placeholder's, in Fg at 70 %).
+    // The ring reaches 6 dp past the grown edge; the caption stays put, 14 under the well.
     assert!(close(rect.x - 1.5, 96.0 - 108.0 * 0.04 - 6.0));
     let caption = f.list.cmds.iter().find_map(|c| match c {
-        Cmd::Text { origin, layout, color } if &*layout.text == "Arrival" && *color == theme::FG => Some(*origin),
+        Cmd::Text { origin, layout, color } if &*layout.text == "Arrival" && *color == theme::fg() => Some(*origin),
         _ => None,
     });
     assert_eq!(caption, Some(Point::new(96.0, 386.0)));
@@ -83,11 +82,8 @@ fn the_placeholder_shows_until_the_picture_covers_it() {
     let mut screen = |ui: &mut Ui| poster(ui, Tile::new(TileKind::Poster, "Arrival").art(&art));
     let mut h = Harness::new();
     let f = h.idle(&mut screen);
-    let quad = |l: &pley_base::DisplayList| l.cmds.iter().any(|c| matches!(c, Cmd::Quad { .. }));
+    let quad = |l: &DisplayList| l.cmds.iter().any(|c| matches!(c, Cmd::Quad { .. }));
     assert!(quad(&f.list));
-    // The placeholder's title, at Fg 70 %.
-    assert!(f.list.cmds.iter().any(|c| matches!(c, Cmd::Text { layout, color, .. }
-        if &*layout.text == "Arrival" && *color == theme::PLACEHOLDER_TITLE)));
     // Ready long ago: it shows at once on the well, with no placeholder under it.
     let id = h.images.ready("http://pley/poster/1", 240, 360, -10.0);
     let f = h.idle(&mut screen);
@@ -95,7 +91,102 @@ fn the_placeholder_shows_until_the_picture_covers_it() {
     assert!(
         f.list.cmds.iter().any(|c| matches!(c, Cmd::Image { image, opacity, .. } if *image == id && *opacity == 1.0))
     );
-    assert_eq!(fills_of(&f.list, theme::SURFACE2).len(), 1);
+    assert_eq!(fills_of(&f.list, theme::surface2()).len(), 1);
+}
+
+/// Where Pley's mark is drawn, with which glyph, and in what.
+fn marks(list: &DisplayList) -> Vec<(Rect, MarkGlyph, Color)> {
+    list.cmds
+        .iter()
+        .filter_map(|c| match c {
+            Cmd::Icon { rect, icon: Icon::PleyMark(glyph), color } => Some((*rect, *glyph, *color)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// How many times `text` is drawn.
+fn times(list: &DisplayList, text: &str) -> usize {
+    list.texts().filter(|t| *t == text).count()
+}
+
+#[test]
+fn a_tile_without_a_picture_shows_its_kinds_mark_and_not_its_title() {
+    let art = [ImageRequest::new("http://pley/poster/1", 240)];
+    let mut screen = |ui: &mut Ui| {
+        let a = ui.id("none");
+        Tile::new(TileKind::Poster, "Arrival").mark(Some(MarkGlyph::Movies)).show(ui, a, Point::new(96.0, 210.0));
+        let b = ui.id("failed");
+        let show = Tile::new(TileKind::Poster, "Severance").art(&art).mark(Some(MarkGlyph::Shows));
+        show.show(ui, b, Point::new(218.0, 210.0));
+    };
+    let mut h = Harness::new();
+    h.images.fail("http://pley/poster/1");
+    let f = h.idle(&mut screen);
+    // Without a picture, and when its picture can't be had: the mark with the tile's glyph in the
+    // middle, 40 % of the well's shorter side, in white (its posters carry their own alphas).
+    let side = 108.0 * 0.4;
+    let mid = |x: f32| Rect::new(x + (108.0 - side) / 2.0, 210.0 + (162.0 - side) / 2.0, side, side);
+    let m = marks(&f.list);
+    assert_eq!(m.len(), 2);
+    assert!(close_rect(m[0].0, mid(96.0)) && close_rect(m[1].0, mid(218.0)), "{m:?}");
+    assert_eq!((m[0].1, m[1].1), (MarkGlyph::Movies, MarkGlyph::Shows));
+    assert!(m.iter().all(|(_, _, c)| *c == Color::WHITE));
+    // The caption names the tile; the placeholder doesn't say it again.
+    assert_eq!((times(&f.list, "Arrival"), times(&f.list, "Severance")), (1, 1));
+    assert_eq!(text_color(&f.list, "Arrival"), Some(theme::fg()));
+}
+
+#[test]
+fn a_tile_given_no_kind_shows_the_gradient_alone() {
+    let mut screen = |ui: &mut Ui| poster(ui, Tile::new(TileKind::Poster, "Arrival"));
+    let mut h = Harness::new();
+    let f = h.idle(&mut screen);
+    assert!(f.list.cmds.iter().any(|c| matches!(c, Cmd::Quad { .. })));
+    assert!(marks(&f.list).is_empty());
+}
+
+#[test]
+fn a_tile_whose_picture_loads_shows_the_gradient_alone() {
+    // A page of tiles scrolling in shows no marks before its pictures.
+    let art = [ImageRequest::new("http://pley/poster/1", 240)];
+    let mut screen =
+        |ui: &mut Ui| poster(ui, Tile::new(TileKind::Poster, "Arrival").art(&art).mark(Some(MarkGlyph::Movies)));
+    let mut h = Harness::new();
+    let f = h.idle(&mut screen);
+    assert!(f.list.cmds.iter().any(|c| matches!(c, Cmd::Quad { .. })));
+    assert!(marks(&f.list).is_empty());
+    assert_eq!(times(&f.list, "Arrival"), 1);
+}
+
+#[test]
+fn a_placeholder_given_a_title_puts_the_mark_above_it_where_there_is_room() {
+    let cover = Rect::new(96.0, 210.0, 132.0, 132.0);
+    let small = Rect::new(300.0, 210.0, 96.0, 40.0);
+    let mut screen = |ui: &mut Ui| {
+        // A playlist's cover whose picture can't be had, and one whose picture is coming.
+        placeholder(ui, cover, "Road trip", "Road trip", Some(MarkGlyph::Music), 4.0);
+        placeholder(ui, cover.translate(0.0, 160.0), "Coming", "Coming", None, 4.0);
+        // A box the title fills: no mark.
+        placeholder(ui, small, "Night drive", "Night drive", Some(MarkGlyph::Music), 4.0);
+    };
+    let mut h = Harness::new();
+    let f = h.idle(&mut screen);
+    let m = marks(&f.list);
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert_eq!(m[0].1, MarkGlyph::Music);
+    // 26 % of the shorter side, centered across; the title 10 under it, the two centered down.
+    let side = 132.0 * 0.26;
+    let title = text_at(&f.list, "Road trip").unwrap();
+    let title_h = f.list.cmds.iter().find_map(|c| match c {
+        Cmd::Text { layout, .. } if &*layout.text == "Road trip" => Some(layout.size.h),
+        _ => None,
+    });
+    let top = cover.y + (cover.h - side - 10.0 - title_h.unwrap()) / 2.0;
+    assert!(close_rect(m[0].0, Rect::new(cover.x + (cover.w - side) / 2.0, top, side, side)), "{m:?}");
+    assert!(close(title.y, top + side + 10.0));
+    assert_eq!(text_color(&f.list, "Road trip"), Some(theme::PLACEHOLDER_TITLE));
+    assert!(f.list.says("Coming") && f.list.says("Night drive"));
 }
 
 #[test]
@@ -132,13 +223,13 @@ fn overlays_draw_progress_the_unwatched_count_or_the_tick() {
     assert_eq!(f.focused, Some(Id::new("c")));
     // A 4 dp bar along the foot, half of it Accent.
     assert!(fills_of(&f.list, theme::PROGRESS_TRACK_ON_ART).contains(&Rect::new(96.0, 368.0, 108.0, 4.0)));
-    assert!(fills_of(&f.list, theme::ACCENT).contains(&Rect::new(96.0, 368.0, 54.0, 4.0)));
+    assert!(fills_of(&f.list, theme::accent()).contains(&Rect::new(96.0, 368.0, 54.0, 4.0)));
     // The count instead of the tick: 18 tall, at least 20 wide, 6 in from the top right.
-    assert!(fills_of(&f.list, theme::ACCENT).contains(&Rect::new(218.0 + 108.0 - 6.0 - 20.0, 216.0, 20.0, 18.0)));
+    assert!(fills_of(&f.list, theme::accent()).contains(&Rect::new(218.0 + 108.0 - 6.0 - 20.0, 216.0, 20.0, 18.0)));
     assert_eq!(text_at(&f.list, "3").map(|p| p.y), Some(216.0 + 2.5));
     // The tick: a 20 dp box on art with a 12 dp check.
     let tick = Rect::new(340.0 + 108.0 - 6.0 - 20.0, 216.0, 20.0, 20.0);
-    assert!(fills_of(&f.list, theme::ON_ART).contains(&tick));
+    assert!(fills_of(&f.list, theme::on_art()).contains(&tick));
     let checks = f.list.cmds.iter().filter(|c| matches!(c, Cmd::Icon { icon: Icon::Check, .. })).count();
     assert_eq!(checks, 1);
 }
@@ -171,15 +262,15 @@ fn a_round_well_is_surface2_until_the_photo_covers_it() {
     let f = h.idle(&mut screen);
     // No name-seeded gradient: the circle is Surface2, round.
     assert!(!f.list.cmds.iter().any(|c| matches!(c, Cmd::Quad { .. })));
-    let well = fills_of(&f.list, theme::SURFACE2);
+    let well = fills_of(&f.list, theme::surface2());
     assert_eq!(well, [Rect::new(96.0, 210.0, 96.0, 96.0)]);
     assert!(f.list.cmds.iter().any(|c| matches!(c, Cmd::Fill { color, radius, .. }
-        if *color == theme::SURFACE2 && close(*radius, 48.0))));
+        if *color == theme::surface2() && close(*radius, 48.0))));
     // The photo comes over the same well.
     let id = h.images.ready("http://pley/person/7", 192, 192, -10.0);
     let f = h.idle(&mut screen);
     assert!(f.list.cmds.iter().any(|c| matches!(c, Cmd::Image { image, .. } if *image == id)));
-    assert_eq!(fills_of(&f.list, theme::SURFACE2).len(), 1);
+    assert_eq!(fills_of(&f.list, theme::surface2()).len(), 1);
 }
 
 #[test]
@@ -209,5 +300,29 @@ fn a_profile_grows_to_1_1_and_says_its_name_under_it() {
     let at = text_at(&f.list, "anna").unwrap();
     assert_eq!(at.y, 312.0);
     assert!(f.list.cmds.iter().any(|c| matches!(c, Cmd::Icon { icon: Icon::Lock, .. })));
-    assert!(fills_of(&f.list, theme::profile_color("anna")).iter().any(|r| r.w == 100.0));
+    let fill = pley_ui::avatar::color("anna", None);
+    assert!(fills_of(&f.list, fill).iter().any(|r| r.w == 100.0));
+    assert_eq!(text_color(&f.list, "A"), Some(pley_ui::avatar::ink(fill)));
+}
+
+/// A profile's own color, `#rgb` too, under any theme; a blank name shows "?".
+#[test]
+fn a_profile_is_drawn_in_its_own_colors_whatever_the_theme() {
+    use pley_ui::avatar::{INK_DARK, INK_LIGHT};
+    use pley_ui::theme::{Palette, Theme};
+    for theme in [Theme::Midnight, Theme::Midday] {
+        theme::show(Palette::of(theme, None));
+        for (name, own, fill, letter, ink) in [
+            ("ben", Some("#7c3aed"), 0x7c3aed, "B", INK_LIGHT),
+            ("mia", Some("#abc"), 0xaabbcc, "M", INK_DARK),
+            ("  ", None, 0x38bdf8, "?", INK_DARK),
+        ] {
+            let mut screen =
+                |ui: &mut Ui| ProfileTile::new(name).color(own).avatar(ui, Rect::new(0.0, 0.0, 48.0, 48.0));
+            let f = Harness::new().idle(&mut screen);
+            assert!(fills_of(&f.list, Color::rgb(fill)).iter().any(|r| r.w == 48.0), "{name:?} in {theme:?}");
+            assert_eq!(text_color(&f.list, letter), Some(ink), "{name:?} in {theme:?}");
+        }
+    }
+    theme::show(Palette::of(Theme::Midnight, None));
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using Pley.Tv.Core.Api;
 using Pley.Tv.Core.Player;
 using Pley.Tv.Core.Ui;
@@ -254,14 +255,78 @@ public class MarkersTests
     public void Announces_the_credits_once_even_when_seeking_back_into_them()
     {
         var gate = new CreditsGate();
-        Assert.Null(gate.Entered(null));
-        Assert.Null(gate.Entered(Intro));
-        Assert.Same(Credits, gate.Entered(Credits));
-        Assert.Null(gate.Entered(Credits));
+        Assert.Null(gate.Entered(null, 1_300_000));
+        Assert.Null(gate.Entered(Intro, 1_300_000));
+        Assert.Same(Credits, gate.Entered(Credits, 1_300_000));
+        Assert.Null(gate.Entered(Credits, 1_300_000));
         var other = MarkerOf("credits", 1_200_000, 1_300_000, file: 2);
-        Assert.Same(other, gate.Entered(other));
+        Assert.Same(other, gate.Entered(other, 1_300_000));
         gate.Reset();
-        Assert.Same(Credits, gate.Entered(Credits));
+        Assert.Same(Credits, gate.Entered(Credits, 1_300_000));
+    }
+
+    [Fact]
+    public void Never_announces_credits_that_something_follows_nor_in_a_file_of_unknown_length()
+    {
+        var gate = new CreditsGate();
+        Assert.Null(gate.Entered(Credits, 1_360_000));
+        Assert.Null(gate.Entered(Credits, null));
+        Assert.Null(gate.Entered(Credits, 0));
+    }
+
+    public static IEnumerable<object[]> UpNextCases() =>
+        Enumerable.Range(0, Fixtures.Load("markers").GetProperty("up_next").GetArrayLength()).Select(i => new object[] { i });
+
+    /// <summary>The credits that bring Up Next are the Samsung web app's (packages/tv/test/fixtures/markers.json): those that run to the end of their file.</summary>
+    [Theory]
+    [MemberData(nameof(UpNextCases))]
+    public void Up_next_comes_at_credits_that_run_to_the_end_of_their_file(int i)
+    {
+        var c = Fixtures.Load("markers").GetProperty("up_next")[i];
+        var marker = JsonSerializer.Deserialize<Marker>(c.GetProperty("marker").GetRawText(), ApiJson.Options)!;
+        var duration = c.GetProperty("duration_ms");
+        long? durationMs = duration.ValueKind == JsonValueKind.Null ? null : duration.GetInt64();
+        Assert.Equal((c.GetProperty("name").GetString(), c.GetProperty("up_next").GetBoolean()), (c.GetProperty("name").GetString(), Markers.ReachesEnd(marker, durationMs)));
+    }
+
+    public static IEnumerable<object[]> SkipShownCases() =>
+        Enumerable.Range(0, Fixtures.Load("skip-shown").GetProperty("cases").GetArrayLength()).Select(i => new object[] { i });
+
+    /// <summary>
+    /// When Skip shows is the Samsung web app's (packages/tv/test/fixtures/skip-shown.json): on its
+    /// own for 8 s from entering a marker, then only with the controls; afresh on entering one again,
+    /// and when Up Next's card, which takes its place, goes.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(SkipShownCases))]
+    public void Skip_shows_on_its_own_for_8_s_then_with_the_controls(int i)
+    {
+        var fixture = Fixtures.Load("skip-shown");
+        Assert.Equal(Markers.SkipShownMs, fixture.GetProperty("shown_ms").GetInt64());
+        var markers = JsonSerializer.Deserialize<Marker[]>(fixture.GetProperty("markers").GetRawText(), ApiJson.Options)!;
+        var c = fixture.GetProperty("cases")[i];
+        var name = c.GetProperty("name").GetString();
+        var window = new SkipWindow();
+        foreach (var step in c.GetProperty("steps").EnumerateArray())
+        {
+            var ms = step.GetProperty("ms").GetInt64();
+            // Up Next's card takes Skip's place: no marker offers it meanwhile.
+            var marker = step.TryGetProperty("up_next", out _) ? null : Markers.Active(markers, step.GetProperty("position_ms").GetInt64());
+            var controls = step.GetProperty("controls").GetBoolean();
+            var alone = window.At(marker, ms);
+            var shown = Markers.SkipShows(marker != null, alone, controls) ? marker!.Kind : null;
+            Assert.Equal((name, ms, controls, step.GetProperty("skip").GetString(), step.GetProperty("on_its_own").GetBoolean()), (name, ms, controls, shown, alone));
+        }
+    }
+
+    [Fact]
+    public void Skip_starts_afresh_for_a_new_item_even_in_the_same_marker()
+    {
+        var window = new SkipWindow();
+        Assert.True(window.At(Intro, 0));
+        Assert.False(window.At(Intro, 9_000));
+        window.Reset();
+        Assert.True(window.At(Intro, 10_000));
     }
 
     [Fact]
@@ -363,7 +428,6 @@ public class PlayerScreenRulesTests
     [Fact]
     public void The_screens_words()
     {
-        Assert.Equal("Ends at 22:41", PlayerText.EndsAt("22:41"));
         Assert.Equal("Next in 7", PlayerText.NextIn(7));
         Assert.Equal("Subtitles: English (SRT)", PlayerText.SubtitlesToast("English (SRT)"));
         Assert.Equal("Audio: French (AC3 5.1)", PlayerText.AudioToast("French (AC3 5.1)"));

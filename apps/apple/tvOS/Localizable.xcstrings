@@ -1766,7 +1766,7 @@
       }
     },
     "Details" : {
-      "comment" : "A title's page: the details' heading.",
+      "comment" : "A title's page: the details' heading. The live player: opens how the channel plays, and that panel's title, as the player's Details tab.",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2813,35 +2813,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跳至 %@"
-          }
-        }
-      }
-    },
-    "Keep listening" : {
-      "comment" : "Now Playing, the sleep timer's last seconds: keeps the music playing.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seguir escuchando"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuer à écouter"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "继续收听"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "繼續收聽"
           }
         }
       }
@@ -6206,35 +6177,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "大小"
-          }
-        }
-      }
-    },
-    "Sleep Timer" : {
-      "comment" : "Now Playing: the sleep timer's button.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temporizador de suspensión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuteur de veille"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡眠定时"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡眠定時"
           }
         }
       }

@@ -22,6 +22,12 @@ sub init()
     m.infoMeta = m.top.findNode("infoMeta")
     m.infoText = m.top.findNode("infoText")
     m.guide = m.top.findNode("guide")
+    ' The guide takes pictures, not colors: the theme's (lib/Colors.brs).
+    colors = uiColors()
+    m.guide.focusBitmapUri = themeGuidePicture("focus", colors.accent)
+    m.guide.programBackgroundBitmapUri = themeGuidePicture("cell", colors.surface2)
+    m.guide.channelInfoBackgroundBitmapUri = themeGuidePicture("cell", colors.surface2)
+    m.guide.pastTimeScreenBitmapUri = themeGuidePicture("past", colors.surface)
     m.cards = m.top.findNode("cards")
     m.message = m.top.findNode("message")
     m.retry = m.top.findNode("retry")
@@ -79,7 +85,7 @@ sub init()
     m.refreshedAt = -1
     m.retry.buttons = [t("common.actions.tryAgain")]
     m.retry.observeField("buttonSelected", "onRetry")
-    m.tabs.chips = [{ label: t("livetv.tabs.guide"), width: 208 }, { label: t("livetv.tabs.channels"), width: 208 }]
+    m.tabs.chips = [{ label: t("livetv.tabs.guide"), width: 196 }, { label: t("livetv.tabs.channels"), width: 196 }]
     m.tabs.observeField("chosen", "onTabChosen")
     m.rail.observeField("itemSelected", "onRailSelected")
     m.rail.observeField("itemFocused", "onRailFocused")

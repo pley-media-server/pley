@@ -50,9 +50,8 @@ import app.pley.android.player.TrackChoice
 import app.pley.android.player.UpNextUi
 import app.pley.android.player.markers.CreditsGate
 import app.pley.android.player.markers.Markers
+import app.pley.android.player.markers.SkipWindow
 import app.pley.android.player.queue.NextUp
-import app.pley.android.player.sleep.SleepChoice
-import app.pley.android.player.sleep.SleepTimer
 import app.pley.android.player.subtitles.PictureSubtitles
 import app.pley.android.player.subtitles.PictureTrack
 import app.pley.android.player.subtitles.ServerSubtitles
@@ -110,8 +109,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   person picks a track. Switched by the engine in direct play; a new
  *   session when a stream needs other audio or subtitles burned in; choices
  *   are saved with PUT /api/items/{id}/streams, the audio only when picked.
- * - **Markers and Up Next.** Skip Intro and Skip Credits; entering credits,
- *   or the end, brings up what plays next with a 10 s countdown.
+ * - **Markers and Up Next.** Skip Intro and Skip Credits, by themselves for
+ *   their first 8 s and then with the controls ([SkipWindow]); entering credits
+ *   that run to the end of their file, or the end, brings up what plays next
+ *   with a 10 s countdown ([CreditsGate]).
  * - **Subtitles.** The server's WebVTT for streams and files beside the
  *   media, and pictures side-loaded beside a stream (its .mks), drawn at
  *   the playhead moved by the subtitle offset; a file's own text tracks
@@ -123,8 +124,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   a download's plays at 1×, as does a stream the server can't convert.
  * - **Find subtitles…**: the server's search online for the file playing;
  *   one picked is added on the server and shown as any subtitle file.
- * - **Sleep timer**, and a session the server stopped: it says so and
- *   plays no more.
+ * - **A session the server stopped** says so and plays no more.
  * - **The remote**, on another of the profile's devices (docs/API.md,
  *   "Remote control"): play, pause, seek and skip, next when something
  *   can come next, the audio and subtitles of a file that has them, and
@@ -272,6 +272,7 @@ class SessionPlaybackController(
     private var autoNoticePending = false
     private val struggle = StruggleMeter()
     private val credits = CreditsGate()
+    private val skipWindow = SkipWindow()
     private val nextUp = NextUp(env.api, env.local)
     private val serverSubtitles = ServerSubtitles(scope, env.subtitles, env.parser, env.work, onError = { notice(texts.subtitlesFailed) })
     private val pictureSubtitles = env.pictures?.let { PictureSubtitles(scope, it, onError = ::picturesFailed) }
@@ -286,7 +287,6 @@ class SessionPlaybackController(
 
     /** The server stopped the playback: nothing plays again. */
     private var stopped = false
-    private val sleep = SleepTimer(scope, env.now, ::itemLeftMs, { item?.id }, ::onSleep)
     private var trickplay: TrickplayThumbnails? = null
     private var trickplayWatch: Job? = null
 
@@ -343,7 +343,6 @@ class SessionPlaybackController(
         scope.launch { serverEvents() }
         // The remote leaves out what plays here; another episode is another session.
         scope.launch { sessionState.collect { env.here(this@SessionPlaybackController, it?.id) } }
-        scope.launch { sleep.state.collect { s -> ui.update { it.copy(sleep = s) } } }
     }
 
     private suspend fun prepareFirst() {
@@ -988,7 +987,6 @@ class SessionPlaybackController(
         if (closed) return
         val was = wantPlay.value
         wantPlay.value = playWhenReady
-        if (playWhenReady) sleep.resumed()
         if (session != null) {
             if (!playWhenReady) {
                 struggle.reset()
@@ -1160,8 +1158,6 @@ class SessionPlaybackController(
     private fun onEnded() {
         if (ended) return
         ended = true
-        // The sleep timer ends with this item: what comes next waits for the person.
-        val sleeping = sleep.itemEnded(item?.id)
         val s = session
         val duration = s?.info?.durationMs?.takeIf { it > 0 } ?: link?.durationMs?.takeIf { it > 0 } ?: lastPositionMs
         lastPositionMs = duration
@@ -1174,10 +1170,10 @@ class SessionPlaybackController(
         phase(PlayerPhase.Paused)
         val known = next
         if (known != null) {
-            showUpNext(known, restartCountdown = !sleeping && countdown?.isActive != true)
+            showUpNext(known, restartCountdown = countdown?.isActive != true)
             return
         }
-        lookUpNext { found -> if (found == null) phase(PlayerPhase.Ended) else showUpNext(found, restartCountdown = !sleeping) }
+        lookUpNext { found -> if (found == null) phase(PlayerPhase.Ended) else showUpNext(found, restartCountdown = true) }
     }
 
     // ---------------------------------------------------------------- the clock
@@ -1203,15 +1199,19 @@ class SessionPlaybackController(
             lastPositionMs = pos
             if (moving) recovery.onPosition(pos)
             val marker = if (ui.value.phase is PlayerPhase.Error) null else Markers.active(markers, pos)
+            // Skip's time by itself runs from when it appears: not under Up Next's card, which takes its place.
+            val alone = skipWindow.alone(marker.takeIf { ui.value.upNextCard == null }, now)
             ui.update {
                 it.copy(
                     positionMs = pos,
                     bufferedMs = engineLink.bufferedMs,
                     durationMs = s.info.durationMs.takeIf { d -> d > 0 } ?: engineLink.durationMs.takeIf { d -> d > 0 } ?: it.durationMs,
                     skipLabel = marker?.let { m -> if (m.kind == MarkerKind.Intro) texts.skipIntro else texts.skipCredits },
+                    skipAlone = alone,
                 )
             }
-            credits.entered(marker)?.let { onCredits() }
+            // Only credits that run to the end bring up Up Next: its countdown would skip what follows the others.
+            credits.entered(marker, marker?.let(::fileDurationMs))?.let { onCredits() }
         }
         // The next session is on its way, ready within PREPARE_MAX_MS: this one's stalls and drops no longer count.
         if (preparing != null) {
@@ -1517,7 +1517,6 @@ class SessionPlaybackController(
         nextLookup?.cancel()
         hideUpNext()
         hideServerSubtitles()
-        sleep.cancel()
         link?.stop()
         ui.update {
             it.copy(
@@ -1526,21 +1525,6 @@ class SessionPlaybackController(
                 stoppedByServer = true,
             )
         }
-    }
-
-    /** How long the item playing has left, for the sleep timer; `null` while unknown. */
-    private fun itemLeftMs(): Long? {
-        if (session == null || !mediaShown || ended) return null
-        val duration = ui.value.durationMs.takeIf { it > 0 } ?: return null
-        return duration - livePosition()
-    }
-
-    /** The sleep timer ended: it pauses, and what plays next doesn't start by itself. */
-    private fun onSleep() {
-        countdown?.cancel()
-        countdown = null
-        ui.update { it.copy(upNextSecondsLeft = null, upNextCard = it.upNextCard?.copy(secondsLeft = null)) }
-        link?.pause()
     }
 
     private fun report(state: ProgressState) {
@@ -1560,12 +1544,16 @@ class SessionPlaybackController(
             restart(0)
             return
         }
-        link?.play()
+        // Before the stream is ready, a pause meanwhile is taken back: it opens playing.
+        val engineLink = link
+        if (engineLink == null) wantPlay.value = true else engineLink.play()
     }
 
     override fun pause() {
         if (closed) return
-        link?.pause()
+        val engineLink = link
+        // Paused before the stream is ready (a car's screen covered as it opens): it opens paused.
+        if (engineLink == null) wantPlay.value = false else engineLink.pause()
     }
 
     override fun setAway(away: Boolean) {
@@ -1853,19 +1841,6 @@ class SessionPlaybackController(
         else -> texts.searchFailed(errorText(e))
     }
 
-    override fun setSleep(choice: SleepChoice) {
-        if (closed || stopped) return
-        sleep.set(choice)
-    }
-
-    override fun keepWatching() {
-        if (closed || stopped) return
-        sleep.extend()
-        // What plays next was held for the timer: its countdown goes on.
-        val known = next
-        if (known != null && ui.value.upNextCard != null && countdown?.isActive != true && !ended) showUpNext(known, restartCountdown = true)
-    }
-
     override fun selectQuality(name: String) {
         changeQuality(name)
     }
@@ -2024,7 +1999,6 @@ class SessionPlaybackController(
         env.playing(this, false)
         env.here(this, null)
         env.here(starting, null)
-        sleep.cancel()
         hideServerSubtitles()
         dropTrickplay()
         link?.setListener(null)
@@ -2035,6 +2009,12 @@ class SessionPlaybackController(
     }
 
     // ---------------------------------------------------------------- Up Next
+
+    /** How long [marker]'s file is: as the item's files say, else as the player says of the file playing. */
+    private fun fileDurationMs(marker: Marker): Long? =
+        item?.files?.firstOrNull { it.id == marker.fileId }?.durationMs?.takeIf { it > 0 }
+            ?: session?.info?.durationMs?.takeIf { it > 0 }
+            ?: link?.durationMs?.takeIf { it > 0 }
 
     private fun onCredits() {
         val detail = item ?: return
@@ -2063,7 +2043,7 @@ class SessionPlaybackController(
 
     private fun showUpNext(found: ItemSummary, restartCountdown: Boolean) {
         next = found
-        // The next item's details and still, ahead of time.
+        // The next item's details, ahead of time.
         if (nextDetail?.first != found.id) {
             val choices = choicesSaved
             scope.launch {
@@ -2078,19 +2058,20 @@ class SessionPlaybackController(
                 }
             }
         }
+        // A countdown that goes on (the file ending while the credits' one runs) keeps its seconds:
+        // without them Play now would lose its count until the next step.
+        val going = ui.value.upNextCard?.takeIf { !restartCountdown && it.itemId == found.id }
         val card = UpNextUi(
             itemId = found.id,
             title = found.title,
             heading = texts.upNext(NextUp.labelOf(found, texts.format)),
-            // A download's picture is a file here.
-            imageUrl = (found.thumbUrl ?: found.backdropUrl)?.let { if (it.startsWith("file:")) it else env.api.url(it, UP_NEXT_IMAGE_WIDTH) },
-            secondsLeft = null,
+            secondsLeft = going?.secondsLeft,
         )
-        ui.update { it.copy(upNextCard = card, upNext = card.title, upNextSecondsLeft = null) }
+        ui.update { it.copy(upNextCard = card, upNext = card.title, upNextSecondsLeft = card.secondsLeft) }
         if (!restartCountdown) return
         countdown?.cancel()
         countdown = scope.launch {
-            if (!env.autoplayNext() || sleep.endsWith(item?.id)) return@launch
+            if (!env.autoplayNext()) return@launch
             for (left in COUNTDOWN_SECONDS downTo 1) {
                 setSecondsLeft(left)
                 delay(1_000)
@@ -2129,6 +2110,7 @@ class SessionPlaybackController(
         soundNeeds(reload = false)
         searchJob?.cancel()
         credits.reset()
+        skipWindow.reset()
         guardMode = null
         hideServerSubtitles()
         dropTrickplay()
@@ -2149,7 +2131,6 @@ class SessionPlaybackController(
                 itemId = target.id,
                 title = it.title,
                 positionMs = req.startMs ?: 0,
-                sleep = it.sleep,
                 // The next title starts paused when this one is: the remote's pause stays the remote's.
                 pausedByRemote = it.pausedByRemote,
                 remoteNoticeId = it.remoteNoticeId,
@@ -2342,7 +2323,6 @@ class SessionPlaybackController(
         /** What every video obeys from the remote. */
         private val VIDEO_CONTROLS = listOf(Control.Play, Control.Pause, Control.Seek, Control.Skip)
 
-        const val UP_NEXT_IMAGE_WIDTH = 480
         private const val CUE_MIN_MS = 20L
         private const val CUE_MAX_MS = 250L
         private const val CUE_IDLE_MS = 500L

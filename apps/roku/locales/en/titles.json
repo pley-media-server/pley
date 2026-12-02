@@ -189,11 +189,14 @@
     "shownAs": "Shown as",
     "subtitles": "Subtitles",
     "burnedIn": "Burned in",
+    "encoder": "Encoder",
+    "pipeline": {
+      "hybrid": "GPU and CPU"
+    },
     "speed": "Speed",
     "toneMapped": "SDR (tone-mapped with {{method}})",
     "realTime": "{{speed}}× real time",
     "realTimeReady": "{{speed}}× real time · {{seconds, number}} s ready",
-    "chapter": "Chapter {{number}}",
-    "line": "{{label}}: {{value}}"
+    "chapter": "Chapter {{number}}"
   }
 }

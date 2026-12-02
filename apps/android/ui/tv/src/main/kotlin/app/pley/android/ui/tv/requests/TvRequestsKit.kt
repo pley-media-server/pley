@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.ArtworkImage
+import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.model.DiscoverDetail
@@ -115,6 +117,7 @@ internal fun titleTile(title: DiscoverTitle, origin: String, texts: RequestTexts
         image = ArtworkImage.of(title.posterUrl, origin),
         badges = listOfNotNull(badge),
         description = listOfNotNull(title.title, title.year?.toString(), texts.kind(title.kind), badge).joinToString(", "),
+        mark = MarkGlyph.of(title.kind),
     )
 }
 
@@ -129,6 +132,7 @@ internal fun requestTile(request: MediaRequest, origin: String, texts: RequestTe
         image = art.firstOrNull()?.let { ArtworkImage.of(it, origin) },
         progress = downloadProgress(request) ?: 0f,
         description = "${request.title}, $stage",
+        mark = MarkGlyph.of(request.kind),
     )
 }
 
@@ -155,8 +159,10 @@ internal fun titleMeta(title: DiscoverTitle, texts: RequestTexts): List<MetaPart
 @Immutable
 internal class Tone(val content: Color, val container: Color)
 
+@Composable
+@ReadOnlyComposable
 internal fun toneOf(tone: PillTone): Tone = when (tone) {
-    PillTone.Amber -> Tone(PleyColors.Amber, PleyColors.Amber.copy(alpha = 0.2f))
+    PillTone.Amber -> Tone(PleyColors.Warning, PleyColors.Warning.copy(alpha = 0.2f))
     PillTone.Blue -> Tone(PleyColors.AccentBright, PleyColors.Info.copy(alpha = 0.2f))
     PillTone.Green -> Tone(PleyColors.Success, PleyColors.Success.copy(alpha = 0.2f))
     PillTone.Red -> Tone(PleyColors.DangerText, PleyColors.DangerText.copy(alpha = 0.2f))

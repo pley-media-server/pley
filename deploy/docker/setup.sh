@@ -5,8 +5,8 @@
 # sudo), with hardware transcoding on the GPUs Docker can use. Then it checks
 # the config and media folders, builds and starts the container, waits until
 # pley answers and prints the link that creates the administrator account.
-# Run it again after `git pull` to update pley; .env is kept, and a GPU it
-# doesn't use yet is pointed out.
+# Run it again after `git pull` to update pley; .env is kept, and a GPU or an
+# add-on it doesn't use yet is pointed out.
 set -eu
 
 cd "$(dirname "$0")"
@@ -41,8 +41,12 @@ case "$(uname -s)" in
 esac
 # Rootless Docker runs containers as this user: root in the container is this
 # user outside it, and other users are ones with no files here.
-rootless=
-if docker info --format '{{.SecurityOptions}}' | grep -q rootless; then rootless=1; fi
+rootless='' apparmor=''
+security=$(docker info --format '{{.SecurityOptions}}') || security=''
+case $security in *rootless*) rootless=1 ;; esac
+# AppArmor's profile for containers denies reading /sys/firmware, where the
+# device tree Rockchip's MPP needs is (compose.rockchip.apparmor.yaml).
+case $security in *name=apparmor*) apparmor=1 ;; esac
 
 # ---- GPUs ------------------------------------------------------------------
 # On an engine that runs on this computer (not in Docker Desktop's VM): the
@@ -71,6 +75,42 @@ if [ -n "$render_node" ]; then
 fi
 nvidia=
 if docker info --format '{{json .Runtimes}}' | grep -q '"nvidia"'; then nvidia=1; fi
+# Rockchip's video engines, on Rockchip's own kernel, which has MPP's device:
+# compose.rockchip.yaml hands over it, RGA's, the DMA heaps and /dev/dri.
+rockchip='' rockchip_skipped=''
+if [ "$os" = linux ] && [ -c /dev/mpp_service ]; then
+    rockchip=1
+    for dev in /dev/rga /dev/dma_heap /dev/dri; do
+        [ -e "$dev" ] || rockchip_skipped="this system has no $dev"
+    done
+    if [ -n "$rootless" ]; then
+        rockchip_skipped="rootless Docker can't give Pley the host's video group"
+    elif [ "$(stat -c %g /dev/mpp_service)" = 0 ]; then
+        rockchip_skipped="/dev/mpp_service belongs to root's group"
+    fi
+fi
+# Rockchip's Mali GPU, on its vendor driver: compose.mali.yaml tone maps HDR
+# on it with this system's Mali driver. Pointed out beside Rockchip's add-on,
+# never turned on: it hands Pley a kernel driver with flaws attackers have
+# used (README.md, Security). Its group, where it isn't MPP's (and isn't
+# root's, unless anyone may open it), and the driver, where it isn't where
+# the add-on looks; neither where .env already sets it.
+mali='' mali_also=''
+if [ -n "$rockchip" ] && [ -z "$rockchip_skipped" ] && [ -c /dev/mali0 ]; then
+    mali_gid=$(stat -c %g /dev/mali0)
+    if [ "$mali_gid" != 0 ]; then
+        mali=1
+        [ "$mali_gid" = "$(stat -c %g /dev/mpp_service)" ] || [ -n "$(setting PLEY_MALI_GID '')" ] ||
+            mali_also=" and PLEY_MALI_GID=$mali_gid to .env"
+    elif [ $((0$(stat -c %a /dev/mali0) & 6)) = 6 ]; then
+        mali=1
+    fi
+    [ -e /usr/lib/aarch64-linux-gnu/libmali.so.1 ] || [ -n "$(setting PLEY_MALI_LIBRARY '')" ] ||
+        mali_also="$mali_also, and set PLEY_MALI_LIBRARY to this system's libmali.so.1"
+fi
+mali_hint() {
+    say "Found Rockchip's Mali GPU (/dev/mali0), left off: it can tone map HDR with this system's Mali driver, but hands Pley a kernel driver with flaws attackers have used (README.md, Security). To turn it on, add compose.mali.yaml to COMPOSE_FILE$mali_also."
+}
 
 # ---- .env, on the first run ------------------------------------------------
 if [ ! -f .env ]; then
@@ -99,6 +139,18 @@ if [ ! -f .env ]; then
         files="$files${sep}compose.nvidia.yaml"
         say "Found the NVIDIA Container Toolkit: NVIDIA hardware transcoding is on (compose.nvidia.yaml)."
     fi
+    if [ -n "$rockchip" ] && [ -z "$rockchip_skipped" ]; then
+        files="$files${sep}compose.rockchip.yaml"
+        set -- "$@" -e "s|^# PLEY_ROCKCHIP_GID=.*|PLEY_ROCKCHIP_GID=$(stat -c %g /dev/mpp_service)|"
+        say "Found Rockchip's video engines (/dev/mpp_service): hardware transcoding is on (compose.rockchip.yaml)."
+        if [ -n "$apparmor" ]; then
+            files="$files${sep}compose.rockchip.apparmor.yaml"
+            say "Docker uses AppArmor here, which keeps Rockchip's MPP from the device tree it tells the chip by: Pley runs without Docker's AppArmor profile (compose.rockchip.apparmor.yaml)."
+        fi
+        [ -z "$mali" ] || mali_hint
+    elif [ -n "$rockchip" ]; then
+        say "Found Rockchip's video engines (/dev/mpp_service), left off: $rockchip_skipped (README.md, Hardware transcoding)."
+    fi
     [ "$files" = compose.yaml ] || set -- "$@" -e "s|^# COMPOSE_FILE=.*|COMPOSE_FILE=$files|"
 
     sed "$@" .env.example >.env.new
@@ -106,7 +158,8 @@ if [ ! -f .env ]; then
     [ -z "${SUDO_UID-}" ] || chown "$SUDO_UID:$SUDO_GID" .env
     say "Wrote .env (Pley runs as user $uid, group $gid); edit it to change folders or ports."
 else
-    # A GPU added since: say how to use it, but leave .env as its owner made it.
+    # A GPU added since, or an add-on its GPU needs here: say how to use it,
+    # but leave .env as its owner made it.
     files=$(setting COMPOSE_FILE compose.yaml)
     case $files in
         *compose.vaapi.yaml*) ;;
@@ -118,6 +171,28 @@ else
     case $files in
         *compose.nvidia.yaml*) ;;
         *) [ -z "$nvidia" ] || say "Docker has the NVIDIA Container Toolkit, which Pley doesn't use: add compose.nvidia.yaml to COMPOSE_FILE in .env." ;;
+    esac
+    case $files in
+        *compose.rockchip.yaml*)
+            # By what Compose makes of .env and its files, not by their
+            # names: the option may be in a file of the owner's own. Where
+            # Compose can't say, the hint is given.
+            if [ -n "$apparmor" ]; then
+                config=$(docker compose config 2>/dev/null) || config=''
+                case $config in
+                    *apparmor=unconfined* | *apparmor:unconfined*) ;;
+                    *) say "Docker uses AppArmor here, which keeps Rockchip's MPP from the device tree it tells the chip by, so it transcodes H.264 only: add compose.rockchip.apparmor.yaml to COMPOSE_FILE in .env (Pley then runs without Docker's AppArmor profile; README.md, Hardware transcoding)." ;;
+                esac
+            fi
+            case $files in
+                *compose.mali.yaml*) ;;
+                *) [ -z "$mali" ] || mali_hint ;;
+            esac
+            ;;
+        *)
+            [ -z "$rockchip" ] || [ -n "$rockchip_skipped" ] ||
+                say "Pley doesn't use Rockchip's video engines: add compose.rockchip.yaml${apparmor:+ and compose.rockchip.apparmor.yaml} to COMPOSE_FILE and PLEY_ROCKCHIP_GID=$(stat -c %g /dev/mpp_service) to .env."
+            ;;
     esac
 fi
 

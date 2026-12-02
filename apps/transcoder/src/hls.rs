@@ -400,6 +400,7 @@ mod tests {
             src_height: 2160,
             width: if copy { 3840 } else { 1920 },
             height: if copy { 2160 } else { 1080 },
+            frame_rate: 24.0,
             bitrate_kbps: if copy { 0 } else { 8_000 },
             tonemap: None,
             tonemap_quality: Default::default(),
@@ -411,8 +412,10 @@ mod tests {
             opencl_bt2390: false,
             unknown_peak: false,
             placebo_fallback_peak: false,
+            tonemapx: None,
             amf_upload: false,
             vui_primaries: None,
+            sample_aspect: None,
             hw_decode: None,
             qsv_fallback_decode: None,
             gpu_scale: None,
@@ -456,6 +459,7 @@ mod tests {
             catchup: false,
             warnings: vec![],
             segment_format: Default::default(),
+            sound_read_apart: true,
         }
     }
 

@@ -8,6 +8,194 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- In the car, a book's Speed button goes from 1× to 1.25× to 1.5× and
+  back to 1×, and shows the speed in a clearer picture. On the phone and
+  TV, 1.25× takes the place of 1.2×.
+
+## [0.1.22] - 2026-12-01
+
+### Changed
+
+- On TVs, the player's Previous, Play/Pause and Next show no name under
+  them when focused: their icons say what they do. The other buttons
+  keep theirs.
+
+## [0.1.21] - 2026-11-28
+
+### Added
+
+- Themes: Settings → Appearance on phones and TVs picks one of the nine
+  themes and an accent over it, kept for each profile on this phone or
+  TV.
+
+### Changed
+
+- Up Next's card shows the next title's name without its picture, so it
+  covers less of the credits, and its countdown fills smoothly instead of
+  a step each second. On TVs the countdown is in Play now as on phones,
+  "Play now (7)" with a sweep across the button, in place of a ring.
+- Skip Intro and Skip Credits show by themselves for 8 seconds, then only
+  with the player's controls, instead of over the whole intro or credits.
+  On TVs, OK and the arrows act on the video again once Skip has gone.
+- A profile's avatar is in its own color in every theme, the TV's side
+  menu included, with its initial while its picture loads or when it
+  doesn't.
+
+### Removed
+
+- On TVs, the player's controls no longer say "Ends at" with a time under
+  the clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos, music and audiobooks.
+
+### Fixed
+
+- Up Next's countdown stays in Play now when the episode ends during it.
+
+## [0.1.20] - 2026-11-27
+
+### Added
+
+- Live TV plays a channel as its provider sends it when the device
+  decodes it, and the live player has Playback details.
+
+### Changed
+
+- Playback details name Rockchip MPP when a Rockchip server's video
+  engines made the transcode.
+
+### Fixed
+
+- A title whose size isn't known yet shows none, not "0 B".
+
+## [0.1.19] - 2026-11-25
+
+### Added
+
+- Audiobooks on phones and TVs: book libraries, Continue Listening on
+  Home, books in search and history, and a page for each book with who
+  wrote and reads it, how far you are, Play where you left off on any
+  device, and its parts or chapters. Now Playing has back 15 seconds,
+  forward 30 seconds and Speed for a book, and Previous and Next go
+  through the chapters of a book in one file.
+- Music repeats: Repeat in Now Playing, on phones and TVs, and in the
+  phone's media controls repeats the queue, then the track playing, then
+  nothing.
+- Music's notification and the phone's media controls have Shuffle and
+  Repeat buttons, with a dot under the one that is on.
+- Now Playing moves from one track to the next: the cover stays until the
+  next one fades in and the title slides to the next track's, on TVs
+  too, and the scrubber glides.
+- Music picks up where it was, shuffled as it was, when Android has ended
+  the app meanwhile: Play on a headset, on a car's steering wheel over
+  Bluetooth or in the phone's media controls plays the queue again.
+
+With Android Auto:
+
+- Pley plays music on the car's screen: Recent (what you heard last
+  first, kept up to date as you play, then what was added, each album
+  once), Artists and
+  Playlists tabs with album covers, artists' pictures in circles and
+  playlists' mosaics of their covers (an artist
+  without one shows their newest album's cover; what has no picture at
+  all shows a disc, a person, a list or a book, or Pley's mark;
+  an album or playlist opens to its
+  tracks, and plays at once only with a single one; an artist's page
+  is a grid of Shuffle and their albums by year, and an album numbers its tracks, by
+  disc when it has several), search (the closest kind of match first, a few of each),
+  the whole queue under the album's, playlist's or artist's name, Shuffle
+  and Repeat on Now Playing, and "Hey Google, play … on
+  Pley", which finds music playlists by name ("my … playlist" too),
+  plays the album, artist or song asked for as such ("play the album …")
+  and says so when it finds nothing. Signed out, the car says to open Pley on the phone.
+- Audiobooks play in the car: a Books tab (being heard, added last, every
+  book) with how far you are in each, kept up to date as you listen,
+  the books being heard first in Recent, search and "Hey Google, play … on Pley". A book goes on where
+  you left it on any device, with back 15 seconds, forward 30 seconds
+  and a Speed button. Previous and Next go through the chapters of a
+  book in one file, and the car shows the chapter playing.
+- Tabs with nothing in them aren't shown; with five, Playlists goes into
+  the artists' tab, named Music.
+- Live TV's channels play as radio: a Live TV tab with favorites,
+  channels watched lately and groups, each channel by its name alone
+  with its region beside what's on and its logo on a plate that sets it
+  off, channel search, and "Hey Google, play … on Pley" by channel name.
+- As the car connects, what played last waits in its Now Playing, paused
+  where it was, and the car's Play plays it; with nothing kept on the
+  phone, the book or album you heard last waits, or the album added last. "Hey
+  Google, stop" pauses and keeps the queue for the next drive.
+- Lists and covers seen before show at once, also on a slow network:
+  they're kept on the phone for each profile, and a list updates once the
+  server answers with something different.
+- Parked, the sideloaded app plays videos and Live TV on the car's screen
+  (Android 15 and later, in cars that allow video apps), every page and
+  control sized for the car, titles larger than the words under them,
+  with 10-second skip buttons, and pauses as
+  soon as the car moves off.
+
+### Changed
+
+- Music goes from one track into the next without a gap or a wait to
+  load, on the phone, on a TV and in the car.
+- Next, Previous and a pick from the queue start the track sooner on a
+  slow network.
+- Music reads further ahead, and plays on through longer gaps in the
+  signal.
+- An artist's, album's or playlist's page puts the cover beside the
+  title on a phone on its side and on tablets, with Play in view, and
+  keeps Play and Shuffle side by side above the bar of what plays.
+- The rail beside the page on a phone on its side or a tablet shows its
+  tabs' icons alone, in a column centered on its height.
+- A track that can't be played says so for 5 seconds, then the next one
+  plays by itself; Play tries it again.
+- Changing tabs fades from one to the next, Now Playing comes up from
+  the bar of what plays, and that bar rises in as music starts.
+- Now Playing's sleep timer opens its choices in a sheet, as the queue
+  and a book's speed do.
+
+### Fixed
+
+- Pause pressed while a track is starting keeps it paused once it loads.
+- The scrubber no longer shows the last track's position while the next
+  one loads, nor jumps back for a moment after a seek, and it moves when
+  seeking while paused, also from the notification or the remote.
+- Previous pressed again while a track is still loading goes one more
+  track back.
+- A track that failed to start no longer starts where the track before
+  it was when Play is pressed.
+- Play/Pause no longer shows Pause for a track that will wait paused, or
+  while a paused track loads after a seek.
+- "Loading…" no longer blinks under the title at every change of track.
+- The home page's banner fits a phone turned on its side, its title and
+  Play in view, also above the bar of what plays.
+- The next episode's Play now button shows its countdown whole in French
+  and Spanish, with Cancel under it when they don't fit side by side.
+- Play and Shuffle on an artist's or album's page are the same height.
+- Now Playing fits a phone turned on its side, with the cover beside
+  the title and every control in view.
+- A Live TV channel played as it is plays on after a few seconds when its
+  provider's stream starts over.
+- A track cast to a phone or TV through the API with a place to start at
+  (`start_ms`) starts there.
+
+## [0.1.18] - 2026-11-24
+
+### Changed
+
+- Movies, shows and music without a picture show Pley's mark on their
+  placeholder instead of their title, which the caption under it shows.
+  The mark has a glyph for the title's kind of library: a clapperboard
+  for movies, a TV for shows, notes for music.
+
+### Fixed
+
+- Music playing on the phone pauses once Play on… sends something to
+  another device, rather than playing in both places.
+- Up Next no longer comes during credits that something follows (an
+  after-credits scene, a show's last minutes); it comes at the end
+  instead, so its countdown no longer skips them.
+
 ## [0.1.17] - 2026-11-22
 
 ### Fixed
@@ -912,7 +1100,12 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-22
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-20
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-18

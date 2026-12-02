@@ -8,6 +8,65 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-01
+
+### Fixed
+
+- macOS no longer says Pley is damaged when it is opened after it is
+  downloaded; it asks once, under Privacy & Security, to open it anyway.
+
+## [0.1.11] - 2026-11-28
+
+### Added
+
+- The window's title bar and icon follow the theme and accent the server's
+  web app shows, and are Midnight's on the list of servers.
+
+### Removed
+
+- The sleep timer is gone, from videos and audiobooks.
+
+## [0.1.10] - 2026-11-27
+
+### Added
+
+- Live TV plays HEVC and 10-bit channels as the provider sends them when
+  the computer decodes them, and has Playback details.
+- The sidebar can be narrowed to its icons by the button at its foot,
+  beside Settings, and stays as it was left. Narrowed, its icons show their
+  names in a tip on hover, as the remote's button and Sort libraries now do.
+
+### Fixed
+
+- A title whose size isn't known yet shows none, not "0 B".
+
+## [0.1.9] - 2026-11-25
+
+### Changed
+
+- Where Dolby Vision needs another FFmpeg, the transcoder settings name
+  Pley's own first: the one its Windows installer and Docker image bring.
+
+### Fixed
+
+- Live TV channels played as they are no longer stall every few seconds, and
+  play on after a few seconds when their provider's stream starts over.
+
+## [0.1.8] - 2026-11-24
+
+### Changed
+
+- Movies, shows, music and audiobooks without a picture show Pley's mark
+  on their placeholder instead of their title, which the caption under
+  it shows, with a clapperboard, a TV, notes or a book in it for their
+  kind of library. Where nothing beside a picture names it, the title
+  stays.
+
+### Fixed
+
+- Music playing in the app pauses once Play on… sends something to
+  another device, rather than playing in both places.
+
 ## [0.1.7] - 2026-11-22
 
 ### Fixed
@@ -112,7 +171,12 @@ On a Mac:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
+[0.1.11]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
+[0.1.10]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
+[0.1.9]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
+[0.1.8]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24
 [0.1.7]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-22
 [0.1.6]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-20
 [0.1.5]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-14

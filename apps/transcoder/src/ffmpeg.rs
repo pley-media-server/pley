@@ -19,11 +19,11 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 
-use crate::devices;
-use crate::util::{configure_child, resolve_executable};
+use crate::devices::{self, ChipHidden};
+use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 28;
+const DETECTION_REVISION: u32 = 32;
 
 pub struct Ffmpeg {
     pub ffmpeg: PathBuf,
@@ -39,6 +39,10 @@ struct CacheFile {
     key: String,
     caps: Capabilities,
     segment_times_relative: bool,
+    /// FFmpeg has `tonemap_opencl`, whether OpenCL works or not
+    /// ([`hint_at_mali`]).
+    #[serde(default)]
+    tonemap_opencl: bool,
 }
 
 impl Ffmpeg {
@@ -54,11 +58,13 @@ impl Ffmpeg {
                 encoder_names(&cached.caps),
                 tonemapper_names(&cached.caps),
             );
+            warn_of_unknown_chip(&cached.caps);
+            hint_at_mali(&cached.caps, cached.tonemap_opencl);
             return Self { ffmpeg, ffprobe, caps: cached.caps, segment_times_relative: cached.segment_times_relative };
         }
 
         let started = Instant::now();
-        let (caps, relative) = detect_capabilities(&ffmpeg, &ffprobe).await;
+        let (caps, relative, tonemap_opencl) = detect_capabilities(&ffmpeg, &ffprobe).await;
         if caps.ffmpeg_available {
             tracing::info!(
                 "ffmpeg {} detected in {:.1}s: encoders [{}], tone mapping [{}], dolby vision: {}{}",
@@ -69,7 +75,9 @@ impl Ffmpeg {
                 caps.dolby_vision,
                 gpu_summary(&caps),
             );
-            let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative };
+            warn_of_unknown_chip(&caps);
+            hint_at_mali(&caps, tonemap_opencl);
+            let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative, tonemap_opencl };
             if let Ok(json) = serde_json::to_vec_pretty(&file) {
                 let _ = std::fs::write(cache_path, json);
             }
@@ -81,15 +89,13 @@ impl Ffmpeg {
 
     /// An ffmpeg command with the common flags applied.
     pub fn command(&self) -> Command {
-        let mut cmd = Command::new(&self.ffmpeg);
-        configure_child(&mut cmd);
+        let mut cmd = util::command(&self.ffmpeg);
         cmd.arg("-hide_banner").arg("-nostdin");
         cmd
     }
 
     pub fn probe_command(&self) -> Command {
-        let mut cmd = Command::new(&self.ffprobe);
-        configure_child(&mut cmd);
+        let mut cmd = util::command(&self.ffprobe);
         cmd.arg("-hide_banner");
         cmd
     }
@@ -135,10 +141,25 @@ impl Ffmpeg {
         }
     }
 
+    /// Whether `mapper` applies Dolby Vision's reshaping, which profile 5
+    /// has no picture without: libplacebo, OpenCL with BT.2390 (Pley's
+    /// FFmpeg), and the CPU's where it is Pley's FFmpeg's `tonemapx`
+    /// ([`reshapes_on_the_cpu`]).
+    pub fn reshapes_dolby_vision(&self, mapper: Tonemapper) -> bool {
+        match mapper {
+            Tonemapper::Libplacebo => true,
+            Tonemapper::Opencl => self.caps.opencl_bt2390,
+            Tonemapper::Zscale => reshapes_on_the_cpu(&self.caps),
+            Tonemapper::QuickSync => false,
+        }
+    }
+
     /// Choose a tone mapper. `dolby_vision_p5` requests a mapper that applies
-    /// the Dolby Vision RPU (only libplacebo does). With `vaapi` (a VAAPI
-    /// encoder takes the frames) only those whose frames reach it are
-    /// chosen ([`Capabilities::vaapi_tonemappers`], and zimg on the CPU).
+    /// the Dolby Vision RPU ([`Ffmpeg::reshapes_dolby_vision`]): the first
+    /// that does, so libplacebo on a GPU, and on a CPU's Vulkan only where
+    /// no other does. With `vaapi` (a VAAPI encoder takes the frames) only
+    /// those whose frames reach it are chosen
+    /// ([`Capabilities::vaapi_tonemappers`], and the CPU's).
     pub fn pick_tonemapper(
         &self,
         mode: TonemapMode,
@@ -150,11 +171,8 @@ impl Ffmpeg {
         let available: &Vec<Tonemapper> = &self.caps.tonemappers.iter().copied().filter(reaches_encoder).collect();
         let mut warnings = Vec::new();
         let auto = || {
-            if dolby_vision_p5 && available.contains(&Tonemapper::Libplacebo) {
-                Some(Tonemapper::Libplacebo)
-            } else {
-                available.first().copied()
-            }
+            let reshaping = available.iter().copied().find(|t| self.reshapes_dolby_vision(*t));
+            reshaping.filter(|_| dolby_vision_p5).or_else(|| available.first().copied())
         };
         let choice = match mode {
             TonemapMode::None => {
@@ -183,11 +201,12 @@ impl Ffmpeg {
         if choice.is_none() && mode != TonemapMode::None {
             warnings.push("no tone mapper available".into());
         }
-        // OpenCL with BT.2390 (Pley's FFmpeg) applies Dolby Vision's reshaping too.
-        let reshapes =
-            |t: Tonemapper| t == Tonemapper::Libplacebo || (t == Tonemapper::Opencl && self.caps.opencl_bt2390);
-        if dolby_vision_p5 && choice.is_some_and(|t| !reshapes(t)) {
-            warnings.push("Dolby Vision P5 needs libplacebo".into());
+        if dolby_vision_p5 && choice.is_some_and(|t| !self.reshapes_dolby_vision(t)) {
+            warnings.push(
+                "Dolby Vision P5 plays with off colors: it needs libplacebo, OpenCL with BT.2390, \
+                 or Pley's FFmpeg's tonemapx"
+                    .into(),
+            );
         }
         (choice, warnings)
     }
@@ -216,9 +235,68 @@ fn gpu_summary(caps: &Capabilities) -> String {
     parts.iter().map(|p| format!(", {p}")).collect()
 }
 
+/// At every start, as long as Rockchip's MPP can't tell the chip
+/// ([`Capabilities::rockchip_chip_unknown`]), what that costs and the fix.
+/// What hides the chip is asked now, not kept with the capabilities: it
+/// changes once one of the two options is given, and the cache's key
+/// doesn't.
+fn warn_of_unknown_chip(caps: &Capabilities) {
+    if caps.rockchip_chip_unknown
+        && let Some(cause) = devices::rockchip_chip_hidden()
+    {
+        tracing::warn!("{}", unknown_chip_warning(cause));
+    }
+}
+
+/// [`warn_of_unknown_chip`]'s words: the Docker option that is missing, by
+/// what hides the chip, and the compose add-on that has it.
+fn unknown_chip_warning(cause: ChipHidden) -> String {
+    let fix = match cause {
+        // Docker's mask hides AppArmor's refusal too: naming both options
+        // spares a host with AppArmor a second round.
+        ChipHidden::Masked => {
+            "The file is missing or empty, as where Docker hides it: give the container `security_opt: \
+             systempaths=unconfined` (compose.rockchip.yaml), and `apparmor=unconfined` too on a host with AppArmor \
+             (compose.rockchip.apparmor.yaml)"
+        }
+        ChipHidden::Denied => {
+            "The file is there but reading it is refused, as AppArmor's profile for Docker does: give the container \
+             `security_opt: apparmor=unconfined` (compose.rockchip.apparmor.yaml)"
+        }
+    };
+    format!(
+        "Rockchip's MPP can't read the device tree ({}), so it decodes and encodes H.264 but not HEVC, VP9 or AV1. \
+         {fix}",
+        devices::DEVICE_TREE_CHIP
+    )
+}
+
+/// Whether the CPU's tone mapper reshapes Dolby Vision profile 5: Pley's
+/// own FFmpeg's `tonemapx` (version `…-pley`, deploy/ffmpeg), which keeps
+/// one buffer for the metadata (patch 1003). jellyfin-ffmpeg's takes a new
+/// one at every frame and keeps them all, some 240 MB an hour: there
+/// tonemapx tone maps the rest, its Dolby Vision metadata unread, and
+/// profile 5 goes to a tone mapper that reshapes it where there is one,
+/// else plays with off colors, as it did with zimg's chain.
+pub fn reshapes_on_the_cpu(caps: &Capabilities) -> bool {
+    caps.tonemapx && caps.ffmpeg_version.as_deref().is_some_and(|v| v.ends_with("-pley"))
+}
+
+/// At every start, as long as a Mali GPU is here but OpenCL doesn't tone
+/// map on it with an FFmpeg that has `tonemap_opencl` ([`devices::mali_hint`]),
+/// what it needs.
+fn hint_at_mali(caps: &Capabilities, tonemap_opencl: bool) {
+    let mali = cfg!(target_os = "linux") && Path::new(devices::MALI_DEVICE).exists();
+    let works = caps.tonemappers.contains(&Tonemapper::Opencl);
+    if let Some(hint) = devices::mali_hint(mali, tonemap_opencl, works) {
+        tracing::warn!("{hint}");
+    }
+}
+
 fn tonemapper_names(caps: &Capabilities) -> String {
     let quick_sync = caps.qsv_tonemap.then_some(Tonemapper::QuickSync);
-    caps.tonemappers.iter().copied().chain(quick_sync).map(|t| t.as_str()).collect::<Vec<_>>().join(", ")
+    let name = |t: Tonemapper| if t == Tonemapper::Zscale && caps.tonemapx { "tonemapx" } else { t.as_str() };
+    caps.tonemappers.iter().copied().chain(quick_sync).map(name).collect::<Vec<_>>().join(", ")
 }
 
 fn cache_key(ffmpeg: &Path, ffprobe: &Path) -> String {
@@ -252,8 +330,7 @@ struct Output {
 }
 
 async fn run(program: &Path, args: &[&str], timeout: Duration) -> Option<Output> {
-    let mut cmd = Command::new(program);
-    configure_child(&mut cmd);
+    let mut cmd = util::command(program);
     cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let child = cmd.spawn().ok()?;
     let output = tokio::time::timeout(timeout, child.wait_with_output()).await.ok()?.ok()?;
@@ -274,6 +351,7 @@ fn encoder_candidates() -> Vec<(&'static str, VideoCodec, HwAccel)> {
         }
         if cfg!(target_os = "linux") {
             list.push((leak(format!("{prefix}_vaapi")), codec, HwAccel::Vaapi));
+            list.push((leak(format!("{prefix}_rkmpp")), codec, HwAccel::Rkmpp));
         }
         if cfg!(target_os = "macos") {
             list.push((leak(format!("{prefix}_videotoolbox")), codec, HwAccel::Videotoolbox));
@@ -287,10 +365,11 @@ fn leak(s: String) -> &'static str {
     Box::leak(s.into_boxed_str())
 }
 
-/// A test encode with `name`; `main10`: 10-bit HEVC (Main 10), as
-/// transcodes that keep HDR encode it ([`crate::plan`]'s encoder arguments);
-/// `low_power`: Quick Sync's low-power mode, which older Intel GPUs lack.
-async fn test_encoder(ffmpeg: &Path, name: &str, accel: HwAccel, main10: bool, low_power: bool) -> bool {
+/// What a start-up encode with an encoder of `accel` reads, before its own
+/// options: `frames` frames of lavfi's `input`, in 10 bits for `main10`,
+/// on the device of the encoder's GPU (uploaded to VAAPI's), as jobs give
+/// it its frames.
+fn encoder_input(accel: HwAccel, main10: bool, input: &str, frames: u32) -> Vec<String> {
     let mut args: Vec<&str> = vec!["-hide_banner", "-nostdin", "-loglevel", "error"];
     if accel == HwAccel::Vaapi {
         args.extend(["-vaapi_device", devices::vaapi_device()]);
@@ -300,13 +379,24 @@ async fn test_encoder(ffmpeg: &Path, name: &str, accel: HwAccel, main10: bool, l
     if accel == HwAccel::Qsv && crate::plan::QSV_ON_VAAPI {
         args.extend(qsv.iter().map(String::as_str));
     }
-    args.extend(["-f", "lavfi", "-i", "color=black:s=320x240:r=25:d=0.2", "-frames:v", "3"]);
+    let frames = frames.to_string();
+    args.extend(["-f", "lavfi", "-i", input, "-frames:v", &frames]);
     match (accel, main10) {
         (HwAccel::Vaapi, false) => args.extend(["-vf", "format=nv12,hwupload"]),
         (HwAccel::Vaapi, true) => args.extend(["-vf", "format=p010,hwupload"]),
+        (HwAccel::Rkmpp, _) => args.extend(["-pix_fmt", "nv12"]),
         (_, false) => args.extend(["-pix_fmt", "yuv420p"]),
         (_, true) => args.extend(["-pix_fmt", crate::plan::ten_bit_format(accel)]),
     }
+    args.into_iter().map(str::to_owned).collect()
+}
+
+/// A test encode with `name`; `main10`: 10-bit HEVC (Main 10), as
+/// transcodes that keep HDR encode it ([`crate::plan`]'s encoder arguments);
+/// `low_power`: Quick Sync's low-power mode, which older Intel GPUs lack.
+async fn test_encoder(ffmpeg: &Path, name: &str, accel: HwAccel, main10: bool, low_power: bool) -> bool {
+    let input = encoder_input(accel, main10, "color=black:s=320x240:r=25:d=0.2", 3);
+    let mut args: Vec<&str> = input.iter().map(String::as_str).collect();
     args.extend(["-c:v", name]);
     if low_power {
         args.extend(crate::plan::QSV_LOW_POWER);
@@ -315,6 +405,10 @@ async fn test_encoder(ffmpeg: &Path, name: &str, accel: HwAccel, main10: bool, l
     match accel {
         HwAccel::Qsv => args.extend(crate::plan::QSV_VBR.iter().chain(&["-b:v", "1000k", "-maxrate", "1000001"])),
         HwAccel::Vaapi => args.extend(crate::plan::VAAPI_VBR.iter().chain(&["-b:v", "1000k", "-maxrate", "1000k"])),
+        HwAccel::Rkmpp => {
+            args.extend(crate::plan::RKMPP_VBR.iter().chain(&["-b:v", "1000k", "-maxrate", "1000k"]));
+            args.extend(crate::plan::RKMPP_IN_ORDER);
+        }
         _ => {}
     }
     if main10 {
@@ -325,8 +419,100 @@ async fn test_encoder(ffmpeg: &Path, name: &str, accel: HwAccel, main10: bool, l
             args.extend(["-dolbyvision", "0"]);
         }
     }
+    if accel == HwAccel::Rkmpp {
+        // Into both of the jobs' segment formats, each process's keyframes
+        // forced: Rockchip's encoder writes its parameter sets with each
+        // keyframe for MPEG-TS, and once, as fMP4's init segment, for fMP4.
+        args.extend(["-force_key_frames", "expr:gte(t,n_forced*0.04)"]);
+        let fmp4 = [args.as_slice(), &["-f", "mp4", "-movflags", crate::plan::FMP4_MOVFLAGS, "-"]].concat();
+        args.extend(["-f", "mpegts", "-"]);
+        return passes(ffmpeg, &args).await && passes(ffmpeg, &fmp4).await;
+    }
     args.extend(["-f", "null", "-"]);
-    matches!(run(ffmpeg, &args, Duration::from_secs(30)).await, Some(Output { success: true, .. }))
+    passes(ffmpeg, &args).await
+}
+
+/// Whether `filter` (`h264_metadata`, `hevc_metadata`) writes a sample
+/// aspect ratio into the stream of Rockchip's encoder `name`, as jobs have
+/// it written ([`crate::plan::VideoOut::rkmpp_sample_aspect`]): in both
+/// segment formats, each frame a forced keyframe.
+async fn test_rkmpp_sample_aspect(ffmpeg: &Path, name: &str, filter: &str) -> bool {
+    let bsf = format!("{filter}=sample_aspect_ratio=64/45");
+    let mut args = vec!["-hide_banner", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i"];
+    args.extend(["color=black:s=320x240:r=25:d=0.2", "-frames:v", "3", "-pix_fmt", "nv12", "-c:v", name]);
+    args.extend(crate::plan::RKMPP_VBR);
+    args.extend(["-b:v", "1000k", "-maxrate", "1000k"]);
+    args.extend(crate::plan::RKMPP_IN_ORDER);
+    args.extend(["-force_key_frames", "expr:gte(t,n_forced*0.04)", "-bsf:v", &bsf]);
+    let fmp4 = [args.as_slice(), &["-f", "mp4", "-movflags", crate::plan::FMP4_MOVFLAGS, "-"]].concat();
+    args.extend(["-f", "mpegts", "-"]);
+    passes(ffmpeg, &args).await && passes(ffmpeg, &fmp4).await
+}
+
+/// The frame rate of [`measure_reorder`]'s frames.
+const REORDER_TEST_RATE: f64 = 25.0;
+
+/// The most frames [`measure_reorder`] believes an encoder holds back:
+/// x264's and x265's deepest B-frame pyramids hold back fewer.
+const MAX_REORDER_FRAMES: f64 = 8.0;
+
+/// How many frames the encoder that `options` set up (as jobs give them,
+/// `-c:v` first) shows a keyframe after it decodes it, with its frames on
+/// the device of `accel`: ten frames of a moving picture, a keyframe forced
+/// at the start and halfway, as segments force them, timed by FFmpeg's
+/// `framecrc`. The segment muxer cuts where a keyframe comes in decoding
+/// order, which is where a process restarted there starts its sound
+/// ([`crate::plan`]'s reorder delay). `None` where the encode fails, or
+/// its times make no sense.
+async fn measure_reorder(ffmpeg: &Path, accel: HwAccel, options: &[String]) -> Option<u8> {
+    let mut args = encoder_input(accel, false, &format!("testsrc2=s=320x240:r={REORDER_TEST_RATE}"), 10);
+    args.extend(options.iter().cloned());
+    args.extend(["-force_key_frames", "expr:gte(t,n_forced*0.2)", "-f", "framecrc", "-"].map(String::from));
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let out = run(ffmpeg, &refs, Duration::from_secs(30)).await.filter(|out| out.success)?;
+    reorder_frames(&out.text, REORDER_TEST_RATE)
+}
+
+/// The most frames a keyframe of a `framecrc` listing of video at `fps`
+/// frames a second is shown after it is decoded. `None` without a time
+/// base or a keyframe, where a packet has no time or is decoded after it
+/// is shown, and past [`MAX_REORDER_FRAMES`].
+fn reorder_frames(listing: &str, fps: f64) -> Option<u8> {
+    let mut base = None;
+    let mut most = None::<f64>;
+    for line in listing.lines().map(str::trim) {
+        if let Some(tb) = line.strip_prefix("#tb 0:") {
+            let (num, den) = tb.trim().split_once('/')?;
+            let (num, den) = (num.parse::<i64>().ok()?, den.parse::<i64>().ok()?);
+            base = (num > 0 && den > 0).then_some((num as f64, den as f64));
+            continue;
+        }
+        // The stream, decoding and presentation times, duration, size and
+        // checksum; then the flags, where they aren't a keyframe's alone.
+        let fields: Vec<&str> = line.split(',').map(str::trim).collect();
+        let ["0", dts, pts, _, _, _, ref rest @ ..] = fields[..] else { continue };
+        let (Ok(dts), Ok(pts)) = (dts.parse::<i64>(), pts.parse::<i64>()) else { continue };
+        // FFmpeg writes no time as the least number there is.
+        if dts == i64::MIN || pts == i64::MIN || dts > pts {
+            return None;
+        }
+        let flags = match rest.iter().find_map(|field| field.strip_prefix("F=0x")) {
+            Some(hex) => u32::from_str_radix(hex, 16).ok()?,
+            None => 1,
+        };
+        if flags & 1 == 0 {
+            continue;
+        }
+        let (num, den) = base?;
+        let frames = pts.checked_sub(dts)? as f64 * num / den * fps;
+        most = Some(most.map_or(frames, |most| most.max(frames)));
+    }
+    let frames = most?.round();
+    (frames <= MAX_REORDER_FRAMES).then_some(frames as u8)
+}
+
+async fn passes(ffmpeg: &Path, args: &[&str]) -> bool {
+    matches!(run(ffmpeg, args, Duration::from_secs(30)).await, Some(Output { success: true, .. }))
 }
 
 const HDR_TAGS: &str = "setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc";
@@ -342,6 +528,17 @@ fn libplacebo_test_graph() -> String {
         crate::plan::PLACEBO_CURVE,
         crate::plan::PLACEBO_STATIC_PEAK
     )
+}
+
+/// Whether `tonemapx` (Pley's FFmpeg, jellyfin-ffmpeg) tone maps as
+/// transcodes run it, from planar frames and from P010: its loops are
+/// picked by what the CPU has, and a build whose own don't run here fails
+/// here rather than in a job.
+async fn test_tonemapx(ffmpeg: &Path) -> bool {
+    let planar = format!("{HDR_TAGS},format=yuv420p10le,{}", crate::plan::tonemapx(Some(1000), false, false));
+    let p010 = format!("{HDR_TAGS},format=p010le,{}", crate::plan::tonemapx(None, true, true));
+    let (planar, p010) = tokio::join!(test_filter(ffmpeg, &[], &planar), test_filter(ffmpeg, &[], &p010));
+    planar && p010
 }
 
 fn opencl_test_graph() -> String {
@@ -627,7 +824,9 @@ async fn test_segment_semantics(ffmpeg: &Path) -> bool {
     }
 }
 
-async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bool) {
+/// The capabilities, whether `-segment_times` are relative, and whether
+/// FFmpeg has `tonemap_opencl` at all ([`hint_at_mali`]).
+async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bool, bool) {
     let mut caps = Capabilities {
         ffmpeg_path: ffmpeg.display().to_string(),
         ffprobe_path: ffprobe.display().to_string(),
@@ -646,7 +845,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_opencl"], timeout),
     );
     let Some(version) = version.filter(|o| o.success) else {
-        return (caps, true);
+        return (caps, true, false);
     };
     caps.ffmpeg_available = true;
     caps.ffprobe_available = probe.is_some_and(|o| o.success);
@@ -662,7 +861,9 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     let filter_names = second_column(filters.map(|o| o.text).unwrap_or_default());
     caps.chromaprint = second_column(muxers.map(|o| o.text).unwrap_or_default()).contains("chromaprint");
     // `-bsfs` lists one name a line.
-    caps.h264_metadata = bsfs.is_some_and(|o| o.text.lines().any(|l| l.trim() == "h264_metadata"));
+    let has_bsf = |name: &str| bsfs.as_ref().is_some_and(|o| o.text.lines().any(|l| l.trim() == name));
+    caps.h264_metadata = has_bsf("h264_metadata");
+    caps.hevc_metadata = has_bsf("hevc_metadata");
     caps.hwaccels = hwaccels
         .map(|o| o.text)
         .unwrap_or_default()
@@ -673,6 +874,8 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         .filter(|l| !l.is_empty())
         .map(str::to_owned)
         .collect();
+    caps.rockchip_chip_unknown =
+        caps.hwaccels.iter().any(|h| h == "rkmpp") && devices::rockchip_chip_hidden().is_some();
 
     // Run the (slow) test encodes concurrently, a few at a time.
     let limiter = Arc::new(Semaphore::new(6));
@@ -683,23 +886,40 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         async move {
             let _permit = limiter.acquire().await.ok();
             let ok = test_encoder(ffmpeg, name, *accel, false, false).await;
-            let main10 = ok && *codec == VideoCodec::Hevc && test_encoder(ffmpeg, name, *accel, true, false).await;
+            // Rockchip's encoders take 8 bits only: FFmpeg would convert a
+            // test's 10-bit frames for them, and the test pass in 8 bits.
+            let main10 = ok
+                && *codec == VideoCodec::Hevc
+                && *accel != HwAccel::Rkmpp
+                && test_encoder(ffmpeg, name, *accel, true, false).await;
             // Low power where every mode jobs use passes in it, Main 10 included.
             let low_power = ok
                 && *accel == HwAccel::Qsv
                 && test_encoder(ffmpeg, name, *accel, false, true).await
                 && (!main10 || test_encoder(ffmpeg, name, *accel, true, true).await);
-            (
-                EncoderInfo {
-                    name: (*name).to_owned(),
-                    codec: *codec,
-                    hardware: *accel != HwAccel::None,
-                    accel: *accel,
-                    main10,
-                    low_power,
-                },
-                ok,
-            )
+            let info = EncoderInfo {
+                name: (*name).to_owned(),
+                codec: *codec,
+                hardware: *accel != HwAccel::None,
+                accel: *accel,
+                main10,
+                low_power,
+                reorder_frames: None,
+            };
+            // The frames a hardware encoder holds back, which its driver
+            // decides, with the options jobs give it (low power included);
+            // the software encoders' are known.
+            let reorder_frames = if ok && info.hardware {
+                let options = crate::plan::encoder_options(&info, *codec, 1000, None, "veryfast", false);
+                let frames = measure_reorder(ffmpeg, *accel, &options).await;
+                if frames.is_none() {
+                    tracing::debug!("{name}'s reorder delay couldn't be measured: counted as none");
+                }
+                frames
+            } else {
+                None
+            };
+            (EncoderInfo { reorder_frames, ..info }, ok)
         }
     }));
 
@@ -728,6 +948,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         let vf = format!("{HDR_TAGS},{}", crate::plan::ZSCALE_TONEMAP);
         test_filter(ffmpeg, &[], &vf).await
     };
+    let tonemapx_test = async { has("tonemapx") && test_tonemapx(ffmpeg).await };
     // Whether -readrate works, and -readrate_catchup with it (FFmpeg 8).
     let readrate_test = async {
         let reads = |catchup: &'static [&'static str]| {
@@ -757,11 +978,19 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         }
     };
 
-    let (encoder_results, (libplacebo, libplacebo_on_gpu), opencl, zscale, (readrate, catchup), relative, amf_upload) = tokio::join!(
+    let (
+        encoder_results,
+        (libplacebo, libplacebo_on_gpu),
+        opencl,
+        (zscale, tonemapx),
+        (readrate, catchup),
+        relative,
+        amf_upload,
+    ) = tokio::join!(
         encoder_tests,
         libplacebo_test,
         opencl_test,
-        zscale_test,
+        async { tokio::join!(zscale_test, tonemapx_test) },
         readrate_test,
         test_segment_semantics(ffmpeg),
         amf_upload_test,
@@ -773,20 +1002,35 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         working.iter().filter(|e| e.hardware).cloned().chain(working.iter().filter(|e| !e.hardware).cloned()).collect();
     caps.hdr_transcode = caps.encoders.iter().any(|e| e.main10);
 
+    // Rockchip's encoders write no sample aspect ratio: FFmpeg's metadata
+    // filters write it after them, where they rewrote their stream here.
+    // Other computers keep what FFmpeg lists.
+    let rkmpp = |name: &str| caps.encoders.iter().any(|e| e.name == name);
+    let (try_h264, try_hevc) = (caps.h264_metadata && rkmpp("h264_rkmpp"), caps.hevc_metadata && rkmpp("hevc_rkmpp"));
+    let (h264_writes, hevc_writes) = tokio::join!(
+        async { !try_h264 || test_rkmpp_sample_aspect(ffmpeg, "h264_rkmpp", "h264_metadata").await },
+        async { !try_hevc || test_rkmpp_sample_aspect(ffmpeg, "hevc_rkmpp", "hevc_metadata").await },
+    );
+    caps.h264_metadata &= h264_writes;
+    caps.hevc_metadata &= hevc_writes;
+
     // libplacebo on a CPU's Vulkan (Mesa's llvmpipe) tone maps several
     // times slower than zscale: it comes last then, for Dolby Vision
-    // profile 5, which only it shows in its colors.
+    // profile 5 where nothing else reshapes it. The CPU's tone mapper is
+    // tonemapx where it passed, else zimg's chain.
+    let cpu = zscale || tonemapx;
     let mappers = if libplacebo_on_gpu {
-        [(libplacebo, Tonemapper::Libplacebo), (opencl, Tonemapper::Opencl), (zscale, Tonemapper::Zscale)]
+        [(libplacebo, Tonemapper::Libplacebo), (opencl, Tonemapper::Opencl), (cpu, Tonemapper::Zscale)]
     } else {
-        [(opencl, Tonemapper::Opencl), (zscale, Tonemapper::Zscale), (libplacebo, Tonemapper::Libplacebo)]
+        [(opencl, Tonemapper::Opencl), (cpu, Tonemapper::Zscale), (libplacebo, Tonemapper::Libplacebo)]
     };
     for (ok, mapper) in mappers {
         if ok {
             caps.tonemappers.push(mapper);
         }
     }
-    caps.dolby_vision = libplacebo;
+    caps.tonemapx = tonemapx;
+    caps.dolby_vision = libplacebo || reshapes_on_the_cpu(&caps);
     caps.placebo_software = libplacebo && !libplacebo_on_gpu;
     // FFmpeg 7.1 (Debian 13's) has no `shader_cache`, and a graph naming
     // it fails: the tests above leave it out, so they can't tell.
@@ -834,7 +1078,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     if libplacebo && libplacebo_on_gpu {
         caps.tonemap_speed = measure_tonemap_speed(ffmpeg).await;
     }
-    (caps, relative)
+    (caps, relative, filter_names.contains("tonemap_opencl"))
 }
 
 fn hwaccel_listed(caps: &Capabilities, name: &str) -> bool {
@@ -930,6 +1174,18 @@ async fn detect_gpu_pipelines(
     }
     if working("h264_qsv") && hwaccel("qsv") && filters.contains("vpp_qsv") {
         candidates.push((HwAccel::Qsv, qsv_gpu.clone(), "vpp_qsv=w=160:h=120:format=nv12", vec!["-c:v", "h264_qsv"]));
+    }
+    // Rockchip: MPP's decoder into RGA's scaler into MPP's encoder.
+    let rkmpp_nv12 = crate::plan::rkmpp_scale(160, 120, "nv12");
+    let rkmpp =
+        cfg!(target_os = "linux") && working("h264_rkmpp") && hwaccel("rkmpp") && filters.contains("scale_rkrga");
+    if rkmpp {
+        candidates.push((
+            HwAccel::Rkmpp,
+            crate::plan::RKMPP_DECODE.to_vec(),
+            rkmpp_nv12.as_str(),
+            vec!["-c:v", "h264_rkmpp"],
+        ));
     }
     if cfg!(target_os = "macos")
         && working("h264_videotoolbox")
@@ -1133,6 +1389,23 @@ async fn detect_gpu_pipelines(
             async move { (key.to_string(), test.await) }
         }),
     );
+    // Rockchip's frames brought to memory by RGA, as jobs bring them for
+    // the CPU's filters and encoders: in 8 bits from every clip, and in 10
+    // bits (P010, RGA3's alone) from the 10-bit ones, for the tone mapper.
+    let rkmpp_memory_tests = futures::future::join_all(clips.iter().filter(|_| rkmpp).map(|(key, clip)| {
+        let download = |format: &str| {
+            let mut args = base("error", &crate::plan::RKMPP_DECODE, clip);
+            let vf = format!("{},hwdownload,format={format}", crate::plan::rkmpp_scale(160, 120, format));
+            args.extend(["-vf".to_string(), vf, "-f".into(), "null".into(), "-".into()]);
+            run_test(args)
+        };
+        let (nv12, p010) = (download("nv12"), download("p010le"));
+        let ten_bits = MAIN10_KEYS.contains(key);
+        async move {
+            let nv12 = nv12.await;
+            (key.to_string(), nv12, nv12 && ten_bits && p010.await)
+        }
+    }));
     // Quick Sync into its H.264 encoder: what the next three tests need.
     let qsv_h264 = candidates.iter().any(|(accel, ..)| *accel == HwAccel::Qsv) && working("h264_qsv");
     // HDR10 tone mapped by Quick Sync's scaler (VAAPI's on Linux), from its
@@ -1202,6 +1475,7 @@ async fn detect_gpu_pipelines(
         vulkan_encode,
         pipeline_results,
         main10_results,
+        rkmpp_memory_results,
         qsv_tonemap,
         qsv_overlay,
         qsv_opencl_dovi,
@@ -1211,6 +1485,7 @@ async fn detect_gpu_pipelines(
         vulkan_encode_test,
         pipeline_tests,
         main10_tests,
+        rkmpp_memory_tests,
         qsv_tonemap_test,
         qsv_overlay_test,
         qsv_opencl_dovi_test
@@ -1220,6 +1495,9 @@ async fn detect_gpu_pipelines(
     let ok_keys =
         |results: Vec<(String, bool)>| results.into_iter().filter(|(_, ok)| *ok).map(|(k, _)| k).collect::<Vec<_>>();
     let main10 = ok_keys(main10_results);
+    let rkmpp_nv12: Vec<String> =
+        rkmpp_memory_results.iter().filter(|(_, nv12, _)| *nv12).map(|r| r.0.clone()).collect();
+    let rkmpp_p010: Vec<String> = rkmpp_memory_results.iter().filter(|(.., p010)| *p010).map(|r| r.0.clone()).collect();
     GpuDetection {
         vulkan_decode: ok_keys(vulkan_results),
         vaapi_vulkan_decode: ok_keys(vaapi_vulkan_results),
@@ -1227,12 +1505,21 @@ async fn detect_gpu_pipelines(
         pipelines: pipeline_results
             .into_iter()
             .map(|(accel, results)| {
-                let codecs = ok_keys(results);
+                let mut codecs = ok_keys(results);
                 let main10 = match accel {
                     HwAccel::Qsv => main10.iter().filter(|k| codecs.contains(k)).cloned().collect(),
                     _ => Vec::new(),
                 };
-                GpuPipeline { accel, codecs, main10 }
+                // Rockchip's frames come to memory through RGA for every job
+                // that isn't zero-copy: a codec counts where they do too.
+                if accel == HwAccel::Rkmpp {
+                    codecs.retain(|k| rkmpp_nv12.contains(k));
+                }
+                let p010 = match accel {
+                    HwAccel::Rkmpp => rkmpp_p010.iter().filter(|k| codecs.contains(k)).cloned().collect(),
+                    _ => Vec::new(),
+                };
+                GpuPipeline { accel, codecs, main10, p010 }
             })
             .filter(|p| !p.codecs.is_empty())
             .collect(),
@@ -1303,6 +1590,22 @@ fn lists_option(help: &str, name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_unknown_chip_warning_names_the_option_that_is_missing() {
+        let masked = unknown_chip_warning(ChipHidden::Masked);
+        let denied = unknown_chip_warning(ChipHidden::Denied);
+        for warning in [&masked, &denied] {
+            // deploy/docker/README.md's troubleshooting quotes these words.
+            assert!(warning.starts_with("Rockchip's MPP can't read the device tree (/proc/device-tree/compatible)"));
+            assert!(warning.contains("apparmor=unconfined"), "{warning}");
+            assert!(warning.contains("(compose.rockchip.apparmor.yaml)"), "{warning}");
+        }
+        // Docker's mask hides whether AppArmor refuses too: both options.
+        assert!(masked.contains("`security_opt: systempaths=unconfined` (compose.rockchip.yaml)"), "{masked}");
+        // The file is shown already: AppArmor's option alone.
+        assert!(!denied.contains("systempaths") && !denied.contains("compose.rockchip.yaml"), "{denied}");
+    }
 
     #[test]
     fn a_quality_whose_runs_failed_stays_unmeasured() {
@@ -1413,6 +1716,7 @@ mod tests {
             accel,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
@@ -1449,6 +1753,67 @@ mod tests {
         assert!(ff.software_encoder_for(VideoCodec::Hevc, false).is_some());
     }
 
+    /// What FFmpeg 9.0's `framecrc` lists of x264's ten frames at 25 a
+    /// second, keyframes forced at 0 and 5 (they say no `F=`), with its
+    /// B-frames two deep.
+    const X264_FRAMECRC: &str = "#software: Lavf63.1.102\n#tb 0: 1/25\n#media_type 0: video\n#codec_id 0: h264\n\
+        #dimensions 0: 320x240\n#sar 0: 1/1\n\
+        0,         -2,          0,        1,     5254, 0x3951c295, S=1, Quality stats,        8, 0x08310108\n\
+        0,         -1,          4,        1,     2404, 0x94a8aaef, F=0x0, S=1, Quality stats,        8, 0x08350109\n\
+        0,          0,          2,        1,     1504, 0x5e90e704, F=0x0, S=1, Quality stats,        8, 0x0839010a\n\
+        0,          1,          1,        1,     1049, 0xa1ca0ef4, F=0x0, S=1, Quality stats,        8, 0x0839010a\n\
+        0,          2,          3,        1,     1114, 0x2b992290, F=0x0, S=1, Quality stats,        8, 0x164a038a\n\
+        0,          3,          5,        1,     5352, 0xbc9d4cc9, S=1, Quality stats,        8, 0x16420388\n\
+        0,          4,          9,        1,     1853, 0x33dcaf83, F=0x0, S=1, Quality stats,        8, 0x16460389\n";
+
+    #[test]
+    fn a_keyframes_reorder_delay_is_read_from_framecrc() {
+        assert_eq!(reorder_frames(X264_FRAMECRC, 25.0), Some(2));
+        // In a time base of its own; the larger keyframe's counts.
+        let listing = "#tb 0: 1/90000\n0, 0, 3600, 3600, 10, 0x1\n0, 3600, 14400, 3600, 10, 0x2, F=0x5\n\
+            0, 7200, 7200, 3600, 10, 0x3, F=0x10\n";
+        assert_eq!(reorder_frames(listing, 25.0), Some(3));
+        // None held back.
+        assert_eq!(reorder_frames("#tb 0: 1/25\n0, 0, 0, 1, 10, 0x1\n0, 1, 1, 1, 10, 0x2, F=0x0\n", 25.0), Some(0));
+        // A frame decoded after it is shown, a packet without a time, more
+        // than is believed, no keyframe, no time base, nothing.
+        for listing in [
+            "#tb 0: 1/25\n0, 0, 0, 1, 10, 0x1\n0, 2, 1, 1, 10, 0x2, F=0x0\n",
+            "#tb 0: 1/25\n0, -9223372036854775808, 0, 1, 10, 0x1\n",
+            "#tb 0: 1/25\n0, -9, 0, 1, 10, 0x1\n",
+            "#tb 0: 1/25\n0, 0, 1, 1, 10, 0x1, F=0x0\n",
+            "0, -2, 0, 1, 10, 0x1\n",
+            "",
+        ] {
+            assert_eq!(reorder_frames(listing, 25.0), None, "{listing}");
+        }
+    }
+
+    /// The measurement of a hardware encoder's delay, run on x264, whose
+    /// delay the transcoder knows ([`crate::plan`]'s reorder delay): its
+    /// usual two frames, the automatic preset's quickest rung's too, none
+    /// for its own `ultrafast`, and as many as its B-frames without a
+    /// pyramid.
+    #[tokio::test]
+    async fn an_encoders_reorder_delay_is_measured_with_the_jobs_options() {
+        if !crate::testing::has_encoder("libx264") {
+            return;
+        }
+        let x264 = enc("libx264", HwAccel::None);
+        let measured = |preset: &'static str, auto: bool, extra: &'static [&'static str]| {
+            let mut options = crate::plan::encoder_options(&x264, VideoCodec::H264, 1000, None, preset, auto);
+            options.extend(extra.iter().map(|o| o.to_string()));
+            async move { measure_reorder(Path::new("ffmpeg"), HwAccel::None, &options).await }
+        };
+        assert_eq!(measured("veryfast", false, &[]).await, Some(2));
+        assert_eq!(measured("ultrafast", true, &[]).await, Some(2));
+        assert_eq!(measured("ultrafast", false, &[]).await, Some(0));
+        assert_eq!(measured("veryfast", false, &["-bf", "1"]).await, Some(1));
+        assert_eq!(measured("veryfast", false, &["-bf", "0"]).await, Some(0));
+        // An encode that fails.
+        assert_eq!(measured("veryfast", false, &["-profile:v", "nonsense"]).await, None);
+    }
+
     #[test]
     fn vulkan_on_the_cpu_is_told_apart() {
         let device =
@@ -1474,6 +1839,42 @@ mod tests {
         assert!(ff.pick_tonemapper(TonemapMode::Auto, true, false).1.iter().any(|w| w.contains("Dolby Vision")));
         ff.caps.opencl_bt2390 = true;
         assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false), (Some(Tonemapper::Opencl), vec![]));
+    }
+
+    /// Pley's FFmpeg's tonemapx reshapes profile 5 on the CPU: libplacebo on
+    /// a CPU's Vulkan, which comes last, gives it up there. jellyfin-ffmpeg's
+    /// keeps every frame's metadata it reshapes by, and doesn't take it.
+    #[test]
+    fn tonemapx_reshapes_profile_5_where_libplacebo_runs_on_the_cpu() {
+        let mut ff = fake(vec![], vec![Tonemapper::Zscale, Tonemapper::Libplacebo]);
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false).0, Some(Tonemapper::Libplacebo));
+        assert_eq!(tonemapper_names(&ff.caps), "zscale, libplacebo");
+        ff.caps.tonemapx = true;
+        ff.caps.ffmpeg_version = Some("7.1.3-Jellyfin".into());
+        assert!(!reshapes_on_the_cpu(&ff.caps));
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false).0, Some(Tonemapper::Libplacebo));
+        let (choice, warnings) = ff.pick_tonemapper(TonemapMode::Zscale, true, false);
+        assert_eq!(choice, Some(Tonemapper::Zscale));
+        assert!(warnings.iter().any(|w| w.contains("Pley's FFmpeg's tonemapx")), "{warnings:?}");
+        assert_eq!(tonemapper_names(&ff.caps), "tonemapx, libplacebo");
+        ff.caps.ffmpeg_version = Some("9.0.2-pley".into());
+        assert!(reshapes_on_the_cpu(&ff.caps));
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false), (Some(Tonemapper::Zscale), vec![]));
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Zscale, true, false), (Some(Tonemapper::Zscale), vec![]));
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, false, false).0, Some(Tonemapper::Zscale));
+        assert_eq!(tonemapper_names(&ff.caps), "tonemapx, libplacebo");
+        // libplacebo on a GPU comes first, and keeps it.
+        ff.caps.tonemappers = vec![Tonemapper::Libplacebo, Tonemapper::Zscale];
+        assert_eq!(ff.pick_tonemapper(TonemapMode::Auto, true, false).0, Some(Tonemapper::Libplacebo));
+    }
+
+    /// tonemapx's start-up test passes with Pley's FFmpeg, from planar frames
+    /// and from P010. Skipped where FFmpeg hasn't it, either way.
+    #[tokio::test]
+    async fn tonemapx_passes_its_start_up_test() {
+        if crate::testing::has_build_filter("tonemapx") {
+            assert!(test_tonemapx(Path::new("ffmpeg")).await);
+        }
     }
 
     #[test]

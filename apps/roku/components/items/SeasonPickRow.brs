@@ -1,10 +1,15 @@
 sub init()
+    m.c = uiColors()
+    uiRecolor(m.top, m.c)
     m.background = m.top.findNode("background")
     m.bar = m.top.findNode("bar")
     m.body = m.top.findNode("body")
     m.tick = m.top.findNode("tick")
     m.name = m.top.findNode("name")
     m.state = m.top.findNode("state")
+    ' Pley's type where the markup names Roku's (a list's items are made
+    ' after the scene restyled the screen).
+    uiRestyle(m.top)
 end sub
 
 sub onContent()
@@ -21,10 +26,10 @@ sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus
     m.bar.visible = focused
     if focused
-        m.background.color = "0x2E3440FF"
-        m.name.color = "0x7DD3FCFF"
+        m.background.color = m.c.surface3
+        m.name.color = m.c.accentHover
     else
-        m.background.color = "0x1E222AFF"
-        m.name.color = "0xEBEBEBFF"
+        m.background.color = m.c.surface
+        m.name.color = m.c.fg
     end if
 end sub

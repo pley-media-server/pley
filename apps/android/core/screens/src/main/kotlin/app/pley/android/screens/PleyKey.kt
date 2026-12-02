@@ -76,6 +76,10 @@ sealed interface PleyKey : NavKey {
     @Serializable
     data class Album(val itemId: Long, val trackId: Long? = null) : PleyKey
 
+    /** An audiobook: its cover, who wrote and reads it, Play where it was left, its parts or chapters. */
+    @Serializable
+    data class Book(val itemId: Long) : PleyKey
+
     @Serializable
     data class Search(val query: String = "") : PleyKey
 
@@ -127,6 +131,13 @@ sealed interface PleyKey : NavKey {
 
     @Serializable
     data object Settings : PleyKey
+
+    /**
+     * This device's theme and accent (docs/THEMES.md), from Settings;
+     * [accent]: opened from a TV's Accent row, focus on the accent in use.
+     */
+    @Serializable
+    data class Appearance(val accent: Boolean = false) : PleyKey
 
     /** What this device decodes and shows, for when something doesn't play. */
     @Serializable

@@ -75,6 +75,13 @@ pub struct Settings {
     /// play what they name ([`crate::strm`]). Off, as by default: scans
     /// leave them out, and nothing asks the addresses they name.
     pub strm_files: bool,
+    /// After a scan of a library, find what its `.strm` files' media is (its
+    /// tracks, its length, its size) for every file it isn't known for yet,
+    /// rather than the first time its item is opened or played
+    /// ([`crate::strm::find_unknown`]). Off, as by default: a hosting
+    /// service would be asked for each of them. Of no use while
+    /// `strm_files` is off.
+    pub strm_probe: bool,
     pub hwaccel: HwAccel,
     pub hardware_decoding: bool,
     pub tonemapping: TonemapMode,
@@ -234,6 +241,7 @@ impl Default for Settings {
             book_metadata: true,
             read_nfo: true,
             strm_files: false,
+            strm_probe: false,
             hwaccel: HwAccel::Auto,
             hardware_decoding: true,
             tonemapping: TonemapMode::Auto,
@@ -379,6 +387,7 @@ fn accel_name(accel: HwAccel) -> &'static str {
         HwAccel::Vaapi => "VAAPI",
         HwAccel::Videotoolbox => "VideoToolbox",
         HwAccel::Vulkan => "Vulkan",
+        HwAccel::Rkmpp => "Rockchip MPP",
     }
 }
 
@@ -390,7 +399,9 @@ pub fn hwaccel_problem(hwaccel: HwAccel, os: Option<&str>, caps: Option<&Capabil
     let name = accel_name(hwaccel);
     match (hwaccel, os) {
         (HwAccel::Auto | HwAccel::None, _) => return None,
-        (HwAccel::Vaapi, Some(os)) if os != "linux" => return Some(format!("{name} works on Linux only")),
+        (HwAccel::Vaapi | HwAccel::Rkmpp, Some(os)) if os != "linux" => {
+            return Some(format!("{name} works on Linux only"));
+        }
         (HwAccel::Videotoolbox, Some(os)) if os != "macos" => return Some(format!("{name} works on macOS only")),
         (HwAccel::Nvenc | HwAccel::Qsv | HwAccel::Amf, Some("macos")) => {
             return Some(format!("{name} doesn't work on macOS"));
@@ -409,6 +420,7 @@ pub fn hwaccel_problem(hwaccel: HwAccel, os: Option<&str>, caps: Option<&Capabil
         HwAccel::Amf => "an AMD graphics card",
         HwAccel::Vaapi => "an Intel or AMD graphics chip",
         HwAccel::Videotoolbox => "an FFmpeg built with VideoToolbox",
+        HwAccel::Rkmpp => "a Rockchip chip on Rockchip's own kernel and an FFmpeg built with its MPP",
         _ => "a GPU that FFmpeg encodes on through Vulkan",
     };
     (!works).then(|| format!("{name} isn't available here: it needs {needs}, and the transcoder found none"))
@@ -426,7 +438,10 @@ pub fn tonemap_problem(mode: TonemapMode, caps: Option<&Capabilities>) -> Option
         TonemapMode::Opencl => {
             (Tonemapper::Opencl, "OpenCL tone mapping isn't available here: it needs a GPU with OpenCL drivers")
         }
-        TonemapMode::Zscale => (Tonemapper::Zscale, "zscale isn't available here: this FFmpeg was built without zimg"),
+        TonemapMode::Zscale => (
+            Tonemapper::Zscale,
+            "zscale isn't available here: this FFmpeg has neither tonemapx nor zimg to tone map on the CPU",
+        ),
         TonemapMode::Auto | TonemapMode::None => return None,
     };
     let caps = caps.filter(|caps| caps.ffmpeg_available)?;
@@ -462,13 +477,14 @@ pub fn decodes_on_gpu(caps: &Capabilities) -> bool {
 }
 
 /// Every hardware acceleration Settings can choose.
-pub const ACCELS: [HwAccel; 8] = [
+pub const ACCELS: [HwAccel; 9] = [
     HwAccel::Auto,
     HwAccel::Nvenc,
     HwAccel::Qsv,
     HwAccel::Amf,
     HwAccel::Vaapi,
     HwAccel::Videotoolbox,
+    HwAccel::Rkmpp,
     HwAccel::Vulkan,
     HwAccel::None,
 ];
@@ -502,6 +518,11 @@ pub struct AccelUse {
     /// What it leaves to software encoders: `h264`, `hevc` and `hdr`
     /// (HEVC Main 10, for transcodes that keep HDR), where one works.
     pub software: Vec<&'static str>,
+    /// HDR video converted for playback is tone mapped with it, though the
+    /// transcoder could keep it: only software encodes HEVC Main 10, a GPU
+    /// encodes H.264 and a tone mapper works ([`keeps_hdr`]). Not with tone
+    /// mapping turned off, which keeps it. Downloads still keep it.
+    pub hdr_to_sdr: bool,
     /// The tone mappers that work with it, where the transcoder tried them
     /// (a VAAPI encoder takes the GPU mappers whose frames reached it in
     /// the start-up test, and zimg); `None`: every one it has.
@@ -521,7 +542,35 @@ pub fn accel_use(caps: &Capabilities, hwaccel: HwAccel) -> AccelUse {
     let vaapi =
         picked_encoder(caps, VideoCodec::H264, hwaccel, false).is_some_and(|e| e.hardware && e.accel == HwAccel::Vaapi);
     let tonemappers = (vaapi && !caps.vaapi_tonemappers.is_empty()).then(|| caps.vaapi_tonemappers.clone());
-    AccelUse { hardware_decoding: decodes_on_gpu_with(caps, hwaccel), software, tonemappers }
+    let hdr_to_sdr = tone_maps_for_gpu(caps, hwaccel);
+    AccelUse { hardware_decoding: decodes_on_gpu_with(caps, hwaccel), software, hdr_to_sdr, tonemappers }
+}
+
+/// Whether HDR video converted for playback stays HDR with `hwaccel` and
+/// `tonemapping` chosen, where the transcoder can keep it (`hdr_transcode`):
+/// when the encoder that keeps it, HEVC Main 10, is a GPU's, or when no GPU
+/// encodes anyway. Not when a GPU encodes H.264 and only x265 encodes HEVC
+/// Main 10 (Rockchip's encoders, older Intel and NVIDIA graphics): tone
+/// mapping into the GPU's encoder costs a fraction of x265's work, which
+/// fell far behind real time on such computers (a third of it on an
+/// RK3588). Unless nothing would tone map it (tone mapping turned off, or
+/// no tone mapper works), which would wash its colors out. With Vulkan
+/// chosen no GPU counts as encoding H.264 (`h264_vulkan` is its pipeline's
+/// alone, never among the transcoder's encoders), so HDR stays, also where
+/// that pipeline could tone map it on the GPU.
+pub fn keeps_hdr(caps: &Capabilities, hwaccel: HwAccel, tonemapping: TonemapMode) -> bool {
+    caps.hdr_transcode && (tonemapping == TonemapMode::None || !tone_maps_for_gpu(caps, hwaccel))
+}
+
+/// Whether HDR video converted for playback is tone mapped into a GPU's
+/// H.264 with `hwaccel` chosen rather than kept by x265, tone mapping on
+/// ([`keeps_hdr`]).
+fn tone_maps_for_gpu(caps: &Capabilities, hwaccel: HwAccel) -> bool {
+    let on_gpu = |codec, main10| picked_encoder(caps, codec, hwaccel, main10).is_some_and(|e| e.hardware);
+    caps.hdr_transcode
+        && !caps.tonemappers.is_empty()
+        && on_gpu(VideoCodec::H264, false)
+        && !on_gpu(VideoCodec::Hevc, true)
 }
 
 /// Whether some video is decoded on a GPU with `hwaccel` chosen, as the
@@ -545,6 +594,8 @@ pub fn decodes_on_gpu_with(caps: &Capabilities, hwaccel: HwAccel) -> bool {
             HwAccel::Videotoolbox => has("videotoolbox"),
             HwAccel::Qsv => has("d3d11va") || has("vaapi"),
             HwAccel::Amf => has("d3d11va") || nvidia,
+            // Rockchip's decoders only through its pipeline, above.
+            HwAccel::Rkmpp => false,
             _ => nvidia || has("videotoolbox"),
         }
 }
@@ -613,6 +664,7 @@ pub struct SettingsPatch {
     pub book_metadata: Option<bool>,
     pub read_nfo: Option<bool>,
     pub strm_files: Option<bool>,
+    pub strm_probe: Option<bool>,
     pub hwaccel: Option<HwAccel>,
     pub hardware_decoding: Option<bool>,
     pub tonemapping: Option<TonemapMode>,
@@ -744,6 +796,9 @@ impl SettingsStore {
         }
         if let Some(v) = patch.strm_files {
             next.strm_files = v;
+        }
+        if let Some(v) = patch.strm_probe {
+            next.strm_probe = v;
         }
         match next.tv_metadata {
             TvMetadata::Tmdb if next.tmdb_api_key.is_empty() => {
@@ -1148,6 +1203,7 @@ mod tests {
         assert_eq!(s.tv_metadata, TvMetadata::Auto);
         assert!(s.music_metadata && s.read_nfo && s.seek_previews && s.previews_in_background && s.detect_markers);
         assert!(!s.strm_files, "saved before the setting: .strm files stay off");
+        assert!(!s.strm_probe, "nor does a scan ask what they name");
         assert_eq!((s.library_work, s.library_work_max_cpu), (LibraryWork::Auto, 50));
 
         // Unreadable settings fall back to the defaults instead of failing start-up.
@@ -1200,6 +1256,7 @@ mod tests {
             accel,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         }
     }
 
@@ -1227,6 +1284,10 @@ mod tests {
         assert_eq!(problem(HwAccel::Vaapi, Some("windows")).unwrap(), "VAAPI works on Linux only");
         assert_eq!(problem(HwAccel::Videotoolbox, Some("linux")).unwrap(), "VideoToolbox works on macOS only");
         assert_eq!(problem(HwAccel::Qsv, Some("macos")).unwrap(), "Intel Quick Sync doesn't work on macOS");
+        assert_eq!(problem(HwAccel::Rkmpp, Some("windows")).unwrap(), "Rockchip MPP works on Linux only");
+        assert!(problem(HwAccel::Rkmpp, Some("linux")).unwrap().contains("Rockchip chip"));
+        let rockchip = Capabilities { encoders: vec![encoder("h264_rkmpp", HwAccel::Rkmpp)], ..intel() };
+        assert_eq!(hwaccel_problem(HwAccel::Rkmpp, Some("linux"), Some(&rockchip)), None);
         // A transcoder elsewhere (its own system unknown) is judged by its encoders only.
         assert!(problem(HwAccel::Vaapi, None).unwrap().contains("Intel or AMD graphics chip"));
         assert!(problem(HwAccel::Vulkan, None).is_some());
@@ -1306,10 +1367,110 @@ mod tests {
         };
         assert!(accel_use(&nvidia, HwAccel::None).hardware_decoding);
         assert_eq!(accel_use(&nvidia, HwAccel::Nvenc).software, Vec::<&str>::new(), "no HEVC encoder at all");
+        // Rockchip's decoders work only through its pipeline, which its
+        // start-up test passed or didn't; its encoders take no 10 bits.
+        let rockchip = Capabilities {
+            encoders: vec![
+                encoder("h264_rkmpp", HwAccel::Rkmpp),
+                hevc("hevc_rkmpp", HwAccel::Rkmpp, false),
+                encoder("libx264", HwAccel::None),
+                hevc("libx265", HwAccel::None, true),
+            ],
+            hwaccels: vec!["rkmpp".into()],
+            ..intel.clone()
+        };
+        let untested = accel_use(&rockchip, HwAccel::Rkmpp);
+        assert!(!untested.hardware_decoding);
+        assert_eq!(untested.software, ["hdr"]);
+        let piped = Capabilities {
+            gpu_pipelines: vec![pley_transcoder_api::GpuPipeline {
+                accel: HwAccel::Rkmpp,
+                codecs: vec!["h264".into()],
+                ..Default::default()
+            }],
+            ..rockchip
+        };
+        assert!(accel_use(&piped, HwAccel::Rkmpp).hardware_decoding);
+        assert_eq!(accel_use(&piped, HwAccel::Auto), accel_use(&piped, HwAccel::Rkmpp));
+        assert!(!accel_use(&piped, HwAccel::Rkmpp).hdr_to_sdr, "a transcoder that keeps no HDR says nothing");
         // Vulkan's decoder feeds libplacebo whatever encodes.
         let vulkan = Capabilities { vulkan_decode: vec!["hevc10".into()], ..intel };
         assert!(ACCELS.iter().all(|accel| accel_use(&vulkan, *accel).hardware_decoding));
         assert!(ACCELS.iter().all(|accel| accel_use(&vulkan, *accel).tonemappers.is_none()));
+    }
+
+    #[test]
+    fn hdr_is_kept_by_a_gpu_or_where_no_gpu_encodes() {
+        let hevc = |name: &str, accel, main10| EncoderInfo { codec: VideoCodec::Hevc, main10, ..encoder(name, accel) };
+        let x265 = hevc("libx265", HwAccel::None, true);
+        let keeps = |caps: &Capabilities, accel| keeps_hdr(caps, accel, TonemapMode::Auto);
+        // Rockchip: H.264 and 8-bit HEVC on the chip, Main 10 in x265 only.
+        let rockchip = Capabilities {
+            encoders: vec![
+                encoder("h264_rkmpp", HwAccel::Rkmpp),
+                hevc("hevc_rkmpp", HwAccel::Rkmpp, false),
+                encoder("libx264", HwAccel::None),
+                x265.clone(),
+            ],
+            hwaccels: vec!["rkmpp".into()],
+            tonemappers: vec![Tonemapper::Zscale],
+            hdr_transcode: true,
+            ..Default::default()
+        };
+        for accel in [HwAccel::Auto, HwAccel::Rkmpp] {
+            assert!(!keeps(&rockchip, accel), "{accel:?}: tone mapped into h264_rkmpp");
+            let using = accel_use(&rockchip, accel);
+            assert!(using.hdr_to_sdr);
+            // A download keeps it, in x265.
+            assert_eq!(using.software, ["hdr"]);
+            // Nothing would tone map it: x265 keeps it, as before.
+            assert!(keeps_hdr(&rockchip, accel, TonemapMode::None), "{accel:?}: tone mapping turned off");
+            let untouched = Capabilities { tonemappers: Vec::new(), ..rockchip.clone() };
+            assert!(keeps(&untouched, accel), "{accel:?}: no tone mapper");
+            assert!(!accel_use(&untouched, accel).hdr_to_sdr);
+        }
+        // Software encoding: x265 keeps it as before.
+        assert!(keeps(&rockchip, HwAccel::None));
+        assert!(!accel_use(&rockchip, HwAccel::None).hdr_to_sdr);
+        // A computer with no GPU encoder at all.
+        let cpu = Capabilities { encoders: vec![encoder("libx264", HwAccel::None), x265.clone()], ..rockchip.clone() };
+        assert!(ACCELS.iter().all(|accel| keeps(&cpu, *accel)));
+
+        // Quick Sync encodes Main 10 itself.
+        let mut intel = Capabilities { hdr_transcode: true, ..intel() };
+        intel.encoders.extend([hevc("hevc_qsv", HwAccel::Qsv, true), x265.clone()]);
+        assert!(keeps(&intel, HwAccel::Auto) && keeps(&intel, HwAccel::Qsv));
+        // Its HEVC in 8 bits only (an older one): tone mapped.
+        intel.encoders.retain(|e| e.name != "hevc_qsv");
+        intel.encoders.push(hevc("hevc_qsv", HwAccel::Qsv, false));
+        assert!(!keeps(&intel, HwAccel::Qsv));
+        // Vulkan's h264_vulkan is never among the encoders: only the
+        // planner's Vulkan pipeline uses it. With Vulkan chosen the rule
+        // sees H.264 encoded in software, so no GPU encodes and HDR stays,
+        // here where libplacebo could tone map it into h264_vulkan too.
+        let mut vulkan = Capabilities {
+            tonemappers: vec![Tonemapper::Libplacebo, Tonemapper::Zscale],
+            vulkan_decode: vec!["hevc10".into()],
+            vulkan_encode: true,
+            ..intel
+        };
+        assert!(!keeps(&vulkan, HwAccel::Auto), "Automatic tone maps into h264_qsv");
+        assert!(keeps(&vulkan, HwAccel::Vulkan), "h264_vulkan is its pipeline's, not an encoder the server counts");
+        let using = accel_use(&vulkan, HwAccel::Vulkan);
+        assert!(!using.hdr_to_sdr);
+        // x265 keeps it: HEVC Main 10 is encoded as Automatic encodes it.
+        assert_eq!(using.software, ["h264", "hevc", "hdr"]);
+        // A GPU keeps it once one encodes Main 10.
+        vulkan.encoders.push(hevc("hevc_nvenc", HwAccel::Nvenc, true));
+        assert!(keeps(&vulkan, HwAccel::Vulkan));
+        let using = accel_use(&vulkan, HwAccel::Vulkan);
+        assert!(!using.hdr_to_sdr);
+        assert_eq!(using.software, ["h264", "hevc"]);
+
+        // A transcoder that can't keep HDR never does.
+        let older = Capabilities { hdr_transcode: false, ..cpu };
+        assert!(!keeps(&older, HwAccel::None) && !accel_use(&older, HwAccel::None).hdr_to_sdr);
+        assert!(!keeps_hdr(&older, HwAccel::None, TonemapMode::None));
     }
 
     #[test]
