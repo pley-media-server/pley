@@ -4,6 +4,10 @@
     "library": "Biblioteca",
     "collections": "Colecciones"
   },
+  "listing": {
+    "artists": "Artistas",
+    "albums": "Álbumes"
+  },
   "sorts": {
     "title": "Título",
     "year": "Año",
@@ -68,7 +72,10 @@
     "collections_other": "{{count, number}} colecciones",
     "titles_one": "{{count, number}} título",
     "titles_many": "{{count, number}} títulos",
-    "titles_other": "{{count, number}} títulos"
+    "titles_other": "{{count, number}} títulos",
+    "albums_one": "{{count, number}} álbum",
+    "albums_many": "{{count, number}} álbumes",
+    "albums_other": "{{count, number}} álbumes"
   },
   "countOf": {
     "movies_one": "{{shown, number}} de {{count, number}} película",

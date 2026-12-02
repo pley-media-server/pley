@@ -6,7 +6,9 @@ mod common;
 use common::TestApp;
 use pley_base::{Cmd, Key, Rect};
 use pley_core::device::Drive;
-use pley_core::model::{LibraryQuery, LibrarySort, NewPlaylist, PlaylistKind, RangeFilter, ResolutionFilter};
+use pley_core::model::{
+    LibraryList, LibraryQuery, LibrarySort, NewPlaylist, PlaylistKind, RangeFilter, ResolutionFilter,
+};
 use pley_core::store::keys;
 use pley_fixtures::{Mode, ServerEvent, ids};
 use pley_shell::{BackgroundSession, LibraryTab, PlayQueue, Route};
@@ -255,6 +257,61 @@ fn a_library_lists_whole_and_sorts_from_its_panel() {
     let years = |a: &TestApp| a.list.texts().filter(|t| *t == "Year").count();
     assert!(app.until(|a| !a.shows("Sort by") && years(a) == 2), "the sort chip says Year");
     assert!(app.until(|a| a.shows("1,500 movies")));
+}
+
+#[test]
+fn a_music_library_lists_its_albums_from_their_chip_and_keeps_the_choice() {
+    let mut app = TestApp::start();
+    app.open(Route::Library { id: ids::MUSIC, tab: Some(LibraryTab::Library), sort: None });
+    // The grid's first tile; each view is a new grid.
+    let first = |app: &TestApp, view: u64| app.id(&[]).with(("grid", view)).with(0u64);
+    assert!(app.until(|a| a.focused() == Some(first(a, 0))), "the grid's first artist takes focus");
+    assert!(app.until(|a| a.shows("50 artists") && a.shows("Artists") && a.shows("Albums")), "no listing chips");
+    // Down from the tabs reaches the first chip, Artists, before Sort.
+    app.ui.request_focus(app.id(&["tabs", "library"]));
+    app.advance(0.2);
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(app.id(&["chips", "artists"])));
+
+    // Albums: every album, counted as listed, each tile saying its artist and year.
+    press(&mut app, &[Key::Right, Key::Ok]);
+    assert_eq!(app.focused(), Some(app.id(&["chips", "albums"])), "the chip keeps focus");
+    assert!(app.until(|a| a.shows("200 albums")), "the albums didn't come");
+    let api = app.state.api().expect("signed in");
+    let by_title = LibraryQuery { list: LibraryList::Albums, ..LibraryQuery::default() };
+    let page = api.library_items(ids::MUSIC, &by_title, 0, 1).unwrap();
+    let album = &page.items[0];
+    let line = format!("{} · {}", album.parent_title.as_deref().unwrap(), album.year.unwrap());
+    assert!(app.until(|a| a.shows(&album.title) && a.shows(&line)), "no tile saying {line}");
+
+    // Albums sort by year too; the other listing starts again by title, A to Z.
+    press(&mut app, &[Key::Right, Key::Ok]);
+    assert!(app.until(|a| a.shows("Sort by") && a.shows("Year")), "no Year for albums");
+    press(&mut app, &[Key::Down, Key::Ok]);
+    assert!(app.until(|a| !a.shows("Sort by") && a.shows("Year")), "the sort chip doesn't say Year");
+    press(&mut app, &[Key::Left, Key::Left, Key::Ok]);
+    assert!(app.until(|a| a.shows("50 artists") && a.shows("Title")), "Artists kept the albums' sort");
+    press(&mut app, &[Key::Right, Key::Right, Key::Ok]);
+    assert!(app.until(|a| a.shows("Sort by") && a.shows("Last played")));
+    assert!(!app.shows("Year"), "artists sort by year");
+    app.press(Key::Back);
+    assert!(app.until(|a| !a.shows("Sort by")));
+
+    // Albums again, a new grid from the top: the first album opens its own page.
+    press(&mut app, &[Key::Left, Key::Ok]);
+    assert!(app.until(|a| a.shows("200 albums") && a.shows(&line)));
+    press(&mut app, &[Key::Left, Key::Down]);
+    assert_eq!(app.focused(), Some(first(&app, 4)), "the albums didn't start at the top");
+    app.press(Key::Ok);
+    assert_eq!(app.route(), Some(&Route::Album { id: album.id, track_id: None }));
+
+    // Kept with the library's view, as the web's `list=albums`: it opens on its albums again.
+    let (server, profile) = (app.state.server().unwrap().to_string(), app.state.profile().unwrap());
+    let key = keys::library_view(&server, profile, ids::MUSIC);
+    let kept = |a: &mut TestApp| a.state.store().get::<LibraryQuery>(&key).map(|v| (v.list, v.sort));
+    assert!(app.until(|a| kept(a) == Some((LibraryList::Albums, LibrarySort::Title))), "kept {:?}", kept(&mut app));
+    app.open(Route::Library { id: ids::MUSIC, tab: None, sort: None });
+    assert!(app.until(|a| a.shows("200 albums") && a.shows(&line)), "the albums weren't kept");
 }
 
 #[test]

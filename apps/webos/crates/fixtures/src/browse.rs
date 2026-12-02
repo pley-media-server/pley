@@ -314,13 +314,33 @@ fn sort_key(catalog: &Catalog, item: &ItemDetail, profile: &Profile, sort: &str,
 const SORTS: [&str; 9] =
     ["title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate"];
 
+/// What a listing of `library` holds (`kind`): its movies, shows or artists, or, in a music
+/// library asked for `kind=album`, every album; another kind is refused, as the server refuses it.
+fn listed<'a>(cx: &Cx<'_>, catalog: &'a Catalog, library: &Library) -> Result<Vec<&'a ItemDetail>, Response> {
+    let top = match library.kind {
+        "movies" => "movie",
+        "shows" => "show",
+        _ => "artist",
+    };
+    match cx.query("kind").map(str::trim).filter(|k| !k.is_empty()) {
+        None => Ok(catalog.top(library.id)),
+        Some(k) if k == top => Ok(catalog.top(library.id)),
+        Some("album") if library.kind == "music" => Ok(catalog
+            .top(library.id)
+            .into_iter()
+            .flat_map(|artist| catalog.children(artist.id()).iter().filter_map(|album| catalog.item(*album)))
+            .collect()),
+        Some(k) => Err(bad_request(&format!("this library lists no '{k}'"))),
+    }
+}
+
 /// GET /api/libraries/{id}/items: sorted, filtered and paged, with an ETag
 /// that changes with the query and the profile's state, and `304` for a tag
 /// that still holds.
 fn listing(cx: &Cx<'_>, state: &mut State) -> Answer {
     let id = cx.id(0)?;
     let catalog = cx.catalog();
-    catalog.library(id).ok_or_else(|| not_found(&format!("library {id} not found")))?;
+    let library = catalog.library(id).ok_or_else(|| not_found(&format!("library {id} not found")))?;
     let profile = state.profile(cx.caller().profile);
     let mut hasher = DefaultHasher::new();
     (id, cx.req.raw_query.as_deref().unwrap_or(""), profile.id, profile.version, ids::SERVER_VERSION).hash(&mut hasher);
@@ -343,7 +363,7 @@ fn listing(cx: &Cx<'_>, state: &mut State) -> Answer {
     let offset = number(cx, "offset")?.unwrap_or(0).max(0) as usize;
     let limit = number(cx, "limit")?.map(|l| l.max(0) as usize);
 
-    let mut items = catalog.top(id);
+    let mut items = listed(cx, catalog, library)?;
     if let Some(genre) = cx.query("genre") {
         items.retain(|i| i.genres.iter().any(|g| g == genre));
     }
@@ -464,7 +484,7 @@ fn filters(cx: &Cx<'_>, _: &mut State) -> Answer {
     let id = cx.id(0)?;
     let catalog = cx.catalog();
     let library = catalog.library(id).ok_or_else(|| not_found(&format!("library {id} not found")))?;
-    let items = catalog.top(id);
+    let items = listed(cx, catalog, library)?;
     let mut genres: Vec<&str> = items.iter().flat_map(|i| i.genres.iter().map(String::as_str)).collect();
     genres.sort_by_key(|g| g.to_lowercase());
     genres.dedup();

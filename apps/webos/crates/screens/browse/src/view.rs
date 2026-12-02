@@ -1,8 +1,8 @@
-//! How a library is listed (its sort, order and filters, the "view"), and the words around it:
-//! sort names, counts, smart filters in Plex's syntax and in words. Ported from the TV app's
-//! `library-data.ts` and the Android app's `LibraryParams.kt` and `SmartFilter.kt`.
+//! How a library is listed (what it lists, its sort, order and filters: the "view"), and the
+//! words around it: sort names, counts, smart filters in Plex's syntax and in words. Ported from
+//! the TV app's `library-data.ts` and the Android app's `LibraryParams.kt` and `SmartFilter.kt`.
 
-use pley_core::model::{LibraryKind, LibraryQuery, LibrarySort, RangeFilter, ResolutionFilter, SortOrder};
+use pley_core::model::{LibraryKind, LibraryList, LibraryQuery, LibrarySort, RangeFilter, ResolutionFilter, SortOrder};
 use pley_i18n::t;
 use pley_shell::LibraryTab;
 
@@ -32,14 +32,42 @@ const SHOW_SORTS: [LibrarySort; 8] = [
 ];
 const MUSIC_SORTS: [LibrarySort; 4] =
     [LibrarySort::Title, LibrarySort::Added, LibrarySort::UserRating, LibrarySort::LastPlayed];
+/// A music library's albums: by year too (the web's `ALBUM_SORTS`).
+const ALBUM_SORTS: [LibrarySort; 5] =
+    [LibrarySort::Title, LibrarySort::Year, LibrarySort::Added, LibrarySort::UserRating, LibrarySort::LastPlayed];
 
-/// The sorts a library of `kind` offers: shows have no Duration, music only four.
-pub fn sorts_for(kind: LibraryKind) -> &'static [LibrarySort] {
+/// The sorts a library of `kind` offers when it lists `list`: shows have no Duration, a music
+/// library's artists only four, its albums those and Year.
+pub fn sorts_for(kind: LibraryKind, list: LibraryList) -> &'static [LibrarySort] {
     match kind {
+        LibraryKind::Music if list == LibraryList::Albums => &ALBUM_SORTS,
         LibraryKind::Music => &MUSIC_SORTS,
         LibraryKind::Shows => &SHOW_SORTS,
         _ => &ALL_SORTS,
     }
+}
+
+/// The listings a library of `kind` chooses between: a music library's artists and albums, in
+/// the order of their chips; none for the others.
+pub fn lists_for(kind: LibraryKind) -> &'static [LibraryList] {
+    if kind == LibraryKind::Music { LibraryList::ALL } else { &[] }
+}
+
+/// A listing's name on its chip.
+pub fn list_label(list: LibraryList) -> &'static str {
+    match list {
+        LibraryList::Artists => t!("library.listing.artists"),
+        LibraryList::Albums => t!("library.listing.albums"),
+    }
+}
+
+/// The view listing `list` instead: by title, A to Z, since the two listings sort by different
+/// things (the web's toggle). The same view when it lists `list` already.
+pub fn listing(query: &LibraryQuery, list: LibraryList) -> LibraryQuery {
+    if query.list == list {
+        return query.clone();
+    }
+    LibraryQuery { list, sort: LibrarySort::Title, order: Some(SortOrder::Asc), ..query.clone() }
 }
 
 /// A sort's name on its chip and in the Sort panel.
@@ -67,16 +95,19 @@ pub fn order_of(query: &LibraryQuery) -> SortOrder {
     query.order.unwrap_or(default_order(query.sort))
 }
 
-/// A view fit for a library of `kind`: a sort it doesn't offer becomes Title, the order is always
-/// said (so the query string is the same every time, for the server's ETag), a resolution or
-/// dynamic range this app doesn't know is dropped, and music has no filters.
+/// A view fit for a library of `kind`: only music lists albums, a sort it doesn't offer becomes
+/// Title, the order is always said (so the query string is the same every time, for the server's
+/// ETag), a resolution or dynamic range this app doesn't know is dropped, and music has no
+/// filters.
 pub fn fit(query: LibraryQuery, kind: LibraryKind) -> LibraryQuery {
-    let sort = if sorts_for(kind).contains(&query.sort) { query.sort } else { LibrarySort::Title };
+    let list = if lists_for(kind).contains(&query.list) { query.list } else { LibraryList::Artists };
+    let sort = if sorts_for(kind, list).contains(&query.sort) { query.sort } else { LibrarySort::Title };
     let order = Some(query.order.filter(|_| sort == query.sort).unwrap_or(default_order(sort)));
     if kind == LibraryKind::Music {
-        return LibraryQuery { sort, order, ..LibraryQuery::default() };
+        return LibraryQuery { list, sort, order, ..LibraryQuery::default() };
     }
     LibraryQuery {
+        list,
         sort,
         order,
         watched: query.watched,
@@ -180,9 +211,13 @@ pub fn see_all_sort(hub_key: &str) -> Option<LibrarySort> {
     }
 }
 
-/// The count beside the chips: "1,500 movies", "1 show", "12 artists"; filtered, "23 of 1,500
-/// movies" (the plurals of `strings_tv_library.xml`, which follow the larger number).
-pub fn count_label(n: i64, kind: LibraryKind, of: Option<i64>) -> String {
+/// The count beside the chips: "1,500 movies", "1 show", "12 artists", "8 albums"; filtered, "23
+/// of 1,500 movies" (the plurals of `strings_tv_library.xml`, which follow the larger number).
+/// The library's own count is of its artists, so albums are only ever counted as listed.
+pub fn count_label(n: i64, kind: LibraryKind, list: LibraryList, of: Option<i64>) -> String {
+    if list == LibraryList::Albums {
+        return t!("library.count.albums", count = n);
+    }
     match (kind, of) {
         (LibraryKind::Movies, Some(of)) => t!("library.countOf.movies", shown = n, count = of),
         (LibraryKind::Shows, Some(of)) => t!("library.countOf.shows", shown = n, count = of),
@@ -379,13 +414,60 @@ mod tests {
 
     #[test]
     fn each_kind_offers_its_sorts() {
-        assert_eq!(sorts_for(LibraryKind::Movies).len(), 9);
-        assert!(!sorts_for(LibraryKind::Shows).contains(&LibrarySort::Duration));
+        assert_eq!(sorts_for(LibraryKind::Movies, LibraryList::Artists).len(), 9);
+        assert!(!sorts_for(LibraryKind::Shows, LibraryList::Artists).contains(&LibrarySort::Duration));
         assert_eq!(
-            sorts_for(LibraryKind::Music),
+            sorts_for(LibraryKind::Music, LibraryList::Artists),
             &[LibrarySort::Title, LibrarySort::Added, LibrarySort::UserRating, LibrarySort::LastPlayed]
         );
+        assert_eq!(
+            sorts_for(LibraryKind::Music, LibraryList::Albums),
+            &[
+                LibrarySort::Title,
+                LibrarySort::Year,
+                LibrarySort::Added,
+                LibrarySort::UserRating,
+                LibrarySort::LastPlayed
+            ]
+        );
         assert_eq!(sort_label(LibrarySort::UserRating), "Your rating");
+    }
+
+    #[test]
+    fn only_music_lists_its_albums() {
+        assert_eq!(lists_for(LibraryKind::Music), &[LibraryList::Artists, LibraryList::Albums]);
+        assert!(lists_for(LibraryKind::Movies).is_empty() && lists_for(LibraryKind::Shows).is_empty());
+        assert_eq!(list_label(LibraryList::Artists), "Artists");
+        assert_eq!(list_label(LibraryList::Albums), "Albums");
+        // Albums by year are kept as they are; elsewhere albums are artists' listing again.
+        let by_year = LibraryQuery { list: LibraryList::Albums, sort: LibrarySort::Year, ..default_view() };
+        let fitted = fit(by_year.clone(), LibraryKind::Music);
+        assert_eq!(
+            (fitted.list, fitted.sort, fitted.order),
+            (LibraryList::Albums, LibrarySort::Year, Some(SortOrder::Asc))
+        );
+        assert_eq!(fit(by_year.clone(), LibraryKind::Movies).list, LibraryList::Artists);
+        // Artists have no Year: by title, A to Z.
+        let artists = LibraryQuery { list: LibraryList::Artists, ..by_year };
+        assert_eq!(fit(artists, LibraryKind::Music), default_view());
+    }
+
+    #[test]
+    fn switching_the_listing_starts_by_title_a_to_z() {
+        let albums = LibraryQuery {
+            list: LibraryList::Albums,
+            sort: LibrarySort::LastPlayed,
+            order: Some(SortOrder::Desc),
+            ..default_view()
+        };
+        assert_eq!(listing(&albums, LibraryList::Artists), default_view());
+        let artists = LibraryQuery { sort: LibrarySort::Added, order: Some(SortOrder::Desc), ..default_view() };
+        assert_eq!(
+            listing(&artists, LibraryList::Albums),
+            LibraryQuery { list: LibraryList::Albums, ..default_view() }
+        );
+        // The listing shown already keeps its sort.
+        assert_eq!(listing(&albums, LibraryList::Albums), albums);
     }
 
     #[test]
@@ -422,10 +504,14 @@ mod tests {
 
     #[test]
     fn counts_read_as_on_android() {
-        assert_eq!(count_label(1500, LibraryKind::Movies, None), "1,500 movies");
-        assert_eq!(count_label(1, LibraryKind::Shows, None), "1 show");
-        assert_eq!(count_label(23, LibraryKind::Movies, Some(1500)), "23 of 1,500 movies");
-        assert_eq!(count_label(12, LibraryKind::Music, None), "12 artists");
+        let artists = LibraryList::Artists;
+        assert_eq!(count_label(1500, LibraryKind::Movies, artists, None), "1,500 movies");
+        assert_eq!(count_label(1, LibraryKind::Shows, artists, None), "1 show");
+        assert_eq!(count_label(23, LibraryKind::Movies, artists, Some(1500)), "23 of 1,500 movies");
+        assert_eq!(count_label(12, LibraryKind::Music, artists, None), "12 artists");
+        // Albums are counted as listed: the library's count is of its artists.
+        assert_eq!(count_label(8, LibraryKind::Music, LibraryList::Albums, None), "8 albums");
+        assert_eq!(count_label(1, LibraryKind::Music, LibraryList::Albums, Some(12)), "1 album");
         assert_eq!(collections_label(1), "1 collection");
         assert_eq!(collections_label(12), "12 collections");
         assert_eq!(collection_count(3, Some(LibraryKind::Shows)), "3 shows");
@@ -435,18 +521,33 @@ mod tests {
     #[test]
     fn counts_read_in_the_language_shown() {
         use pley_i18n::{Language, with_language};
+        let (artists, albums) = (LibraryList::Artists, LibraryList::Albums);
         with_language(Language::Fr, || {
-            assert_eq!(count_label(1500, LibraryKind::Movies, None), "1\u{a0}500 films");
-            assert_eq!(count_label(1, LibraryKind::Movies, Some(1500)), "1 sur 1\u{a0}500 films");
-            assert_eq!(count_label(0, LibraryKind::Shows, None), "0 série");
+            assert_eq!(count_label(1500, LibraryKind::Movies, artists, None), "1\u{a0}500 films");
+            assert_eq!(count_label(1, LibraryKind::Movies, artists, Some(1500)), "1 sur 1\u{a0}500 films");
+            assert_eq!(count_label(0, LibraryKind::Shows, artists, None), "0 série");
+            assert_eq!(count_label(200, LibraryKind::Music, albums, None), "200 albums");
+            assert_eq!(count_label(1_000_000, LibraryKind::Music, albums, None), "1\u{a0}000\u{a0}000 d’albums");
+            assert_eq!((list_label(artists), list_label(albums)), ("Artistes", "Albums"));
             assert_eq!(collections_label(2), "2 collections");
             assert_eq!(collection_count(1, Some(LibraryKind::Shows)), "1 série");
         });
         with_language(Language::Es, || {
-            assert_eq!(count_label(12, LibraryKind::Music, None), "12 artistas");
-            assert_eq!(count_label(23, LibraryKind::Movies, Some(15_000)), "23 de 15.000 películas");
+            assert_eq!(count_label(12, LibraryKind::Music, artists, None), "12 artistas");
+            assert_eq!(count_label(1, LibraryKind::Music, albums, None), "1 álbum");
+            assert_eq!(count_label(8, LibraryKind::Music, albums, None), "8 álbumes");
+            assert_eq!(count_label(23, LibraryKind::Movies, artists, Some(15_000)), "23 de 15.000 películas");
+            assert_eq!((list_label(artists), list_label(albums)), ("Artistas", "Álbumes"));
             assert_eq!(collections_label(1), "1 colección");
             assert_eq!(sort_label(LibrarySort::Added), "Fecha de adición");
+        });
+        with_language(Language::ZhCn, || {
+            assert_eq!(count_label(8, LibraryKind::Music, albums, None), "8 张专辑");
+            assert_eq!((list_label(artists), list_label(albums)), ("艺人", "专辑"));
+        });
+        with_language(Language::ZhTw, || {
+            assert_eq!(count_label(8, LibraryKind::Music, albums, None), "8 張專輯");
+            assert_eq!((list_label(artists), list_label(albums)), ("藝人", "專輯"));
         });
     }
 
