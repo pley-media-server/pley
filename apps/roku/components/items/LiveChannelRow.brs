@@ -56,7 +56,16 @@ sub onLayout()
     m.logo.translation = [96, plateY + 6]
     textX = 220
     textWidth = w - textX - 52
-    m.title.translation = [textX, Int(h / 2) - 34]
+    ' The name alone in the middle when nothing is on, as Android TV's.
+    if m.line.text = ""
+        m.title.translation = [textX, 0]
+        m.title.height = h
+        m.title.vertAlign = "center"
+    else
+        m.title.translation = [textX, Int(h / 2) - 34]
+        m.title.height = 0
+        m.title.vertAlign = "top"
+    end if
     m.title.width = textWidth
     m.line.translation = [textX, Int(h / 2) + 2]
     m.line.width = textWidth

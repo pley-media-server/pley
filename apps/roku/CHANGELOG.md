@@ -113,6 +113,8 @@ describes how they are made.
 - Live TV's Channels tab shows its cards three across, at Android TV's
   size, in two rows above the keys' hint, which was drawn over the third
   row, itself cut at the foot of the screen.
+- In the live player's channel list, a channel with nothing on has its
+  name in the middle of its row, no longer at its top over an empty line.
 
 ## [0.1.16] - 2026-11-28
 
