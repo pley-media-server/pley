@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Back from one of Home's lower rows brings the hero back over the first
+  row, where Down goes again, rather than over the row Back was pressed
+  in.
+
 ## [0.1.16] - 2026-11-28
 
 ### Added

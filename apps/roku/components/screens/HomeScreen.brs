@@ -569,7 +569,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = "back"
             m.rest.control = "stop"
             m.inRows = false
-            if m.hero.visible or m.heroInfo <> invalid then m.heroButtons.setFocus(true)
+            if m.hero.visible or m.heroInfo <> invalid
+                m.heroButtons.setFocus(true)
+                ' The rows back at their top, as Android TV's column: the
+                ' hero over the first row, where Down comes back to,
+                ' rather than over the row Back was pressed in.
+                m.rows.jumpToRowItem = [0, 0]
+            end if
             placeRows()
             return false
         end if

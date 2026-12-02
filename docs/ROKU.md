@@ -75,8 +75,8 @@ as Home first shows. The backdrop covers the screen, fading to the
 background at the left and the bottom, as on Android TV. Down goes to the
 server's rows: there an info block about the title focus rests on (0.4 s)
 takes the hero's place, and the backdrop follows it. Up from the first row
-goes back to the hero; Back, to the hero, then to the rail; Left, to the
-rail.
+goes back to the hero; Back, to the hero over the first row, as Android
+TV's rows go back to their top, then to the rail; Left, to the rail.
 Tiles are the Android TV app's: their pictures' corners round (Roku OS
 16), focused they grow and take the accent's ring, against the picture.
 The hero's summary, content rating and quality come with its details
