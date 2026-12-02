@@ -28,6 +28,11 @@ sub init()
     m.guide.programBackgroundBitmapUri = themeGuidePicture("cell", colors.surface2)
     m.guide.channelInfoBackgroundBitmapUri = themeGuidePicture("cell", colors.surface2)
     m.guide.pastTimeScreenBitmapUri = themeGuidePicture("past", colors.surface)
+    ' Its time bar clear, the page under it, as Android TV's time row is: a
+    ' Roku draws it black, where the times written over it (showTimes) take
+    ' the theme's colors.
+    m.guide.timeBarBitmapUri = "pkg:/images/guide/clear.9.png"
+    m.guide.overlayBitmapUri = "pkg:/images/guide/clear.9.png"
     ' Its time bar's words (showGuideDay, showTimes): the day, a label for
     ' each half hour shown, made as needed, and the time now in its pill.
     m.times = m.top.findNode("times")

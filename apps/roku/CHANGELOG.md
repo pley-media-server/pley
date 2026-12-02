@@ -88,6 +88,8 @@ describes how they are made.
   Chinese: it reads "Quedan 1 h 30".
 - A picture subtitle no longer runs under Up Next's card: it rises above
   the card while the card shows.
+- In light themes, Live TV's guide no longer has a black time bar or a dark
+  fade under its rows.
 
 ## [0.1.16] - 2026-11-28
 

@@ -919,7 +919,9 @@ opened from.
 - **The Live TV guide** (Roku's TimeGrid) takes pictures, not colors: its
   boxes, focus and what has aired are drawn in every theme's colors by
   `bun run images` (`images/guide/`), and the tests check that every theme
-  has its own.
+  has its own. Its time bar and its overlay take `clear.9.png`, clear: a
+  Roku draws the bar black and fades the grid's foot to black, which in a
+  light theme left the times unreadable and a dark smudge under the rows.
 
 ### Language
 
