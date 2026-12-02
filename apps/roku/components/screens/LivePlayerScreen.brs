@@ -86,7 +86,7 @@ sub init()
     ' The Live chip: the badge's word, in capitals, in the words' color on
     ' the danger fill, as every app draws it.
     playerColors = uiPlayerColors()
-    m.top.findNode("liveChip").color = playerColors.danger
+    m.top.findNode("liveChip").blendColor = playerColors.danger
     liveMark = m.top.findNode("liveMark")
     liveMark.color = playerColors.dangerFg
     liveMark.text = UCase(t("livetv.program.live"))

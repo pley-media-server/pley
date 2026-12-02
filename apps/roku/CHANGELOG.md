@@ -74,6 +74,7 @@ describes how they are made.
   10:00 AM · Title", rather than with wide gaps between its parts.
 - The live player's banner fades in over the picture, as on Android TV,
   rather than starting at a hard edge under the tuning channel's words.
+  Its Live chip is a badge of the height and corners of the one beside it.
 
 ### Fixed
 
