@@ -50,6 +50,8 @@ describes how they are made.
   Android TV.
 - Playlists are square covers, five across, as on Android TV, and what
   each holds reads whole under it.
+- Sort libraries has the rail and starts at the pages' edge, as Watch
+  history does, its libraries in the side panels' rows.
 
 ### Fixed
 
