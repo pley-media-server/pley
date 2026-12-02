@@ -29,6 +29,12 @@ sub onContent()
     m.title.text = track.title
     m.subtitle.text = track.subtitle
     m.duration.text = track.duration
+    ' Up to the artist's column, or to the length 16 px before it.
+    if track.subtitle <> ""
+        m.title.width = 760
+    else
+        m.title.width = 936
+    end if
     onFocus()
 end sub
 

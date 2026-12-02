@@ -94,6 +94,8 @@ describes how they are made.
   Try again brings back the profile's avatar in the rail, Discover and the
   requests, and the profile's theme: the app went on without knowing who
   was signed in.
+- An album's long track titles run to the track's length; they were cut
+  halfway along the row.
 
 ## [0.1.16] - 2026-11-28
 
