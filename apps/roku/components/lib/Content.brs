@@ -447,7 +447,10 @@ function contentEpisodeToWatch(episodes as object) as integer
 end function
 
 ' A title's details screen (a movie, an episode, a show or an extra): what
-' it shows and which buttons it has. actions match buttons: "resume",
+' it shows and which buttons it has. An episode's heading is its show's,
+' its context "S1 E2 · Pilot" under it, as on Home's hero and Android TV's
+' page; a title to resume says its time left ("40 min left") under its
+' line. actions match buttons: "resume",
 ' "start", "playNext" (a show's next episode, onDeck), "episodes",
 ' "watched", "unwatched", "tracks" (Audio and subtitles), "listAdd",
 ' "listRemove", "trailer" (trailerId's) and "more". More holds what is
@@ -459,6 +462,7 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
     kind = httpString(detail.kind)
     title = httpSentence(detail.title)
     heading = title
+    context = ""
     line = fmtMeta(detail)
     if kind = "show"
         parts = []
@@ -473,14 +477,14 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
         line = parts.Join(" · ")
     else if kind = "episode"
         showTitle = httpSentence(detail.grandparent_title)
-        code = fmtEpisode(detail.parent_index, detail.index)
-        if showTitle <> "" then heading = showTitle
         parts = []
+        code = fmtEpisode(detail.parent_index, detail.index)
         if code <> "" then parts.Push(code)
-        if showTitle <> "" then parts.Push(title)
-        meta = fmtMeta(detail)
-        if meta <> "" then parts.Push(meta)
-        line = parts.Join(" · ")
+        if showTitle <> ""
+            if title <> "" then parts.Push(title)
+            heading = showTitle
+        end if
+        context = parts.Join(" · ")
     end if
     tagline = httpSentence(detail.tagline)
     state = httpObject(detail.user_state)
@@ -494,6 +498,7 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
     buttons = []
     actions = []
     note = ""
+    timeLeft = ""
     if kind = "show"
         upcoming = httpObject(onDeck)
         if upcoming <> invalid
@@ -513,8 +518,9 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
     else if files.Count() = 0
         note = t("browse.title.noFile")
     else if fmtResumable(position, duration)
-        buttons = [fmtResume(position), t("browse.title.playFromStart")]
+        buttons = [t("common.actions.resume"), t("browse.title.playFromStart")]
         actions = ["resume", "start"]
+        timeLeft = fmtLeft(position, duration)
     else
         buttons = [t("common.actions.play")]
         actions = ["start"]
@@ -570,14 +576,21 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
         name = httpSentence(genre)
         if name <> "" and genres.Count() < 3 then genres.Push(name)
     end for
+    ' Who made it and who is in it, unless Cast & crew is the row right
+    ' under the buttons (a movie's or an episode's without extras), which
+    ' names them, as on Android TV.
+    credits = ""
+    if kind = "show" or httpArray(detail.extras).Count() > 0 then credits = contentCredits(detail)
     return {
         itemId: httpNumber(detail.id, 0),
         kind: kind,
         heading: heading,
+        context: context,
         line: line,
+        timeLeft: timeLeft,
         tagline: tagline,
-        genres: genres.Join(", "),
-        credits: contentCredits(detail),
+        genres: genres.Join(" · "),
+        credits: credits,
         summary: httpClean(detail.summary, 1200, true),
         backdrop: backdrop,
         poster: contentTileImage(detail, server, false, contentDetailPosterWidth()),
@@ -882,16 +895,11 @@ end function
 
 ' The title page's line as MetaRow draws it, as Android TV's: [{ text,
 ' boxed, star }], the content rating and the quality boxed, the score
-' after a star; an episode's "S1 E2" and title first.
+' after a star. An episode's "S1 E2 · Pilot" is the line over it
+' (contentDetail's context).
 function contentDetailParts(detail as object) as object
     kind = httpString(detail.kind)
     parts = []
-    if kind = "episode"
-        code = fmtEpisode(detail.parent_index, detail.index)
-        if code <> "" then parts.Push({ text: code })
-        title = httpSentence(detail.title)
-        if httpSentence(detail.grandparent_title) <> "" and title <> "" then parts.Push({ text: title })
-    end if
     year = httpNumber(detail.year, 0)
     if year > 0 and kind <> "episode" then parts.Push({ text: urlValue(year) })
     if kind = "show"

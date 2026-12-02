@@ -188,8 +188,10 @@ sub test_content_details_offer_resume_and_start()
     detail = contentDetail(contentTestDetail(), contentTestServer())
     tkEqual(detail.heading, "Arrival")
     tkEqual(detail.line, "2016 · 1 h 56 min · PG-13")
-    tkEqual(detail.genres, "Drama, Science Fiction, Mystery")
-    tkEqual(detail.buttons, ["Resume from 10:00", "Play from start", "Mark as watched", "Add to My List", "More…"])
+    tkEqual(detail.genres, "Drama · Science Fiction · Mystery", "as Android TV's page and the artists' line")
+    tkEqual(detail.buttons, ["Resume", "Play from start", "Mark as watched", "Add to My List", "More…"], "as Home's hero says it")
+    tkEqual(detail.timeLeft, "1 h 46 min left", "under the line, as on Home and Android TV")
+    tkEqual(detail.context, "", "a movie has no episode's line")
     tkEqual(detail.actions, ["resume", "start", "watched", "listAdd", "more"])
     tkEqual(detail.more, [{ label: "Rate", action: "rate" }, { label: "Media info", action: "info" }, { label: "Add to playlist", action: "playlist" }])
     tkEqual(detail.backdrop, "http://nas:7539/api/items/12/images/backdrop?v=1729600000&w=640", "faint behind text: small")
@@ -201,6 +203,7 @@ sub test_content_details_offer_resume_and_start()
     fresh.in_watchlist = true
     fresh.user_state.rating = 7
     tkEqual(contentDetail(fresh, contentTestServer()).buttons, ["Play", "Mark as unwatched", "Remove from My List", "More…"])
+    tkEqual(contentDetail(fresh, contentTestServer()).timeLeft, "", "nothing to resume")
     tkEqual(contentDetail(fresh, contentTestServer()).more[0].label, "Your rating: 4 stars", "3.5 stars shown as 4, as the other apps do")
 
     long = contentTestDetail()
@@ -219,7 +222,7 @@ sub test_content_details_offer_audio_and_subtitles()
     tkFalse(contentHasTracks(detail), "no streams")
     detail.files[0].streams = [{ index: 1, kind: "audio" }, { index: 2, kind: "audio" }]
     tkTrue(contentHasTracks(detail), "two audio tracks")
-    tkEqual(contentDetail(detail, contentTestServer()).buttons, ["Resume from 10:00", "Play from start", "Mark as watched", "Audio and subtitles", "Add to My List", "More…"])
+    tkEqual(contentDetail(detail, contentTestServer()).buttons, ["Resume", "Play from start", "Mark as watched", "Audio and subtitles", "Add to My List", "More…"])
     tkEqual(contentDetail(detail, contentTestServer()).actions[3], "tracks")
     detail.files[0].streams = [{ index: 1, kind: "audio" }]
     tkFalse(contentHasTracks(detail), "one audio track: nothing to choose")
@@ -235,7 +238,7 @@ sub test_content_details_offer_the_trailer()
     detail = contentTestDetail()
     detail.extras = [{ id: 40, kind: "extra", extra_type: "behind_the_scenes" }, { id: 41, kind: "extra", extra_type: "Trailer" }]
     shown = contentDetail(detail, contentTestServer())
-    tkEqual(shown.buttons, ["Resume from 10:00", "Play from start", "Mark as watched", "Add to My List", "Trailer", "More…"])
+    tkEqual(shown.buttons, ["Resume", "Play from start", "Mark as watched", "Add to My List", "Trailer", "More…"])
     tkEqual(shown.actions[4], "trailer")
     tkEqual(shown.trailerId, 41)
     detail.extras = [{ id: 40, kind: "extra", extra_type: "featurette" }]
@@ -268,7 +271,8 @@ sub test_content_episode_details_name_show_and_episode()
     tkEqual(detail.showId, 99)
     tkEqual(detail.seasonId, 100)
     tkEqual(detail.heading, "Severance")
-    tkEqual(detail.line, "S1 E1 · Good News About Hell · 55 min")
+    tkEqual(detail.context, "S1 E1 · Good News About Hell", "under the show's name, as on Home's hero")
+    tkEqual(detail.line, "55 min")
     tkEqual(contentPlayerTitle(episode), "Severance · S1 E1 · Good News About Hell")
     tkEqual(contentPlayerTitle(contentTestMovie()), "Arrival")
 end sub
@@ -391,6 +395,15 @@ sub test_content_credits_name_the_makers_and_the_cast()
     tkEqual(contentCredits({ kind: "movie" }), "")
 end sub
 
+sub test_content_details_leave_the_credits_to_cast_and_crew()
+    detail = contentTestDetail()
+    detail.crew = [{ id: 9, name: "Grace Hopper", role: "director" }]
+    detail.cast = [{ id: 1, name: "Ada Lovelace" }]
+    tkEqual(contentDetail(detail, contentTestServer()).credits, "", "Cast & crew is the row under the buttons, as on Android TV")
+    detail.extras = [{ id: 41, kind: "extra", extra_type: "trailer" }]
+    tkEqual(contentDetail(detail, contentTestServer()).credits, "Directed by Grace Hopper · Starring Ada Lovelace", "Extras come first")
+end sub
+
 sub test_content_about_has_the_whole_summary_and_the_facts()
     now = 1767225600 ' 2026-01-01
     movie = { kind: "movie", title: "Dune", original_title: "Dune: Part One", release_date: "2021-10-22", studio: "Legendary", summary: "Paul goes to Arrakis.", user_state: { play_count: 2 }, crew: [{ id: 1, name: "A", role: "writer" }, { id: 2, name: "B", role: "writer" }, { id: 3, name: "C", role: "writer" }, { id: 4, name: "D", role: "writer" }, { id: 5, name: "E", role: "writer" }, { id: 6, name: "F", role: "director" }] }
@@ -410,7 +423,7 @@ end sub
 sub test_content_titles_in_french()
     i18nUse("fr")
     nbsp = Chr(160)
-    tkEqual(contentDetail(contentTestDetail(), contentTestServer()).buttons, ["Reprendre à 10:00", "Lire depuis le début", "Marquer comme vu", "Ajouter à Ma liste", "Plus…"])
+    tkEqual(contentDetail(contentTestDetail(), contentTestServer()).buttons, ["Reprendre", "Lire depuis le début", "Marquer comme vu", "Ajouter à Ma liste", "Plus…"])
     tkEqual(contentRatingLabel(4), "Votre note" + nbsp + ": 4 étoiles")
     tkEqual(contentStarsLabel(1), "1 étoile")
     tkEqual(contentMediaLine(invalid), "Débit inconnu")
@@ -463,7 +476,7 @@ sub test_content_detail_parts_and_chips()
     movie = { kind: "movie", year: 2021, duration_ms: 9300000, content_rating: "PG-13", rating: 7.9, files: [{ width: 3840, height: 2160, streams: [{ kind: "video", dynamic_range: "hdr10" }] }] }
     tkEqual(contentDetailParts(movie), [{ text: "2021" }, { text: "2 h 35 min" }, { text: "PG-13", boxed: true }, { text: "7.9", star: true }, { text: "4K", boxed: true }, { text: "HDR", boxed: true }])
     episode = { kind: "episode", grandparent_title: "Show", title: "Pilot", parent_index: 1, index: 2, duration_ms: 2700000 }
-    tkEqual(contentDetailParts(episode), [{ text: "S1 E2" }, { text: "Pilot" }, { text: "45 min" }])
+    tkEqual(contentDetailParts(episode), [{ text: "45 min" }], "S1 E2 and its title are the line over it")
     chips = contentDetailChips(["Resume from 1:02", "Play from start", "More…"], ["resume", "start", "more"])
     tkEqual(chips[0], { label: "Resume from 1:02", icon: "play", width: 0 })
     tkEqual(chips[1], { label: "", icon: "rotate-ccw", name: "Play from start", width: 0 })

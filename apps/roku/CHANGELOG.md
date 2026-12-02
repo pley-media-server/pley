@@ -16,6 +16,14 @@ describes how they are made.
 - A TMDB title's page draws its facts as a library title's: its
   certification boxed, its rating after a star.
 - Which seasons? ticks a box filled with the accent, as on Android TV.
+- An episode's page shows "S1 E2 · Pilot" under its show's name, and a
+  title begun says Resume with how long is left under its line, as Home
+  does.
+- A title's page lists Extras before Cast & crew and says who made it and
+  who is in it under the summary, leaving that to Cast & crew when it is
+  the row under the buttons, as on Android TV; its genres are separated
+  by dots. In the rows' info block an episode's time and whether it was
+  watched follow its name in muted words.
 
 ### Fixed
 

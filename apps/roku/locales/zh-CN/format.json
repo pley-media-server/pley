@@ -9,7 +9,6 @@
     "both": "S{{season}} · E{{episode}}",
     "episode": "E{{episode}}"
   },
-  "resume": "从 {{time}} 继续播放",
   "counts": {
     "movies_other": "{{count, number}} 部电影",
     "shows_other": "{{count, number}} 部剧集",

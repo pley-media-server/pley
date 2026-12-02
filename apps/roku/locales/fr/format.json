@@ -9,7 +9,6 @@
     "both": "S{{season}} É{{episode}}",
     "episode": "É{{episode}}"
   },
-  "resume": "Reprendre à {{time}}",
   "counts": {
     "movies_one": "{{count, number}} film",
     "movies_many": "{{count, number}} de films",

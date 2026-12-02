@@ -106,9 +106,11 @@ yet, Scanning your libraries…, or Nothing here yet.
 ### A title's page
 
 A movie's, an episode's or a show's page is laid out as Android TV's: the
-backdrop over the screen, the title, a line of facts with the content
-rating and the quality in boxes, then its buttons in a row, Play (or
-Resume) a pill, then round icons named while focused: Play from start,
+backdrop over the screen, the title (an episode's show, its "S1 E2 ·
+Pilot" under it, as on Home), a line of facts with the content rating and
+the quality in boxes, how long is left of a title begun ("40 min left"),
+then its buttons in a row, Play (or Resume) a pill, then round icons
+named while focused: Play from start,
 Mark as watched, Audio and subtitles, My List, Trailer (where its extras
 have one: it plays from its start) and More…. A title without a backdrop
 shows its poster at the right. Audio and subtitles and More
@@ -118,15 +120,17 @@ under the buttons, so they stay put as the focus moves. In the rows, as
 on Android TV, the row with the focus comes up under an info block at
 the top: the title on one line, its line of facts and
 two lines of the summary, or, on an episode, its name, its time and two
-lines of its own summary. Over the summary, as on Android TV, a line says
-who made it and who is in it ("Directed by Grace Hopper · Starring Ada
-Lovelace, Alan Turing"; a show's "Created by"). A show's seasons are
+lines of its own summary. Under the summary, as on Android TV, a line
+says who made it and who is in it ("Directed by Grace Hopper · Starring
+Ada Lovelace, Alan Turing"; a show's "Created by"), unless Cast & crew is
+the row under the buttons. A show's seasons are
 followed by the episodes of one, as on Android TV: the next episode's
 season as the page opens, then the season focus rests on (0.3 s), in
 16:9 tiles captioned "5. Glasshouse" and the time left; OK on a season
-goes down into its episodes, on the one to watch. In the rows under it, Cast
-& crew are circles with their names and roles under them, as on Android
-TV, and so are the people Search finds.
+goes down into its episodes, on the one to watch. Then come Extras and
+Cast & crew, in Android TV's order: Cast & crew are circles with their
+names and roles under them, as on Android TV, and so are the people
+Search finds.
 
 - **Audio and subtitles** (a movie or an episode with several files, or
   whose file has two audio tracks or more, or subtitles):
