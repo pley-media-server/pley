@@ -15,6 +15,7 @@ describes how they are made.
 - See all has an arrow over its words, as on Android TV.
 - A TMDB title's page draws its facts as a library title's: its
   certification boxed, its rating after a star.
+- Which seasons? ticks a box filled with the accent, as on Android TV.
 
 ### Fixed
 
