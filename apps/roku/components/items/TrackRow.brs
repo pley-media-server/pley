@@ -8,6 +8,8 @@ sub init()
     ' A disc's heading (kind "disc"): its words alone, never drawn focused.
     m.heading = m.top.findNode("heading")
     m.isHeading = false
+    ' The track playing (current), marked by the album's page.
+    m.isCurrent = false
     ' Pley's type where the markup names Roku's (a list's items are made
     ' after the scene restyled the screen).
     uiRestyle(m.top)
@@ -17,6 +19,7 @@ sub onContent()
     track = m.top.itemContent
     if track = invalid then return
     m.isHeading = m.heading <> invalid and track.hasField("kind") and track.kind = "disc"
+    m.isCurrent = not m.isHeading and track.hasField("current") and track.current = true
     if m.heading <> invalid
         m.heading.visible = m.isHeading
         m.heading.text = ""
@@ -52,17 +55,22 @@ sub placeTitle()
     end if
 end sub
 
-' Focused, the accent fills the row and the words go dark on it.
+' Focused, the accent fills the row and the words go dark on it; the track
+' playing on a wash of the words' color, its title in the accent, as Now
+' Playing's Up next.
 sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus and not m.isHeading
-    m.fill.visible = focused
+    m.fill.visible = focused or m.isCurrent
     if focused
+        m.fill.blendColor = m.c.accent
         m.title.color = m.c.accentFg
         m.subtitle.color = themeAlpha(m.c.accentFg, "CC")
         m.duration.color = m.c.accentFg
-    else
-        m.title.color = m.c.fg
-        m.subtitle.color = m.c.muted
-        m.duration.color = m.c.muted
+        return
     end if
+    m.fill.blendColor = themeAlpha(m.c.fg, "0F")
+    m.title.color = m.c.fg
+    if m.isCurrent then m.title.color = m.c.accent
+    m.subtitle.color = m.c.muted
+    m.duration.color = m.c.muted
 end sub

@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- An album's page marks the track playing, as on Android TV.
+
 ### Changed
 
 - Home's tiles sit as close under their row's title as on the other pages,

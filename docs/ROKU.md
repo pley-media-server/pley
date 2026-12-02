@@ -296,7 +296,8 @@ forgets them.
 Music plays on while other screens show, and the rail has Now Playing
 while it does. An album's page lists its tracks under "Disc 1", "Disc 2"
 when they are on several discs (the tracks' `parent_index`), each
-numbered on its disc; the focus passes over the headings. An album or a
+numbered on its disc, the one playing marked in the accent as on Android
+TV; the focus passes over the headings. An album or a
 music playlist plays whole, from the track chosen, so Previous goes back
 past it; its Shuffle starts on any track and plays the others after it in
 a random order. As on the other TVs, an album's page also has Go to

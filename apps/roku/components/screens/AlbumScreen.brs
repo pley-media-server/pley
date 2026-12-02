@@ -34,10 +34,14 @@ sub init()
     m.labelsShown = ""
     m.tracks.observeField("itemSelected", "onTrack")
     m.tracks.observeField("itemFocused", "onTrackFocused")
+    ' The music player is followed while the page shows, for the track
+    ' playing (markPlaying).
+    m.watchingMusic = false
     m.top.observeField("active", "onActive")
 end sub
 
 sub onActive()
+    watchMusic(m.top.active)
     if not m.top.active
         m.lastFocus = m.buttons
         if m.tracks.isInFocusChain() then m.lastFocus = m.tracks
@@ -47,6 +51,7 @@ sub onActive()
     if m.started
         ' Now playing comes and goes with the music.
         showButtons()
+        markPlaying()
         if m.lastFocus.isSameNode(m.tracks)
             focusTracks()
         else if m.buttons.visible
@@ -115,6 +120,7 @@ sub onTracks(event as object)
     end if
     m.queue = answer.data.queue
     m.tracks.content = event.getRoSGNode().content
+    markPlaying()
     showLine()
     if m.queue.Count() = 0
         m.message.text = t("titles.music.noTracks")
@@ -135,6 +141,41 @@ sub onTracks(event as object)
     else
         m.buttons.setFocus(true)
     end if
+end sub
+
+sub watchMusic(on as boolean)
+    if on = m.watchingMusic then return
+    music = m.global.music
+    for each field in ["track", "state"]
+        if on
+            music.observeFieldScoped(field, "markPlaying")
+        else
+            music.unobserveFieldScoped(field)
+        end if
+    end for
+    m.watchingMusic = on
+end sub
+
+' The album's track playing marked, as Android TV's: its row on a wash,
+' its title in the accent. A row whose mark changes is a new node, which
+' the list draws again.
+sub markPlaying()
+    content = m.tracks.content
+    if content = invalid then return
+    music = m.global.music
+    playing = -1
+    if music.state <> "stopped" and music.track <> invalid then playing = music.track.itemId
+    for i = 0 to content.getChildCount() - 1
+        row = content.getChild(i)
+        marked = row.hasField("current") and row.current = true
+        current = false
+        if row.kind <> "disc" then current = row.itemId = playing
+        if marked <> current
+            fresh = CreateObject("roSGNode", "ContentNode")
+            nodesFill(fresh, { title: row.title, subtitle: row.subtitle, duration: row.duration, itemId: row.itemId, kind: row.kind, at: row.at, current: current })
+            content.replaceChild(fresh, i)
+        end if
+    end for
 end sub
 
 ' The place among the album's tracks of the list's row; -1 for a disc's
