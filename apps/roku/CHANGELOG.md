@@ -86,6 +86,8 @@ describes how they are made.
   with an empty box.
 - A poster's time left is no longer cut short in French, Spanish and
   Chinese: it reads "Quedan 1 h 30".
+- A picture subtitle no longer runs under Up Next's card: it rises above
+  the card while the card shows.
 
 ## [0.1.16] - 2026-11-28
 

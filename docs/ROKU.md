@@ -442,7 +442,8 @@ say what they do.
   The file says only how its video is stored, so a video of 576 lines or
   fewer is taken to show as 16:9. A picture shows while the video plays,
   under the skip button and the player's controls and panels; paused, it
-  goes. The next picture loads in a second
+  goes. One that Up Next's card would cover rises to end above the card
+  while the card shows. The next picture loads in a second
   frame while one shows, and one that fails to load loads again 3 s later.
   The Video node tells its position every 0.2 s while pictures are drawn,
   else every second.
