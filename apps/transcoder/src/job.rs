@@ -5208,7 +5208,7 @@ mod tests {
         assert!(!jobs.gpu_share(&fourth, true).unwrap().opencl);
 
         // The three failures hold for half an hour, then OpenCL is tried again.
-        let long_ago = Instant::now() - LATCH_HOLDS - Duration::from_secs(1);
+        let Some(long_ago) = Instant::now().checked_sub(LATCH_HOLDS + Duration::from_secs(1)) else { return };
         jobs.opencl_failed.lock().values_mut().for_each(|at| *at = long_ago);
         assert!(jobs.gpu_share(&fourth, true).unwrap().opencl);
     }
@@ -5449,7 +5449,7 @@ mod tests {
         let fourth = hdr_job("fourth");
         started(&fourth);
         assert_eq!(fourth.status().warnings, [MALI_FAILED]);
-        let long_ago = Instant::now() - LATCH_HOLDS - Duration::from_secs(1);
+        let Some(long_ago) = Instant::now().checked_sub(LATCH_HOLDS + Duration::from_secs(1)) else { return };
         jobs.opencl_failed.lock().values_mut().for_each(|at| *at = long_ago);
         started(&fourth);
         assert!(!fourth.runtime.lock().mali_off && fourth.status().warnings.is_empty());
