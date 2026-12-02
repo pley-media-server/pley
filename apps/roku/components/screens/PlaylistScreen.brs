@@ -81,7 +81,21 @@ sub onPlaylist(event as object)
     end if
     first = not m.buttons.visible
     m.buttons.visible = true
+    if first then placeEntries()
     if first and m.top.hasFocus() then m.buttons.setFocus(true)
+end sub
+
+' The entries start 40 px right of the buttons, at x 700 where they fit in
+' the left column (460 px): a longer Play ("Reproducir") pushes the trash
+' past it, and the list then moves over, narrower, rather than cover it.
+sub placeEntries()
+    x = 192 + Int(m.buttons.boundingRect().width) + 40
+    if x < 700 then x = 700
+    width = 1824 - x
+    m.entries.translation = [x, 64]
+    m.entries.itemSize = [width, 196]
+    m.message.translation = [x, 400]
+    m.message.width = width
 end sub
 
 sub onButton(event as object)
