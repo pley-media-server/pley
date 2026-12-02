@@ -27,4 +27,12 @@ describe("planLine", () => {
     expect(planLine(mpeg2, false)).toBe("1080i MPEG-2 as it is · MP2 as it is");
     expect(planLine({ ...mpeg2, video: "none", audio: "copy" }, false)).toBe("radio · MP2 as it is");
   });
+
+  it("names the size a channel is scaled down to, and no other", () => {
+    const uhd = { ...mpeg2, video_codec: "hevc", width: 3840, height: 2160, interlaced: false, video: "h264_qsv" };
+    expect(planLine({ ...uhd, out_height: 1080 })).toBe("2160p HEVC → 1080p H.264 on Intel Quick Sync · MP2 → AAC");
+    expect(planLine({ ...uhd, out_height: 2160 })).toBe("2160p HEVC → H.264 on Intel Quick Sync · MP2 → AAC");
+    // A transcoder too old to say.
+    expect(planLine({ ...uhd, out_height: null })).toBe("2160p HEVC → H.264 on Intel Quick Sync · MP2 → AAC");
+  });
 });

@@ -404,6 +404,18 @@ pub async fn session_plan(
     Ok(Json(plan))
 }
 
+/// The session's player couldn't show the channel's picture as big as it
+/// is made: `{ smaller: true }` when it gets a smaller one from now (its
+/// playlist read again), `false` when there is none smaller to give.
+pub async fn session_smaller(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(session): Path<String>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let smaller = state.live.tuners.smaller(&session, &user)?;
+    Ok(Json(serde_json::json!({ "smaller": smaller })))
+}
+
 /// Stops watching: the connection is let go once nobody else watches.
 pub async fn leave(State(state): State<AppState>, user: AuthUser, Path(session): Path<String>) -> StatusCode {
     if state.live.tuners.leave(&session, &user) { StatusCode::NO_CONTENT } else { StatusCode::NOT_FOUND }
