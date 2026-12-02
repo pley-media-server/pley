@@ -10,133 +10,71 @@ describes how they are made.
 
 ### Added
 
-- An album's page marks the track playing, as on Android TV.
+- An album's page marks the track playing.
+- Live TV's guide shows each channel's number and name beside its logo,
+  with a star for a favorite.
 
 ### Changed
 
-- Home's tiles sit as close under their row's title as on the other pages,
-  and the first row shows whole under the hero.
-- See all has an arrow over its words, as on Android TV.
-- A TMDB title's page draws its facts as a library title's: its
-  certification boxed, its rating after a star.
-- Which seasons? ticks a box filled with the accent, as on Android TV.
-- An episode's page shows "S1 E2 · Pilot" under its show's name, and a
-  title begun says Resume with how long is left under its line, as Home
-  does.
-- A title's page lists Extras before Cast & crew and says who made it and
-  who is in it under the summary, leaving that to Cast & crew when it is
-  the row under the buttons, as on Android TV; its genres are separated
-  by dots. In the rows' info block an episode's time and whether it was
-  watched follow its name in muted words.
-- A person's page shows their photo larger, as on Android TV.
-- The page of a Home row of several libraries' collections names each
-  library's own collection on its button.
-- The rail keeps Settings at its foot, also under a long list of
-  libraries, and holds still as the app starts: the profile's avatar has
-  its place before the server says who it is.
-- Open, the rail names the profile over Switch profile and widens for a
-  library's long name; Discover's icon carries the number of what waits in
-  the requests, and the current page's mark is rounded, as on Android TV.
-- Signing in, choosing a server, the server out of reach and the pages of
-  text (Diagnostics, the licenses) start at the same margin as the other
-  pages, as on Android TV.
-- Signing in ends on a check over who it signed in as, as on Android TV.
-- The languages offered before signing in open in a side panel as
-  Settings' choices do, over the screen dimmed.
-- "Who's watching?" writes the names as Android TV does, bold on the face
-  with the focus, and gives a long name more room; what went wrong is in
-  red, as on the sign-in screens.
-- A library's sort and filters are chips, as on Android TV: the filters'
-  leads with the sliders, or with a check once some are kept, as a chosen
-  category does; its tabs are as wide as their words.
-- A library's Filter panel names each filter at the left and what it keeps
-  at the right, with a chevron on the rows that open a list, as on
-  Android TV.
-- Playlists are square covers, five across, as on Android TV, and what
-  each holds reads whole under it.
-- Sort libraries has the rail and starts at the pages' edge, as Watch
-  history does, its libraries in the side panels' rows.
-- A playlist's Delete is a trash can, as on Android TV, rather than a
-  cross.
-- Filtered, a library's count says how many of its titles the filters
-  keep ("3 of 175 movies"), as on Android TV.
-- An album's tracks and Now Playing's Up next look as on Android TV: the
-  tracks sit on the page, without a bar each, and the one with the focus
-  fills with the accent, so it no longer looks like the one playing.
-- Now Playing's scrubber is drawn as the video player's: a thumb on its
-  track that grows with a ring in the accent while it has the focus, and
-  the times in the player's words ("−3:20").
-- An album's and an artist's Now playing button has the rail's Now Playing
-  icon, as on Android TV, rather than a note.
-- An album's page names its artist on a line of their own, with the year,
-  tracks and length under it, as on Android TV; on one line they ran onto
-  a second, breaking the length in two.
-- Live TV's categories and the live player's channel list fill the row
-  with the focus with the accent, as the other lists do; the channel list
-  marked it with an edge on a grey row, unlike the categories beside it.
-- The live player's banner writes what's next as Android TV does, "Next
-  10:00 AM · Title", rather than with wide gaps between its parts.
-- The live player's banner fades in over the picture, as on Android TV,
-  rather than starting at a hard edge under the tuning channel's words.
-  Its Live chip is a badge of the height and corners of the one beside it.
-- Live TV's guide shows each channel's number and name beside its logo,
-  with a star for a favorite, and fills the row with the focus, as on
-  Android TV, rather than the logo alone.
-- The dark under the rail's icons clears before the pages' lists, so the
-  start of a focused row in Settings, Sort libraries or Live TV's
-  categories is no longer shaded.
-- Skip Intro and Skip Credits are a button with rounded corners, its words
-  followed by chevrons, as on Android TV, rather than a square outline.
+- Home's tiles sit closer under their row's title, the first row shows
+  whole under the hero, and See all has an arrow.
+- A TMDB title's page shows its certification and rating as a library
+  title's page does, and Which seasons? ticks a box filled with the accent.
+- An episode's page shows "S1 E2 · Pilot" under the show's name and the
+  time left; a title's page lists Extras before Cast & crew, puts its
+  credits under the summary and separates genres with dots.
+- A person's page has a larger photo, and a collection drawn from several
+  libraries names each library on its button.
+- The rail keeps Settings at its foot and holds still as the app starts;
+  open, it names the profile and widens for long library names, and
+  Discover's icon shows how many requests wait.
+- Side panels dim the rail along with the page.
+- Signing in, choosing a server, a server out of reach, Which seasons? and
+  the pages of text start at the same margin as the other pages.
+- Signing in ends on a check, and the language picker is a side panel.
+- Who's watching? shows names larger, bold on the focused profile, and
+  problems in red.
+- A library's sort and filters are chips, its tabs fit their words, the
+  Filter panel shows each filter's value, and a filtered library counts
+  "3 of 175 movies".
+- Playlists are square covers, five across, and Delete is a trash can.
+- Sort libraries has the rail and the side panels' rows.
+- An album's page has larger art, the artist on a line of its own and
+  track titles in full; its tracks and Now Playing's Up next fill the
+  focused row with the accent.
+- Now Playing's scrubber matches the video player's, and Now playing
+  buttons use the rail's Now Playing icon.
+- Live TV's channel cards are three across, clear of the keys' hint, and
+  the guide names its day in the app's language.
+- The live player's channel list fills the focused row with the accent;
+  its banner fades in, reads "Next 10:00 AM · Title" and has a matching
+  Live badge.
+- Skip Intro and Skip Credits are a rounded button with chevrons.
 
 ### Fixed
 
-- Back from one of Home's lower rows brings the hero back over the first
-  row, where Down goes again, rather than over the row Back was pressed
-  in.
+- Back from one of Home's lower rows brings the first row back under the
+  hero.
 - Home's info block no longer stays on the last title while See all has
   the focus.
-- “Details and pictures from TMDB.” reads in every theme: on Discover it
-  follows the requests' button and on a title's page it sits under the
-  buttons, no longer over the backdrop. A title's page no longer shows it
-  cut at the top over its rows, nor its cast's names cut at the foot of
-  the screen.
-- The ready-to-watch card is solid: the badges and words of the page under
-  it no longer show through.
-- In a light theme, a title's watched tick sits on the page's color, not
-  black, and the line along a tile's edge shows on a light picture.
-- Search's keyboard is in the theme's colors: its keys were white, unreadable
-  in a light theme, and its focus is the accent, as in the other keyboards.
-- Settings marks the category whose rows have the focus in a light theme too.
-- In a light theme, Now Playing's focused track no longer looks dimmer than
-  the one playing.
-- Appearance: the focus shows on the accent in use, its ring standing off
-  the chip; the theme in use's check is edged, and the themes' names and
-  captions are in Android TV's sizes.
-- A title's page no longer moves its rows as the focus goes along its
+- "Details and pictures from TMDB." reads in every theme and is no longer
+  cut off.
+- The ready-to-watch card no longer shows the page through it.
+- In a light theme, Search's keyboard is readable, Settings marks the
+  category in use, a title's watched tick sits on the page's color and
+  Now Playing's focused track stands out.
+- Appearance shows the focus on the accent in use.
+- A title's page no longer shifts its rows as the focus moves along its
   buttons, nor a collection's page its posters.
 - Going down the rows of a title's page, a person's page or Collections
-  brings the row with the focus up whole, under the title; it stayed at
-  the bottom of the screen, cut.
+  shows the focused row whole.
 - A show's Episodes page checks the season it shows.
-- A side panel (Settings' choices, a title's menus, a library's sort and
-  filters) dims the rail with the page under it: the rail's strip stayed
-  bright, most of all in a light theme.
-- After the server was out of reach as the app started or as it was chosen,
-  Try again brings back the profile's avatar in the rail, Discover and the
-  requests, and the profile's theme: the app went on without knowing who
-  was signed in.
-- An album's long track titles run to the track's length; they were cut
-  halfway along the row.
-- Live TV's Channels tab shows its cards three across, at Android TV's
-  size, in two rows above the keys' hint, which was drawn over the third
-  row, itself cut at the foot of the screen.
+- Try again after the server was out of reach brings back the profile:
+  its avatar, Discover, the requests and its theme.
 - In the live player's channel list, a channel with nothing on has its
-  name in the middle of its row, no longer at its top over an empty line.
-- Live TV's guide names the day over its channels in the app's language,
-  not the Roku's.
-- An album's page has Android TV's proportions, larger art in a wider
-  column, so its buttons fit in every language: with music playing, the
-  last ran under the tracks in Spanish.
+  name in the middle of its row.
+- The start of a focused row in Settings, Sort libraries or Live TV's
+  categories is no longer shaded by the rail.
 
 ## [0.1.16] - 2026-11-28
 
