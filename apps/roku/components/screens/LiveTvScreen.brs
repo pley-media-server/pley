@@ -218,10 +218,12 @@ sub pageRail(by as integer)
 end sub
 
 ' Rewind and fast forward in the guide: two hours earlier or later, within
-' what it spans; Play: back to now.
+' what it spans; Play: back to now, the focus on what's on now on its
+' channel (the left edge alone left a later program in focus while it was
+' still in view).
 sub pageGuide(key as string)
     if m.guide.content = invalid then return
-    span = Int(m.guide.duration)
+    span = guideShown()
     left = guideLeft()
     if key = "play"
         left = nowSeconds()
@@ -234,14 +236,46 @@ sub pageGuide(key as string)
     if left > last then left = last
     if left < m.guideStart then left = m.guideStart
     m.guide.leftEdgeTargetTime = left
+    if key = "play" then m.guide.jumpToTime = left
 end sub
 
-' The time at the guide's left edge.
+' The time at the guide's left edge (the Roku keeps it as the grid scrolls
+' itself too).
 function guideLeft() as integer
     left = m.guide.leftEdgeTargetTime
     if left <= 0 then left = m.guideStart
     return left
 end function
+
+' The time the guide shows from its channels to the pages' margin: two
+' hours at Android TV's scale (3.6 dp a minute, 7.2 px). The TimeGrid lays
+' its duration out as if it began at the screen's left edge, so the
+' stretch past the margin is out of sight; its duration (the markup's)
+' makes what shows this.
+function guideShown() as integer
+    return 7200
+end function
+
+' A program the focus reaches in the last half hour shown, or past it out of
+' sight, brings the guide on, half an hour at a time as the grid goes
+' itself, until it starts at least half an hour before the margin; the
+' grid alone would wait for the focus to pass its own end. jumpToTime
+' moves it with the focus kept on the program, where leftEdgeTargetTime
+' would give the focus to what is at the left edge.
+sub revealProgram()
+    focused = focusedGuide()
+    if focused = invalid or focused.program = invalid then return
+    start = programTimes(focused.program).start
+    left = guideLeft()
+    shown = guideShown()
+    last = m.guideStart + liveGuideSpan() - shown
+    target = left
+    while start >= target + shown - 1800 and target + 1800 <= last
+        target = target + 1800
+    end while
+    if target = left then return
+    m.guide.jumpToTime = start
+end sub
 
 ' Back in the guide away from now (another time shown, or a program not
 ' on now in focus) brings it back to now, before it goes on to the
@@ -257,7 +291,7 @@ function backToNow() as boolean
         from = p.start
         upto = p.ends
     end if
-    if not liveGuideAway(guideLeft(), Int(m.guide.duration), from, upto, nowSeconds()) then return false
+    if not liveGuideAway(guideLeft(), guideShown(), from, upto, nowSeconds()) then return false
     if guidePlace() = m.backedTo then return false
     pageGuide("play")
     m.backedTo = guidePlace()
@@ -548,10 +582,13 @@ sub onGuide(event as object)
     ' half hour, the program then could have ended).
     left = nowSeconds()
     keepRow = -1
+    keepTime = 0
     if m.guide.content <> invalid
         if m.guide.leftEdgeTargetTime > 0 then left = m.guide.leftEdgeTargetTime
         details = m.guide.programFocusedDetails
         if details <> invalid then keepRow = Int(httpNumber(details.focusChannelIndex, 0))
+        focused = focusedGuide()
+        if focused <> invalid and focused.program <> invalid then keepTime = programTimes(focused.program).start
     end if
     if data.channels.Count() = 0
         m.page = invalid
@@ -578,6 +615,9 @@ sub onGuide(event as object)
     m.guide.content = content
     m.guide.jumpToChannel = row
     m.guide.leftEdgeTargetTime = left
+    ' More of the guide comes as it moves: the program in focus keeps the
+    ' focus, which new content gives to what's on now, while it is in view.
+    if spec.focus = "keep" and keepTime >= left and keepTime < left + guideShown() then m.guide.jumpToTime = keepTime
     showGuideDay()
     m.message.visible = false
     hideRetry()
@@ -624,7 +664,7 @@ sub onLeftEdge()
     showGuideDay()
     if m.loading or m.page = invalid or m.guide.content = invalid then return
     if not liveMayAskAgain(m.failedAt, m.span.TotalMilliseconds()) then return
-    missing = liveGuideMissing(m.guideStart, m.loadedTo, m.guide.leftEdgeTargetTime, Int(m.guide.duration))
+    missing = liveGuideMissing(m.guideStart, m.loadedTo, m.guide.leftEdgeTargetTime, guideShown())
     if missing = invalid then return
     m.asked = m.asked + 1
     m.loading = true
@@ -642,6 +682,7 @@ sub onProgramFocused()
         wasRow = m.lastRow
         m.lastRow = row
         markGuideRow()
+        revealProgram()
         if m.jumped
             m.jumped = false
         else if m.page.total > count and count > 2 and not m.loading and liveMayAskAgain(m.failedAt, m.span.TotalMilliseconds())

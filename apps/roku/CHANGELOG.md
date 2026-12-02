@@ -46,6 +46,8 @@ describes how they are made.
   buttons use the rail's Now Playing icon.
 - Live TV's channel cards are three across, clear of the keys' hint, and
   the guide names its day in the app's language.
+- Live TV's guide shows two hours at Android TV's scale and keeps the
+  program in focus in view; Play takes the focus back to what's on now.
 - The live player's channel list fills the focused row with the accent;
   its banner fades in, reads "Next 10:00 AM · Title" and has a matching
   Live badge.
