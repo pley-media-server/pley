@@ -77,6 +77,7 @@ describes how they are made.
   name in the middle of its row.
 - The start of a focused row in Settings, Sort libraries or Live TV's
   categories is no longer shaded by the rail.
+- With the rail open over Settings, the category shown keeps its fill.
 - In Traditional Chinese, 简体中文 in the language list no longer starts
   with an empty box.
 
