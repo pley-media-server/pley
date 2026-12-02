@@ -8,6 +8,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort.
 - A library's collections are grouped by category, with a filter by
   category, and a collection's page shows its category. A row's See
   all, and on iPhone, iPad and Mac its title, opens its collection, and

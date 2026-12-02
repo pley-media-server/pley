@@ -350,17 +350,32 @@ extension FixtureServer {
          "scanning": library.scanning]
     }
 
-    /// A page of a library's listing, with its `ETag`; `304` for the tag it has.
+    /// A page of a library's listing, with its `ETag`; `304` for the tag it
+    /// has. `kind=album` lists a music library's albums; a kind the library
+    /// doesn't list is refused, as the server refuses it.
     private static func items(_ s: inout State, _ library: FixtureLibrary, _ request: Request) -> Answer {
+        let kind = (request.query["kind"] ?? "").trimmingCharacters(in: .whitespaces)
+        let top = library.kind == "movies" ? "movie" : library.kind == "shows" ? "show" : "artist"
+        let albums = kind == "album" && library.kind == "music"
+        guard kind.isEmpty || kind == top || albums else {
+            return json(400, ["code": "bad_request", "message": "this library lists no '\(kind)'"])
+        }
         let offset = max(Int(request.query["offset"] ?? "") ?? 0, 0)
         let limit = min(max(Int(request.query["limit"] ?? "") ?? 50, 1), 500)
-        let tag = "\"v\(s.browse.version)-\(library.id)-\(offset)-\(request.query["sort"] ?? "title")\""
+        let tag = "\"v\(s.browse.version)-\(library.id)-\(albums ? "albums-" : "")\(offset)-"
+            + "\(request.query["sort"] ?? "title")\""
         if request.headers["if-none-match"] == tag { return Answer(status: 304, headers: ["ETag": tag], body: Data()) }
         var items: [[String: Any]]
         let total: Int
         if library.generated {
             total = library.count
-            items = (offset..<min(offset + limit, library.count)).map { generated(library, $0) }
+            items = (offset..<min(offset + limit, library.count)).map {
+                albums ? generatedAlbum(library, $0) : generated(library, $0)
+            }
+        } else if albums {
+            // The music fixtures' one album.
+            total = 1
+            items = offset == 0 ? [album] : []
         } else if offset == 0 {
             let file = request.query["sort"] == "bitrate" || library.id == 2
                 ? "libraries/items_by_bitrate.json" : "libraries/items.json"
@@ -389,6 +404,22 @@ extension FixtureServer {
         return ["id": library.id * 100_000 + index, "library_id": library.id,
                 "kind": library.kind == "music" ? "artist" : "movie", "title": title, "sort_title": title,
                 "added_at": 1_761_300_000, "user_state": ["position_ms": 0, "watched": false, "play_count": 0]]
+    }
+
+    /// Where a generated music library's albums' ids start, past its artists'.
+    private static let albumIds = 50_000
+
+    /// The made-up album at `index` of a generated music library: one by
+    /// each artist, with its title ("A 00001") and a year.
+    private static func generatedAlbum(_ library: FixtureLibrary, _ index: Int) -> [String: Any] {
+        let artist = generated(library, index)
+        var out = artist
+        out["id"] = library.id * 100_000 + albumIds + index
+        out["kind"] = "album"
+        out["parent_id"] = artist["id"] as? Int ?? 0
+        out["parent_title"] = artist["title"] as? String ?? ""
+        out["year"] = 1990 + index % 30
+        return out
     }
 
     /// An item's watch state and rating as the fixture keeps them.
@@ -489,7 +520,9 @@ extension FixtureServer {
         if id == 301 { return patched(s, artist) }
         if id == 302 { return patched(s, album.merging(["genres": ["Ambient"], "files": [Any]()]) { a, _ in a }) }
         if let library = s.browse.libraries.first(where: { $0.generated && id / 100_000 == $0.id }) {
-            return generated(library, id % 100_000)
+            let index = id % 100_000
+            if library.kind == "music", index >= albumIds { return generatedAlbum(library, index - albumIds) }
+            return generated(library, index)
         }
         return summaries(s)[id]
     }

@@ -4,11 +4,11 @@ import SwiftUI
 
 /// A library's page for the sofa: Recommended, Library and Collections
 /// (not for music) as buttons across the top. Recommended has the rows of
-/// collections administrators put there. On Library a row of Sort, the
-/// order, Filter (with Clear while filtered) and Save as Smart Playlist, a
-/// row of letters when sorted by title, and the grid, read 100 titles at a
-/// time. Each row is a focus section, so up and down go from one to the
-/// next.
+/// collections administrators put there. On Library a row of Artists and
+/// Albums (in a music library), Sort, the order, Filter (with Clear while
+/// filtered) and Save as Smart Playlist, a row of letters when sorted by
+/// title, and the grid, read 100 titles at a time. Each row is a focus
+/// section, so up and down go from one to the next.
 struct LibraryView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: LibraryModel
@@ -103,9 +103,23 @@ struct LibraryView: View {
         }
     }
 
-    /// Sort, the order, Filter and Clear.
+    /// Artists and Albums in a music library, Sort, the order, Filter and Clear.
     private var controls: some View {
         HStack(spacing: 24) {
+            if let shown = model.listing {
+                ForEach(MusicListing.allCases, id: \.self) { choice in
+                    Button { model.list(choice) } label: {
+                        // The one listed has a check, as the tab showing has.
+                        if shown == choice {
+                            Label(choice.title, systemImage: "checkmark")
+                        } else {
+                            Text(choice.title)
+                        }
+                    }
+                    .accessibilityAddTraits(shown == choice ? .isSelected : [])
+                    .accessibilityIdentifier("library.list.\(choice.rawValue)")
+                }
+            }
             // tvOS gives a menu's button no accessibility label of its own,
             // whatever its label view shows: it is set here.
             Menu("Sort: \(model.params.sort.title)", systemImage: "arrow.up.arrow.down") {

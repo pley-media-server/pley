@@ -5,10 +5,11 @@ import PleyModel
 import PleyNetwork
 
 /// A library's page: its tabs (Recommended, its rows; Library, every title
-/// sorted and filtered; Collections, not for music), opened on the tab and
-/// view it was left in on this device, or on the view See all asks for. A
-/// tab reads only once shown. Save as… keeps the Library tab's filters and
-/// order as a smart playlist.
+/// sorted and filtered, a music library's artists or its albums;
+/// Collections, not for music), opened on the tab and view it was left in
+/// on this device, or on the view See all asks for. A tab reads only once
+/// shown. Save as… keeps the Library tab's filters and order as a smart
+/// playlist.
 /// The Library tab's grid reads 100 titles at a time (`LibraryGrid`); sorted
 /// by title with more than 30 and at most 2,000 titles it reads them all
 /// for the A to Z (`alpha`).
@@ -74,8 +75,12 @@ public final class LibraryModel: ObservableObject {
     /// The tabs this library has: music has no collections.
     public var tabs: [LibraryTab] { LibraryParams.tabs(for: library?.kind) }
 
-    /// The sorts this library offers.
-    public var sorts: [LibrarySort] { LibraryParams.sorts(for: library?.kind ?? .movies) }
+    /// The sorts this library offers: a music library's albums have theirs.
+    public var sorts: [LibrarySort] { LibraryParams.sorts(for: library?.kind ?? .movies, listing: params.listing) }
+
+    /// What a music library lists, its artists or its albums, for the
+    /// choice between them; `nil` for other libraries, which have none.
+    public var listing: MusicListing? { library?.kind == .music ? params.listing : nil }
 
     /// Whether filters are offered: not for music.
     public var filterable: Bool { library?.kind != .music }
@@ -136,6 +141,12 @@ public final class LibraryModel: ObservableObject {
         params.tab = tab
         remember()
         Task { await showTab() }
+    }
+
+    /// A music library's artists or its albums, by title from A to Z, from the top.
+    public func list(_ listing: MusicListing) {
+        guard self.listing != nil, listing != params.listing else { return }
+        change(params.listed(listing))
     }
 
     public func sort(by sort: LibrarySort) {

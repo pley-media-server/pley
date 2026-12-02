@@ -6973,7 +6973,7 @@
       }
     },
     "Show" : {
-      "comment" : "A library's filter: watched or not.",
+      "comment" : "A library's filter: watched or not; and a music library's choice of its artists or its albums.",
       "localizations" : {
         "es" : {
           "stringUnit" : {

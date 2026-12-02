@@ -50,6 +50,24 @@ private func eventually(_ condition: () -> Bool) async -> Bool {
         #expect(try await api.libraryItems(9, query, offset: 100, limit: 100, tag: tag) != nil)
     }
 
+    @Test func aMusicLibraryListsItsAlbumsByTheirKind() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let api = api(server)
+        let albums = try #require(try await api.libraryItems(3, LibraryQuery(kind: .album), offset: 0, limit: 100))
+        #expect(albums.page.items.map(\.kind) == [.album])
+        #expect(albums.page.items.first?.parentTitle == "Nils Frahm")
+        let asked = try #require(server.requests("/api/libraries/3/items").last)
+        #expect(asked.query["kind"] == "album" && asked.query["sort"] == "title")
+        // Artists are the library's own titles: no kind is sent.
+        _ = try await api.libraryItems(3, LibraryQuery(), offset: 0, limit: 100)
+        #expect(server.requests("/api/libraries/3/items").last?.query["kind"] == nil)
+        // A movie library has no albums: refused, as the server refuses it.
+        await #expect(throws: PleyError.self) {
+            try await api.libraryItems(1, LibraryQuery(kind: .album), offset: 0, limit: 100)
+        }
+    }
+
     @Test func theProfilesOrderIsSavedAndForgotten() async throws {
         let server = try await fixture()
         defer { server.stop() }

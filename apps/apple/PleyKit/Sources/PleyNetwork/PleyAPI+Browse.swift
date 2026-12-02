@@ -4,9 +4,11 @@ import PleyModel
 /// A request without a body.
 private struct Empty: Encodable, Sendable {}
 
-/// What `libraryItems` asks for: the listing's sort, order and filters, and
-/// the page (docs/API.md, `GET /api/libraries/{id}/items`).
+/// What `libraryItems` asks for: what the listing holds, its sort, order and
+/// filters, and the page (docs/API.md, `GET /api/libraries/{id}/items`).
 public struct LibraryQuery: Hashable, Sendable {
+    /// `album` for a music library's albums; `nil` for the library's own titles (a music library's artists).
+    public var kind: ItemKind?
     /// `title`, `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`.
     public var sort: String
     /// `asc` or `desc`.
@@ -16,8 +18,9 @@ public struct LibraryQuery: Hashable, Sendable {
     public var genre: String?
     public var year: Int?
 
-    public init(sort: String = "title", order: String = "asc", watched: Bool? = nil, genre: String? = nil,
-                year: Int? = nil) {
+    public init(kind: ItemKind? = nil, sort: String = "title", order: String = "asc", watched: Bool? = nil,
+                genre: String? = nil, year: Int? = nil) {
+        self.kind = kind
         self.sort = sort
         self.order = order
         self.watched = watched
@@ -25,9 +28,12 @@ public struct LibraryQuery: Hashable, Sendable {
         self.year = year
     }
 
-    /// The query of the page from `offset`, `limit` items long.
+    /// The query of the page from `offset`, `limit` items long; `kind`
+    /// first, as the web asks, and left out for the library's own titles.
     public func items(offset: Int, limit: Int) -> [URLQueryItem] {
-        var out = [URLQueryItem(name: "sort", value: sort), URLQueryItem(name: "order", value: order)]
+        var out: [URLQueryItem] = []
+        if let kind { out.append(URLQueryItem(name: "kind", value: kind.rawValue)) }
+        out += [URLQueryItem(name: "sort", value: sort), URLQueryItem(name: "order", value: order)]
         if let watched { out.append(URLQueryItem(name: "watched", value: watched ? "true" : "false")) }
         if let genre { out.append(URLQueryItem(name: "genre", value: genre)) }
         if let year { out.append(URLQueryItem(name: "year", value: String(year))) }

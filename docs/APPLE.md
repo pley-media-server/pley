@@ -222,7 +222,14 @@ behind it.
   back to the server's.
 - **A library**: **Recommended** (its rows: Continue Watching, then the
   collections administrators put there), **Library** (every title, in a
-  grid) and **Collections** (not for music). The grid reads 100 titles
+  grid) and **Collections** (not for music). A music library's Library
+  lists its **Artists** or all its **Albums**, chosen before Sort (a
+  segmented control in the toolbar on iPhone, iPad and Mac; two buttons
+  at the start of the row on Apple TV, the one listed with a check). An
+  album's tile says its artist and year ("Artist · 1999") and opens the
+  album; an artist's opens the artist. Choosing the other lists it from
+  the top, by title, A to Z, and albums sort by title, year, date added,
+  your rating and last played. The grid reads 100 titles
   at a time, the page showing and the next once it is 70 % through, keeps at most 2,000
   titles, and lets go of the pages furthest away. **Sort** offers the
   library's sorts (title, year, date added, rating, your rating, release
@@ -237,8 +244,9 @@ behind it.
   the side on iPhone, iPad and Mac (a tap or a drag; VoiceOver's "Jump to
   letter", swiped up and down), a row above the grid on Apple TV. A letter
   without titles is dim and goes to the next that has some. The page
-  opens as it was last left, for each server, profile and library, unless
-  See all asks for a view. Filters that hide everything say so, with
+  opens as it was last left (on its albums too), for each server, profile
+  and library, unless See all asks for a view. Filters that hide
+  everything say so, with
   Clear filters. **Save as Smart Playlist** (in More on iPhone, iPad and
   Mac, a button in the row on Apple TV) keeps the sort and filters
   showing as a smart playlist.

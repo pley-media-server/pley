@@ -4,10 +4,12 @@ import SwiftUI
 
 /// A library's page: Recommended (its rows, the collections administrators put
 /// there), Library (every title, sorted and filtered, in a grid read 100 at a
-/// time) and Collections (not for music). Sort is a menu with the order beside
-/// it; the filters are a sheet on iPhone and a menu on iPad and Mac; More has
-/// Save as Smart Playlist. Sorted by title, a strip of letters down the side
-/// jumps through the grid. The page opens as it was left, or as See all asks.
+/// time) and Collections (not for music). In a music library, Artists and
+/// Albums choose what the grid lists, before Sort. Sort is a menu with the
+/// order beside it; the filters are a sheet on iPhone and a menu on iPad and
+/// Mac; More has Save as Smart Playlist. Sorted by title, a strip of letters
+/// down the side jumps through the grid. The page opens as it was left, or as
+/// See all asks.
 struct LibraryView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: LibraryModel
@@ -122,6 +124,19 @@ struct LibraryView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if model.state == .loaded, model.params.tab == .library {
+            // A music library's artists or its albums, before Sort: a
+            // segmented choice of its own, as Live TV's views are.
+            if let shown = model.listing {
+                ToolbarItem(placement: .primaryAction) {
+                    Picker("Show", selection: Binding(get: { shown }, set: { model.list($0) })) {
+                        ForEach(MusicListing.allCases, id: \.self) { choice in
+                            Text(choice.title).tag(choice)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("library.list")
+                }
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 Menu {
                     Picker("Sort by", selection: Binding(get: { model.params.sort }, set: { model.sort(by: $0) })) {
