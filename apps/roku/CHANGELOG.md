@@ -56,6 +56,9 @@ describes how they are made.
   cross.
 - Filtered, a library's count says how many of its titles the filters
   keep ("3 of 175 movies"), as on Android TV.
+- An album's tracks and Now Playing's Up next look as on Android TV: the
+  tracks sit on the page, without a bar each, and the one with the focus
+  fills with the accent, so it no longer looks like the one playing.
 
 ### Fixed
 

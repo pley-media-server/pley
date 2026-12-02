@@ -1,8 +1,7 @@
 sub init()
     m.c = uiColors()
     uiRecolor(m.top, m.c)
-    m.background = m.top.findNode("background")
-    m.bar = m.top.findNode("bar")
+    m.fill = m.top.findNode("fill")
     m.title = m.top.findNode("title")
     m.subtitle = m.top.findNode("subtitle")
     m.duration = m.top.findNode("duration")
@@ -24,7 +23,6 @@ sub onContent()
         if m.isHeading then m.heading.text = track.title
     end if
     m.title.font = uiSystemFont(33)
-    m.background.visible = not m.isHeading
     m.title.visible = not m.isHeading
     m.title.text = track.title
     m.subtitle.text = track.subtitle
@@ -38,14 +36,17 @@ sub onContent()
     onFocus()
 end sub
 
+' Focused, the accent fills the row and the words go dark on it.
 sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus and not m.isHeading
-    m.bar.visible = focused
+    m.fill.visible = focused
     if focused
-        m.background.color = m.c.surface3
-        m.title.color = m.c.accentHover
+        m.title.color = m.c.accentFg
+        m.subtitle.color = themeAlpha(m.c.accentFg, "CC")
+        m.duration.color = m.c.accentFg
     else
-        m.background.color = m.c.surface
         m.title.color = m.c.fg
+        m.subtitle.color = m.c.muted
+        m.duration.color = m.c.muted
     end if
 end sub

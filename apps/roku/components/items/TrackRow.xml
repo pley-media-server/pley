@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A track in an album's or a playlist's list: its number and title (and
-     artist), and how long it is; or, in an album of several discs, a
-     disc's heading. -->
+<!-- A track in an album's list: its number and title (and artist), and
+     how long it is; or, in an album of several discs, a disc's heading.
+     As Android TV's track lines: on the page at rest, the accent filling
+     the one with the focus. -->
 <component name="TrackRow" extends="Group">
     <interface>
         <field id="itemContent" type="node" onChange="onContent" />
@@ -14,8 +15,7 @@
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
-        <Rectangle id="background" width="1124" height="80" color="0x12151AFF" />
-        <Rectangle id="bar" width="6" height="80" color="0x38BDF8FF" visible="false" />
+        <Poster id="fill" width="1124" height="80" uri="pkg:/images/ui/r6.9.png" blendColor="0x38BDF8FF" visible="false" />
         <!-- The title as wide as the row leaves it, short of the artist's
              column when there is one. -->
         <Label id="title" translation="[32, 0]" width="936" height="80" vertAlign="center" color="0xE9EBEFFF" font="font:SmallSystemFont" />
