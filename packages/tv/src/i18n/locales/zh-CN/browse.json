@@ -43,6 +43,10 @@
       "library": "媒体库",
       "collections": "合集"
     },
+    "listing": {
+      "artists": "艺人",
+      "albums": "专辑"
+    },
     "missing": "此媒体库不存在",
     "missingHint": "它可能已被移除，或此配置文件无法查看它。",
     "cantLoad": "无法加载此媒体库",

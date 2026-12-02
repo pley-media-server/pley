@@ -461,10 +461,67 @@ public class LibraryModelTests
         Assert.Equal(new[] { LibraryTab.Recommended, LibraryTab.Library }, state.Tabs);
         Assert.Equal(new LibraryParams(), state.Params);
         Assert.Equal(ByTitle, LastAsked);
-        Assert.Equal(new ArtistPage(5), state.Opens(5));
+        Assert.Equal(new ArtistPage(5), state.Opens(Artist(5)));
         Assert.Empty(state.Filters.Genres);
         Assert.Equal(TileKind.Square, state.Grid.Kind);
         Assert.Equal(0, data.CollectionAsks);
+    }
+
+    [Fact]
+    public void A_music_library_lists_its_albums_from_the_top_by_title_and_opens_on_them_again()
+    {
+        data.Set(ByTitle with { Sort = LibrarySort.Added, Order = SortOrder.Descending }, new[] { Artist(5, "Northbound") });
+        var albums = Enumerable.Range(1, 40).Select(i => Album(100 + i, i <= 20 ? $"Afterglow {i}" : $"Zenith {i}", "Northbound", 1990 + i)).ToList();
+        data.Set(AlbumsByTitle, albums);
+        var model = Model(libraryId: 2, saved: "sort=added");
+        Assert.Equal(new[] { MusicListing.Artists, MusicListing.Albums }, model.State.Value.Listings);
+        Assert.Equal(4, model.State.Value.Sorts.Count);
+
+        model.SetListing(MusicListing.Albums);
+        var state = model.State.Value;
+        // From the top, by title, A to Z: artists and albums sort by different things.
+        Assert.Equal(new LibraryParams(Listing: MusicListing.Albums), state.Params);
+        Assert.Equal(AlbumsByTitle, LastAsked);
+        Assert.Equal(new LibraryQuery { Kind = "album", Sort = LibrarySort.Title, Order = SortOrder.Ascending, Offset = 0, Limit = 200 }, data.Asked.Last());
+        Assert.Contains(LibrarySort.Year, state.Sorts);
+        // Each tile by its own kind: an album's square says its artist and year, and opens the album.
+        Assert.Equal(TileKind.Square, state.Grid.Kind);
+        var tile = Cells(model)[0]!;
+        Assert.Equal(("Afterglow 1", "Northbound · 1991"), (tile.Title, tile.Subtitle));
+        Assert.Equal(new AlbumPage(101), state.Opens(albums[0]));
+        // The A to Z goes through the albums by title.
+        Assert.Equal(20, state.Grid.Index!.PositionOf(AlphaIndex.Letters.ToList().IndexOf("Z")));
+        // Kept as the web keeps it.
+        Assert.Equal("list=albums", data.Kept[2]);
+
+        // The listing shown changes nothing.
+        var asked = data.Asked.Count;
+        model.SortBy(LibrarySort.Year);
+        model.SetListing(MusicListing.Albums);
+        Assert.Equal(LibrarySort.Year, model.State.Value.Params.Sort);
+        Assert.Equal(AlbumsByTitle with { Sort = LibrarySort.Year, Order = SortOrder.Descending }, LastAsked);
+        Assert.Equal("list=albums&sort=year", data.Kept[2]);
+        Assert.Equal(asked + 1, data.Asked.Count);
+
+        // Opened again, the library lists its albums as it was left; a page from before albums lists its artists.
+        Assert.Equal(new LibraryParams(Sort: LibrarySort.Year, Listing: MusicListing.Albums), Model(libraryId: 2).State.Value.Params);
+        data.Kept[2] = "sort=added";
+        Assert.Equal(MusicListing.Artists, Model(libraryId: 2).State.Value.Params.Listing);
+
+        model.SetListing(MusicListing.Artists);
+        Assert.Equal(new LibraryParams(), model.State.Value.Params);
+        Assert.Equal(ByTitle, LastAsked);
+        Assert.False(data.Kept.ContainsKey(2));
+    }
+
+    [Fact]
+    public void Only_music_lists_albums()
+    {
+        var model = Model(saved: "list=albums&sort=year");
+        Assert.Empty(model.State.Value.Listings);
+        Assert.Equal(new LibraryParams(Sort: LibrarySort.Year), model.State.Value.Params);
+        Assert.Equal(ByTitle with { Sort = LibrarySort.Year, Order = SortOrder.Descending }, LastAsked);
+        Assert.Equal(new PageKey.Item(7), model.State.Value.Opens(Movie(7)));
     }
 
     [Fact]

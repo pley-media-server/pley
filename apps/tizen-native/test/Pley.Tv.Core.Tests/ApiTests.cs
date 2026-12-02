@@ -226,6 +226,20 @@ public class ApiTests
     }
 
     [Fact]
+    public async Task A_music_librarys_albums_are_asked_for_with_their_kind_first()
+    {
+        var (api, server, _) = SignedIn();
+        server.On("GET", Home + "/api/libraries/2/items?kind=album&sort=year&order=desc&offset=0&limit=200", 200,
+            @"{""total"":1,""items"":[{""id"":41,""library_id"":2,""kind"":""album"",""title"":""Afterglow"",""parent_title"":""Northbound"",""year"":1999}]}");
+        var page = await api.LibraryItems(2, new Pley.Tv.Core.Ui.LibraryParams(Sort: LibrarySort.Year, Listing: Pley.Tv.Core.Ui.MusicListing.Albums).Query() with { Limit = 200 });
+        var album = Assert.Single(page.Items);
+        Assert.Equal(("album", "Northbound", 1999), (album.Kind, album.ParentTitle, album.Year));
+        // Artists are asked for as before, with no kind.
+        server.On("GET", Home + "/api/libraries/2/items?sort=title&order=asc&offset=0&limit=200", 200, @"{""total"":0,""items"":[]}");
+        await api.LibraryItems(2, new Pley.Tv.Core.Ui.LibraryParams().Query() with { Limit = 200 });
+    }
+
+    [Fact]
     public async Task Search_asks_for_200_of_each_and_reads_the_live_tv_channels_found()
     {
         var (api, server, _) = SignedIn();

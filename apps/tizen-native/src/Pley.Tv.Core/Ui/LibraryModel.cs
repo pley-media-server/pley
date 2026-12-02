@@ -423,13 +423,14 @@ internal sealed class LibraryListing : IDisposable
 /// - **Recommended:** the library's hubs, the rows administrators chose.
 /// - **Library:** every item, in a grid sized from the listing's total; sorted, ordered and
 ///   filtered by watched state, genre, year, resolution and dynamic range as the web does, with
-///   the A to Z when sorted by title. Sorted by bitrate, tiles say what the files are like;
+///   the A to Z when sorted by title; a music library's artists or its albums
+///   (<see cref="SetListing"/>). Sorted by bitrate, tiles say what the files are like;
 ///   filtered by resolution or dynamic range, they badge it. A big library is read as a window
 ///   that follows the grid (<see cref="Showing"/>).
 /// - **Collections:** the library's collections (not for music), by category, narrowed to one
 ///   category (<see cref="CollectionsView"/>).
 ///
-/// A page opened anew starts with the sort and filters the library was left in on this TV, on
+/// A page opened anew starts with the listing, sort and filters the library was left in on this TV, on
 /// its tab, or without one on the tab it was left on (Library the first time); opened with a
 /// view (a row's See all), it starts in that instead. A page the back stack brings back hands
 /// its own view back as <c>saved</c> (<see cref="LibraryParams.ToQueryString"/> of the state's
@@ -526,6 +527,9 @@ public sealed class LibraryModel : IDisposable
 
     /// <summary>Sorts by <paramref name="sort"/> in its own order (titles A to Z, the rest newest or best first).</summary>
     public void SortBy(string sort) => Choose(p => p.Sort == sort ? p : p.SortedBy(sort));
+
+    /// <summary>A music library's artists or albums: the other one from the top, by title, A to Z; the one listed stays as it is.</summary>
+    public void SetListing(MusicListing listing) => Choose(p => p.Listing == listing ? p : p.Listed(listing));
 
     /// <summary>"asc" or "desc".</summary>
     public void SetOrder(string order) => Choose(p => p with { Order = order });
@@ -749,7 +753,8 @@ public sealed class LibraryModel : IDisposable
             Params = shown,
             OpenedOn = openedOn,
             Tabs = LibraryParams.TabsFor(kind),
-            Sorts = LibraryParams.SortsFor(kind),
+            Sorts = LibraryParams.SortsFor(kind, shown.Listing),
+            Listings = LibraryParams.ListingsFor(kind),
             Filters = !music && filters.State.Value is { } f ? Offered(f) : new LibraryState().Filters,
             Grid = grid,
             Density = source.Settings.Value.GridDensity,

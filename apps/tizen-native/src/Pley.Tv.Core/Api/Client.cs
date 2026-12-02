@@ -135,6 +135,8 @@ public sealed record HistoryPage(long Total, IReadOnlyList<HistoryEntry> Entries
 /// <summary>Query values of <see cref="Api.LibraryItems"/>; null ones are left out.</summary>
 public sealed record LibraryQuery
 {
+    /// <summary>"album" lists a music library's albums; null its artists, or what any other library holds.</summary>
+    public string? Kind { get; init; }
     public string? Sort { get; init; }
     /// <summary>"asc" or "desc".</summary>
     public string? Order { get; init; }
@@ -382,8 +384,8 @@ public sealed class Api
     public Task<ItemsPage> LibraryItems(long id, LibraryQuery query, CancellationToken cancel = default) =>
         Get<ItemsPage>($"/api/libraries/{id}/items", new[]
         {
-            // In this order: the server's listing ETag hashes the query as written.
-            Q("sort", query.Sort), Q("order", query.Order), Q("watched", query.Watched), Q("genre", query.Genre),
+            // In this order: the server's listing ETag hashes the query as written; the kind first, as the web asks.
+            Q("kind", query.Kind), Q("sort", query.Sort), Q("order", query.Order), Q("watched", query.Watched), Q("genre", query.Genre),
             Q("year", query.Year), Q("resolution", query.Resolution), Q("dynamic_range", query.DynamicRange),
             Q("offset", query.Offset), Q("limit", query.Limit),
         }, cancel);

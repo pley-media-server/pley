@@ -18,6 +18,9 @@ import {
   fitParams,
   hasFilter,
   letterOf,
+  listed,
+  listingOf,
+  listingsFor,
   ParamsStore,
   qualityChoices,
   showsBadges,
@@ -146,6 +149,50 @@ describe("a library's sort and filters", () => {
     // Without a profile nothing is read or kept.
     new ParamsStore(kv, "http://nas:7539", null).set(4, added);
     expect(kept.size).toBe(1);
+  });
+});
+
+describe("a music library's artists and albums", () => {
+  const music = (over: Partial<LibraryParams>): LibraryParams => ({ ...fitParams(null, "music"), ...over });
+
+  it("are music's alone, and albums sort by year too", () => {
+    expect(listingsFor("music")).toEqual(["artists", "albums"]);
+    expect(listingsFor("movies")).toEqual([]);
+    expect(sortsFor("music", "albums")).toEqual(["title", "year", "added", "user_rating", "last_played"]);
+    expect(sortsFor("movies", "albums")).toEqual(sortsFor("movies"));
+    // Albums by year are kept; artists have no Year; elsewhere there are no albums.
+    expect(fitParams({ list: "albums", sort: "year", order: "asc" }, "music")).toEqual(music({ list: "albums", sort: "year", order: "asc" }));
+    expect(fitParams({ sort: "year", order: "desc" }, "music")).toMatchObject({ sort: "title" });
+    expect(fitParams({ list: "albums", sort: "year" }, "movies")).not.toHaveProperty("list");
+    expect(listingOf(fitParams({ list: "tracks" } as unknown as Partial<LibraryParams>, "music"))).toBe("artists");
+  });
+
+  it("switch from the top, by title, A to Z, and the one listed changes nothing", () => {
+    const albums = music({ list: "albums", sort: "last_played", order: "desc" });
+    expect(listed(albums, "artists")).toEqual(music({}));
+    expect(listed(albums, "artists")).not.toHaveProperty("list");
+    expect(listed(music({ sort: "added", order: "desc" }), "albums")).toEqual(music({ list: "albums" }));
+    expect(listed(albums, "albums")).toBe(albums);
+  });
+
+  it("count albums as listed, never out of the library's artists", () => {
+    expect(countLabel(8, "music", null, "albums")).toBe("8 albums");
+    expect(countLabel(1, "music", 12, "albums")).toBe("1 album");
+    expect(countLabel(12, "music", null, "artists")).toBe("12 artists");
+  });
+
+  it("are kept with the library's view, as list: albums, absent for artists", () => {
+    const kept = new Map<string, string>();
+    const kv = { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => void kept.set(k, v), remove: (k: string) => void kept.delete(k) };
+    const store = new ParamsStore(kv, "http://nas:7539", 1);
+    store.set(5, music({ list: "albums", sort: "year", order: "desc" }));
+    expect(JSON.parse(kept.get("pley.library.http://nas:7539.1.5")!)).toMatchObject({ list: "albums", sort: "year" });
+    expect(store.get(5, "music")).toEqual(music({ list: "albums", sort: "year", order: "desc" }));
+    store.set(5, listed(store.get(5, "music"), "artists"));
+    expect(JSON.parse(kept.get("pley.library.http://nas:7539.1.5")!)).not.toHaveProperty("list");
+    // A view kept before albums lists the artists.
+    kept.set("pley.library.http://nas:7539.1.6", JSON.stringify({ sort: "added", order: "desc", watched: null, genre: null, year: null }));
+    expect(listingOf(store.get(6, "music"))).toBe("artists");
   });
 });
 

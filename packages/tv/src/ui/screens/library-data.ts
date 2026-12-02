@@ -56,8 +56,13 @@ export function withChosen<T extends string>(offered: T[], chosen: T | null): T[
   return chosen && offered.indexOf(chosen) < 0 ? offered.concat([chosen]) : offered;
 }
 
-/** How a library is listed: sort, order and filters (the web's query string). */
+/** What a music library's Library tab lists (`list` in the web's address): its artists, or all its albums. */
+export type MusicListing = "artists" | "albums";
+
+/** How a library is listed: what it lists, sort, order and filters (the web's query string). */
 export interface LibraryParams {
+  /** A music library's albums (`kind=album`); left out for its artists, so a view kept from before albums lists them. */
+  list?: "albums";
   sort: LibrarySort;
   order: "asc" | "desc";
   /** false: unwatched only; true: watched only; null: all. */
@@ -73,11 +78,33 @@ export function sortLabel(sort: LibrarySort): string {
   return t(`browse.library.sorts.${sort}`);
 }
 
-/** The sorts each kind of library offers, in order. */
-export function sortsFor(kind: LibraryKind): LibrarySort[] {
-  if (kind === "music") return ["title", "added", "user_rating", "last_played"];
+/** The sorts each kind of library offers, in order; a music library's albums by year too (the web's ALBUM_SORTS). */
+export function sortsFor(kind: LibraryKind, listing: MusicListing = "artists"): LibrarySort[] {
+  if (kind === "music") return listing === "albums" ? ["title", "year", "added", "user_rating", "last_played"] : ["title", "added", "user_rating", "last_played"];
   const all: LibrarySort[] = ["title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate"];
   return kind === "shows" ? all.filter((s) => s !== "duration") : all;
+}
+
+/** What a library of `kind` lists, in the order of its chips: a music library's artists or albums; none to choose for the others. */
+export function listingsFor(kind: LibraryKind): MusicListing[] {
+  return kind === "music" ? ["artists", "albums"] : [];
+}
+
+export function listingOf(p: LibraryParams): MusicListing {
+  return p.list === "albums" ? "albums" : "artists";
+}
+
+/**
+ * The view listing `listing`: the other one from the top, by title, A to Z,
+ * as on the web, since artists and albums sort by different things; the one
+ * listed as it is.
+ */
+export function listed(p: LibraryParams, listing: MusicListing): LibraryParams {
+  if (listingOf(p) === listing) return p;
+  const next: LibraryParams = { ...p, sort: "title", order: "asc" };
+  if (listing === "albums") next.list = "albums";
+  else delete next.list;
+  return next;
 }
 
 /** A sort's own order: A to Z for titles, newest or highest first for the rest. */
@@ -240,14 +267,16 @@ export function describeSmartFilter(filter: string): string[] {
 }
 
 /**
- * Params as kept, made fit for the library: music has no filters; a sort
- * the kind doesn't offer is Title; a resolution or dynamic range that
- * isn't one of the server's is none.
+ * Params as kept, made fit for the library: only music lists albums, and
+ * has no filters; a sort the listing doesn't offer is Title; a resolution
+ * or dynamic range that isn't one of the server's is none.
  */
 export function fitParams(p: Partial<LibraryParams> | null, kind: LibraryKind): LibraryParams {
   const d = defaultParams();
-  const sort = p?.sort && sortsFor(kind).indexOf(p.sort) >= 0 ? p.sort : d.sort;
+  const albums = kind === "music" && p?.list === "albums";
+  const sort = p?.sort && sortsFor(kind, albums ? "albums" : "artists").indexOf(p.sort) >= 0 ? p.sort : d.sort;
   const order = p?.order === "asc" || p?.order === "desc" ? p.order : defaultOrder(sort);
+  if (albums) return { list: "albums", ...d, sort, order };
   if (kind === "music") return { ...d, sort, order };
   return {
     sort,
@@ -260,7 +289,7 @@ export function fitParams(p: Partial<LibraryParams> | null, kind: LibraryKind): 
   };
 }
 
-/** Each library's sort and filters, kept on the TV so it opens as it was left (per server). */
+/** Each library's listing, sort and filters, kept on the TV so it opens as it was left (per server). */
 export class ParamsStore {
   private readonly store: KeyValue;
   private readonly server: string;
@@ -330,10 +359,15 @@ export class TabStore {
   }
 }
 
-/** "1,500 movies", "1 show", "12 artists"; of a filtered listing, "23 of 1,500 movies". */
-export function countLabel(n: number, kind: LibraryKind, of: number | null = null): string {
-  const what = kind === "movies" ? "movies" : kind === "shows" ? "shows" : "artists";
+/**
+ * "1,500 movies", "1 show", "12 artists", "8 albums"; of a filtered listing,
+ * "23 of 1,500 movies". A library's own count is of its artists, so albums
+ * are only ever counted as listed.
+ */
+export function countLabel(n: number, kind: LibraryKind, of: number | null = null, listing: MusicListing = "artists"): string {
   const count = Math.round(n);
+  if (listing === "albums") return t("format.counts.albums", { count });
+  const what = kind === "movies" ? "movies" : kind === "shows" ? "shows" : "artists";
   return of === null ? t(`format.counts.${what}`, { count }) : t(`browse.library.countOf.${what}`, { shown: count, count: Math.round(of) });
 }
 
@@ -502,8 +536,9 @@ export class Listing {
 
   private query(offset: number, limit: number) {
     const p = this.params;
-    // In this order: the server's listing ETag hashes the query as written.
+    // In this order: the server's listing ETag hashes the query as written; a music library's albums say their kind first, as the web asks.
     return {
+      kind: p.list === "albums" ? ("album" as const) : undefined,
       sort: p.sort,
       order: p.order,
       watched: p.watched === null ? undefined : p.watched,
