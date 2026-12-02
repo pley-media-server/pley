@@ -152,18 +152,21 @@ end sub
 
 ' The season whose episodes show is checked in the list, as a panel's
 ' choice is: with the focus on the episodes, nothing said which season
-' they were. The list's rows read their entries as they bind, so the
-' entries are made again, the focus staying where it was.
+' they were. The list's rows read their entries as they bind, so the rows
+' whose check changes are made again in place, as the album's playing
+' track is: new content would scroll a long list back to its top.
 sub markSeason(seasonId as dynamic)
     content = m.seasons.content
     if content = invalid then return
-    entries = []
-    for each season in content.getChildren(-1, 0)
-        entries.Push({ itemId: season.itemId, title: season.title, index: season.index, episodes: season.episodes, watchedEpisodes: season.watchedEpisodes, checked: season.itemId = seasonId })
+    for i = 0 to content.getChildCount() - 1
+        season = content.getChild(i)
+        checked = season.itemId = seasonId
+        if checked <> (season.hasField("checked") and season.checked = true)
+            fresh = CreateObject("roSGNode", "ContentNode")
+            nodesFill(fresh, { itemId: season.itemId, title: season.title, index: season.index, episodes: season.episodes, watchedEpisodes: season.watchedEpisodes, checked: checked })
+            content.replaceChild(fresh, i)
+        end if
     end for
-    focused = m.seasons.itemFocused
-    m.seasons.content = nodesContent(entries)
-    if focused > 0 then m.seasons.jumpToItem = focused
 end sub
 
 sub onEpisode(event as object)
