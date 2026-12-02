@@ -17,6 +17,8 @@ describes how they are made.
 
 - On Rockchip boards whose Mali GPU tone maps HDR (`compose.mali.yaml`),
   transcodes of HDR take less of the processor.
+- The Docker guide says where to get libmali for `compose.mali.yaml`, and
+  which Mali kernel drivers lack Arm's security fixes.
 
 ### Fixed
 

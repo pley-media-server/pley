@@ -1121,12 +1121,16 @@ the start-up test.
 - **Tone mapping** is on the Mali GPU (`tonemap_opencl`) where OpenCL
   works with it: the Mali GPU's vendor driver (`/dev/mali0`) and Arm's
   user-space driver, libmali, which the Docker image doesn't carry; an
-  add-on hands over the host's
-  ([deploy/docker](../deploy/docker/README.md#hardware-transcoding)),
-  which OpenCL's loader takes alone (`OCL_ICD_VENDORS`). Otherwise the CPU
-  tone maps (`tonemapx`, else zimg's). Where `/dev/mali0` is there and
-  FFmpeg has `tonemap_opencl` but it isn't among the tone mappers that
-  work, the log says what it needs at every start.
+  add-on hands over a copy from the host, which OpenCL's loader takes
+  alone (`OCL_ICD_VENDORS`). Otherwise the CPU tone maps (`tonemapx`,
+  else zimg's). Where `/dev/mali0` is there and FFmpeg has
+  `tonemap_opencl` but it isn't among the tone mappers that work, the log
+  says what it needs at every start.
+  [deploy/docker](../deploy/docker/README.md#hardware-transcoding) says
+  where libmali comes from, and
+  [why the add-on is off](../deploy/docker/README.md#security) unless
+  turned on: a Mali kernel driver older than Arm's r56p0 lacks fixes for
+  flaws Arm published in September 2026.
 - **Tone mapping on the chip.** Where a start-up test of the whole route
   passes (`rkmpp_opencl`), HDR from Rockchip's decoder stays out of
   memory: RGA scales it into P010, OpenCL maps those frames (Arm's import
