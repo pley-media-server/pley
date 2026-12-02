@@ -37,8 +37,9 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Nodes.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Nav.brs" />
     <children>
-        <!-- The page's dark under the collapsed icons, clear by the pages'
-             gutter. -->
+        <!-- The page's dark under the collapsed icons, clear by x 160,
+             where the pages' lists and their focus fills start
+             (fade-left.png). -->
         <Poster id="shade" width="184" height="1080" uri="pkg:/images/ui/fade-left.png" blendColor="0x0B0D10FF" />
         <!-- As wide as the longest name needs (Rail.brs's openWidth). -->
         <Group id="panel" opacity="0">

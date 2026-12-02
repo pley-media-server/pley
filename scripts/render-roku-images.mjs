@@ -216,14 +216,16 @@ add("edge-round.png", 72, 72, `<circle cx="36" cy="36" r="35" fill="none" stroke
 add("switch.png", 80, 44, box(80, 44, 22, "#ffffff"));
 
 // The page's dark under the rail's collapsed icons, as Android TV's
-// (RailFadeSolidUntil, RailFadeClearFrom): the background (white, tinted)
-// at 90 % to 88 px, thinning to nothing at 184, short of the pages' 192 px
-// gutter.
+// (RailFadeSolidUntil): the background (white, tinted) at 90 % to 88 px of
+// the 184 the rail stretches it over, thinning to nothing at 160. Android TV
+// draws its fade over rows alone; the Roku's is over every page, so it
+// clears where the pages' lists start (32 px before the 192 px gutter),
+// rather than at 184, which darkened the start of their focus fills.
 add(
   "fade-left.png",
   64,
   4,
-  `<defs><linearGradient id="g">${stops([[0, 0.9], [0.48, 0.9], [1, 0]], WHITE)}</linearGradient></defs><rect width="64" height="4" fill="url(#g)"/>`,
+  `<defs><linearGradient id="g">${stops([[0, 0.9], [0.48, 0.9], [0.87, 0], [1, 0]], WHITE)}</linearGradient></defs><rect width="64" height="4" fill="url(#g)"/>`,
 );
 
 // The open rail's shadow on the page: white (the theme's shade, tinted) at

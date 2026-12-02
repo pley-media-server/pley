@@ -82,6 +82,9 @@ describes how they are made.
 - Live TV's guide shows each channel's number and name beside its logo,
   with a star for a favorite, and fills the row with the focus, as on
   Android TV, rather than the logo alone.
+- The dark under the rail's icons clears before the pages' lists, so the
+  start of a focused row in Settings, Sort libraries or Live TV's
+  categories is no longer shaded.
 - Skip Intro and Skip Credits are a button with rounded corners, its words
   followed by chevrons, as on Android TV, rather than a square outline.
 
