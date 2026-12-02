@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort, and an Albums folder in Kodi's lists.
+
 ## [0.1.14] - 2026-11-28
 
 ### Changed

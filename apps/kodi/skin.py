@@ -789,7 +789,8 @@ def item() -> ET.Element:
 
 def library() -> ET.Element:
     """A library (TvLibraryScreen): its name, the Recommended, Library and
-    Collections tabs, and on Library its sort, filters and grid."""
+    Collections tabs, and on Library what it lists (music: its artists or
+    albums), its sort, filters and grid."""
     down = nav(ondown=str(L.LIBRARY_CONTROLS), onleft=str(L.RAIL))
     tabs = []
     for id_, text in ((L.LIBRARY_RECOMMENDED, 30106), (L.LIBRARY_ALL, 30107), (L.LIBRARY_COLLECTIONS, 30005)):
@@ -828,6 +829,11 @@ def library() -> ET.Element:
         1640,
         80,
         [
+            # A music library's Artists and Albums, before the sort.
+            chip(L.LIBRARY_ARTISTS, None, L.word(30585)),
+            chip(L.LIBRARY_ARTISTS_ON, "check", ""),
+            chip(L.LIBRARY_ALBUMS, None, L.word(30215)),
+            chip(L.LIBRARY_ALBUMS_ON, "check", ""),
             chip(L.LIBRARY_SORT, "arrow-up-narrow-wide", ""),
             chip(L.LIBRARY_SORT_DOWN, "arrow-down-wide-narrow", ""),
             chip(L.LIBRARY_FILTER, "sliders-horizontal", ""),

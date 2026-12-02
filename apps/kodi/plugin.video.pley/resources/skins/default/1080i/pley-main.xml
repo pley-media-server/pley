@@ -18036,6 +18036,70 @@
           <onup>4012</onup>
           <ondown>4030</ondown>
           <onleft>100</onleft>
+          <control type="button" id="4027">
+            <top>0</top>
+            <height>80</height>
+            <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+            <texturefocus border="14" colordiffuse="FF38BDF8">round12.png</texturefocus>
+            <texturenofocus border="14">chip.png</texturenofocus>
+            <font>font27</font>
+            <textcolor>FFE9EBEF</textcolor>
+            <focusedcolor>FF03131F</focusedcolor>
+            <disabledcolor>FFE9EBEF</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>32</textoffsetx>
+            <label>$INFO[Window(Home).Property(pley.word.30585)]</label>
+            <width min="80" max="700">auto</width>
+          </control>
+          <control type="button" id="4127">
+            <top>0</top>
+            <height>80</height>
+            <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+            <texturefocus border="80,0,32,0">chip-check-focus.png</texturefocus>
+            <texturenofocus border="80,0,32,0">chip-check.png</texturenofocus>
+            <font>font27</font>
+            <textcolor>FFE9EBEF</textcolor>
+            <focusedcolor>FF03131F</focusedcolor>
+            <disabledcolor>FFE9EBEF</disabledcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <textoffsetx>32</textoffsetx>
+            <label />
+            <width min="160" max="700">auto</width>
+          </control>
+          <control type="button" id="4029">
+            <top>0</top>
+            <height>80</height>
+            <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+            <texturefocus border="14" colordiffuse="FF38BDF8">round12.png</texturefocus>
+            <texturenofocus border="14">chip.png</texturenofocus>
+            <font>font27</font>
+            <textcolor>FFE9EBEF</textcolor>
+            <focusedcolor>FF03131F</focusedcolor>
+            <disabledcolor>FFE9EBEF</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>32</textoffsetx>
+            <label>$INFO[Window(Home).Property(pley.word.30215)]</label>
+            <width min="80" max="700">auto</width>
+          </control>
+          <control type="button" id="4129">
+            <top>0</top>
+            <height>80</height>
+            <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
+            <texturefocus border="80,0,32,0">chip-check-focus.png</texturefocus>
+            <texturenofocus border="80,0,32,0">chip-check.png</texturenofocus>
+            <font>font27</font>
+            <textcolor>FFE9EBEF</textcolor>
+            <focusedcolor>FF03131F</focusedcolor>
+            <disabledcolor>FFE9EBEF</disabledcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <textoffsetx>32</textoffsetx>
+            <label />
+            <width min="160" max="700">auto</width>
+          </control>
           <control type="button" id="4021">
             <top>0</top>
             <height>80</height>

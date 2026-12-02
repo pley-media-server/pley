@@ -705,6 +705,120 @@ class WindowTest(unittest.TestCase):
             music.click(L.LIBRARY_SORT)
         self.assertEqual(dialogs.shown[0][0], ["Title", "Date added", "Your rating", "Last played"])
 
+    def test_a_music_library_lists_its_artists_or_its_albums(self):
+        artists = [
+            {"id": 1, "kind": "artist", "title": "Nadia Rose", "child_count": 2},
+            {"id": 2, "kind": "artist", "title": "Ostrander", "child_count": 1},
+        ]
+        albums = [
+            {"id": 40, "kind": "album", "title": "Blue Hour", "parent_id": 1, "parent_title": "Nadia Rose", "year": 2021},
+            {"id": 41, "kind": "album", "title": "Tidewater", "parent_id": 2, "parent_title": "Ostrander", "year": None},
+        ]
+        asked = []
+
+        def get(path, **query):
+            asked.append((path, query))
+            return {"items": list(albums), "total": 8} if query.get("kind") == "album" else {"items": list(artists), "total": 4}
+
+        win = FakeWindow()
+        win.session.get = get
+        music = window.Library(win, {"id": 6, "kind": "music", "name": "Music", "item_count": 4}, None)
+        music.load()
+        music.draw()
+        # Artists first, as before: no kind asked for, Artists on with its check, then Albums.
+        self.assertEqual(asked[-1], ("/api/libraries/6/items", {"sort": "title", "order": "asc", "offset": 0, "limit": window.PAGE}))
+        self.assertEqual((win.made[L.LIBRARY_ARTISTS].visible, win.made[L.LIBRARY_ARTISTS_ON].visible), (False, True))
+        self.assertEqual(win.made[L.LIBRARY_ARTISTS_ON].label, window.ICON_ROOM + "Artists")
+        self.assertEqual((win.made[L.LIBRARY_ALBUMS].visible, win.made[L.LIBRARY_ALBUMS_ON].visible), (True, False))
+        self.assertEqual(win.made[L.LIBRARY_COUNT].label, "4 artists")
+        grid = win.made[L.grid_list(L.LIBRARY_GRID, "square")]
+        self.assertEqual([(li.label, li.label2) for li in grid.items], [("Nadia Rose", "2 albums"), ("Ostrander", "1 album")])
+        # Sorted by when last played, then Albums: its albums from the top, by title A to Z.
+        with Dialogs(picks=[3]):
+            music.click(L.LIBRARY_SORT)
+        self.assertEqual((asked[-1][1]["sort"], asked[-1][1]["order"]), ("last_played", "desc"))
+        music.click(L.LIBRARY_ALBUMS)
+        self.assertEqual(asked[-1], ("/api/libraries/6/items", {"kind": "album", "sort": "title", "order": "asc", "offset": 0, "limit": window.PAGE}))
+        self.assertEqual(win.made[L.LIBRARY_SORT].label, window.ICON_ROOM + "Title")
+        self.assertTrue(win.made[L.LIBRARY_SORT].visible)
+        self.assertEqual((win.made[L.LIBRARY_ARTISTS].visible, win.made[L.LIBRARY_ARTISTS_ON].visible), (True, False))
+        self.assertEqual((win.made[L.LIBRARY_ALBUMS].visible, win.made[L.LIBRARY_ALBUMS_ON].visible), (False, True))
+        self.assertEqual(win.made[L.LIBRARY_ALBUMS_ON].label, window.ICON_ROOM + "Albums")
+        self.assertEqual(win.focused, L.LIBRARY_ALBUMS_ON)
+        # Each album as a square with its artist and year; counted as listed, never of the artists.
+        self.assertEqual([(li.label, li.label2, li.properties["kind"]) for li in grid.items], [("Blue Hour", "Nadia Rose · 2021", "album"), ("Tidewater", "Ostrander", "album")])
+        self.assertEqual(win.made[L.LIBRARY_COUNT].label, "8 albums")
+        # Albums sort by year too, and their next page is of albums.
+        with Dialogs(picks=[1]) as dialogs:
+            music.click(L.LIBRARY_SORT)
+        self.assertEqual(dialogs.shown[0][0], ["Title", "Year", "Date added", "Your rating", "Last played"])
+        self.assertEqual((asked[-1][1]["kind"], asked[-1][1]["sort"], asked[-1][1]["order"]), ("album", "year", "desc"))
+        win.later = at_once
+        music.more()
+        self.assertEqual((asked[-1][1]["kind"], asked[-1][1]["offset"]), ("album", 2))
+        # An album opens its own page, as from its artist's.
+        win.made[L.grid_list(L.LIBRARY_GRID, "square")].selected = 0
+        music.click(L.grid_list(L.LIBRARY_GRID, "square"))
+        self.assertIsInstance(win.opened[-1], window.Item)
+        self.assertEqual(win.opened[-1].item_id, 40)
+        # The one listed again changes nothing.
+        before = len(asked)
+        music.click(L.LIBRARY_ALBUMS_ON)
+        self.assertEqual((len(asked), music.sort, win.focused), (before, "year", L.LIBRARY_ALBUMS_ON))
+        # A server that refuses leaves the list as it was.
+        win.session.get = lambda path, **query: (_ for _ in ()).throw(window.api.ApiError(500, "internal", "down"))
+        music.click(L.LIBRARY_ARTISTS)
+        self.assertEqual((music.listing, music.sort), ("albums", "year"))
+        self.assertEqual(len(win.toasts), 1)
+        # Artists again: no kind, by title.
+        win.session.get = get
+        music.click(L.LIBRARY_ARTISTS)
+        self.assertEqual(asked[-1], ("/api/libraries/6/items", {"sort": "title", "order": "asc", "offset": 0, "limit": window.PAGE}))
+        self.assertEqual(win.focused, L.LIBRARY_ARTISTS_ON)
+        self.assertEqual(win.made[L.LIBRARY_COUNT].label, "4 artists")
+        # Other libraries list their titles, with neither chip.
+        movies = window.Library(win, {"id": 4, "kind": "movies", "name": "Movies"}, None)
+        movies.load()
+        movies.draw()
+        self.assertNotIn("kind", asked[-1][1])
+        for chip in (L.LIBRARY_ARTISTS, L.LIBRARY_ARTISTS_ON, L.LIBRARY_ALBUMS, L.LIBRARY_ALBUMS_ON):
+            self.assertFalse(win.made[chip].visible)
+
+    def test_a_music_library_opens_on_what_it_listed_last(self):
+        settings = window.kodi.xbmcaddon.settings
+        profile = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, profile, True)
+        before = dict(settings)
+        self.addCleanup(lambda: (settings.clear(), settings.update(before)))
+        settings.update({"_profile": profile, "server_id": "srv-1"})
+        music, other = {"id": 6, "kind": "music", "name": "Music"}, {"id": 9, "kind": "music", "name": "Concerts"}
+
+        def opened(library, me=7):
+            win = FakeWindow()
+            win.libraries, win.me = [music, other], {"id": me}
+            win.session.get = lambda path, **query: {"items": [], "total": 0}
+            page = window.Library(win, library, None)
+            page.draw = lambda: None
+            return page
+
+        # Artists the first time; Albums once left on it, as the tab is kept.
+        self.assertEqual(opened(music).listing, "artists")
+        opened(music).click(L.LIBRARY_ALBUMS)
+        self.assertEqual(opened(music).listing, "albums")
+        self.assertEqual(opened(music).query(0)["kind"], "album")
+        # Its sort starts afresh, as every library's does.
+        self.assertEqual(opened(music).sort, "title")
+        # Each library keeps its own, and each profile its own.
+        self.assertEqual(opened(other).listing, "artists")
+        self.assertEqual(opened(music, me=8).listing, "artists")
+        opened(music).click(L.LIBRARY_ARTISTS)
+        self.assertEqual(opened(music).listing, "artists")
+        with open(os.path.join(profile, window.kodi.REMEMBERED), encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"library_list/srv-1/7/6": "artists"})
+        # A value that isn't one lists artists.
+        window.kodi.remember("library_list/srv-1/7/6", "tracks")
+        self.assertEqual(opened(music).listing, "artists")
+
     def test_a_library_opens_on_the_tab_it_was_left_on(self):
         settings = window.kodi.xbmcaddon.settings
         profile = tempfile.mkdtemp()

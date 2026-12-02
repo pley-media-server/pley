@@ -132,6 +132,7 @@ TEXT = {
     "category": 30577,
     "all_categories": 30582,
     "collection_in_library": 30584,
+    "artists": 30585,
     "look": 30161,
     "look_pley": 30162,
     "look_kodi": 30163,
