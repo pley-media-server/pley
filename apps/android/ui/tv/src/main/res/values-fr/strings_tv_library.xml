@@ -17,6 +17,8 @@
     <string name="tv_library_order">Ordre</string>
     <string name="tv_library_ascending">Croissant</string>
     <string name="tv_library_descending">Décroissant</string>
+    <string name="tv_library_listing_artists">Artistes</string>
+    <string name="tv_library_listing_albums">Albums</string>
 
     <string name="tv_library_filter">Filtrer</string>
     <string name="tv_library_show">Afficher</string>
@@ -48,6 +50,11 @@
         <item quantity="one">%1$s artiste</item>
         <item quantity="many">%1$s d’artistes</item>
         <item quantity="other">%1$s artistes</item>
+    </plurals>
+    <plurals name="tv_library_count_albums">
+        <item quantity="one">%1$s album</item>
+        <item quantity="many">%1$s d’albums</item>
+        <item quantity="other">%1$s albums</item>
     </plurals>
     <plurals name="tv_library_count_of_movies">
         <item quantity="one">%1$s sur %2$s film</item>

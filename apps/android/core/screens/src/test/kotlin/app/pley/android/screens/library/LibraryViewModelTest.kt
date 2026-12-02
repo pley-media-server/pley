@@ -11,6 +11,7 @@ import app.pley.android.model.CollectionSummary
 import app.pley.android.model.DynamicRangeFilter
 import app.pley.android.model.Hub
 import app.pley.android.model.Hubs
+import app.pley.android.model.ItemKind
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryFilters
 import app.pley.android.model.LibraryKind
@@ -504,6 +505,70 @@ class LibraryViewModelTest {
         assertEquals(byTitle, items.asked.last())
         assertEquals(PleyKey.Artist(5), state.opens(5))
         job.cancel()
+    }
+
+    @Test
+    fun aMusicLibraryListsItsAlbumsAsWellAsItsArtists() = runTest(dispatcher) {
+        val albumsByTitle = LibraryQuery(LibrarySort.Title, SortOrder.Ascending, kind = ItemKind.Album)
+        items.set(byTitle, LibraryItems(1, listOf(movie(5, "Harbour Lights", ItemKind.Artist, libraryId = 2))))
+        items.set(albumsByTitle, LibraryItems(1, listOf(movie(7, "Night Drive", ItemKind.Album, libraryId = 2))))
+        val vm = viewModel(libraryId = 2)
+        val job = launch { vm.state.collect {} }
+        advanceUntilIdle()
+        assertEquals(MusicListing.Artists, vm.state.value.listing)
+        assertEquals(PleyKey.Artist(5), vm.state.value.opens(5))
+        vm.sortBy(LibrarySort.LastPlayed)
+        advanceUntilIdle()
+
+        // Albums start by title, A to Z, whatever the artists were sorted by.
+        vm.list(MusicListing.Albums)
+        advanceUntilIdle()
+        val state = vm.state.value
+        assertEquals(LibraryParams(listing = MusicListing.Albums), state.params)
+        assertEquals(MusicListing.Albums, state.listing)
+        assertEquals(albumsByTitle, items.asked.last())
+        assertEquals(LibraryParams.sortsFor(LibraryKind.Music, MusicListing.Albums), state.sorts)
+        assertEquals(MusicListing.Albums, state.grid.listing)
+        assertEquals(TileLook.Square, state.grid.look)
+        assertEquals(PleyKey.Album(7), state.opens(7))
+        assertEquals("list=albums", views.kept[2])
+        vm.sortBy(LibrarySort.Year)
+        advanceUntilIdle()
+        assertEquals(LibraryQuery(LibrarySort.Year, SortOrder.Descending, kind = ItemKind.Album), items.asked.last())
+        assertEquals("list=albums&sort=year", views.kept[2])
+
+        // And back to the artists, by title.
+        vm.list(MusicListing.Artists)
+        advanceUntilIdle()
+        assertEquals(byTitle, items.asked.last())
+        assertEquals(LibraryParams(), vm.state.value.params)
+        assertNull("the default view is forgotten", views.kept[2])
+        job.cancel()
+    }
+
+    @Test
+    fun aMusicLibraryLeftOnItsAlbumsOpensOnThem() = runTest(dispatcher) {
+        views.kept[2] = "list=albums&sort=added"
+        val byAdded = LibraryQuery(LibrarySort.Added, SortOrder.Descending, kind = ItemKind.Album)
+        // Each tile opens by what its item is: an artist among them would still open as one.
+        items.set(byAdded, LibraryItems(2, listOf(movie(7, "Night Drive", ItemKind.Album, libraryId = 2), movie(5, "Harbour Lights", ItemKind.Artist, libraryId = 2))))
+        val vm = viewModel(libraryId = 2)
+        val job = launch { vm.state.collect {} }
+        advanceUntilIdle()
+        assertEquals(LibraryParams(sort = LibrarySort.Added, listing = MusicListing.Albums), vm.state.value.params)
+        assertEquals(listOf(byAdded), items.asked.distinct())
+        assertEquals(PleyKey.Album(7), vm.state.value.opens(7))
+        assertEquals(PleyKey.Artist(5), vm.state.value.opens(5))
+        job.cancel()
+
+        // A movie library has no albums: what a hand-made address asks is let go.
+        val movies = viewModel(libraryId = 1, saved = "list=albums")
+        val moviesJob = launch { movies.state.collect {} }
+        advanceUntilIdle()
+        assertNull(movies.state.value.listing)
+        assertEquals(LibraryParams(), movies.state.value.params)
+        assertEquals(byTitle, items.asked.last())
+        moviesJob.cancel()
     }
 
     @Test

@@ -7,6 +7,7 @@ import app.pley.android.model.DynamicRangeFilter
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
 import app.pley.android.model.ItemDetail
+import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryFilters
@@ -55,6 +56,8 @@ data class LibraryQuery(
     val year: Int? = null,
     val resolution: ResolutionFilter? = null,
     val dynamicRange: DynamicRangeFilter? = null,
+    /** What is listed: [ItemKind.Album] for a music library's albums; `null` its top-level items (movies, shows, artists). */
+    val kind: ItemKind? = null,
 )
 
 /**

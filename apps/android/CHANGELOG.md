@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort.
+
 ### Changed
 
 - In the car, a book's Speed button goes from 1× to 1.25× to 1.5× and

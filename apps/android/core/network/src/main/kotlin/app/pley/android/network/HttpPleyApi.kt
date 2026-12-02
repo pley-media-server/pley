@@ -32,6 +32,7 @@ import app.pley.android.model.ImageKind
 import app.pley.android.model.ItemCollections
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemIds
+import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemList
 import app.pley.android.model.ItemsPage
 import app.pley.android.model.DynamicRangeFilter
@@ -181,12 +182,14 @@ class HttpPleyApi(
         year: Int?,
         resolution: ResolutionFilter?,
         dynamicRange: DynamicRangeFilter?,
+        kind: ItemKind?,
         offset: Int,
         limit: Int?,
     ): ItemsPage = get(
         ItemsPage.serializer(),
         "api", "libraries", libraryId, "items",
         query = listOf(
+            "kind" to kind?.wire,
             "sort" to sort.wire,
             "order" to order?.wire,
             "watched" to watched?.toString(),
