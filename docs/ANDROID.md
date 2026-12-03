@@ -735,6 +735,15 @@ its best file, a show by its best episode.
   sorted by bitrate, each also shows its bitrate and size. Recommended
   rows, collections, playlists, search and Home show none.
 
+A music library's Library tab lists its artists or all its albums, as on
+the web: **Artists** and **Albums** are chips before the sort, on phones
+and TVs, the one shown selected. Choosing the other lists it by title, A
+to Z, from the top of the grid (albums also sort by year), and the
+library opens on it again (`list=albums`, with the sort). An album's tile
+says its artist and year ("Harbour Lights · 2023") and opens its page,
+as an artist's page does; the count says how many albums are listed. The
+A to Z jump and the phone's fast scroller go by the albums' titles.
+
 A movie or show library's Recommended tab shows the rows administrators
 chose for it, and Home those chosen for Home, where collections of the same
 title in several libraries are one row. A row's title on a phone, and its

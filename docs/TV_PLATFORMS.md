@@ -332,6 +332,22 @@ takes no casts: whoever stands at the TV is choosing, and a cast would
 choose for them. The rules are in `packages/tv/test/fixtures/tracks.json`
 too.
 
+### Artists and albums
+
+A music library's Library tab lists its artists or its albums. Its chips
+start with Artists and Albums, before Sort, the one listed shown chosen;
+Down from the tabs lands on Artists. Choosing the other lists it from the
+top, by title, A to Z, since the two sort by different things: artists by
+title, date added, your rating or last played; albums by those and year.
+Choosing the one listed changes nothing. An album's tile says its artist
+and year under its title and opens the album's page. The count says what
+is listed ("8 albums"), never "of" the library's count, which is of its
+artists, and the A to Z jump goes through albums by title. The choice is
+kept with the library's sort and opens again with it; a view kept before
+it opens on artists, and so does a Recommended row's See all. Albums are
+asked for with `kind=album` ([API.md](API.md#libraries)). Both Samsung
+apps work this way.
+
 ### Collections
 
 A movie or show library's Recommended tab shows the rows administrators
@@ -792,9 +808,11 @@ phone sets up), Who's watching? with PINs, and
 Home: the hero, the server's rows and the rail, and item pages: the hero
 and its buttons, seasons and episodes, Extras, Cast and More Like This,
 and the side panels; library pages (the chips and panels, the filters by
-resolution and dynamic range among them, the grid with the A to Z jump,
-Recommended, and Collections grouped by category with the Category chip,
-as [Collections](#collections) describes) and the Libraries page;
+resolution and dynamic range among them, a music library's artists or
+albums as [Artists and albums](#artists-and-albums) describes, the grid
+with the A to Z jump, Recommended, and Collections grouped by category
+with the Category chip, as [Collections](#collections) describes) and the
+Libraries page;
 search (the field and the TV's keyboard, results in rows, each with all
 the server finds, up to 200, Live TV's channels in a row before People
 that play the one chosen, recent searches); people's pages (the photo, the name and a row per role); the

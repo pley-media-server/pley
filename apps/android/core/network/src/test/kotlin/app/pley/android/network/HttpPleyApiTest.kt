@@ -18,6 +18,7 @@ import app.pley.android.model.SubtitleResult
 import app.pley.android.model.EntryIds
 import app.pley.android.model.ImageKind
 import app.pley.android.model.ItemIds
+import app.pley.android.model.ItemKind
 import app.pley.android.model.DynamicRangeFilter
 import app.pley.android.model.LibraryIds
 import app.pley.android.model.LibrarySort
@@ -146,6 +147,9 @@ class HttpPleyApiTest {
                 "GET /api/libraries/1/items?sort=bitrate&resolution=4k&dynamic_range=dolby_vision&offset=0",
             ) {
                 libraryItems(1, LibrarySort.Bitrate, resolution = ResolutionFilter.Uhd, dynamicRange = DynamicRangeFilter.DolbyVision)
+            },
+            Golden("libraryItems (a music library's albums)", json("libraries/albums.json"), "GET /api/libraries/3/items?kind=album&sort=year&offset=0&limit=200") {
+                libraryItems(3, LibrarySort.Year, kind = ItemKind.Album, limit = 200)
             },
             Golden("libraryFilters", json("libraries/filters.json"), "GET /api/libraries/1/filters") { libraryFilters(1) },
             Golden("libraryHubs", json("libraries/hubs.json"), "GET /api/libraries/1/hubs") { libraryHubs(1) },

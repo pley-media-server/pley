@@ -67,6 +67,7 @@ import app.pley.android.screens.collection.CategoryChoice
 import app.pley.android.screens.library.LibraryDeps
 import app.pley.android.screens.library.LibraryUiState
 import app.pley.android.screens.library.LibraryViewModel
+import app.pley.android.screens.library.MusicListing
 import app.pley.android.screens.library.TileLook
 import app.pley.android.screens.screensGraph
 import app.pley.android.ui.tv.R
@@ -89,13 +90,13 @@ import kotlinx.coroutines.launch
 /**
  * A library's page on TV (design spec §4.2, mockup tv-library): the name
  * at the top left and the tabs on the same line at the right, then the
- * tab: the Library tab's chips (Sort, Filter, Unwatched, Genre, Year, the
- * resolution and dynamic range while one is chosen, and the count) over a
- * grid of six posters a row with the A to Z jump beside it; the
- * Recommended tab's rows; the Collections tab's grid. Sort and filters
- * open in a side panel. The first tile has focus, or the one focused last
- * when coming back. A library opens on the tab it was left on, on
- * Recommended the first time.
+ * tab: the Library tab's chips (a music library's Artists and Albums,
+ * Sort, Filter, Unwatched, Genre, Year, the resolution and dynamic range
+ * while one is chosen, and the count) over a grid of six posters a row
+ * with the A to Z jump beside it; the Recommended tab's rows; the
+ * Collections tab's grid. Sort and filters open in a side panel. The first
+ * tile has focus, or the one focused last when coming back. A library
+ * opens on the tab it was left on, on Recommended the first time.
  */
 @Composable
 internal fun TvLibraryScreen(key: PleyKey.Library) {
@@ -273,6 +274,20 @@ private fun TvLibraryTab(
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(ChipsTop))
         ChipRow(Modifier.focusRequester(contentFocus).upTo(tabFocus)) {
+            state.listing?.let { listing ->
+                TvChip(
+                    label = stringResource(R.string.tv_library_listing_artists),
+                    selected = listing == MusicListing.Artists,
+                    onClick = { vm.list(MusicListing.Artists) },
+                    modifier = Modifier.rememberedFocus(memory, "chip/artists"),
+                )
+                TvChip(
+                    label = stringResource(R.string.tv_library_listing_albums),
+                    selected = listing == MusicListing.Albums,
+                    onClick = { vm.list(MusicListing.Albums) },
+                    modifier = Modifier.rememberedFocus(memory, "chip/albums"),
+                )
+            }
             TvChip(
                 label = stringResource(tvSortLabel(params.sort)),
                 icon = if (params.effectiveOrder == SortOrder.Ascending) PleyIcons.ArrowUpNarrowWide else PleyIcons.ArrowDownWideNarrow,
@@ -327,13 +342,14 @@ private fun TvLibraryTab(
                 }
             }
             if (cells != null) {
-                // "23 of 342 movies" when filtered.
-                val of = state.library?.itemCount?.takeIf { params.filtered && it >= cells.total }
+                // "23 of 342 movies" when filtered. The library's count is of its artists: albums are counted as listed.
+                val albums = state.grid.listing == MusicListing.Albums
+                val of = state.library?.itemCount?.takeIf { !albums && params.filtered && it >= cells.total }
                 BasicText(
-                    if (of != null) {
-                        tvCountOf(resources, tvItemsOfPlural(state.kind), cells.total, of)
-                    } else {
-                        tvCount(resources, tvItemsPlural(state.kind), cells.total)
+                    when {
+                        of != null -> tvCountOf(resources, tvItemsOfPlural(state.kind), cells.total, of)
+                        albums -> tvCount(resources, R.plurals.tv_library_count_albums, cells.total)
+                        else -> tvCount(resources, tvItemsPlural(state.kind), cells.total)
                     },
                     style = PleyType.Tv.Caption.copy(color = PleyColors.Muted),
                     maxLines = 1,

@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -32,8 +34,10 @@ import app.pley.android.model.ItemSummary
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryFilters
 import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibrarySort
 import app.pley.android.model.MediaSummary
 import app.pley.android.model.ResolutionFilter
+import app.pley.android.model.SortOrder
 import app.pley.android.screens.LibraryTab
 import app.pley.android.screens.Navigator
 import app.pley.android.screens.PleyKey
@@ -58,7 +62,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A library's grid on a phone as its listing arrives: the cards already shown stay as they are. */
+/** A library's grid on a phone as its listing arrives (the cards already shown stay as they are), and what its chips list. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w412dp-h915dp-xxhdpi")
 class LibraryGridTest {
@@ -70,15 +74,18 @@ class LibraryGridTest {
     private val listing = MutableStateFlow<Loadable<LibraryItems>>(Loadable.Loading)
     private val filters = MutableStateFlow<Loadable<LibraryFilters>>(Loadable.Ready(LibraryFilters(), fresh = true))
 
-    private val deps = LibraryDeps(
+    private val deps = depsOf(movies) { listing }
+
+    /** A page of [library], its listing for each query from [items]. */
+    private fun depsOf(library: Library, items: (LibraryQuery) -> Flow<Loadable<LibraryItems>>) = LibraryDeps(
         libraries = object : LibrariesRepository {
-            override fun libraries(): Flow<Loadable<List<Library>>> = flowOf(Loadable.Ready(listOf(movies), fresh = true))
+            override fun libraries(): Flow<Loadable<List<Library>>> = flowOf(Loadable.Ready(listOf(library), fresh = true))
             override suspend fun refresh() = Unit
             override suspend fun sort(ids: List<Long>) = Unit
             override suspend fun forgetOrder() = Unit
         },
         items = object : LibraryItemsRepository {
-            override fun items(libraryId: Long, query: LibraryQuery): Flow<Loadable<LibraryItems>> = listing
+            override fun items(libraryId: Long, query: LibraryQuery): Flow<Loadable<LibraryItems>> = items(query)
             override fun filters(libraryId: Long): Flow<Loadable<LibraryFilters>> = filters
         },
         hubs = object : HubsRepository {
@@ -180,5 +187,44 @@ class LibraryGridTest {
         compose.waitForIdle()
         assertEquals(emptyList<String>(), badges())
         compose.onNodeWithText("Resolution").assertExists()
+    }
+
+    @Test
+    fun aMusicLibraryListsItsArtistsOrItsAlbums() {
+        val music = Library(3, "Music", LibraryKind.Music, itemCount = 2)
+        val artists = listOf(5L, 6L).map { id -> ItemSummary(id = id, libraryId = 3, kind = ItemKind.Artist, title = "Artist $id", sortTitle = "Artist $id", childCount = 2) }
+        val album = ItemSummary(id = 7, libraryId = 3, kind = ItemKind.Album, title = "Night Drive", sortTitle = "Night Drive", parentTitle = "Artist 5", year = 1999)
+        val asked = mutableListOf<LibraryQuery>()
+        val deps = depsOf(music) { query ->
+            asked += query
+            val items = if (query.kind == ItemKind.Album) listOf(album) else artists
+            flowOf(Loadable.Ready(LibraryItems(items.size, items), fresh = true))
+        }
+        val resources = ApplicationProvider.getApplicationContext<android.content.Context>().resources
+        val vm = LibraryViewModel(music.id, LibraryTab.Library, "sort=added", deps, PhoneTiles { resources })
+        compose.setContent {
+            Page {
+                val state by vm.state.collectAsStateWithLifecycle()
+                LibraryPane(state, vm, rememberSkeleton(animated = false))
+            }
+        }
+        compose.waitForIdle()
+        // Before the sort, the listing chosen; the count is the artists'.
+        compose.onNodeWithText("Artists").assertIsSelected()
+        compose.onNodeWithText("Albums").assertIsNotSelected()
+        compose.onNodeWithText("Date added").assertExists()
+        compose.onNodeWithText("2 artists").assertExists()
+
+        compose.onNodeWithText("Albums").performClick()
+        compose.waitForIdle()
+        assertEquals(LibraryQuery(LibrarySort.Title, SortOrder.Ascending, kind = ItemKind.Album), asked.last())
+        compose.onNodeWithText("Albums").assertIsSelected()
+        // Sorted by title again: the artists' sort is not the albums'.
+        compose.onNodeWithText("Title").assertExists()
+        compose.onNodeWithText("1 album").assertExists()
+        // An album's tile: its artist and year under its title, and it opens the album.
+        assertEquals("Artist 5 · 1999", vm.state.value.grid.cells.valueOrNull!![0]!!.subtitle)
+        compose.onAllNodesWithContentDescription("Night Drive", substring = true).onFirst().performClick()
+        assertEquals(PleyKey.Album(7), opened.last())
     }
 }

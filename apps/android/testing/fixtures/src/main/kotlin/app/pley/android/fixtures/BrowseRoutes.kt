@@ -62,9 +62,9 @@ internal class BrowseRoutes(private val s: State) {
             library(v[0])?.let { Reply.json(Library.serializer(), it) } ?: Reply.notFound("no such library")
         },
         route("GET", "/api/libraries/*/items", LIBRARY) { call, c, v -> listing(call, c, v[0]) },
-        route("GET", "/api/libraries/*/filters", LIBRARY) { _, _, v ->
+        route("GET", "/api/libraries/*/filters", LIBRARY) { call, _, v ->
             val library = library(v[0]) ?: return@route Reply.notFound("no such library")
-            val items = top(library.id)
+            val items = listed(library, call.query("kind")) ?: return@route Reply.badRequest("this library lists no '${call.query("kind")}'")
             val video = library.kind != LibraryKind.Music
             Reply.json(
                 LibraryFilters.serializer(),
@@ -155,11 +155,37 @@ internal class BrowseRoutes(private val s: State) {
 
     private fun top(library: Long): List<ItemDetail> = catalog.topLevel[library].orEmpty().mapNotNull(catalog::item)
 
+    /** Every album of a music library: its artists' albums. */
+    private fun albums(library: Long): List<ItemDetail> =
+        top(library).flatMap { artist -> catalog.children[artist.id].orEmpty().mapNotNull(catalog::item) }
+
+    /**
+     * What a listing of [library] holds, as the server's `kind` says: its
+     * titles (without one, or its titles' own kind), or a music library's
+     * albums (`album`); `null` for any other kind, which is refused.
+     */
+    private fun listed(library: Library, kind: String?): List<ItemDetail>? {
+        val wanted = kind?.trim().orEmpty()
+        val top = when (library.kind) {
+            LibraryKind.Movies -> ItemKind.Movie
+            LibraryKind.Shows -> ItemKind.Show
+            LibraryKind.Music -> ItemKind.Artist
+            LibraryKind.Audiobooks -> ItemKind.Audiobook
+            LibraryKind.Unknown -> null
+        }
+        return when {
+            wanted.isEmpty() || wanted == top?.wire -> top(library.id)
+            wanted == ItemKind.Album.wire && library.kind == LibraryKind.Music -> albums(library.id)
+            else -> null
+        }
+    }
+
     // ---------------------------------------------------------------- listings
 
     /**
-     * GET /api/libraries/{id}/items, with an ETag that changes with the
-     * query and the profile's state, and 304 for a tag that still holds.
+     * GET /api/libraries/{id}/items (`kind=album`: a music library's
+     * albums), with an ETag that changes with the query and the profile's
+     * state, and 304 for a tag that still holds.
      */
     private fun listing(call: Call, caller: Caller, id: String): MockResponse {
         val library = library(id) ?: return Reply.notFound("no such library")
@@ -183,7 +209,7 @@ internal class BrowseRoutes(private val s: State) {
             DynamicRangeFilter.of(value) ?: return Reply.badRequest("unknown dynamic_range '$value'")
         }
 
-        var items = top(library.id)
+        var items = listed(library, call.query("kind")) ?: return Reply.badRequest("this library lists no '${call.query("kind")}'")
         call.query("genre")?.let { genre -> items = items.filter { genre in it.genres } }
         call.query("year")?.toIntOrNull()?.let { year -> items = items.filter { it.year == year } }
         call.query("watched")?.let { watched -> items = items.filter { views.state(it, profile).watched == (watched == "true") } }
@@ -261,11 +287,7 @@ internal class BrowseRoutes(private val s: State) {
 
     /** The newest of a library: movies, shows, or albums. */
     private fun recent(library: Library): List<ItemDetail> {
-        val items = if (library.id == FixtureIds.MUSIC) {
-            top(library.id).flatMap { artist -> catalog.children[artist.id].orEmpty().mapNotNull(catalog::item) }
-        } else {
-            top(library.id)
-        }
+        val items = if (library.id == FixtureIds.MUSIC) albums(library.id) else top(library.id)
         return items.sortedByDescending { it.addedAt }.take(20)
     }
 

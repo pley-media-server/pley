@@ -76,6 +76,7 @@ class SkinTest(unittest.TestCase):
             L.ITEM_INFO_LINE, L.ITEM_INFO_SUMMARY, L.ITEM_SEASONS,
             L.LIBRARY_TITLE, L.LIBRARY_SORT, L.LIBRARY_SORT_DOWN, L.LIBRARY_FILTER, L.LIBRARY_FILTER_ON, L.LIBRARY_UNWATCHED, L.LIBRARY_GENRE,
             L.LIBRARY_YEAR, L.LIBRARY_UNWATCHED_ON, L.LIBRARY_GENRE_ON, L.LIBRARY_YEAR_ON, L.LIBRARY_COUNT, L.LIBRARY_EMPTY, L.SEARCH_FIELD, L.SEARCH_EMPTY_TITLE, L.SEARCH_EMPTY_BODY,
+            L.LIBRARY_ARTISTS, L.LIBRARY_ARTISTS_ON, L.LIBRARY_ALBUMS, L.LIBRARY_ALBUMS_ON,
             L.GRID_TITLE, L.GRID_SUBTITLE, L.GRID_EMPTY, L.NOTICE_TITLE, L.NOTICE_BODY, L.NOTICE_FIRST, L.NOTICE_SECOND,
             L.LIBRARIES_TITLE, L.LIBRARIES_BUTTONS, L.LIBRARIES_SORT, L.LIBRARIES_LIST, L.TOAST_LABEL,
         }
@@ -101,6 +102,19 @@ class SkinTest(unittest.TestCase):
         for grid in (L.LIBRARY_GRID, L.GRID_LISTS):
             wanted |= {L.grid_list(grid, s) for s in L.GRID_SHAPES}
         self.assertEqual(sorted(wanted - ids), [])
+
+    def test_a_music_librarys_artists_and_albums_come_before_the_sort(self):
+        row = next(c for c in parse(L.WINDOW).iter("control") if c.get("id") == str(L.LIBRARY_CONTROLS))
+        chips = [int(c.get("id")) for c in row.findall("control")]
+        self.assertEqual(chips[:5], [L.LIBRARY_ARTISTS, L.LIBRARY_ARTISTS_ON, L.LIBRARY_ALBUMS, L.LIBRARY_ALBUMS_ON, L.LIBRARY_SORT])
+
+    def test_down_from_the_chips_reaches_the_grid_shown(self):
+        # A hidden target passes focus on by its own navigation: from the
+        # posters' grid, down to the rows, never to a music library's squares.
+        row = next(c for c in parse(L.WINDOW).iter("control") if c.get("id") == str(L.LIBRARY_CONTROLS))
+        squares = L.grid_list(L.LIBRARY_GRID, "square")
+        downs = [(d.get("condition"), d.text) for d in row.findall("ondown")]
+        self.assertEqual(downs, [("Control.IsVisible(%d)" % squares, str(squares)), ("!Control.IsVisible(%d)" % squares, str(L.grid_list(L.LIBRARY_GRID, "grid")))])
 
     def test_library_posters_draw_their_quality_badges(self):
         from pley import window

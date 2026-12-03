@@ -43,6 +43,10 @@
       "library": "Bibliothèque",
       "collections": "Collections"
     },
+    "listing": {
+      "artists": "Artistes",
+      "albums": "Albums"
+    },
     "missing": "Cette bibliothèque est introuvable",
     "missingHint": "Elle a peut-être été supprimée, ou ce profil ne la voit pas.",
     "cantLoad": "Impossible de charger cette bibliothèque",

@@ -4,13 +4,14 @@
 //!
 //! The header is a 44 dp row at y 27: the name at x 96 and the tabs at the right safe edge, 8
 //! apart; Up from a tab's content goes to the tab shown. The Library tab has its chips at y 80
-//! (Sort, Filter, Unwatched, Genre, Year, the resolution and dynamic range while chosen, then the
-//! count where it fits whole; sliding with focus when they don't all fit) and its grid's focused
-//! row at y 136;
-//! the jump control sits at x 872, level with that row. The view (sort, order, filters) and the
-//! tab are kept per server, profile and library, read off the main thread before the page shows
-//! (500 ms at most); a row's See all opens its collection, or for a row that is none (a server
-//! before collections were rows) the Library tab in its order, kept only once changed.
+//! (a music library's Artists and Albums first, then Sort, Filter, Unwatched, Genre, Year, the
+//! resolution and dynamic range while chosen, then the count where it fits whole; sliding with
+//! focus when they don't all fit) and its grid's focused row at y 136;
+//! the jump control sits at x 872, level with that row. The view (what it lists, sort, order,
+//! filters) and the tab are kept per server, profile and library, read off the main thread before
+//! the page shows (500 ms at most); a row's See all opens its collection, or for a row that is
+//! none (a server before collections were rows) the Library tab in its order, kept only once
+//! changed.
 
 use std::time::{Duration, Instant};
 
@@ -35,9 +36,9 @@ use crate::listing::{Listing, WINDOW_ABOVE, WINDOW_ABOVE_LOW};
 use crate::parts::{Line, Rest, column_message, failed_title, titled_panel_lines};
 use crate::tiles::{Cell, Quality, page_of, requests};
 use crate::view::{
-    collection_count, collections_label, count_label, default_order, default_view, filtered, fit, opening_tab,
-    range_label, resolution_label, see_all_sort, see_all_view, smart_filter_of, sort_label, sorts_for, tab_label,
-    tabs_for, unfiltered,
+    collection_count, collections_label, count_label, default_order, default_view, filtered, fit, list_label, listing,
+    lists_for, opening_tab, range_label, resolution_label, see_all_sort, see_all_view, smart_filter_of, sort_label,
+    sorts_for, tab_label, tabs_for, unfiltered,
 };
 
 /// The header row's top and height.
@@ -248,9 +249,11 @@ impl Screen for LibraryScreen {
         };
         let initial = self.opened == Some(shown);
         let tab_id = ui.id("tabs").with(shown.as_str());
+        // The Library tab's first chip: a music library's Artists, else Sort.
+        let first_chip = lists_for(library.kind).first().map_or("sort", |l| l.as_str());
         // The header first: the tab's panels draw over it.
         let down = match shown {
-            LibraryTab::Library => ui.id("chips").with("sort"),
+            LibraryTab::Library => ui.id("chips").with(first_chip),
             LibraryTab::Recommended => ui.id("rows"),
             LibraryTab::Collections => match &self.collections {
                 Some(col) if col.has_chip() => ui.id("collection-chips").with("category"),
@@ -599,9 +602,15 @@ impl GridTab {
             None => (0, 0),
         };
         let year_label = self.view.year.map(|y| y.to_string());
-        // Each chip's name, label and button.
+        // Each chip's name, label and button: a music library's listings first, the one shown
+        // chosen, then the sort.
+        let lists = lists_for(library.kind);
+        let mut chips: Vec<(&'static str, &str, Button)> = lists
+            .iter()
+            .map(|l| (l.as_str(), list_label(*l), Button::chip(list_label(*l)).selected(*l == self.view.list)))
+            .collect();
         let sort = sort_label(self.view.sort);
-        let mut chips: Vec<(&'static str, &str, Button)> = vec![("sort", sort, Button::chip(sort).icon(sort_icon))];
+        chips.push(("sort", sort, Button::chip(sort).icon(sort_icon)));
         if !self.music {
             let filter = t!("library.chips.filter");
             chips.push(("filter", filter, Button::chip(filter).icon(Icon::SlidersHorizontal)));
@@ -676,7 +685,7 @@ impl GridTab {
         // ("23 of 1,5…") it would say nothing.
         if let Some(total) = total {
             let of = (filtered_view && library.item_count >= total as i64).then_some(library.item_count);
-            let text = count_label(total as i64, library.kind, of);
+            let text = count_label(total as i64, library.kind, self.view.list, of);
             let room = right - end - COUNT_GAP;
             if ui.measure(&text, &theme::CAPTION, &TextOpts::line(f32::MAX)).w <= room {
                 let y = CHIPS_Y + (theme::BUTTON_HEIGHT - theme::CAPTION.line_height) / 2.0;
@@ -684,9 +693,14 @@ impl GridTab {
                 ui.text(at, &text, &theme::CAPTION, &TextOpts::line(room), theme::muted());
             }
         }
+        // The other listing: from the top, by title, A to Z; kept like the sort.
+        if let Some(list) = acted.and_then(|name| lists.iter().copied().find(|l| l.as_str() == name)) {
+            let view = listing(&self.view, list);
+            self.set_view(cx, library, view, true);
+        }
         match acted {
             Some("sort") => {
-                let at = sorts_for(library.kind).iter().position(|s| *s == self.view.sort).unwrap_or(0);
+                let at = self.initial_line(Panel::Sort, library);
                 self.open_panel(Panel::Sort, at);
             }
             Some("filter") => self.open_panel(Panel::Filter, self.show_line()),
@@ -785,7 +799,9 @@ impl GridTab {
     /// The line focus opens `panel` on: the choice in force.
     fn initial_line(&self, panel: Panel, library: &Library) -> usize {
         match panel {
-            Panel::Sort => sorts_for(library.kind).iter().position(|s| *s == self.view.sort).unwrap_or(0),
+            Panel::Sort => {
+                sorts_for(library.kind, self.view.list).iter().position(|s| *s == self.view.sort).unwrap_or(0)
+            }
             Panel::Filter => self.show_line(),
             Panel::Genre => self.genre_line(),
             Panel::Year => self.year_line(),
@@ -800,7 +816,7 @@ impl GridTab {
         let open = self.panel.is_some();
         let panel = self.panel.unwrap_or(self.last_panel);
         let initial = self.initial_line(panel, library);
-        let sorts = sorts_for(library.kind);
+        let sorts = sorts_for(library.kind, self.view.list);
         let panel_id = ui.id("panel");
         let list_id = ui.id(("panel-list", panel as u8));
         let mut chosen = None;

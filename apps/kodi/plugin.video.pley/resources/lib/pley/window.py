@@ -54,6 +54,10 @@ KIND_SORTS = {
     "shows": tuple(s for s in SORTS if s != "duration"),
     "music": ("title", "added", "user_rating", "last_played"),
 }
+# What a music library's Library tab lists (the web's MusicListing), and
+# what its albums sort by (ALBUM_SORTS): a year too.
+LISTINGS = ("artists", "albums")
+ALBUM_SORTS = ("title", "year", "added", "user_rating", "last_played")
 SORT_NAMES = {
     "title": "sort_title",
     "added": "sort_added",
@@ -2097,7 +2101,8 @@ def credits_line(detail: dict) -> str:
 
 class Library(Screen):
     """A library (TvLibraryScreen): Recommended (its rows), Library (every
-    title, sorted and filtered, in a grid) and Collections."""
+    title, sorted and filtered, in a grid; a music library's artists or
+    albums) and Collections."""
 
     name = "library"
     backdrop = False
@@ -2112,6 +2117,13 @@ class Library(Screen):
         key = self.remembered_as()
         kept = kodi.remembered(key, "all") if key else "all"
         self.tab = kept if kept in self.tabs() else "all"
+        # A music library lists its artists or its albums, kept as its tab
+        # is; the others list their titles (None).
+        self.listing = None
+        if library.get("kind") == "music":
+            key = self.remembered_as("library_list")
+            kept = kodi.remembered(key, "artists") if key else "artists"
+            self.listing = kept if kept in LISTINGS else "artists"
         self.sort = "title"
         self.descending = False
         self.watched = None  # all, False: unwatched, True: watched
@@ -2141,24 +2153,33 @@ class Library(Screen):
             return ("recommended", "all")
         return ("recommended", "all", "collections")
 
-    def remembered_as(self):
-        """Where this library's tab is remembered: the server, the profile
-        and the library (None without a profile: nothing is kept)."""
+    def remembered_as(self, what: str = "library_tab"):
+        """Where this library's tab (`library_tab`), or what it lists
+        (`library_list`), is remembered: the server, the profile and the
+        library (None without a profile: nothing is kept)."""
         server = kodi.setting("server_id") or kodi.setting("server_url")
         profile = self.win.me.get("id")
         if not server or profile is None:
             return None
-        return "library_tab/%s/%s/%s" % (server, profile, self.library["id"])
+        return "%s/%s/%s/%s" % (what, server, profile, self.library["id"])
 
     @property
     def shape(self) -> str:
         return "square" if self.library.get("kind") == "music" else "grid"
 
+    @property
+    def albums(self) -> bool:
+        return self.listing == "albums"
+
     def sorts(self) -> tuple:
+        if self.albums:
+            return ALBUM_SORTS
         return KIND_SORTS.get(self.library.get("kind"), SORTS)
 
     def query(self, offset: int) -> dict:
         q = {"sort": self.sort, "order": "desc" if self.descending else "asc", "offset": offset, "limit": PAGE}
+        if self.albums:
+            q["kind"] = "album"
         if self.watched is not None:
             q["watched"] = "true" if self.watched else "false"
         if self.genre:
@@ -2291,7 +2312,7 @@ class Library(Screen):
             # A category chosen that has gone since (deleted, emptied) is
             # let go before its chip is labeled.
             self.category = categories.chosen(self.category, categories.groups(self.collections or [], self.categories))
-            hidden = (L.LIBRARY_SORT, L.LIBRARY_FILTER, L.LIBRARY_UNWATCHED, L.LIBRARY_GENRE, L.LIBRARY_YEAR)
+            hidden = (L.LIBRARY_ARTISTS, L.LIBRARY_ALBUMS, L.LIBRARY_SORT, L.LIBRARY_FILTER, L.LIBRARY_UNWATCHED, L.LIBRARY_GENRE, L.LIBRARY_YEAR)
             for chip, offered, on, text in self.collection_chips():
                 win.visible(chip, offered and not on)
                 win.visible(chip + 100, offered and on)
@@ -2300,6 +2321,12 @@ class Library(Screen):
             win.visible(chip, False)
             win.visible(chip + 100, False)
         if self.tab == "all":
+            # A music library's Artists and Albums: the one listed shows its
+            # twin, with a check. Other libraries have neither.
+            for chip, listing in ((L.LIBRARY_ARTISTS, "artists"), (L.LIBRARY_ALBUMS, "albums")):
+                win.visible(chip, self.listing is not None and self.listing != listing)
+                win.visible(chip + 100, self.listing == listing)
+                win.put(chip + 100, ICON_ROOM + T(listing))
             sort_name = T(SORT_NAMES[self.sort])
             win.visible(L.LIBRARY_SORT, not self.descending)
             win.visible(L.LIBRARY_SORT_DOWN, self.descending)
@@ -2313,8 +2340,10 @@ class Library(Screen):
                 win.visible(chip, not music and not on)
                 win.visible(chip + 100, not music and on)
                 win.put(chip + 100, ICON_ROOM + text)
-            noun = library_noun(self.library)
-            every = self.library.get("item_count")
+            noun = "albums" if self.albums else library_noun(self.library)
+            # The library's own count is of its artists: albums are only
+            # counted as listed.
+            every = None if self.albums else self.library.get("item_count")
             if self.filtered and every is not None and every >= self.total:
                 # "23 of 342 movies"
                 win.put(L.LIBRARY_COUNT, kodi.counted("count_of_" + noun, every) % (kodi.number(self.total), kodi.number(every)))
@@ -2415,11 +2444,32 @@ class Library(Screen):
             return self.win.toast(T("server_error") % e.message, 6)
         self.draw()
 
+    def switch_listing(self, listing: str) -> None:
+        """Artists or Albums: the other list from its top, by title A to Z
+        (the two sort by different things), kept as the tab is. What the
+        server refused leaves the list as it was."""
+        if listing != self.listing:
+            before = (self.listing, self.sort, self.descending)
+            self.listing, self.sort, self.descending = listing, "title", False
+            try:
+                self.load()
+            except api.ApiError as e:
+                self.listing, self.sort, self.descending = before
+                return self.win.toast(T("server_error") % e.message, 6)
+            key = self.remembered_as("library_list")
+            if key:
+                kodi.remember(key, listing)
+            self.draw()
+        self.win.setFocusId(L.LIBRARY_ALBUMS_ON if self.albums else L.LIBRARY_ARTISTS_ON)
+
     def click(self, control_id: int) -> None:
         win = self.win
         tabs = {L.LIBRARY_RECOMMENDED: "recommended", L.LIBRARY_ALL: "all", L.LIBRARY_COLLECTIONS: "collections"}
         if control_id in tabs or control_id - 100 in tabs:
             return self.switch(tabs.get(control_id) or tabs[control_id - 100])
+        listings = {L.LIBRARY_ARTISTS: "artists", L.LIBRARY_ALBUMS: "albums"}
+        if control_id in listings or control_id - 100 in listings:
+            return self.switch_listing(listings.get(control_id) or listings[control_id - 100])
         if control_id in (L.LIBRARY_SORT, L.LIBRARY_SORT_DOWN):
             sorts = self.sorts()
             names = [T(SORT_NAMES[s]) for s in sorts]

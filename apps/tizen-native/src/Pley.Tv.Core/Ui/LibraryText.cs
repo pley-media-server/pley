@@ -9,6 +9,10 @@ namespace Pley.Tv.Core.Ui;
 /// <summary>A chip over the Library tab's grid, in the order they stand.</summary>
 public enum LibraryChipKind
 {
+    /// <summary>A music library's artists (<see cref="LibraryModel.SetListing"/>); selected while listed.</summary>
+    Artists,
+    /// <summary>A music library's albums; selected while listed.</summary>
+    Albums,
     /// <summary>Opens the Sort panel; says the sort, its icon the order.</summary>
     Sort,
     /// <summary>Opens the Filter panel.</summary>
@@ -156,6 +160,9 @@ public static class LibraryText
     public static string TabLibrary => Strings.T("library.tabs.library");
     public static string TabCollections => Strings.T("library.tabs.collections");
 
+    public static string ListArtists => Strings.T("library.listing.artists");
+    public static string ListAlbums => Strings.T("library.listing.albums");
+
     public static string SortTitle => Strings.T("library.sorts.title");
     public static string SortYear => Strings.T("library.sorts.year");
     public static string SortAdded => Strings.T("library.sorts.added");
@@ -291,6 +298,9 @@ public static class LibraryText
         _ => Strings.Count("library.countOf.movies", of, ("shown", n)),
     };
 
+    /// <summary>"8 albums": a music library's albums, as listed.</summary>
+    public static string AlbumsCount(long n) => Strings.Count("library.count.albums", n);
+
     /// <summary>"3 collections".</summary>
     public static string CollectionsCount(long n) => Strings.Count("library.count.collections", n);
 
@@ -366,18 +376,21 @@ public static class LibraryText
     // ---- the Library tab
 
     /// <summary>
-    /// The chips over the grid: Sort (the sort, its icon the order); then, but for music, Filter,
-    /// Unwatched, and Genre and Year when the library has some or one is chosen. The row has no room
-    /// for two more: a resolution and a dynamic range are chosen in the Filter panel, and have a chip
-    /// only while chosen, saying it ("4K", "Dolby Vision").
+    /// The chips over the grid: a music library's Artists and Albums first, the one listed selected;
+    /// Sort (the sort, its icon the order); then, but for music, Filter, Unwatched, and Genre and Year
+    /// when the library has some or one is chosen. The row has no room for two more: a resolution and
+    /// a dynamic range are chosen in the Filter panel, and have a chip only while chosen, saying it
+    /// ("4K", "Dolby Vision").
     /// </summary>
     public static IReadOnlyList<LibraryChip> Chips(LibraryState state)
     {
         var p = state.Params;
-        var chips = new List<LibraryChip>
-        {
-            new LibraryChip(LibraryChipKind.Sort, SortLabel(p.Sort), Icon: p.EffectiveOrder == SortOrder.Ascending ? "arrow-up-narrow-wide" : "arrow-down-wide-narrow"),
-        };
+        var chips = state.Listings
+            .Select(l => l == MusicListing.Albums
+                ? new LibraryChip(LibraryChipKind.Albums, ListAlbums, Selected: p.Listing == l)
+                : new LibraryChip(LibraryChipKind.Artists, ListArtists, Selected: p.Listing == l))
+            .ToList();
+        chips.Add(new LibraryChip(LibraryChipKind.Sort, SortLabel(p.Sort), Icon: p.EffectiveOrder == SortOrder.Ascending ? "arrow-up-narrow-wide" : "arrow-down-wide-narrow"));
         if (state.Kind == "music") return chips;
         chips.Add(new LibraryChip(LibraryChipKind.Filter, Filter, Icon: "sliders-horizontal"));
         chips.Add(new LibraryChip(LibraryChipKind.Unwatched, Unwatched, Selected: p.Watched == false));
@@ -421,12 +434,14 @@ public static class LibraryText
 
     /// <summary>
     /// The count after the chips: "1,500 movies", or filtered "23 of 1,500 movies" (out of the
-    /// library's own count); null while the listing isn't known.
+    /// library's own count); "8 albums" as listed, the library's count being of its artists; null
+    /// while the listing isn't known.
     /// </summary>
     public static string? CountLine(LibraryState state)
     {
         var cells = state.Grid.Cells.Value;
         if (cells == null) return null;
+        if (state.Params.Listing == MusicListing.Albums) return AlbumsCount(cells.Total);
         return state.Filtered && state.Library?.ItemCount is { } all && all >= cells.Total ? CountOf(state.Kind, cells.Total, all) : Count(state.Kind, cells.Total);
     }
 

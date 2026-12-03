@@ -213,6 +213,16 @@ static class LibraryKit
     public static ItemSummary Movie(long id, string? title = null, string kind = "movie") =>
         new ItemSummary { Id = id, LibraryId = 1, Kind = kind, Title = title ?? $"Movie {id}", SortTitle = title ?? $"Movie {id}" };
 
+    /// <summary>A music library's albums by title, as the server is asked for them.</summary>
+    public static readonly LibraryQuery AlbumsByTitle = ByTitle with { Kind = "album" };
+
+    public static ItemSummary Artist(long id, string? name = null) =>
+        new ItemSummary { Id = id, LibraryId = 2, Kind = "artist", Title = name ?? $"Artist {id}", SortTitle = name ?? $"Artist {id}" };
+
+    /// <summary>An album, with its artist as the server lists albums (parent_title).</summary>
+    public static ItemSummary Album(long id, string title, string artist, int? year = null) =>
+        new ItemSummary { Id = id, LibraryId = 2, Kind = "album", Title = title, SortTitle = title, ParentTitle = artist, Year = year };
+
     public static Collection Collection(long id, string title, long count) =>
         new Collection { Id = id, LibraryId = 1, Title = title, ItemCount = count, PosterUrl = $"/api/collections/{id}/images/poster" };
 }

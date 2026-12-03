@@ -1406,6 +1406,11 @@ msgctxt "#30584"
 msgid "In %s"
 msgstr "在 %s 中"
 
+#. What a music library lists: its artists, or its albums
+msgctxt "#30585"
+msgid "Artists"
+msgstr "艺人"
+
 msgctxt "#30600"
 msgid "Language"
 msgstr "语言"

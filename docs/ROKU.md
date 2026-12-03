@@ -61,9 +61,9 @@ Home, opens it over the page, their names beside them, and Right or Back
 closes it, the focus back where it was. An entry chosen there switches
 pages, closing the pages opened over Home, as Android TV's rail does; Back
 on Home's rail leaves the app. The pages start at Android TV's gutter,
-right of the collapsed rail, and libraries show seven posters a row, as
-its grid does. The players, Now Playing, signing in and text pages have
-the screen to themselves.
+right of the collapsed rail, and libraries show seven posters a row, or
+a music library five squares, as its grid does. The players, Now
+Playing, signing in and text pages have the screen to themselves.
 
 Beside it, as on Android TV and the native Samsung app, a hero shows the
 first of Continue Watching, else the newest title in the rows: its
@@ -192,8 +192,8 @@ it. A playlist's entries move with the Options key's Move.
 
 A library has the tabs Recommended, Library and Collections (a music
 library has no Collections), and opens on Recommended. The Library tab
-shows the sort and filters it was left with, kept on the Roku for each
-server, profile and library. The sort's chip shows its name and its
+shows the listing, sort and filters it was left with, kept on the Roku for
+each server, profile and library. The sort's chip shows its name and its
 order's arrow ("Title" and the rising bars), and its panel marks the
 current sort with that arrow; OK on it turns the order around. Audiobook
 libraries are in the web and desktop apps: the server gives this app none,
@@ -202,6 +202,14 @@ nor their books on Home, in search or in history.
 - **Library** is a grid of posters, 70 at a time as the focus comes near
   the next ones; places a jump passes over show empty frames until their
   titles come.
+- **Artists and Albums:** a music library's Library tab lists its artists
+  or its albums (`kind=album`), as the web's does: two chips before the
+  sort's, the one shown selected. Albums are square, with the artist and
+  the year under the title ("Artist · 1999"), sort by title, year, date
+  added, your rating or last played, and open the album's page; the count
+  says how many albums are listed. Choosing the other listing goes back to
+  its top, by title A to Z; the filters stay, and the Filter panel offers
+  the listing's own genres and years.
 - **Pictures:** a title without one, or whose picture fails, shows Pley's
   mark in its frame, as the other apps do on their placeholder; the line
   under it names it. The glyph on the mark's front poster is the title's
@@ -1092,7 +1100,8 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   filters as a smart playlist, shows a library's collections by category
   and one category alone, plays a collection of movies and a smart one
   of shows, opens a Home row of two libraries' collections together and
-  one library's from it, plays an artist's tracks, makes a playlist,
+  one library's from it, lists a music library's albums and opens one,
+  plays an artist's tracks, makes a playlist,
   plays a track from Now Playing's Up next, shuffles the queue and puts
   its order back, plays a track from under an album's "Disc 2", opens
   the See all of Search's Discover row,

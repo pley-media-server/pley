@@ -116,7 +116,8 @@ sub onChips()
             caption.translation = [captionX, height + 16]
             caption.visible = false
         end if
-        m.chipNodes.Push({ group: group, back: back, edge: edge, icon: icon, label: label, number: number, caption: caption })
+        selected = chip.DoesExist("selected") and chip.selected = true
+        m.chipNodes.Push({ group: group, back: back, edge: edge, icon: icon, label: label, number: number, caption: caption, selected: selected })
         x = x + width + gap
     end for
     m.top.rowWidth = x - gap
@@ -171,7 +172,7 @@ sub onLook()
         else if look = "buttons"
             chip.back.blendColor = themeAlpha(m.c.fg, "1F")
             words = m.c.fg
-        else if i = m.top.current
+        else if i = m.top.current or chip.selected
             chip.back.blendColor = m.c.surface3
             words = m.c.fg
         else if look = "tabs"

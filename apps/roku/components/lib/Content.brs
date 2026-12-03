@@ -66,9 +66,13 @@ function contentTile(item as object, server as string, wide as boolean) as objec
         albums = Int(httpNumber(item.child_count, 0))
         if albums > 0 then subtitle = t("browse.counts.albums", { count: albums })
     else if kind = "album"
-        subtitle = httpSentence(item.parent_title)
+        ' "Artist · 1999", as the web captions an album.
+        parts = []
+        artist = httpSentence(item.parent_title)
+        if artist <> "" then parts.Push(artist)
         year = httpNumber(item.year, 0)
-        if subtitle = "" and year > 0 then subtitle = urlValue(year)
+        if year > 0 then parts.Push(urlValue(year))
+        subtitle = parts.Join(" · ")
     else if kind = "track"
         subtitle = httpSentence(item.grandparent_title)
     else if kind = "episode"

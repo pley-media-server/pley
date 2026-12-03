@@ -20,8 +20,8 @@ WIDTH, HEIGHT = 1920, 1080
 # (kodi.show_words) and fills again when it changes.
 WORDS = (
     30003, 30004, 30005, 30019, 30020, 30021, 30027, 30100, 30101, 30102, 30103, 30104, 30105, 30106, 30107, 30109,
-    30110, 30111, 30171, 30172, 30174, 30175, 30176, 30177, 30178, 30180, 30207, 30214, 30219, 30247, 30257,
-    30577,
+    30110, 30111, 30171, 30172, 30174, 30175, 30176, 30177, 30178, 30180, 30207, 30214, 30215, 30219, 30247, 30257,
+    30577, 30585,
 )
 
 
@@ -273,6 +273,10 @@ LIBRARY_UNWATCHED_ON, LIBRARY_GENRE_ON, LIBRARY_YEAR_ON = 4123, 4124, 4125
 LIBRARY_FILTER_ON = 4122
 # The Collections tab's chip, off and on, in the same row: Category.
 LIBRARY_CATEGORY, LIBRARY_CATEGORY_ON = 4028, 4128
+# What a music library's Library tab lists, its artists or its albums: a
+# chip each at the row's start, off and on (the one listed, with a check).
+LIBRARY_ARTISTS, LIBRARY_ALBUMS = 4027, 4029
+LIBRARY_ARTISTS_ON, LIBRARY_ALBUMS_ON = 4127, 4129
 LIBRARY_COUNT = 4026
 LIBRARY_GRID = 4030  # one list per grid shape
 LIBRARY_EMPTY = 4040

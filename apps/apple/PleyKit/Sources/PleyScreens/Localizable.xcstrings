@@ -1635,7 +1635,7 @@
       }
     },
     "Albums" : {
-      "comment" : "A search group.",
+      "comment" : "A search group; and what a music library lists, beside Artists.",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1751,7 +1751,7 @@
       }
     },
     "Artists" : {
-      "comment" : "A search group.",
+      "comment" : "A search group; and what a music library lists, beside Albums.",
       "localizations" : {
         "es" : {
           "stringUnit" : {

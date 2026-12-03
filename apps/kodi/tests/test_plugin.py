@@ -8,6 +8,7 @@ from unittest import mock
 import support
 import xbmcaddon
 import xbmcgui
+import xbmcplugin
 from pley import api, kodi, plugin, profiles, signin
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 16
@@ -214,6 +215,57 @@ class TwoStepTest(unittest.TestCase):
         self.answering.set()
         self.assertTrue(told.wait(10))
         self.assertTrue(screen.two_step)
+
+
+class MusicListsTest(unittest.TestCase):
+    """A music library in Kodi's lists: its albums' folder, then its artists."""
+
+    ARTISTS = [{"id": 1, "kind": "artist", "title": "Nadia Rose", "user_state": {}}]
+    ALBUMS = [{"id": 40, "kind": "album", "title": "Blue Hour", "parent_title": "Nadia Rose", "year": 2021, "user_state": {}}]
+
+    def setUp(self):
+        kodi.set_property(kodi.PROXY, "http://127.0.0.1:5000/s3cret")
+        self.addCleanup(kodi.clear_property, kodi.PROXY)
+        self.asked = []
+        test = self
+
+        class Client:
+            def get(self, path, **query):
+                test.asked.append((path, query))
+                if query.get("kind") == "album":
+                    return {"items": test.ALBUMS, "total": 301}
+                return {"items": test.ARTISTS, "total": 1}
+
+        patch = mock.patch.object(plugin.Plugin, "client", return_value=Client())
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def listed(self, query):
+        del xbmcplugin.calls[:]
+        listing = plugin.Plugin(["plugin://plugin.video.pley/", "1", "?" + query])
+        listing.proxy_base = "http://127.0.0.1:5000/s3cret"
+        listing.run()
+        return [(c[2], c[1]) for c in xbmcplugin.calls if c[0] == "item"]
+
+    def test_albums_are_a_folder_before_the_artists(self):
+        found = self.listed("route=library&id=6&kind=music")
+        self.assertEqual([li.label for li, _ in found], ["Albums", "Nadia Rose"])
+        self.assertEqual(found[0][1], "plugin://plugin.video.pley/?route=library&id=6&kind=music&list=albums")
+        self.assertEqual(found[0][0].properties["SpecialSort"], "top")
+        self.assertEqual(self.asked[-1], ("/api/libraries/6/items", {"sort": "title", "offset": 0, "limit": plugin.PAGE, "summaries": 1}))
+        # The folder: the albums by title, each with its artist and year, and the next page of them.
+        found = self.listed("route=library&id=6&kind=music&list=albums")
+        self.assertEqual(self.asked[-1][1]["kind"], "album")
+        album, url = found[0]
+        self.assertEqual((album.label, url), ("Blue Hour", "plugin://plugin.video.pley/?route=item&id=40"))
+        self.assertEqual((album.music.values["setArtist"], album.music.values["setYear"]), ("Nadia Rose", 2021))
+        self.assertEqual(found[-1][1], "plugin://plugin.video.pley/?route=library&id=6&kind=music&offset=300&list=albums")
+        self.assertIn(("content", "albums"), xbmcplugin.calls)
+        self.listed("route=library&id=6&kind=music&list=albums&offset=300")
+        self.assertEqual((self.asked[-1][1]["kind"], self.asked[-1][1]["offset"]), ("album", 300))
+        # Other libraries have no such folder, nor ask for albums.
+        self.listed("route=library&id=4&kind=movies&list=albums")
+        self.assertNotIn("kind", self.asked[-1][1])
 
 
 if __name__ == "__main__":

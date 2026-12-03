@@ -54,12 +54,35 @@ public class LibraryTextTests
     }
 
     [Fact]
-    public void A_library_without_genres_or_years_has_no_chips_for_them_and_music_has_only_sort()
+    public void A_library_without_genres_or_years_has_no_chips_for_them_and_music_has_only_its_listings_and_sort()
     {
         data.FiltersAnswer = new FiltersAnswer(Array.Empty<string>(), Array.Empty<int>());
         Assert.Equal(new[] { LibraryChipKind.Sort, LibraryChipKind.Filter, LibraryChipKind.Unwatched }, LibraryText.Chips(StateOf()).Select(c => c.Kind));
         var music = LibraryText.Chips(StateOf(Music.Id, "sort=added"));
-        Assert.Equal(("Date added", "arrow-down-wide-narrow"), (Assert.Single(music).Label, music[0].Icon));
+        Assert.Equal(new[] { LibraryChipKind.Artists, LibraryChipKind.Albums, LibraryChipKind.Sort }, music.Select(c => c.Kind));
+        Assert.Equal(("Date added", "arrow-down-wide-narrow"), (music[2].Label, music[2].Icon));
+    }
+
+    [Fact]
+    public void A_music_librarys_artists_and_albums_come_before_the_sort_the_one_listed_selected()
+    {
+        data.Set(ByTitle, 12);
+        var artists = StateOf(Music.Id);
+        Assert.Equal(new[] { ("Artists", true), ("Albums", false), ("Title", false) }, LibraryText.Chips(artists).Select(c => (c.Label, c.Selected)));
+        Assert.Equal("12 artists", LibraryText.CountLine(artists));
+        Assert.Null(LibraryText.PanelOf(LibraryChipKind.Artists));
+        Assert.Null(LibraryText.PanelOf(LibraryChipKind.Albums));
+
+        data.Set(AlbumsByTitle with { Sort = LibrarySort.Year, Order = SortOrder.Descending }, 8);
+        var albums = StateOf(Music.Id, "list=albums&sort=year");
+        Assert.Equal(new[] { ("Albums", true), ("Year", false) }, LibraryText.Chips(albums).Skip(1).Select(c => (c.Label, c.Selected)));
+        Assert.False(LibraryText.Chips(albums)[0].Selected);
+        // Counted as listed: the library's own count is of its artists.
+        Assert.Equal("8 albums", LibraryText.CountLine(albums));
+        Assert.Equal("1 album", LibraryText.AlbumsCount(1));
+        var panel = LibraryText.Panel(LibraryPanel.Sort, albums);
+        Assert.Equal(new[] { "Title", "Year", "Date added", "Your rating", "Last played", "Order", "Ascending", "Descending" }, panel.Rows.Select(r => r.Label));
+        Assert.Equal(1, panel.Focus);
     }
 
     [Fact]
@@ -74,7 +97,7 @@ public class LibraryTextTests
         Assert.Equal(LibraryPanel.Resolution, LibraryText.PanelOf(LibraryChipKind.Resolution));
         Assert.Equal(LibraryPanel.DynamicRange, LibraryText.PanelOf(LibraryChipKind.DynamicRange));
         // Music has none.
-        Assert.Single(LibraryText.Chips(StateOf(Music.Id, "resolution=4k")));
+        Assert.Equal(new[] { LibraryChipKind.Artists, LibraryChipKind.Albums, LibraryChipKind.Sort }, LibraryText.Chips(StateOf(Music.Id, "resolution=4k")).Select(c => c.Kind));
     }
 
     [Fact]

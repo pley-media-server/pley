@@ -89,7 +89,7 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   remove from Continue Watching, go to the show. In a playlist it also
   moves and removes entries.
 - **A library's Library tab** sorts as on the other apps (Bitrate and
-  Your rating too; shows have no Duration, music only Title, Date added,
+  Your rating too; shows have no Duration, artists only Title, Date added,
   Your rating and Last played) and filters by what is watched, genre,
   year, resolution and dynamic range. Resolution and Dynamic range are in
   the Filter menu after Year where the library's titles differ in them,
@@ -99,6 +99,13 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   or filtered by resolution or dynamic range, posters show "4K" and their
   dynamic range ("DV", "HDR+", "HDR", "HLG"). The tab a library was
   left on is kept; its sort and filters start afresh each time it opens.
+- **A music library's Library tab** lists its artists or its albums: the
+  Artists and Albums chips come before Sort, the one listed with a check.
+  Albums sort by Title, Year, Date added, Your rating and Last played; each
+  says its artist and year under its cover and opens the album's page.
+  Switching between them goes back to the top, sorted by title A to Z.
+  Which one a library was left on is kept, as its tab is. In Kodi's lists,
+  a music library's Albums folder comes before its artists.
 - **A library's Collections tab** groups its collections by category, a
   row each, in the order administrators chose, Other included; with one
   group they are a grid, and with more than the window's ten rows one

@@ -12,12 +12,12 @@ namespace Pley.Tv.Tizen.Screens;
 /// <summary>
 /// A library's page on TV (design spec §4.2; the Android app's TvLibraryScreen): the name at the
 /// top left and the tabs on the same line at the right, then the tab. The Library tab: the chips
-/// (Sort, Filter, Unwatched, Genre, Year, the resolution and dynamic range chosen, and the count) at
-/// y = 80 over a grid of posters from y = 136, with the A to Z jump beside it; Recommended: the
-/// library's rows; Collections: the Category chip, Clear filters and the count at y = 80, then from
-/// y = 136 the collections' posters with their counts, or a row per category when more than one
-/// shows. Sort, filters and the category open in a side panel. Content takes focus on its own only
-/// on the tab the page opened on.
+/// (a music library's Artists and Albums, Sort, Filter, Unwatched, Genre, Year, the resolution and
+/// dynamic range chosen, and the count) at y = 80 over a grid of posters from y = 136, with the A
+/// to Z jump beside it; Recommended: the library's rows; Collections: the Category chip, Clear
+/// filters and the count at y = 80, then from y = 136 the collections' posters with their counts,
+/// or a row per category when more than one shows. Sort, filters and the category open in a side
+/// panel. Content takes focus on its own only on the tab the page opened on.
 /// </summary>
 sealed class LibraryScreen : ShellPage
 {
@@ -87,7 +87,13 @@ sealed class LibraryScreen : ShellPage
         {
             if (i >= 0 && i < chipPlaces.Count) ScrollChips(chipPlaces[i].Left, chipPlaces[i].Width);
         };
-        tabs.Exit = d => d == Direction.Left && Scrolling.Left(gate, Shell.FocusRail);
+        tabs.Exit = d => d switch
+        {
+            Direction.Left => Scrolling.Left(gate, Shell.FocusRail),
+            // Down lands on the first chip, as on Android TV, not on the grid the page opened on.
+            Direction.Down => chips.Children.Count > 0 && chips.Children[0] is FocusItem first && Tree.Focus(first),
+            _ => false,
+        };
         watches.Add(model.State.Watch(Show));
     }
 
@@ -243,8 +249,7 @@ sealed class LibraryScreen : ShellPage
             made.PositionY = Ui.Dp(GridTop - GridView.TileRoom);
             made.Open = (p, _) =>
             {
-                var id = cells?.IdAt(p) ?? -1;
-                if (id >= 0) go(model.State.Value.Opens(id));
+                if (cells?.ItemAt(p) is { } item) go(model.State.Value.Opens(item));
             };
             made.Actions = (p, _) =>
             {
@@ -448,6 +453,9 @@ sealed class LibraryScreen : ShellPage
     {
         var panel = LibraryText.PanelOf(chip.Kind);
         if (panel != null) OpenPanel(panel.Value, 0);
+        // Focus stays on the chip pressed, which the row draws again selected (ShowChips).
+        else if (chip.Kind == LibraryChipKind.Artists) model.SetListing(MusicListing.Artists);
+        else if (chip.Kind == LibraryChipKind.Albums) model.SetListing(MusicListing.Albums);
         else if (chip.Kind == LibraryChipKind.Unwatched) model.ToggleUnwatched();
         // The Category chip takes the place of Clear filters, and focus with it (ShowChips).
         else if (chip.Kind == LibraryChipKind.CollectionClear) model.ClearCollectionFilters();

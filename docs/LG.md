@@ -561,6 +561,19 @@ switches all the same, as the server has, but plays nothing. "Who's
 watching?" still ignores casts, as in the other TV apps: there the person
 at the TV picks.
 
+### Artists and albums
+
+A music library's Library tab lists its artists or its albums. Its chips
+start with Artists and Albums, before Sort, the one listed shown chosen;
+Down from the tabs lands on Artists. Choosing the other lists it from the
+top, by title, A to Z, since the two sort by different things: artists by
+title, date added, your rating or last played; albums by those and year.
+An album's tile says its artist and year under its title and opens the
+album's page, as it does from its artist's page. The count says what is listed
+("200 albums"), and the A–Z jump goes through albums by title. The choice
+is kept with the library's sort and opens again with it; albums are asked
+for with `kind=album` ([API.md](API.md#libraries)).
+
 ### Collections
 
 A library's Collections tab groups its collections under their

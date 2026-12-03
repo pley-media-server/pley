@@ -396,6 +396,48 @@ class TvLibraryFocusTest {
         assertTrue(!exists(hasText("Category")))
     }
 
+    @Test
+    fun aMusicLibrarysArtistsAndAlbumsAreChipsBeforeTheSort() {
+        val music = Library(3, "Music", LibraryKind.Music, itemCount = 2)
+        val artists = (1..2).map { n -> ItemSummary(id = 500L + n, libraryId = 3, kind = ItemKind.Artist, title = "Artist $n", sortTitle = "Artist $n") }
+        val album = ItemSummary(id = 601, libraryId = 3, kind = ItemKind.Album, title = "Night Drive", sortTitle = "Night Drive", parentTitle = "Artist 1", year = 1999)
+        graph.sources.libraryList.value = Loadable.Ready(listOf(music), fresh = true)
+        graph.listing.value = Loadable.Ready(LibraryItems(artists.size, artists), fresh = true)
+        val key = PleyKey.Library(3, LibraryTab.Library, "sort=added")
+        val stack = mutableListOf<NavKey>(key)
+        val navigator = TvNavigator(stack, RailState()) {}
+        compose.setContent {
+            TvTheme(reducedMotion = true) {
+                CompositionLocalProvider(LocalTvNavigator provides navigator) { TvLibraryScreen(key) }
+            }
+        }
+        waitUntil { focusedTitle() == "Artist 1" }
+        assertTrue(exists(hasText("2 artists")))
+        // Up reaches the chip above, one of the two first ones; the one shown is selected.
+        compose.press(Key.DirectionUp)
+        assertTrue(focusedText(), focusedText() in setOf("Artists", "Albums"))
+        if (focusedText() == "Albums") compose.press(Key.DirectionLeft)
+        assertEquals("Artists", focusedText())
+        assertTrue(exists(hasText("Artists") and isSelected()))
+        assertTrue(exists(hasText("Date added")))
+        compose.press(Key.DirectionRight)
+        assertEquals("Albums", focusedText())
+
+        graph.listing.value = Loadable.Ready(LibraryItems(1, listOf(album)), fresh = true)
+        compose.press(Key.DirectionCenter)
+        waitUntil { exists(hasText("Albums") and isSelected()) }
+        // Focus stays on the chip; the albums start by title, counted as listed, and are how the library opens next.
+        assertEquals("Albums", focusedText())
+        assertTrue(exists(hasText("Artists") and isNotSelected()))
+        assertTrue(exists(hasText("Title")))
+        waitUntil { exists(hasText("1 album")) }
+        assertEquals("list=albums", graph.left[3])
+        compose.press(Key.DirectionDown)
+        assertEquals("Night Drive", focusedTitle())
+        compose.press(Key.DirectionCenter)
+        assertEquals(PleyKey.Album(601), stack.last())
+    }
+
     private companion object {
         const val WITHIN_MS = 5_000L
         const val TOTAL = 120

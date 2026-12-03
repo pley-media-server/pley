@@ -18,6 +18,8 @@
     <string name="tv_library_order">顺序</string>
     <string name="tv_library_ascending">升序</string>
     <string name="tv_library_descending">降序</string>
+    <string name="tv_library_listing_artists">艺人</string>
+    <string name="tv_library_listing_albums">专辑</string>
 
     <string name="tv_library_filter">筛选</string>
     <string name="tv_library_show">显示</string>
@@ -44,6 +46,9 @@
     </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="other">%s 位艺人</item>
+    </plurals>
+    <plurals name="tv_library_count_albums">
+        <item quantity="other">%s 张专辑</item>
     </plurals>
     <plurals name="tv_library_count_of_movies">
         <item quantity="other">%2$s 部电影中的 %1$s 部</item>

@@ -4,6 +4,10 @@
     "library": "媒体库",
     "collections": "合集"
   },
+  "listing": {
+    "artists": "艺人",
+    "albums": "专辑"
+  },
   "sorts": {
     "title": "标题",
     "year": "年份",
@@ -56,7 +60,8 @@
     "artists_other": "{{count, number}} 位艺人",
     "items_other": "{{count, number}} 个项目",
     "collections_other": "{{count, number}} 个合集",
-    "titles_other": "{{count, number}} 个标题"
+    "titles_other": "{{count, number}} 个标题",
+    "albums_other": "{{count, number}} 张专辑"
   },
   "countOf": {
     "movies_other": "{{shown, number}} / {{count, number}} 部电影",

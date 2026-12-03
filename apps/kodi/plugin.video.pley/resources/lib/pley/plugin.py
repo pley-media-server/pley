@@ -270,21 +270,30 @@ class Plugin(asking.Asking):
         self.end()
 
     def route_library(self) -> None:
+        """A library's titles; a music library's artists, after the folder
+        of its albums, or (`list=albums`) its albums."""
         library, kind = self.params["id"], self.params.get("kind")
         offset = int(self.params.get("offset", 0))
+        albums = kind == "music" and self.params.get("list") == "albums"
         client = self.client()
-        items = lambda: client.get(  # noqa: E731
-            "/api/libraries/%s/items" % library, sort="title", offset=offset, limit=PAGE, summaries=1
-        )
+        query = {"sort": "title", "offset": offset, "limit": PAGE, "summaries": 1}
+        if albums:
+            query["kind"] = "album"
+        items = lambda: client.get("/api/libraries/%s/items" % library, **query)  # noqa: E731
         if offset == 0 and kind in ("movies", "shows"):
             sets, page = api.together(lambda: client.get("/api/libraries/%s/collections" % library), items)
             if sets.get("collections"):
                 self.folder(kodi.text("collections"), {"route": "collections", "id": library}, "DefaultSets.png")
         else:
             page = items()
+            if offset == 0 and kind == "music" and not albums:
+                params = {"route": "library", "id": library, "kind": kind, "list": "albums"}
+                self.folder(kodi.text("albums"), params, "DefaultMusicAlbums.png", first=True)
         self.items(page.get("items", []))
         if offset + PAGE < page.get("total", 0):
             params = {"route": "library", "id": library, "kind": kind, "offset": offset + PAGE}
+            if albums:
+                params["list"] = "albums"
             self.folder(kodi.text("next_page"), params, "DefaultFolder.png", last=True)
         xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED)
         xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_VIDEO_YEAR)
