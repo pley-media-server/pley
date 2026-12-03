@@ -128,9 +128,10 @@ and `PLEY_FFPROBE=…` in the unit.
   if it isn't `video`, and, where libmali lists itself in no file in
   `/etc/OpenCL/vendors`,
   `Environment=OCL_ICD_VENDORS=/usr/lib/aarch64-linux-gnu/libmali.so.1`.
-  Its kernel driver has had flaws attackers used, and one older than Arm's
-  r56p0 lacks fixes for some ([Security](docker/README.md#security)): use
-  the Mali GPU only with a kernel that has them, and keep it up to date.
+  Its kernel driver has had flaws attackers used, and Rockchip's kernels
+  so far lack Arm's fixes for some ([Security](docker/README.md#security)):
+  use the Mali GPU only with a kernel that has them, and keep it up to
+  date.
 
 ## macOS (launchd)
 

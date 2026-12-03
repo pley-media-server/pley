@@ -110,7 +110,7 @@ later runs points out one Pley doesn't use yet.
 | Intel, AMD | VAAPI, Quick Sync (Intel 11th generation and newer), Vulkan tone mapping | Add `compose.vaapi.yaml`, and set `PLEY_RENDER_GID` to `stat -c %g /dev/dri/renderD128`. With several GPUs, `PLEY_RENDER_DEVICE` picks one (`ls -l /dev/dri/by-path` names them) |
 | NVIDIA | NVENC, NVDEC, CUDA scaling, Vulkan tone mapping | Install the driver and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then add `compose.nvidia.yaml` |
 | Rockchip (RK3588, RK3568 and the like) | MPP decoding and encoding, RGA scaling | On Rockchip's kernel, add `compose.rockchip.yaml`, and set `PLEY_ROCKCHIP_GID` to `stat -c %g /dev/mpp_service`. On a host with AppArmor, add `compose.rockchip.apparmor.yaml` after it |
-| Rockchip's Mali GPU (RK3588 and the like) | HDR tone mapping (OpenCL), with a Mali driver from the host | Never turned on by `setup.sh` ([Security](#security)). With the Mali GPU's vendor driver (`/dev/mali0`) and libmali (below) on the host, add `compose.mali.yaml` beside `compose.rockchip.yaml`; set `PLEY_MALI_LIBRARY` where `libmali.so.1` isn't `/usr/lib/aarch64-linux-gnu/libmali.so.1`, and `PLEY_MALI_GID` to `stat -c %g /dev/mali0` where it isn't `PLEY_ROCKCHIP_GID` |
+| Rockchip's Mali GPU (RK3588 and the like) | HDR tone mapping (OpenCL), with a Mali driver from the host | Never turned on by `setup.sh`: it accepts flaws in the Mali GPU's kernel driver that Rockchip's kernels so far don't fix ([Security](#security)). With the Mali GPU's vendor driver (`/dev/mali0`) and libmali (below) on the host, add `compose.mali.yaml` beside `compose.rockchip.yaml`; set `PLEY_MALI_LIBRARY` where `libmali.so.1` isn't `/usr/lib/aarch64-linux-gnu/libmali.so.1`, and `PLEY_MALI_GID` to `stat -c %g /dev/mali0` where it isn't `PLEY_ROCKCHIP_GID` |
 
 - Intel's drivers are in the amd64 image only, and work from the 5th
   generation (Broadwell) on.
@@ -119,22 +119,31 @@ later runs points out one Pley doesn't use yet.
 - The image carries no Mali driver: Arm's user-space driver, libmali, has
   to match the kernel's, so `compose.mali.yaml` mounts one from the host
   read-only, and OpenCL in the container loads it alone
-  (`OCL_ICD_VENDORS`). Where the system has none, it comes from
-  [libmali-rockchip](https://github.com/tsukumijima/libmali-rockchip/releases)'s
-  packages, paired with kernels as in
+  (`OCL_ICD_VENDORS`). Where the system has none, it comes from the
+  packages of
+  [libmali-rockchip](https://github.com/tsukumijima/libmali-rockchip/releases),
+  a community mirror of Rockchip's libmali
+  ([JeffyCN/mirrors](https://github.com/JeffyCN/mirrors/tree/libmali)),
+  paired with kernels as in
   [Jellyfin's guide](https://jellyfin.org/docs/general/post-install/transcoding/hardware-acceleration/rockchip/):
   `libmali-valhall-g610-g24p0-gbm` for the 6.1 kernels of Armbian and
   Ubuntu-Rockchip and for Rockchip's 5.10, `libmali-valhall-g610-g13p0-gbm`
-  for other vendors' 6.1 kernels. A libmali built for GBM (`-gbm`) links
-  only libraries the image has; one built for X11 or Wayland may need
-  more.
+  (in an earlier release than the latest) for other vendors' 6.1 kernels.
+  A libmali built for GBM (`-gbm`) links only libraries the image has;
+  one built for X11 or Wayland may need more.
 - `PLEY_MALI_LIBRARY` can name any copy of `libmali.so.1` on the host, in
   a folder of its own if need be: Pley mounts it read-only, so it need not
   be the one the system itself uses.
-- The Mali GPU also needs its firmware. Newer Rockchip kernels build it
-  into their Mali driver (the kernel log says "use 'driver built-in
-  firmware'"); older ones load `mali_csffw.bin` from the host's
-  `/lib/firmware`, which libmali-rockchip's packages install.
+- The Mali GPU also needs its firmware, which has to match the kernel's
+  Mali driver and normally comes with the kernel. Newer Rockchip kernels
+  build it into their Mali driver (the kernel log says "use 'driver
+  built-in firmware'"); others load it from the host's `/lib/firmware`, as
+  `mali_csffw.bin` or named after the driver's release
+  (`<release>.mali_csffw.bin`). libmali-rockchip's G610 packages, whatever
+  their version, all install the same `/lib/firmware/mali_csffw.bin`,
+  made for g24p0's driver: on a kernel with an older driver that loads
+  that file, they can replace the firmware it needs with one that doesn't
+  match it.
 - Other arm64 boards, and Rockchip without Rockchip's kernel, transcode on
   the CPU. If `/dev/rga` or `/dev/dma_heap` has another group than
   `/dev/mpp_service`, add it under `group_add` in `compose.override.yaml`.
@@ -286,11 +295,13 @@ work.
   on the CPU. Arm's
   [bulletin of September 2026](https://support.arm.com/documentation/111552/1-0/)
   lists flaws in the Valhall kernel driver, the Mali-G610's, fixed only in
-  r56p0 and later: r54p0 to r55p0 have CVE-2026-7476 and CVE-2026-9040,
-  for example. A vendor kernel with an older Mali driver doesn't meet that
-  condition. `sudo dmesg | grep 'Kernel DDK version'` shows the version of
-  the kernel's Mali driver; Rockchip numbers its releases 25 below Arm's,
-  so its g29p1 is Arm's r54p1.
+  r56p0 and later: r54p0 to r55p0 have CVE-2026-7476, for example, and
+  CVE-2026-9040 goes back to r19p0. Rockchip numbers its releases 25 below
+  Arm's, and as of December 2026 none of its kernels has r56p0's driver:
+  the newest, g29p1, is Arm's r54p1. Unless a kernel's vendor says its
+  older Mali driver carries those fixes, turning `compose.mali.yaml` on
+  accepts those flaws. `sudo dmesg | grep 'Kernel DDK version'` shows the
+  version of the kernel's Mali driver.
 - **Bounded.** Processes are capped and Docker's log is rotated. On a machine
   that does other work, also cap memory and CPU in `compose.override.yaml`
   (`mem_limit: 8g`, `cpus: 6`; each transcode takes about 1 GB).

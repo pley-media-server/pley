@@ -1129,8 +1129,8 @@ the start-up test.
   [deploy/docker](../deploy/docker/README.md#hardware-transcoding) says
   where libmali comes from, and
   [why the add-on is off](../deploy/docker/README.md#security) unless
-  turned on: a Mali kernel driver older than Arm's r56p0 lacks fixes for
-  flaws Arm published in September 2026.
+  turned on: Rockchip's kernels so far have a Mali driver older than Arm's
+  r56p0, without its fixes for flaws Arm published in September 2026.
 - **Tone mapping on the chip.** Where a start-up test of the whole route
   passes (`rkmpp_opencl`), HDR from Rockchip's decoder stays out of
   memory: RGA scales it into P010, OpenCL maps those frames (Arm's import
