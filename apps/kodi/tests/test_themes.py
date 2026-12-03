@@ -281,6 +281,21 @@ class WindowTest(Kept):
         win.appearance()
         self.assertIsInstance(win.opened[0], window.Appearance)
 
+    def test_appearance_from_the_settings_waits_for_whos_watching(self):
+        win = FakeWindow()
+        signed_in(win)
+        monitor = window.Monitor(win)
+        # Over "Who's watching?" as Kodi starts: not past its PIN, but once it is answered.
+        win.screen = window.Profiles(win, [], gate=True)
+        monitor.onNotification(window.kodi.ADDON_ID, "Other." + window.APPEARANCE, "")
+        self.assertEqual(win.opened, [])
+        self.assertEqual(win.first, "appearance")
+        # Over a page of the profile's: at once.
+        win.first = None
+        win.screen = window.Notice(win, "", "")
+        monitor.onNotification(window.kodi.ADDON_ID, "Other." + window.APPEARANCE, "")
+        self.assertIsInstance(win.opened[0], window.Appearance)
+
 
 class SkinTest(unittest.TestCase):
     def test_an_iconed_pill_is_a_cap_and_its_label_over_it(self):

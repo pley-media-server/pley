@@ -226,8 +226,15 @@ class Monitor(xbmc.Monitor):
         elif method.endswith(APPEARANCE):
             # Appearance, from the add-on's settings over the window.
             with self.window.lock:
-                if not self.window.closing and self.window.screen is not None and (self.window.me or {}).get("id"):
-                    self.window.appearance()
+                win = self.window
+                if win.closing or win.screen is None or not (win.me or {}).get("id"):
+                    return
+                if isinstance(win.screen, Profiles) and win.screen.gate:
+                    # Over "Who's watching?" as Kodi starts, whose PIN it
+                    # mustn't go past: once it is answered (Profiles.done).
+                    win.first = "appearance"
+                else:
+                    win.appearance()
         elif method.endswith("changed"):
             self.window.changed()
 
