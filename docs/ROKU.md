@@ -562,8 +562,10 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
   favorite) over its name, the row with the focus filled. Its time bar
   is written as Android TV's: the day over the channels, each half hour's
   time in the app's clock ("11:30 AM", "11:30"), a day's name where one
-  begins, and the time now in a pill over the now line, in place of a
-  time it would cover. The TimeGrid's own words there write the Roku's
+  begins, and the time now in a pill over the now line. The pill stays
+  whole at the bar's ends (the guide opens with now at its left edge),
+  and a time shows where it fits, clear of the pill and of the bar's
+  end. The TimeGrid's own words there write the Roku's
   ("11:30 a.m.", its date), so they are clear. Play goes back to now with
   the focus on what's on. Rewind and fast forward are the TimeGrid's: a
   Roku pages its channels with them, whatever `ignoreTrickPlayKeys` says,

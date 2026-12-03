@@ -847,12 +847,15 @@ end function
 
 ' The times over the programs, as Android TV's guide writes them: each
 ' half hour's at its start in the app's clock (a day's name where a day
-' begins), and the time now in a pill over the now line, which takes the
-' place of a time it would cover (now within 8 minutes before a time to 26
-' after, Android TV's room for the pill and a time). The TimeGrid writes
-' its own in the Roku's words ("11:30 a.m."): the markup leaves them
-' clear. Drawn again as the grid's edge moves and with the clock, not at
-' every key.
+' begins), and the time now in a pill over the now line. All of it stays
+' whole inside the bar, the guide's window at its scale: the pill leans in
+' from an edge rather than lose a digit to it ("2:05 AM" at 12:05, the
+' guide opening at now), and a time shows where it fits, clear of the
+' pill and of the bar's end ("2:00 AN"). (A Roku reads clippingRect back
+' as { x, y, width, height }, brs-node as an array: the bar's width comes
+' from the window instead.) The TimeGrid writes its own in the Roku's
+' words ("11:30 a.m."): the markup leaves them clear. Drawn again as the
+' grid's edge moves and with the clock, not at every key.
 sub showTimes()
     if not m.guide.visible or m.guide.content = invalid then return
     left = guideLeft()
@@ -860,42 +863,56 @@ sub showTimes()
     now = nowSeconds()
     scale = guideScale()
     colors = uiColors()
+    room = Int(shown * scale)
     nowShows = now >= left and now < left + shown
+    m.nowPill.visible = nowShows
+    m.nowTime.visible = nowShows
+    ' The pill first: the times keep 12 px clear of it.
+    clearFrom = 0
+    clearTo = -1
+    if nowShows
+        m.nowTime.width = 0
+        m.nowTime.text = liveClock(now, m.twelve)
+        width = Int(m.nowTime.boundingRect().width) + 24
+        x = Int((now - left) * scale) - Int(width / 2)
+        if x > room - width then x = room - width
+        if x < 0 then x = 0
+        m.nowPill.width = width
+        m.nowPill.translation = [x, 7]
+        m.nowTime.width = width
+        m.nowTime.translation = [x, 7]
+        clearFrom = x - 12
+        clearTo = x + width + 12
+    end if
     ' Whole half hours, by integer division: a float's 24 bits round
     ' today's seconds over 1800 up near a half hour's end.
     slot = (left \ 1800) * 1800
     if slot < left then slot = slot + 1800
     used = 0
     while slot < left + shown
-        if not (nowShows and now > slot - 480 and now < slot + 1560)
-            label = timeLabel(used)
-            if localDay(slot) <> localDay(slot - 1)
-                label.text = weekday(slot)
-                label.color = colors.fg
-            else
-                label.text = liveClock(slot, m.twelve)
-                label.color = colors.muted
-            end if
-            label.translation = [Int((slot - left) * scale) + 12, 0]
-            label.visible = true
+        label = timeLabel(used)
+        if localDay(slot) <> localDay(slot - 1)
+            label.text = weekday(slot)
+            label.color = colors.fg
+        else
+            label.text = liveClock(slot, m.twelve)
+            label.color = colors.muted
+        end if
+        ' Measured shown (nothing draws until this returns).
+        label.visible = true
+        at = Int((slot - left) * scale) + 12
+        ends = at + Int(label.boundingRect().width)
+        if ends <= room and (ends < clearFrom or at > clearTo)
+            label.translation = [at, 0]
             used = used + 1
+        else
+            label.visible = false
         end if
         slot = slot + 1800
     end while
     for i = used to m.timeLabels.Count() - 1
         m.timeLabels[i].visible = false
     end for
-    m.nowPill.visible = nowShows
-    m.nowTime.visible = nowShows
-    if not nowShows then return
-    m.nowTime.width = 0
-    m.nowTime.text = liveClock(now, m.twelve)
-    width = Int(m.nowTime.boundingRect().width) + 24
-    x = Int((now - left) * scale) - Int(width / 2)
-    m.nowPill.width = width
-    m.nowPill.translation = [x, 7]
-    m.nowTime.width = width
-    m.nowTime.translation = [x, 7]
 end sub
 
 ' The label for the at-th time shown, made the first time: under the now
