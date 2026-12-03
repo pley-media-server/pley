@@ -61,9 +61,9 @@ Home, opens it over the page, their names beside them, and Right or Back
 closes it, the focus back where it was. An entry chosen there switches
 pages, closing the pages opened over Home, as Android TV's rail does; Back
 on Home's rail leaves the app. The pages start at Android TV's gutter,
-right of the collapsed rail, and libraries show seven posters a row, as
-its grid does. The players, Now Playing, signing in and text pages have
-the screen to themselves.
+right of the collapsed rail, and libraries show seven posters a row, or
+a music library five squares, as its grid does. The players, Now
+Playing, signing in and text pages have the screen to themselves.
 
 Beside it, as on Android TV and the native Samsung app, a hero shows the
 first of Continue Watching, else the newest title in the rows: its

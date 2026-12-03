@@ -11,8 +11,8 @@ describes how they are made.
 ### Added
 
 - A music library lists its albums as well as its artists: Artists and
-  Albums beside the sort. Albums show their artist and year under their
-  title.
+  Albums beside the sort. Its grid has five squares a row, each album's
+  artist and year under its title.
 
 ## [0.1.16] - 2026-11-28
 

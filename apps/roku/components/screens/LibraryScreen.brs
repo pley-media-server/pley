@@ -121,10 +121,13 @@ sub onActive()
             m.seeAll = true
         end if
         m.tabList = libTabs(m.library.kind)
-        ' A music library's artists and albums are square.
+        ' A music library's artists and albums are square, five a row as on
+        ' Android TV, 264 px wide like a row's squares (contentRowSize): an
+        ' album's "Artist · year" fits under it.
         if m.library.kind = "music"
-            m.grid.itemSize = [220, 320]
-            m.grid.numRows = 3
+            m.grid.numColumns = 5
+            m.grid.itemSize = [288, 390]
+            m.grid.numRows = 2
         end if
         chips = []
         for each shownTab in m.tabList
