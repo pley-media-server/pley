@@ -387,10 +387,12 @@ struct TunerState {
     idle_since: Option<Instant>,
     /// The provider was given up on.
     ended: bool,
-    /// The transcoder's job failed, why and when: not made again for
-    /// [`HLS_RETRY`] (players that read the provider's stream keep a tuner
-    /// long after, and the trouble may pass: a transcode slot frees).
-    hls_failed: Option<(String, Instant)>,
+    /// The transcoder's jobs that failed, why and when, keyed as
+    /// [`Tuner::hls`]: not made again for [`HLS_RETRY`] (players that read
+    /// the provider's stream keep a tuner long after, and the trouble may
+    /// pass: a transcode slot frees). A job made smaller for a player
+    /// failing keeps the channel's own job from nobody.
+    hls_failed: HashMap<Option<u32>, (String, Instant)>,
     plan: Option<LivePlan>,
     /// A player asked for the transcoder's playlist: it is made now.
     transcoding: bool,
@@ -405,7 +407,7 @@ impl Default for TunerState {
             rate: (Instant::now(), 0, 0),
             idle_since: None,
             ended: false,
-            hls_failed: None,
+            hls_failed: HashMap::new(),
             plan: None,
             transcoding: false,
         }
@@ -1188,19 +1190,20 @@ impl Tuners {
                         && let Some(why) = status.error
                         && tuner.state.lock().connected
                     {
-                        tuner.state.lock().hls_failed = Some((why, Instant::now()));
+                        tuner.state.lock().hls_failed.insert(asked, (why, Instant::now()));
                     }
-                    return Err(self.why_not(&tuner, err.into()));
+                    return Err(self.why_not(&tuner, asked, err.into()));
                 }
             }
         }
-        Err(self.why_not(&tuner, AppError::Unavailable("the channel didn't start".into())))
+        Err(self.why_not(&tuner, asked, AppError::Unavailable("the channel didn't start".into())))
     }
 
-    /// The error a player gets: what the provider did, when it is to blame.
-    fn why_not(&self, tuner: &Tuner, fallback: AppError) -> AppError {
+    /// The error a player of the job for `asked` lines gets: what the
+    /// provider did, when it is to blame.
+    fn why_not(&self, tuner: &Tuner, asked: Option<u32>, fallback: AppError) -> AppError {
         let state = tuner.state.lock();
-        match (&state.error, state.connected, state.hls_failed.as_ref().map(|(why, _)| why)) {
+        match (&state.error, state.connected, state.hls_failed.get(&asked).map(|(why, _)| why)) {
             (Some(why), false, _) => AppError::Unavailable(format!("{} isn't playing: {why}", tuner.channel_name)),
             (_, _, Some(why)) => AppError::Unavailable(format!("{} can't be shown: {why}", tuner.channel_name)),
             _ => fallback,
@@ -1222,17 +1225,19 @@ impl Tuners {
         }
         {
             let mut state = tuner.state.lock();
-            match &state.hls_failed {
+            match state.hls_failed.get(&asked) {
                 Some((why, at)) if at.elapsed() < HLS_RETRY => {
                     return Err(AppError::Unavailable(format!("{} can't be shown: {why}", tuner.channel_name)));
                 }
                 // Long enough ago: tried again.
-                Some(_) => state.hls_failed = None,
+                Some(_) => {
+                    state.hls_failed.remove(&asked);
+                }
                 None => {}
             }
         }
         if !tuner.is_live() {
-            return Err(self.why_not(tuner, AppError::Unavailable("the channel stopped".into())));
+            return Err(self.why_not(tuner, asked, AppError::Unavailable("the channel stopped".into())));
         }
         if !self.transcoder.is_available() {
             return Err(AppError::Unavailable("the transcoder isn't running".into()));
@@ -1278,7 +1283,7 @@ impl Tuners {
                     && connected
                 {
                     tracing::warn!(channel = t.channel_id, "the transcoder gave up on a live channel: {why}");
-                    t.state.lock().hls_failed = Some((why, Instant::now()));
+                    t.state.lock().hls_failed.insert(asked, (why, Instant::now()));
                 }
             } else if let Err(err) = result {
                 tracing::warn!(channel = t.channel_id, "sending a live channel to the transcoder failed: {err}");
@@ -1393,7 +1398,8 @@ impl Tuners {
                     source_name: t.source_name.clone(),
                     started_at: t.started_at,
                     connected: state.connected,
-                    error: state.error.clone().or_else(|| state.hls_failed.as_ref().map(|(why, _)| why.clone())),
+                    // The channel's own job's failure: one made smaller is a player's.
+                    error: state.error.clone().or_else(|| state.hls_failed.get(&None).map(|(why, _)| why.clone())),
                     bytes_in: state.bytes_in,
                     kbps,
                     idle: watching.is_empty(),

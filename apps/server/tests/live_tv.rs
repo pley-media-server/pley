@@ -1391,6 +1391,16 @@ struct LiveMaker {
     playlists: Arc<AtomicUsize>,
     /// Its channels fail as one with no transcode slot free does.
     busy: Arc<AtomicBool>,
+    /// The jobs that fail so, by id, while the others are made.
+    failing: Arc<parking_lot::Mutex<Vec<String>>>,
+    /// The jobs it no longer knows, as after a restart.
+    gone: Arc<parking_lot::Mutex<Vec<String>>>,
+}
+
+impl LiveMaker {
+    fn fails(&self, id: &str) -> bool {
+        self.busy.load(Ordering::SeqCst) || self.failing.lock().iter().any(|f| f == id)
+    }
 }
 
 async fn live_maker() -> (String, LiveMaker) {
@@ -1432,7 +1442,7 @@ async fn live_maker() -> (String, LiveMaker) {
         .route(
             "/v1/live/{id}",
             get(|State(maker): State<LiveMaker>, Path(id): Path<String>| async move {
-                let busy = maker.busy.load(Ordering::SeqCst);
+                let busy = maker.fails(&id);
                 // Made at most as tall as it was asked (`live<n>`: the n-th made).
                 let n = id.strip_prefix("live").and_then(|n| n.parse::<usize>().ok()).unwrap_or(1);
                 let asked = maker.created.lock().get(n - 1).and_then(|job| job["max_height"].as_i64());
@@ -1460,9 +1470,13 @@ async fn live_maker() -> (String, LiveMaker) {
         )
         .route(
             "/v1/live/{id}/{file}",
-            get(|State(maker): State<LiveMaker>| async move {
+            get(|State(maker): State<LiveMaker>, Path((id, _)): Path<(String, String)>| async move {
                 maker.playlists.fetch_add(1, Ordering::SeqCst);
-                if maker.busy.load(Ordering::SeqCst) {
+                if maker.gone.lock().contains(&id) {
+                    let why = json!({"code": "job_not_found", "message": "no such job"});
+                    return (StatusCode::NOT_FOUND, Json(why)).into_response();
+                }
+                if maker.fails(&id) {
                     let why = json!({"code": "busy", "message": "every transcode slot is taken"});
                     return (StatusCode::SERVICE_UNAVAILABLE, Json(why)).into_response();
                 }
@@ -1643,4 +1657,57 @@ async fn a_player_asks_for_a_smaller_picture_once() {
     assert_eq!(app.get(&playlist(tv), &admin).await.status, StatusCode::OK);
     assert_eq!(app.get(&playlist(web), &admin).await.status, StatusCode::OK);
     assert_eq!(maker.created.lock().len(), 2);
+}
+
+/// The smaller picture a player asked for failing (no transcode slot free
+/// for a second job) is that player's alone: the channel's own job is made
+/// again for its other players at once, not held back with it.
+#[tokio::test]
+async fn a_smaller_picture_that_fails_holds_back_only_its_player() {
+    let (base, _) = provider().await;
+    let (maker_url, maker) = live_maker().await;
+    let app = TestApp::with_config(|c| c.transcoder_url = Some(maker_url)).await;
+    app.state.transcoder.start();
+    assert!(app.state.transcoder.wait_ready(Duration::from_secs(10)).await, "the stand-in answers /v1/info");
+    let admin = app.setup_admin().await;
+    let added = app
+        .post(
+            "/api/live/sources",
+            &admin,
+            json!({"name": "Provider", "kind": "m3u", "url": format!("{base}/list.m3u")}),
+        )
+        .await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    wait_until_read(&app, &admin).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    let watch = format!("/api/live/channels/{one}/watch");
+    let web = app.post(&watch, &admin, json!({"client_id": "web"})).await.body["session_id"].clone();
+    let tv = app.post(&watch, &admin, json!({"client_id": "tv"})).await.body["session_id"].clone();
+    let (web, tv) = (web.as_str().unwrap(), tv.as_str().unwrap());
+    let (status, body) = open_stream(&app, &admin, one, "tv-stream").await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, _reading) = first_bytes(body).await;
+    let playlist = |session: &str| format!("/api/live/sessions/{session}/index.m3u8");
+    assert_eq!(app.get(&format!("/api/live/sessions/{web}/plan"), &admin).await.status, StatusCode::OK);
+    assert_eq!(app.get(&playlist(tv), &admin).await.status, StatusCode::OK);
+    let asked = app.post(&format!("/api/live/sessions/{web}/smaller"), &admin, json!({})).await;
+    assert_eq!(asked.body, json!({"smaller": true}), "{:?}", asked.body);
+
+    // The 1080p job can't be made: its player is told why.
+    maker.failing.lock().push("live2".into());
+    let refused = app.get(&playlist(web), &admin).await;
+    assert_eq!(refused.status, StatusCode::SERVICE_UNAVAILABLE, "{:?}", refused.body);
+    assert!(refused.body["message"].as_str().unwrap_or_default().contains("every transcode slot is taken"));
+
+    // The channel's own job gone (the transcoder restarted): made again for
+    // the TV straight away.
+    maker.gone.lock().push("live1".into());
+    let again = app.get(&playlist(tv), &admin).await;
+    assert_eq!(again.status, StatusCode::OK, "{:?}", again.body);
+    assert_eq!(maker.created.lock().len(), 3);
+    // Administrators see no failure of the channel's own.
+    assert!(app.get("/api/live/tuners", &admin).await.body[0]["error"].is_null());
+    // The player whose job failed isn't given another straight away.
+    assert_eq!(app.get(&playlist(web), &admin).await.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(maker.created.lock().len(), 3);
 }
