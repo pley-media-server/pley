@@ -30,7 +30,8 @@ describes how they are made.
   Quick Sync's scaler included.
 - HDR10+ video that OpenCL tone maps is decoded by Rockchip's or Quick
   Sync's decoder rather than the processor, so 4K HDR10+ plays without
-  stalling.
+  stalling, and HDR10+ that doesn't give its brightness is no longer too
+  dark.
 
 ## [0.1.20] - 2026-12-01
 

@@ -1099,10 +1099,11 @@ impl Plan {
                     // costs the CPU more than Direct3D's.
                     // Nor Dolby Vision that libplacebo or OpenCL tone maps,
                     // nor HDR10+ that libplacebo does, nor profile 5 that
-                    // tonemapx reshapes: Quick Sync's decoder reads neither's
-                    // metadata, and profile 5's colors are only in it.
+                    // tonemapx reshapes: Quick Sync's decoder reads none of
+                    // that metadata, and profile 5's colors are only in it.
                     // OpenCL reads no HDR10+, only the static HDR10 metadata
-                    // every decoder brings: HDR10+ is HDR10 to it.
+                    // that Quick Sync's and Rockchip's decoders bring too:
+                    // HDR10+ is HDR10 to it.
                     let resized = (width, height) != (src_width, src_height);
                     let dolby_vision_metadata = range == DynamicRange::DolbyVision && !fel_base;
                     let has_scene_metadata =
@@ -1133,10 +1134,12 @@ impl Plan {
                     // where RGA makes P010 (RGA3), never in its own packed
                     // 10-bit format: where its tests didn't pass for the
                     // video, or RGA can't take its size, the CPU decodes.
-                    // Nor the metadata the tone mapper reads, which FFmpeg's
-                    // own decoder brings, as for Quick Sync: Dolby Vision's
-                    // for libplacebo or OpenCL, HDR10+'s for libplacebo, and
-                    // profile 5's that tonemapx reshapes by.
+                    // Nor, as for Quick Sync, Dolby Vision that libplacebo or
+                    // OpenCL tone maps, HDR10+ that libplacebo does, or
+                    // profile 5 that tonemapx reshapes. MPP's decoder brings
+                    // Dolby Vision's metadata too, but no tone mapper has
+                    // been tried reshaping RGA's P010 by it; HDR10+'s only
+                    // FFmpeg's own decoder brings.
                     let rkmpp_decodes = encoder.accel == HwAccel::Rkmpp
                         && encoder.hardware
                         && !deinterlace
@@ -5052,7 +5055,13 @@ mod tests {
         // HDR10+ is HDR10 to OpenCL: Quick Sync decodes and scales it.
         let plan = Plan::build(&request(), &hdr10plus, &ff, None).unwrap();
         let v = plan.video.as_ref().unwrap();
-        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), Some("qsv")));
+        assert_eq!(
+            (v.tonemap, v.hw_decode.as_deref(), v.gpu_scale),
+            (Some(Tonemapper::Opencl), Some("qsv"), Some(HwAccel::Qsv))
+        );
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("-hwaccel qsv") && args.contains("vpp_qsv"), "{args}");
+        assert!(!args.contains("apply_dovi=0"), "{args}");
     }
 
     /// Picture subtitles are burned in on the CPU. Quick Sync decodes and

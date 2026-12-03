@@ -1230,10 +1230,10 @@ the start-up test.
   (25 MB a frame of 4K HDR), and some Intel drivers give it no HEVC at
   all; VAAPI's scaler makes no 10 bits. Direct3D 11 (VAAPI on Linux) still
   decodes 8-bit video kept at its size (its copy to memory costs the CPU
-  less), interlaced and turned video, Dolby Vision and HDR10+ that
-  libplacebo tone maps, and profile 5 that `tonemapx` reshapes: Quick
-  Sync's decoder reads neither's metadata, and Dolby Vision profile 5's
-  colors are in it. A software encoder standing in
+  less), interlaced and turned video, Dolby Vision that libplacebo or
+  OpenCL reads, HDR10+ that libplacebo reads, and profile 5 that
+  `tonemapx` reshapes: Quick Sync's decoder reads none of that metadata,
+  and Dolby Vision profile 5's colors are in it. A software encoder standing in
   for Quick Sync's gets its frames through `vpp_qsv`.
 - **Where that decoder fails.** Some Intel drivers give Direct3D 11 no HEVC,
   and FFmpeg then decodes on the CPU. For Dolby Vision over an HDR10 base
@@ -1302,7 +1302,7 @@ available tone mapper:
   `tonemap=bt2390:tonemap_mode=max`: Hable came out a fifth too dark
   there, and against a film's own SDR grade this mode was as bright as
   the grade with the fewest highlights clipped. FFmpeg's own keeps Hable. HDR10
-  whose frames carry no mastering display is tone mapped there from
+  and HDR10+ whose frames carry no mastering display is tone mapped there from
   1000 cd/m² too (`peak=10`, in 100 cd/m²), as libplacebo does it; a
   stream with content light levels alone is taken for 1000 cd/m² as well.
 - On the CPU, `tonemapx` (pley-ffmpeg's and jellyfin-ffmpeg's, Jellyfin's
