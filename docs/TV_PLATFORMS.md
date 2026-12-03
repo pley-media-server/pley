@@ -45,7 +45,9 @@ There is no store release: take the package from a Pley release and sign it
    mode On with your computer's IP address, then restart the TV.
 3. `sdb connect <TV address>`; `sdb devices` names the target.
 4. With a Samsung certificate, run `tizen install-permit -t <target>` once.
-5. `tizen install -n pley.wgt -t <target> -- apps/tizen/out`.
+5. `tizen install -n pley.wgt -t <target> -- apps/tizen/out`, or a
+   release's package once signed
+   ([Installing a release](#installing-a-release-of-the-web-app)).
 
 The native Samsung app installs the same way, as a `.tpk`
 ([Setting up](#setting-up)).
@@ -757,12 +759,17 @@ app is `samsung-native` ([Installing a release](#installing-a-release)).
 For a store release, keep the author certificate: every store update must be
 signed with it.
 
+The web app is released with the other units all the same, so its version
+goes up with its changes. Community catalogs such as Apps2Samsung offer an
+installed app an update only when the version in its `config.xml` is newer.
+
 ### Installing a release of the web app
 
 Pley's releases have the web app's package, `pley-samsung-web-<version>.wgt`,
-unsigned: a TV takes a package only when it is signed with a certificate
-that lists the TV ([Install](#install)), which only its owner can make.
-Signed with yours, it installs as a package built here does:
+unsigned: TVs from 2023 take a package only when it is signed with a
+certificate that lists the TV, which only its owner can make, and older
+ones with their owner's author certificate ([Install](#install)). Signed
+with yours, it installs as a package built here does:
 
 ```sh
 tizen package -t wgt -s <profile> -- pley-samsung-web-<version>.wgt
