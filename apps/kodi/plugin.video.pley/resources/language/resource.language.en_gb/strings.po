@@ -2248,6 +2248,7 @@ msgstr ""
 #. Over a top rated title Home's banner features, in capitals, when its library has no name
 msgctxt "#30856"
 msgid "Top rated"
+msgstr ""
 
 msgctxt "#30870"
 msgid "Audiobook"
