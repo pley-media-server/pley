@@ -370,6 +370,8 @@ sub test_pages_in_spanish()
     tkEqual(pagePlaylistLine({ kind: "video", item_count: 12, duration_ms: 12000000, smart_filter: invalid }), "12 títulos · 3 h 20 min")
     tkEqual(pagePlaylistLine({ kind: "audio", item_count: 1, duration_ms: 200000, smart_filter: invalid }), "1 pista · 3 min")
     tkEqual(pagePlaylistLine({ kind: "video", item_count: 40, duration_ms: 0, smart_filter: "genre=Drama" }), "Inteligente · 40 títulos")
+    ' Under its cover, short.
+    tkEqual(pagePlaylistLine({ kind: "video", item_count: 3, duration_ms: 9300000, smart_filter: invalid }, true), "3 títulos · 2 h 35")
     rows = pagePlaylistEntries([{ entry_id: 6, item: contentTestEpisode() }], "http://nas:7539")
     tkEqual(rows[0].subtitle, "T1 E1 · Good News About Hell · 55 min · Visto")
     tkEqual(pageRoleText([{ role: "actor", character: "Neo" }, { role: "editor", episodes: 2 }]), "como Neo, Equipo técnico (2 episodios)")

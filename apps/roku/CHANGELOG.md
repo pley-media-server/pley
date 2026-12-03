@@ -101,6 +101,7 @@ describes how they are made.
 - In Spanish, a playlist's trash button is no longer under its entries.
 - After the language changes, Live TV's guide no longer shows an episode's
   code or New in the language before.
+- A playlist's line under its cover fits in Chinese.
 - A profile's PIN can have up to 8 digits, as on the other apps.
 - A long message from the server ends at a word, with an ellipsis, rather
   than in the middle of one.
