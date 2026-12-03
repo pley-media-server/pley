@@ -690,9 +690,9 @@ that failed): the apps act on a session's first only, so the fallbacks go
 one step at a time. AVPlay's "not supported" errors don't say what failed,
 and a 2019 set gives one now and then for a file that plays the next time:
 the web app's first in an item gets the session again as it was, before
-any audio is refused or the file converted. A session the recovery asks
-for tells the server why (`fallback_reason`, `player_error`), which its log
-shows. When the TV hides the app, the session closes and reopens at the
+any audio is refused or the file converted. A session the recovery or a
+refused seek asks for tells the server why (`fallback_reason`,
+`player_error`), which its log shows. When the TV hides the app, the session closes and reopens at the
 same place.
 
 AVPlay can say it is ready before it plays, and a seek in a stream can

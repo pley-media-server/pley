@@ -503,13 +503,15 @@ pub(crate) fn known_device_kind<'de, D: serde::Deserializer<'de>>(
 }
 
 /// Why a player asks again for something other than what it played: the
-/// original didn't play, its audio didn't, or it didn't play smoothly.
+/// original didn't play, its audio didn't, it didn't play smoothly, or its
+/// player refused a seek in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FallbackReason {
     Unplayable,
     AudioUnplayable,
     NotSmooth,
+    SeekRefused,
 }
 
 impl FallbackReason {
@@ -518,6 +520,7 @@ impl FallbackReason {
             FallbackReason::Unplayable => "unplayable",
             FallbackReason::AudioUnplayable => "audio_unplayable",
             FallbackReason::NotSmooth => "not_smooth",
+            FallbackReason::SeekRefused => "seek_refused",
         }
     }
 }
@@ -4367,6 +4370,10 @@ mod tests {
         assert_eq!(
             asked(serde_json::json!({"item_id": 1, "fallback_reason": "not_smooth"})).as_deref(),
             Some("asked for again: not_smooth")
+        );
+        assert_eq!(
+            asked(serde_json::json!({"item_id": 1, "fallback_reason": "seek_refused"})).as_deref(),
+            Some("asked for again: seek_refused")
         );
         // What the server doesn't know, or isn't a name, is left out rather than refusing the play.
         assert_eq!(asked(serde_json::json!({"item_id": 1, "fallback_reason": "bored"})), None);

@@ -585,15 +585,60 @@ describe("a playback session", () => {
       ["auto", undefined, undefined],
       ["auto", undefined, "PLAYER_ERROR_NOT_SUPPORTED_FILE"],
     ]);
-    // Its audio as it is, E-AC-3 included: nothing refused.
+    // Its audio as it is, E-AC-3 included: nothing refused, and the TV's player opens the file again.
     expect(w.requests[1]!.caps).toEqual(w.requests[0]!.caps);
+    expect(w.engine.prepared.map((p) => [p.url, p.hls])).toEqual([
+      ["http://nas:7539/api/media/pley_mk_KEY/file.mkv", false],
+      ["http://nas:7539/api/media/pley_mk_KEY/file.mkv", false],
+    ]);
     expect(c.state.value.note).toBeNull();
 
     // It fails again: the ladder, as before.
     w.engine.listener?.error(failed);
     await new Promise((r) => setTimeout(r, 2_200));
     expect(w.requests.map((r) => [r.mode, r.fallback_reason, r.player_error])[2]).toEqual(["remux", "unplayable", "PLAYER_ERROR_NOT_SUPPORTED_FILE"]);
+    expect(w.engine.prepared[2]).toMatchObject({ hls: true, url: "http://nas:7539/api/media/pley_mk_KEY2/master.m3u8" });
     expect(c.state.value.note).toBe("This device couldn't play the original file.");
+    c.close();
+  });
+
+  it("plays as it is again once when AVPlay says its vague failure twice", async () => {
+    const w = world(item(file()), (req) =>
+      info(req.mode === "auto" ? {} : { session_id: "s2", method: "remux", hls: true, url: "/api/media/pley_mk_KEY2/master.m3u8" }),
+    );
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    // Its onerror, and the prepare it failed in.
+    const failed: EngineError = { kind: "unsupported", audio: false, container: true, detail: "PLAYER_ERROR_NOT_SUPPORTED_FILE", vague: true };
+    w.engine.listener?.error(failed);
+    w.engine.listener?.error(failed);
+    await new Promise((r) => setTimeout(r, 2_200));
+    expect(w.requests.map((r) => r.mode)).toEqual(["auto", "auto"]);
+    c.close();
+  });
+
+  it("plays audio it names in a vague failure as it is again before refusing it", async () => {
+    const w = world(item(file()), (req) =>
+      req.caps.audio_codecs.indexOf("eac3") >= 0
+        ? info()
+        : info({ session_id: "s2", method: "remux", hls: true, url: "/api/media/pley_mk_KEY2/master.m3u8", audio_converted: true }),
+    );
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    const failed: EngineError = { kind: "unsupported", audio: true, container: false, detail: "PLAYER_ERROR_NOT_SUPPORTED_FORMAT audio", vague: true };
+    w.engine.listener?.error(failed);
+    await new Promise((r) => setTimeout(r, 2_200));
+    expect(w.requests[1]!.caps.audio_codecs).toContain("eac3");
+    w.engine.listener?.error(failed);
+    await new Promise((r) => setTimeout(r, 2_200));
+    expect(w.requests.map((r) => [r.mode, r.fallback_reason])).toEqual([
+      ["auto", undefined],
+      ["auto", undefined],
+      ["auto", "audio_unplayable"],
+    ]);
+    expect(w.requests[2]!.caps.audio_codecs).not.toContain("eac3");
     c.close();
   });
 
@@ -750,6 +795,7 @@ describe("a seek the TV's player didn't make", () => {
     w.engine.listener?.seekFailed?.(600_000);
     await settle();
     expect(w.requests.map((r) => r.start_ms)).toEqual([600_000, 600_000]);
+    expect(w.requests.map((r) => r.fallback_reason)).toEqual([undefined, "seek_refused"]);
     // The resume point stays where it was.
     expect(w.calls.slice(0, 4)).toEqual(["start auto", "progress stopped 600000", "delete s1", "start remux"]);
     c.close();
