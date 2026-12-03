@@ -2498,9 +2498,7 @@ class Item(Screen):
         try:
             if control_id == L.ITEM_PLAY and self.playing_part() is not None:
                 # The book plays in Kodi: Play pauses it, or plays it on.
-                paused = xbmc.getCondVisibility("Player.Paused")
-                xbmc.Player().pause()
-                win.put(L.ITEM_PLAY, T("pause") if paused else T("resume"))
+                self.toggle_pause()
             elif control_id == L.ITEM_PLAY:
                 _, target, _ = self.primary()
                 if target is not None:
@@ -2548,19 +2546,25 @@ class Item(Screen):
         """A part of the book: the part Kodi plays pauses or plays on;
         another plays the book from it, where it was left in it."""
         if self.playing_part() is part:
-            return xbmc.Player().pause()
+            return self.toggle_pause()
         self.win.play_parts(self.children, self.children.index(part), playback.resume_at(part))
 
     def play_chapter(self, chapter: dict) -> None:
         """A chapter of a book in one file: from its start, the part Kodi
         plays moved there."""
         if self.playing_part() is not None:
-            player = xbmc.Player()
-            player.seekTime(chapter["start_ms"] / 1000.0)
+            xbmc.Player().seekTime(chapter["start_ms"] / 1000.0)
             if xbmc.getCondVisibility("Player.Paused"):
-                player.pause()
+                self.toggle_pause()
             return
         self.win.play_parts(self.children, 0, int(chapter["start_ms"]))
+
+    def toggle_pause(self) -> None:
+        """The book Kodi plays pauses, or plays on, and Play says what it
+        does next."""
+        paused = xbmc.getCondVisibility("Player.Paused")
+        xbmc.Player().pause()
+        self.win.put(L.ITEM_PLAY, T("pause") if paused else T("resume"))
 
     def menu(self, control_id: int) -> None:
         found = self.rows.selected(control_id)

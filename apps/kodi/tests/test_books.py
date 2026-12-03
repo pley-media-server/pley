@@ -357,11 +357,13 @@ class PageTest(Clean):
         page.click(L.ITEM_PLAY)
         self.assertEqual(xbmc.asked, [("pause",)])
         self.assertEqual(win.made[L.ITEM_PLAY].label, "Resume")
-        # The part playing pauses too; another plays the book from it.
+        # The part playing pauses too, and Play says so; another plays the book from it.
         rows = L.slot_list(L.ITEM_ROWS, 0, "episode")
         win.made[rows].selected = 1
+        win.made[L.ITEM_PLAY].label = "Pause"
         page.click(rows)
         self.assertEqual(xbmc.asked, [("pause",), ("pause",)])
+        self.assertEqual(win.made[L.ITEM_PLAY].label, "Resume")
         del xbmc.played[:]
         win.made[rows].selected = 2
         page.click(rows)
