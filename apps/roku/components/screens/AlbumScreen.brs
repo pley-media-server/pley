@@ -120,6 +120,13 @@ sub onTracks(event as object)
     end if
     m.queue = answer.data.queue
     m.tracks.content = event.getRoSGNode().content
+    ' Up and Down pass the discs' headings in one jump (QuickList's
+    ' passOver): a Roku shows no focus on a track reached by a second jump.
+    headings = []
+    for i = 0 to m.tracks.content.getChildCount() - 1
+        if trackAt(i) < 0 then headings.Push(i)
+    end for
+    m.tracks.passOver = headings
     markPlaying()
     showLine()
     if m.queue.Count() = 0
@@ -187,7 +194,8 @@ function trackAt(row as integer) as integer
 end function
 
 ' A disc's heading passes the focus on: to the track beyond it, the way
-' the focus was going, or back to the first track from the top.
+' the focus was going, or back to the first track from the top, where
+' something lands the focus on one (Up and Down pass them themselves).
 sub onTrackFocused(event as object)
     row = event.getData()
     if row < 0 or m.tracks.content = invalid then return

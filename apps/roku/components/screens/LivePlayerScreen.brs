@@ -466,6 +466,7 @@ sub buildCategories(keep as boolean)
     for each item in items
         item.dark = true
     end for
+    m.categoryList.passOver = liveRailHeadings(m.railEntries)
     m.categoryList.content = nodesContent(items)
     m.categoryList.jumpToItem = at
 end sub

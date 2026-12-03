@@ -103,6 +103,9 @@ describes how they are made.
   fade under its rows.
 - Live TV's time bar no longer cuts the time now or its last time at its
   ends ("2:05 AM" at 12:05).
+- The focus shows on the category reached past Regions or More groups in
+  Live TV and the live player, and on the track reached past a disc's
+  heading on an album.
 - A title's page no longer goes blank once a side panel over it closes.
 - In Spanish, a playlist's trash button is no longer under its entries.
 - After the language changes, Live TV's guide no longer shows an episode's

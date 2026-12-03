@@ -548,7 +548,9 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
   that didn't load is asked for again once 10 s have passed, as the list
   moves (in the player, as the list moves or Up or Down is pressed); with
   nothing to show, the screen says why, with Try again.
-- **Categories** run down the left under Search. Rewind and fast forward
+- **Categories** run down the left under Search; Up and Down pass over
+  the headings (Regions, More groups) in one move, as the list's own
+  focus would otherwise not show past them. Rewind and fast forward
   move a screen at a time. The category, the tab and the last channel
   watched are kept per server and profile (registry section `liveViews`):
   the list opens at that channel, back from the player and after a

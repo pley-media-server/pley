@@ -327,6 +327,18 @@ function liveRailItems(entries as object, open as string, shown as string) as ob
     return items
 end function
 
+' The rail's headings ("Regions", "More groups"), by index: its list
+' (QuickList's passOver) moves its focus past them in one jump. A Roku
+' shows no focus on a row reached by a second jump made as the first
+' lands on a heading.
+function liveRailHeadings(entries as object) as object
+    headings = []
+    for i = 0 to entries.Count() - 1
+        if entries[i].kind = "heading" then headings.Push(i)
+    end for
+    return headings
+end function
+
 ' Where the rail's focus goes as it lands on at, coming from was: past a
 ' heading ("Regions", "More groups"), the way it was going (on, at the
 ' top); at itself on anything else.

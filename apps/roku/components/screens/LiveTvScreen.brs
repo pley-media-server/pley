@@ -220,6 +220,7 @@ sub buildRail()
         end if
     end for
     m.railFocused = at
+    m.rail.passOver = liveRailHeadings(m.railEntries)
     m.rail.content = nodesContent(liveRailItems(m.railEntries, m.open, m.view.category))
     m.rail.jumpToItem = at
     m.searchRow.content = nodesContent([{ title: liveSearchLabel(m.query), countText: "", mark: "", inner: false, heading: false, current: searching() }])
@@ -323,7 +324,8 @@ function guidePlace() as string
 end function
 
 ' A heading ("Regions", "More groups") is passed over, the way the focus
-' was going.
+' was going, where something lands the focus on one: Up and Down pass
+' them in one jump themselves (the rail's passOver).
 sub onRailFocused(event as object)
     at = event.getData()
     target = liveRailPast(m.railEntries, at, m.railFocused)
