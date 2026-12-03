@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Releases have the app's package, `pley-samsung-web-<version>.wgt`, to
+  sign with your own Samsung certificate and install.
+
 ## [0.1.18] - 2026-12-01
 
 ### Added
