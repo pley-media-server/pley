@@ -795,6 +795,8 @@ mod tests {
             controls: Controls::new(),
             device_name: None,
             device_kind: None,
+            fallback_reason: None,
+            player_error: None,
             hdr_transcodes: true,
             fmp4_segments: true,
             download: false,

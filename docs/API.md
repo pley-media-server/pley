@@ -2494,6 +2494,10 @@ one of an audiobook library is refused (`400`).
                                   // the User-Agent ("Firefox on macOS")
   device_kind?: DeviceKind;       // what kind of device it plays on, for remotes that pick TVs out (Remote
                                   // control). Left out, or a value the server doesn't know: told from the app
+  fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth"; // asked for again after the player's last
+                                  // session failed: why, for the server's log alone. Unknown values are left out
+  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), for the
+                                  // log alone: letters, digits and `_`, at most 64; anything else is left out
   caps?: {                        // what the client decodes natively (left out: nothing)
     containers: string[];         // ["mp4","m4v","mov","webm","mp3","m4a","flac","ogg","wav"]
     video_codecs: string[];       // ["h264","hevc","vp9","av1"]

@@ -16,6 +16,8 @@ describes how they are made.
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
 - Season folders named in Polish (`Sezon 01`) are read as seasons.
+- The server log says why a player asked again for something it failed to
+  play, and the error its player gave, where the app says (Samsung TVs).
 
 ### Fixed
 

@@ -371,6 +371,17 @@ pub struct PlaybackRequest {
     /// this server doesn't know is left out rather than refused.
     #[serde(default, deserialize_with = "known_device_kind")]
     pub device_kind: Option<DeviceKind>,
+    /// Why the player asks again after its last session failed, for the
+    /// log alone ([`asked_again`]). A reason this server doesn't know is
+    /// left out rather than refused.
+    #[serde(default, deserialize_with = "known_fallback_reason")]
+    pub fallback_reason: Option<FallbackReason>,
+    /// The name the player gave the failure it asks again after
+    /// (`PLAYER_ERROR_NOT_SUPPORTED_FILE`), for the log alone. Anything but
+    /// a name of letters, digits and `_`, at most 64 long, is left out: a
+    /// player's message may carry an address and its key.
+    #[serde(default, deserialize_with = "error_name")]
+    pub player_error: Option<String>,
     /// Transcodes keep HDR: for playback, where the transcoder can and its
     /// encoder for it keeps up ([`crate::settings::keeps_hdr`]); for a
     /// download, wherever it can (its `hdr_transcode` capability). Set by
@@ -489,6 +500,60 @@ pub(crate) fn known_device_kind<'de, D: serde::Deserializer<'de>>(
 ) -> Result<Option<DeviceKind>, D::Error> {
     let named = Option::<serde_json::Value>::deserialize(deserializer)?;
     Ok(named.and_then(|value| serde_json::from_value(value).ok()))
+}
+
+/// Why a player asks again for something other than what it played: the
+/// original didn't play, its audio didn't, or it didn't play smoothly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FallbackReason {
+    Unplayable,
+    AudioUnplayable,
+    NotSmooth,
+}
+
+impl FallbackReason {
+    fn as_str(self) -> &'static str {
+        match self {
+            FallbackReason::Unplayable => "unplayable",
+            FallbackReason::AudioUnplayable => "audio_unplayable",
+            FallbackReason::NotSmooth => "not_smooth",
+        }
+    }
+}
+
+/// A player's `fallback_reason`: the reason named, if this server knows it.
+fn known_fallback_reason<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<FallbackReason>, D::Error> {
+    let named = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(named.and_then(|value| serde_json::from_value(value).ok()))
+}
+
+/// A player's `player_error`: kept only when it is a name, so the log
+/// never takes a player's free text (an address, a key, a line break).
+fn error_name<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    let named = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(named.and_then(|value| match value {
+        serde_json::Value::String(name)
+            if (1..=64).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') =>
+        {
+            Some(name)
+        }
+        _ => None,
+    }))
+}
+
+/// What the server log says of a play request that follows a failure on
+/// the player (its `fallback_reason` and `player_error`), so the log tells
+/// why a file didn't go on playing as it was; `None` for any other.
+pub fn asked_again(req: &PlaybackRequest) -> Option<String> {
+    match (req.fallback_reason, req.player_error.as_deref()) {
+        (None, None) => None,
+        (Some(reason), None) => Some(format!("asked for again: {}", reason.as_str())),
+        (None, Some(error)) => Some(format!("asked for again after the player's {error}")),
+        (Some(reason), Some(error)) => Some(format!("asked for again after the player's {error}: {}", reason.as_str())),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -3117,6 +3182,8 @@ mod tests {
             controls: Controls::new(),
             device_name: None,
             device_kind: None,
+            fallback_reason: None,
+            player_error: None,
             hdr_transcodes: false,
             fmp4_segments: false,
             download: false,
@@ -4277,6 +4344,44 @@ mod tests {
         assert_eq!(DeviceKind::from_name("tablet"), Some(DeviceKind::Tablet));
         assert_eq!(DeviceKind::from_name("Tablet"), None);
         assert_eq!(serde_json::to_string(&DeviceKind::Computer).unwrap(), "\"computer\"");
+    }
+
+    #[test]
+    fn a_request_after_a_failure_says_why_in_the_log() {
+        let asked = |body: serde_json::Value| {
+            let req: PlaybackRequest = serde_json::from_value(body.clone()).unwrap_or_else(|e| panic!("{body}: {e}"));
+            asked_again(&req)
+        };
+        assert_eq!(asked(serde_json::json!({"item_id": 1})), None);
+        assert_eq!(
+            asked(serde_json::json!({"item_id": 1, "player_error": "PLAYER_ERROR_NOT_SUPPORTED_FILE"})).as_deref(),
+            Some("asked for again after the player's PLAYER_ERROR_NOT_SUPPORTED_FILE")
+        );
+        assert_eq!(
+            asked(
+                serde_json::json!({"item_id": 1, "fallback_reason": "unplayable", "player_error": "MEDIA_ERR_DECODE"})
+            )
+            .as_deref(),
+            Some("asked for again after the player's MEDIA_ERR_DECODE: unplayable")
+        );
+        assert_eq!(
+            asked(serde_json::json!({"item_id": 1, "fallback_reason": "not_smooth"})).as_deref(),
+            Some("asked for again: not_smooth")
+        );
+        // What the server doesn't know, or isn't a name, is left out rather than refusing the play.
+        assert_eq!(asked(serde_json::json!({"item_id": 1, "fallback_reason": "bored"})), None);
+        assert_eq!(asked(serde_json::json!({"item_id": 1, "fallback_reason": 3})), None);
+        for error in [
+            serde_json::json!("couldn't open http://tv.local/api/media/pley_mk_KEY/master.m3u8"),
+            serde_json::json!("PLAYER_ERROR\nINFO forged line"),
+            serde_json::json!(""),
+            serde_json::json!("E".repeat(65)),
+            serde_json::json!(410),
+            serde_json::Value::Null,
+        ] {
+            assert_eq!(asked(serde_json::json!({"item_id": 1, "player_error": error})), None, "{error}");
+        }
+        assert!(asked(serde_json::json!({"item_id": 1, "player_error": "E".repeat(64)})).is_some());
     }
 
     #[test]
