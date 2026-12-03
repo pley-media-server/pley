@@ -317,6 +317,19 @@ describe("LivePlayerPage, a channel played from the transcoder's segments", () =
     expect(requests.filter((r) => r.path.endsWith("/smaller"))).toHaveLength(1);
   });
 
+  it("waits for the smaller picture through what breaks meanwhile", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    serve({ "POST /api/live/sessions/s1/smaller": () => ({ smaller: true }) });
+    renderWithProviders(<PlayerWithEvents />, { route: "/live/5" });
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+
+    refused(hlsInstances[0]);
+    // The picture it can't take breaks again before the answer comes.
+    act(() => hlsInstances[0]?.emit("hlsError", { fatal: true, type: "mediaError", details: "bufferAppendError" }));
+    await waitFor(() => expect(hlsInstances[1]?.calls).toContain("loadSource /api/live/sessions/s1/index.m3u8"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("says why it stopped when there's no smaller picture", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     serve({ "POST /api/live/sessions/s1/smaller": () => ({ smaller: false }) });

@@ -560,8 +560,10 @@ function LivePlayer({
         });
         hlsRef.current = hls;
         hls.on(Hls.Events.MANIFEST_PARSED, start);
+        // Asking for a smaller picture for this player: what else breaks meanwhile says nothing new.
+        let askingSmaller = false;
         hls.on(Hls.Events.ERROR, (_e, data) => {
-          if (!data.fatal) return;
+          if (!data.fatal || askingSmaller) return;
           const answered = hlsTrouble(data.response, channel.name);
           if (answered && (answered.kind !== "other" || data.type === Hls.ErrorTypes.NETWORK_ERROR)) {
             if (answered.kind !== "other" || networkRetries >= 3) return fail(answered);
@@ -579,10 +581,13 @@ function LivePlayer({
             // The browser can't take the picture as big as it is made (4K
             // H.264 it can't decode): a smaller one, made for this player.
             askedSmaller = true;
+            askingSmaller = true;
             const details = data.details;
             void askSmaller(sessionRef.current.id).then(
               (smaller) => {
-                if (cancelled) return;
+                askingSmaller = false;
+                // Stopped meanwhile (watching ended here, say): nothing to play again.
+                if (cancelled || hlsRef.current !== hls) return;
                 if (!smaller) return fail(brokeOff(channel.name, details));
                 hls.destroy();
                 if (hlsRef.current === hls) hlsRef.current = null;
@@ -590,7 +595,10 @@ function LivePlayer({
                 void playHls(url);
               },
               // Watching ended meanwhile: that's why it stopped.
-              (err: unknown) => fail(isApiError(err, 410) ? trouble(err, channel.name) : brokeOff(channel.name, details)),
+              (err: unknown) => {
+                askingSmaller = false;
+                fail(isApiError(err, 410) ? trouble(err, channel.name) : brokeOff(channel.name, details));
+              },
             );
           } else {
             fail(answered ?? brokeOff(channel.name, data.details));
