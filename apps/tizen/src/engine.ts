@@ -7,6 +7,7 @@ export function avplayError(error: string, source: EngineSource | null, httpStat
   if (httpStatus === 410) return { kind: "stopped", message: null };
   if (httpStatus && httpStatus >= 400) return { kind: "http", status: httpStatus, detail: e };
   // AVPlay says only that it couldn't, whatever failed (vague): a 2019 set fails a file now and then that plays the next time.
+  // Its documented names never mention audio; `audio` is for any that would.
   if (/NOT_SUPPORTED_FILE/.test(e)) return { kind: "unsupported", audio: false, container: true, detail: e, vague: true };
   if (/NOT_SUPPORTED_FORMAT|NOT_SUPPORTED/.test(e)) return { kind: "unsupported", audio: /audio/i.test(e), container: false, detail: e, vague: true };
   if (/CONNECTION_FAILED|NETWORK|TIMEOUT/.test(e)) return { kind: "network", detail: e };

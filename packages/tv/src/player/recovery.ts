@@ -15,11 +15,9 @@ export type Failure = "unplayable" | "stuck" | "short" | "stopped" | "network" |
 export type EngineError =
   /**
    * It can't decode or open this: `audio` when the audio failed, `container` when the file did.
-   * `audioCodec`: the server's name for the audio that failed, when the engine knows it.
-   */
-  /**
-   * `vague`: the player's error names neither what failed nor whether it would again (AVPlay's: a 2019
-   * set fails a file now and then that plays the next time).
+   * `audioCodec`: the server's name for the audio that failed, when the engine knows it. `vague`: the
+   * player's error names neither what failed nor whether it would again (AVPlay's: a 2019 set fails a
+   * file now and then that plays the next time).
    */
   | { kind: "unsupported"; audio: boolean; container: boolean; detail: string; audioCodec?: string | null; vague?: boolean }
   | { kind: "http"; status: number; detail: string }
