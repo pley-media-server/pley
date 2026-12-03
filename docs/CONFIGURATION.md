@@ -146,8 +146,9 @@ TV libraries, at each scan:
 
 Some tools write every video's file as an episode's, `<episodedetails>`
 instead of `<movie>`. Beside a movie, Pley reads it as the movie's, as
-Jellyfin and Emby do: its fields and lock are the movie's. Its ids aren't,
-as they would name an episode, so the movie is searched for by name.
+Jellyfin, Emby and Kodi up to 21 do: its fields and lock are the movie's.
+Its ids aren't, as they would name an episode, so the movie is searched
+for by name.
 
 - **Ids**: TMDB, IMDb, TheTVDB and TVmaze (`<uniqueid>`, or the older
   `<tmdbid>`, `<imdbid>`, `<tvdbid>`, `<id>`), or a link to the title's page
