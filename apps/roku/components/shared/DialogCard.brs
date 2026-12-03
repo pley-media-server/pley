@@ -11,6 +11,8 @@ sub init()
     m.entry = invalid
     m.shown = false
     m.inside = invalid
+    ' Drawn in the players' colors (see onOpen).
+    m.dark = false
     ' A column of buttons too tall for the screen: how many show, and the
     ' first of them.
     m.rows = 0
@@ -31,11 +33,15 @@ end function
 
 ' Shown by the scene: laid out for what it holds, in the theme's colors
 ' (the player's over a player), the focus on the keyboard or the pad, else
-' on the button it starts on.
+' on the button it starts on. A card that holds the keyboard or the pad is
+' in the player's colors too, as Roku's keyboards are (MainScene's
+' showTheme): only dark keys hide the black line Roku draws between them.
 sub onOpen()
     if not m.top.open or m.shown then return
     m.shown = true
-    c = uiColorsOf(m.top.dark)
+    kind = m.top.kind
+    m.dark = m.top.dark or kind = "keyboard" or kind = "pin"
+    c = uiColorsOf(m.dark)
     m.dim.color = themeShade(c, 0.5)
     m.back.color = c.surface2
     layOut(c)
@@ -72,7 +78,7 @@ sub layOut(c as object)
     ' The buttons, before they're measured: a row unless a menu or too wide.
     labels = m.top.buttons
     if labels = invalid then labels = []
-    m.buttons.dark = m.top.dark
+    m.buttons.dark = m.dark
     m.buttons.dangerButton = m.top.dangerButton
     column = m.top.menu
     m.buttons.minWidth = size.buttonWidth

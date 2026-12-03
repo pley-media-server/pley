@@ -71,7 +71,8 @@ describes how they are made.
 - "Details and pictures from TMDB." reads in every theme and is no longer
   cut off.
 - The ready-to-watch card no longer shows the page through it.
-- In a light theme, Search's keyboard is readable, Settings marks the
+- In a light theme, the keyboards and the PIN pad are dark, as the players
+  are, without black lines between their keys; Settings marks the
   category in use, a title's watched tick sits on the page's color and
   Now Playing's focused track stands out.
 - Appearance shows the focus on the accent in use.

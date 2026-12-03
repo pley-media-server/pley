@@ -134,10 +134,11 @@ needs: Down from the keyboard's last row goes to the buttons, on the
 action, and Up back. Left and Right go along a row of buttons, Up and
 Down along a column; Back closes the dialog as Cancel does. While one
 shows, the focus stays in it, nothing behind it moves, and it goes back
-to what opened it as the dialog closes. Over a player, the card is in
-the player's colors. Long text wraps, and a message is cut at a word
-after six lines; a message from the server, which the app keeps to 200
-characters, ends at a word too, with an ellipsis.
+to what opened it as the dialog closes. Over a player, and wherever it
+holds the keyboard or the PIN pad, the card is in the player's colors.
+Long text wraps, and a message is cut at a word after six lines; a
+message from the server, which the app keeps to 200 characters, ends at
+a word too, with an ellipsis.
 
 ### A title's page
 
@@ -923,7 +924,11 @@ opened from.
   `tests/themes.test.brs` holds every theme under every accent, and the
   players', to the file, and to the contrast the web's `palettes.test.ts`
   asks. The players (the video player and Live TV's) stay dark: in a
-  light theme they draw in its dark twin's colors.
+  light theme they draw in its dark twin's colors. So do the Roku's
+  keyboards and PIN pad, and the dialogs that hold them, as the system
+  keyboard does on Android TV: the Roku draws a black line between their
+  keys, which only dark keys hide. Search's text box keeps the page's
+  colors, as a search field does.
 - **The themes' own colors, broadcast-safe artwork:** the app's screens
   draw each theme's exact colors, as the other apps do, so bslint's
   `color-cert` rule is off (`bslint.json`): it holds every color in the

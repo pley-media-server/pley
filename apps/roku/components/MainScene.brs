@@ -1067,13 +1067,17 @@ sub showTheme(theme as dynamic, accent as dynamic)
     theme = themeShown(theme)
     accent = themeAccentShown(accent)
     colors = themeColors(theme, accent)
+    playerColors = themePlayerColors(theme, accent)
     m.themeKey = colors.key
-    m.global.setFields({ theme: theme, accent: accent, colors: colors, playerColors: themePlayerColors(theme, accent), shapes: themeShapes(theme) })
+    m.global.setFields({ theme: theme, accent: accent, colors: colors, playerColors: playerColors, shapes: themeShapes(theme) })
     m.top.backgroundColor = colors.bg
     backdrop = themeBackdrop(theme)
     m.backdrop.uri = backdrop
     m.backdrop.visible = backdrop <> ""
-    m.top.palette = uiPalette(colors)
+    ' Roku's keyboards stay dark, as the players do and as the system
+    ' keyboard does on Android TV: Roku draws a black line between their
+    ' keys, which only dark keys hide.
+    m.top.palette = uiPalette(playerColors)
 end sub
 
 ' A theme or an accent picked (Appearance): kept on this Roku for the

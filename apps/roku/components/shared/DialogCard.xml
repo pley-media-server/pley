@@ -5,7 +5,8 @@
      buttons (PillButtons) at the right of a row, or in a column for a menu
      (what can be done with a title). Words are typed on Roku's own keyboard
      (DynamicKeyboard) and a PIN on its PIN pad (DynamicPinPad), with their
-     text box, between the message and the buttons. The scene shows it over
+     text box, between the message and the buttons; a card holding one is
+     in the player's colors, as Roku's keyboards are. The scene shows it over
      everything (Ui.brs's uiShowDialog), the focus in it until it closes:
      Back closes it, as Cancel does. It has the fields of Roku's dialogs
      that the screens set and read. -->

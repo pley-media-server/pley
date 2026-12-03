@@ -81,6 +81,22 @@ sub uiRecolorNode(node as object, colors as object, sentinels as object)
     end for
 end sub
 
+' A node Roku draws in the players' colors, recolored in the page's: in a
+' light theme the players' are its dark twin's (Search's text box, which
+' takes the dark keys' colors).
+sub uiRecolorFromPlayers(node as object)
+    page = uiColors()
+    players = uiPlayerColors()
+    if page.key = players.key then return
+    sentinels = {}
+    for each token in players
+        if token <> "key" and token <> "shade" and token <> "dangerFg" and LCase(Left(token, 5)) <> "brand"
+            sentinels[Mid(players[token], 3, 6)] = token
+        end if
+    end for
+    uiRecolorNode(node, page, sentinels)
+end sub
+
 ' The color fields of the other nodes the markup colors (lists, the
 ' guide, the components that pass a color on).
 function uiColorFields() as object
@@ -96,10 +112,10 @@ function uiThemed(color as string, colors as object) as string
     return themed
 end function
 
-' Roku's own keyboards and dialogs in the theme's colors: the Scene's
-' palette. A keyboard (Search's, a DialogCard's) reads the keys without
-' Dialog, which take the same colors: without them its keys are white,
-' unreadable on a light theme's page.
+' Roku's own keyboards and dialogs in a theme's colors: the Scene's palette
+' (Search's keyboard reads it), a DialogCard's keyboard's. A keyboard
+' reads the keys without Dialog, which take the same colors: without them
+' its keys are white.
 function uiPalette(colors as object) as object
     palette = CreateObject("roSGNode", "RSGPalette")
     palette.colors = {
