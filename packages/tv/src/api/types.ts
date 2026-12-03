@@ -443,6 +443,10 @@ export interface PlaybackRequest {
   controls?: Control[];
   /** Always "tv" from here: remotes tell the TVs among the user's devices by it. */
   device_kind?: DeviceKind;
+  /** Why the player asks again after its last session failed, for the server's log (docs/API.md). */
+  fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth";
+  /** The name the TV's player gave the failure it asks again after ("PLAYER_ERROR_NOT_SUPPORTED_FILE"). */
+  player_error?: string;
   caps: ClientCaps;
 }
 

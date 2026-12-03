@@ -13,6 +13,12 @@ describes how they are made.
 - Pley is also in Polish, picked with the globe or under Settings →
   Profile → Language.
 
+### Fixed
+
+- A video the TV fails to start once is played as it is again before the
+  server converts it, so it keeps its own audio, Dolby 5.1 included, when
+  the second start works.
+
 ## [0.1.19] - 2026-12-03
 
 ### Added

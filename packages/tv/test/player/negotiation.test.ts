@@ -21,6 +21,7 @@ import {
 import { storedMemory, type Remembered } from "../../src/player/autoquality";
 import type { NetworkMemory } from "../../src/player/network";
 import { ORIGINAL } from "../../src/player/quality";
+import type { EngineError } from "../../src/player/recovery";
 import { Reporter } from "../../src/player/reporter";
 import { SEEK_REFUSALS_TRUSTED, storedSeekMemory } from "../../src/player/seekmemory";
 import { NetworkError } from "../../src/net/transport";
@@ -566,6 +567,33 @@ describe("a playback session", () => {
     await new Promise((r) => setTimeout(r, 2_200));
     expect(w.requests.map((r) => r.mode)).toEqual(["auto", "transcode"]);
     expect(w.engine.prepared[1]).toMatchObject({ hls: true, url: "http://nas:7539/api/media/pley_mk_KEY2/master.m3u8" });
+    c.close();
+  });
+
+  it("plays the file as it is again after AVPlay's first vague failure, then remuxes, telling the server why", async () => {
+    const w = world(item(file()), (req) =>
+      info(req.mode === "auto" ? {} : { session_id: "s2", method: "remux", hls: true, url: "/api/media/pley_mk_KEY2/master.m3u8" }),
+    );
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    // A 2019 set fails a file now and then that plays the next time, and says no more than this.
+    const failed: EngineError = { kind: "unsupported", audio: false, container: true, detail: "PLAYER_ERROR_NOT_SUPPORTED_FILE", vague: true };
+    w.engine.listener?.error(failed);
+    await new Promise((r) => setTimeout(r, 2_200));
+    expect(w.requests.map((r) => [r.mode, r.fallback_reason, r.player_error])).toEqual([
+      ["auto", undefined, undefined],
+      ["auto", undefined, "PLAYER_ERROR_NOT_SUPPORTED_FILE"],
+    ]);
+    // Its audio as it is, E-AC-3 included: nothing refused.
+    expect(w.requests[1]!.caps).toEqual(w.requests[0]!.caps);
+    expect(c.state.value.note).toBeNull();
+
+    // It fails again: the ladder, as before.
+    w.engine.listener?.error(failed);
+    await new Promise((r) => setTimeout(r, 2_200));
+    expect(w.requests.map((r) => [r.mode, r.fallback_reason, r.player_error])[2]).toEqual(["remux", "unplayable", "PLAYER_ERROR_NOT_SUPPORTED_FILE"]);
+    expect(c.state.value.note).toBe("This device couldn't play the original file.");
     c.close();
   });
 
