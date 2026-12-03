@@ -562,6 +562,15 @@ export function livePlan(sessionId: string): Promise<SessionPlan | null> {
   return api.get<SessionPlan | null>(`/api/live/sessions/${encodeURIComponent(sessionId)}/plan`);
 }
 
+/**
+ * The session's player can't show the channel's picture as big as it is
+ * made: `true` when its playlist, read again, has a smaller one (1080p).
+ */
+export async function askSmaller(sessionId: string): Promise<boolean> {
+  const answer = await api.post<{ smaller: boolean }>(`/api/live/sessions/${encodeURIComponent(sessionId)}/smaller`, {});
+  return answer.smaller;
+}
+
 /** How often an open Playback details asks the plan again, ms: for what the provider sends now. */
 const PLAN_EVERY = 2500;
 

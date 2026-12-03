@@ -206,6 +206,7 @@ before using what it names:
 | `gpu_pipelines` | GPU-only decode → scale → encode pipelines, with the codecs each passed for, and `main10`: those Quick Sync's keeps in 10 bits into its HEVC Main 10 encoder (HDR kept); `p010`: those Rockchip's scaler downloads in 10 bits ([Rockchip](#rockchip)) |
 | `qsv_tonemap` | Quick Sync's scaler (VAAPI's `tonemap_vaapi` on Linux) tone maps HDR10 its decoder decoded into `h264_qsv` ([Sharing the GPU](#sharing-the-gpu)) |
 | `qsv_opencl_dovi` | OpenCL tone maps Dolby Vision by its metadata between FFmpeg's decoder on Direct3D 11 and `h264_qsv`, the frames mapped rather than copied (Windows, pley-ffmpeg and jellyfin-ffmpeg; [Sharing the GPU](#sharing-the-gpu)) |
+| `rkmpp_opencl` | OpenCL tone maps HDR on a Rockchip board's Mali GPU between Rockchip's decoder and its encoder, the frames mapped rather than copied (Arm's OpenCL driver, pley-ffmpeg and jellyfin-ffmpeg; [Rockchip](#rockchip)) |
 | `vaapi_tonemappers` | tone mappers whose frames reach a VAAPI encoder ([VAAPI encoders](#vaapi-encoders)) |
 | `vaapi_vulkan_decode` | `vulkan_decode` on the Vulkan device made from the VAAPI one |
 | `placebo_fallback_peak` | libplacebo takes `fallback_peak` (Pley's FFmpeg): HDR10 without metadata of its brightness is tone mapped from 1000 cd/m² ([Tone mapping](#tone-mapping)) |
@@ -1126,12 +1127,34 @@ the start-up test.
   tone maps (`tonemapx`, else zimg's). Where `/dev/mali0` is there and
   FFmpeg has `tonemap_opencl` but it isn't among the tone mappers that
   work, the log says what it needs at every start.
+- **Tone mapping on the chip.** Where a start-up test of the whole route
+  passes (`rkmpp_opencl`), HDR from Rockchip's decoder stays out of
+  memory: RGA scales it into P010, OpenCL maps those frames (Arm's import
+  of their DMA buffers), tone maps them into NV12, and maps them back into
+  frames of Rockchip's device for the encoder:
+  `setparams=…,scale_rkrga=…:format=p010le,hwmap=derive_device=opencl,
+  tonemap_opencl=…:format=nv12,hwmap=derive_device=rkmpp:reverse=1,
+  format=drm_prime`. Through memory, each 10-bit frame is copied out,
+  uploaded to OpenCL and copied out again. The frames are tagged BT.2020
+  with PQ, as the test's 10-bit HEVC is, or with HLG for HLG. Video that
+  the CPU decodes or draws subtitles on is tone mapped from memory as
+  before.
 - **Pixel shape.** MPP writes no sample aspect ratio, so `h264_metadata` or
   `hevc_metadata` writes the source's (`MediaStream.sample_aspect_ratio`).
   Video under 1920 pixels wide probed before this is probed again.
 - **Failures.** An MPP decoder failing before the first segment hands
-  decoding to the CPU, not counted against the segment. A conversion
-  failing before its first frame retries once on the CPU.
+  decoding to the CPU, not counted against the segment; a conversion
+  failing before its first frame retries so. Tone mapping on the chip, the
+  first such failure hands the tone mapping to the CPU instead
+  (`tonemapx`, else zimg's, else OpenCL from memory), the decoder and
+  encoder kept. Failing again before that made anything is the decoder's,
+  and so was the first: the CPU decodes, and OpenCL tone maps from memory
+  (the CPU, while jobs are kept off the Mali GPU). Once it made segments,
+  a later failure is the decoder's alone, and the CPU keeps the tone
+  mapping. Three playbacks failing on the Mali GPU within half an hour (a
+  playback's renditions count once, and one stops counting once its
+  failure turns out to be the decoder's) keep every job off it for that
+  long.
 - **The chip's name.** MPP tells which chip it runs on, and so which
   codecs it has, only from `/proc/device-tree/compatible`, which points
   into `/sys/firmware`: Docker hides it unless the container has
@@ -1519,9 +1542,9 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   - Frames come to memory once tone mapped (`hwdownload`, status `pipeline:
     hybrid`) for burned-in subtitles and for x264 standing in.
   - A process that fails there before its first segment hands its job back
-    to libplacebo. After three such jobs within half an hour, none goes
-    there until half an hour after the last of them: a file that can't be
-    read fails there too.
+    to libplacebo. After three such playbacks within half an hour (a
+    playback's renditions count once), none goes there until half an hour
+    after the last of them: a file that can't be read fails there too.
   - On an Iris Xe, a 4K60 profile 8.1 clip made 1080p goes at 330 to 350
     frames a second (5.5 to 5.9 times real time), a fifth of a core's work
     at real time, and a profile 5 one the same, where libplacebo makes 70

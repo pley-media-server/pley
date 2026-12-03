@@ -11,11 +11,12 @@ use serde::{Deserialize, Serialize};
 use crate::auth::AdminUser;
 use crate::error::{ApiResult, AppError};
 use crate::network::{self, Adapter, Fixed, Listen, Listener};
-use crate::playback::{TranscodeInfo, transcode_info};
+use crate::playback::{TranscodeInfo, channel_label, codec_label, transcode_info};
 use crate::providers::{Check, ProviderError};
 use crate::requests::arr;
 use crate::settings::{AdminSettings, SettingsPatch};
 use crate::state::AppState;
+use pley_transcoder_api::{JobState, LiveState, LiveStatus};
 
 // ------------------------------------------------------------------ settings
 
@@ -853,6 +854,8 @@ pub async fn transcoder_status(State(state): State<AppState>, _admin: AdminUser)
                     served_bytes: j.served_bytes,
                     warnings: j.warnings.clone(),
                 })
+                // Live TV's channels too, which count among the running jobs.
+                .chain(status.live.iter().filter(|l| !matches!(l.state, LiveState::Ended)).map(live_job))
                 .collect(),
         }),
         Err(_) => Json(TranscoderStatusDto {
@@ -867,6 +870,89 @@ pub async fn transcoder_status(State(state): State<AppState>, _admin: AdminUser)
             counters: Counters::default(),
             jobs: Vec::new(),
         }),
+    }
+}
+
+/// A live channel the transcoder makes, as a row of the jobs.
+fn live_job(live: &LiveStatus) -> TranscoderJob {
+    let state = match live.state {
+        LiveState::Waiting => JobState::Starting,
+        LiveState::Running => JobState::Running,
+        LiveState::Ended => JobState::Finished,
+        LiveState::Failed => JobState::Failed,
+    };
+    TranscoderJob {
+        id: live.id.clone(),
+        label: live.label.clone(),
+        owner: live.owner.clone(),
+        state,
+        created_at_ms: live.created_at_ms,
+        last_access_ms: live.created_at_ms,
+        info: live_info(live, state),
+        restarts: 0,
+        served_bytes: 0,
+        warnings: Vec::new(),
+    }
+}
+
+/// What a live channel's job makes of it, as a file's transcode says it:
+/// `HEVC 3840×2160` → `H.264 1920×1080`, `AC3 5.1` → `AAC 2.0`.
+fn live_info(live: &LiveStatus, state: JobState) -> TranscodeInfo {
+    let plan = live.plan.as_ref();
+    let mode = |made: Option<&str>| match made {
+        None | Some("none") => "none",
+        Some("copy") => "copy",
+        Some(_) => "transcode",
+    };
+    let (video, audio) = (mode(plan.map(|p| p.video.as_str())), mode(plan.map(|p| p.audio.as_str())));
+    let picture = |codec: &str, lines: Option<i64>| {
+        let size = plan.and_then(|p| {
+            let (w, h, out) = (p.width?, p.height?, lines?);
+            // Scaled keeping its shape, to an even width, as FFmpeg makes it.
+            let width = if out == h { w } else { (w * out / h.max(1) + 1) / 2 * 2 };
+            Some(format!(" {width}×{out}"))
+        });
+        format!("{}{}", codec_label(codec), size.unwrap_or_default())
+    };
+    let sound = |codec: &str, channels: Option<i64>| {
+        format!("{} {}", codec_label(codec), channels.map(channel_label).unwrap_or_default()).trim().to_owned()
+    };
+    let video_in = plan.and_then(|p| Some(picture(p.video_codec.as_deref()?, p.height)));
+    let audio_in = plan.and_then(|p| Some(sound(p.audio_codec.as_deref()?, p.audio_channels)));
+    // A live transcode makes H.264, and AAC stereo (docs/TRANSCODER.md).
+    let video_out = match video {
+        "transcode" => plan.map(|p| picture("h264", p.out_height.or(p.height))),
+        _ => video_in.clone(),
+    };
+    let audio_out = if audio == "transcode" { Some(sound("aac", Some(2))) } else { audio_in.clone() };
+    TranscodeInfo {
+        job_id: live.id.clone(),
+        state,
+        video,
+        audio,
+        video_in,
+        video_out,
+        audio_in,
+        audio_out,
+        encoder: plan.filter(|_| video == "transcode").map(|p| p.video.clone()),
+        preset: None,
+        decoder: None,
+        pipeline: (video == "copy").then(|| "copy".to_owned()),
+        tonemap: None,
+        tonemap_quality: None,
+        dolby_vision: None,
+        hdr10plus_stripped: false,
+        subtitle_burn: false,
+        speed: None,
+        fps: None,
+        transcoded_ms: 0,
+        segments_ready: u32::try_from(live.segments).unwrap_or(u32::MAX),
+        // A live channel has no end.
+        segments_total: 0,
+        bitrate_out: None,
+        last_error: live.error.clone(),
+        rendition: 0,
+        variants: 0,
     }
 }
 
@@ -961,6 +1047,54 @@ pub async fn browse_fs(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn live(video: &str, out_height: Option<i64>) -> LiveStatus {
+        LiveStatus {
+            id: "l1".into(),
+            label: Some("Sport 4K".into()),
+            owner: Some("Live TV".into()),
+            state: LiveState::Running,
+            plan: Some(pley_transcoder_api::LivePlan {
+                video_codec: Some("hevc".into()),
+                width: Some(3840),
+                height: Some(2160),
+                audio_codec: Some("ac3".into()),
+                audio_channels: Some(6),
+                out_height,
+                video: video.into(),
+                audio: "aac".into(),
+                ..Default::default()
+            }),
+            segments: 42,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_live_channel_reads_as_a_job() {
+        let job = live_job(&live("h264_qsv", Some(1080)));
+        assert_eq!((job.label.as_deref(), job.owner.as_deref()), (Some("Sport 4K"), Some("Live TV")));
+        assert_eq!((job.state, job.info.state), (JobState::Running, JobState::Running));
+        let info = job.info;
+        assert_eq!((info.video, info.audio), ("transcode", "transcode"));
+        assert_eq!(info.video_in.as_deref(), Some("HEVC 3840×2160"));
+        assert_eq!(info.video_out.as_deref(), Some("H.264 1920×1080"));
+        assert_eq!((info.audio_in.as_deref(), info.audio_out.as_deref()), (Some("AC3 5.1"), Some("AAC 2.0")));
+        assert_eq!(info.encoder.as_deref(), Some("h264_qsv"));
+        assert_eq!((info.segments_ready, info.segments_total), (42, 0));
+
+        // Made as big as it comes (an older transcoder says nothing of it).
+        let whole = live_job(&live("h264_qsv", None)).info;
+        assert_eq!(whole.video_out.as_deref(), Some("H.264 3840×2160"));
+        let copied = live_job(&live("copy", Some(2160))).info;
+        assert_eq!((copied.video, copied.encoder, copied.pipeline.as_deref()), ("copy", None, Some("copy")));
+        assert_eq!(copied.video_out, copied.video_in);
+
+        // Starting: its plan not known yet.
+        let starting = live_job(&LiveStatus { state: LiveState::Waiting, plan: None, ..live("copy", None) });
+        assert_eq!((starting.state, starting.info.state), (JobState::Starting, JobState::Starting));
+        assert_eq!((starting.info.video, starting.info.video_in), ("none", None));
+    }
 
     #[test]
     fn an_address_loses_its_credentials() {

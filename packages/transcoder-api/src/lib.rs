@@ -683,6 +683,12 @@ pub struct Capabilities {
     /// that carries the metadata.
     #[serde(default)]
     pub qsv_opencl_dovi: bool,
+    /// OpenCL tone maps HDR on a Rockchip board's Mali GPU between
+    /// Rockchip's decoder and its encoder, the frames mapped from one to
+    /// the other rather than copied (Arm's OpenCL driver, with Pley's
+    /// FFmpeg or jellyfin-ffmpeg). A start-up test, on the route jobs take.
+    #[serde(default)]
+    pub rkmpp_opencl: bool,
     /// Tone mappers whose frames reach a VAAPI encoder (Linux): libplacebo
     /// on a Vulkan device and OpenCL on a device made from the VAAPI one,
     /// the frames uploaded back to it. A start-up test; zimg always does.
@@ -1480,6 +1486,18 @@ impl VideoPlan {
     /// The input's format by name, as [`MediaStream::dynamic_range_label`].
     pub fn range_in_label(&self) -> String {
         video_range_label(self.dynamic_range_in, self.dv_profile, self.dv_bl_compat, self.dv_el, self.hdr10plus)
+    }
+
+    /// The filter that tone maps, by its name in the FFmpeg command:
+    /// `tonemapx` where the CPU's tone mapper is it rather than zimg's chain
+    /// (`tonemap` says `zscale` for both), `vpp_qsv` where Quick Sync's
+    /// scaler does (`tonemap` is `None` then).
+    pub fn tonemapper_name(&self) -> Option<&'static str> {
+        let mapper = if self.tonemap_quick_sync { Some(Tonemapper::QuickSync) } else { self.tonemap };
+        mapper.map(|t| match t {
+            Tonemapper::Zscale if self.tonemapx => "tonemapx",
+            t => t.as_str(),
+        })
     }
 }
 

@@ -478,6 +478,11 @@
       "library": "媒體庫",
       "collections": "合集"
     },
+    "listing": {
+      "label": "顯示",
+      "artists": "藝人",
+      "albums": "專輯"
+    },
     "sorts": {
       "title": "標題",
       "year": "年份",
@@ -493,7 +498,8 @@
       "movies_other": "{{count, number}} 部電影",
       "shows_other": "{{count, number}} 部影集",
       "music_other": "{{count, number}} 位藝人",
-      "audiobooks_other": "{{count, number}} 本書"
+      "audiobooks_other": "{{count, number}} 本書",
+      "albums_other": "{{count, number}} 張專輯"
     },
     "countOf": {
       "movies_other": "{{count, number}} 部電影中的 {{shown, number}} 部",

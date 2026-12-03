@@ -2911,14 +2911,7 @@ pub fn transcode_info(job: &JobStatus) -> TranscodeInfo {
         // by the filter that runs: tonemapx, or zimg's (`zscale`).
         tonemap: video
             .filter(|v| !v.dynamic_range_out.is_some_and(|r| r.is_hdr()))
-            .and_then(|v| {
-                let mapper =
-                    if v.tonemap_quick_sync { Some(pley_transcoder_api::Tonemapper::QuickSync) } else { v.tonemap };
-                mapper.map(|t| match t {
-                    pley_transcoder_api::Tonemapper::Zscale if v.tonemapx => "tonemapx",
-                    t => t.as_str(),
-                })
-            })
+            .and_then(VideoPlan::tonemapper_name)
             .map(str::to_owned),
         tonemap_quality: video
             .filter(|v| !v.dynamic_range_out.is_some_and(|r| r.is_hdr()))

@@ -482,6 +482,11 @@
       "library": "biblioteca",
       "collections": "colecciones"
     },
+    "listing": {
+      "label": "Mostrar",
+      "artists": "Artistas",
+      "albums": "Álbumes"
+    },
     "sorts": {
       "title": "Título",
       "year": "Año",
@@ -505,7 +510,10 @@
       "music_other": "{{count, number}} artistas",
       "audiobooks_one": "{{count, number}} libro",
       "audiobooks_many": "{{count, number}} libros",
-      "audiobooks_other": "{{count, number}} libros"
+      "audiobooks_other": "{{count, number}} libros",
+      "albums_one": "{{count, number}} álbum",
+      "albums_many": "{{count, number}} álbumes",
+      "albums_other": "{{count, number}} álbumes"
     },
     "countOf": {
       "movies_one": "{{shown, number}} de {{count, number}} película",

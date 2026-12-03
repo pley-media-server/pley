@@ -21,6 +21,7 @@ import { errorMessage, isApiError } from "@/api/client";
 import { onServerEvent } from "@/api/events";
 import type { Control, ServerEvent } from "@/api/types";
 import {
+  askSmaller,
   CHANNEL_PAGE,
   leaveChannel,
   liveKeys,
@@ -311,6 +312,8 @@ function LivePlayer({
     let stopKeeping = () => {};
     // This browser reads a channel's stream (mpegts.js works here).
     let reads = false;
+    // Asked for a smaller picture already (once per tune).
+    let askedSmaller = false;
     setStatus("tuning");
     setSession(null);
     setPlayback(null);
@@ -571,6 +574,23 @@ function LivePlayer({
             // Recovering loads the video again, which cuts short a play under
             // way and leaves it paused, without a pause event: it plays on.
             start();
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !askedSmaller && sessionRef.current) {
+            // The browser can't take the picture as big as it is made (4K
+            // H.264 it can't decode): a smaller one, made for this player.
+            askedSmaller = true;
+            const details = data.details;
+            void askSmaller(sessionRef.current.id).then(
+              (smaller) => {
+                if (cancelled) return;
+                if (!smaller) return fail(brokeOff(channel.name, details));
+                hls.destroy();
+                if (hlsRef.current === hls) hlsRef.current = null;
+                mediaRetries = 0;
+                void playHls(url);
+              },
+              // Watching ended meanwhile: that's why it stopped.
+              (err: unknown) => fail(isApiError(err, 410) ? trouble(err, channel.name) : brokeOff(channel.name, details)),
+            );
           } else {
             fail(answered ?? brokeOff(channel.name, data.details));
           }
