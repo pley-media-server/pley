@@ -83,6 +83,9 @@ describes how they are made.
 - A show's Episodes page checks the season it shows.
 - Try again after the server was out of reach brings back the profile:
   its avatar, Discover, the requests and its theme.
+- When another device answers at a saved server's address, as a server
+  set up anew does, the app says so and how to connect to it again,
+  rather than that it can't reach the server.
 - In the live player's channel list, a channel with nothing on has its
   name in the middle of its row.
 - The start of a focused row in Settings, Sort libraries or Live TV's

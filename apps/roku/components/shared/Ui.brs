@@ -95,11 +95,12 @@ end sub
 
 ' The server doesn't answer: this screen gives way to one that says so,
 ' with Try again (this screen again, or retry) and Switch server. A covered
-' screen leaves it be; it asks again when it shows.
-sub uiUnreachable(retry = invalid as dynamic)
+' screen leaves it be; it asks again when it shows. reason "another": what
+' answers at the address couldn't prove it is the server.
+sub uiUnreachable(retry = invalid as dynamic, reason = "" as string)
     if not m.top.active then return
     if retry = invalid then retry = { to: m.top.route, params: m.top.params }
-    uiNavigate({ to: "unreachable", replace: true, params: { retry: retry } })
+    uiNavigate({ to: "unreachable", replace: true, params: { retry: retry, reason: reason } })
 end sub
 
 ' What a failed answer leads to: true when it was handled here (the server
@@ -107,7 +108,9 @@ end sub
 ' request was the profile's before a switch, and the screens start again).
 function uiFailed(answer as object) as boolean
     if answer.error = "network"
-        uiUnreachable()
+        reason = ""
+        if GetInterface(answer.reason, "ifString") <> invalid then reason = answer.reason
+        uiUnreachable(invalid, reason)
         return true
     end if
     return answer.error = "signed_out" or answer.error = "profile_changed"

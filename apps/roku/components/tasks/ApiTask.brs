@@ -1451,9 +1451,11 @@ sub apiProofAnswered(job as object, status as integer, body as string)
     ' Asked again in a while, or by the next request.
     if job.after = invalid or current then m.proofRetryAt = m.clock.TotalMilliseconds() + 30000
     if verdict = "another"
-        ' Another device answers at the address: it gets no token.
+        ' Another device answers at the address: it gets no token. The
+        ' screens say so, not that nothing answers (reason).
         if current then m.proved = invalid
         failure = apiFail("network", authAnotherDevice())
+        failure.reason = "another"
     else
         failure = httpAnswer(status, body)
     end if

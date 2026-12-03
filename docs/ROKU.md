@@ -1070,9 +1070,11 @@ Rules the code keeps:
   takes the token away too until a new proof. A proof that fails is asked
   again every 30 seconds. A refresh, a profile switch with its PIN and
   a sign-out wait for a proof made then. What can't prove itself gets no
-  token, and the app says "Another device answers there." Roku's
-  transfers follow redirects, but a proof made at any other address than
-  the one asked doesn't verify.
+  token, and the app says that another device answers at the address
+  and, for a server set up anew, to forget it under Switch server (* on
+  it) and connect to it again, rather than to check that the server is
+  on. Roku's transfers follow redirects, but a proof made at any other
+  address than the one asked doesn't verify.
 - Videos play from [keyed addresses](API.md#keyed-urls): Roku fetches a
   BIF file of seek previews without its HTTP agent's headers, so the
   previews come from the session's key, beside its media. So do the
