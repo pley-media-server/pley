@@ -82,7 +82,12 @@ sub apiRun()
         kind = type(msg)
         if kind = "roSGNodeEvent"
             if msg.getField() = "request" then apiAccept(msg.getData())
-            if msg.getField() = "language" then i18nUse(msg.getData())
+            if msg.getField() = "language"
+                i18nUse(msg.getData())
+                ' The guide kept was worded in the language before (its
+                ' episodes' codes, New): it is fetched again in this one.
+                m.liveGuide = { key: "", programs: {}, upto: {} }
+            end if
         else if kind = "roUrlEvent"
             apiFinished(msg)
         else if kind = "roDeviceInfoEvent"
