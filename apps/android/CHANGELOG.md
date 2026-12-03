@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.23] - 2026-12-03
+
 ### Changed
 
 - In the car, a book's Speed button goes through 1×, 1.25× and 1.5×, with
@@ -1099,7 +1101,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-03...HEAD
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
