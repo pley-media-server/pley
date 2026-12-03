@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -130,6 +131,8 @@ struct DiscoverView: View {
 /// and Details; its request's stage, the declined line, or, when nothing
 /// more may be asked for, what's left and when. The picture opens its page too.
 private struct DiscoverHeroView: View {
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
     let app: AppModel
     @ObservedObject var model: DiscoverModel
     let hero: DiscoverHero
@@ -179,8 +182,8 @@ private struct DiscoverHeroView: View {
                 if !typeSize.isAccessibilitySize {
                     // It ends in the page's own color, so the card's foot has no edge.
                     LinearGradient(stops: [.init(color: .clear, location: 0.3),
-                                           .init(color: Color.pageBackground.opacity(0.85), location: 0.65),
-                                           .init(color: Color.pageBackground, location: 1)],
+                                           .init(color: palette[.bg].opacity(0.85), location: 0.65),
+                                           .init(color: palette[.bg], location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 }
             }

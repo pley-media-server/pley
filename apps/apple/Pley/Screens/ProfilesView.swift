@@ -1,5 +1,6 @@
 import PleyAuth
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -86,22 +87,26 @@ private struct PinSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    SecureField("PIN", text: $model.pin)
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .textContentType(.password)
-                        .onSubmit { Task { await model.submitPin() } }
-                        .accessibilityIdentifier("profiles.pin")
-                } header: {
-                    Text("\(profile.name)'s PIN")
-                } footer: {
-                    if let error = model.pinError {
-                        Text(asSentence(error)).foregroundStyle(.red)
+                Group {
+                    Section {
+                        SecureField("PIN", text: $model.pin)
+                            #if os(iOS)
+                            .keyboardType(.numberPad)
+                            #endif
+                            .textContentType(.password)
+                            .onSubmit { Task { await model.submitPin() } }
+                            .accessibilityIdentifier("profiles.pin")
+                    } header: {
+                        Text("\(profile.name)'s PIN")
+                    } footer: {
+                        if let error = model.pinError {
+                            Text(asSentence(error)).foregroundStyle(.red)
+                        }
                     }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(profile.name)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

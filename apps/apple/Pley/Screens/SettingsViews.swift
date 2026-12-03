@@ -1,6 +1,7 @@
 import PleyData
 import PleyModel
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 #if os(iOS)
@@ -9,8 +10,8 @@ import UIKit
 import AppKit
 #endif
 
-/// Settings on iPhone and iPad, from Me: Language, Playback, Subtitles,
-/// Browsing, Sign-in, then Diagnostics and About. Each change is kept at once.
+/// Settings on iPhone and iPad, from Me: Language, Appearance, Playback,
+/// Subtitles, Browsing, Sign-in, then Diagnostics and About. Each change is kept at once.
 struct SettingsView: View {
     @StateObject private var model: SettingsModel
 
@@ -20,22 +21,27 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            SettingsSections.LanguageRow(app: model.app)
-            SettingsSections.Playback(model: model)
-            SettingsSections.Subtitles(model: model)
-            SettingsSections.Browsing(model: model)
-            SettingsSections.SigningIn(model: model)
-            Section {
-                NavigationLink(value: Screen.downloadSettings) { Text("Downloads") }
-                    .accessibilityIdentifier("settings.downloads")
+            Group {
+                SettingsSections.LanguageRow(app: model.app)
+                SettingsSections.Appearance(app: model.app)
+                SettingsSections.Playback(model: model)
+                SettingsSections.Subtitles(model: model)
+                SettingsSections.Browsing(model: model)
+                SettingsSections.SigningIn(model: model)
+                Section {
+                    NavigationLink(value: Screen.downloadSettings) { Text("Downloads") }
+                        .accessibilityIdentifier("settings.downloads")
+                }
+                Section {
+                    NavigationLink(value: Screen.diagnostics) { Text("Diagnostics") }
+                        .accessibilityIdentifier("settings.diagnostics")
+                    NavigationLink(value: Screen.about) { Text("About Pley") }
+                        .accessibilityIdentifier("settings.about")
+                }
             }
-            Section {
-                NavigationLink(value: Screen.diagnostics) { Text("Diagnostics") }
-                    .accessibilityIdentifier("settings.diagnostics")
-                NavigationLink(value: Screen.about) { Text("About Pley") }
-                    .accessibilityIdentifier("settings.about")
-            }
+            .themedRows()
         }
+        .themedList()
         .navigationTitle("Settings")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -44,8 +50,8 @@ struct SettingsView: View {
 }
 
 #if os(macOS)
-/// The Mac's Settings window (⌘,): General (the account's language), Playback, Subtitles, Browsing and
-/// Downloads tabs.
+/// The Mac's Settings window (⌘,): General (the account's language), Appearance, Playback,
+/// Subtitles, Browsing and Downloads tabs.
 struct MacSettingsView: View {
     @StateObject private var model: SettingsModel
     @StateObject private var downloads: DownloadsModel
@@ -57,22 +63,29 @@ struct MacSettingsView: View {
 
     var body: some View {
         TabView {
-            Form { SettingsSections.LanguageRow(app: model.app) }
+            Form { Group { SettingsSections.LanguageRow(app: model.app) }.themedRows() }.themedList()
                 .formStyle(.grouped)
                 .tabItem { Label("General", systemImage: "gearshape") }
-            Form { SettingsSections.Playback(model: model) }
+            Form { Group { SettingsSections.Appearance(app: model.app) }.themedRows() }.themedList()
+                .formStyle(.grouped)
+                .tabItem { Label("Appearance", systemImage: "paintpalette") }
+            Form { Group { SettingsSections.Playback(model: model) }.themedRows() }.themedList()
                 .formStyle(.grouped)
                 .tabItem { Label("Playback", systemImage: "play.rectangle") }
-            Form { SettingsSections.Subtitles(model: model) }
+            Form { Group { SettingsSections.Subtitles(model: model) }.themedRows() }.themedList()
                 .formStyle(.grouped)
                 .tabItem { Label("Subtitles", systemImage: "captions.bubble") }
             Form {
-                SettingsSections.Browsing(model: model)
-                SettingsSections.SigningIn(model: model)
+                Group {
+                    SettingsSections.Browsing(model: model)
+                    SettingsSections.SigningIn(model: model)
+                }
+                .themedRows()
             }
+            .themedList()
             .formStyle(.grouped)
             .tabItem { Label("Browsing", systemImage: "square.grid.2x2") }
-            Form { DownloadSettingsSections(model: downloads) }
+            Form { Group { DownloadSettingsSections(model: downloads) }.themedRows() }.themedList()
                 .formStyle(.grouped)
                 .tabItem { Label("Downloads", systemImage: "arrow.down.circle") }
         }
@@ -288,33 +301,37 @@ struct HistoryView: View {
                 .accessibilityIdentifier("history.empty")
         case .loaded:
             List {
-                ForEach(model.rows) { row in
-                    HistoryRowView(app: app, row: row) { app.shell.open(row.opens) }
-                        .swipeActions {
-                            Button("Remove", role: .destructive) { Task { await model.remove(row.id) } }
-                        }
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                Task { await model.remove(row.id) }
-                            } label: {
-                                Label("Remove from History", systemImage: "trash")
+                Group {
+                    ForEach(model.rows) { row in
+                        HistoryRowView(app: app, row: row) { app.shell.open(row.opens) }
+                            .swipeActions {
+                                Button("Remove", role: .destructive) { Task { await model.remove(row.id) } }
+                            }
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    Task { await model.remove(row.id) }
+                                } label: {
+                                    Label("Remove from History", systemImage: "trash")
+                                }
+                            }
+                            .accessibilityAction(named: "Remove from History") { Task { await model.remove(row.id) } }
+                    }
+                    if model.canLoadMore {
+                        Button {
+                            Task { await model.loadMore() }
+                        } label: {
+                            HStack {
+                                Text("Show more")
+                                if model.loadingMore { ProgressView().padding(.leading, 6) }
                             }
                         }
-                        .accessibilityAction(named: "Remove from History") { Task { await model.remove(row.id) } }
-                }
-                if model.canLoadMore {
-                    Button {
-                        Task { await model.loadMore() }
-                    } label: {
-                        HStack {
-                            Text("Show more")
-                            if model.loadingMore { ProgressView().padding(.leading, 6) }
-                        }
+                        .disabled(model.loadingMore)
+                        .accessibilityIdentifier("history.more")
                     }
-                    .disabled(model.loadingMore)
-                    .accessibilityIdentifier("history.more")
                 }
+                .themedRows()
             }
+            .themedList()
             #if os(macOS)
             .listStyle(.inset)
             #endif
@@ -370,23 +387,27 @@ struct DiagnosticsView: View {
 
     var body: some View {
         List {
-            Section("This device") {
-                LabeledContent("Device class", value: model.deviceClass)
-                ForEach(model.lines, id: \.self) { line in
-                    Text(line).font(.callout)
+            Group {
+                Section("This device") {
+                    LabeledContent("Device class", value: model.deviceClass)
+                    ForEach(model.lines, id: \.self) { line in
+                        Text(line).font(.callout)
+                    }
+                }
+                Section {
+                    Text(model.json)
+                        .font(.system(.footnote, design: .monospaced))
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("diagnostics.json")
+                    Button("Copy") { copy(model.json) }
+                        .accessibilityIdentifier("diagnostics.copy")
+                } header: {
+                    Text("What Pley sends with each playback request")
                 }
             }
-            Section {
-                Text(model.json)
-                    .font(.system(.footnote, design: .monospaced))
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("diagnostics.json")
-                Button("Copy") { copy(model.json) }
-                    .accessibilityIdentifier("diagnostics.copy")
-            } header: {
-                Text("What Pley sends with each playback request")
-            }
+            .themedRows()
         }
+        .themedList()
         #if os(macOS)
         .listStyle(.inset)
         #endif
@@ -411,24 +432,28 @@ struct AboutView: View {
 
     var body: some View {
         List {
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: "Pley").font(.title.bold())
-                    Text(model.title)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("about.version")
+            Group {
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(verbatim: "Pley").font(.title.bold())
+                        Text(model.title)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("about.version")
+                    }
+                    .padding(.vertical, 6)
                 }
-                .padding(.vertical, 6)
+                Section {
+                    Text(AboutModel.licences)
+                    Text(AboutModel.licence)
+                }
+                Section {
+                    Text(RequestWords.creditAbout)
+                        .accessibilityIdentifier("about.tmdb")
+                }
             }
-            Section {
-                Text(AboutModel.licences)
-                Text(AboutModel.licence)
-            }
-            Section {
-                Text(RequestWords.creditAbout)
-                    .accessibilityIdentifier("about.tmdb")
-            }
+            .themedRows()
         }
+        .themedList()
         #if os(macOS)
         .listStyle(.inset)
         #endif

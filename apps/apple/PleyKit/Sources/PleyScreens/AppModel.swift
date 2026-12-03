@@ -88,7 +88,10 @@ public final class AppModel: ObservableObject, SnapshotCache {
     }
 
     @Published public private(set) var root: Root = .starting {
-        didSet { followLanguage() }
+        didSet {
+            followLanguage()
+            followAppearance()
+        }
     }
     /// The servers' navigation: a server's sign-in on top of the list.
     /// Bound to its `NavigationStack`, so Back pops it.
@@ -101,8 +104,18 @@ public final class AppModel: ObservableObject, SnapshotCache {
     @Published public private(set) var profilesAtStart = false
     /// Who the app acts as on the open server, when signed in.
     @Published public private(set) var user: User? {
-        didSet { followLanguage() }
+        didSet {
+            followLanguage()
+            followAppearance()
+        }
     }
+    /// The theme and accent the screens draw in (docs/THEMES.md): the
+    /// profile's pick on this device while the app is inside it, Midnight
+    /// in its own accent outside one (the servers, signing in, "Who's
+    /// watching?"). At start, until the app knows who is signed in, the
+    /// palette shown last, so a start inside a profile draws its pick from
+    /// the first screen. The apps put it in their root's environment.
+    @Published public private(set) var palette: Palette = .default
     /// The language the app is shown in (docs/APPLE.md, "Languages"): the
     /// account's, else this device's, else the server's, else English. The
     /// apps put `locale` in their root's environment and remake their
@@ -116,7 +129,9 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// in; `nil`: Automatic, the device's own.
     @Published public private(set) var pickedLanguage: Language?
     /// The server open, by the name it gave.
-    @Published public private(set) var server: ServerEntry?
+    @Published public private(set) var server: ServerEntry? {
+        didSet { followAppearance() }
+    }
     /// Why the servers or sign-in show by themselves (a sign-in that ended,
     /// the last server not answering at start); the screen clears it.
     @Published public var notice: String?
@@ -296,6 +311,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         self.playerSetup = playerSetup
         self.settings = settings
         self.tv = tv
+        palette = settings.lastPalette
         shell = ShellModel(settings: settings, tv: tv)
         nowPlaying = NowPlayingCenter(system: playerSetup.nowPlaying())
         self.eventSignals = eventSignals
@@ -1447,6 +1463,32 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// device's, else English. While the app is starting, or signed in on a
     /// device in a language Pley doesn't have before the server has said
     /// its own, the language shown stays.
+    /// The palette for where the app is: the profile's pick inside it, else
+    /// Midnight; kept as the one shown last, for the next start.
+    private func followAppearance() {
+        let shown: Palette
+        switch root {
+        case .starting:
+            return
+        case .signedIn:
+            guard let user, let origin = server?.origin else { return }
+            shown = settings.palette(origin: origin, profileId: user.id)
+        case .servers, .profiles:
+            shown = .default
+        }
+        if shown != palette { palette = shown }
+        settings.lastPalette = shown
+    }
+
+    /// The profile picks `palette` on this device (Appearance): it shows at
+    /// once, everywhere, and is kept for the profile on this server.
+    public func pick(_ palette: Palette) {
+        guard root == .signedIn, let user, let origin = server?.origin else { return }
+        settings.setPalette(palette, origin: origin, profileId: user.id)
+        self.palette = palette
+        settings.lastPalette = palette
+    }
+
     private func followLanguage() {
         let here = pickedLanguage ?? Language.ofDevice(deviceLanguages())
         let wanted: Language?

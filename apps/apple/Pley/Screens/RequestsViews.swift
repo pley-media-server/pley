@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -386,16 +387,20 @@ private struct DeclineSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField(RequestWords.declineReason,
-                              text: Binding(get: { runner.reason }, set: { runner.setReason($0) }), axis: .vertical)
-                        .lineLimit(3...6)
-                        .focused($focused)
-                        .accessibilityIdentifier("decline.reason")
-                } footer: {
-                    Text(RequestWords.declineReasonHint)
+                Group {
+                    Section {
+                        TextField(RequestWords.declineReason,
+                                  text: Binding(get: { runner.reason }, set: { runner.setReason($0) }), axis: .vertical)
+                            .lineLimit(3...6)
+                            .focused($focused)
+                            .accessibilityIdentifier("decline.reason")
+                    } footer: {
+                        Text(RequestWords.declineReasonHint)
+                    }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(runner.declineTitle)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -431,47 +436,51 @@ private struct ApproveSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if model.loading {
-                    Section {
-                        ProgressView().frame(maxWidth: .infinity)
+                Group {
+                    if model.loading {
+                        Section {
+                            ProgressView().frame(maxWidth: .infinity)
+                        }
                     }
-                }
-                if !model.profiles.isEmpty {
-                    Section(RequestWords.approveProfile) {
-                        ForEach(model.profiles) { profile in
-                            choice(profile.name, selected: model.profile == profile.id,
-                                   identifier: "approve.profile.\(profile.id.map(String.init) ?? "settings")") {
-                                model.profile = profile.id
+                    if !model.profiles.isEmpty {
+                        Section(RequestWords.approveProfile) {
+                            ForEach(model.profiles) { profile in
+                                choice(profile.name, selected: model.profile == profile.id,
+                                       identifier: "approve.profile.\(profile.id.map(String.init) ?? "settings")") {
+                                    model.profile = profile.id
+                                }
                             }
                         }
                     }
-                }
-                if !model.folders.isEmpty {
-                    Section(RequestWords.approveFolder) {
-                        ForEach(Array(model.folders.enumerated()), id: \.element.id) { index, folder in
-                            choice(folder.name, detail: folder.free, selected: model.folder == folder.path,
-                                   identifier: "approve.folder.\(index)") {
-                                model.folder = folder.path
+                    if !model.folders.isEmpty {
+                        Section(RequestWords.approveFolder) {
+                            ForEach(Array(model.folders.enumerated()), id: \.element.id) { index, folder in
+                                choice(folder.name, detail: folder.free, selected: model.folder == folder.path,
+                                       identifier: "approve.folder.\(index)") {
+                                    model.folder = folder.path
+                                }
                             }
                         }
                     }
-                }
-                if model.request.kind == .show && !model.allSeasons.isEmpty {
-                    Section(RequestWords.approveSeasons) {
-                        ForEach(model.allSeasons, id: \.self) { season in
-                            Toggle(RequestWords.seasons([season]),
-                                   isOn: Binding(get: { model.seasons.contains(season) },
-                                                 set: { _ in model.toggle(season: season) }))
-                                .accessibilityIdentifier("approve.season.\(season)")
+                    if model.request.kind == .show && !model.allSeasons.isEmpty {
+                        Section(RequestWords.approveSeasons) {
+                            ForEach(model.allSeasons, id: \.self) { season in
+                                Toggle(RequestWords.seasons([season]),
+                                       isOn: Binding(get: { model.seasons.contains(season) },
+                                                     set: { _ in model.toggle(season: season) }))
+                                    .accessibilityIdentifier("approve.season.\(season)")
+                            }
+                        }
+                    }
+                    if let error = model.error {
+                        Section {
+                            Text(error).foregroundStyle(.red)
                         }
                     }
                 }
-                if let error = model.error {
-                    Section {
-                        Text(error).foregroundStyle(.red)
-                    }
-                }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(model.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

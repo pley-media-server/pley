@@ -1,4 +1,5 @@
 import PleyCommon
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -22,71 +23,75 @@ struct ServersView: View {
 
     var body: some View {
         List {
-            if let notice = app.notice {
+            Group {
+                if let notice = app.notice {
+                    Section {
+                        Label(asSentence(notice), systemImage: "exclamationmark.triangle")
+                    }
+                }
+                if model.blocked {
+                    Section { blockedNotice }
+                }
                 Section {
-                    Label(asSentence(notice), systemImage: "exclamationmark.triangle")
-                }
-            }
-            if model.blocked {
-                Section { blockedNotice }
-            }
-            Section {
-                ForEach(model.foundEntries) { entry in
-                    row(entry)
-                }
-                if model.foundEntries.isEmpty && !model.searching && !model.blocked {
-                    Text("""
-                         No servers found on this network. Turn on Bonjour in the server's \
-                         Settings → Network, or add it by its address.
-                         """)
-                        .foregroundStyle(.secondary)
-                }
-            } header: {
-                HStack(spacing: 8) {
-                    Text("On this network")
-                    if model.searching { ProgressView().controlSize(.small) }
-                }
-            }
-            if !model.savedEntries.isEmpty {
-                Section("Your servers") {
-                    ForEach(model.savedEntries) { entry in
+                    ForEach(model.foundEntries) { entry in
                         row(entry)
-                            .swipeActions {
-                                Button("Forget", role: .destructive) { Task { await model.forget(entry) } }
-                            }
-                            .contextMenu {
-                                Button("Forget", role: .destructive) { Task { await model.forget(entry) } }
-                            }
+                    }
+                    if model.foundEntries.isEmpty && !model.searching && !model.blocked {
+                        Text("""
+                             No servers found on this network. Turn on Bonjour in the server's \
+                             Settings → Network, or add it by its address.
+                             """)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    HStack(spacing: 8) {
+                        Text("On this network")
+                        if model.searching { ProgressView().controlSize(.small) }
+                    }
+                }
+                if !model.savedEntries.isEmpty {
+                    Section("Your servers") {
+                        ForEach(model.savedEntries) { entry in
+                            row(entry)
+                                .swipeActions {
+                                    Button("Forget", role: .destructive) { Task { await model.forget(entry) } }
+                                }
+                                .contextMenu {
+                                    Button("Forget", role: .destructive) { Task { await model.forget(entry) } }
+                                }
+                        }
+                    }
+                }
+                Section {
+                    TextField("Address", text: $model.address, prompt: Text("192.168.1.20 or pley.example.com"))
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .textContentType(.URL)
+                        #endif
+                        .submitLabel(.go)
+                        .onSubmit { Task { await model.add() } }
+                        .focused($addressFocused)
+                        .accessibilityIdentifier("servers.address")
+                        .disabled(model.adding)
+                    HStack {
+                        Button("Connect") { Task { await model.add() } }
+                            .accessibilityIdentifier("servers.connect")
+                            .disabled(model.adding || model.address.trimmingCharacters(in: .whitespaces).isEmpty)
+                        if model.adding { ProgressView().controlSize(.small) }
+                    }
+                } header: {
+                    Text("Add a server")
+                } footer: {
+                    if let error = model.error {
+                        Text(asSentence(error)).foregroundStyle(.red)
                     }
                 }
             }
-            Section {
-                TextField("Address", text: $model.address, prompt: Text("192.168.1.20 or pley.example.com"))
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .textContentType(.URL)
-                    #endif
-                    .submitLabel(.go)
-                    .onSubmit { Task { await model.add() } }
-                    .focused($addressFocused)
-                    .accessibilityIdentifier("servers.address")
-                    .disabled(model.adding)
-                HStack {
-                    Button("Connect") { Task { await model.add() } }
-                        .accessibilityIdentifier("servers.connect")
-                        .disabled(model.adding || model.address.trimmingCharacters(in: .whitespaces).isEmpty)
-                    if model.adding { ProgressView().controlSize(.small) }
-                }
-            } header: {
-                Text("Add a server")
-            } footer: {
-                if let error = model.error {
-                    Text(asSentence(error)).foregroundStyle(.red)
-                }
-            }
+            .themedRows()
         }
+        .themedList()
         .navigationTitle("Servers")
         .task { await model.load() }
         .task(id: app.addingServer) {

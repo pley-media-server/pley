@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Settings on Apple TV, which holds what Me holds on the other devices:
 /// the profile signed in and its server, Switch profile, History, Servers
-/// and Sign out, the profile's language and its audio and subtitle defaults; then this
+/// and Sign out, the profile's language, its theme and its audio and subtitle defaults; then this
 /// device's settings (Playback, Subtitles, Browsing, Always start as),
 /// Diagnostics and About. Each row opens its choices; a change is kept at
 /// once.
@@ -49,6 +49,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 48) {
                     account
                     language
+                    appearance
                     trackDefaults
                     playback
                     subtitles
@@ -107,6 +108,22 @@ struct SettingsView: View {
             SettingRow(title: localized("Language"),
                        value: choices.first { $0.value == chosen }?.label ?? "", id: "settings.language",
                        choices: choices, selected: chosen) { choice in Task { await app.setAccountLanguage(choice) } }
+        }
+    }
+
+    /// The theme and the accent over it (docs/THEMES.md): kept for this
+    /// profile on this Apple TV, shown at once.
+    private var appearance: some View {
+        let palette = app.palette
+        let accents = [nil] + PleyAccent.allCases.map(Optional.some)
+        return SettingsGroup(title: localized("Appearance"),
+                             note: localized("How Pley looks for you on this device. Each profile keeps its own.")) {
+            SettingRow(title: localized("Theme"), symbol: "paintpalette", value: palette.theme.name,
+                       id: "settings.theme", choices: PleyTheme.allCases.map { SettingChoice($0, $0.name) },
+                       selected: palette.theme) { app.pick(Palette(theme: $0, accent: palette.accent)) }
+            SettingRow(title: localized("Accent"), symbol: "drop", value: PleyAccent.name(palette.accent),
+                       id: "settings.accent", choices: accents.map { SettingChoice($0, PleyAccent.name($0)) },
+                       selected: palette.accent) { app.pick(Palette(theme: palette.theme, accent: $0)) }
         }
     }
 
@@ -220,6 +237,8 @@ private struct SettingsGroup<Content: View>: View {
 /// in the system's list, the current one ticked.
 private struct SettingRow<Value: Hashable & Sendable>: View {
     let title: String
+    /// Its symbol, before the title.
+    var symbol: String?
     let value: String
     let id: String
     let choices: [SettingChoice<Value>]
@@ -232,7 +251,11 @@ private struct SettingRow<Value: Hashable & Sendable>: View {
             open = true
         } label: {
             HStack {
-                Text(title)
+                if let symbol {
+                    Label(title, systemImage: symbol)
+                } else {
+                    Text(title)
+                }
                 Spacer(minLength: 40)
                 Text(value).foregroundStyle(.secondary)
             }

@@ -1,4 +1,5 @@
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -14,18 +15,22 @@ struct SubtitleSearchView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Picker("Language", selection: Binding(get: { model.pickedLanguage },
-                                                          set: { model.choose(language: $0) })) {
-                        ForEach(model.languages, id: \.code) { language in
-                            Text(language.name).tag(language.code)
+                Group {
+                    Section {
+                        Picker("Language", selection: Binding(get: { model.pickedLanguage },
+                                                              set: { model.choose(language: $0) })) {
+                            ForEach(model.languages, id: \.code) { language in
+                                Text(language.name).tag(language.code)
+                            }
                         }
+                        .pickerStyle(.navigationLink)
+                        .accessibilityIdentifier("subtitleSearch.language")
                     }
-                    .pickerStyle(.navigationLink)
-                    .accessibilityIdentifier("subtitleSearch.language")
+                    results
                 }
-                results
+                .themedRows()
             }
+            .themedList()
             .navigationTitle("Find Subtitles")
         }
         // Over the video, which goes on behind: the list stays readable.

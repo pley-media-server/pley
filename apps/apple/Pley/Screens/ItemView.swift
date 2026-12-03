@@ -1,6 +1,7 @@
 import PleyData
 import PleyModel
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -18,6 +19,8 @@ import SwiftUI
 /// title (an artist, an album, a track, an extra) shows the page it
 /// belongs on instead.
 struct ItemView: View {
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
     @ObservedObject private var app: AppModel
     @StateObject private var model: ItemModel
     /// A player was open: once it closes, the page reads the item again
@@ -138,7 +141,7 @@ struct ItemView: View {
             .frame(maxWidth: .infinity)
             .clipped()
             .overlay {
-                LinearGradient(colors: [.clear, Color.pageBackground], startPoint: .center, endPoint: .bottom)
+                LinearGradient(colors: [.clear, palette[.bg]], startPoint: .center, endPoint: .bottom)
             }
             .accessibilityHidden(true)
     }
@@ -841,13 +844,3 @@ private struct WidthKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
-extension Color {
-    /// The page's own background, for gradients that fade into it.
-    static var pageBackground: Color {
-        #if os(macOS)
-        Color(nsColor: .windowBackgroundColor)
-        #else
-        Color(uiColor: .systemBackground)
-        #endif
-    }
-}

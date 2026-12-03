@@ -377,34 +377,38 @@ struct LiveChannelsSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
-                    Group {
-                        if let channel = paging.pages[index] {
-                            Button { tune(channel) } label: {
-                                HStack(spacing: 12) {
-                                    ChannelLogo(app: app, channel: channel, size: 40)
-                                    VStack(alignment: .leading) {
-                                        Text(channel.numberedName)
-                                        if let on = channel.on(at: model.now) {
-                                            Text(on.title).font(.caption).foregroundStyle(.secondary)
+                Group {
+                    ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
+                        Group {
+                            if let channel = paging.pages[index] {
+                                Button { tune(channel) } label: {
+                                    HStack(spacing: 12) {
+                                        ChannelLogo(app: app, channel: channel, size: 40)
+                                        VStack(alignment: .leading) {
+                                            Text(channel.numberedName)
+                                            if let on = channel.on(at: model.now) {
+                                                Text(on.title).font(.caption).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        Spacer()
+                                        if channel.id == model.channelId {
+                                            Image(systemName: "speaker.wave.2.fill").accessibilityLabel("Playing")
                                         }
                                     }
-                                    Spacer()
-                                    if channel.id == model.channelId {
-                                        Image(systemName: "speaker.wave.2.fill").accessibilityLabel("Playing")
-                                    }
+                                    .contentShape(Rectangle())
                                 }
-                                .contentShape(Rectangle())
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("live.list.\(channel.id)")
+                            } else {
+                                Color.secondary.opacity(0.08).frame(height: 44)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("live.list.\(channel.id)")
-                        } else {
-                            Color.secondary.opacity(0.08).frame(height: 44)
                         }
+                        .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                     }
-                    .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(LiveTvRules.categoryName(model.category, groups: groups))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
