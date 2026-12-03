@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -126,20 +127,24 @@ struct PlaylistView: View {
             StateView(kind: .empty(symbol: "music.note.list", text: PlaylistModel.notFoundTitle, action: nil))
         case .loaded:
             List {
-                Section {
-                    header
-                        .listRowSeparator(.hidden)
-                }
-                Section {
-                    if model.rows.isEmpty {
-                        Text(PlaylistModel.emptyTitle).foregroundStyle(.secondary)
+                Group {
+                    Section {
+                        header
+                            .listRowSeparator(.hidden)
                     }
-                    ForEach(model.rows) { row in
-                        entry(row)
+                    Section {
+                        if model.rows.isEmpty {
+                            Text(PlaylistModel.emptyTitle).foregroundStyle(.secondary)
+                        }
+                        ForEach(model.rows) { row in
+                            entry(row)
+                        }
+                        .onMove(perform: model.editable ? { model.move(fromOffsets: $0, toOffset: $1) } : nil)
                     }
-                    .onMove(perform: model.editable ? { model.move(fromOffsets: $0, toOffset: $1) } : nil)
                 }
+                .themedRows()
             }
+            .themedList()
             #if os(macOS)
             .listStyle(.inset)
             #else

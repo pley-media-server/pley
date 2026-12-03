@@ -62,11 +62,11 @@ extension Walk {
     /// The Discover tab, after Home.
     func openDiscover() {
         showTabs()
-        let tab = app.tabBars.buttons["Discover"]
+        let tab = railButtons["Discover"]
         wait(tab, "the Discover tab")
-        let home = app.tabBars.buttons["Home"]
+        let home = railButtons["Home"]
         XCTAssertLessThan(home.frame.minX, tab.frame.minX, "Discover comes after Home")
-        focus(tab, "the Discover tab", first: [.up, .right, .left])
+        focus(tab, "the Discover tab", first: [.left, .down, .up])
         remote.press(.select)
         wait(element("discover.page"), "Discover")
     }

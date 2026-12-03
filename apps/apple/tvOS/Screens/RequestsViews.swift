@@ -360,7 +360,7 @@ struct RequestCardRow: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.card)
+        .buttonStyle(.outlineCard)
         .modifier(RequestFocus(focus: focus, id: card.id))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)

@@ -1,5 +1,6 @@
 import ImageIO
 import PleyData
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -22,32 +23,36 @@ struct DownloadsView: View {
                                        + DownloadWords.emptyMessage, action: nil))
             } else {
                 List {
-                    Section {
-                        ForEach(model.rows) { row in
-                            DownloadRowView(row: row) { Task { await model.play(row) } }
-                                .contextMenu { actions(row) }
-                                #if os(iOS)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) { model.remove(row) } label: {
-                                        Label(row.canPlay ? DownloadWords.delete : DownloadWords.cancel,
-                                              systemImage: "trash")
-                                    }
-                                }
-                                .swipeActions(edge: .leading) {
-                                    if row.failed {
-                                        Button { model.retry(row) } label: {
-                                            Label(DownloadWords.tryAgain, systemImage: "arrow.clockwise")
+                    Group {
+                        Section {
+                            ForEach(model.rows) { row in
+                                DownloadRowView(row: row) { Task { await model.play(row) } }
+                                    .contextMenu { actions(row) }
+                                    #if os(iOS)
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                        Button(role: .destructive) { model.remove(row) } label: {
+                                            Label(row.canPlay ? DownloadWords.delete : DownloadWords.cancel,
+                                                  systemImage: "trash")
                                         }
-                                        .tint(.accentColor)
                                     }
-                                }
-                                #endif
+                                    .swipeActions(edge: .leading) {
+                                        if row.failed {
+                                            Button { model.retry(row) } label: {
+                                                Label(DownloadWords.tryAgain, systemImage: "arrow.clockwise")
+                                            }
+                                            .tint(.accentColor)
+                                        }
+                                    }
+                                    #endif
+                            }
+                        } footer: {
+                            Text(model.storage)
+                                .accessibilityIdentifier("downloads.storage")
                         }
-                    } footer: {
-                        Text(model.storage)
-                            .accessibilityIdentifier("downloads.storage")
                     }
+                    .themedRows()
                 }
+                .themedList()
                 #if os(macOS)
                 .listStyle(.inset)
                 #endif
@@ -213,7 +218,7 @@ struct DownloadSettingsView: View {
     }
 
     var body: some View {
-        Form { DownloadSettingsSections(model: model) }
+        Form { Group { DownloadSettingsSections(model: model) }.themedRows() }.themedList()
             .navigationTitle("Downloads")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

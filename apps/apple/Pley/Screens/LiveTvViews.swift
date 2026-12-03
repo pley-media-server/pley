@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -159,35 +160,39 @@ struct LiveCategoriesList: View {
 
     var body: some View {
         List {
-            if !model.foundGroups.isEmpty {
-                Section("Groups") {
-                    ForEach(model.foundGroups) { row(.group($0.name), LiveTvRules.groupName($0, name: $0.name), $0.count) }
+            Group {
+                if !model.foundGroups.isEmpty {
+                    Section("Groups") {
+                        ForEach(model.foundGroups) { row(.group($0.name), LiveTvRules.groupName($0, name: $0.name), $0.count) }
+                    }
                 }
-            }
-            Section {
-                row(.favorites, localized("Favorites"), model.groups.favorites, symbol: "star")
-                row(.recent, localized("Recently watched"), model.groups.recent, symbol: "clock")
-                row(.all, localized("All channels"), model.groups.total, symbol: "tv")
-            }
-            let sections = model.sections
-            if !sections.regions.isEmpty {
-                Section("Regions") {
-                    ForEach(sections.regions) { region in
-                        DisclosureGroup {
-                            ForEach(region.groups) { row(.group($0.name), $0.label, $0.count) }
-                        } label: {
-                            countLabel(region.region, region.count)
+                Section {
+                    row(.favorites, localized("Favorites"), model.groups.favorites, symbol: "star")
+                    row(.recent, localized("Recently watched"), model.groups.recent, symbol: "clock")
+                    row(.all, localized("All channels"), model.groups.total, symbol: "tv")
+                }
+                let sections = model.sections
+                if !sections.regions.isEmpty {
+                    Section("Regions") {
+                        ForEach(sections.regions) { region in
+                            DisclosureGroup {
+                                ForEach(region.groups) { row(.group($0.name), $0.label, $0.count) }
+                            } label: {
+                                countLabel(region.region, region.count)
+                            }
+                            .accessibilityIdentifier("live.region.\(region.region)")
                         }
-                        .accessibilityIdentifier("live.region.\(region.region)")
+                    }
+                }
+                if !sections.others.isEmpty {
+                    Section(sections.regions.isEmpty ? localized("Groups") : localized("More groups")) {
+                        ForEach(sections.others) { row(.group($0.name), LiveTvRules.groupName($0, name: $0.name), $0.count) }
                     }
                 }
             }
-            if !sections.others.isEmpty {
-                Section(sections.regions.isEmpty ? localized("Groups") : localized("More groups")) {
-                    ForEach(sections.others) { row(.group($0.name), LiveTvRules.groupName($0, name: $0.name), $0.count) }
-                }
-            }
+            .themedRows()
         }
+        .themedList()
         .accessibilityIdentifier("live.categoryList")
     }
 
@@ -440,18 +445,22 @@ private struct ChannelCards: View {
     var body: some View {
         ScrollViewReader { proxy in
             List {
-                ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
-                    Group {
-                        if let channel = paging.pages[index] {
-                            card(channel)
-                        } else {
-                            Color.secondary.opacity(0.08).frame(height: 60)
+                Group {
+                    ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
+                        Group {
+                            if let channel = paging.pages[index] {
+                                card(channel)
+                            } else {
+                                Color.secondary.opacity(0.08).frame(height: 60)
+                            }
                         }
+                        .id(index)
+                        .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                     }
-                    .id(index)
-                    .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                 }
+                .themedRows()
             }
+            .themedList()
             .listStyle(.plain)
             .refreshable { model.reload() }
             .onAppear { land(proxy) }

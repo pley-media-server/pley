@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -11,6 +12,8 @@ import SwiftUI
 /// Request on a show opens Which seasons?. On iPad and the Mac, from 700
 /// points wide, the poster and the words sit in two columns.
 struct DiscoverTitleView: View {
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
     let app: AppModel
     @StateObject private var model: DiscoverTitleModel
     @State private var width: CGFloat = 0
@@ -109,7 +112,7 @@ struct DiscoverTitleView: View {
             .frame(maxWidth: .infinity)
             .clipped()
             .overlay {
-                LinearGradient(colors: [.clear, Color.pageBackground], startPoint: .center, endPoint: .bottom)
+                LinearGradient(colors: [.clear, palette[.bg]], startPoint: .center, endPoint: .bottom)
             }
             .accessibilityHidden(true)
     }
@@ -373,33 +376,37 @@ private struct SeasonPickerSheet: View {
         NavigationStack {
             if let picker = model.picker {
                 Form {
-                    Section {
-                        ForEach(picker.rows) { row in
-                            let picked = picker.picked.contains(row.season.number)
-                            Button {
-                                model.toggle(row.season.number)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: picked ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(row.askable ? Color.accentColor : Color.secondary)
-                                        .font(.title3)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(RequestWords.seasonName(row.season)).foregroundStyle(.primary)
-                                        Text(RequestWords.seasonState(row.season))
-                                            .font(.footnote)
-                                            .foregroundStyle(.secondary)
+                    Group {
+                        Section {
+                            ForEach(picker.rows) { row in
+                                let picked = picker.picked.contains(row.season.number)
+                                Button {
+                                    model.toggle(row.season.number)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(row.askable ? Color.accentColor : Color.secondary)
+                                            .font(.title3)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(RequestWords.seasonName(row.season)).foregroundStyle(.primary)
+                                            Text(RequestWords.seasonState(row.season))
+                                                .font(.footnote)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        Spacer(minLength: 0)
                                     }
-                                    Spacer(minLength: 0)
+                                    .contentShape(Rectangle())
                                 }
-                                .contentShape(Rectangle())
+                                .buttonStyle(.plain)
+                                .disabled(!row.askable)
+                                .accessibilityAddTraits(picked ? .isSelected : [])
+                                .accessibilityIdentifier("picker.season.\(row.season.number)")
                             }
-                            .buttonStyle(.plain)
-                            .disabled(!row.askable)
-                            .accessibilityAddTraits(picked ? .isSelected : [])
-                            .accessibilityIdentifier("picker.season.\(row.season.number)")
                         }
                     }
+                    .themedRows()
                 }
+                .themedList()
                 .navigationTitle(RequestWords.pickerTitle)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)

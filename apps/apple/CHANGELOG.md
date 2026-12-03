@@ -8,6 +8,17 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Themes: Settings → Appearance picks one of the nine themes and an accent over it, kept for
+  each profile on this device.
+- Apple TV's Home shows the backdrop of the title you rest on behind the page.
+- Home opens on a banner of new and top rated titles, with Play, My List and Details, and on
+  iPhone, iPad and Mac its rows have larger titles and rounder pictures. On Apple TV, left and
+  right turn the banner, and it gives way to the title you rest on once you move down to the
+  rows.
+- Search, before anything is typed, shows a library's genres to browse, and on iPhone, iPad
+  and Mac your recent searches as chips and Discover as a card.
+- A library's title is a menu that switches to another library, and Filter has a dot while a
+  filter is on.
 - A library's collections are grouped by category, with a filter by
   category, and a collection's page shows its category. A row's See
   all, and on iPhone, iPad and Mac its title, opens its collection, and
@@ -154,6 +165,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The remote bar says what plays first, then "Playing on" or "Paused on" the device.
+- The Playlists tab on iPhone and Apple TV is now Listen: recently played albums, your
+  playlists (video ones marked), artists and your music libraries.
+- The iPhone's Libraries tab is now Library: a tap opens a menu of your libraries and Live TV,
+  and the tab takes the name of the one you chose.
+- Apple TV looks as the other TV apps do: a rail down the left in place of the tab bar, with
+  the first six libraries and Libraries for more, an accent ring around the tile you're on,
+  Play filled and the other buttons outlined squares, and the rating and quality boxed.
 - Skip Intro and Skip Credits show by themselves for 8 seconds as an intro
   or the credits begin, then only with the player's controls, so they no
   longer sit over the picture, or hold Apple TV's focus, for the whole
@@ -167,6 +186,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   shows what they are: a clapperboard for movies, a TV for shows, notes
   for music.
 - English words are spelled the American way: color, favorite, program.
+- A library's page on Apple TV has more room: its top scrolls away with the titles, the
+  letters run down the right of the screen, and the posters fill its width.
+- Apple TV's Who's watching has Sign out, so a profile that needs its password can be
+  signed in to with a code, and its profiles sit in the middle of the screen as round
+  pictures that grow with the focus.
+- Apple TV's pages leave less empty space at their sides.
+- Apple TV's Settings tab, with Switch profile and Sign out, no longer scrolls off the end of
+  a crowded tab bar: Playlists and the tabs after it show their symbol alone until it fits.
 - A library's Recommended tab no longer ends with a row of every collection.
 - Requests: a sign-in from before the app could ask says "Sign in again to ask for movies
   and shows" without a second line, and its button reads Sign in.
