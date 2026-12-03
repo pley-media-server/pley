@@ -1,8 +1,0 @@
-blank_issues_enabled: false
-contact_links:
-  - name: Ask on Discord
-    url: https://discord.gg/wSsVdRRnT3
-    about: Questions about setting up or using Pley, and ideas to talk over, with other people who run it.
-  - name: Report a vulnerability
-    url: https://github.com/pley-media-server/pley/security/advisories/new
-    about: Report it privately, not in an issue.

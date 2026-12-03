@@ -4,13 +4,6 @@
 tested, and [AGENTS.md](AGENTS.md) the rules every change keeps: the
 checks to run, licensing, security, and how commits read.
 
-## Bugs, feature requests and questions
-
-Bugs and feature requests go in issues, each with its own form, and
-questions to [Discord](https://discord.gg/wSsVdRRnT3)
-([SUPPORT.md](SUPPORT.md)). Talk a large change over on Discord or in an
-issue before opening a pull request.
-
 ## The license of a contribution
 
 Pley is under the GNU Affero General Public License, version 3 only, with

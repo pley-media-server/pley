@@ -247,16 +247,10 @@ anywhere else people can see.
 
 Every pull request and issue gets labels when it's opened (`gh pr create
 --label`, `gh issue create --label`), and one that came without them is
-labeled when it's picked up. `gh label list` has them all. An issue also
-gets the type that matches its kind (`gh issue create --type`): Bug for
-`bug`, Feature for `enhancement`, Task otherwise. The issue forms set an
-issue's kind and type.
+labeled when it's picked up. `gh label list` has them all.
 
 - One kind: `bug`, `enhancement`, `documentation` for a change to docs
-  alone, or `release` for a release's pull request. A pull request from a
-  fork, which its author can't label, takes its kind from a line ticked in
-  its description: `- [x] Bug fix`, `- [x] Feature or improvement` or
-  `- [x] Docs only` ([the template](.github/pull_request_template.md)).
+  alone, or `release` for a release's pull request.
 - Every area it touches: `area: playback`, `area: live tv`,
   `area: library`, `area: interface`, `area: integrations` (Plex sync,
   the compatibility APIs, Requests), `area: languages`, `area: accounts`,
