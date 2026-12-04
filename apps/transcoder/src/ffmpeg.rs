@@ -12,6 +12,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
+use futures::future::Either;
 use pley_transcoder_api::{
     Capabilities, EncoderInfo, GpuPipeline, HwAccel, TonemapMode, TonemapQuality, TonemapSpeed, Tonemapper, VideoCodec,
 };
@@ -23,7 +24,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 33;
+const DETECTION_REVISION: u32 = 34;
 
 pub struct Ffmpeg {
     pub ffmpeg: PathBuf,
@@ -53,10 +54,11 @@ impl Ffmpeg {
 
         if !force && let Some(cached) = read_cache(cache_path, &key) {
             tracing::info!(
-                "ffmpeg {} (cached capabilities): encoders [{}], tone mapping [{}]",
+                "ffmpeg {} (cached capabilities): encoders [{}], tone mapping [{}]{}",
                 cached.caps.ffmpeg_version.as_deref().unwrap_or("?"),
                 encoder_names(&cached.caps),
                 tonemapper_names(&cached.caps),
+                gpu_summary(&cached.caps),
             );
             warn_of_unknown_chip(&cached.caps);
             hint_at_mali(&cached.caps, cached.tonemap_opencl);
@@ -232,6 +234,18 @@ fn gpu_summary(caps: &Capabilities) -> String {
     if caps.qsv_opencl_dovi {
         parts.push("Dolby Vision on OpenCL".to_owned());
     }
+    // What Rockchip's decoder takes, which nothing else says: a codec
+    // missing here is decoded on the CPU, and HDR in 10 bits is tone mapped
+    // from its decoder only where RGA brings it in P010.
+    if let Some(p) = caps.gpu_pipelines.iter().find(|p| p.accel == HwAccel::Rkmpp) {
+        parts.push(format!(
+            "Rockchip decodes [{}], in 10 bits for tone mapping [{}]",
+            p.codecs.join(", "),
+            p.p010.join(", ")
+        ));
+    } else if caps.encoders.iter().any(|e| e.hardware && e.accel == HwAccel::Rkmpp) {
+        parts.push("Rockchip decodes nothing: its start-up tests failed".to_owned());
+    }
     if caps.rkmpp_opencl {
         parts.push("HDR tone mapped on the Mali GPU".to_owned());
     }
@@ -340,6 +354,17 @@ async fn run(program: &Path, args: &[&str], timeout: Duration) -> Option<Output>
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
     text.push_str(&String::from_utf8_lossy(&output.stderr));
     Some(Output { success: output.status.success(), text })
+}
+
+/// What a failed test's FFmpeg said last, for the log: its last three
+/// lines, or that it didn't finish.
+fn last_words(output: Option<&Output>) -> String {
+    let Some(output) = output else { return "it didn't start or didn't finish in time".to_owned() };
+    let lines: Vec<&str> = output.text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    if lines.is_empty() {
+        return "FFmpeg said nothing".to_owned();
+    }
+    lines[lines.len().saturating_sub(3)..].join(" | ")
 }
 
 /// Encoder candidates in order of preference, with the extra arguments needed
@@ -1239,7 +1264,8 @@ async fn detect_gpu_pipelines(
     if std::fs::create_dir_all(&dir).is_err() {
         return GpuDetection::default();
     }
-    let limiter = Arc::new(Semaphore::new(6));
+    const AT_ONCE: u32 = 6;
+    let limiter = Arc::new(Semaphore::new(AT_ONCE as usize));
     let clips: Vec<(&str, PathBuf)> =
         futures::future::join_all(test_clip_specs(encoders).into_iter().map(|(key, args)| {
             let dir = dir.clone();
@@ -1278,9 +1304,34 @@ async fn detect_gpu_pipelines(
             run(ffmpeg, &refs, Duration::from_secs(30)).await
         }
     };
+    let passed = |output: &Option<Output>| matches!(output, Some(Output { success: true, .. }));
     let run_test = |args: Vec<String>| {
         let output = run_logged(args);
-        async move { matches!(output.await, Some(Output { success: true, .. })) }
+        async move { passed(&output.await) }
+    };
+    // A Rockchip test that fails is tried once more alone, nothing else
+    // running, and what FFmpeg said is logged where it fails again: what
+    // these pass decides whether jobs decode a codec on the chip or on the
+    // CPU, which can't keep up with 4K HDR, and nothing else would say why.
+    let run_rockchip_test = |args: Vec<String>, what: String| {
+        let first = run_logged(args.clone());
+        let limiter = limiter.clone();
+        async move {
+            if passed(&first.await) {
+                return true;
+            }
+            let again = {
+                let _alone = limiter.acquire_many(AT_ONCE).await.ok();
+                let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+                run(ffmpeg, &refs, Duration::from_secs(30)).await
+            };
+            if passed(&again) {
+                tracing::info!("Rockchip's test of {what} passed when tried again alone");
+                return true;
+            }
+            tracing::info!("Rockchip's test of {what} failed: {}", last_words(again.as_ref()));
+            false
+        }
     };
     let base = |loglevel: &str, pre: &[&str], clip: &Path| -> Vec<String> {
         let mut v: Vec<String> =
@@ -1364,7 +1415,10 @@ async fn detect_gpu_pipelines(
             args.extend(["-vf".to_string(), vf.to_string()]);
             args.extend(enc.iter().map(|s| s.to_string()));
             args.extend(["-f", "null", "-"].map(String::from));
-            let test = run_test(args);
+            let test = match accel {
+                HwAccel::Rkmpp => Either::Left(run_rockchip_test(args, format!("{key} into its encoder"))),
+                _ => Either::Right(run_test(args)),
+            };
             async move { (key.to_string(), test.await) }
         }));
         async move { (*accel, tests.await) }
@@ -1402,7 +1456,7 @@ async fn detect_gpu_pipelines(
             let mut args = base("error", &crate::plan::RKMPP_DECODE, clip);
             let vf = format!("{},hwdownload,format={format}", crate::plan::rkmpp_scale(160, 120, format));
             args.extend(["-vf".to_string(), vf, "-f".into(), "null".into(), "-".into()]);
-            run_test(args)
+            run_rockchip_test(args, format!("{key} to memory in {format}"))
         };
         let (nv12, p010) = (download("nv12"), download("p010le"));
         let ten_bits = MAIN10_KEYS.contains(key);
@@ -1636,6 +1690,39 @@ mod tests {
         assert!(masked.contains("`security_opt: systempaths=unconfined` (compose.rockchip.yaml)"), "{masked}");
         // The file is shown already: AppArmor's option alone.
         assert!(!denied.contains("systempaths") && !denied.contains("compose.rockchip.yaml"), "{denied}");
+    }
+
+    #[test]
+    fn the_start_says_what_rockchips_decoder_takes() {
+        let mut caps = Capabilities { encoders: vec![enc("h264_rkmpp", HwAccel::Rkmpp)], ..Default::default() };
+        // Every test of its decoder failed: said, rather than left out.
+        assert_eq!(gpu_summary(&caps), ", Rockchip decodes nothing: its start-up tests failed");
+        caps.gpu_pipelines = vec![GpuPipeline {
+            accel: HwAccel::Rkmpp,
+            codecs: vec!["hevc".into(), "hevc10".into()],
+            p010: vec!["hevc10".into()],
+            ..Default::default()
+        }];
+        caps.rkmpp_opencl = true;
+        assert_eq!(
+            gpu_summary(&caps),
+            ", Rockchip decodes [hevc, hevc10], in 10 bits for tone mapping [hevc10], HDR tone mapped on the Mali GPU"
+        );
+        // RGA2 makes no P010.
+        caps.gpu_pipelines[0].p010.clear();
+        caps.rkmpp_opencl = false;
+        assert_eq!(gpu_summary(&caps), ", Rockchip decodes [hevc, hevc10], in 10 bits for tone mapping []");
+        // Elsewhere, nothing of it.
+        assert_eq!(gpu_summary(&Capabilities::default()), "");
+    }
+
+    #[test]
+    fn a_failed_tests_last_words_are_ffmpegs_last_lines() {
+        let said = |text: &str| last_words(Some(&Output { success: false, text: text.into() }));
+        assert_eq!(said("a\nb\n\nc\nd\n"), "b | c | d");
+        assert_eq!(said("  only  \n"), "only");
+        assert_eq!(said(""), "FFmpeg said nothing");
+        assert_eq!(last_words(None), "it didn't start or didn't finish in time");
     }
 
     #[test]

@@ -20,6 +20,12 @@ describes how they are made.
   personal key in Settings → Server → Metadata. Pictures in an artist's
   folder win.
 
+### Changed
+
+- A transcode that Rockchip's chip encodes and the CPU decodes says why on
+  the Dashboard and in Playback details, and Rockchip's decoder tests that
+  fail at start-up are tried again on their own.
+
 ### Fixed
 
 - Movies and shows deleted from a library folder, leaving it empty, leave the library and Continue Watching at the next scan.

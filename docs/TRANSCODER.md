@@ -1119,6 +1119,16 @@ the start-up test.
   reads, HDR10+ that libplacebo reads, and Dolby Vision profile 5 that
   `tonemapx` reshapes. MPP still encodes. OpenCL reads no HDR10+, only the
   static HDR10 metadata MPP's decoder brings too: MPP decodes HDR10+ for it.
+- **Saying why.** The start-up log lists the codecs MPP's decoder passed
+  for and those RGA brings to memory in 10 bits
+  (`Rockchip decodes [h264, hevc, hevc10], in 10 bits for tone mapping
+  [hevc10]`), or that it decodes nothing. A decoder or download test that
+  fails is tried again with no other test running, and where it fails
+  again the log quotes FFmpeg's last lines. A job that MPP encodes and the
+  CPU decodes says why among its warnings, on the Dashboard and in
+  Playback details (`decoding on the CPU: the video is interlaced`); the
+  log's line for a new job names the source's HDR, its decoder and the
+  warnings.
 - **Tone mapping** is on the Mali GPU (`tonemap_opencl`) where OpenCL
   works with it: the Mali GPU's vendor driver (`/dev/mali0`) and Arm's
   user-space driver, libmali, which the Docker image doesn't carry; an

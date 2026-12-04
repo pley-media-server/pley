@@ -1183,6 +1183,32 @@ impl Plan {
                         Pipeline::Software if hardware_decoding => pick_hw_decoder(ff, &encoder),
                         Pipeline::Software => None,
                     };
+                    // Why Rockchip's encoder gets frames the CPU decoded, which
+                    // takes most of a board's cores at 4K: the job says so,
+                    // as the conditions above go.
+                    if encoder.accel == HwAccel::Rkmpp && encoder.hardware && hw_decode.is_none() {
+                        let decodes =
+                            ff.caps.gpu_pipelines.iter().any(|p| p.accel == HwAccel::Rkmpp && p.codecs.contains(&key));
+                        let why = if !hardware_decoding {
+                            "hardware decoding is off".to_owned()
+                        } else if deinterlace {
+                            "the video is interlaced".to_owned()
+                        } else if turned {
+                            "the picture is turned".to_owned()
+                        } else if !rga {
+                            format!("RGA doesn't scale {src_width}x{src_height} to {width}x{height}")
+                        } else if metadata_read {
+                            let kind = if dolby_vision_metadata { "Dolby Vision" } else { "HDR10+" };
+                            format!("the tone mapper reads its {kind} metadata, which only FFmpeg's decoder brings")
+                        } else if reshaped_on_cpu {
+                            "tonemapx reshapes its Dolby Vision profile 5".to_owned()
+                        } else if !decodes {
+                            format!("Rockchip's decoder passed no start-up test for {key}")
+                        } else {
+                            format!("RGA failed its start-up test bringing {key} to memory in 10 bits (P010)")
+                        };
+                        warnings.push(format!("decoding on the CPU: {why}"));
+                    }
                     // Frames that come to memory are scaled by the GPU that
                     // decoded them first, where its pipeline handles the codec;
                     // not those deinterlaced (by fields, at their own size)
@@ -4145,6 +4171,13 @@ mod tests {
         dv_plus.streams[0].hdr10plus = Some(true);
         let v = Plan::build(&request(), &dv_plus, &opencl, None).unwrap().video.unwrap();
         assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), None));
+        // The job says why the CPU decodes, and says nothing where it doesn't.
+        assert_eq!(
+            cpu_decoding(&Plan::build(&request(), &dv, &opencl, None).unwrap()).as_deref(),
+            Some("the tone mapper reads its Dolby Vision metadata, which only FFmpeg's decoder brings")
+        );
+        assert_eq!(cpu_decoding(&Plan::build(&request(), &hdr, &opencl, None).unwrap()), None);
+        assert_eq!(cpu_decoding(&Plan::build(&request(), &plus, &opencl, None).unwrap()), None);
 
         // RGA2 (RK3568) makes none: the CPU decodes, as it scales.
         let ff = rockchip(&["hevc", "hevc10"], &[]);
@@ -4154,6 +4187,21 @@ mod tests {
         let args = args_string(&plan, 0, 2);
         assert!(!args.contains("rkmpp=rk") && !args.contains("scale_rkrga"), "{args}");
         assert!(args.contains("-c:v h264_rkmpp"), "{args}");
+        assert_eq!(
+            cpu_decoding(&plan).as_deref(),
+            Some("RGA failed its start-up test bringing hevc10 to memory in 10 bits (P010)")
+        );
+        // Nor where MPP's 10-bit test failed.
+        let ff = rockchip(&["hevc"], &[]);
+        assert_eq!(
+            cpu_decoding(&Plan::build(&request(), &hdr, &ff, None).unwrap()).as_deref(),
+            Some("Rockchip's decoder passed no start-up test for hevc10")
+        );
+    }
+
+    /// Why the job says the CPU decodes for Rockchip's encoder, if it does.
+    fn cpu_decoding(plan: &Plan) -> Option<String> {
+        plan.warnings.iter().find_map(|w| w.strip_prefix("decoding on the CPU: ")).map(str::to_owned)
     }
 
     /// An RK3588 board whose Mali GPU passed the start-up test of OpenCL's
@@ -4399,33 +4447,40 @@ mod tests {
     #[test]
     fn rockchip_leaves_to_the_cpu_what_its_engines_cant_take() {
         let ff = rockchip(&["hevc", "h264"], &[]);
+        // Where the job decodes, and why it says the CPU does.
         let decoded_by = |req: &JobRequest, media: &MediaInfo| {
-            let v = Plan::build(req, media, &ff, None).unwrap().video.unwrap();
-            (v.pipeline, v.hw_decode)
+            let plan = Plan::build(req, media, &ff, None).unwrap();
+            let why = cpu_decoding(&plan);
+            let v = plan.video.unwrap();
+            ((v.pipeline, v.hw_decode), why)
         };
-        let cpu = (Pipeline::Software, None);
+        let cpu = |why: &str| ((Pipeline::Software, None), Some(why.to_owned()));
         // RGA scales within 8 times: 4K made 240 lines is 9 times.
         let mut small = request();
         small.video.as_mut().unwrap().max_height = Some(240);
-        assert_eq!(decoded_by(&small, &media(DynamicRange::Sdr, None)), cpu);
+        assert_eq!(decoded_by(&small, &media(DynamicRange::Sdr, None)), cpu("RGA doesn't scale 3840x2160 to 426x240"));
         small.video.as_mut().unwrap().max_height = Some(270);
-        assert_eq!(decoded_by(&small, &media(DynamicRange::Sdr, None)).0, Pipeline::Gpu(HwAccel::Rkmpp));
+        let (on_chip, why) = decoded_by(&small, &media(DynamicRange::Sdr, None));
+        assert_eq!((on_chip.0, why), (Pipeline::Gpu(HwAccel::Rkmpp), None));
         // RGA3 takes nothing narrower than 68 pixels.
         let mut tiny = media(DynamicRange::Sdr, None);
         (tiny.streams[0].width, tiny.streams[0].height) = (Some(64), Some(48));
-        assert_eq!(decoded_by(&request(), &tiny), cpu);
+        assert_eq!(decoded_by(&request(), &tiny), cpu("RGA doesn't scale 64x48 to 64x48"));
         // Interlaced video is deinterlaced on the CPU, from the CPU's frames.
         let mut interlaced = media(DynamicRange::Sdr, None);
         interlaced.streams[0].interlaced = Some(true);
-        assert_eq!(decoded_by(&request(), &interlaced), cpu);
+        assert_eq!(decoded_by(&request(), &interlaced), cpu("the video is interlaced"));
         // A codec its tests didn't pass (VP9 here): the CPU, MPP encoding.
         let mut vp9 = media(DynamicRange::Sdr, None);
         vp9.streams[0].codec = "vp9".into();
-        assert_eq!(decoded_by(&request(), &vp9), cpu);
+        assert_eq!(decoded_by(&request(), &vp9), cpu("Rockchip's decoder passed no start-up test for vp9"));
         // Hardware decoding off.
         let mut off = request();
         off.options.hardware_decoding = false;
-        assert_eq!(decoded_by(&off, &media(DynamicRange::Sdr, None)), cpu);
+        assert_eq!(decoded_by(&off, &media(DynamicRange::Sdr, None)), cpu("hardware decoding is off"));
+        // Other encoders' jobs say nothing of it.
+        let x264 = ffmpeg_with(vec![x264()], vec![]);
+        assert_eq!(cpu_decoding(&Plan::build(&request(), &vp9, &x264, None).unwrap()), None);
         assert!(rga_fits((1920, 1080), (240, 135)) && !rga_fits((1920, 1080), (238, 134)));
     }
 
