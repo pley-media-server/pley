@@ -202,6 +202,12 @@ What each build contains of others' work, and where its notices are:
   The server draws collections' posters with pictures made from Lucide's
   icons (ISC, and MIT for those Lucide took from Feather); their notice is
   beside them, in `apps/server/assets/collection-icons/LICENSE.txt`.
+- The server loads ONNX Runtime (MIT) as a library at run time, through
+  the ort crate, to scan movies for faces. It isn't shipped with Pley: the
+  server downloads it from Microsoft's NuGet packages, with the two models
+  it runs, YuNet (BSD-3-Clause, from libfacedetection.train) and SFace
+  (Apache-2.0, from OpenCV's model zoo), the first time a movie is scanned
+  ([STORAGE.md](docs/STORAGE.md#face-scans)).
 - The web UI uses React, React Router, TanStack Query and Virtual,
   i18next and react-i18next, and Tailwind (all MIT), hls.js and mpegts.js
   (Apache-2.0) and lucide (ISC). The desktop app's own pages use i18next

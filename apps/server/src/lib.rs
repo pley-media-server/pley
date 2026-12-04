@@ -28,6 +28,7 @@ pub mod discovery;
 pub mod disks;
 pub mod error;
 pub mod events;
+pub mod faces;
 pub mod folders;
 #[cfg(test)]
 mod fuzz;

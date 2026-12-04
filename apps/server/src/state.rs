@@ -61,6 +61,8 @@ pub struct Inner {
     pub schedule: Arc<Scheduler>,
     pub markers: Arc<MarkerService>,
     pub trickplay: Arc<TrickplayService>,
+    /// Face scans and the cast they find on screen (see [`crate::faces`]).
+    pub faces: Arc<crate::faces::FaceService>,
     /// What `.strm` files name, read for players and the transcoder (see [`crate::strm`]).
     pub strm: Arc<crate::strm::Relay>,
     /// Live TV: its sources, channels, guide and connections (see [`crate::livetv`]).
@@ -188,6 +190,14 @@ impl AppState {
             config.cache_dir(),
             stopping.clone(),
         );
+        let faces = crate::faces::FaceService::new(
+            db.clone(),
+            store.clone(),
+            transcoder.clone(),
+            metadata.clone(),
+            config.data_dir.clone(),
+            stopping.clone(),
+        );
         let live =
             crate::livetv::LiveTv::new(db.clone(), events.clone(), transcoder.clone(), config.cache_dir()).await?;
         let auth = AuthService::new(db.clone());
@@ -223,6 +233,7 @@ impl AppState {
                 schedule,
                 markers,
                 trickplay,
+                faces,
                 strm: Arc::new(crate::strm::Relay::new(&config.data_dir)),
                 live,
                 two_step,

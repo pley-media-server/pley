@@ -44,6 +44,9 @@ mimalloc = { version = "0.1", default-features = false }
 notify = "8"
 # AirPlay pairing's SRP-6a (src/airplay): its 3072-bit numbers (MIT OR Apache-2.0).
 num-bigint = "0.4"
+# Face scans (src/faces): ONNX Runtime, loaded at run time from the library
+# Pley downloads, never linked (MIT OR Apache-2.0).
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24", "tracing", "directml", "coreml"] }
 parking_lot = "0.13"
 # AirPlay's messages are binary property lists (MIT).
 plist = { version = "1", default-features = false }

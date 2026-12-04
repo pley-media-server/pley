@@ -49,13 +49,15 @@ impl<'a> MakeWriter<'a> for Console {
 
 /// Initialize tracing and log panics (see [`install_panic_hook`]). `filter`
 /// uses `EnvFilter` syntax; a bare level such as `info` keeps noisy
-/// dependencies at `warn`. With `file`, logs also go to that file (the
+/// dependencies at `warn`, and ONNX Runtime ([`crate::faces`]), which warns
+/// of harmless quirks of the face models each time it loads them, at
+/// `error`. With `file`, logs also go to that file (the
 /// server's, so they survive without a console window), rotated by size.
 pub fn init(filter: &str, file: Option<&Path>) {
     let filter = if filter.contains('=') || filter.contains(',') {
         filter.to_owned()
     } else {
-        format!("{filter},sqlx=warn,hyper=warn,tower_http=warn,reqwest=warn,zbus=warn")
+        format!("{filter},sqlx=warn,hyper=warn,tower_http=warn,reqwest=warn,zbus=warn,ort=error")
     };
     let env_filter = EnvFilter::try_new(&filter).unwrap_or_else(|_| EnvFilter::new("info"));
     let stderr = fmt::layer()

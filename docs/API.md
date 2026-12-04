@@ -1810,6 +1810,8 @@ user's watch state and their access are unchanged.
 | DELETE | `/api/items/{id}/artwork/{kind}` | `admin` | `204`; back to local or downloaded artwork |
 | POST | `/api/items/{id}/refresh` | `admin` | `202`: re-fetch metadata from the item's source |
 | POST | `/api/items/{id}/analyze` | `admin` | `202`: find the intro and credits again |
+| GET | `/api/items/{id}/faces` | `library` | `Faces`: the cast members a face scan found on screen, and when ([In this scene](#in-this-scene)) |
+| POST | `/api/items/{id}/faces/scan` | `admin` | `202`: scan a movie for its cast's faces, again if it was ([In this scene](#in-this-scene)) |
 | GET | `/api/items/{id}/subtitles/search` | `play` | `{ results: SubtitleResult[] }` ([Added subtitles](#added-subtitles)) |
 | POST | `/api/items/{id}/subtitles` | `play` | `201` `SubtitleTrack` ([Added subtitles](#added-subtitles)) |
 | DELETE | `/api/items/{id}/subtitles/{index}` | `play` | `204`; an added track of the title, by an administrator or whoever added it |
@@ -1901,6 +1903,45 @@ user's watch state and their access are unchanged.
   file names.
 - **`analyze`**: a movie's chapters, or every episode of the season of an
   episode, a season or a show. `400` for other kinds.
+
+### In this scene
+
+When a movie is paused, players show the cast members on screen. A face
+scan finds them: an administrator asks for one (`POST
+/api/items/{id}/faces/scan`), and the server looks at a frame every four
+seconds for faces and matches them against the photos of the movie's own
+cast, never anyone else's. It keeps who is on screen from when to when, in
+the file's media folder ([STORAGE.md](STORAGE.md#face-scans)).
+
+```jsonc
+{
+  "available": true,          // this server can scan faces
+  "scanned_at": 1796364992,   // when the movie was scanned (Unix seconds); left out before
+  "job": { "state": "scanning", "progress": 0.4 },  // administrators only, while one waits, runs or failed
+  "people": [{ "id": 12, "name": "…", "character": "…", "photo_url": "/api/people/12/photo?v=…" }],
+  "spans": [{ "start_ms": 0, "end_ms": 32000, "person_id": 12, "confidence": 0.95 }]
+}
+```
+
+- **`people`**: the cast members found, in billing order, once each; only
+  the movie's current cast, so a credit removed since the scan takes its
+  spans with it. **`spans`**: in order of start; a person is in a span
+  only when the match is sure enough (`confidence` from 0.45 to 1), and
+  gaps of up to ten seconds (a cutaway) are bridged.
+- **`job`**: `queued`, `preparing` (the models are being downloaded or
+  loaded), `scanning` with `progress` (0-1), or `failed` with `reason`:
+  `no_cast` (no cast photo shows a face), `no_file` (the file can't be
+  read, or is a `.strm` link), `download`, `engine` (the models or ONNX
+  Runtime couldn't be downloaded or loaded), `frames` (too many frames
+  couldn't be grabbed) or `stopped`. It is gone once a scan is done.
+- Who to show at a moment: those whose span is within three seconds of it
+  first, then those within ten seconds, at most six (the web app's
+  `inThisScene`).
+- **`scan`**: movies only; other kinds, and servers that can't scan
+  (`available` false: Intel Macs and the static Linux build, for which
+  there is no ONNX Runtime), answer `400`. Scans go one at a time, in the
+  order they were asked for; asking again for a movie waiting or being
+  scanned changes nothing. A scan replaces the last one when it is done.
 
 ### Added subtitles
 

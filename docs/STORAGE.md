@@ -21,8 +21,11 @@ are only read, never moved or changed.
     thumb.jpg           frame grab (movies and episodes without a still)
     trickplay/          seek-bar previews (sprite sheets)
     chapters/<n>.jpg    chapter pictures, cut from the previews
+    faces.json          who is on screen when, from a face scan
   subtitles/<file_id>/  subtitles people added, as UTF-8 .srt/.vtt/.ass/.ssa
   avatars/              profile pictures
+  models/faces/         the face scan models and ONNX Runtime, downloaded
+                        the first time a movie is scanned
   backups/              database backups
   cache/                safe to delete; old files are removed (see Clean-up)
   transcode/            the managed transcoder's work folder
@@ -44,6 +47,29 @@ are only read, never moved or changed.
   ([TRANSCODER.md](TRANSCODER.md#work-folder)). Settings → Transcoder,
   `--transcode-dir` or `transcode_dir` in `pley.toml` move it elsewhere.
 - Pley never writes next to your media.
+
+## Face scans
+
+A face scan ([In this scene](API.md#in-this-scene)) keeps, in the movie
+file's media folder, `faces.json`: which cast members are on screen from
+when to when, how sure each match is, and where the models ran. No frame,
+face or face signature is kept, and the cast's photos stay where Pley
+keeps them anyway.
+
+The first scan downloads into `models/faces/`:
+
+- ONNX Runtime 1.24.4, the library the models run in, from Microsoft's
+  packages on NuGet: the DirectML build on Windows, which runs them on any
+  DirectX 12 graphics card, and elsewhere the standard build, which runs
+  them through Core ML on Apple silicon and on the processor on Linux. Only
+  the library is read out of the package (6 to 10 MB downloaded). Pley
+  turns off the usage reports Microsoft's Windows build sends otherwise.
+- YuNet, which finds faces (0.3 MB), and SFace, which tells them apart
+  (39 MB).
+
+Each comes from a fixed address and is checked against its SHA-256 before
+it is kept; a file that is missing or doesn't match is downloaded again.
+Deleting the folder costs only the next scan's download.
 
 ## Backups
 

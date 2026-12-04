@@ -9,6 +9,7 @@ mod categories;
 pub(crate) mod collections;
 mod compatibility_tokens;
 pub(crate) mod editing;
+mod faces;
 mod history;
 mod import;
 pub(crate) mod items;
@@ -144,6 +145,8 @@ pub fn router(state: AppState) -> Router {
         .route("/items/{id}/unwatched", post(items::unwatched))
         .route("/items/{id}/refresh", post(items::refresh))
         .route("/items/{id}/analyze", post(items::analyze))
+        .route("/items/{id}/faces", get(faces::get))
+        .route("/items/{id}/faces/scan", post(faces::scan))
         .route("/items/{id}/images/{kind}", get(items::image))
         .route("/items/{id}/collections", get(collections::for_item))
         .route("/items/{id}/request", get(requests::item_request))
