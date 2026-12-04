@@ -1028,9 +1028,10 @@ Each candidate encoder is test-encoded at start, not just listed:
 - Forced keyframes are IDR frames, so every segment decodes on its own.
 - Results are cached in `capabilities.json`, keyed by the FFmpeg binary's
   size and modification time and by the GPUs present (render nodes and their
-  drivers, NVIDIA's driver, Rockchip's devices, and the Mali GPU's device:
-  its mode, its group and whether Pley may open it, checked without
-  opening it) and OpenCL's drivers (those `/etc/OpenCL/vendors` lists, or
+  drivers, NVIDIA's driver, Rockchip's devices and DMA heaps and whether
+  Pley may open them, and the Mali GPU's device: its mode, its group and
+  whether Pley may open it, all checked without opening them) and OpenCL's
+  drivers (those `/etc/OpenCL/vendors` lists, or
   the one `OCL_ICD_VENDORS` names, with its size and modification time), so
   a GPU or a driver added, swapped or given its group later is tested.
   `--redetect` ignores the cache.

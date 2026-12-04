@@ -224,17 +224,60 @@ pub fn stamp() -> String {
         .and_then(|text| text.lines().next().map(str::to_owned))
         .unwrap_or_default();
     let present = |path: &str| if Path::new(path).exists() { "1" } else { "0" };
+    // Rockchip's devices and the DMA heaps, each of which can have a group
+    // of its own (deploy/docker/README.md): one given to Pley later is
+    // tested again.
+    let heaps = if Path::new("/dev/mpp_service").exists() {
+        let mut heaps: Vec<String> = std::fs::read_dir("/dev/dma_heap")
+            .map(|dir| {
+                dir.flatten()
+                    .map(|entry| {
+                        let state = device_state(&entry.path().to_string_lossy());
+                        format!("{}={state}", entry.file_name().to_string_lossy())
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        heaps.sort();
+        format!(":heaps={}", heaps.join("+"))
+    } else {
+        String::new()
+    };
     format!(
-        "{}|vaapi={}|nvidia={}:{nvidia}|dxg={}|rkmpp={}{}{}{}",
+        "{}|vaapi={}|nvidia={}:{nvidia}|dxg={}|rkmpp={},{}{heaps}{}{}",
         nodes.join(","),
         vaapi_device(),
         present("/dev/nvidia0"),
         present("/dev/dxg"),
-        present("/dev/mpp_service"),
-        present("/dev/rga"),
+        device_state("/dev/mpp_service"),
+        device_state("/dev/rga"),
         if rockchip_chip_hidden().is_some() { ":chip-hidden" } else { "" },
         opencl_state()
     )
+}
+
+/// A device for the cache's key: "0" missing, "1" there, "rw" there and
+/// Pley may open it, checked without opening it, as [`mali_access`] does.
+fn device_state(path: &str) -> &'static str {
+    if !Path::new(path).exists() {
+        "0"
+    } else if may_open(path) {
+        "rw"
+    } else {
+        "1"
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn may_open(path: &str) -> bool {
+    let Ok(path) = std::ffi::CString::new(path) else { return false };
+    // SAFETY: a NUL-terminated path; nothing is opened (see `mali_access`).
+    unsafe { libc::access(path.as_ptr(), libc::R_OK | libc::W_OK) == 0 }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn may_open(_: &str) -> bool {
+    false
 }
 
 fn pick_render_node(nodes: &[(String, Option<String>)]) -> String {
