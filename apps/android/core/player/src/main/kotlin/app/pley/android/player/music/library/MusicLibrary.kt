@@ -913,17 +913,24 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 
 /**
  * The name in a request that says it is a playlist, as people put it in
- * English, French and Spanish ("my Night Drive playlist", "la playlist
- * Night Drive", "mi lista Night Drive"); `null` when [said] doesn't.
+ * English, French, Spanish and Polish ("my Night Drive playlist", "la
+ * playlist Night Drive", "mi lista Night Drive", "moją playlistę Night
+ * Drive"); `null` when [said] doesn't.
  */
 internal fun playlistNamed(said: String): String? {
     val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return null
     return (found.groupValues[1].ifEmpty { found.groupValues[2] }).trim().takeIf { it.isNotEmpty() }
 }
 
-/** The words for a playlist, longest first, and a possessive or article said before them. */
-private const val PLAYLIST_WORDS = "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista"
-private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the"
+/**
+ * The words for a playlist, longest first, and a possessive or article said
+ * before them. Polish says the word as the sentence needs it: "playlistę"
+ * after "włącz", "playlisty" after "posłuchaj".
+ */
+private const val PLAYLIST_WORDS =
+    "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista odtwarzania|listę odtwarzania|" +
+        "listy odtwarzania|playlistę|playlista|playlisty|lista|listę|listy"
+private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej"
 private val PLAYLIST_SAID = Regex(
     "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?) (?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),

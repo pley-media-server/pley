@@ -14,12 +14,15 @@ describes how they are made.
   hidden title's page says "Spoilers hidden" beside its quality tags.
 - A movie or show library's settings, on a phone, choose what its titles
   hide of their spoilers.
+- Choose Polish (Polski) as the app's language, for your account or on
+  this device.
+
+## [0.1.23] - 2026-12-03
 
 ### Changed
 
-- In the car, a book's Speed button goes from 1× to 1.25× to 1.5× and
-  back to 1×, and shows the speed in a clearer picture. On the phone and
-  TV, 1.25× takes the place of 1.2×.
+- In the car, a book's Speed button goes through 1×, 1.25× and 1.5×, with
+  a clearer icon. On the phone and TV, 1.25× replaces 1.2×.
 
 ## [0.1.22] - 2026-12-01
 
@@ -1107,7 +1110,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-03...HEAD
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27

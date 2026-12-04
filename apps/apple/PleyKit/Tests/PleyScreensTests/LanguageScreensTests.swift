@@ -74,6 +74,16 @@ import Testing
         #expect(shown.languages == [.simplifiedChinese, .traditionalChinese])
     }
 
+    /// A device in Polish shows Polish, in the device's own locale.
+    @Test func aPolishDeviceLanguageShowsPolish() async {
+        let shown = Shown()
+        let app = app(settings: freshSettings(), deviceLanguages: { ["de-DE", "pl-PL", "en-US"] },
+                      applyLanguage: { shown.languages.append($0); shown.locales.append($1) })
+        await app.start()
+        #expect(app.language == .polish && app.locale.identifier == "pl-PL")
+        #expect(shown.languages == [.polish])
+    }
+
     @Test func theAccountsLanguageComesFirst() async throws {
         let server = try await fixture()
         defer { server.stop() }
@@ -120,6 +130,15 @@ import Testing
         try await app.chooseLanguage(.traditionalChinese)
         #expect(app.language == .traditionalChinese && app.user?.language == "zh-TW")
         #expect(server.language(profile: 2) == "zh-TW")
+    }
+
+    @Test func polishGoesToTheServerAsPl() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        try await app.chooseLanguage(.polish)
+        #expect(app.language == .polish && app.user?.language == "pl")
+        #expect(server.language(profile: 2) == "pl")
     }
 
     @Test func aRefusedChoiceIsPutBack() async throws {

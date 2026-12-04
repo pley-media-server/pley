@@ -408,6 +408,7 @@ mod tests {
             libplacebo_asked: false,
             qsv_base_layer: false,
             opencl_dovi: false,
+            mali_fallback: None,
             base_layer_only: false,
             opencl_bt2390: false,
             unknown_peak: false,

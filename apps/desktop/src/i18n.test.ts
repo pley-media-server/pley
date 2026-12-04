@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATALOGS, deviceLanguage, isSaid, LANGUAGES, say, supportedLanguage } from "./i18n";
+import { CATALOGS, deviceLanguage, isSaid, LANGUAGES, say, supportedLanguage, t } from "./i18n";
 
 type Words = Record<string, string>;
 
@@ -58,6 +58,14 @@ describe("the languages' words", () => {
       expect(english[`${base}_other`], `${base}_other`).toBeDefined();
     }
   });
+
+  it("are counted in Polish with its own forms", () => {
+    const seasons = (count: number, list: string) => t("notices.seasonList", { lng: "pl", count, list });
+    expect(seasons(1, "2")).toBe("Sezon 2");
+    expect(seasons(3, "1–3")).toBe("Sezony 1–3");
+    expect(seasons(12, "1–12")).toBe("Sezony 1–12");
+    expect(seasons(22, "1–22")).toBe("Sezony 1–22");
+  });
 });
 
 describe("the desktop's language", () => {
@@ -80,6 +88,9 @@ describe("the desktop's language", () => {
     expect(supportedLanguage("zh-Hans")).toBe("zh-CN");
     expect(supportedLanguage("zh_Hant")).toBe("zh-TW");
     expect(supportedLanguage("zh")).toBe("zh-CN");
+    expect(supportedLanguage("pl")).toBe("pl");
+    expect(supportedLanguage("pl-PL")).toBe("pl");
+    expect(supportedLanguage("pl_PL")).toBe("pl");
     expect(supportedLanguage("de")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });

@@ -26,6 +26,7 @@ async fn home_is_in_the_accounts_then_the_devices_then_the_servers_language() {
     // Nothing chosen: the device's language where Pley has it, else the
     // server language, English until an administrator picks one.
     assert_eq!(home(&app, &bob, Some("es-MX,es;q=0.9,en;q=0.5")).await, ["Añadido recientemente en Movies"]);
+    assert_eq!(home(&app, &bob, Some("pl-PL,pl;q=0.9,en;q=0.5")).await, ["Ostatnio dodane: Movies"]);
     assert_eq!(home(&app, &bob, Some("de-DE,de;q=0.9")).await, ["Recently Added in Movies"]);
     assert_eq!(home(&app, &bob, None).await, ["Recently Added in Movies"]);
     let status = app.get_from("127.0.0.1:50000", "/api/server", &[]).await;
@@ -63,17 +64,31 @@ async fn home_is_in_the_accounts_then_the_devices_then_the_servers_language() {
     let traditional = app.put("/api/me/language", &bob_app, json!({"language": "zh-TW"})).await;
     assert_eq!(traditional.status, StatusCode::OK, "{}", traditional.text());
     assert_eq!(traditional.body["language"], json!("zh-TW"));
+    let polish = app.put("/api/me/language", &bob_app, json!({"language": "pl"})).await;
+    assert_eq!(polish.status, StatusCode::OK, "{}", polish.text());
+    assert_eq!(polish.body["language"], json!("pl"));
+    assert_eq!(home(&app, &bob, Some("en")).await, ["Ostatnio dodane: Movies"]);
     // An account's language is one of the server's codes, not a tag that names it.
-    assert_eq!(
-        app.put("/api/me/language", &bob_app, json!({"language": "zh-Hant"})).await.status,
-        StatusCode::BAD_REQUEST
-    );
+    for tag in ["zh-Hant", "pl-PL"] {
+        assert_eq!(
+            app.put("/api/me/language", &bob_app, json!({"language": tag})).await.status,
+            StatusCode::BAD_REQUEST,
+            "{tag}"
+        );
+    }
     assert_eq!(app.put("/api/me/language", &bob_app, json!({})).await.body["language"], Value::Null);
     let (library_only, _) = app.app_token(bob_id, "library").await;
     assert_eq!(
         app.put("/api/me/language", &library_only, json!({"language": "es"})).await.status,
         StatusCode::FORBIDDEN
     );
+
+    // Polish as the server language, for a device in a language Pley hasn't.
+    let polish = app.put("/api/settings", &admin, json!({"language": "pl"})).await;
+    assert_eq!(polish.status, StatusCode::OK, "{}", polish.text());
+    assert_eq!(home(&app, &bob, Some("de")).await, ["Ostatnio dodane: Movies"]);
+    let status = app.get_from("127.0.0.1:50000", "/api/server", &[]).await;
+    assert_eq!(status.body["language"], json!("pl"));
 
     // Not chosen again: English.
     app.put("/api/settings", &admin, json!({"language": ""})).await;

@@ -5,7 +5,7 @@ sub init()
     ' or Midnight) until the first screen says whether it is inside a
     ' profile (themeForRoute).
     m.appearance = CreateObject("roRegistrySection", "appearance")
-    m.global.addFields({ theme: "", accent: "", colors: {}, playerColors: {}, sentinels: themeSentinels() })
+    m.global.addFields({ theme: "", accent: "", colors: {}, playerColors: {}, shapes: {}, sentinels: themeSentinels() })
     m.backdrop = m.top.findNode("backdrop")
     m.over = m.top.findNode("over")
     pick = themeFor(m.appearance, "", 0, false)
@@ -51,11 +51,15 @@ sub init()
     m.rail = makeRail()
     m.railShown = ""
     m.railReturn = invalid
+    ' The side panel of the page on top, whose dim the rail takes
+    ' (watchPanel).
+    m.pagePanel = invalid
     for each field in ["railLibraries", "railLive", "requestSummary"]
         m.top.observeField(field, "buildRail")
     end for
     m.music.observeField("state", "buildRail")
     m.global.session.observeField("profileName", "buildRail")
+    m.global.session.observeField("signedIn", "buildRail")
     m.global.observeField("language", "buildRail")
     m.music.observeField("stoppedBy", "onMusicStoppedBy")
 
@@ -127,13 +131,16 @@ sub init()
     m.keyAt = invalid
     m.keySeen = false
     m.pressAt = CreateObject("roTimespan")
-    ' The dialog last closed (one may stay in the scene's field).
-    m.closedDialog = invalid
+    ' The dialog showing (onDialogCard) and where the focus goes back as it
+    ' closes.
+    m.dialogs = m.top.findNode("dialogs")
+    m.dialogShown = invalid
+    m.dialogReturn = invalid
     session.observeField("profileId", "onProfile")
     m.events.observeField("live", "onStreamLive")
     m.top.observeField("requestNote", "onRequestNote")
     m.top.observeField("requestTouched", "onRequestTouched")
-    m.top.observeField("dialog", "onDialog")
+    m.top.observeField("dialogCard", "onDialogCard")
 
     m.events.control = "run"
     m.api.observeField("ready", "onApiReady")
@@ -915,7 +922,7 @@ end sub
 ' channel, which then ends), else over the screen on top, a dialog up
 ' closed; and where it came from over it.
 sub castShow(nav as object, banner as string)
-    if dialogShowing() and m.top.dialog.hasField("close") then m.top.dialog.close = true
+    if dialogShowing() then m.dialogShown.close = true
     top = ""
     if m.stack.Count() > 0 then top = m.stack.Peek().subtype()
     nav.replace = top = "PlayerScreen" or top = "LivePlayerScreen"
@@ -960,36 +967,78 @@ sub onMusicStoppedBy()
     uiMessage(lines[0], message)
 end sub
 
-' A dialog shows, from any screen, or the scene lets one go: a notice
-' waiting may show once none does, and the card under one waits for it.
-' Each dialog's closing is watched, the Back key's too, which sets no
-' close field.
-sub onDialog()
-    dialog = m.top.dialog
-    if dialog <> invalid
-        if m.closedDialog <> invalid and dialog.isSameNode(m.closedDialog) then m.closedDialog = invalid
-        if dialog.hasField("wasClosed") then dialog.observeField("wasClosed", "onDialogClosed")
-        if m.shownNotice <> invalid and dialogShowing() then m.noticeCard.cover = true
+' A dialog to show, from any screen (Ui.brs's uiShowDialog): over the
+' pages, the rail and the players' overlays, in the players' colors over a
+' player. It takes the focus, and gives it back where it was as it closes;
+' one shown over another takes its place, the focus going back where the
+' first found it. The ready-to-watch card under one waits for it.
+sub onDialogCard()
+    card = m.top.dialogCard
+    if card = invalid then return
+    ' A Roku tells this field's observers of changes to the card it holds,
+    ' not only when it is set: a card that closed never shows again.
+    if card.wasClosed then return
+    if m.dialogShown <> invalid and card.isSameNode(m.dialogShown) then return
+    returnTo = focusedNode()
+    old = m.dialogShown
+    if old <> invalid
+        returnTo = m.dialogReturn
+        ' Closed as replaced: the focus stays for the new one.
+        m.dialogShown = invalid
+        old.close = true
     end if
-    showNotice()
+    m.dialogShown = card
+    m.dialogReturn = returnTo
+    top = ""
+    if m.stack.Count() > 0 then top = m.stack.Peek().subtype()
+    card.dark = top = "PlayerScreen" or top = "LivePlayerScreen"
+    card.observeField("wasClosed", "onDialogClosed")
+    card.observeField("focusLost", "onDialogFocusLost")
+    m.dialogs.appendChild(card)
+    if m.shownNotice <> invalid then m.noticeCard.cover = true
+    card.open = true
 end sub
 
-' A dialog closed: the card under it, if any, has the focus again.
+' A dialog closed (its screen closed it, Back, or another took its place):
+' the focus goes back where it was, the card under it has it again, and a
+' notice waiting may show.
 sub onDialogClosed(event as object)
-    m.closedDialog = event.getRoSGNode()
-    if m.shownNotice <> invalid and not dialogShowing() then m.noticeCard.cover = false
+    card = event.getRoSGNode()
+    card.unobserveField("wasClosed")
+    card.unobserveField("focusLost")
+    m.dialogs.removeChild(card)
+    if m.dialogShown = invalid or not card.isSameNode(m.dialogShown) then return
+    m.dialogShown = invalid
+    returnTo = m.dialogReturn
+    m.dialogReturn = invalid
+    focusBack(returnTo)
+    if m.shownNotice <> invalid then m.noticeCard.cover = false
     showNotice()
 end sub
 
-' Whether a dialog is up: one the scene holds that hasn't been closed (a
-' closed dialog may stay in the scene's field until another replaces it).
+' Something took the focus from the dialog showing (a page placing its
+' own as an answer came): it goes there as the dialog closes.
+sub onDialogFocusLost()
+    node = focusedNode()
+    if node <> invalid and m.dialogShown <> invalid and not node.isSameNode(m.dialogShown) then m.dialogReturn = node
+end sub
+
+' The focus back on node, where it was before a dialog, while that is
+' still on the screen on top or over it (the ready-to-watch card); else on
+' that screen.
+sub focusBack(node as dynamic)
+    if m.stack.Count() = 0 then return
+    top = m.stack.Peek()
+    if node <> invalid and (railReaches(node, top) or railReaches(node, m.over))
+        node.setFocus(true)
+    else
+        top.setFocus(true)
+    end if
+end sub
+
+' Whether a dialog shows.
 function dialogShowing() as boolean
-    dialog = m.top.dialog
-    if dialog = invalid then return false
-    if dialog.hasField("close") and httpTrue(dialog.close) then return false
-    if dialog.hasField("wasClosed") and httpTrue(dialog.wasClosed) then return false
-    if m.closedDialog <> invalid and dialog.isSameNode(m.closedDialog) then return false
-    return true
+    return m.dialogShown <> invalid
 end function
 
 ' Pictures load through the scene's HTTP agent (nodes without their own
@@ -1011,20 +1060,24 @@ end sub
 ' --- The theme ---
 
 ' Shows a theme and an accent (ids as kept: Midnight, and the theme's own
-' accent, for none or one this app doesn't know): the colors the screens
-' read (m.global's colors and playerColors), the scene's background and
-' backdrop, and the palette of Roku's dialogs and keyboards.
+' accent, for none or one this app doesn't know): the colors and shapes the
+' screens read (m.global's colors, playerColors and shapes), the scene's
+' background and backdrop, and the palette of Roku's dialogs and keyboards.
 sub showTheme(theme as dynamic, accent as dynamic)
     theme = themeShown(theme)
     accent = themeAccentShown(accent)
     colors = themeColors(theme, accent)
+    playerColors = themePlayerColors(theme, accent)
     m.themeKey = colors.key
-    m.global.setFields({ theme: theme, accent: accent, colors: colors, playerColors: themePlayerColors(theme, accent) })
+    m.global.setFields({ theme: theme, accent: accent, colors: colors, playerColors: playerColors, shapes: themeShapes(theme) })
     m.top.backgroundColor = colors.bg
     backdrop = themeBackdrop(theme)
     m.backdrop.uri = backdrop
     m.backdrop.visible = backdrop <> ""
-    m.top.palette = uiPalette(colors)
+    ' Roku's keyboards stay dark, as the players do and as the system
+    ' keyboard does on Android TV: Roku draws a black line between their
+    ' keys, which only dark keys hide.
+    m.top.palette = uiPalette(playerColors)
 end sub
 
 ' A theme or an accent picked (Appearance): kept on this Roku for the
@@ -1101,7 +1154,7 @@ sub remakeRail()
     old.unobserveField("chosen")
     old.unobserveField("leave")
     m.rail = makeRail()
-    m.rail.setFields({ entries: old.entries, current: old.current, home: old.home, visible: old.visible })
+    m.rail.setFields({ entries: old.entries, current: old.current, home: old.home, visible: old.visible, dimmed: old.dimmed })
     m.over.removeChild(old)
 end sub
 
@@ -1182,6 +1235,7 @@ function renew(at as integer) as object
     m.stack[at] = screen
     m.screens.replaceChild(screen, at)
     if at = m.stack.Count() - 1
+        watchPanel(screen)
         screen.active = true
     else
         screen.visible = false
@@ -1316,24 +1370,37 @@ end function
 ' app's browsing pages and Now Playing do; the others (the players,
 ' signing in, a page of text) have the screen to themselves.
 function railRoutes() as object
-    return { home: true, library: true, grid: true, collections: true, collection: true, search: true, discover: true, discoverList: true, requests: true, settings: true, appearance: true, live: true, details: true, show: true, person: true, playlist: true, history: true, album: true, artist: true, requestTitle: true, nowPlaying: true }
+    return { home: true, library: true, grid: true, collections: true, collection: true, search: true, discover: true, discoverList: true, requests: true, settings: true, appearance: true, live: true, details: true, show: true, person: true, playlist: true, history: true, sortLibraries: true, album: true, artist: true, requestTitle: true, nowPlaying: true }
 end function
 
 ' The rail's entries, as Home's menu was (Home.brs's homeMenu): the
-' profile first, its avatar (its picture, or its initial on its color),
-' then each entry with its icon.
+' profile first, its avatar (its picture, or its initial on its color)
+' and its name over Switch profile, its place kept while the server
+' hasn't said who it is, so nothing moves as it does; then each entry
+' with its icon, Discover with the number of what waits in the requests
+' (reqBadge).
 sub buildRail()
-    discover = reqShowsDiscover(reqSummaryOf(m.top.requestSummary))
+    summary = reqSummaryOf(m.top.requestSummary)
+    discover = reqShowsDiscover(summary)
     libraries = httpArray(m.top.railLibraries)
     entries = homeMenu(libraries, m.top.railLive, discover, m.global.music.state <> "stopped")
     session = m.global.session
-    name = session.profileName
-    avatar = session.profileAvatar
-    if name <> invalid and name <> "" and avatar <> invalid and avatar.initial <> invalid
-        entries.Unshift({ title: name, action: "profiles", initial: avatar.initial, color: avatar.color, ink: avatar.ink, image: urlImage(session.server, avatar.picture, 56) })
+    if session.signedIn
+        profile = { title: "", subtitle: t("settings.rows.switchProfile"), action: "profiles", avatar: true, initial: "", image: "" }
+        name = session.profileName
+        avatar = session.profileAvatar
+        if name <> invalid and name <> "" and avatar <> invalid and avatar.initial <> invalid
+            profile.Append({ title: name, initial: avatar.initial, color: avatar.color, ink: avatar.ink, image: urlImage(session.server, avatar.picture, 56) })
+        end if
+        entries.Unshift(profile)
     end if
     for each entry in entries
         entry.icon = homeMenuIcon(entry)
+        if entry.action = "discover"
+            badge = reqBadge(summary)
+            entry.count = badge.count
+            entry.danger = badge.danger
+        end if
     end for
     shown = FormatJson(entries)
     if shown = m.railShown then return
@@ -1366,6 +1433,30 @@ sub placeRail()
     if not top.hasField("railEntry") then top.addFields({ railEntry: current })
     m.rail.current = current
     m.rail.home = m.stack.Count() = 1
+    watchPanel(top)
+end sub
+
+' The side panel of the page on top (its child "panel": a row's choices, a
+' title's menus, a library's sort and filters) dims the page under it,
+' and the rail with it while it shows: the rail is over the pages, out of
+' the page's dim. Looked for among the page's own children: findNode goes
+' on to the rest of the scene (another page's panel, the rail's own).
+sub watchPanel(top as object)
+    panel = invalid
+    for each child in top.getChildren(-1, 0)
+        if child.id = "panel" then panel = child
+    end for
+    if m.pagePanel <> invalid
+        if panel <> invalid and panel.isSameNode(m.pagePanel) then return
+        m.pagePanel.unobserveFieldScoped("visible")
+    end if
+    m.pagePanel = panel
+    if panel <> invalid then panel.observeFieldScoped("visible", "onPagePanel")
+    onPagePanel()
+end sub
+
+sub onPagePanel()
+    m.rail.dimmed = m.pagePanel <> invalid and m.pagePanel.visible
 end sub
 
 ' Left at a page's edge (the page left it), or Back on Home: the rail

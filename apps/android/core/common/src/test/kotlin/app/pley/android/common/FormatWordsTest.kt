@@ -42,7 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French and Spanish. */
+/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish and Polish. */
 @RunWith(RobolectricTestRunner::class)
 class FormatWordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -54,6 +54,7 @@ class FormatWordsTest {
     private val english = wordsIn("en-US")
     private val french = wordsIn("fr")
     private val spanish = wordsIn("es")
+    private val polish = wordsIn("pl")
 
     private val counts = listOf(0, 1, 2, 5, 21, 1_000_000)
 
@@ -151,6 +152,47 @@ class FormatWordsTest {
     }
 
     @Test
+    fun polishCountsTakeTheirFourForms() {
+        // One is 1 alone; few ends in 2 to 4, but not in 12 to 14; many is every other whole number, 0 among them.
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), polish)
+        assertEquals("1 sezon", seasons(1))
+        assertEquals("3 sezony", seasons(3))
+        assertEquals("22 sezony", seasons(22))
+        assertEquals("5 sezonów", seasons(5))
+        assertEquals("12 sezonów", seasons(12))
+        assertEquals("21 sezonów", seasons(21))
+        assertEquals("0 odcinków", cardSubtitle(item(ItemKind.Season, leafCount = 0), polish))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3 sezony, 6 nieobejrzanych", tileDescription(show, polish))
+        assertEquals("Severance, 3 sezony, 2 nieobejrzane", tileDescription(show.copy(viewedLeafCount = 28), polish))
+
+        val now = 1_700_000_000L
+        assertEquals("1 minutę temu", formatRelative(now - 60, now, polish))
+        assertEquals("3 minuty temu", formatRelative(now - 180, now, polish))
+        assertEquals("5 minut temu", formatRelative(now - 300, now, polish))
+        assertEquals("za 2 godziny", formatRelative(now + 7_200, now, polish))
+        assertEquals("za 5 godzin", formatRelative(now + 18_000, now, polish))
+        assertEquals("wczoraj", formatRelative(now - 86_400, now, polish))
+        assertEquals("1 godzina 12 minut", spokenDuration(4_320_000, polish))
+        assertEquals("26 min do końca", formatTimeLeft(1_920_000, 3_480_000, polish))
+        assertEquals("S1 · O3", episodeLabel(1, 3, polish))
+
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, Sezon 2 Odcinek 5, do końca 26 minut", tileDescription(episode, polish))
+    }
+
+    @Test
+    fun polishWritesADecimalComma() {
+        assertEquals(',', polish.decimalSeparator)
+        assertEquals("1,5 KB", formatBytes(1536, polish))
+        assertEquals("8,2 Mb/s", formatBitrate(8_200_000, polish))
+        assertEquals("23,976 kl./s", frameRateLabel(23.976, polish))
+        val audio = MediaStream(index = 1, kind = StreamKind.Audio, codec = "aac", language = "eng", channels = 2)
+        assertEquals("Angielski (AAC Stereo)", streamLabel(audio, polish))
+    }
+
+    @Test
     fun aBookHeardToItsEndIsFinishedInEveryLanguage() {
         val book = item(ItemKind.Audiobook).copy(title = "Harbor Lights", authors = listOf("Ilse Brandt"), userState = UserState(watched = true))
         assertEquals("Harbor Lights, Ilse Brandt, finished", tileDescription(book, english))
@@ -158,6 +200,7 @@ class FormatWordsTest {
         assertEquals("Harbor Lights, Ilse Brandt, terminado", tileDescription(book, spanish))
         assertEquals("Harbor Lights, Ilse Brandt, 已听完", tileDescription(book, wordsIn("zh-CN")))
         assertEquals("Harbor Lights, Ilse Brandt, 已聽完", tileDescription(book, wordsIn("zh-TW")))
+        assertEquals("Harbor Lights, Ilse Brandt, wysłuchane", tileDescription(book, polish))
         // A video is still watched.
         assertEquals("Harbor Lights, vu", tileDescription(book.copy(kind = ItemKind.Movie, authors = emptyList()), french))
     }

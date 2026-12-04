@@ -16,6 +16,12 @@
             "value" : "Reprendre la lecture"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oglądaj dalej"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

@@ -57,6 +57,9 @@
       "musicHint": "Genres and release dates from <a>MusicBrainz</a>, and covers from the Cover Art Archive for albums that have none. Tags in the files win. No key needed; the first look-up takes about a second per album.",
       "musicToggle": "Music metadata from MusicBrainz",
       "testMusicBrainz": "Test MusicBrainz",
+      "fanartKey": "fanart.tv API key",
+      "fanartKeyHint": "Artists' pictures and backgrounds, which MusicBrainz doesn't have. Free personal key from <a>fanart.tv/get-an-api-key</a>. Pictures in an artist's folder win.",
+      "testFanart": "Test the fanart.tv key",
       "books": "Audiobook metadata",
       "booksHint": "Summaries, years and covers from <openlibrary>Open Library</openlibrary>, by title and writer. For books whose files carry an Audible ASIN, as Libation and OpenAudible write it, narrators, series and genres too, from <audnexus>Audnexus</audnexus>. Tags in the files win. No key needed.",
       "booksToggle": "Audiobook metadata from Open Library and Audnexus",
@@ -66,7 +69,7 @@
       "nfoToggle": "Read NFO files",
       "language": "Titles and summaries",
       "languageHint": "For TMDB and TheTVDB. TVmaze is in English.",
-      "attribution": "This product uses the TMDB API but is not endorsed or certified by TMDB. TV metadata from <tvdb>TheTVDB</tvdb>. TV data from TVmaze is licensed <license>CC BY-SA</license>; music data from MusicBrainz and audiobook data from Open Library are public domain; audiobook data and covers from Audnexus belong to their owners."
+      "attribution": "This product uses the TMDB API but is not endorsed or certified by TMDB. TV metadata from <tvdb>TheTVDB</tvdb>. TV data from TVmaze is licensed <license>CC BY-SA</license>; music data from MusicBrainz and audiobook data from Open Library are public domain; audiobook data and covers from Audnexus and artists' pictures from fanart.tv belong to their owners."
     },
     "subtitles": {
       "title": "Subtitles",

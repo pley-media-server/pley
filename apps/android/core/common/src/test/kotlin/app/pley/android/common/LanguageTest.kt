@@ -24,6 +24,9 @@ class LanguageTest {
         assertEquals(Language.TraditionalChinese, Language.of("zh-Hant"))
         assertEquals(Language.TraditionalChinese, Language.of("zh-HK"))
         assertEquals(Language.TraditionalChinese, Language.of("zh-MO"))
+        assertEquals(Language.Polish, Language.of("pl"))
+        assertEquals(Language.Polish, Language.of("pl-PL"))
+        assertEquals(Language.Polish, Language.of("pl_PL"))
         assertNull(Language.of("de"))
         assertNull(Language.of("français"))
         assertNull(Language.of(""))
@@ -65,6 +68,7 @@ class LanguageTest {
         assertEquals(Language.SimplifiedChinese, Language.ofDevice(listOf(Locale.GERMANY, Locale.CHINA)))
         assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.GERMANY, Locale.TAIWAN)))
         assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.GERMANY, Locale.forLanguageTag("zh-Hant"))))
+        assertEquals(Language.Polish, Language.ofDevice(listOf(Locale.GERMANY, Locale.forLanguageTag("pl-PL"), Locale.US)))
         assertNull(Language.ofDevice(german))
     }
 
@@ -82,5 +86,7 @@ class LanguageTest {
             Locale.forLanguageTag("zh-HK"),
             Language.localeOf(Language.TraditionalChinese, listOf(Locale.forLanguageTag("zh-HK"))),
         )
+        assertEquals(Locale.forLanguageTag("pl"), Language.localeOf(Language.Polish, device))
+        assertEquals(Locale.forLanguageTag("pl-PL"), Language.localeOf(Language.Polish, listOf(Locale.forLanguageTag("pl-PL"))))
     }
 }

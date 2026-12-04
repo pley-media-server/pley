@@ -11,6 +11,7 @@ on:
       - apps/kodi/**
       - packages/tv/test/fixtures/**
       - packages/placeholder/**
+      - packages/themes/**
       - apps/server/**
       - apps/transcoder/**
       - packages/transcoder-api/**
@@ -23,6 +24,7 @@ on:
       - apps/kodi/**
       - packages/tv/test/fixtures/**
       - packages/placeholder/**
+      - packages/themes/**
       - apps/server/**
       - apps/transcoder/**
       - packages/transcoder-api/**

@@ -38,7 +38,7 @@ class CatalogTest(unittest.TestCase):
     def test_every_language_has_every_word_with_the_same_values(self):
         english = catalog("en")
         self.assertGreater(len(english), 400)
-        for language_ in ("fr", "es", "zh-CN", "zh-TW"):
+        for language_ in ("fr", "es", "zh-CN", "zh-TW", "pl"):
             found = catalog(language_)
             self.assertEqual(sorted(found), sorted(english), language_)
             for id_, text in found.items():
@@ -55,7 +55,7 @@ class CatalogTest(unittest.TestCase):
                 return re.findall(r'msgctxt "(#\d+)"\nmsgid "(.*)"', f.read())
 
         english = entries("en")
-        for language_ in ("fr", "es", "zh-CN", "zh-TW"):
+        for language_ in ("fr", "es", "zh-CN", "zh-TW", "pl"):
             self.assertEqual(entries(language_), english, language_)
         with open(os.path.join(i18n.ROOT, i18n.FOLDERS["en"], "strings.po"), encoding="utf-8") as f:
             self.assertNotRegex(f.read(), r'msgstr "[^"]', "English's words are its msgids")
@@ -73,6 +73,21 @@ class CatalogTest(unittest.TestCase):
             self.assertIn(id_, english)
         self.assertEqual(len(kodi.MONTHS), 12)
         self.assertEqual(len(kodi.WEEKDAYS), 7)
+
+    def test_a_count_has_four_ids_and_a_language_writes_a_form_it_lacks_as_other(self):
+        self.assertEqual(i18n.FORMS, ("one", "few", "many", "other"))
+        firsts = sorted(kodi.COUNTS.values())
+        self.assertEqual([b - a for a, b in zip(firsts, firsts[1:])], [len(i18n.FORMS)] * (len(firsts) - 1), "in a row")
+        english = catalog("en")
+        for name, first in kodi.COUNTS.items():
+            one, few, many, other = (first + form for form in range(4))
+            self.assertEqual(english[few], english[other], name)
+            self.assertEqual(english[many], english[other], name)
+            for language_ in ("fr", "es"):
+                self.assertEqual(catalog(language_)[few], catalog(language_)[other], "%s: %s" % (language_, name))
+            for language_ in ("zh-CN", "zh-TW"):
+                found = catalog(language_)
+                self.assertEqual({found[one], found[few], found[many]}, {found[other]}, "%s: %s" % (language_, name))
 
     def test_every_word_the_sources_name_is_there(self):
         # kodi.text("name"), T("name"), text("name"), and the counted ones.
@@ -120,6 +135,16 @@ class CatalogTest(unittest.TestCase):
             # A no-break space (U+00A0) before : ; ? ! » and after «, never an ordinary one or none.
             self.assertIsNone(re.search(r" [:;?!»]|« ", text), "fr #%d has an ordinary space: %s" % (id_, text))
             self.assertIsNone(re.search(r"[\w}][;?!»]|[\w}]:(\s|$)|«[\w{%]", text), "fr #%d needs a no-break space: %s" % (id_, text))
+
+    def test_polish_quotes_and_punctuates_its_own_way(self):
+        for id_, text in catalog("pl").items():
+            self.assertNotIn("'", text, "pl #%d has a straight apostrophe: %s" % (id_, text))
+            self.assertNotIn("...", text, "pl #%d has three dots (…): %s" % (id_, text))
+            # „…”, never English's “…”.
+            self.assertNotIn("“", text, "pl #%d opens a quote as English does („): %s" % (id_, text))
+            self.assertEqual(text.count("„"), text.count("”"), "pl #%d: %s" % (id_, text))
+            # No space before : ; ? ! as in French.
+            self.assertIsNone(re.search(r"[ \u00a0][:;?!]", text), "pl #%d has a space before its mark: %s" % (id_, text))
 
     def test_spanish_opens_its_questions_and_exclamations(self):
         for id_, text in catalog("es").items():
@@ -202,6 +227,9 @@ class PickTest(unittest.TestCase):
         self.assertEqual(i18n.supported("zh_Hant"), "zh-TW")
         self.assertEqual(i18n.supported("zh-HK"), "zh-TW", "a region that writes traditional characters")
         self.assertEqual(i18n.supported("zh"), "zh-CN", "Chinese without a script or region")
+        self.assertEqual(i18n.supported("pl"), "pl")
+        self.assertEqual(i18n.supported("pl-PL"), "pl")
+        self.assertEqual(i18n.supported("pl_PL"), "pl")
         self.assertIsNone(i18n.supported("de-DE"))
         self.assertIsNone(i18n.supported("auto"))
         self.assertIsNone(i18n.supported(""))
@@ -217,6 +245,12 @@ class FormsTest(unittest.TestCase):
                          ["other", "one", "other", "other", "many", "other"])
         self.assertEqual([i18n.plural_form("zh-CN", n) for n in (0, 1, 1.5, 2, 1_000_000)], ["other"] * 5)
         self.assertEqual([i18n.plural_form("zh-TW", n) for n in (0, 1, 1.5, 2, 1_000_000)], ["other"] * 5)
+        self.assertEqual(
+            [i18n.plural_form("pl", n) for n in (1, 2, 5, 12, 22, 25, 1.5)],
+            ["one", "few", "many", "many", "few", "many", "other"],
+        )
+        self.assertEqual([i18n.plural_form("pl", n) for n in (0, 4, 14, 104, 112, 1_000_000)], ["many", "few", "many", "few", "many", "many"])
+        self.assertEqual(i18n.plural_form("pl", 3.0), "few", "a whole number, though a float")
 
     def test_numbers_as_each_language_writes_them(self):
         self.assertEqual(i18n.number(12345, "en"), "12,345")
@@ -231,6 +265,10 @@ class FormsTest(unittest.TestCase):
         self.assertEqual(i18n.number(12345, "zh-TW"), "12,345")
         self.assertEqual(i18n.decimal(7.43, 1, "zh-CN"), "7.4", "Chinese writes a decimal point")
         self.assertEqual(i18n.decimal(7.43, 1, "zh-TW"), "7.4")
+        self.assertEqual(i18n.number(1234, "pl"), "1234", "Polish groups from five digits")
+        self.assertEqual(i18n.number(12345, "pl"), "12\u00a0345", "with a no-break space")
+        self.assertEqual(i18n.number(1234567, "pl"), "1\u00a0234\u00a0567")
+        self.assertEqual(i18n.decimal(7.43, 1, "pl"), "7,4")
 
 
 class Shown(unittest.TestCase):
@@ -320,6 +358,30 @@ class LanguageTest(Shown):
         self.show()
         self.assertEqual(kodi.count("movies", 0), "0 movies")
         self.assertEqual(words.date("2024-03-05"), "Mar 5, 2024")
+        self.assertEqual(words.stars(1), "½ star")
+
+    def test_polish_counts_with_its_four_forms(self):
+        self.show(account="pl")
+        self.assertEqual(kodi.text("sign_out"), "Wyloguj się")
+        self.assertEqual(
+            [kodi.count("movies", n) for n in (1, 2, 5, 12, 22, 25)],
+            ["1 film", "2 filmy", "5 filmów", "12 filmów", "22 filmy", "25 filmów"],
+        )
+        self.assertEqual(kodi.count("movies", 12345), "12\u00a0345 filmów")
+        self.assertEqual(kodi.count("artists", 3), "3 wykonawców", "people take the genitive with few too")
+        self.assertEqual(kodi.counted("count_of_movies", 25) % ("12", "25"), "12 z 25 filmów")
+        self.assertEqual([words.stars(v) for v in (1, 2, 3, 4, 10)], ["½ gwiazdki", "1 gwiazdka", "1½ gwiazdki", "2 gwiazdki", "5 gwiazdek"])
+        self.assertEqual(words.date("2026-05-13"), "13 maja 2026")
+        self.assertEqual(words.day("2026-10-30", 0), "30 października 2026")
+        self.assertEqual(words.runtime(112 * 60_000), "1 h 52 min")
+        self.assertEqual(words.time_left(30 * 60_000, 56 * 60_000), "Zostało 26 min")
+        self.assertEqual(words.rating(7.43), "7,4")
+        self.assertEqual(words.size(24_000_000_000), "22,4 GB")
+        self.assertEqual(words.episode_label(1, 3), "S1 · O3")
+        self.assertEqual(words.seasons_label([0, 1, 2]), "Sezony 1–2 i odcinki specjalne")
+        now = 1_800_000_000
+        self.assertEqual([words.relative(now + h * 3600, now) for h in (1, 2, 5)], ["za 1 godzinę", "za 2 godziny", "za 5 godzin"])
+        self.assertEqual(words.relative(now - 3 * words.DAY, now), "3 dni temu")
 
     def test_the_windows_words_change_with_it(self):
         self.addCleanup(xbmcgui.Window.properties.clear)
@@ -374,6 +436,9 @@ class LanguageTest(Shown):
         self.assertEqual(livetv.time_format(), "%H:%M", "the add-on in Simplified Chinese: a 24-hour clock")
         self.show(kodi_language="fr", choice="zh-TW")
         self.assertEqual(livetv.time_format(), "%H:%M", "the add-on in Traditional Chinese: a 24-hour clock")
+        xbmc.region["time"] = "%I:%M:%S %p"
+        self.show(kodi_language="en", choice="pl")
+        self.assertEqual(livetv.time_format(), "%H:%M", "Kodi in English, the add-on in Polish: Polish's clock")
 
 
 class ProfileLanguageTest(Shown):
@@ -404,7 +469,7 @@ class ProfileLanguageTest(Shown):
         self.show(kodi_language="fr")
         self.assertEqual(
             [label for _, label in language.choices()],
-            ["Automatique (Français)", "English", "Français", "Español", "简体中文", "繁體中文"],
+            ["Automatique (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski"],
         )
 
     def test_a_choice_is_saved_and_shown(self):
@@ -425,15 +490,26 @@ class ProfileLanguageTest(Shown):
         self.assertEqual(client.puts[-1], ("/api/me/language", {"language": None}))
         self.assertEqual(kodi.language(), "en")
 
-    def test_the_chinese_choices_are_last_and_can_be_picked(self):
+    def test_the_chinese_choices_can_be_picked(self):
         self.show()
-        self.assertEqual([value for value, _ in language.choices()][4:], ["zh-CN", "zh-TW"])
+        self.assertEqual([value for value, _ in language.choices()][4:6], ["zh-CN", "zh-TW"])
         client = self.Client()
         found, asked, _ = self.choose(client, 5)
         self.assertEqual(asked[0][2], 0)
         self.assertEqual(client.puts, [("/api/me/language", {"language": "zh-TW"})])
         self.assertEqual(found["language"], "zh-TW")
         self.assertEqual(kodi.language(), "zh-TW")
+
+    def test_polish_is_the_last_choice_and_can_be_picked(self):
+        self.show()
+        self.assertEqual(language.choices()[-1], ("pl", "Polski"))
+        client = self.Client()
+        found, _, _ = self.choose(client, 6)
+        self.assertEqual(client.puts, [("/api/me/language", {"language": "pl"})])
+        self.assertEqual(found["language"], "pl")
+        self.assertEqual(kodi.language(), "pl")
+        self.assertEqual(kodi.text("settings"), "Ustawienia")
+        self.assertEqual(self.show(kodi_language="pl", region="PL"), "pl", "Kodi in Polish")
 
     def test_the_one_in_force_changes_nothing(self):
         client = self.Client()

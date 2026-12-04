@@ -133,6 +133,7 @@ describe("the globe on Choose your server", () => {
       "Español",
       "简体中文",
       "繁體中文",
+      "Polski",
     ]);
     expect(checked()).toEqual(["Automatic (English)"]);
     expect(focus.current?.textContent).toBe("Automatic (English)");
@@ -160,6 +161,7 @@ describe("the globe on Choose your server", () => {
       "Español",
       "简体中文",
       "繁體中文",
+      "Polski",
     ]);
     expect(checked()).toEqual(["Français"]);
     expect(focus.current?.textContent).toBe("Français");
@@ -188,7 +190,7 @@ describe("the globe on Choose your server", () => {
     expect(page.querySelector(".address-entry")).not.toBeNull();
     act(() => void focus.focus(globe()));
     press("ok");
-    expect(rows()).toHaveLength(6);
+    expect(rows()).toHaveLength(7);
     press("back");
     expect(document.querySelector(".side-panel")).toBeNull();
     expect(page.querySelector(".address-entry")).not.toBeNull();
@@ -199,6 +201,23 @@ describe("the globe on Choose your server", () => {
     press("ok");
     expect(currentLanguage()).toBe("es");
     expect(page.querySelector(".address-entry .t-title")!.textContent).toBe("Introduce la dirección de tu servidor");
+  });
+});
+
+describe("the globe in Polish", () => {
+  it("marks it PL, and draws the screen in it", async () => {
+    const { focus, page, press, globe, checked } = await show(<ServersScreen />);
+    act(() => void focus.focus(globe()));
+    press("ok");
+    for (let i = 0; i < 6; i++) press("down");
+    expect(focus.current?.textContent).toBe("Polski");
+    press("ok");
+    expect(currentLanguage()).toBe("pl");
+    expect(globe()!.textContent).toBe("PL");
+    expect(globe()!.getAttribute("aria-label")).toBe("Wybierz język, Polski");
+    expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("Wybierz serwer");
+    press("ok");
+    expect(checked()).toEqual(["Polski"]);
   });
 });
 

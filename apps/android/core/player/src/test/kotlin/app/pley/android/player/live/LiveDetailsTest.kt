@@ -155,5 +155,8 @@ class LiveDetailsTest {
         assertEquals("隔行掃描影片會轉換為逐行掃描。", why("zh-TW", NotAsSent.Interlaced))
         assertEquals("此裝置無法播放 HEVC 10 位 影片。", why("zh-TW", NotAsSent.Video))
         assertEquals("此裝置無法播放 EAC3 音訊。", why("zh-TW", NotAsSent.Audio))
+        assertEquals("Obraz z przeplotem jest zamieniany na progresywny.", why("pl", NotAsSent.Interlaced))
+        assertEquals("To urządzenie nie odtwarza wideo HEVC 10 bit.", why("pl", NotAsSent.Video))
+        assertEquals("To urządzenie nie odtwarza dźwięku EAC3.", why("pl", NotAsSent.Audio))
     }
 }

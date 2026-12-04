@@ -58,6 +58,15 @@ fn chinese_tags_pick_the_right_language() {
     assert_eq!(supported(Some("zh-SG")), Some(Language::ZhCn));
 }
 
+#[test]
+fn polish_tags_pick_polish() {
+    for tag in ["pl", "pl-PL", "pl_PL", "PL", "pl_PL.UTF-8"] {
+        assert_eq!(supported(Some(tag)), Some(Language::Pl), "{tag}");
+    }
+    assert_eq!(of_system(Some("en"), &["pl-PL".into()]), Language::Pl);
+    assert_eq!((Language::Pl.code(), Language::Pl.name(), Language::Pl.letters()), ("pl", "Polski", "PL"));
+}
+
 /// Every catalog's words by their whole key.
 fn words_of(language: &str) -> std::collections::HashMap<String, String> {
     let mut words = std::collections::HashMap::new();
@@ -98,7 +107,7 @@ fn every_language_has_every_word_with_the_same_values() {
     let english = words_of("en");
     assert!(!english.is_empty());
     let areas = |code: &str| -> BTreeSet<&str> { CATALOGS.iter().filter(|c| c.0 == code).map(|c| c.1).collect() };
-    for language in [Language::Fr, Language::Es, Language::ZhCn, Language::ZhTw] {
+    for language in Language::ALL.into_iter().filter(|l| *l != Language::En) {
         let code = language.code();
         assert_eq!(areas(code), areas("en"), "{code} has the same areas as English");
         let words = words_of(code);
@@ -113,7 +122,7 @@ fn every_language_has_every_word_with_the_same_values() {
                 let text = words.get(&key).unwrap_or_else(|| panic!("{code} has no {key}"));
                 let own = names(text);
                 assert!(own.is_subset(&english_names), "{code} {key}: {own:?} against {english_names:?}");
-                // "other" and "many" always write the number; "one" may say it in words.
+                // Every form but "one" writes the number; "one" may say it in words.
                 if *form != "one" {
                     assert_eq!(own, names(&english[&format!("{base}_other")]), "{code} {key}");
                 }
@@ -134,8 +143,8 @@ fn every_language_has_every_word_with_the_same_values() {
 }
 
 #[test]
-fn french_and_spanish_are_punctuated_as_they_write() {
-    for language in ["fr", "es"] {
+fn french_spanish_and_polish_are_punctuated_as_they_write() {
+    for language in ["fr", "es", "pl"] {
         for (key, text) in &words_of(language) {
             assert!(!text.contains('\''), "{language} {key} uses a straight apostrophe: {text}");
             assert!(!text.contains("..."), "{language} {key} writes three points rather than …: {text}");
@@ -146,6 +155,14 @@ fn french_and_spanish_are_punctuated_as_they_write() {
     for (key, text) in &words_of("fr") {
         for mark in [" ?", " !", " :", " ;", "« ", " »"] {
             assert!(!text.contains(mark), "fr {key}: a breaking space in \"{mark}\": {text}");
+        }
+    }
+    // Polish quotes „so”, with «so» inside, and sets no space before its double punctuation.
+    for (key, text) in &words_of("pl") {
+        assert!(!text.contains(['"', '“']), "pl {key} quotes as English does: {text}");
+        assert_eq!(text.matches('„').count(), text.matches('”').count(), "pl {key}: {text}");
+        for mark in [" ?", " !", " :", " ;"] {
+            assert!(!text.contains(mark), "pl {key}: a space before \"{}\": {text}", mark.trim());
         }
     }
 }
@@ -173,6 +190,30 @@ fn plural_forms_follow_cldr() {
     assert_eq!(plural(Language::ZhTw, 3_000_000), "other");
     assert_eq!(plural_forms(Language::ZhCn), &["other"]);
     assert_eq!(plural_forms(Language::ZhTw), &["other"]);
+    // Polish: 1 film, 2–4 filmy (and 22–24, 102–104…), 0 and 5–21 filmów (12–14 too), as CLDR has it.
+    for (n, form) in [
+        (0, "many"),
+        (1, "one"),
+        (2, "few"),
+        (4, "few"),
+        (5, "many"),
+        (11, "many"),
+        (12, "many"),
+        (14, "many"),
+        (21, "many"),
+        (22, "few"),
+        (24, "few"),
+        (25, "many"),
+        (101, "many"),
+        (102, "few"),
+        (112, "many"),
+        (1_000_000, "many"),
+        (1_000_003, "few"),
+        (-3, "few"),
+    ] {
+        assert_eq!(plural(Language::Pl, n), form, "{n}");
+    }
+    assert_eq!(plural_forms(Language::Pl), &["one", "few", "many", "other"]);
 }
 
 #[test]
@@ -194,6 +235,12 @@ fn numbers_are_grouped_as_each_language_writes_them() {
     assert_eq!(group(Language::ZhTw, -1234567), "-1,234,567");
     assert_eq!(write_decimal(Language::ZhCn, 12345.5, 1), "12,345.5");
     assert_eq!(write_decimal(Language::ZhTw, 1.5, 1), "1.5");
+    // Polish groups from five digits on, with a no-break space, and writes a decimal comma.
+    assert_eq!(group(Language::Pl, 1234), "1234");
+    assert_eq!(group(Language::Pl, 12345), "12\u{A0}345");
+    assert_eq!(group(Language::Pl, -1234567), "-1\u{A0}234\u{A0}567");
+    assert_eq!(write_decimal(Language::Pl, 7.4, 1), "7,4");
+    assert_eq!(write_decimal(Language::Pl, 12345.5, 1), "12\u{A0}345,5");
 }
 
 #[test]
@@ -210,6 +257,24 @@ fn words_fill_in_their_values_and_counts() {
         assert_eq!(t!("settings.language.label"), "Langue");
     });
     assert_eq!(count("nothing.here", 2, &[]), "nothing.here");
+}
+
+#[test]
+fn polish_counts_take_their_four_forms() {
+    with_language(Language::Pl, || {
+        let movies = |n: i64| t!("library.count.movies", count = n);
+        assert_eq!(movies(1), "1 film");
+        assert_eq!(movies(2), "2 filmy");
+        assert_eq!(movies(5), "5 filmów");
+        assert_eq!(movies(12), "12 filmów");
+        assert_eq!(movies(22), "22 filmy");
+        assert_eq!(movies(0), "0 filmów");
+        assert_eq!(movies(12_345), "12\u{A0}345 filmów");
+        assert_eq!(t!("history.time.agoMinute", count = 1), "1 minutę temu");
+        assert_eq!(t!("history.time.inHour", count = 3), "za 3 godziny");
+        assert_eq!(t!("livetv.player.connectionsWatching", count = 2), "2 połączenia odtwarzają:");
+        assert_eq!(t!("livetv.player.connectionsWatching", count = 5), "5 połączeń odtwarza:");
+    });
 }
 
 #[test]

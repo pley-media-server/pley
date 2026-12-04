@@ -62,6 +62,7 @@ import { AutoQuality, ORIGINAL_ID, storedMemory, type AutoMemory, type AutoStep 
 import { autoLadder, chooseQuality, modeFor, namedFor, ORIGINAL, qualitiesFor, qualityById, qualityLabel } from "./quality";
 import { heardOriginalOnly, networkStart, reportCeiling, serverOriginalOnly } from "./network";
 import { ChaptersMenu } from "./ChaptersMenu";
+import { enterFullscreen, videoOnlyFullscreen } from "./fullscreen";
 import type { SubtitleSources } from "./FindSubtitles";
 import { SeekBar } from "./SeekBar";
 import { methodLabel, PlaybackDetails } from "./PlaybackDetails";
@@ -106,16 +107,6 @@ function videoControls(next: boolean, audioTracks: number): Control[] {
   if (audioTracks > 1) controls.push("audio");
   controls.push("subtitles", "quality");
   return controls;
-}
-
-type WebkitVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
-
-/**
- * Full screen is the video element's own player only (the iPhone's
- * Safari): it shows the video alone, so nothing pley draws over it shows.
- */
-function videoOnlyFullscreen(): boolean {
-  return typeof document.documentElement.requestFullscreen !== "function" && "webkitEnterFullscreen" in HTMLVideoElement.prototype;
 }
 
 function rangesOf(tr: TimeRanges): [number, number][] {
@@ -1599,12 +1590,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     const el = containerRef.current;
     if (!el || (!fullscreenOffered && !document.fullscreenElement)) return;
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else if (el.requestFullscreen) void el.requestFullscreen().catch(() => undefined);
-    else {
-      // iOS Safari only has fullscreen on the video element itself.
-      const video: WebkitVideo | null = videoRef.current;
-      video?.webkitEnterFullscreen?.();
-    }
+    else enterFullscreen(el, videoRef.current);
   };
 
   /**

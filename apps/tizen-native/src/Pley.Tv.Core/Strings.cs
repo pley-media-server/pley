@@ -13,7 +13,7 @@ namespace Pley.Tv.Core;
 /// The app's words, in the language shown. They are in catalogs,
 /// <c>Locales/&lt;language&gt;/&lt;area&gt;.json</c>, in the format of the server's and the web
 /// app's (i18next's): nested keys, read as <c>area.key.subkey</c>; <c>{{name}}</c> for what goes
-/// in; and <c>_one</c>, <c>_many</c> and <c>_other</c> after a key whose words depend on a count.
+/// in; and <c>_one</c>, <c>_few</c>, <c>_many</c> and <c>_other</c> after a key whose words depend on a count.
 /// The catalogs are built into the assembly, and a language's are read the first time it shows.
 /// A word a language lacks is English's; one English lacks is its key.
 ///
@@ -29,7 +29,7 @@ public static class Strings
 
     static volatile Catalog current = new Catalog(Languages.English, null);
 
-    /// <summary>The language shown: "en", "fr", "es", "zh-CN" or "zh-TW".</summary>
+    /// <summary>The language shown: "en", "fr", "es", "zh-CN", "zh-TW" or "pl".</summary>
     public static string Language => current.Language;
 
     /// <summary>What dates and numbers are written in: the language shown's culture (<see cref="Languages.CultureOf"/>).</summary>
@@ -64,7 +64,9 @@ public static class Strings
     /// <summary>
     /// The plural form <paramref name="count"/> takes in <paramref name="language"/>, as CLDR has it:
     /// "one" for 1 (in French 0 and 1 too), "many" in French and Spanish for a whole number of
-    /// millions, "other" for the rest. Chinese counts nothing: every number takes "other".
+    /// millions, "other" for the rest. Chinese counts nothing: every number takes "other". Polish
+    /// takes "few" for 2 to 4 after any tens but the teens (2, 24, 103, not 12 to 14) and "many"
+    /// for every other whole number; its "other" is for fractions, which a count never is.
     /// </summary>
     public static string Plural(string language, long count)
     {
@@ -75,13 +77,18 @@ public static class Strings
         {
             "fr" => n <= 1 ? "one" : millions ? "many" : "other",
             "es" => n == 1 ? "one" : millions ? "many" : "other",
+            "pl" => n == 1 ? "one" : (n % 10 is >= 2 and <= 4) && (n % 100 is not (>= 12 and <= 14)) ? "few" : "many",
             _ => n == 1 ? "one" : "other",
         };
     }
 
-    /// <summary>The plural forms a counted key has in <paramref name="language"/>: English "one" and "other", French and Spanish "many" too, Chinese only "other".</summary>
+    /// <summary>
+    /// The plural forms a counted key has in <paramref name="language"/>: English "one" and "other",
+    /// French and Spanish "many" too, Polish "one", "few", "many" and "other", Chinese only "other".
+    /// </summary>
     public static IReadOnlyList<string> PluralForms(string language) =>
         language is "zh-CN" or "zh-TW" ? new[] { "other" } :
+        language == "pl" ? new[] { "one", "few", "many", "other" } :
         language is "fr" or "es" ? new[] { "one", "many", "other" } : new[] { "one", "other" };
 
     /// <summary><paramref name="language"/>'s words, every area's, by their whole key.</summary>

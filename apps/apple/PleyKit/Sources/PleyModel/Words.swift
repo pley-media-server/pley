@@ -256,7 +256,8 @@ public enum Words {
         guard let found = locale.localizedString(forLanguageCode: code), !found.isEmpty,
               found.lowercased() != code, found.lowercased() != base
         else { return english }
-        // French and Spanish write languages in lower case ("allemand"); a name on its own starts with a capital.
+        // French, Spanish and Polish write languages in lower case ("allemand", "niemiecki"); a name on its
+        // own starts with a capital.
         return found.prefix(1).uppercased(with: locale) + found.dropFirst()
     }
 

@@ -28,7 +28,7 @@ function syncClamp(offsetMs as dynamic) as integer
     return rounded
 end function
 
-' "+0.3 s", "-1.2 s", "0.0 s" ("+0,3 s" in French and Spanish).
+' "+0.3 s", "-1.2 s", "0.0 s" ("+0,3 s" in French, Spanish and Polish).
 function syncLabel(offsetMs as integer) as string
     tenths = Int(Abs(offsetMs) / 100 + 0.5)
     text = i18nNumber(tenths / 10, 1) + " s"

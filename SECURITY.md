@@ -528,10 +528,16 @@ other apps (`pley_ct_…`), never with a session's
 A `.strm` file names an address, and whoever can write in a library folder
 can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 
-- Only `http` and `https` addresses are read: never a path, `file:` or
-  another protocol, so a `.strm` file can't hand out a file of the server's
-  computer. The file is read up to 64 KiB, and a link to it is followed
-  only to another `.strm` file.
+- Only `http` and `https` addresses and absolute paths to video or audio
+  files are read: never a relative path, `file:`, another protocol, or a
+  path whose name isn't video or audio, so a `.strm` file can't hand out
+  a password file or Pley's database. A local path is opened and checked
+  like a library link (a symbolic link must lead to a regular file of the
+  same media kind, never swapped in between). On Windows only a path on a
+  drive is read, never a network or device path (`\\host\…`, `\\?\…`):
+  opening `\\host\…` signs in to that host as Pley's account, so a `.strm`
+  file could hand its credentials to any computer. The `.strm` file is read
+  up to 64 KiB, and a link to it is followed only to another `.strm` file.
 - The address never leaves the server. Apps and both compatibility APIs
   get the file's name, never what it names; players read the media through
   Pley; the transcoder and FFmpeg are given an address of Pley's own
@@ -590,7 +596,7 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - A profile picture is decoded only up to 4096 pixels.
 - What the metadata services answer is read up to a limit, whatever its
   headers say, and refused past it: 32 MiB from TMDB, 16 MiB from TheTVDB,
-  TVmaze, MusicBrainz and the audiobooks' sources, 4 MiB from
+  TVmaze, MusicBrainz, fanart.tv and the audiobooks' sources, 4 MiB from
   OpenSubtitles' API. So is the HLS playlist a Live TV channel's stream
   comes as, at 2 MiB.
 - NFO files are read up to 1 MiB, as XML with no DTD and none but XML's

@@ -67,8 +67,9 @@ docker logs pley    # the setup link
   `--security-opt apparmor=unconfined` on a host with AppArmor, which
   denies reading it; never with `PUID=0`, as root could then change the
   host's kernel settings (the log warns of it). HDR tone mapping on
-  Rockchip's Mali GPU is opt-in, with the host's Mali driver:
-  `--device /dev/mali0`,
+  Rockchip's Mali GPU is opt-in, with a Mali driver from the host (libmali,
+  [where to get it](docker/README.md#hardware-transcoding); `source` can be
+  any copy of `libmali.so.1`): `--device /dev/mali0`,
   `--mount type=bind,source=/usr/lib/aarch64-linux-gnu/libmali.so.1,target=/usr/lib/pley/mali/libmali.so.1,readonly`
   (which, unlike `-v`, stops rather than make a folder where the file
   isn't) and `-e OCL_ICD_VENDORS=/usr/lib/pley/mali/libmali.so.1`; read
@@ -122,12 +123,15 @@ and `PLEY_FFPROBE=…` in the unit.
   `SupplementaryGroups=render video`, plus `/dev/mpp_service`'s group if it
   isn't `video`. HDR is tone mapped on the Mali GPU (OpenCL) where its
   vendor driver is there (`/dev/mali0`) with Arm's user-space driver,
-  libmali (the board's or Armbian's package), and `ocl-icd-libopencl1`:
-  add `/dev/mali0`'s group to `SupplementaryGroups` if it isn't `video`,
-  and, where libmali lists itself in no file in `/etc/OpenCL/vendors`,
+  libmali ([where to get it](docker/README.md#hardware-transcoding)), and
+  `ocl-icd-libopencl1`: add `/dev/mali0`'s group to `SupplementaryGroups`
+  if it isn't `video`, and, where libmali lists itself in no file in
+  `/etc/OpenCL/vendors`,
   `Environment=OCL_ICD_VENDORS=/usr/lib/aarch64-linux-gnu/libmali.so.1`.
-  Its kernel driver has had flaws attackers used
-  ([Security](docker/README.md#security)): keep the kernel up to date.
+  Its kernel driver has had flaws attackers used, and Rockchip's kernels
+  so far lack Arm's fixes for some ([Security](docker/README.md#security)):
+  use the Mali GPU only with a kernel that has them, and keep it up to
+  date.
 
 ## macOS (launchd)
 

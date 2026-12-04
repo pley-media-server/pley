@@ -28,6 +28,22 @@ public sealed class PlayerWordsTests : IDisposable
     }
 
     [Fact]
+    public void The_player_reads_in_Polish_its_counts_in_their_forms_and_its_decimals_with_a_comma()
+    {
+        Strings.Use("pl");
+        Assert.Equal("Napisy", PlayerText.Subtitles);
+        Assert.Equal("Napisy: Angielski (SRT)", PlayerText.SubtitlesToast("Angielski (SRT)"));
+        Assert.Equal("Następne · S1 · O2", SessionText.UpNext("S1 · O2"));
+        Assert.Equal("Odtwarzanie z: inne urządzenie", Casts.Banner(" "));
+        Assert.Equal("8 Mb/s 720p", SessionText.Quality(Qualities.ById("8m"), 720));
+        Assert.Equal("1 godzina 2 minuty, łącznie 0 sekund", PlayerText.Position(3_720_000, 0));
+        Assert.Equal("2 godziny 1 sekunda", PlayerText.Spoken(7_201_000));
+        Assert.Equal("5 godzin 22 minuty 12 sekund", PlayerText.Spoken(19_332_000));
+        Assert.Equal("+0,5 s", SubtitleSync.Label(500));
+        Assert.Equal("1,25×", PlaybackSpeeds.Label(1.25));
+    }
+
+    [Fact]
     public void Counts_and_numbers_are_the_languages_own()
     {
         Strings.Use("fr");
@@ -59,6 +75,8 @@ public sealed class PlayerWordsTests : IDisposable
         Assert.Equal("立即播放（7）", PlayerText.PlayNowIn(7));
         Strings.Use("zh-TW");
         Assert.Equal("立即播放（7）", PlayerText.PlayNowIn(7));
+        Strings.Use("pl");
+        Assert.Equal("Odtwórz teraz (7)", PlayerText.PlayNowIn(7));
     }
 
     [Fact]

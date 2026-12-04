@@ -34,6 +34,9 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nSupported("zh_Hant"), "zh-TW")
     tkEqual(i18nSupported("zh-HK"), "zh-TW", "a region that writes traditional characters")
     tkEqual(i18nSupported("zh"), "zh-CN", "Chinese without a script or region")
+    tkEqual(i18nSupported("pl"), "pl")
+    tkEqual(i18nSupported("pl-PL"), "pl")
+    tkEqual(i18nSupported("pl_PL"), "pl", "Roku's own locale")
     tkEqual(i18nSupported("de_DE"), "")
     tkEqual(i18nSupported(""), "")
     tkEqual(i18nSupported(invalid), "")
@@ -45,6 +48,7 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nName("es"), "Español")
     tkEqual(i18nName("zh-CN"), "简体中文")
     tkEqual(i18nName("zh-TW"), "繁體中文")
+    tkEqual(i18nName("pl"), "Polski")
 end sub
 
 sub test_i18n_counts_take_the_plural_form_cldr_gives()
@@ -53,7 +57,10 @@ sub test_i18n_counts_take_the_plural_form_cldr_gives()
         ["fr", 0, "one"], ["fr", 1, "one"], ["fr", 1.5, "one"], ["fr", 2, "other"], ["fr", 1000000, "many"], ["fr", 3000000, "many"], ["fr", 1000001, "other"],
         ["es", 0, "other"], ["es", 1, "one"], ["es", 1000000, "many"], ["es", 1500000, "other"],
         ["zh-CN", 0, "other"], ["zh-CN", 1, "other"], ["zh-CN", 1000000, "other"],
-        ["zh-TW", 2, "other"], ["zh-TW", 1500000, "other"]
+        ["zh-TW", 2, "other"], ["zh-TW", 1500000, "other"],
+        ["pl", 1, "one"], ["pl", 2, "few"], ["pl", 5, "many"], ["pl", 12, "many"], ["pl", 22, "few"], ["pl", 25, "many"],
+        ["pl", 0, "many"], ["pl", 4, "few"], ["pl", 11, "many"], ["pl", 14, "many"], ["pl", 21, "many"], ["pl", 104, "few"],
+        ["pl", 112, "many"], ["pl", 1000000, "many"], ["pl", 1.5, "other"], ["pl", -3, "few"]
     ]
     for each c in cases
         tkEqual(i18nPluralForm(c[0], c[1]), c[2], c[0] + " " + Str(c[1]).Trim())
@@ -79,6 +86,12 @@ sub test_i18n_numbers_are_written_the_languages_way()
     i18nUse("zh-TW")
     tkEqual(i18nNumber(12345), "12,345")
     tkEqual(i18nNumber(0.25, 2), "0.25")
+    i18nUse("pl")
+    tkEqual(i18nNumber(1234), "1234", "Polish groups from five digits")
+    tkEqual(i18nNumber(12345), "12" + Chr(160) + "345", "with a no-break space")
+    tkEqual(i18nNumber(1234567), "1" + Chr(160) + "234" + Chr(160) + "567")
+    tkEqual(i18nNumber(7.4, 1), "7,4", "Polish writes a decimal comma")
+    tkEqual(i18nNumber(-12345), "-12" + Chr(160) + "345")
     i18nUse("en")
 end sub
 
@@ -90,7 +103,8 @@ sub i18nTestWords(shown as string)
         areas: {
             "en/test": { a: "Hello", b: "Only in English", files_one: "{{count}} file", files_other: "{{count}} files", left_one: "one left", left_other: "{{count, number}} left", nested: { deep: "{{name}} has {{n}} of {{ total, number }}" }, missing: "{{gone}} stays" },
             "fr/test": { a: "Bonjour", files_one: "{{count}} fichier", files_many: "{{count, number}} de fichiers", files_other: "{{count}} fichiers" },
-            "es/test": { a: "Hola", files_one: "{{count}} archivo", files_other: "{{count}} archivos" }
+            "es/test": { a: "Hola", files_one: "{{count}} archivo", files_other: "{{count}} archivos" },
+            "pl/test": { a: "Cześć", files_one: "{{count}} plik", files_few: "{{count, number}} pliki", files_many: "{{count, number}} plików", files_other: "{{count}} pliku" }
         }
     }
 end sub
@@ -126,6 +140,30 @@ sub test_i18n_a_count_picks_its_form()
     tkEqual(t("test.left", { count: 3 }), "3 left", "English's when French lacks the key")
     i18nTestWords("es")
     tkEqual(t("test.files", { count: 1000000 }), "1000000 archivos", "a form the language lacks is its other")
+    i18nTestWords("pl")
+    tkEqual(t("test.files", { count: 1 }), "1 plik")
+    tkEqual(t("test.files", { count: 3 }), "3 pliki")
+    tkEqual(t("test.files", { count: 13 }), "13 plików")
+    tkEqual(t("test.files", { count: 12345 }), "12" + Chr(160) + "345 plików")
+    tkEqual(t("test.left", { count: 2 }), "2 left", "English's when Polish lacks the key")
+end sub
+
+' Polish counts in four forms, in the package's words too.
+sub test_i18n_polish_counts_in_the_packages_words()
+    i18nUse("pl")
+    words = []
+    for each n in [1, 2, 5, 12, 22, 25]
+        words.Push(t("format.counts.movies", { count: n }))
+    end for
+    tkEqual(words, ["1 film", "2 filmy", "5 filmów", "12 filmów", "22 filmy", "25 filmów"])
+    tkEqual(t("browse.counts.episodes", { count: 24 }), "24 odcinki")
+    tkEqual(t("requests.counts.requests", { count: 5 }), "5 próśb")
+    tkEqual(t("format.counts.artists", { count: 3 }), "3 wykonawców", "people take the many form for few too")
+    tkEqual(t("livetv.trouble.people", { count: 1 }), "1 osoba")
+    tkEqual(t("format.time.hoursAgo", { count: 1 }), "godzinę temu", "one hour without its number")
+    tkEqual(t("format.time.hoursAgo", { count: 23 }), "23 godziny temu")
+    tkEqual(t("format.time.inHours", { count: 12 }), "za 12 godzin")
+    i18nUse("en")
 end sub
 
 sub test_i18n_the_package_words_are_read_in_the_language_shown()
@@ -134,6 +172,8 @@ sub test_i18n_the_package_words_are_read_in_the_language_shown()
     tkEqual(t("common.actions.cancel"), "Annuler")
     i18nUse("es")
     tkEqual(t("common.actions.cancel"), "Cancelar")
+    i18nUse("pl")
+    tkEqual(t("common.actions.cancel"), "Anuluj")
     i18nUse("de")
     tkEqual(i18nLanguage(), "en", "a language Pley isn't in")
 end sub
@@ -197,8 +237,8 @@ end sub
 
 sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     choice = i18nChoices("fr", "")
-    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文"])
-    tkEqual(choice.values, ["", "en", "fr", "es", "zh-CN", "zh-TW"])
+    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski"])
+    tkEqual(choice.values, ["", "en", "fr", "es", "zh-CN", "zh-TW", "pl"])
     tkEqual(choice.current, 0)
     i18nUse("es")
     choice = i18nChoices("en", "es")
@@ -207,6 +247,11 @@ sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     choice = i18nChoices("en", "zh-TW")
     tkEqual(choice.current, 5, "Traditional Chinese's place in the settings")
     tkEqual(choice.labels[5], "繁體中文")
+    i18nUse("pl")
+    choice = i18nChoices("pl", "pl")
+    tkEqual(choice.labels[0], "Automatycznie (Polski)")
+    tkEqual(choice.current, 6, "Polish comes last")
+    tkEqual(choice.labels[6], "Polski")
 end sub
 
 sub test_i18n_errors_and_sign_in_speak_the_language_shown()
@@ -219,15 +264,21 @@ sub test_i18n_errors_and_sign_in_speak_the_language_shown()
     i18nUse("es")
     tkEqual(authDeviceRefusal(429, ""), "Hay demasiados inicios de sesión esperando en este servidor: vuelve a intentarlo en unos minutos.")
     tkEqual(profStartAsLabel([], 3), "Último perfil usado")
+    i18nUse("pl")
+    tkEqual(httpStatusSentence(500), "Serwer nie mógł odpowiedzieć (HTTP 500).")
+    tkEqual(profNeedsLabel("password"), "Hasło")
+    tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "Nieprawidłowy PIN.")
 end sub
 
 sub test_i18n_chinese_has_a_family_of_type_of_its_own()
     tkEqual(i18nFontFamily("zh-CN"), "noto-sc")
     tkEqual(i18nFontFamily("zh-TW"), "noto-tc")
     tkEqual(i18nFontFamily("fr"), "roboto")
+    tkEqual(i18nFontFamily("pl"), "roboto", "Roboto has every Polish letter")
     tkEqual(i18nFontFamily(invalid), "roboto")
     tkTrue(i18nHasCjk("简体中文"))
     tkTrue(i18nHasCjk("Movies 電影"), "among Latin letters")
     tkFalse(i18nHasCjk("Español"), "Latin-1 isn't")
+    tkFalse(i18nHasCjk("Zażółć gęślą jaźń „Polski” – Wczytywanie…"), "nor Polish, its quotes and dashes")
     tkFalse(i18nHasCjk(invalid))
 end sub

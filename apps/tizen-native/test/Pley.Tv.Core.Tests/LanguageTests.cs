@@ -55,6 +55,9 @@ public class LanguageFixtureTests
         Assert.Equal("zh-TW", Languages.Supported("zh-HK"));
         Assert.Equal("zh-TW", Languages.Supported("zh_TW.UTF-8"));
         Assert.Equal("zh-CN", Languages.Supported("zh"));
+        Assert.Equal("pl", Languages.Supported("pl"));
+        Assert.Equal("pl", Languages.Supported("pl-PL"));
+        Assert.Equal("pl", Languages.Supported("pl_PL.UTF-8"));
         Assert.Null(Languages.Supported("de-DE"));
         Assert.Null(Languages.Supported(""));
         Assert.Null(Languages.Supported(null));
@@ -187,6 +190,18 @@ public class CatalogTests
             Assert.True(text.Count(c => c == '!') <= text.Count(c => c == '¡'), $"es:{key} closes an exclamation it doesn't open (¡…!): {text}");
         }
     }
+
+    [Fact]
+    public void Polish_quotes_low_then_high_and_puts_no_space_before_its_marks()
+    {
+        foreach (var (key, text) in Areas("pl").SelectMany(a => a.Value))
+        {
+            Assert.False(text.Contains("..."), $"pl:{key} has three dots (…): {text}");
+            Assert.False(text.IndexOfAny(new[] { '"', '“', '\'' }) >= 0, $"pl:{key} has an English quote or a straight apostrophe („…”): {text}");
+            Assert.True(text.Count(c => c == '„') == text.Count(c => c == '”'), $"pl:{key} opens a quote it doesn't close („…”): {text}");
+            Assert.False(Regex.IsMatch(text, @"\s[:;?!]"), $"pl:{key} has a space before a mark: {text}");
+        }
+    }
 }
 
 /// <summary>Looking words up: English where a language has none, values filled in, counts in each language's forms.</summary>
@@ -242,6 +257,19 @@ public class StringsTests
     [InlineData("zh-CN", 1_000_000, "other")]
     [InlineData("zh-TW", 1, "other")]
     [InlineData("zh-TW", 2, "other")]
+    [InlineData("pl", 0, "many")]
+    [InlineData("pl", 1, "one")]
+    [InlineData("pl", 2, "few")]
+    [InlineData("pl", 4, "few")]
+    [InlineData("pl", 5, "many")]
+    [InlineData("pl", 12, "many")]
+    [InlineData("pl", 14, "many")]
+    [InlineData("pl", 21, "many")]
+    [InlineData("pl", 22, "few")]
+    [InlineData("pl", 25, "many")]
+    [InlineData("pl", 102, "few")]
+    [InlineData("pl", 112, "many")]
+    [InlineData("pl", 1_000_000, "many")]
     public void A_count_takes_the_plural_form_CLDR_gives(string language, long count, string form) =>
         Assert.Equal(form, Strings.Plural(language, count));
 
@@ -273,6 +301,7 @@ public class StringsTests
         Assert.Equal("fr-CA", Languages.CultureOf("fr", new[] { "en-GB", "fr_CA" }).Name);
         Assert.Equal("es", Languages.CultureOf("es", new[] { "en-US" }).Name);
         Assert.Equal("fr", Strings.In("fr").Culture.Name);
+        Assert.Equal("pl-PL", Languages.CultureOf("pl", new[] { "en-US", "pl_PL.UTF-8" }).Name);
     }
 }
 
@@ -365,15 +394,15 @@ public class AppLanguageTests
         var state = State(store, new FakeServer(), new FakeScheduler(), "fr-FR");
         var globe = new LanguageGlobe(state);
         Assert.Equal("FR", globe.Label);
-        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文" }, globe.Choices.Select(c => c.Label));
-        Assert.Equal(new[] { true, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
+        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski" }, globe.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { true, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
         Assert.Equal(0, globe.Focus);
 
         globe.Choose(3);
         Assert.Equal(("es", "es", "es"), (state.Language.Value, state.DeviceLanguage, store.Get("pley.deviceLanguage")));
         Assert.Equal("ES", globe.Label);
         Assert.Equal(3, globe.Focus);
-        Assert.Equal(new[] { false, false, false, true, false, false }, globe.Choices.Select(c => c.Checked));
+        Assert.Equal(new[] { false, false, false, true, false, false, false }, globe.Choices.Select(c => c.Checked));
         // The screen drawn again in Spanish gives the globe focus, once.
         Assert.True(globe.TakeFocus());
         Assert.False(globe.TakeFocus());
@@ -573,6 +602,23 @@ public sealed class SignInWordsTests : IDisposable
         // A language Pley hasn't is English.
         Strings.Use("de");
         Assert.Equal("en", Strings.Language);
+    }
+
+    [Fact]
+    public void Polish_shows_for_a_TV_in_Polish_and_counts_in_four_forms()
+    {
+        Strings.Use("pl-PL", new[] { "pl_PL.UTF-8" });
+        Assert.Equal("pl", Strings.Language);
+        Assert.Equal("pl-PL", Strings.Culture.Name);
+        Assert.Equal("Polski", Languages.NameOf(Strings.Language));
+        Assert.Equal(new[] { "one", "few", "many", "other" }, Strings.PluralForms(Strings.Language));
+        Assert.Equal(new[] { "1 film", "2 filmy", "5 filmów", "12 filmów", "22 filmy", "25 filmów" },
+            new long[] { 1, 2, 5, 12, 22, 25 }.Select(n => Strings.Count("library.count.movies", n)));
+        Assert.Equal($"12{Strings.Culture.NumberFormat.NumberGroupSeparator}345 filmów", Strings.Count("library.count.movies", 12_345));
+        Assert.Equal("Wybierz serwer", Strings.T("signin.servers.title"));
+        Assert.Equal("Zapomnieć serwer Salon?", Strings.T("signin.servers.forgetTitle", ("name", "Salon")));
+        Assert.Equal("Ten kod już nie działa: pobierz nowy.", Errors.AsSentence(Strings.T("signin.errors.codeSpent")));
+        Assert.Equal("Automatycznie (English)", SettingsText.Automatic(Languages.NameOf("en")));
     }
 
     [Fact]

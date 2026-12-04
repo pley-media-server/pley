@@ -109,6 +109,11 @@ def card_subtitle(item: dict) -> str:
         return " · ".join(p for p in (item.get("parent_title") or "", year) if p)
     if kind == "track":
         return " · ".join(p for p in (item.get("grandparent_title") or "", item.get("parent_title") or "") if p)
+    # A book is known by its writers, as on the web; its part by its book.
+    if kind == "audiobook":
+        return ", ".join(a for a in item.get("authors") or [] if isinstance(a, str))
+    if kind == "part":
+        return item.get("parent_title") or ""
     return ""
 
 
@@ -292,8 +297,9 @@ def stars(value) -> str:
     """Your rating, 0 to 10 on the server, in stars: 7 → "3½ stars"."""
     whole, half = divmod(int(value), 2)
     if not whole:
-        # Half a star counts as one.
-        return kodi.counted("stars", 1) % "½"
+        # Half a star has words of its own: most languages count it as one
+        # ("½ star"), Polish as a fraction ("½ gwiazdki").
+        return kodi.text("half_star")
     return kodi.counted("stars", whole + 0.5 * half) % ("%d%s" % (whole, "½" if half else ""))
 
 
@@ -319,7 +325,8 @@ def placeholder(seed: str) -> str:
 
 
 def month(number: int) -> str:
-    """A month's short name in the language shown: 3 → "Mar"."""
+    """A month as a date in the language shown writes it: 3 → "Mar",
+    "marca" in Polish."""
     return kodi.text_of(kodi.MONTHS[number - 1])
 
 

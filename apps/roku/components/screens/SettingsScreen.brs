@@ -40,6 +40,7 @@ sub init()
     m.panelTitle.font = uiType("section")
     m.panelHint.font = uiType("caption")
     m.lastFocus = m.categories
+    m.top.observeField("focusedChild", "onFocusChain")
     m.dialog = invalid
     ' The categories, top to bottom, and the one whose rows show.
     m.categoryKeys = ["profile", "playback", "appearance", "server", "diagnostics", "about", "signOut"]
@@ -132,6 +133,13 @@ sub holdCategory(held as boolean)
     for i = 0 to content.getChildCount() - 1
         content.getChild(i).held = held and m.categoryKeys[i] = m.category
     end for
+end sub
+
+' The focus gone from the screen (the rail opened over it, a dialog) holds
+' the category shown too, as Android TV keeps its chevron; back, it is the
+' list's or its rows' again.
+sub onFocusChain()
+    holdCategory(not m.top.isInFocusChain() or m.lastFocus.isSameNode(m.rows))
 end sub
 
 sub onActive()
@@ -418,13 +426,14 @@ end sub
 ' Where the account is managed, and what is managed there, as the Android
 ' TV app's web dialog has it without its QR code.
 sub showWeb()
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = t("settings.web")
-    dialog.message = [webAddress(), t("settings.webHint")]
+    dialog.message = [t("settings.webHint")]
+    dialog.link = webAddress()
     dialog.buttons = [t("common.actions.close")]
     dialog.observeField("buttonSelected", "onDialogButton")
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onDialogButton()
@@ -432,21 +441,23 @@ sub onDialogButton()
     m.dialog = invalid
 end sub
 
+' Cancel has the focus, as on Android TV.
 sub askSignOut()
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = t("settings.signOut.title")
     dialog.message = [t("settings.signOut.body", { name: m.global.session.serverName })]
-    dialog.buttons = [t("settings.signOut.confirm"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("settings.signOut.confirm")]
+    dialog.dangerButton = 1
     dialog.observeField("buttonSelected", "onSignOutButton")
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 ' Signed out, the scene shows sign-in (MainScene.onSignedIn).
 sub onSignOutButton(event as object)
     if m.dialog <> invalid then m.dialog.close = true
     m.dialog = invalid
-    if event.getData() = 0 then uiRequest({ op: "signOut" }, "")
+    if event.getData() = 1 then uiRequest({ op: "signOut" }, "")
 end sub
 
 ' --- The defaults ---

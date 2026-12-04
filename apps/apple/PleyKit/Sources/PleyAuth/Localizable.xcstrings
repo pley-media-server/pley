@@ -16,6 +16,12 @@
             "value" : "un code PIN compte 4 à 8 chiffres"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kod PIN ma od 4 do 8 cyfr"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43,6 +49,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce n’est pas une adresse de serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to nie jest adres serwera"
           }
         },
         "zh-Hans" : {
@@ -74,6 +86,12 @@
             "value" : "le trousseau ne peut pas être lu tant que cet appareil n’est pas déverrouillé (erreur %@)"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie można odczytać pęku kluczy, dopóki to urządzenie jest zablokowane (błąd %@)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101,6 +119,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse vient d’un autre serveur que celui auquel vous vous connectez : réessayez"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "odpowiedź przyszła z innego serwera niż ten, na którym się logujesz: spróbuj ponownie"
           }
         },
         "zh-Hans" : {
@@ -132,6 +156,12 @@
             "value" : "la réponse ne concernait pas cette connexion : réessayez"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "odpowiedź nie dotyczyła tego logowania: spróbuj ponownie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -159,6 +189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le code a expiré : demandez-en un nouveau"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kod wygasł: uzyskaj nowy"
           }
         },
         "zh-Hans" : {
@@ -190,6 +226,12 @@
             "value" : "le serveur a accordé plus que ce que demande cette application : session fermée"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "serwer przyznał więcej uprawnień, niż żąda ta aplikacja: wylogowano"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -217,6 +259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur n’a pas pu répondre (HTTP %@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "serwer nie mógł odpowiedzieć (HTTP %@)"
           }
         },
         "zh-Hans" : {
@@ -248,6 +296,12 @@
             "value" : "le serveur a refusé : %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "serwer odmówił: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -275,6 +329,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur a refusé : réessayez"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "serwer odmówił: spróbuj ponownie"
           }
         },
         "zh-Hans" : {
@@ -306,6 +366,12 @@
             "value" : "le serveur n’a envoyé aucun code : réessayez"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "serwer nie wysłał kodu: spróbuj ponownie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -333,6 +399,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse du serveur est illisible : réessayez"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie można odczytać odpowiedzi serwera: spróbuj ponownie"
           }
         },
         "zh-Hans" : {
@@ -364,6 +436,12 @@
             "value" : "la page de connexion n’a pas pu s’ouvrir"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie można było otworzyć strony logowania"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -391,6 +469,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la connexion a pris trop de temps : réessayez"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "logowanie trwało zbyt długo: spróbuj ponownie"
           }
         },
         "zh-Hans" : {
@@ -422,6 +506,12 @@
             "value" : "la connexion a été annulée"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "logowanie anulowano"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -449,6 +539,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette version de Pley ne peut pas utiliser le trousseau : elle n’est pas signée (erreur %@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ta kompilacja aplikacji Pley nie może używać pęku kluczy, bo nie jest podpisana (błąd %@)"
           }
         },
         "zh-Hans" : {
@@ -480,6 +576,12 @@
             "value" : "ce code ne fonctionne plus : demandez-en un nouveau"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten kod już nie działa: pobierz nowy"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -507,6 +609,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le trousseau de cet appareil ne peut pas être utilisé (erreur %@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie można użyć pęku kluczy tego urządzenia (błąd %@)"
           }
         },
         "zh-Hans" : {
@@ -538,6 +646,12 @@
             "value" : "ce profil demande son mot de passe : reconnectez-vous pour l’utiliser"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten profil wymaga hasła: zaloguj się ponownie, aby go użyć"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -565,6 +679,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce profil demande son mot de passe : reconnectez-vous avec un code et choisissez-le à ce moment-là"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten profil wymaga hasła: zaloguj się ponownie za pomocą kodu i tam go wybierz"
           }
         },
         "zh-Hans" : {
@@ -596,6 +716,12 @@
             "value" : "le code PIN de ce profil est bloqué après trop d’essais incorrects. Son propriétaire ou un administrateur peut le réinitialiser"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kod PIN tego profilu zablokowano po zbyt wielu błędnych próbach. Może go zresetować właściciel profilu lub administrator"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -623,6 +749,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur a répondu depuis une adresse qui n’est pas sur votre réseau, sans chiffrement : votre session a été fermée pour protéger votre connexion"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten serwer odpowiedział z adresu spoza twojej sieci, bez szyfrowania: wylogowano cię, aby chronić twoje logowanie"
           }
         },
         "zh-Hans" : {
@@ -654,6 +786,12 @@
             "value" : "ce serveur se présente comme %@ : ouvrez-le par cette adresse, ou vérifiez que le proxy placé devant lui transmet Host"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten serwer przedstawia się jako %@: otwórz go pod tym adresem albo sprawdź, czy serwer proxy przed nim przekazuje nagłówek Host"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -681,6 +819,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur ne peut pas vérifier les codes PIN"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten serwer nie może sprawdzać kodów PIN"
           }
         },
         "zh-Hans" : {
@@ -712,6 +856,12 @@
             "value" : "ce serveur ne permet pas encore de se connecter avec un code : mettez-le à jour, ou connectez-vous avec votre navigateur"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten serwer nie obsługuje jeszcze logowania kodem: zaktualizuj go albo zaloguj się w przeglądarce"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -739,6 +889,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur envoie les applications à une autre adresse pour se connecter : Pley ne le fait pas"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten serwer kieruje aplikacje do logowania pod inny adres: Pley tego nie obsługuje"
           }
         },
         "zh-Hans" : {
@@ -770,6 +926,12 @@
             "value" : "ce serveur vous envoie à une autre adresse pour autoriser l’application : Pley ne le fait pas"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten serwer kieruje cię pod inny adres, aby zezwolić aplikacji na dostęp, a Pley tak nie robi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -797,6 +959,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette connexion ne permet pas de changer de profil : reconnectez-vous pour l’autoriser"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to logowanie nie pozwala zmieniać profili: zaloguj się ponownie, aby na to zezwolić"
           }
         },
         "zh-Hans" : {
@@ -828,6 +996,12 @@
             "value" : "trop de codes PIN incorrects : réessayez dans quelques minutes"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zbyt wiele błędnych kodów PIN: spróbuj ponownie za kilka minut"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -855,6 +1029,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "code PIN incorrect"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nieprawidłowy PIN"
           }
         },
         "zh-Hans" : {
@@ -886,6 +1066,12 @@
             "value" : "vous ne pouvez pas passer à ce profil"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie możesz przełączyć się na ten profil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -913,6 +1099,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vous n’avez pas autorisé l’application"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie zezwolono aplikacji na dostęp"
           }
         },
         "zh-Hans" : {

@@ -41,7 +41,7 @@
     "noFavourites": "Aún no hay favoritos: añade un canal con el botón Opciones (*).",
     "nothingWatched": "Aún no has visto nada.",
     "empty": "No hay canales aquí.",
-    "guideHint": "OK: ver   ·   Opciones (*): favorito   ·   Retroceder/Avanzar: antes, después   ·   Reproducir: ahora   ·   Repetir: buscar",
+    "guideHint": "OK: ver   ·   Opciones (*): favorito   ·   Reproducir: ahora   ·   Repetir: buscar",
     "cardsHint": "OK: ver   ·   Opciones (*): favorito   ·   Repetir: buscar"
   },
   "channelRange": "Canales {{from, number}}–{{to, number}} de {{total, number}}",
@@ -93,7 +93,7 @@
   "player": {
     "tuning": "Sintonizando…",
     "radio": "Radio",
-    "next": "A continuación   {{time}}   {{title}}",
+    "next": "A continuación {{time}} · {{title}}",
     "bannerHint": "Arriba y abajo: canales   ·   Izquierda: {{category}}   ·   Opciones (*): favorito   ·   OK: cerrar",
     "bannerMoreHint": "Repetir: detalles de reproducción",
     "listHint": "OK: ver   ·   Opciones (*): favorito   ·   Atrás: cerrar",

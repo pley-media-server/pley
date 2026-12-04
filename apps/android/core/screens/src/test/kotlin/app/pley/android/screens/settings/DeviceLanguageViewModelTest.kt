@@ -67,11 +67,12 @@ class DeviceLanguageViewModelTest {
                 Language.Spanish,
                 Language.SimplifiedChinese,
                 Language.TraditionalChinese,
+                Language.Polish,
             ),
             state.choices,
         )
         assertEquals(
-            listOf("Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文"),
+            listOf("Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski"),
             state.choices.map { state.label(it).inEnglish() },
         )
     }
@@ -80,6 +81,11 @@ class DeviceLanguageViewModelTest {
     fun theGlobeMarksTheTwoChinesesByScript() {
         assertEquals("简", DeviceLanguageUiState(shown = Language.SimplifiedChinese).short)
         assertEquals("繁", DeviceLanguageUiState(shown = Language.TraditionalChinese).short)
+    }
+
+    @Test
+    fun theGlobeMarksPolishByItsTwoLetters() {
+        assertEquals("PL", DeviceLanguageUiState(shown = Language.Polish).short)
     }
 
     @Test

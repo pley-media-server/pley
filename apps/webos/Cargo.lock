@@ -1507,6 +1507,7 @@ dependencies = [
  "memmap2",
  "miniz_oxide 0.8.9",
  "pley-base",
+ "pley-i18n",
  "rustybuzz",
  "unicode-bidi",
  "unicode-linebreak",

@@ -12,6 +12,34 @@ describes how they are made.
 
 - A show whose spoilers are hidden has a shh mark on its poster, and a
   hidden title's page says "Spoilers hidden" beside its quality tags.
+- Themes: Appearance, in your profile's menu and in the add-on's settings
+  (Screens), picks one of the nine themes and an accent over it, kept for
+  each profile on this Kodi, as on the other TVs.
+- Audiobooks: book libraries in the rail, Continue Listening on Home,
+  books in search, and a page for each book with who wrote and reads it,
+  how far you are, Play where you left off on any device, From the start,
+  Mark as finished, and its parts or chapters. Books play in Kodi's music
+  player, part after part, and in Kodi's lists too.
+- The add-on is in Polish too, in your profile's language or the one
+  chosen in Screens → Language, with dates, numbers and counts written the
+  Polish way.
+
+### Changed
+
+- A profile's avatar is in its own color in every theme, in the rail and
+  on "Who's watching?", with its initial.
+- Home opens on its rows, as on Android TV. Settings → Screens → Home
+  banner puts a banner of featured titles over them: the newest movies and
+  shows you haven't watched, with a top rated one every third, each saying
+  why it is there. It turns to the next title every 9 seconds, with a dash
+  for each at the top right that Up reaches and Left and Right turn.
+- The hero puts a movie or a show on My List, as on the other TV apps,
+  where it offered Mark as watched.
+
+### Fixed
+
+- A track sent to Kodi from another device with a place to start at
+  starts there, where it started from its beginning.
 
 ## [0.1.14] - 2026-11-28
 

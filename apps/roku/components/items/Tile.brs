@@ -1,6 +1,8 @@
 sub init()
     m.c = uiColors()
     uiRecolor(m.top, m.c)
+    ' The theme's corners for the artwork, its line and its ring.
+    m.shapes = uiShapes()
     m.art = m.top.findNode("art")
     m.grow = m.top.findNode("grow")
     m.wellWidth = m.top.findNode("wellWidth")
@@ -14,13 +16,17 @@ sub init()
     m.maskPlace = m.top.findNode("maskPlace")
     m.imageWidth = 0
     m.imageHeight = 0
-    ' The size and shape laid out, and the marks measured, for onLayout.
+    ' The size and shape laid out, and the marks measured and the words
+    ' placed, for onLayout.
     m.shapeShown = ""
     m.marksShown = ""
+    m.wordsShown = ""
     m.well = m.top.findNode("well")
     m.fallback = m.top.findNode("fallback")
+    m.arrow = m.top.findNode("arrow")
     m.poster = m.top.findNode("poster")
     m.hairline = m.top.findNode("hairline")
+    m.hairline.uri = m.shapes.hairline
     m.track = m.top.findNode("track")
     m.fill = m.top.findNode("fill")
     m.watched = m.top.findNode("watched")
@@ -50,7 +56,7 @@ sub init()
     effect = "Effect"
     m.round = CreateObject("roSGNode", effect)
     if m.round <> invalid and m.round.supported
-        m.round.borderRadius = [8]
+        m.round.borderRadius = [m.shapes.tile]
         m.well.effect = m.round
         m.poster.shaderCompatible = true
         m.poster.effect = m.round
@@ -101,6 +107,8 @@ sub onContent()
     named = words or kind = "channel"
     m.fallback.text = ""
     if named then m.fallback.text = item.title
+    ' See all has an arrow over its words, as Android TV's.
+    m.arrow.visible = kind = "more"
     if m.person
         m.fallback.text = tileInitials(item.title)
         m.fallback.font = uiType("section")
@@ -179,14 +187,36 @@ sub onLayout()
         layoutShape(w, imageHeight)
     end if
     layoutMarks(w, imageHeight)
+    layoutWords(w, imageHeight)
+end sub
+
+' The words in the well: in its middle, See all's under its arrow, the two
+' together in the middle (its words may take two lines). Placed again only
+' when the shape or the arrow changed, as a list binds tile after tile.
+sub layoutWords(w as float, imageHeight as integer)
+    words = m.shapeShown
+    if m.arrow.visible then words = words + " arrow"
+    if words = m.wordsShown then return
+    m.wordsShown = words
+    if m.arrow.visible
+        top = Int((imageHeight - 114) / 2)
+        m.arrow.translation = [Int((w - 64) / 2), top]
+        m.fallback.translation = [16, top + 80]
+        m.fallback.height = imageHeight - top - 96
+        m.fallback.vertAlign = "top"
+    else
+        m.fallback.translation = [16, 16]
+        m.fallback.height = imageHeight - 32
+        m.fallback.vertAlign = "center"
+    end if
 end sub
 
 ' The artwork, its well, ring and growth for its size and shape.
 sub layoutShape(w as float, imageHeight as integer)
     ' A person's picture is a circle, its ring one too; the others' corners
-    ' round 8 px.
+    ' round the theme's (8 px, Sunshine's 12).
     if m.round <> invalid and m.round.supported
-        radius = 8
+        radius = m.shapes.tile
         if m.person then radius = w / 2
         m.round.borderRadius = [radius]
         ' A person's picture takes the mask instead (onLoaded keeps the
@@ -206,7 +236,7 @@ sub layoutShape(w as float, imageHeight as integer)
     if m.person
         m.ring.uri = "pkg:/images/ui/ring-round.png"
     else
-        m.ring.uri = "pkg:/images/ui/ring.9.png"
+        m.ring.uri = m.shapes.ring
     end if
     m.imageWidth = w
     m.imageHeight = imageHeight
@@ -233,9 +263,7 @@ sub layoutShape(w as float, imageHeight as integer)
     m.ring.translation = [-6, -6]
     m.ring.width = w + 12
     m.ring.height = imageHeight + 12
-    m.fallback.translation = [16, 16]
     m.fallback.width = w - 32
-    m.fallback.height = imageHeight - 32
     m.watched.translation = [w - 52, 12]
     m.title.translation = [0, imageHeight + 28]
     m.title.width = w
@@ -344,10 +372,12 @@ sub onFocus()
         m.ring.opacity = 1
         m.title.font = m.boldFont
         m.fallback.color = m.c.fg
+        m.arrow.blendColor = m.c.fg
     else
         m.ring.opacity = 0
         m.title.font = m.captionFont
         m.fallback.color = m.c.muted
+        m.arrow.blendColor = m.c.muted
     end if
 end sub
 

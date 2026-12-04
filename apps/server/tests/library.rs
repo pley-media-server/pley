@@ -363,15 +363,103 @@ async fn folders_that_go_offline_keep_their_items() {
     };
     assert_eq!(rescan().await, ["Alien", "Brazil", "Casablanca"]);
 
-    // A share that is gone, a drive whose mount point is left empty: their
-    // films are kept. A file deleted from a folder that is there is gone.
+    // A share that is gone, a drive whose mount point is left empty (another
+    // folder where it was; the drive's stays, so that it can't be the same):
+    // their films are kept. A file deleted from a folder that is there is
+    // gone.
     std::fs::remove_dir_all(app.media.path().join("nas")).unwrap();
-    std::fs::remove_file(app.media.path().join("usb/Brazil (1985).mkv")).unwrap();
+    std::fs::rename(app.media.path().join("usb"), app.media.path().join("unmounted")).unwrap();
+    std::fs::create_dir(app.media.path().join("usb")).unwrap();
     assert_eq!(rescan().await, ["Alien", "Brazil", "Casablanca"]);
     // (Of another size: a file of the same bytes would be the other renamed.)
     app.media_file("local/Dune (2021).mkv", 2048);
     std::fs::remove_file(app.media.path().join("local/Casablanca (1942).mkv")).unwrap();
     assert_eq!(rescan().await, ["Alien", "Brazil", "Dune"]);
+    // The drive back: its film is there as it was.
+    std::fs::remove_dir(app.media.path().join("usb")).unwrap();
+    std::fs::rename(app.media.path().join("unmounted"), app.media.path().join("usb")).unwrap();
+    assert_eq!(rescan().await, ["Alien", "Brazil", "Dune"]);
+}
+
+#[tokio::test]
+#[cfg(unix)]
+async fn a_folder_emptied_on_purpose_loses_its_titles() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Alien (1979)/Alien (1979).mkv", 1024);
+    app.media_file("more/Brazil (1985)/Brazil (1985).mkv", 2048);
+    app.media_file("more/Casablanca (1942)/Casablanca (1942).mkv", 3072);
+    let paths = [app.media_path("movies"), app.media_path("more")];
+    let created = app.post("/api/libraries", &admin, json!({"name": "Movies", "kind": "movies", "paths": paths})).await;
+    let lib = created.body["id"].as_i64().unwrap();
+    app.wait_for_scans().await;
+    let ids = app.ids(lib, &admin).await;
+    for title in ["Alien", "Brazil"] {
+        let watched = json!({"position_ms": 600_000, "duration_ms": 6_000_000, "state": "stopped"});
+        let reply = app.post(&format!("/api/items/{}/progress", ids[title]), &admin, watched).await;
+        assert_eq!(reply.status, StatusCode::NO_CONTENT, "{:?}", reply.body);
+    }
+    let continue_watching = || async {
+        let home = app.get("/api/hubs/home", &admin).await;
+        let hubs = home.body["hubs"].as_array().unwrap().clone();
+        let mut listed =
+            hubs.iter().find(|h| h["key"] == "continue_watching").map(|h| titles(&h["items"])).unwrap_or_default();
+        listed.sort();
+        listed
+    };
+    assert_eq!(continue_watching().await, ["Alien", "Brazil"]);
+
+    // The only film of a library folder deleted, and every film of another:
+    // the folders are those the films were found in, so they are gone, from
+    // Continue Watching too.
+    std::fs::remove_dir_all(app.media.path().join("movies/Alien (1979)")).unwrap();
+    rescan(&app, &admin, lib).await;
+    assert_eq!(
+        titles(&app.get(&format!("/api/libraries/{lib}/items"), &admin).await.body["items"]),
+        ["Brazil", "Casablanca"]
+    );
+    assert_eq!(continue_watching().await, ["Brazil"]);
+    std::fs::remove_dir_all(app.media.path().join("more/Brazil (1985)")).unwrap();
+    std::fs::remove_file(app.media.path().join("more/Casablanca (1942)/Casablanca (1942).mkv")).unwrap();
+    rescan(&app, &admin, lib).await;
+    assert!(app.ids(lib, &admin).await.is_empty());
+    assert!(continue_watching().await.is_empty());
+}
+
+/// A folder on another device than the test's media folder, where one can
+/// be made: a drive mounted in a library folder, as far as a scan tells.
+#[cfg(unix)]
+fn folder_on_another_device(app: &TestApp) -> Option<tempfile::TempDir> {
+    use std::os::unix::fs::MetadataExt;
+    let device = std::fs::metadata(app.media.path()).ok()?.dev();
+    ["/dev/shm", "/run/user", "/tmp", "/var/tmp"]
+        .into_iter()
+        .filter(|dir| std::fs::metadata(dir).is_ok_and(|meta| meta.dev() != device))
+        .find_map(|dir| tempfile::tempdir_in(dir).ok())
+}
+
+#[tokio::test]
+#[cfg(unix)]
+async fn a_folder_whose_media_is_on_another_drive_keeps_its_titles() {
+    let app = TestApp::new().await;
+    let Some(drive) = folder_on_another_device(&app) else {
+        eprintln!("no folder on another device to link to: skipped");
+        return;
+    };
+    let admin = app.setup_admin().await;
+    // The library folder is the same folder throughout; its films are on
+    // another device, which may go while it stays.
+    std::fs::create_dir_all(drive.path().join("Alien (1979)")).unwrap();
+    std::fs::write(drive.path().join("Alien (1979)/Alien (1979).mkv"), vec![7u8; 1024]).unwrap();
+    std::fs::create_dir_all(app.media.path().join("movies")).unwrap();
+    std::os::unix::fs::symlink(drive.path(), app.media.path().join("movies/usb")).unwrap();
+    let lib = app.library(&admin, "Movies", "movies", "movies").await;
+    assert_eq!(app.ids(lib, &admin).await.keys().collect::<Vec<_>>(), ["Alien"]);
+    rescan(&app, &admin, lib).await;
+
+    std::fs::remove_dir_all(drive.path().join("Alien (1979)")).unwrap();
+    rescan(&app, &admin, lib).await;
+    assert_eq!(app.ids(lib, &admin).await.keys().collect::<Vec<_>>(), ["Alien"]);
 }
 
 #[tokio::test]
@@ -2134,4 +2222,50 @@ async fn a_show_of_two_shows_splits_with_what_was_watched() {
             .await
             .unwrap();
     assert_eq!(seasons, [(show, Some(1)), (other, Some(1)), (other, Some(2)), (other, Some(3))]);
+}
+
+#[tokio::test]
+async fn a_music_library_lists_its_artists_or_its_albums() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("music/Band/Record (2001)/01 - Song.mp3", 512);
+    app.media_file("music/Band/Later (2010)/01 - Tune.mp3", 512);
+    app.media_file("music/Another/First (1999)/01 - Air.mp3", 512);
+    app.media_file("films/Film (2000)/Film (2000).mkv", 512);
+    let music = app.library(&admin, "Music", "music", "music").await;
+    let films = app.library(&admin, "Films", "movies", "films").await;
+
+    let artists = app.get(&format!("/api/libraries/{music}/items"), &admin).await;
+    assert_eq!(titles(&artists.body["items"]), ["Another", "Band"]);
+    let same = app.get(&format!("/api/libraries/{music}/items?kind=artist"), &admin).await;
+    assert_eq!(titles(&same.body["items"]), ["Another", "Band"]);
+
+    let albums = app.get(&format!("/api/libraries/{music}/items?kind=album"), &admin).await;
+    assert_eq!(albums.status, StatusCode::OK, "{:?}", albums.body);
+    assert_eq!(titles(&albums.body["items"]), ["First", "Later", "Record"]);
+    assert_eq!(albums.body["total"], 3);
+    let by_artist: Vec<_> =
+        albums.body["items"].as_array().unwrap().iter().map(|a| a["parent_title"].clone()).collect();
+    assert_eq!(by_artist, [json!("Another"), json!("Band"), json!("Band")], "each album says whose it is");
+    let newest = app.get(&format!("/api/libraries/{music}/items?kind=album&sort=year&order=desc"), &admin).await;
+    assert_eq!(titles(&newest.body["items"]), ["Later", "Record", "First"]);
+    let filters = app.get(&format!("/api/libraries/{music}/filters?kind=album"), &admin).await;
+    assert_eq!(filters.status, StatusCode::OK);
+
+    // A track played puts its album and its artist first by last played.
+    let record =
+        albums.body["items"].as_array().unwrap().iter().find(|a| a["title"] == "Record").unwrap()["id"].clone();
+    let song = *app.children(record.as_i64().unwrap(), &admin).await.values().next().unwrap();
+    let played = app.post(&format!("/api/items/{song}/progress"), &admin, json!({"position_ms": 60_000})).await;
+    assert!(played.status.is_success(), "{:?}", played.body);
+    let lately = app.get(&format!("/api/libraries/{music}/items?kind=album&sort=last_played"), &admin).await;
+    assert_eq!(titles(&lately.body["items"]), ["Record", "First", "Later"]);
+    let lately = app.get(&format!("/api/libraries/{music}/items?sort=last_played"), &admin).await;
+    assert_eq!(titles(&lately.body["items"]), ["Band", "Another"]);
+
+    // Albums are a music library's alone, and nothing else is listed.
+    for (library, kind) in [(films, "album"), (music, "track"), (music, "episode"), (films, "artist")] {
+        let refused = app.get(&format!("/api/libraries/{library}/items?kind={kind}"), &admin).await;
+        assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{library} {kind}");
+    }
 }

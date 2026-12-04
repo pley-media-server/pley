@@ -57,6 +57,9 @@
       "musicHint": "來自 <a>MusicBrainz</a> 的類型和發行日期，以及來自 Cover Art Archive 的封面（僅限沒有封面的專輯）。檔案中的標籤優先。無需金鑰；首次查詢每張專輯約需一秒。",
       "musicToggle": "來自 MusicBrainz 的音樂中介資料",
       "testMusicBrainz": "測試 MusicBrainz",
+      "fanartKey": "fanart.tv API 金鑰",
+      "fanartKeyHint": "藝人圖片和背景圖（MusicBrainz 沒有）。可在 <a>fanart.tv/get-an-api-key</a> 免費取得個人金鑰。藝人資料夾中的圖片優先。",
+      "testFanart": "測試 fanart.tv 金鑰",
       "books": "有聲書中介資料",
       "booksHint": "簡介、年份和封面來自 <openlibrary>Open Library</openlibrary>，按書名和作者查詢。檔案帶有 Audible ASIN（Libation 和 OpenAudible 會寫入）的書，還會從 <audnexus>Audnexus</audnexus> 取得朗讀者、系列和類型。檔案中的標籤優先。無需金鑰。",
       "booksToggle": "來自 Open Library 和 Audnexus 的有聲書中介資料",
@@ -66,7 +69,7 @@
       "nfoToggle": "讀取 NFO 檔案",
       "language": "標題和簡介",
       "languageHint": "適用於 TMDB 和 TheTVDB。TVmaze 僅提供英文。",
-      "attribution": "本產品使用 TMDB API，但未獲得 TMDB 的認可或認證。影集中介資料來自 <tvdb>TheTVDB</tvdb>。TVmaze 的影集資料採用 <license>CC BY-SA</license> 許可；MusicBrainz 的音樂資料屬於公有領域。"
+      "attribution": "本產品使用 TMDB API，但未獲得 TMDB 的認可或認證。影集中介資料來自 <tvdb>TheTVDB</tvdb>。TVmaze 的影集資料採用 <license>CC BY-SA</license> 許可；MusicBrainz 的音樂資料和 Open Library 的有聲書資料屬於公有領域；Audnexus 的有聲書資料和封面以及 fanart.tv 的藝人圖片歸其所有者所有。"
     },
     "subtitles": {
       "title": "字幕",

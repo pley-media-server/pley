@@ -16,6 +16,12 @@
             "value" : "Pas assez d’espace sur cet appareil"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za mało miejsca na tym urządzeniu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43,6 +49,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez-vous au serveur pour télécharger ceci"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaloguj się ponownie na serwerze, aby to pobrać"
           }
         },
         "zh-Hans" : {
@@ -74,6 +86,12 @@
             "value" : "Le fichier téléchargé a disparu"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobrany plik zniknął"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101,6 +119,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur ne peut pas le préparer maintenant : réessayez plus tard"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie może teraz przygotować pliku: spróbuj ponownie później"
           }
         },
         "zh-Hans" : {
@@ -132,6 +156,12 @@
             "value" : "Le serveur ne peut pas préparer de téléchargements plus légers : choisissez Original dans Réglages → Téléchargements"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie może przygotować mniejszych plików do pobrania: wybierz Oryginał w Ustawieniach → Pobieranie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -159,6 +189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’a pas pu le préparer pour cet appareil"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie mógł przygotować pliku dla tego urządzenia"
           }
         },
         "zh-Hans" : {
@@ -190,6 +226,12 @@
             "value" : "Le serveur n’a pas pu envoyer ce fichier (%@)"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie mógł wysłać tego pliku (%@)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -217,6 +259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur a cessé de le préparer pour cet appareil"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer przestał przygotowywać plik dla tego urządzenia"
           }
         },
         "zh-Hans" : {
@@ -248,6 +296,12 @@
             "value" : "L’adresse du serveur n’est ni en https ni sur le réseau de votre domicile, le téléchargement a donc été arrêté"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres serwera nie używa https i nie jest w twojej sieci domowej, więc pobieranie zatrzymano"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -277,6 +331,12 @@
             "value" : "Ce fichier n’est plus sur le serveur"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tego pliku nie ma już na serwerze"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -304,6 +364,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce titre n’a aucun fichier à télécharger"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten tytuł nie ma pliku do pobrania"
           }
         },
         "zh-Hans" : {

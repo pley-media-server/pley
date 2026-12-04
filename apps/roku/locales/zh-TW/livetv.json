@@ -37,7 +37,7 @@
     "noFavourites": "還沒有收藏：在頻道上按「選項」(*) 鍵即可收藏。",
     "nothingWatched": "還沒有觀看記錄。",
     "empty": "這裡沒有頻道。",
-    "guideHint": "確定：觀看 · 選項(*)：收藏 · 倒轉和快轉：更早和更晚 · 播放：現在 · 重播：搜尋",
+    "guideHint": "確定：觀看 · 選項(*)：收藏 · 播放：現在 · 重播：搜尋",
     "cardsHint": "確定：觀看 · 選項(*)：收藏 · 重播：搜尋"
   },
   "channelRange": "第 {{from, number}}–{{to, number}} 個，共 {{total, number}} 個頻道",

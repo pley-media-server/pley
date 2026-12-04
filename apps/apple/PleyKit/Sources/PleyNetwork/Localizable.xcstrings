@@ -16,6 +16,12 @@
             "value" : "Pley n’est pas autorisé à accéder à votre réseau local : autorisez-le dans Réglages → Confidentialité et sécurité → Réseau local"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aplikacja Pley nie ma dostępu do twojej sieci lokalnej: zezwól na niego w Ustawieniach → Prywatność i ochrona → Sieć lokalna"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43,6 +49,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "un autre appareil répond à cette adresse"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pod tym adresem odpowiada inne urządzenie"
           }
         },
         "zh-Hans" : {
@@ -74,6 +86,12 @@
             "value" : "toutes les connexions du fournisseur de cette chaîne sont utilisées"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wszystkie połączenia dostawcy tego kanału są zajęte"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101,6 +119,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sa connexion sécurisée a échoué"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie udało się nawiązać bezpiecznego połączenia"
           }
         },
         "zh-Hans" : {
@@ -132,6 +156,12 @@
             "value" : "aucune réponse à temps"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "brak odpowiedzi na czas"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -159,6 +189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cet appareil n’existe pas"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie ma takiego urządzenia"
           }
         },
         "zh-Hans" : {
@@ -190,6 +226,12 @@
             "value" : "rien ne répond à cette adresse"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pod tym adresem nic nie odpowiada"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -217,6 +259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la lecture a été arrêtée"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "odtwarzanie zatrzymano"
           }
         },
         "zh-Hans" : {
@@ -248,6 +296,12 @@
             "value" : "la lecture a été arrêtée : %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "odtwarzanie zatrzymano: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -275,6 +329,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la recherche de sous-titres n’est pas configurée sur ce serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wyszukiwanie napisów nie jest skonfigurowane na tym serwerze"
           }
         },
         "zh-Hans" : {
@@ -306,6 +366,12 @@
             "value" : "la recherche de sous-titres ne fonctionne pas sur ce serveur"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wyszukiwanie napisów nie działa na tym serwerze"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -333,6 +399,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette adresse est inconnue sur ce réseau"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten adres jest nieznany w tej sieci"
           }
         },
         "zh-Hans" : {
@@ -364,6 +436,12 @@
             "value" : "ce n’est pas un serveur Pley"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to nie jest serwer Pley"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -391,6 +469,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce n’est pas une adresse de serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to nie jest adres serwera"
           }
         },
         "zh-Hans" : {
@@ -422,6 +506,12 @@
             "value" : "ce n’est pas une adresse sur le serveur"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to nie jest adres na serwerze"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -449,6 +539,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la connexion au serveur a échoué"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie udało się połączyć z serwerem"
           }
         },
         "zh-Hans" : {
@@ -480,6 +576,12 @@
             "value" : "le téléchargement n’a pas pu être enregistré"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie można było zapisać pobranego pliku"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -507,6 +609,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur a donné une adresse qui n’est pas celle de ses médias"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "serwer podał adres, który nie prowadzi do jego multimediów"
           }
         },
         "zh-Hans" : {
@@ -538,6 +646,12 @@
             "value" : "le serveur a refusé (%@, HTTP %@)"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "serwer odmówił (%@, HTTP %@)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -565,6 +679,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse du serveur est illisible (HTTP %@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie można odczytać odpowiedzi serwera (HTTP %@)"
           }
         },
         "zh-Hans" : {
@@ -596,6 +716,12 @@
             "value" : "la réponse du serveur est trop volumineuse"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "odpowiedź serwera jest zbyt duża"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -623,6 +749,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette application n’a pas été autorisée à faire cela : reconnectez-vous pour l’autoriser"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ta aplikacja nie ma na to zgody: zaloguj się w niej ponownie, aby na to zezwolić"
           }
         },
         "zh-Hans" : {
@@ -654,6 +786,12 @@
             "value" : "cet appareil n’est connecté à aucun réseau"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to urządzenie nie jest połączone z żadną siecią"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -681,6 +819,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cet appareil n’ouvre les adresses http non chiffrées que sur votre réseau : ouvrez ce serveur par son adresse https, son adresse IP ou un nom sans points"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to urządzenie otwiera zwykłe adresy http tylko w twojej sieci: otwórz ten serwer pod jego adresem https, adresem IP lub nazwą bez kropek"
           }
         },
         "zh-Hans" : {
@@ -712,6 +856,12 @@
             "value" : "ce serveur répond à une autre adresse : ouvrez-le par celle-ci"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten serwer odpowiada pod innym adresem: otwórz go pod tamtym adresem"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -739,6 +889,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur est trop ancien pour cette application"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ten serwer jest za stary dla tej aplikacji"
           }
         },
         "zh-Hans" : {
@@ -770,6 +926,12 @@
             "value" : "l’adresse de ce serveur n’est pas sur votre réseau et sa connexion n’est pas chiffrée : ouvrez-le par son adresse https pour vous connecter"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adres tego serwera jest spoza twojej sieci, a połączenie nie jest szyfrowane: otwórz go pod adresem https, aby się zalogować"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -797,6 +959,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "votre session a pris fin : reconnectez-vous"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wylogowano cię: zaloguj się ponownie"
           }
         },
         "zh-Hans" : {

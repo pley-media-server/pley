@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { formatDate } from "@/lib/format";
-import { currentLocale, i18n, LANGUAGES, pickLanguage, setDeviceLanguage, setLanguage, supportedLanguage } from ".";
+import { formatBytes, formatDate } from "@/lib/format";
+import {
+  currentLocale,
+  i18n,
+  LANGUAGES,
+  languageMark,
+  pickLanguage,
+  setDeviceLanguage,
+  setLanguage,
+  supportedLanguage,
+} from ".";
 
 const files = import.meta.glob<{ default: unknown }>("./locales/*/*.json", { eager: true });
 
@@ -131,6 +140,22 @@ describe("pickLanguage", () => {
     }
   });
 
+  it("writes dates and numbers the Polish way in Polish", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["pl-PL"], configurable: true });
+    try {
+      await setLanguage("pl");
+      expect(currentLocale()).toBe("pl-PL");
+      expect(formatDate("2023-04-01")).toBe("1 kwi 2023");
+      // A decimal comma, and thousands grouped by a no-break space from five digits only.
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
+      expect((12345).toLocaleString(currentLocale())).toBe("12\u00a0345");
+      expect((1234).toLocaleString(currentLocale())).toBe("1234");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
   it("loads the words pages bring with them in a language shown later too", async () => {
     // The test setup asked for them, as the settings' route does; French doesn't have them yet.
     i18n.removeResourceBundle("fr", "settings");
@@ -147,6 +172,9 @@ describe("pickLanguage", () => {
   it("matches tags by their language", () => {
     expect(supportedLanguage("fr-CA")).toBe("fr");
     expect(supportedLanguage("ES_es")).toBe("es");
+    expect(supportedLanguage("pl-PL")).toBe("pl");
+    expect(supportedLanguage("pl_PL")).toBe("pl");
+    expect(languageMark("pl")).toBe("PL");
     expect(supportedLanguage("de")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });

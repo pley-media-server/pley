@@ -12,6 +12,112 @@ describes how they are made.
 
 - A show whose spoilers are hidden has a shh mark on its poster, and a
   hidden title's page says "Spoilers hidden" beside its quality tags.
+- The app is in Polish too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Polish way.
+- An album's page marks the track playing.
+- Live TV's guide shows each channel's number and name beside its logo,
+  with a star for a favorite.
+
+### Changed
+
+- Home's tiles sit closer under their row's title, the first row shows
+  whole under the hero, and See all has an arrow.
+- A TMDB title's page shows its certification and rating as a library
+  title's page does, and Which seasons? ticks a box filled with the accent.
+- An episode's page shows "S1 E2 · Pilot" under the show's name and the
+  time left; a title's page lists Extras before Cast & crew, puts its
+  credits under the summary and separates genres with dots.
+- A person's page has a larger photo, and a collection drawn from several
+  libraries names each library on its button.
+- The rail keeps Settings at its foot and holds still as the app starts;
+  open, it names the profile and widens for long library names, and
+  Discover's icon shows how many requests wait.
+- Side panels dim the rail along with the page.
+- Signing in, choosing a server, a server out of reach, Which seasons? and
+  the pages of text start at the same margin as the other pages.
+- Signing in ends on a check, and the language picker is a side panel.
+- Who's watching? shows names larger, bold on the focused profile, and
+  problems in red.
+- A library's sort and filters are chips, its tabs fit their words, the
+  Filter panel shows each filter's value, and a filtered library counts
+  "3 of 175 movies".
+- Playlists are square covers, five across, and Delete is a trash can.
+- Sort libraries has the rail and the side panels' rows.
+- An album's page has larger art, the artist on a line of its own and
+  track titles in full; its tracks and Now Playing's Up next fill the
+  focused row with the accent.
+- Now Playing's scrubber matches the video player's, and Now playing
+  buttons use the rail's Now Playing icon.
+- Live TV's channel cards are three across, clear of the keys' hint, and
+  the guide names its day in the app's language.
+- Live TV's guide shows two hours at Android TV's scale and keeps the
+  program in focus in view; Play takes the focus back to what's on now.
+- Live TV's guide writes its times in the app's clock, the day over the
+  channels and the time now in a pill over the now line, as on Android TV.
+- The live player's channel list fills the focused row with the accent;
+  its banner fades in, reads "Next 10:00 AM · Title" and has a matching
+  Live badge.
+- Skip Intro and Skip Credits are a rounded button with chevrons.
+- Dialogs are Pley's own, as on Android TV, in the app's type and theme: a
+  card over the dimmed page with its buttons in a row, Cancel first and
+  focused where an action can't be undone, and what the Options key offers
+  as a column of buttons. Words and PINs are typed on the Roku's keyboard
+  and PIN pad inside the card, and Back closes it.
+- Sunshine is rounder, as on the web: tiles and their focus ring, buttons,
+  chips, cards and the player's controls have larger corners.
+
+### Fixed
+
+- Back from one of Home's lower rows brings the first row back under the
+  hero.
+- Home's info block no longer stays on the last title while See all has
+  the focus.
+- "Details and pictures from TMDB." reads in every theme and is no longer
+  cut off.
+- The ready-to-watch card no longer shows the page through it.
+- In a light theme, the keyboards and the PIN pad are dark, as the players
+  are, without black lines between their keys; Settings marks the
+  category in use, a title's watched tick sits on the page's color and
+  Now Playing's focused track stands out.
+- Appearance shows the focus on the accent in use.
+- A title's page no longer shifts its rows as the focus moves along its
+  buttons, nor a collection's page its posters.
+- Going down the rows of a title's page, a person's page or Collections
+  shows the focused row whole.
+- A show's Episodes page checks the season it shows.
+- Try again after the server was out of reach brings back the profile:
+  its avatar, Discover, the requests and its theme.
+- When another device answers at a saved server's address, as a server
+  set up anew does, the app says so and how to connect to it again,
+  rather than that it can't reach the server.
+- In the live player's channel list, a channel with nothing on has its
+  name in the middle of its row.
+- The start of a focused row in Settings, Sort libraries or Live TV's
+  categories is no longer shaded by the rail.
+- With the rail open over Settings, the category shown keeps its fill.
+- Live TV's guide no longer offers Rewind and fast forward for earlier
+  and later times, which a Roku's guide keeps to page its channels.
+- In Traditional Chinese, 简体中文 in the language list no longer starts
+  with an empty box.
+- A poster's time left is no longer cut short in French, Spanish and
+  Chinese: it reads "Quedan 1 h 30".
+- A picture subtitle no longer runs under Up Next's card: it rises above
+  the card while the card shows.
+- In light themes, Live TV's guide no longer has a black time bar or a dark
+  fade under its rows.
+- Live TV's time bar no longer cuts the time now or its last time at its
+  ends ("2:05 AM" at 12:05).
+- The focus shows on the category reached past Regions or More groups in
+  Live TV and the live player, and on the track reached past a disc's
+  heading on an album.
+- A title's page no longer goes blank once a side panel over it closes.
+- In Spanish, a playlist's trash button is no longer under its entries.
+- After the language changes, Live TV's guide no longer shows an episode's
+  code or New in the language before.
+- A playlist's line under its cover fits in Chinese.
+- A profile's PIN can have up to 8 digits, as on the other apps.
+- A long message from the server ends at a word, with an ellipsis, rather
+  than in the middle of one.
 
 ## [0.1.16] - 2026-11-28
 

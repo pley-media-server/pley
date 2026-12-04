@@ -83,11 +83,12 @@ class LanguageViewModelTest {
                 Language.Spanish,
                 Language.SimplifiedChinese,
                 Language.TraditionalChinese,
+                Language.Polish,
             ),
             state.choices,
         )
         assertEquals(
-            listOf("Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文"),
+            listOf("Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski"),
             state.choices.map { state.label(it).inEnglish() },
         )
         // The account's, on every device.

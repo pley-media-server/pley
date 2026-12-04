@@ -344,13 +344,42 @@ const OPENCL_HABLE: &str = "tonemap=hable:desat=0";
 /// brightest channel came out as bright as the grade, with the fewest
 /// highlights clipped (7.5 % of pixels against 16 to 19 % for the other
 /// modes; the grade clips 2 %).
-const OPENCL_BT2390: &str = "tonemap=bt2390:tonemap_mode=max:desat=0";
+pub const OPENCL_BT2390: &str = "tonemap=bt2390:tonemap_mode=max:desat=0";
 
 /// The peak BT.2390's `tonemap_opencl` takes for HDR10 that says nothing of
 /// its brightness (no mastering display), in 100 cd/m²: the 1000 cd/m² that
 /// libplacebo takes there ([`PLACEBO_FALLBACK_PEAK`]), rather than PQ's
 /// own peak, which made a 1000 cd/m² ramp's white 218 rather than 253.
 const OPENCL_FALLBACK_PEAK: &str = "peak=10";
+
+/// The options OpenCL's tone mapper gets for `v`'s video. With BT.2390 it
+/// reads Dolby Vision's metadata, which the base layer alone leaves unread
+/// (as libplacebo is told), and tone maps HDR10 without its brightness from
+/// 1000 cd/m², as libplacebo does. FFmpeg's own gets Hable.
+fn opencl_curve(v: &VideoOut) -> String {
+    match (v.opencl_bt2390, v.base_layer_only) {
+        (true, true) => format!("{OPENCL_BT2390}:apply_dovi=0"),
+        (true, false) if v.unknown_peak => format!("{OPENCL_BT2390}:{OPENCL_FALLBACK_PEAK}"),
+        (true, false) => OPENCL_BT2390.to_owned(),
+        (false, _) => OPENCL_HABLE.to_owned(),
+    }
+}
+
+/// OpenCL's tone mapping at `w×h` with `curve` on a Rockchip board's Mali
+/// GPU, between Rockchip's decoder and its encoder
+/// ([`Capabilities::rkmpp_opencl`]): RGA scales the decoder's frames into
+/// P010, which are mapped to OpenCL (Arm's import of their DMA buffers,
+/// in Pley's FFmpeg's Rockchip patch), tone mapped to NV12 and mapped back
+/// into frames of Rockchip's device for the encoder, none of them copied.
+/// Through memory, each 4K frame would be copied out and back in 10 bits
+/// (25 MB), and once more in 8.
+pub fn rkmpp_opencl_tonemap(w: i64, h: i64, curve: &str) -> String {
+    format!(
+        "{},hwmap=derive_device=opencl,tonemap_opencl={curve}:t=bt709:m=bt709:p=bt709:format=nv12,\
+         hwmap=derive_device=rkmpp:reverse=1,format=drm_prime",
+        rkmpp_scale(w, h, "p010le")
+    )
+}
 
 /// OpenCL's tone mapping of Dolby Vision at `w×h` by its own metadata
 /// (`apply_dovi`, the filter's default), between FFmpeg's decoder on
@@ -414,6 +443,15 @@ pub fn untagged_hdr_fix(stream: &MediaStream) -> Option<String> {
     .map(|(_, param)| param)
     .collect();
     (!params.is_empty()).then(|| format!("setparams={}", params.join(":")))
+}
+
+/// A `setparams` filter tagging HDR frames BT.2020 with PQ, or with HLG for
+/// HLG's picture, whatever their decoder said: OpenCL's tone mapper goes by
+/// the tags, and the Mali GPU's route ([`rkmpp_opencl_tonemap`]) passed its
+/// start-up test with frames tagged PQ.
+fn hdr_tags(stream: &MediaStream) -> String {
+    let trc = if hlg_source(stream) { "arib-std-b67" } else { "smpte2084" };
+    format!("setparams=color_primaries=bt2020:color_trc={trc}:colorspace=bt2020nc")
 }
 
 /// Where frames live between decode and encode.
@@ -483,13 +521,18 @@ pub struct VideoOut {
     /// [`Plan::with_share`] does then, `tonemap` becoming OpenCL's
     /// ([`VideoOut::maps_to_opencl`]).
     pub opencl_dovi: bool,
+    /// Where OpenCL tone maps on the Mali GPU ([`Plan::tonemaps_on_mali`]),
+    /// the CPU's tone mapping that takes over when it fails there
+    /// ([`Plan::without_mali_tonemapping`]), where FFmpeg has one.
+    pub mali_fallback: Option<CpuTonemap>,
     /// Dolby Vision profile 7 with a full enhancement layer, made from its
     /// HDR10 base layer alone: HDR10 to every choice of decoder and tone
     /// mapper, and libplacebo leaves its Dolby Vision metadata unread.
     pub base_layer_only: bool,
     /// OpenCL's tone mapper has BT.2390 ([`Capabilities::opencl_bt2390`]).
     pub opencl_bt2390: bool,
-    /// HDR10 whose frames carry no mastering display metadata
+    /// HDR10 (HDR10+ included, whose dynamic metadata OpenCL doesn't read)
+    /// whose frames carry no mastering display metadata
     /// ([`MediaStream::hdr10_metadata`]), which OpenCL's tone mapper is
     /// given a peak for ([`OPENCL_FALLBACK_PEAK`]).
     pub unknown_peak: bool,
@@ -541,6 +584,16 @@ pub struct VideoOut {
     /// A transcode that keeps HDR: HEVC Main 10 in HDR10 or HLG (see
     /// [`hdr_output`]); `None` when it comes out SDR.
     pub hdr: Option<HdrOut>,
+}
+
+/// The CPU's tone mapping ([`Tonemapper::Zscale`]), by the filter that
+/// runs it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CpuTonemap {
+    /// `tonemapx` ([`Capabilities::tonemapx`]), told this.
+    Tonemapx(Tonemapx),
+    /// zimg's chain ([`ZSCALE_TONEMAP`]).
+    Zimg,
 }
 
 /// What `tonemapx` is told of a video ([`tonemapx`]).
@@ -891,6 +944,7 @@ impl Plan {
                         libplacebo_asked: false,
                         qsv_base_layer: false,
                         opencl_dovi: false,
+                        mali_fallback: None,
                         base_layer_only: false,
                         opencl_bt2390: false,
                         unknown_peak: false,
@@ -1043,20 +1097,24 @@ impl Plan {
                     // at all, and VAAPI's scales none in 10 bits. Not 8-bit
                     // video kept at its size: Quick Sync's copy to memory
                     // costs the CPU more than Direct3D's.
-                    // Nor Dolby Vision or HDR10+ that libplacebo or OpenCL
-                    // tone maps, nor profile 5 that tonemapx reshapes:
-                    // Quick Sync's decoder reads neither's metadata, and
-                    // profile 5's colors are only in it.
+                    // Nor Dolby Vision that libplacebo or OpenCL tone maps,
+                    // nor HDR10+ that libplacebo does, nor profile 5 that
+                    // tonemapx reshapes: Quick Sync's decoder reads none of
+                    // that metadata, and profile 5's colors are only in it.
+                    // OpenCL reads no HDR10+, only the static HDR10 metadata
+                    // that Quick Sync's and Rockchip's decoders bring too:
+                    // HDR10+ is HDR10 to it.
                     let resized = (width, height) != (src_width, src_height);
-                    let has_scene_metadata = (range == DynamicRange::DolbyVision && !fel_base)
-                        || range == DynamicRange::Hdr10plus
-                        || src.hdr10plus == Some(true);
+                    let dolby_vision_metadata = range == DynamicRange::DolbyVision && !fel_base;
+                    let has_scene_metadata =
+                        dolby_vision_metadata || range == DynamicRange::Hdr10plus || src.hdr10plus == Some(true);
                     let scene_metadata = has_scene_metadata && tonemap == Some(Tonemapper::Libplacebo);
+                    let metadata_read =
+                        scene_metadata || (dolby_vision_metadata && tonemap == Some(Tonemapper::Opencl));
                     let qsv_first = qsv_decodes(encoder.accel)
                         && !deinterlace
                         && !turned
-                        && !(has_scene_metadata
-                            && matches!(tonemap, Some(Tonemapper::Libplacebo | Tonemapper::Opencl)))
+                        && !metadata_read
                         && !reshaped_on_cpu
                         && (resized || ten_bits || src.bit_depth.unwrap_or(8) > 8);
                     // What Quick Sync could take over where the computer
@@ -1076,21 +1134,46 @@ impl Plan {
                     // where RGA makes P010 (RGA3), never in its own packed
                     // 10-bit format: where its tests didn't pass for the
                     // video, or RGA can't take its size, the CPU decodes.
-                    // Nor Dolby Vision or HDR10+ that libplacebo or OpenCL
-                    // tone maps by their metadata, nor profile 5 that
-                    // tonemapx reshapes by it, which FFmpeg's own decoder
-                    // brings, as for Quick Sync.
+                    // Nor, as for Quick Sync, Dolby Vision that libplacebo or
+                    // OpenCL tone maps, HDR10+ that libplacebo does, or
+                    // profile 5 that tonemapx reshapes. MPP's decoder brings
+                    // Dolby Vision's metadata too, but no tone mapper has
+                    // been tried reshaping RGA's P010 by it; HDR10+'s only
+                    // FFmpeg's own decoder brings.
                     let rkmpp_decodes = encoder.accel == HwAccel::Rkmpp
                         && encoder.hardware
                         && !deinterlace
                         && !turned
                         && rga
-                        && !(has_scene_metadata
-                            && matches!(tonemap, Some(Tonemapper::Libplacebo | Tonemapper::Opencl)))
+                        && !metadata_read
                         && !reshaped_on_cpu
                         && ff.caps.gpu_pipelines.iter().any(|p| {
                             p.accel == HwAccel::Rkmpp && p.codecs.contains(&key) && (!ten_bits || p.p010.contains(&key))
                         });
+                    // HDR that OpenCL tone maps stays on the chip on the Mali
+                    // GPU, where that passed its start-up test
+                    // (`rkmpp_opencl`), from Rockchip's decoder into its
+                    // encoder, tagged BT.2020 with PQ as the test's frames
+                    // were, or with HLG. Not with subtitles burned in, which
+                    // the CPU draws. The CPU's tone mapping takes over where
+                    // it fails.
+                    let mali = ff.caps.rkmpp_opencl
+                        && rkmpp_decodes
+                        && hardware_decoding
+                        && tonemap == Some(Tonemapper::Opencl)
+                        && burn.is_none();
+                    let pipeline = if mali { Pipeline::Gpu(HwAccel::Rkmpp) } else { pipeline };
+                    let tonemap_input = if mali { Some(hdr_tags(src)) } else { tonemap_input };
+                    // tonemapx, told the peak as it would be from the start
+                    // (none of profile 5, which FFmpeg's own decoder brings).
+                    let mali_fallback = (mali && ff.caps.tonemappers.contains(&Tonemapper::Zscale)).then(|| {
+                        if ff.caps.tonemapx {
+                            let peak = src.hdr10_peak.filter(|_| src.has_hdr10_base());
+                            CpuTonemap::Tonemapx(Tonemapx { peak, reshape: false })
+                        } else {
+                            CpuTonemap::Zimg
+                        }
+                    });
                     let hw_decode = match pipeline {
                         Pipeline::Vulkan { .. } => Some("vulkan".to_owned()),
                         Pipeline::D3d11 { .. } => Some("d3d11va".to_owned()),
@@ -1171,9 +1254,11 @@ impl Plan {
                         libplacebo_asked: req.options.tonemap == TonemapMode::Libplacebo,
                         qsv_base_layer,
                         opencl_dovi,
+                        mali_fallback,
                         base_layer_only: fel_base,
                         opencl_bt2390: ff.caps.opencl_bt2390,
-                        unknown_peak: range == DynamicRange::Hdr10 && src.hdr10_metadata == Some(false),
+                        unknown_peak: matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
+                            && src.hdr10_metadata == Some(false),
                         placebo_fallback_peak: ff.caps.placebo_fallback_peak,
                         tonemapx,
                         amf_upload,
@@ -1512,6 +1597,37 @@ impl Plan {
             v.hw_decode = None;
             v.gpu_scale = None;
             v.pipeline = Pipeline::Software;
+        }
+        plan
+    }
+
+    /// Whether OpenCL tone maps this plan's HDR on the Mali GPU, the frames
+    /// mapped from Rockchip's decoder to it and back to Rockchip's encoder
+    /// ([`rkmpp_opencl_tonemap`]).
+    pub fn tonemaps_on_mali(&self) -> bool {
+        self.video.as_ref().is_some_and(|v| {
+            !v.copy && v.pipeline == Pipeline::Gpu(HwAccel::Rkmpp) && v.tonemap == Some(Tonemapper::Opencl)
+        })
+    }
+
+    /// This plan with the CPU tone mapping in place of OpenCL on the Mali
+    /// GPU, where that failed ([`Plan::tonemaps_on_mali`]): Rockchip's
+    /// decoder and RGA bring the frames to memory in 10 bits, as on a board
+    /// without OpenCL, into the same encoder. Without tonemapx or zimg,
+    /// OpenCL tone maps them there.
+    pub fn without_mali_tonemapping(&self) -> Plan {
+        let mut plan = self.clone();
+        if plan.tonemaps_on_mali()
+            && let Some(v) = plan.video.as_mut()
+        {
+            v.pipeline = Pipeline::Software;
+            if let Some(cpu) = v.mali_fallback {
+                v.tonemap = Some(Tonemapper::Zscale);
+                v.tonemapx = match cpu {
+                    CpuTonemap::Tonemapx(t) => Some(t),
+                    CpuTonemap::Zimg => None,
+                };
+            }
         }
         plan
     }
@@ -2193,6 +2309,13 @@ impl Plan {
                 }
                 HwAccel::Qsv => format!("vpp_qsv=w={w}:h={h}:format={format}"),
                 HwAccel::Videotoolbox => format!("scale_vt=w={w}:h={h}"),
+                // HDR tone mapped on the Mali GPU, its tags set first.
+                HwAccel::Rkmpp if v.tonemap == Some(Tonemapper::Opencl) => v
+                    .tonemap_input
+                    .iter()
+                    .map(|f| format!("{f},"))
+                    .chain([rkmpp_opencl_tonemap(w, h, &opencl_curve(v))])
+                    .collect(),
                 HwAccel::Rkmpp => rkmpp_scale(w, h, format),
                 _ => format!("scale_cuda=w={w}:h={h}:format={format}"),
             };
@@ -2295,16 +2418,7 @@ impl Plan {
             Some(Tonemapper::Opencl) if v.maps_to_opencl() => {}
             Some(Tonemapper::Opencl) => {
                 pre.extend(v.tonemap_input.clone());
-                // With BT.2390 it reads Dolby Vision's metadata, which the
-                // base layer alone leaves unread (as libplacebo is told).
-                // HDR10 without its brightness from 1000 cd/m², as libplacebo.
-                let curve = match (v.opencl_bt2390, v.base_layer_only) {
-                    (true, true) => format!("{OPENCL_BT2390}:apply_dovi=0"),
-                    (true, false) if v.unknown_peak => format!("{OPENCL_BT2390}:{OPENCL_FALLBACK_PEAK}"),
-                    (true, false) => OPENCL_BT2390.to_owned(),
-                    (false, _) => OPENCL_HABLE.to_owned(),
-                };
-                pre.push(opencl_tonemap(&curve));
+                pre.push(opencl_tonemap(&opencl_curve(v)));
                 if scale_needed {
                     pre.push(format!("scale={}:{}:flags=bicubic", v.width, v.height));
                 }
@@ -4020,6 +4134,17 @@ mod tests {
         assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), None));
         let v = Plan::build(&request(), &hdr, &opencl, None).unwrap().video.unwrap();
         assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), Some("rkmpp")));
+        // So does HDR10+: OpenCL reads none of it, only the static HDR10
+        // metadata Rockchip's decoder brings too.
+        let mut plus = ten_bit(media(DynamicRange::Hdr10plus, None));
+        plus.streams[0].hdr10plus = Some(true);
+        let v = Plan::build(&request(), &plus, &opencl, None).unwrap().video.unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), Some("rkmpp")));
+        // Not Dolby Vision that also has HDR10+: OpenCL reads its metadata.
+        let mut dv_plus = dv.clone();
+        dv_plus.streams[0].hdr10plus = Some(true);
+        let v = Plan::build(&request(), &dv_plus, &opencl, None).unwrap().video.unwrap();
+        assert_eq!((v.tonemap, v.hw_decode.as_deref()), (Some(Tonemapper::Opencl), None));
 
         // RGA2 (RK3568) makes none: the CPU decodes, as it scales.
         let ff = rockchip(&["hevc", "hevc10"], &[]);
@@ -4029,6 +4154,246 @@ mod tests {
         let args = args_string(&plan, 0, 2);
         assert!(!args.contains("rkmpp=rk") && !args.contains("scale_rkrga"), "{args}");
         assert!(args.contains("-c:v h264_rkmpp"), "{args}");
+    }
+
+    /// An RK3588 board whose Mali GPU passed the start-up test of OpenCL's
+    /// route between Rockchip's decoder and encoder (`rkmpp_opencl`): OpenCL
+    /// tone maps first, with BT.2390, zimg after it.
+    fn mali() -> Ffmpeg {
+        let mut ff = rockchip(&["hevc", "hevc10"], &["hevc10"]);
+        ff.caps.tonemappers = vec![Tonemapper::Opencl, Tonemapper::Zscale];
+        ff.caps.opencl_bt2390 = true;
+        ff.caps.rkmpp_opencl = true;
+        ff
+    }
+
+    /// The Mali GPU's route from the scaler on: RGA's P010 mapped to
+    /// OpenCL, tone mapped with `curve`, mapped back to Rockchip's device.
+    fn mali_route(curve: &str) -> String {
+        format!(
+            "scale_rkrga=w=1920:h=1080:format=p010le:force_original_aspect_ratio=disable,hwmap=derive_device=opencl,\
+             tonemap_opencl={curve}:t=bt709:m=bt709:p=bt709:format=nv12,hwmap=derive_device=rkmpp:reverse=1,\
+             format=drm_prime[vout]"
+        )
+    }
+
+    #[test]
+    fn rockchip_tone_maps_hdr_on_the_mali_gpu_without_copies() {
+        let ff = mali();
+        let hdr = ten_bit(media(DynamicRange::Hdr10, None));
+        let plan = Plan::build(&request(), &hdr, &ff, None).unwrap();
+        assert!(plan.tonemaps_on_mali() && plan.decodes_on_rkmpp());
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!(
+            (v.pipeline, v.hw_decode.as_deref(), v.tonemap),
+            (Pipeline::Gpu(HwAccel::Rkmpp), Some("rkmpp"), Some(Tonemapper::Opencl))
+        );
+        let args = args_string(&plan, 0, 2);
+        // Rockchip's device alone: OpenCL's is made from it by the mapping.
+        assert!(args.contains(RKMPP_DECODE_ARGS), "{args}");
+        assert!(!args.contains("opencl=ocl") && !args.contains("-filter_hw_device"), "{args}");
+        assert!(!args.contains("hwupload") && !args.contains("hwdownload"), "nothing copied: {args}");
+        // Tagged HDR10 whatever the decoder says, as the start-up test's frames were.
+        let tags = "setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc";
+        assert!(args.contains(&format!("[0:0]{tags},{}", mali_route(OPENCL_BT2390))), "{args}");
+        assert!(args.contains("-c:v h264_rkmpp -rc_mode VBR -b:v 8000k"), "{args}");
+        let status = plan.video_plan(&hdr, None).unwrap();
+        assert_eq!(
+            (status.pipeline.as_deref(), status.decoder.as_deref(), status.tonemap),
+            (Some("gpu"), Some("rkmpp"), Some(Tonemapper::Opencl))
+        );
+
+        // HLG keeps its transfer; HDR10 that says nothing of its brightness
+        // is tone mapped from 1000 cd/m², as from memory.
+        let mut hlg = ten_bit(media(DynamicRange::Hlg, None));
+        hlg.streams[0].color_transfer = Some("arib-std-b67".into());
+        let args = args_string(&Plan::build(&request(), &hlg, &ff, None).unwrap(), 0, 2);
+        assert!(
+            args.contains(
+                "[0:0]setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc,scale_rkrga"
+            )
+        );
+        let mut unknown = hdr.clone();
+        unknown.streams[0].hdr10_metadata = Some(false);
+        let args = args_string(&Plan::build(&request(), &unknown, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains(&mali_route(&format!("{OPENCL_BT2390}:peak=10"))), "{args}");
+        let mut unknown_plus = unknown.clone();
+        (unknown_plus.streams[0].dynamic_range, unknown_plus.streams[0].hdr10plus) =
+            (Some(DynamicRange::Hdr10plus), Some(true));
+        let args = args_string(&Plan::build(&request(), &unknown_plus, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains(&mali_route(&format!("{OPENCL_BT2390}:peak=10"))), "HDR10+ alike: {args}");
+        // Profile 7's base layer alone, its metadata unread.
+        let mut fel = ten_bit(media(DynamicRange::DolbyVision, Some(7)));
+        fel.streams[0].dv_bl_compat = Some(6);
+        fel.streams[0].dv_el = Some(DolbyVisionLayer::Fel);
+        let plan = Plan::build(&request(), &fel, &ff, None).unwrap();
+        assert!(plan.tonemaps_on_mali());
+        assert!(args_string(&plan, 0, 2).contains(&mali_route(&format!("{OPENCL_BT2390}:apply_dovi=0"))));
+        // HDR10+ as HDR10, its dynamic metadata unread by OpenCL.
+        let mut plus = ten_bit(media(DynamicRange::Hdr10plus, None));
+        plus.streams[0].hdr10plus = Some(true);
+        let plan = Plan::build(&request(), &plus, &ff, None).unwrap();
+        assert!(plan.tonemaps_on_mali() && plan.decodes_on_rkmpp());
+        assert!(args_string(&plan, 0, 2).contains(&format!("[0:0]{tags},{}", mali_route(OPENCL_BT2390))));
+        // HEVC out: the same route into hevc_rkmpp.
+        let mut hevc = mali();
+        hevc.caps.encoders.insert(0, EncoderInfo { name: "hevc_rkmpp".into(), codec: VideoCodec::Hevc, ..rkmpp() });
+        let mut req = request();
+        req.video.as_mut().unwrap().codec = VideoCodec::Hevc;
+        let args = args_string(&Plan::build(&req, &hdr, &hevc, None).unwrap(), 0, 2);
+        assert!(args.contains(&mali_route(OPENCL_BT2390)) && args.contains("-c:v hevc_rkmpp"), "{args}");
+    }
+
+    #[test]
+    fn the_mali_gpu_tone_maps_only_what_its_route_was_tried_for() {
+        let ff = mali();
+        let hdr = ten_bit(media(DynamicRange::Hdr10, None));
+        // Through memory, OpenCL's device of its own (the route before).
+        let through_memory = |plan: &Plan| {
+            let v = plan.video.as_ref().unwrap();
+            let args = args_string(plan, 0, 2);
+            assert!(!plan.tonemaps_on_mali() && v.pipeline == Pipeline::Software, "{args}");
+            assert!(args.contains("-init_hw_device opencl=ocl -filter_hw_device ocl"), "{args}");
+            assert!(args.contains("format=p010,hwupload,tonemap_opencl=") && !args.contains("hwmap"), "{args}");
+            args
+        };
+
+        // No start-up test passed: RGA brings the frames to memory.
+        let mut untried = mali();
+        untried.caps.rkmpp_opencl = false;
+        let args = through_memory(&Plan::build(&request(), &hdr, &untried, None).unwrap());
+        assert!(args.contains("format=p010le:force_original_aspect_ratio=disable,hwdownload,format=p010le"), "{args}");
+
+        // Subtitles burned in: the CPU draws them on frames from memory.
+        let mut req = request();
+        req.subtitle = Some(SubtitleBurnRequest { stream_index: Some(3), external_path: None });
+        let plan = Plan::build(&req, &hdr, &ff, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().gpu_scale, Some(HwAccel::Rkmpp));
+        through_memory(&plan);
+
+        // Dolby Vision read by its metadata: FFmpeg's own decoder, on the CPU.
+        let dv = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
+        let plan = Plan::build(&request(), &dv, &ff, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().hw_decode, None);
+        through_memory(&plan);
+
+        // RGA2 makes no P010: the CPU decodes, as it scales.
+        let mut rga2 = mali();
+        rga2.caps.gpu_pipelines[0].p010.clear();
+        let plan = Plan::build(&request(), &hdr, &rga2, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().hw_decode, None);
+        through_memory(&plan);
+
+        // zimg asked for; hardware decoding off.
+        let mut zimg = request();
+        zimg.options.tonemap = TonemapMode::Zscale;
+        assert!(!Plan::build(&zimg, &hdr, &ff, None).unwrap().tonemaps_on_mali());
+        let mut off = request();
+        off.options.hardware_decoding = false;
+        assert!(!Plan::build(&off, &hdr, &ff, None).unwrap().tonemaps_on_mali());
+        // SDR stays on RGA's NV12.
+        let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        assert!(!plan.tonemaps_on_mali());
+        assert!(
+            args_string(&plan, 0, 2)
+                .contains("[0:0]scale_rkrga=w=1920:h=1080:format=nv12:force_original_aspect_ratio=disable[vout]")
+        );
+
+        // A software encoder standing in: RGA's frames come to memory, and
+        // OpenCL tone maps them there for x264.
+        let plan = Plan::build(&request(), &hdr, &ff, None).unwrap();
+        let ctx = ArgsContext {
+            input: Path::new("/media/movie.mkv"),
+            encoder: Some(&ff.caps.encoders[1]),
+            relative_split_times: true,
+            preset: None,
+            shader_cache: None,
+        };
+        let args: Vec<String> = plan.ffmpeg_args(&ctx, 0, 2).iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        let args = args.join(" ");
+        assert!(args.contains(RKMPP_DECODE_ARGS) && args.contains("-init_hw_device opencl=ocl"), "{args}");
+        assert!(args.contains("hwdownload,format=p010le,setparams=") && !args.contains("hwmap"), "{args}");
+        assert!(args.contains("-c:v libx264"), "{args}");
+        assert_eq!(plan.video_plan(&hdr, Some(&ff.caps.encoders[1])).unwrap().pipeline.as_deref(), Some("hybrid"));
+    }
+
+    #[test]
+    fn the_cpu_tone_maps_where_the_mali_gpu_fails() {
+        let ff = mali();
+        let hdr = ten_bit(media(DynamicRange::Hdr10, None));
+        let plan = Plan::build(&request(), &hdr, &ff, None).unwrap();
+        // zimg, from frames Rockchip's decoder and RGA bring to memory, into
+        // Rockchip's encoder.
+        let taken = plan.without_mali_tonemapping();
+        let v = taken.video.as_ref().unwrap();
+        assert!(!taken.tonemaps_on_mali() && taken.decodes_on_rkmpp());
+        assert_eq!(
+            (v.pipeline, v.tonemap, v.gpu_scale),
+            (Pipeline::Software, Some(Tonemapper::Zscale), Some(HwAccel::Rkmpp))
+        );
+        let args = args_string(&taken, 0, 2);
+        assert!(args.contains(RKMPP_DECODE_ARGS) && !args.contains("opencl"), "{args}");
+        assert!(
+            args.contains(&format!(
+                "[0:0]scale_rkrga=w=1920:h=1080:format=p010le:force_original_aspect_ratio=disable,hwdownload,\
+                 format=p010le,setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc,\
+                 {ZSCALE_TONEMAP},format=nv12[vout]"
+            )),
+            "{args}"
+        );
+        assert!(args.contains("-c:v h264_rkmpp"), "{args}");
+        let status = taken.video_plan(&hdr, None).unwrap();
+        assert_eq!((status.pipeline.as_deref(), status.tonemap), (Some("hybrid"), Some(Tonemapper::Zscale)));
+        // Its decoder failing too while every job is kept off the Mali GPU:
+        // the CPU decodes as well.
+        let args = args_string(&taken.without_rkmpp_decoding(), 0, 2);
+        assert!(!args.contains("rkmpp=rk") && args.contains("zscale=") && args.contains("-c:v h264_rkmpp"), "{args}");
+        // Where it was the decoder that failed on the Mali GPU's route: the
+        // CPU decodes, and OpenCL tone maps its frames from memory, as
+        // without the route.
+        let decoded = plan.without_rkmpp_decoding();
+        let v = decoded.video.as_ref().unwrap();
+        assert!(!decoded.tonemaps_on_mali() && !decoded.decodes_on_rkmpp());
+        assert_eq!((v.pipeline, v.tonemap), (Pipeline::Software, Some(Tonemapper::Opencl)));
+        let args = args_string(&decoded, 0, 2);
+        assert!(
+            !args.contains("rkmpp=rk") && args.contains("-init_hw_device opencl=ocl -filter_hw_device ocl"),
+            "{args}"
+        );
+        assert!(args.contains("format=p010,hwupload,tonemap_opencl=") && !args.contains("hwmap"), "{args}");
+        assert!(args.contains("-c:v h264_rkmpp"), "{args}");
+
+        // tonemapx where FFmpeg has it, told the peak, from RGA's P010 into
+        // NV12 for the encoder. The Mali GPU's own plan reads no first
+        // frames for it: OpenCL reads the metadata itself.
+        let mut with_tonemapx = mali();
+        with_tonemapx.caps.tonemapx = true;
+        let mut bright = hdr.clone();
+        bright.streams[0].hdr10_peak = Some(4000);
+        let plan = Plan::build(&request(), &bright, &with_tonemapx, None).unwrap();
+        assert!(plan.tonemaps_on_mali() && plan.wants_hdr10_peak(&hdr).is_none());
+        let taken = plan.without_mali_tonemapping();
+        let v = taken.video.as_ref().unwrap();
+        assert_eq!(
+            (v.tonemap, v.tonemapx),
+            (Some(Tonemapper::Zscale), Some(Tonemapx { peak: Some(4000), reshape: false }))
+        );
+        let args = args_string(&taken, 0, 2);
+        assert!(args.contains(&format!("{},format=nv12[vout]", tonemapx(Some(4000), false, true))), "{args}");
+        assert!(!args.contains("zscale=") && !args.contains("opencl"), "{args}");
+        let status = taken.video_plan(&bright, None).unwrap();
+        assert_eq!((status.tonemap, status.tonemapx), (Some(Tonemapper::Zscale), true));
+
+        // Without zimg, OpenCL tone maps from memory.
+        let mut no_zimg = mali();
+        no_zimg.caps.tonemappers = vec![Tonemapper::Opencl];
+        let taken = Plan::build(&request(), &hdr, &no_zimg, None).unwrap().without_mali_tonemapping();
+        assert_eq!(taken.video.as_ref().unwrap().tonemap, Some(Tonemapper::Opencl));
+        assert!(args_string(&taken, 0, 2).contains("format=p010,hwupload,tonemap_opencl="));
+
+        // Other plans are left as they are.
+        let sdr = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        assert_eq!(args_string(&sdr.without_mali_tonemapping(), 0, 2), args_string(&sdr, 0, 2));
     }
 
     #[test]
@@ -4687,6 +5052,16 @@ mod tests {
         assert_ne!(v.hw_decode.as_deref(), Some("qsv"));
         let args = args_string(&plan, 0, 2);
         assert!(!args.contains("-hwaccel qsv") && !args.contains("vpp_qsv"), "{args}");
+        // HDR10+ is HDR10 to OpenCL: Quick Sync decodes and scales it.
+        let plan = Plan::build(&request(), &hdr10plus, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!(
+            (v.tonemap, v.hw_decode.as_deref(), v.gpu_scale),
+            (Some(Tonemapper::Opencl), Some("qsv"), Some(HwAccel::Qsv))
+        );
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("-hwaccel qsv") && args.contains("vpp_qsv"), "{args}");
+        assert!(!args.contains("apply_dovi=0"), "{args}");
     }
 
     /// Picture subtitles are burned in on the CPU. Quick Sync decodes and

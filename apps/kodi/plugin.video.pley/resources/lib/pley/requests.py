@@ -9,7 +9,6 @@ from __future__ import annotations
 import urllib.parse
 
 from . import api, kodi, words
-from . import layout as L
 from .profiles import sentence
 
 # The summary as the service last read it (news.py), for the plugin: JSON,
@@ -24,12 +23,15 @@ LIVE = "pley.requests.live"
 ASKING = "pley.asking"
 
 # The stage pills' colors (pending amber; on its way blue; ready green;
-# refused red; gone gray), in pley's palette.
+# refused red; gone gray), in Midnight's colors: Kodi's lists are drawn in
+# its skin, not in a profile's theme (Pley's window recolors them, STAGE_TOKENS).
 AMBER = "FFF59E0B"
-BLUE = L.ACCENT
+BLUE = "FF38BDF8"
 GREEN = "FF3FB27F"
-RED = L.DANGER_TEXT
-GRAY = L.MUTED
+RED = "FFFF6B70"
+GRAY = "FFA1A9B6"
+# Each of them as the theme's token, for Pley's window.
+STAGE_TOKENS = {AMBER: "warning", BLUE: "accent", GREEN: "success", RED: "danger", GRAY: "muted"}
 STAGE_COLORS = {
     "pending": AMBER,
     "approved": BLUE,

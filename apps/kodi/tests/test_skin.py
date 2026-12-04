@@ -162,7 +162,10 @@ class SkinTest(unittest.TestCase):
             gap = int(row.findtext("itemgap"))
             self.assertEqual(int(badge.findtext("left")), -(int(icon.findtext("left")) + int(icon.findtext("width")) + gap))
             self.assertEqual(icon.findtext("texture"), "icon-shush.png")
-            self.assertEqual(badge.findtext("texturenofocus"), "badge.png")
+            rating = controls[str(L.meta_piece(line, 0)[3])]
+            for part in ("texturenofocus", "textcolor"):
+                self.assertEqual(badge.findtext(part), rating.findtext(part), "boxed as the content rating is")
+            self.assertEqual(badge.find("texturenofocus").get("colordiffuse"), rating.find("texturenofocus").get("colordiffuse"))
 
     def test_the_sign_in_has_what_signin_py_fills(self):
         ids = {int(c.get("id")) for c in parse(L.SIGNIN_WINDOW).iter("control") if c.get("id")}

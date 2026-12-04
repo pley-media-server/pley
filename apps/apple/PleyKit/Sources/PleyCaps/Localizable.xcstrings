@@ -16,6 +16,12 @@
             "value" : "%@ (niveau %@)"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (poziom %@)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43,6 +49,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ non"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie"
           }
         },
         "zh-Hans" : {
@@ -74,6 +86,12 @@
             "value" : "%@ oui"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tak"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101,6 +119,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ bits"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bit"
           }
         },
         "zh-Hans" : {
@@ -132,6 +156,12 @@
             "value" : "%@ : %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -159,6 +189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décodeurs audio : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dekodery dźwięku: %@"
           }
         },
         "zh-Hans" : {
@@ -239,6 +275,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Sortie audio : %@, %lld canaux"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wyjście audio: %@, %lld kanały"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wyjście audio: %@, %lld kanałów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wyjście audio: %@, %lld kanał"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wyjście audio: %@, %lld kanału"
                 }
               }
             }
@@ -339,6 +405,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wyjście audio: %@, %lld kanały, dźwięk przestrzenny"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wyjście audio: %@, %lld kanałów, dźwięk przestrzenny"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wyjście audio: %@, %lld kanał, dźwięk przestrzenny"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wyjście audio: %@, %lld kanału, dźwięk przestrzenny"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -380,6 +476,12 @@
             "value" : "Appareil : %@, %@ (simulateur), niveau %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urządzenie: %@, %@ (symulator), poziom %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -407,6 +509,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appareil : %@, %@, niveau %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urządzenie: %@, %@, poziom %@"
           }
         },
         "zh-Hans" : {
@@ -438,6 +546,12 @@
             "value" : "Profils Dolby Vision : %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile Dolby Vision: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -465,6 +579,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HDR lu tel quel : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR odtwarzane bez zmian: %@"
           }
         },
         "zh-Hans" : {
@@ -496,6 +616,12 @@
             "value" : "HDR : %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -523,6 +649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décodage matériel : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dekodowanie sprzętowe: %@"
           }
         },
         "zh-Hans" : {
@@ -554,6 +686,12 @@
             "value" : "Aucun décodeur vidéo"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak dekodera wideo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -581,6 +719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écran : %@, %@ Hz"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: %@, %@ Hz"
           }
         },
         "zh-Hans" : {
@@ -612,6 +756,12 @@
             "value" : "Écran : %@, %@ Hz, Ajuster le contenu activé"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: %@, %@ Hz, włączone „Dopasuj zawartość”"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -639,6 +789,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écran : inconnu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: nieznany"
           }
         },
         "zh-Hans" : {
@@ -670,6 +826,12 @@
             "value" : "tout profil"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dowolny profil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -697,6 +859,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "compatible"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dostępne"
           }
         },
         "zh-Hans" : {
@@ -728,6 +896,12 @@
             "value" : "marge %@×"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zapas jasności %@×"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -755,6 +929,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "niveau %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "poziom %@"
           }
         },
         "zh-Hans" : {
@@ -786,6 +966,12 @@
             "value" : "modes %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tryby %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -813,6 +999,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "aucun"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "brak"
           }
         },
         "zh-Hans" : {
@@ -844,6 +1036,12 @@
             "value" : "non indiqué"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie podano"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -871,6 +1069,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "non compatible"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "niedostępne"
           }
         },
         "zh-Hans" : {
@@ -902,6 +1106,12 @@
             "value" : "inconnu"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nieznany"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -931,6 +1141,12 @@
             "value" : "jusqu’à %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "do %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -958,6 +1174,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "jusqu’à %@ à %@ i/s"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "do %@ przy %@ kl./s"
           }
         },
         "zh-Hans" : {

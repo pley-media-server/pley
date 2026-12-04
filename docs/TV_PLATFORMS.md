@@ -32,8 +32,9 @@ It isn't in a store: it is installed on a TV in developer mode.
 
 ## Install
 
-There is no store release: build the package ([Commands](#commands)), then
-install it on a TV in developer mode.
+There is no store release: take the package from a Pley release and sign it
+([Installing a release](#installing-a-release-of-the-web-app)), or build it
+([Commands](#commands)), then install it on a TV in developer mode.
 
 1. **Certificate.** TVs from 2023 (Tizen 7.0) in developer mode, and the TV
    emulator, install only packages signed with a Samsung certificate
@@ -44,7 +45,9 @@ install it on a TV in developer mode.
    mode On with your computer's IP address, then restart the TV.
 3. `sdb connect <TV address>`; `sdb devices` names the target.
 4. With a Samsung certificate, run `tizen install-permit -t <target>` once.
-5. `tizen install -n pley.wgt -t <target> -- apps/tizen/out`.
+5. `tizen install -n pley.wgt -t <target> -- apps/tizen/out`, or a
+   release's package once signed
+   ([Installing a release](#installing-a-release-of-the-web-app)).
 
 The native Samsung app installs the same way, as a `.tpk`
 ([Setting up](#setting-up)).
@@ -447,7 +450,7 @@ also what waits for them, in red while some failed.
 
 ### Language
 
-The app is in English, French, Spanish and Chinese
+The app is in English, French, Spanish, Chinese and Polish
 ([API.md](API.md#language)): the account's language, else the one picked on
 this TV, else the TV's, else the server's, else English. Simplified and
 Traditional Chinese are separate languages: a `zh-Hans` or plain `zh` tag
@@ -460,8 +463,8 @@ apps.
   has it at the top right, on the logo's line. It names the language shown
   by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it, Left and Right don't. OK opens a side panel:
   Automatic, with what that is on this TV (its language, else the
-  server's, else English), then English, Français, Español, 简体中文 and
-  繁體中文, the choice in force checked. A choice shows at once and is kept on the TV
+  server's, else English), then English, Français, Español, 简体中文,
+  繁體中文 and Polski, the choice in force checked. A choice shows at once and is kept on the TV
   (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's
   own language comes first, and its Automatic is this choice.
 - **The TV's language:** what Tizen's system information says
@@ -482,7 +485,7 @@ apps.
 - **Settings → Profile → Language:** Automatic, with what that is on
   this TV: the one picked with the globe, else its language, or the
   server's on a TV in a language Pley doesn't have; then English, Français,
-  Español, 简体中文 and 繁體中文, each named in itself. A choice is the profile's on all its
+  Español, 简体中文, 繁體中文 and Polski, each named in itself. A choice is the profile's on all its
   devices (`PUT /api/me/language`). A Pley from before languages keeps no
   account's language (its `GET /api/server` names none, and the route
   answers 404 or 405): there the row is this TV's, as the globe picks it,
@@ -493,11 +496,15 @@ apps.
 - **Dates and numbers** are written with `Intl` in the language shown,
   with the TV's region when the TV is in that language, so `en-GB` keeps
   its day before the month. The TVs' engines have no `Intl.PluralRules`:
-  the plural forms of English, French and Spanish are written in the app,
-  as CLDR has them; Chinese has only `other`.
+  the plural forms of English, French, Spanish and Polish are written in
+  the app, as CLDR has them (Polish has four: `one`, `few`, `many` and
+  `other`); Chinese has only `other`.
+- **Letters:** the app packages Roboto's Latin and Latin Extended subsets,
+  so Polish's ą, ę, ł, ś and ż are drawn in Roboto like the rest; Chinese
+  is drawn in the TV's own fonts.
 - **The words** are in `packages/tv/src/i18n/locales/<language>/<area>.json`,
-  in the web app's format (`{{name}}`, `_one`, `_many`, `_other`), all
-  five languages in the app's script. A key is typed from the English
+  in the web app's format (`{{name}}`, `_one`, `_few`, `_many`, `_other`),
+  all six languages in the app's script. A key is typed from the English
   files, so a wrong one fails the type check; English stands in for a word
   missing elsewhere, and the tests check every language has every word.
 
@@ -560,6 +567,7 @@ in each package has Bun run the tools (TypeScript, Vitest).
 ```sh
 bun run tv:check                     # type checks and tests: picture-subtitles, placeholder, packages/tv, the Samsung app
 bun run tizen                        # apps/tizen/out/pley.wgt, signed
+bun run tizen --unsigned             # apps/tizen/out/pley-unsigned.wgt, the release's package
 bun run --cwd apps/tizen build       # only the app's dist/; --dev keeps it readable
 ```
 
@@ -594,7 +602,7 @@ its packages into the SDK by hand and it runs on WHPX.
 |---|---|
 | `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)) |
 | `state.ts`, `platform.ts` | What the TV keeps (servers, sign-ins, settings, a per-install id, what requests are for the profile, the language shown last); what the app's shell provides |
-| `i18n/` | The words in English, French, Spanish and Chinese, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
+| `i18n/` | The words in English, French, Spanish, Chinese and Polish, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
 | `requests.ts` | Requests' words and rules: badges, a title's one main action, the season picker, stages, what may be done to a request, the server's answers |
 | `ui/focus.ts`, `ui/input.ts`, `ui/keys.ts` | Focus, remote keys, a pointer and its wheel |
 | `ui/themes.ts`, `ui/theme.css` | The themes and accents from `packages/themes/themes.json`, as the app's colors; the styles that draw in them |
@@ -751,10 +759,31 @@ ladder`.
 ## Releases
 
 The app is the `samsung` unit in [RELEASING.md](RELEASING.md); the native
-app is `samsung-native` ([Installing a release](#installing-a-release)). The
-web app's package is signed with a Samsung certificate, so it is made by hand
-(`bun run tizen`); keep the author certificate, since every store update
-must be signed with it.
+app is `samsung-native` ([Installing a release](#installing-a-release)).
+For a store release, keep the author certificate: every store update must be
+signed with it.
+
+The web app is released with the other units all the same, so its version
+goes up with its changes. Community catalogs such as Apps2Samsung offer an
+installed app an update only when the version in its `config.xml` is newer.
+
+### Installing a release of the web app
+
+Pley's releases have the web app's package, `pley-samsung-web-<version>.wgt`,
+unsigned: TVs from 2023 take a package only when it is signed with a
+certificate that lists the TV, which only its owner can make, and older
+ones with their owner's author certificate ([Install](#install)). Signed
+with yours, it installs as a package built here does:
+
+```sh
+tizen package -t wgt -s <profile> -- pley-samsung-web-<version>.wgt
+tizen install -n pley-samsung-web-<version>.wgt -t <target> -- <its folder>
+```
+
+The release's build is `bun run tizen --unsigned`
+(`apps/tizen/out/pley-unsigned.wgt`): `dist/` zipped, with nothing signed.
+Community installers such as Apps2Samsung sign a package with the user's
+certificate as they install it.
 
 Store requirements (**Samsung Apps TV Seller Office**): a public seller
 launches in the United States only; other countries need a partner
@@ -989,21 +1018,25 @@ and the music's reports share one queue, which the switch waits up to
 
 ### Language
 
-The native app is in English, French, Spanish and Chinese, in the language
+The native app is in English, French, Spanish, Chinese and Polish, in the language
 [API.md](API.md#language) describes: the account's, else the one picked on
 this TV, else the TV's own when Pley has it, else the server's, else
 English (`packages/tv/test/fixtures/language.json` pins the order for both
 Samsung apps). Simplified and Traditional Chinese are separate languages:
 `zh-Hans` or plain `zh` picks 简体中文, `zh-Hant` or a `zh-TW`, `zh-HK` or
-`zh-MO` tag picks 繁體中文.
+`zh-MO` tag picks 繁體中文. The app ships Roboto with its Latin and Latin
+Extended letters in one file a weight (`shared/res/fonts`, made by
+`scripts/fonts.py`), so Polish's ą, ę, ł, ś and ż are drawn in Roboto like the
+rest; Chinese is drawn in the TV's own
+fonts.
 
 Choose your server and typing an address have a small globe at the bottom
 right, the sign-in code at the top right on the logo's line, as the web
 Samsung app has it (`ButtonKind.Small`: 32 tall, no fill until focused),
 naming the language shown by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it. OK opens a side
 panel: "Automatic (English)" (the TV's language where Pley has it, else
-the server's, else English), then English, Français, Español, 简体中文 and
-繁體中文, the choice in force checked. A choice shows at once, the screen drawn again in
+the server's, else English), then English, Français, Español, 简体中文,
+繁體中文 and Polski, the choice in force checked. A choice shows at once, the screen drawn again in
 it with the globe focused and an address being typed kept, and is kept in
 the TV's preferences (`pley.deviceLanguage`); Automatic forgets it. Signed
 in, an account's own language comes first, and its Automatic is this
@@ -1018,7 +1051,7 @@ the next page, which the profile brings its own language to.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français, Español, 简体中文 and 繁體中文, each in itself. Choosing
+Français, Español, 简体中文, 繁體中文 and Polski, each in itself. Choosing
 one sends `PUT /api/me/language`, and the app shows it once the server has
 it. A Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -1032,15 +1065,16 @@ the language, in the TV's region format when the TV is in that language
 
 The words are in `src/Pley.Tv.Core/Locales/<language>/<area>.json`, a file
 per area of the app, in the format of the server's and the web app's
-catalogs (i18next's: nested keys, `{{name}}` for values, `_one`, `_many`
-and `_other` for counts), built into the Core library and read with
+catalogs (i18next's: nested keys, `{{name}}` for values, `_one`, `_few`,
+`_many` and `_other` for counts), built into the Core library and read with
 `Strings` (`Strings.T("signin.servers.title")`, `Strings.Count(key, n)`).
 JSON rather than .NET's resx: the same files and format as the rest of
 Pley, so the web app's words carry over as they are, plurals by CLDR's
-rules, which resx has no form for (Chinese has only `other`), and no
-satellite assemblies to package. A word a language lacks shows in English.
-The Core's tests hold every language to English's keys, its own plural
-forms and the same values, French and Spanish to their punctuation.
+rules, which resx has no form for (Chinese has only `other`; Polish has
+`one`, `few`, `many` and `other`), and no satellite assemblies to package.
+A word a language lacks shows in English. The Core's tests hold every
+language to English's keys, its own plural forms and the same values,
+French, Spanish and Polish to their punctuation.
 
 ### Appearance
 

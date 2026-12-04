@@ -43,7 +43,7 @@ data class DeviceLanguageUiState(
  * The language picker of the screens shown before signing in, on phones
  * and TVs (docs/ANDROID.md, "Language"): "Automatic", the system's
  * language where Pley has it, else English, then English, Français,
- * Español, 简体中文 and 繁體中文. A pick shows at once and is remembered on the device
+ * Español, 简体中文, 繁體中文 and Polski. A pick shows at once and is remembered on the device
  * (AppLanguage.pick); Automatic forgets it. Once signed in, an account's
  * own language comes before it, and an account's Automatic means it.
  */

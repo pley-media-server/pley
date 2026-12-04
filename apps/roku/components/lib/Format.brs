@@ -18,8 +18,10 @@ function fmtTwo(value as integer) as string
     return value.ToStr()
 end function
 
-' "1 h 42 min", "42 min"; "" without a duration.
-function fmtDuration(ms as dynamic) as string
+' "1 h 42 min", "42 min"; "" without a duration. Short, the hours'
+' minutes go without their word where the language writes them so ("1 h
+' 42" in French and Spanish), for a poster's narrow caption.
+function fmtDuration(ms as dynamic, short = false as boolean) as string
     total = httpNumber(ms, 0)
     if total <= 0 then return ""
     minutes = Int((total + 30000) / 60000)
@@ -28,14 +30,17 @@ function fmtDuration(ms as dynamic) as string
     minutes = minutes mod 60
     if hours = 0 then return t("format.duration.minutes", { minutes: minutes })
     if minutes = 0 then return t("format.duration.hours", { hours: hours })
+    if short then return t("format.duration.hoursMinutesShort", { hours: hours, minutes: minutes })
     return t("format.duration.hoursMinutes", { hours: hours, minutes: minutes })
 end function
 
-' "42 min left"; "" without a duration.
-function fmtLeft(positionMs as dynamic, durationMs as dynamic) as string
+' "42 min left"; "" without a duration. Short as fmtDuration says, for a
+' poster ("Quedan 1 h 30" fits under one where "Quedan 1 h 30 min" was
+' cut).
+function fmtLeft(positionMs as dynamic, durationMs as dynamic, short = false as boolean) as string
     remaining = httpNumber(durationMs, 0) - httpNumber(positionMs, 0)
     if httpNumber(durationMs, 0) <= 0 or remaining <= 0 then return ""
-    return t("format.duration.left", { time: fmtDuration(remaining) })
+    return t("format.duration.left", { time: fmtDuration(remaining, short) })
 end function
 
 ' How far along, from 0 to 1.
@@ -55,11 +60,6 @@ function fmtEpisode(season as dynamic, episode as dynamic) as string
     if e < 0 then return ""
     if s < 0 then return t("format.episode.episode", { episode: Int(e) })
     return t("format.episode.both", { season: Int(s), episode: Int(e) })
-end function
-
-' "Resume from 12:34".
-function fmtResume(ms as dynamic) as string
-    return t("format.resume", { time: fmtClock(ms) })
 end function
 
 ' Whether a title has a place to resume from: started, not near its end.
@@ -95,7 +95,19 @@ function fmtCount(count as dynamic, kind as string) as string
     return t("format.counts." + noun, { count: n })
 end function
 
-' 7.5, 8 (no ".0"); "7,5" in French and Spanish.
+' "3 of 175 movies": how many titles filters keep (shown) of the library's
+' (total), as Android TV says it, in as many forms as the library holds;
+' "" for a library of other titles, which has no such words.
+function fmtCountOf(shown as dynamic, total as dynamic, kind as string) as string
+    noun = ""
+    if kind = "movies" then noun = "movies"
+    if kind = "shows" then noun = "shows"
+    if kind = "music" then noun = "artists"
+    if noun = "" then return ""
+    return t("format.counts." + noun + "Of", { count: Int(httpNumber(total, 0)), shown: Int(httpNumber(shown, 0)) })
+end function
+
+' 7.5, 8 (no ".0"); "7,5" in French, Spanish and Polish.
 function fmtOneDecimal(value as dynamic) as string
     tenths = Int(value * 10 + 0.5)
     if tenths mod 10 = 0 then return i18nNumber(Int(tenths / 10))
@@ -103,7 +115,7 @@ function fmtOneDecimal(value as dynamic) as string
 end function
 
 ' 23.976, 29.97, 50: up to three decimals, trailing zeros left out, as a
-' frame rate is written ("23,976" in French and Spanish).
+' frame rate is written ("23,976" in French, Spanish and Polish).
 function fmtThreeDecimals(value as dynamic) as string
     thousandths = Int(value * 1000 + 0.5)
     decimals = 0
@@ -164,7 +176,9 @@ end function
 ' A name as it sorts: in lower case, its letters without their accents, as
 ' the other apps' localeCompare has them (Spanish's "Árabe" among the A's,
 ' French's "Hébreu" before "Hindi"). Ñ stays a letter of its own, as in
-' Spanish. Capitals are mapped too, as LCase may leave them.
+' Spanish. Polish letters sort with the one they are made from, as near
+' as the names need ("Słowacki" before "Szwedzki", "Węgierski" before
+' "Wietnamski"). Capitals are mapped too, as LCase may leave them.
 function fmtSortKey(name as string) as string
     plain = {
         "á": "a", "à": "a", "â": "a", "ä": "a", "Á": "a", "À": "a", "Â": "a",
@@ -172,7 +186,9 @@ function fmtSortKey(name as string) as string
         "í": "i", "î": "i", "ï": "i", "Í": "i", "Î": "i",
         "ó": "o", "ô": "o", "ö": "o", "Ó": "o", "Ô": "o",
         "ú": "u", "ù": "u", "û": "u", "ü": "u", "Ú": "u",
-        "ç": "c", "Ç": "c"
+        "ç": "c", "Ç": "c",
+        "ą": "a", "ć": "c", "ę": "e", "ł": "l", "ń": "n", "ś": "s", "ź": "z", "ż": "z",
+        "Ą": "a", "Ć": "c", "Ę": "e", "Ł": "l", "Ń": "n", "Ś": "s", "Ź": "z", "Ż": "z"
     }
     key = ""
     for each letter in LCase(name).Split("")
@@ -305,7 +321,7 @@ function fmtTimeOfDay(at as dynamic, zone as integer) as string
 end function
 
 ' A time of day: "9:05 PM" on a 12-hour clock, else "21:05" ("9:05" in
-' Spanish, as CLDR writes it; "21:05" in Chinese).
+' Spanish, as CLDR writes it; "21:05" in Chinese and Polish).
 function fmtClockText(hours as integer, minutes as integer, twelve as boolean) as string
     if not twelve
         if i18nLanguage() = "es" then return hours.ToStr() + ":" + fmtTwo(minutes)
@@ -319,8 +335,8 @@ function fmtClockText(hours as integer, minutes as integer, twelve as boolean) a
 end function
 
 ' Whether times show on a 12-hour clock: in English, as the Roku's clock
-' is set (Settings → System → Time); French, Spanish and Chinese write
-' 24 hours.
+' is set (Settings → System → Time); French, Spanish, Chinese and Polish
+' write 24 hours.
 function fmtTwelveHour() as boolean
     if i18nLanguage() <> "en" then return false
     g = GetGlobalAA()

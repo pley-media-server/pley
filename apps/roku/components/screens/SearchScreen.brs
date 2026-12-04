@@ -13,6 +13,11 @@
 
 sub init()
     m.keyboard = m.top.findNode("keyboard")
+    ' Its keys are dark in every theme (the scene's palette, MainScene's
+    ' showTheme); its text box, which Roku draws in the keys' colors, is
+    ' the page's, as a search field is.
+    field = m.keyboard.textEditBox
+    if field <> invalid then uiRecolorFromPlayers(field)
     m.rows = m.top.findNode("rows")
     ' The Live TV channels found, for the player.
     m.channels = []

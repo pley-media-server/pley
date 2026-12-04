@@ -610,6 +610,12 @@ class MusicLibraryTest {
         assertEquals("Night Drive", playlistNamed("Playlist Night Drive"))
         assertEquals("road trip", playlistNamed("ma liste de lecture road trip"))
         assertEquals("road trip", playlistNamed("mis lista road trip"))
+        // Polish says the word as the sentence needs it.
+        assertEquals("Night Drive", playlistNamed("moją playlistę Night Drive"))
+        assertEquals("road trip", playlistNamed("mojej playlisty road trip"))
+        assertEquals("road trip", playlistNamed("listę odtwarzania road trip"))
+        assertEquals("road trip", playlistNamed("mojej listy odtwarzania road trip"))
+        assertEquals("Night Drive", playlistNamed("swoją listę Night Drive"))
         // Not a playlist said: nothing to take from it, a name with the word inside it included.
         assertNull(playlistNamed("Night Drive"))
         assertNull(playlistNamed("Setlists"))

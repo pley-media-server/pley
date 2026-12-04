@@ -1653,18 +1653,38 @@ pub(crate) async fn serve_library_file(
     method: &axum::http::Method,
     headers: &axum::http::HeaderMap,
 ) -> ApiResult<Response> {
-    use tokio::io::{AsyncReadExt, AsyncSeekExt};
     let named = PathBuf::from(path);
     let (file, meta) = tokio::task::spawn_blocking(move || crate::library::walk::open_of_its_kind(&named))
         .await
         .map_err(|e| AppError::Internal(e.into()))?
         .ok_or_else(|| AppError::not_found("file not found"))?;
+    let content_type = stream_type(std::path::Path::new(path));
+    serve_open_file(file, meta, content_type, method, headers, None).await.map_err(|e| AppError::Internal(e.into()))
+}
+
+/// An opened media file served as it is, with ranges. When `cache_control`
+/// is `None` (a library file), `ETag` and conditional requests apply; with
+/// one (a `.strm` file's media), the response carries that `Cache-Control`
+/// and no `ETag`.
+pub(crate) async fn serve_open_file(
+    file: std::fs::File,
+    meta: std::fs::Metadata,
+    content_type: &'static str,
+    method: &axum::http::Method,
+    headers: &axum::http::HeaderMap,
+    cache_control: Option<&'static str>,
+) -> std::io::Result<Response> {
+    use tokio::io::{AsyncReadExt, AsyncSeekExt};
     let len = meta.len();
-    let etag = meta
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|since| format!("\"{len:x}-{:x}.{:x}\"", since.as_secs(), since.subsec_nanos()));
+    let etag = cache_control
+        .is_none()
+        .then(|| {
+            meta.modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|since| format!("\"{len:x}-{:x}.{:x}\"", since.as_secs(), since.subsec_nanos()))
+        })
+        .flatten();
     let told = |name: header::HeaderName| headers.get(name).and_then(|v| v.to_str().ok());
     if let (Some(etag), Some(kept)) = (&etag, told(header::IF_NONE_MATCH))
         && kept.split(',').map(|tag| tag.trim().trim_start_matches("W/")).any(|tag| tag == etag || tag == "*")
@@ -1693,18 +1713,20 @@ pub(crate) async fn serve_library_file(
         Body::empty()
     } else {
         let mut file = tokio::fs::File::from_std(file);
-        file.seek(std::io::SeekFrom::Start(first)).await.map_err(|e| AppError::Internal(e.into()))?;
+        file.seek(std::io::SeekFrom::Start(first)).await?;
         // Read 64 KiB at a time, as `ServeFile` does: 4 KiB reads would each
         // be a trip to a blocking thread.
         Body::from_stream(tokio_util::io::ReaderStream::with_capacity(file.take(count), 64 * 1024))
     };
     let mut response = Response::new(body);
     *response.status_mut() = status;
-    let content_type = stream_type(std::path::Path::new(path));
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(count));
     headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    if let Some(cc) = cache_control {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cc));
+    }
     if let Some(value) = etag.as_deref().and_then(|tag| HeaderValue::from_str(tag).ok()) {
         headers.insert(header::ETAG, value);
     }

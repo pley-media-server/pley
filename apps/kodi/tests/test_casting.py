@@ -223,7 +223,7 @@ class PlayTest(Clean):
     def test_a_track_plays_its_album_from_it(self):
         answers = {"/api/items/42": track(42), "/api/items/40/children": {"items": [track(41), track(42), track(43)]}}
         self.play(answers, self.item(42, start_ms=30000))
-        songs = [route(route="play", id=41), route(route="play", id=42, start=30000), route(route="play", id=43)]
+        songs = [route(route="play", id=41), route(route="play", id=42, start=30000, queued=1), route(route="play", id=43)]
         self.assertEqual(played(), [(xbmc.PLAYLIST_MUSIC, songs, 1)])
         # Without an album: on its own.
         del xbmc.played[:]

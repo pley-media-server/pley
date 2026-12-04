@@ -1,9 +1,9 @@
-' The languages the app is in: English, French, Spanish and Simplified and
-' Traditional Chinese, and the words of each, looked up with t().
+' The languages the app is in: English, French, Spanish, Simplified and
+' Traditional Chinese and Polish, and the words of each, looked up with t().
 '
 ' The words are in locales/<language>/<area>.json, in the format of the
 ' other apps' catalogs (i18next's: nested keys, {{name}} for values,
-' _one, _many and _other for counts). A key is its area and its path:
+' _one, _few, _many and _other for counts). A key is its area and its path:
 ' t("signin.servers.title") reads servers.title in locales/<language>/
 ' signin.json. Roku's own tr() follows the device's language only, so it
 ' can't show the account's; these are read with ParseJson, an area at a
@@ -16,11 +16,11 @@
 ' for each request, the tests) reads that instead.
 
 function i18nLanguages() as object
-    return ["en", "fr", "es", "zh-CN", "zh-TW"]
+    return ["en", "fr", "es", "zh-CN", "zh-TW", "pl"]
 end function
 
 ' The language Pley has for a tag ("fr-CA", "FR_ca", "fr" → "fr",
-' "zh-Hant" → "zh-TW", "zh" → "zh-CN"); "" for none.
+' "pl_PL" → "pl", "zh-Hant" → "zh-TW", "zh" → "zh-CN"); "" for none.
 function i18nSupported(tag as dynamic) as string
     if GetInterface(tag, "ifString") = invalid then return ""
     parts = LCase(tag.Trim().Replace("_", "-")).Split("-")
@@ -153,10 +153,10 @@ function i18nHasCjk(text as dynamic) as boolean
 end function
 
 ' A language's name in itself: "English", "Français", "Español",
-' "简体中文", "繁體中文". The Chinese keys need quotes: a hyphen in a
-' BrightScript name would read as a minus.
+' "简体中文", "繁體中文", "Polski". The Chinese keys need quotes: a hyphen
+' in a BrightScript name would read as a minus.
 function i18nName(language as string) as string
-    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文" }
+    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski" }
     name = names[language]
     if name = invalid then return language
     return name
@@ -185,7 +185,9 @@ end sub
 ' The plural form of n in language, as CLDR has it: English "one" is
 ' exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French and
 ' Spanish say "many" for a whole number of millions (1 000 000, 2 000 000…);
-' Chinese has only "other".
+' Chinese has only "other". Polish counts in four: "one" is 1, "few" a
+' whole number ending in 2 to 4 but not 12 to 14 (2, 3, 24), "many" every
+' other whole number (0, 5, 12, 25), "other" one with a fraction (1,5).
 function i18nPluralForm(language as string, n as dynamic) as string
     if language = "zh-CN" or language = "zh-TW" then return "other"
     value = i18nNumeric(n)
@@ -194,6 +196,14 @@ function i18nPluralForm(language as string, n as dynamic) as string
     if language = "en"
         if value = 1 then return "one"
         return "other"
+    end if
+    if language = "pl"
+        if whole <> value then return "other"
+        if whole = 1 then return "one"
+        last = whole mod 10
+        lastTwo = whole mod 100
+        if last >= 2 and last <= 4 and (lastTwo < 12 or lastTwo > 14) then return "few"
+        return "many"
     end if
     if language = "fr"
         if whole = 0 or whole = 1 then return "one"
@@ -207,9 +217,9 @@ end function
 ' --- Numbers ---
 
 ' n as the language shown writes it: "12,345" in English and Chinese,
-' "12 345" in French (a narrow no-break space), "12.345" in Spanish, which
-' groups from five digits ("1234"); decimals, when given, after "." or ","
-' (a "." in Chinese).
+' "12 345" in French and Polish (a no-break space), "12.345" in Spanish;
+' Spanish and Polish group from five digits ("1234"). Decimals, when
+' given, after "." or "," (a "." in Chinese, a "," in Polish).
 function i18nNumber(n as dynamic, decimals = 0 as integer) as string
     value = i18nNumeric(n)
     language = i18nLanguage()
@@ -237,8 +247,11 @@ function i18nNumber(n as dynamic, decimals = 0 as integer) as string
     else if language = "es"
         group = "."
         point = ","
+    else if language = "pl"
+        group = Chr(160)
+        point = ","
     end if
-    if Len(digits) > 4 or (Len(digits) = 4 and language <> "es")
+    if Len(digits) > 4 or (Len(digits) = 4 and language <> "es" and language <> "pl")
         out = ""
         while Len(digits) > 3
             out = group + Right(digits, 3) + out

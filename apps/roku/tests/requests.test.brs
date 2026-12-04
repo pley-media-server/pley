@@ -451,6 +451,9 @@ sub test_requests_title_page_of_a_movie()
     page = reqTitlePage(reqTestDetail({}), summary, "http://nas:7539", reqTestNow(), 0)
     tkEqual(page.title, "Inception")
     tkEqual(page.line, "2010 · 2 h 28 min · PG-13 · ★ 8.4")
+    ' The same facts as MetaRow draws them: the certification boxed, the
+    ' rating after a star, as a library title's page has its own.
+    tkEqual(page.parts, [{ text: "2010" }, { text: "2 h 28 min" }, { text: "PG-13", boxed: true }, { text: "8.4", star: true }])
     tkEqual(page.genres, "Action, Science Fiction, Adventure")
     tkEqual(page.poster, "http://nas:7539/api/discover/images/poster/inc.jpg?w=420")
     tkEqual(page.backdrop, "http://nas:7539/api/discover/images/backdrop/inc.jpg?w=640")
@@ -524,6 +527,7 @@ sub test_requests_title_page_of_a_show()
     detail = reqTestDetail({ kind: "show", title: "Breaking Bad", status: "partial", item_id: 99, seasons: seasons, runtime_minutes: invalid, certification: "TV-MA", rating: 8.9, year: 2008 })
     page = reqTitlePage(detail, reqTestSummary({}), "", now, 0)
     tkEqual(page.line, "2008 · 3 seasons · TV-MA · ★ 8.9")
+    tkEqual(page.parts, [{ text: "2008" }, { text: "3 seasons" }, { text: "TV-MA", boxed: true }, { text: "8.9", star: true }])
     tkEqual(page.buttons, ["Open", "Request more seasons"])
     tkEqual(page.actions, ["open", "pick"])
     detail.status = "none"
@@ -917,6 +921,48 @@ sub test_requests_stages_in_french()
     tkEqual(reqStage(partial, false, now, 0).text, "Prêt à regarder" + nb + ": Saisons 1–2")
     failed = reqTestRequest({ status: "failed", stage: "failed", reason: "Sonarr isn't answering", retry_at: now + 300 })
     tkEqual(reqStage(failed, true, now, 0), { text: "Envoi impossible" + nb + ": Sonarr isn't answering", tone: "problem", line: "Nouvel essai dans 5 min.", progress: -1 })
+end sub
+
+' Polish: „…”, four forms for counts, a decimal comma and 24 hours.
+sub test_requests_words_in_polish()
+    i18nUse("pl")
+    now = reqTestNow()
+    labels = []
+    for each tab in reqTabs(true)
+        labels.Push(tab.label)
+    end for
+    tkEqual(labels, ["Wymagają uwagi", "Wszystkie", "Oczekujące", "Zatwierdzone", "Dostępne", "Odrzucone", "Nieudane", "Twoje"])
+    both = reqAllowance({ moviesLeft: 2, seasonsLeft: 5, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: 0 }, now)
+    tkEqual(both.text, "Możesz jeszcze poprosić o 2 filmy i 5 sezonów.")
+    tkEqual(both.limits, "Limity: 3 filmy i 10 sezonów na 7 dni.")
+    mixed = reqAllowance({ moviesLeft: 1, seasonsLeft: 0, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: now + 86400 }, now)
+    tkEqual(mixed.text, "Możesz jeszcze poprosić o 1 film, a o kolejne sezony jutro.")
+    movies = reqAllowance({ moviesLeft: 0, seasonsLeft: -1, moviesLimit: 1, seasonsLimit: -1, moviesNextAt: now + 3 * 86400, seasonsNextAt: 0 }, now)
+    tkEqual(movies.text, "Na razie wykorzystano cały limit filmów: o kolejne możesz poprosić za 3 dni.")
+    tkEqual(movies.limits, "Limit: 1 film na 7 dni.")
+    tkEqual(reqAskConfirm("Dune", "auto", reqNoSummary(false), now).title, "Poprosić o „Dune”?")
+    tkEqual(reqSeasonsLabel([0, 1, 2]), "Sezony 1–2 i odcinki specjalne")
+    tkEqual(reqReadyText("Severance", "show", [2]), "Sezon 2 serialu „Severance” można już oglądać.")
+    tkEqual(reqReadyText("Severance", "show", [1, 2]), "Sezony 1–2 serialu „Severance” można już oglądać.")
+    tkEqual(reqReadyText("Severance", "show", [0]), "Odcinki specjalne serialu „Severance” można już oglądać.")
+    tkEqual(reqNotice([{}, {}, {}], "").text, "Nowe informacje o 3 twoich prośbach")
+    tkEqual(reqNotice([{}, {}, {}, {}, {}], "").text, "Nowe informacje o 5 twoich prośbach")
+    tkEqual(reqPickerButton(1, 5, ""), { label: "Poproś o 1 sezon", line: "" })
+    tkEqual(reqPickerButton(3, 2, "").line, "Możesz jeszcze poprosić o 2 sezony.")
+    tkEqual(reqSeasonState(reqTestSeason(2, "partial"), {}, false, false, now, 0).text, "Już 3 z 8 odcinków")
+    tkEqual(reqWho(reqTestRequest({}), now, 0), "Twoja prośba · 3 dni temu")
+    seasons = [reqTestSeason(1, "library"), reqTestSeason(2, "missing"), reqTestSeason(3, "missing")]
+    tkEqual(reqDetailLine(reqTestDetail({ kind: "show", seasons: seasons, runtime_minutes: invalid, certification: "TV-MA", rating: 8.9, year: 2008 })), "2008 · 3 sezony · TV-MA · ★ 8,9")
+    show = reqTestRequest({ status: "approved", stage: "waiting", stage_at: now + 9 * 3600 + 300 })
+    tkEqual(reqStage(show, false, now, 0).text, "Emisja o 21:05")
+    show.stage_at = now + 20 * 3600
+    tkEqual(reqStage(show, false, now, 0).text, "Emisja jutro o 08:00")
+    downloading = reqTestRequest({ status: "approved", stage: "downloading", download: { progress: 0.42, state: "downloading", eta: now + 20 * 60, episodes: 3 } })
+    tkEqual(reqStage(downloading, false, now, 0).text, "Pobieranie 42% · za 20 min")
+    partial = reqTestRequest({ status: "approved", stage: "partial", available_seasons: [1, 2] })
+    tkEqual(reqStage(partial, false, now, 0).text, "Gotowe: Sezony 1–2")
+    failed = reqTestRequest({ status: "failed", stage: "failed", reason: "Sonarr isn't answering", retry_at: now + 300 })
+    tkEqual(reqStage(failed, true, now, 0), { text: "Nie udało się wysłać: Sonarr isn't answering", tone: "problem", line: "Ponowna próba za 5 min.", progress: -1 })
 end sub
 
 ' Spanish: «» and ¿…?, the tabs' shorter words, and what the server's

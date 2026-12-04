@@ -16,6 +16,12 @@
             "value" : "%@ %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43,6 +49,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ o"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ B"
           }
         },
         "zh-Hans" : {
@@ -74,6 +86,12 @@
             "value" : "%@ Go"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ GB"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101,6 +119,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ Ko"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ KB"
           }
         },
         "zh-Hans" : {
@@ -132,6 +156,12 @@
             "value" : "%@ Mo"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ MB"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -159,6 +189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ Mbit/s"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Mb/s"
           }
         },
         "zh-Hans" : {
@@ -190,6 +226,12 @@
             "value" : "%@ To"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ TB"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -217,6 +259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a demandé « %@ » (%@)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ prosi o „%@” (%@)."
           }
         },
         "zh-Hans" : {
@@ -248,6 +296,12 @@
             "value" : "%@ a demandé « %@ »."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ prosi o „%@”."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -275,6 +329,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ne peut pas faire ça."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie może tego zrobić."
           }
         },
         "zh-Hans" : {
@@ -306,6 +366,12 @@
             "value" : "%@ ne peut pas lire ça"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie może tego odtworzyć"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -333,6 +399,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ne peut pas lire la chaîne : toutes les connexions TV en direct sont utilisées"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie może odtworzyć kanału: wszystkie połączenia TV na żywo są zajęte"
           }
         },
         "zh-Hans" : {
@@ -364,6 +436,12 @@
             "value" : "%@ n’arrive pas à joindre ce serveur"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie może połączyć się z tym serwerem"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -391,6 +469,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’a pas répondu."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie odpowiada."
           }
         },
         "zh-Hans" : {
@@ -422,6 +506,12 @@
             "value" : "%@ ne s’est pas associé."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: parowanie nie powiodło się."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -449,6 +539,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ne l’a pas lu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: odtwarzanie nie powiodło się"
           }
         },
         "zh-Hans" : {
@@ -480,6 +576,12 @@
             "value" : "%@ libres"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wolne: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -507,6 +609,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’est plus connecté"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ jest już offline"
           }
         },
         "zh-Hans" : {
@@ -538,6 +646,12 @@
             "value" : "%@ ne lit plus rien."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ już nic nie odtwarza."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -565,6 +679,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ kbit/s"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kb/s"
           }
         },
         "zh-Hans" : {
@@ -596,6 +716,12 @@
             "value" : "Il reste %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozostało: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -623,6 +749,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ de « %@ » sont prêtes à regarder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ serialu „%@” można już oglądać."
           }
         },
         "zh-Hans" : {
@@ -654,6 +786,12 @@
             "value" : "%@ de « %@ » est prête à regarder."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ serialu „%@” można już oglądać."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -683,6 +821,12 @@
             "value" : "Prêt à regarder : %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gotowe: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -710,6 +854,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’accepte pas d’autre essai pour l’instant : patientez un peu."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie przyjmie jeszcze kolejnej próby: poczekaj chwilę."
           }
         },
         "zh-Hans" : {
@@ -790,6 +940,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld albums"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld albumy"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld albumów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld album"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld albumu"
                 }
               }
             }
@@ -890,6 +1070,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wykonawców"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wykonawców"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wykonawca"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wykonawcy"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -980,6 +1190,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld n’ont pas pu être envoyées"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld niewysłane"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld niewysłanych"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld niewysłana"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld niewysłanej"
                 }
               }
             }
@@ -1080,6 +1320,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dni temu"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dni temu"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dzień temu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dnia temu"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -1170,6 +1440,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld épisodes"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld odcinki"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld odcinków"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld odcinek"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld odcinka"
                 }
               }
             }
@@ -1270,6 +1570,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld godziny"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld godzin"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld godzina"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld godziny"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -1360,6 +1690,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "il y a %lld heures"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld godziny temu"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld godzin temu"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld godzinę temu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld godziny temu"
                 }
               }
             }
@@ -1460,6 +1820,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pozycje"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pozycji"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pozycja"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pozycji"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -1496,6 +1886,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld min"
@@ -1579,6 +1975,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minuty"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minut"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minuta"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minuty"
                 }
               }
             }
@@ -1679,6 +2105,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minuty temu"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minut temu"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutę temu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minuty temu"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -1769,6 +2225,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "il y a %lld mois"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld miesiące temu"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld miesięcy temu"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld miesiąc temu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld miesiąca temu"
                 }
               }
             }
@@ -1869,6 +2355,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld filmy"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld filmów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld film"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld filmu"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -1959,6 +2475,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld saisons"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezony"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezonów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezon"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezonu"
                 }
               }
             }
@@ -2059,6 +2605,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld filmy"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld filmów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld film"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld filmu"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -2098,6 +2674,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld sur %lld épisodes dans la bibliothèque"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odcinki w bibliotece: %lld z %lld"
           }
         },
         "zh-Hans" : {
@@ -2178,6 +2760,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld de vos demandes ont du nouveau"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nowe informacje o %lld twoich prośbach"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nowe informacje o %lld twoich prośbach"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nowe informacje o %lld twojej prośbie"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nowe informacje o %lld twojej prośby"
                 }
               }
             }
@@ -2278,6 +2890,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld osoby obserwują"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld osób obserwuje"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld osoba obserwuje"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld osoby obserwuje"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -2368,6 +3010,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld demandes vous attendent"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld prośby czekają na ciebie"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld próśb czeka na ciebie"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld prośba czeka na ciebie"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld prośby czeka na ciebie"
                 }
               }
             }
@@ -2468,6 +3140,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezony"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezonów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezon"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezonu"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -2558,6 +3260,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld secondes"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekundy"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekund"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekunda"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekundy"
                 }
               }
             }
@@ -2658,6 +3390,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekundy temu"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekund temu"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekundę temu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekundy temu"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -2748,6 +3510,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld séries"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seriale"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seriali"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld serial"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld serialu"
                 }
               }
             }
@@ -2848,6 +3640,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nieobejrzane odcinki"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nieobejrzanych odcinków"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nieobejrzany odcinek"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nieobejrzanego odcinka"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -2938,6 +3760,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "il y a %lld semaines"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tygodnie temu"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tygodni temu"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tydzień temu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tygodnia temu"
                 }
               }
             }
@@ -3038,6 +3890,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lata temu"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lat temu"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rok temu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld roku temu"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -3079,6 +3961,12 @@
             "value" : "%lld bits"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bit"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3108,6 +3996,12 @@
             "value" : "%lld canaux"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kan."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3132,6 +4026,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld h"
@@ -3166,6 +4066,12 @@
             "value" : "%lld h %lld min"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h %lld min"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3190,6 +4096,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld min"
@@ -3224,6 +4136,12 @@
             "value" : "%lld s"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3251,6 +4169,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interprétation"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W obsadzie"
           }
         },
         "zh-Hans" : {
@@ -3282,6 +4206,12 @@
             "value" : "Ajout à la bibliothèque"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodawanie do biblioteki"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3306,6 +4236,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AirPlay"
@@ -3340,6 +4276,12 @@
             "value" : "Diffusion : %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emisja %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3367,6 +4309,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie"
           }
         },
         "zh-Hans" : {
@@ -3398,6 +4346,12 @@
             "value" : "Un administrateur peut lui permettre de demander des films et des séries."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrator może pozwolić temu kontu prosić o filmy i seriale."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3425,6 +4379,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un administrateur doit la vérifier."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musi go sprawdzić administrator."
           }
         },
         "zh-Hans" : {
@@ -3456,6 +4416,12 @@
             "value" : "Approuver"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdź"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3483,6 +4449,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Approuver avec les choix des paramètres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdź z ustawieniami domyślnymi"
           }
         },
         "zh-Hans" : {
@@ -3514,6 +4486,12 @@
             "value" : "Approuver « %@ »"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdź „%@”"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3541,6 +4519,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Approuvez, refusez et suivez ce qui a été demandé"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdzaj, odrzucaj i śledź prośby"
           }
         },
         "zh-Hans" : {
@@ -3572,6 +4556,12 @@
             "value" : "Approuvée"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdzono"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3599,6 +4589,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Approuver…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdź…"
           }
         },
         "zh-Hans" : {
@@ -3630,6 +4626,12 @@
             "value" : "Comme dans les paramètres"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak w ustawieniach"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3657,6 +4659,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demandé par"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kto prosi"
           }
         },
         "zh-Hans" : {
@@ -3688,6 +4696,12 @@
             "value" : "Demandé par quelqu’un d’autre"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prośba innej osoby"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3715,6 +4729,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demande envoyée pour « %@ », mais elle n’a pas encore pu être envoyée au téléchargement."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poproszono o „%@”, ale prośby nie udało się jeszcze wysłać do pobrania."
           }
         },
         "zh-Hans" : {
@@ -3746,6 +4766,12 @@
             "value" : "Demande envoyée pour « %@ » : un administrateur décidera."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poproszono o „%@”: decyzja należy do administratora."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3773,6 +4799,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dźwięk"
           }
         },
         "zh-Hans" : {
@@ -3804,6 +4836,12 @@
             "value" : "Audio sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dźwięk na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3831,6 +4869,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatique (%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatycznie (%@)"
           }
         },
         "zh-Hans" : {
@@ -3862,6 +4906,12 @@
             "value" : "Disponibles"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostępne"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3889,6 +4939,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reculer de %lld secondes sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do tyłu o %lld s na: %@"
           }
         },
         "zh-Hans" : {
@@ -3920,6 +4976,12 @@
             "value" : "Coulisses"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za kulisami"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3947,6 +5009,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anuluj"
           }
         },
         "zh-Hans" : {
@@ -3978,6 +5046,12 @@
             "value" : "Distribution"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsada"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4005,6 +5079,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaîne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanał"
           }
         },
         "zh-Hans" : {
@@ -4036,6 +5116,12 @@
             "value" : "Fermer"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4063,6 +5149,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod"
           }
         },
         "zh-Hans" : {
@@ -4094,6 +5186,12 @@
             "value" : "Bientôt au cinéma"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wkrótce w kinach"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4121,6 +5219,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger Découvrir"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać sekcji Odkrywaj"
           }
         },
         "zh-Hans" : {
@@ -4152,6 +5256,12 @@
             "value" : "Chargement impossible"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4179,6 +5289,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger les demandes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać próśb"
           }
         },
         "zh-Hans" : {
@@ -4210,6 +5326,12 @@
             "value" : "Impossible de charger ce titre"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać tego tytułu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4237,6 +5359,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de rechercher sur TMDB"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się przeszukać TMDB"
           }
         },
         "zh-Hans" : {
@@ -4268,6 +5396,12 @@
             "value" : "Envoi impossible"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wysłać"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4295,6 +5429,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoi impossible : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wysłać: %@"
           }
         },
         "zh-Hans" : {
@@ -4326,6 +5466,12 @@
             "value" : "Création"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twórcy"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4353,6 +5499,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Création"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomysł"
           }
         },
         "zh-Hans" : {
@@ -4384,6 +5536,12 @@
             "value" : "Équipe technique"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekipa"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4411,6 +5569,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refuser"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzuć"
           }
         },
         "zh-Hans" : {
@@ -4442,6 +5606,12 @@
             "value" : "Refuser avec un motif…"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzuć z podaniem powodu…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4469,6 +5639,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refuser « %@ » ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucić „%@”?"
           }
         },
         "zh-Hans" : {
@@ -4500,6 +5676,12 @@
             "value" : "Refusé"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucono"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4527,6 +5709,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refusé."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucono."
           }
         },
         "zh-Hans" : {
@@ -4558,6 +5746,12 @@
             "value" : "Refusé. Vous pourrez redemander %@."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucono. Możesz poprosić ponownie %@."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4585,6 +5779,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refusé : « %@ »."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucono: „%@”."
           }
         },
         "zh-Hans" : {
@@ -4616,6 +5816,12 @@
             "value" : "Refusé : « %@ ». Vous pourrez redemander %@."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucono: „%@”. Możesz poprosić ponownie %@."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4643,6 +5849,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń"
           }
         },
         "zh-Hans" : {
@@ -4674,6 +5886,12 @@
             "value" : "Supprimer cette demande ? Radarr et Sonarr gardent ce qu’ils ont."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunąć tę prośbę? Radarr i Sonarr zachowają to, co już mają."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4701,6 +5919,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scène coupée"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunięta scena"
           }
         },
         "zh-Hans" : {
@@ -4732,6 +5956,12 @@
             "value" : "Détails"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szczegóły"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4759,6 +5989,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informations et images fournies par TMDB."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informacje i obrazy z TMDB."
           }
         },
         "zh-Hans" : {
@@ -4790,6 +6026,12 @@
             "value" : "Réalisation"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reżyseria"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4817,6 +6059,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réalisation"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reżyseria"
           }
         },
         "zh-Hans" : {
@@ -4848,6 +6096,12 @@
             "value" : "Découvrir"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odkrywaj"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4875,6 +6129,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Téléchargement en pause"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobieranie wstrzymane"
           }
         },
         "zh-Hans" : {
@@ -4906,6 +6166,12 @@
             "value" : "Téléchargement %lld %%"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobieranie %lld%%"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4933,6 +6199,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "É%lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O%lld"
           }
         },
         "zh-Hans" : {
@@ -4964,6 +6236,12 @@
             "value" : "Épisode %lld"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odcinek %lld"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4991,6 +6269,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout le monde"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszyscy"
           }
         },
         "zh-Hans" : {
@@ -5022,6 +6306,12 @@
             "value" : "Tout votre foyer pourra ensuite y lire."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potem każdy w twoim domu będzie mógł na nim odtwarzać."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5049,6 +6339,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Externes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zewnętrzne"
           }
         },
         "zh-Hans" : {
@@ -5080,6 +6376,12 @@
             "value" : "Bonus"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodatek"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5107,6 +6409,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En échec"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieudane"
           }
         },
         "zh-Hans" : {
@@ -5138,6 +6446,12 @@
             "value" : "Reportage"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Materiał specjalny"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5165,6 +6479,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouvez des films et des séries dans Découvrir, et demandez ce que les bibliothèques n’ont pas."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź filmy i seriale w sekcji Odkrywaj i poproś o to, czego nie ma w bibliotekach."
           }
         },
         "zh-Hans" : {
@@ -5196,6 +6516,12 @@
             "value" : "Trouvez des films et des séries à demander"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź filmy i seriale, o które możesz poprosić"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5223,6 +6549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver quelque chose à demander"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź coś, o co chcesz poprosić"
           }
         },
         "zh-Hans" : {
@@ -5254,6 +6586,12 @@
             "value" : "Corrigez-la dans les paramètres du serveur : Paramètres → Serveur, sur le web."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popraw go w ustawieniach serwera: Ustawienia → Serwer, w przeglądarce."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5281,6 +6619,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dossier"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
           }
         },
         "zh-Hans" : {
@@ -5312,6 +6656,12 @@
             "value" : "Vous suivez"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obserwujesz"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5339,6 +6689,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forcés"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymuszone"
           }
         },
         "zh-Hans" : {
@@ -5370,6 +6726,12 @@
             "value" : "Avancer de %lld secondes sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do przodu o %lld s na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5394,6 +6756,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cast"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google Cast"
@@ -5428,6 +6796,12 @@
             "value" : "Apparition"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gościnnie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5455,6 +6829,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En bibliothèque"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W bibliotece"
           }
         },
         "zh-Hans" : {
@@ -5486,6 +6866,12 @@
             "value" : "Entretien"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wywiad"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5513,6 +6899,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elle n’a pas encore pu être envoyée au téléchargement : un administrateur va s’en occuper."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na razie nie udało się przekazać prośby do pobrania: zajmie się tym administrator."
           }
         },
         "zh-Hans" : {
@@ -5544,6 +6936,12 @@
             "value" : "Il a peut-être été retiré depuis."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możliwe, że został już usunięty."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5571,6 +6969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses informations et ses images reviendront dès qu’il répondra de nouveau."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szczegóły i obrazy wrócą, gdy TMDB znów zacznie odpowiadać."
           }
         },
         "zh-Hans" : {
@@ -5602,6 +7006,12 @@
             "value" : "Limite : %@ sur 7 jours."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit: %@ na 7 dni."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5629,6 +7039,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limites : %@ et %@ sur 7 jours."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limity: %@ i %@ na 7 dni."
           }
         },
         "zh-Hans" : {
@@ -5660,6 +7076,12 @@
             "value" : "TV en direct"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV na żywo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5687,6 +7109,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marquer comme ajouté à la main"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oznacz jako dodane ręcznie"
           }
         },
         "zh-Hans" : {
@@ -5718,6 +7146,12 @@
             "value" : "Plus d’actions"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej opcji"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5742,6 +7176,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Film"
@@ -5776,6 +7216,12 @@
             "value" : "Films"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmy"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5803,6 +7249,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Films et séries"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmy i seriale"
           }
         },
         "zh-Hans" : {
@@ -5834,6 +7286,12 @@
             "value" : "À traiter"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymagają uwagi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5861,6 +7319,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaîne suivante sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następny kanał na: %@"
           }
         },
         "zh-Hans" : {
@@ -5892,6 +7356,12 @@
             "value" : "Suivant sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następny na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5919,6 +7389,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À suivre : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następnie: %@"
           }
         },
         "zh-Hans" : {
@@ -5950,6 +7426,12 @@
             "value" : "Aucun code affiché ? L’afficher à nouveau"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie widać kodu? Pokaż go ponownie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5977,6 +7459,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "N’est plus dans une bibliothèque"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma już w bibliotece"
           }
         },
         "zh-Hans" : {
@@ -6008,6 +7496,12 @@
             "value" : "Aucune demande ne correspond"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak pasujących próśb"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6035,6 +7529,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore diffusée"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przed emisją"
           }
         },
         "zh-Hans" : {
@@ -6066,6 +7566,12 @@
             "value" : "Pas encore sorti"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeszcze przed premierą"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6093,6 +7599,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore envoyée"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeszcze nie wysłano"
           }
         },
         "zh-Hans" : {
@@ -6124,6 +7636,12 @@
             "value" : "Rien n’a encore été demandé"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma jeszcze żadnych próśb"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6151,6 +7669,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien pour le moment"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na razie nic tu nie ma"
           }
         },
         "zh-Hans" : {
@@ -6182,6 +7706,12 @@
             "value" : "Rien ici pour l’instant"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic tu jeszcze nie ma"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6209,6 +7739,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien dans vos bibliothèques ne correspond"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic w twoich bibliotekach nie pasuje"
           }
         },
         "zh-Hans" : {
@@ -6240,6 +7776,12 @@
             "value" : "Rien à traiter"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie wymaga twojej uwagi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6267,6 +7809,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien sur TMDB ne correspond à « %@ »"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak wyników w TMDB dla „%@”"
           }
         },
         "zh-Hans" : {
@@ -6298,6 +7846,12 @@
             "value" : "Aucune lecture en cours"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie jest odtwarzane"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6325,6 +7879,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encore rien pour « %@ »"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na razie brak wyników dla „%@”"
           }
         },
         "zh-Hans" : {
@@ -6356,6 +7916,12 @@
             "value" : "Désactivés"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyłączone"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6383,6 +7949,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz"
           }
         },
         "zh-Hans" : {
@@ -6414,6 +7986,12 @@
             "value" : "Sortie : %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premiera %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6441,6 +8019,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Associer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparuj"
           }
         },
         "zh-Hans" : {
@@ -6472,6 +8056,12 @@
             "value" : "Associer %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparuj z: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6499,6 +8089,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partiellement"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Częściowo"
           }
         },
         "zh-Hans" : {
@@ -6530,6 +8126,12 @@
             "value" : "Mettre en pause sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wstrzymaj na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6557,6 +8159,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oczekujące"
           }
         },
         "zh-Hans" : {
@@ -6588,6 +8196,12 @@
             "value" : "Choisissez une saison."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz sezon."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6615,6 +8229,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwórz na: %@"
           }
         },
         "zh-Hans" : {
@@ -6646,6 +8266,12 @@
             "value" : "Lire sur…"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwórz na urządzeniu…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6673,6 +8299,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture depuis %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie z: %@"
           }
         },
         "zh-Hans" : {
@@ -6704,6 +8336,12 @@
             "value" : "Lecture sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6731,6 +8369,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Animes populaires"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popularne anime"
           }
         },
         "zh-Hans" : {
@@ -6762,6 +8406,12 @@
             "value" : "Films populaires"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popularne filmy"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6789,6 +8439,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séries populaires"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popularne seriale"
           }
         },
         "zh-Hans" : {
@@ -6820,6 +8476,12 @@
             "value" : "Chaîne précédente sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poprzedni kanał na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6847,6 +8509,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Précédent sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poprzedni na: %@"
           }
         },
         "zh-Hans" : {
@@ -6878,6 +8546,12 @@
             "value" : "Production"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produkcja"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6905,6 +8579,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Production"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produkcja"
           }
         },
         "zh-Hans" : {
@@ -6936,6 +8616,12 @@
             "value" : "Progression sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postęp na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6963,6 +8649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualité"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jakość"
           }
         },
         "zh-Hans" : {
@@ -6994,6 +8686,12 @@
             "value" : "Qualité sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jakość na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7021,6 +8719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profil de qualité"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil jakości"
           }
         },
         "zh-Hans" : {
@@ -7052,6 +8756,12 @@
             "value" : "Prêt pour la lecture"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gotowe do odtwarzania"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7079,6 +8789,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prêt à regarder"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gotowe do obejrzenia"
           }
         },
         "zh-Hans" : {
@@ -7110,6 +8826,12 @@
             "value" : "Disponible dans une bibliothèque que vous ne pouvez pas ouvrir : demandez à un administrateur"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gotowe, ale w bibliotece, do której nie masz dostępu: zapytaj administratora"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7137,6 +8859,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Motif (facultatif)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powód (opcjonalnie)"
           }
         },
         "zh-Hans" : {
@@ -7222,6 +8950,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pilot, %lld urządzenia"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pilot, %lld urządzeń"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pilot, %lld urządzenie"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pilot, %lld urządzenia"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -7263,6 +9021,12 @@
             "value" : "Retirer"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7292,6 +9056,12 @@
             "value" : "Retirer « %@ » de vos demandes ?"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunąć „%@” z twoich próśb?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7319,6 +9089,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demander"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poproś"
           }
         },
         "zh-Hans" : {
@@ -7404,6 +9180,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Poproś o %lld sezony"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Poproś o %lld sezonów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Poproś o %lld sezon"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Poproś o %lld sezonu"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -7445,6 +9251,12 @@
             "value" : "Redemander"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poproś ponownie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7472,6 +9284,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demander d’autres saisons"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poproś o kolejne sezony"
           }
         },
         "zh-Hans" : {
@@ -7503,6 +9321,12 @@
             "value" : "Demandé"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poproszono"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7530,6 +9354,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demandes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prośby"
           }
         },
         "zh-Hans" : {
@@ -7561,6 +9391,12 @@
             "value" : "Les demandes sont désactivées"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prośby są wyłączone"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7588,6 +9424,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les demandes ne sont pas ouvertes à ce compte"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prośby nie są dostępne dla tego konta"
           }
         },
         "zh-Hans" : {
@@ -7619,6 +9461,12 @@
             "value" : "Les demandes ne sont pas ouvertes à ce compte."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To konto nie może wysyłać próśb."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7646,6 +9494,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les demandes qui attendent une décision, et celles qui n’ont pas pu être envoyées, s’affichent ici."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutaj pojawiają się prośby czekające na decyzję i te, których nie udało się wysłać."
           }
         },
         "zh-Hans" : {
@@ -7677,6 +9531,12 @@
             "value" : "Les demandes que vous avez faites ou que vous suivez s’affichent ici."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutaj pojawiają się twoje prośby i te, które obserwujesz."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7704,6 +9564,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résultats pour « %@ »"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyniki dla „%@”"
           }
         },
         "zh-Hans" : {
@@ -7735,6 +9601,12 @@
             "value" : "Réessayer"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj ponownie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7759,6 +9631,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld"
@@ -7793,6 +9671,12 @@
             "value" : "S%lld É%lld"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld O%lld"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7820,6 +9704,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld · É%lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld · O%lld"
           }
         },
         "zh-Hans" : {
@@ -7851,6 +9741,12 @@
             "value" : "Scène"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scena"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7878,6 +9774,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher des demandes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj w prośbach"
           }
         },
         "zh-Hans" : {
@@ -7909,6 +9811,12 @@
             "value" : "Recherche en cours"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7936,6 +9844,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saison"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezon"
           }
         },
         "zh-Hans" : {
@@ -7967,6 +9881,12 @@
             "value" : "Saison %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezon %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7994,6 +9914,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saison %@ et épisodes spéciaux"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezon %@ i odcinki specjalne"
           }
         },
         "zh-Hans" : {
@@ -8025,6 +9951,12 @@
             "value" : "Saison %lld"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezon %lld"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8052,6 +9984,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisons"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezony"
           }
         },
         "zh-Hans" : {
@@ -8083,6 +10021,12 @@
             "value" : "Saisons %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezony %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8110,6 +10054,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisons %@ et épisodes spéciaux"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezony %@ i odcinki specjalne"
           }
         },
         "zh-Hans" : {
@@ -8141,6 +10091,12 @@
             "value" : "Tout voir"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż wszystko"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8168,6 +10124,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position de lecture sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozycja odtwarzania na: %@"
           }
         },
         "zh-Hans" : {
@@ -8199,6 +10161,12 @@
             "value" : "Envoyez-y quelque chose avec Lire sur…"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyślij tu coś za pomocą opcji „Odtwórz na urządzeniu…”"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8226,6 +10194,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Court métrage"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krótki metraż"
           }
         },
         "zh-Hans" : {
@@ -8257,6 +10231,12 @@
             "value" : "Série"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serial"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8284,6 +10264,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir plus"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż więcej"
           }
         },
         "zh-Hans" : {
@@ -8315,6 +10301,12 @@
             "value" : "Séries"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seriale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8342,6 +10334,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aléatoire sur…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzaj losowo na…"
           }
         },
         "zh-Hans" : {
@@ -8373,6 +10371,12 @@
             "value" : "Se connecter"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaloguj się"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8400,6 +10404,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez-vous pour approuver et refuser ici."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaloguj się ponownie, aby tutaj zatwierdzać i odrzucać prośby."
           }
         },
         "zh-Hans" : {
@@ -8431,6 +10441,12 @@
             "value" : "Reconnectez-vous pour demander des films et des séries"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaloguj się ponownie, aby prosić o filmy i seriale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8458,6 +10474,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez-vous pour permettre à Pley de demander des films et des séries."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaloguj się ponownie, aby aplikacja Pley mogła prosić o filmy i seriale."
           }
         },
         "zh-Hans" : {
@@ -8489,6 +10511,12 @@
             "value" : "Se reconnecter ?"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zalogować się ponownie?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8516,6 +10544,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passer le générique sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomiń napisy końcowe na: %@"
           }
         },
         "zh-Hans" : {
@@ -8547,6 +10581,12 @@
             "value" : "Passer l’intro sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomiń czołówkę na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8574,6 +10614,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quelqu’un"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ktoś"
           }
         },
         "zh-Hans" : {
@@ -8605,6 +10651,12 @@
             "value" : "Quelqu’un l’a déjà demandé."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Już o to poproszono."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8632,6 +10684,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Épisodes spéciaux"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odcinki specjalne"
           }
         },
         "zh-Hans" : {
@@ -8663,6 +10721,12 @@
             "value" : "Spoilers masqués"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spoilery ukryte"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8690,6 +10754,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lancement sur %@…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uruchamianie na: %@…"
           }
         },
         "zh-Hans" : {
@@ -8721,6 +10791,12 @@
             "value" : "Stéréo"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stereo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8748,6 +10824,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatrzymaj"
           }
         },
         "zh-Hans" : {
@@ -8779,6 +10861,12 @@
             "value" : "Ne plus suivre"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przestań obserwować"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8806,6 +10894,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatrzymaj na: %@"
           }
         },
         "zh-Hans" : {
@@ -8837,6 +10931,12 @@
             "value" : "Arrêter la lecture sur %@ ?"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatrzymać odtwarzanie na urządzeniu %@?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8864,6 +10964,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sous-titres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napisy"
           }
         },
         "zh-Hans" : {
@@ -8895,6 +11001,12 @@
             "value" : "Sous-titres sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napisy na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8922,6 +11034,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TMDB ne répond pas"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB nie odpowiada"
           }
         },
         "zh-Hans" : {
@@ -8953,6 +11071,12 @@
             "value" : "TMDB a refusé la clé de ce serveur"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB odrzuca klucz tego serwera"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8980,6 +11104,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La liste de TMDB n’a rien que ce compte puisse demander."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na liście TMDB nie ma nic, o co to konto może poprosić."
           }
         },
         "zh-Hans" : {
@@ -9011,6 +11141,12 @@
             "value" : "Les listes de TMDB n’ont rien que ce compte puisse demander. Recherchez plutôt un titre."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na listach TMDB nie ma nic, o co to konto może poprosić. Wyszukaj tytuł."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9038,6 +11174,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les pages de TMDB lues jusqu’ici n’ont rien que ce compte puisse demander."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na przejrzanych dotąd stronach TMDB nie ma nic, o co to konto może poprosić."
           }
         },
         "zh-Hans" : {
@@ -9069,6 +11211,12 @@
             "value" : "Me prévenir aussi"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiadom też mnie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9096,6 +11244,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce n’est pas le code affiché sur %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To nie jest kod wyświetlany na urządzeniu %@."
           }
         },
         "zh-Hans" : {
@@ -9127,6 +11281,12 @@
             "value" : "Le téléchargement a un problème"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem z pobieraniem"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9154,6 +11314,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La personne qui l’a demandé le verra."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobaczy go osoba, która poprosiła."
           }
         },
         "zh-Hans" : {
@@ -9185,6 +11351,12 @@
             "value" : "Cette Apple TV affiche un code pour l’associer de nouveau à %@."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To Apple TV wyświetli kod, aby ponownie połączyć je z serwerem %@."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9212,6 +11384,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce produit utilise l’API de TMDB, mais n’est ni approuvé ni certifié par TMDB."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB."
           }
         },
         "zh-Hans" : {
@@ -9243,6 +11421,12 @@
             "value" : "Ce serveur n’accepte pas de demandes de films et de séries."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten serwer nie przyjmuje próśb o filmy i seriale."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9270,6 +11454,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce titre n’est pas sur TMDB"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tego tytułu nie ma w TMDB"
           }
         },
         "zh-Hans" : {
@@ -9301,6 +11491,12 @@
             "value" : "Trop de demandes à la fois : réessayez dans un instant"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za dużo naraz: spróbuj ponownie za chwilę"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9328,6 +11524,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trop de demandes à la fois : réessayez dans un instant."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za dużo naraz: spróbuj ponownie za chwilę."
           }
         },
         "zh-Hans" : {
@@ -9359,6 +11561,12 @@
             "value" : "Bande-annonce"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwiastun"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9386,6 +11594,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tendances de la semaine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popularne w tym tygodniu"
           }
         },
         "zh-Hans" : {
@@ -9417,6 +11631,12 @@
             "value" : "Essayez une autre orthographe, ou le titre dans sa langue d’origine."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj innej pisowni albo tytułu w języku oryginału."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9444,6 +11664,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj ponownie"
           }
         },
         "zh-Hans" : {
@@ -9475,6 +11701,12 @@
             "value" : "Essayez d’autres filtres."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj innych filtrów."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9502,6 +11734,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvel essai %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponowna próba %@."
           }
         },
         "zh-Hans" : {
@@ -9533,6 +11771,12 @@
             "value" : "Saisissez le code affiché sur %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisz kod wyświetlany na urządzeniu %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9560,6 +11804,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inconnu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieznany"
           }
         },
         "zh-Hans" : {
@@ -9591,6 +11841,12 @@
             "value" : "Appareil inconnu"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieznane urządzenie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9618,6 +11874,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersja %lld"
           }
         },
         "zh-Hans" : {
@@ -9649,6 +11911,12 @@
             "value" : "Volume"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Głośność"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9676,6 +11944,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volume sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Głośność na: %@"
           }
         },
         "zh-Hans" : {
@@ -9707,6 +11981,12 @@
             "value" : "En attente de %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oczekiwanie na: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9734,6 +12014,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente d’approbation"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czeka na zatwierdzenie"
           }
         },
         "zh-Hans" : {
@@ -9765,6 +12051,12 @@
             "value" : "En attente de téléchargement"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czeka na pobranie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9792,6 +12084,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regarder"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oglądaj"
           }
         },
         "zh-Hans" : {
@@ -9823,6 +12121,12 @@
             "value" : "Regarder sur…"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oglądaj na…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9850,6 +12154,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quelles saisons ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Które sezony?"
           }
         },
         "zh-Hans" : {
@@ -9881,6 +12191,12 @@
             "value" : "Annuler la demande"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wycofaj"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9908,6 +12224,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler votre demande pour « %@ » ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wycofać prośbę o „%@”?"
           }
         },
         "zh-Hans" : {
@@ -9939,6 +12261,12 @@
             "value" : "Scénario"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scenariusz"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9966,6 +12294,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scénario"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scenariusz"
           }
         },
         "zh-Hans" : {
@@ -9997,6 +12331,12 @@
             "value" : "Vous pourrez redemander %@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz poprosić ponownie %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10024,6 +12364,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous pouvez encore demander %@ et %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz poprosić jeszcze o %@ i %@."
           }
         },
         "zh-Hans" : {
@@ -10055,6 +12401,12 @@
             "value" : "Vous pouvez encore demander %@."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz poprosić jeszcze o %@."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10082,6 +12434,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous pouvez demander au plus %@ sur 7 jours."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz poprosić o najwyżej %@ na 7 dni."
           }
         },
         "zh-Hans" : {
@@ -10113,6 +12471,12 @@
             "value" : "Vous pouvez demander au plus %@ sur 7 jours : choisissez-en moins."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz poprosić o najwyżej %@ na 7 dni: wybierz mniej."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10140,6 +12504,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous pourrez en demander d’autres %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz poprosić o więcej %@"
           }
         },
         "zh-Hans" : {
@@ -10171,6 +12541,12 @@
             "value" : "On vous préviendra quand « %@ » sera prêt."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostaniesz powiadomienie, gdy „%@” będzie do obejrzenia."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10198,6 +12574,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous avez demandé tous les films possibles pour l’instant : vous pourrez en demander d’autres %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na razie wykorzystano cały limit filmów: o kolejne możesz poprosić %@."
           }
         },
         "zh-Hans" : {
@@ -10229,6 +12611,12 @@
             "value" : "Vous avez demandé toutes les saisons possibles pour l’instant : vous pourrez en demander d’autres %@."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na razie wykorzystano cały limit sezonów: o kolejne możesz poprosić %@."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10256,6 +12644,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous avez demandé tout ce que vous pouviez pour l’instant."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na razie wykorzystano cały limit próśb."
           }
         },
         "zh-Hans" : {
@@ -10287,6 +12681,12 @@
             "value" : "Vous avez demandé tout ce que vous pouviez pour l’instant : d’autres films %@, d’autres saisons %@."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na razie wykorzystano cały limit próśb: o kolejne filmy możesz poprosić %@, o sezony %@."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10314,6 +12714,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos appareils"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje urządzenia"
           }
         },
         "zh-Hans" : {
@@ -10345,6 +12751,12 @@
             "value" : "Vos demandes"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje prośby"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10372,6 +12784,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les vôtres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje"
           }
         },
         "zh-Hans" : {
@@ -10403,6 +12821,12 @@
             "value" : "un autre appareil"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inne urządzenie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10430,6 +12854,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dans le rôle de %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jako %@"
           }
         },
         "zh-Hans" : {
@@ -10510,6 +12940,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "dans %lld jours"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld dni"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld dni"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld dzień"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld dnia"
                 }
               }
             }
@@ -10610,6 +13070,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld godziny"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld godzin"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld godzinę"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld godziny"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -10649,6 +13139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dans %lld min"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "za %lld min"
           }
         },
         "zh-Hans" : {
@@ -10729,6 +13225,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "dans %lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld minuty"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld minut"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld minutę"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld minuty"
                 }
               }
             }
@@ -10829,6 +13355,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld miesiące"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld miesięcy"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld miesiąc"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld miesiąca"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -10919,6 +13475,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "dans %lld secondes"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld sekundy"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld sekund"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld sekundę"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld sekundy"
                 }
               }
             }
@@ -11019,6 +13605,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld tygodnie"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld tygodni"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld tydzień"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld tygodnia"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -11114,6 +13730,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld lata"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld lat"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld rok"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "za %lld roku"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -11155,6 +13801,12 @@
             "value" : "dans un instant"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "za chwilę"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11188,6 +13840,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mandarin"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mandaryński"
           }
         },
         "zh-Hans" : {
@@ -11225,6 +13883,12 @@
             "value" : "Plusieurs langues"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiele języków"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11258,6 +13922,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version originale"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oryginalny"
           }
         },
         "zh-Hans" : {
@@ -11295,6 +13965,12 @@
             "value" : "Langue inconnue"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieznany język"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11330,6 +14006,12 @@
             "value" : "Aucun contenu linguistique"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak treści językowej"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11357,6 +14039,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le mois dernier"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w zeszłym miesiącu"
           }
         },
         "zh-Hans" : {
@@ -11388,6 +14076,12 @@
             "value" : "la semaine dernière"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w zeszłym tygodniu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11415,6 +14109,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "l’année dernière"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w zeszłym roku"
           }
         },
         "zh-Hans" : {
@@ -11446,6 +14146,12 @@
             "value" : "jamais"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nigdy"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11473,6 +14179,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le mois prochain"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w przyszłym miesiącu"
           }
         },
         "zh-Hans" : {
@@ -11504,6 +14216,12 @@
             "value" : "la semaine prochaine"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w przyszłym tygodniu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11533,6 +14251,12 @@
             "value" : "l’année prochaine"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w przyszłym roku"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11560,6 +14284,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "maintenant"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "teraz"
           }
         },
         "zh-Hans" : {
@@ -11597,6 +14327,12 @@
             "value" : "Approuvées"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdzone"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11630,6 +14366,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refusées"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucone"
           }
         },
         "zh-Hans" : {
@@ -11667,6 +14409,12 @@
             "value" : "Dans la bibliothèque"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W bibliotece"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11700,6 +14448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refusée"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucono"
           }
         },
         "zh-Hans" : {
@@ -11737,6 +14491,12 @@
             "value" : "Demandée"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poproszono"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11764,6 +14524,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette heure-ci"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w tej godzinie"
           }
         },
         "zh-Hans" : {
@@ -11795,6 +14561,12 @@
             "value" : "cette minute-ci"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w tej minucie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11822,6 +14594,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce mois-ci"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w tym miesiącu"
           }
         },
         "zh-Hans" : {
@@ -11853,6 +14631,12 @@
             "value" : "cette semaine"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w tym tygodniu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11880,6 +14664,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette année"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "w tym roku"
           }
         },
         "zh-Hans" : {
@@ -11911,6 +14701,12 @@
             "value" : "aujourd’hui"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dziś"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11938,6 +14734,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "aujourd’hui à %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dziś o %@"
           }
         },
         "zh-Hans" : {
@@ -11969,6 +14771,12 @@
             "value" : "demain"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jutro"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11996,6 +14804,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "demain à %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jutro o %@"
           }
         },
         "zh-Hans" : {
@@ -12027,6 +14841,12 @@
             "value" : "vu"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "obejrzane"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12054,6 +14874,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "hier"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wczoraj"
           }
         },
         "zh-Hans" : {
@@ -12085,6 +14911,12 @@
             "value" : "« %@ » n’a pas pu être envoyé à Radarr."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wysłać „%@” do Radarr."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12112,6 +14944,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » n’a pas pu être envoyé à Radarr : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wysłać „%@” do Radarr: %@"
           }
         },
         "zh-Hans" : {
@@ -12143,6 +14981,12 @@
             "value" : "« %@ » n’a pas pu être envoyé à Sonarr."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wysłać „%@” do Sonarr."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12170,6 +15014,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » n’a pas pu être envoyé à Sonarr : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wysłać „%@” do Sonarr: %@"
           }
         },
         "zh-Hans" : {
@@ -12201,6 +15051,12 @@
             "value" : "« %@ » est approuvé et en route."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdzono „%@”: tytuł jest już w drodze."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12228,6 +15084,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » est prêt à regarder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” można już oglądać."
           }
         },
         "zh-Hans" : {
@@ -12259,6 +15121,12 @@
             "value" : "« %@ » a été approuvé."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatwierdzono „%@”."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12288,6 +15156,12 @@
             "value" : "« %@ » a été refusé."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucono „%@”."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12315,6 +15189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » a été refusé : « %@ »."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzucono „%@”: „%@”."
           }
         },
         "zh-Hans" : {

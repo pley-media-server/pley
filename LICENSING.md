@@ -241,9 +241,10 @@ What each build contains of others' work, and where its notices are:
   with the full licenses of the NuGet packages in it (written by
   `scripts/check-nuget-licenses.mjs --write` from the build's packages),
   `LICENSE.txt` and this file.
-- The native Samsung app draws its text in Roboto (OFL-1.1): the files the
-  web TV app ships from `@fontsource/roboto`, unpacked to TrueType by
-  `apps/tizen-native/scripts/fonts.mjs`, with their license beside them
+- The native Samsung app draws its text in Roboto (OFL-1.1): the Latin and
+  Latin Extended files of `@fontsource/roboto`, the package the web TV app
+  ships it from, merged into one TrueType file a weight by
+  `apps/tizen-native/scripts/fonts.py`, with their license beside them
   (`shared/res/fonts/LICENSE.txt`, in the .tpk).
 - The LG TV app is built from Rust crates under permissive licenses (MIT,
   Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, CDLA-Permissive-2.0 and the

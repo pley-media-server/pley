@@ -139,6 +139,9 @@ struct Viewer {
     /// Canceled when it is stopped from elsewhere: a stream reader's
     /// response ends, though others still watch the channel.
     stopped: CancellationToken,
+    /// The most lines its picture has, where its player asked for fewer
+    /// than the channel is made with ([`Tuners::smaller`]).
+    max_height: Option<u32>,
 }
 
 impl Viewer {
@@ -161,6 +164,24 @@ impl Viewer {
             && reader != device
             && device_of(reader) == device
     }
+}
+
+/// The most lines a picture has that a player asked to be smaller.
+const SMALLER: u32 = 1080;
+
+/// The most lines a live job's picture has: the settings', or fewer where
+/// its player asked for them ([`Viewer::max_height`]).
+fn job_height(settings: &LiveSettings, asked: Option<u32>) -> Option<u32> {
+    match (settings.max_height, asked) {
+        (Some(set), Some(asked)) => Some(set.min(asked)),
+        (set, asked) => set.or(asked),
+    }
+}
+
+/// The lines of the picture a channel's job makes, by its plan: its
+/// transcode's, or the channel's own when copied (none for radio).
+fn lines_made(plan: &LivePlan) -> Option<i64> {
+    (plan.video != "none").then_some(plan.out_height.or(plan.height)).flatten()
 }
 
 /// Whether viewer `v`'s player is there ([`Viewer::is_there`]): an app's
@@ -366,10 +387,12 @@ struct TunerState {
     idle_since: Option<Instant>,
     /// The provider was given up on.
     ended: bool,
-    /// The transcoder's job failed, why and when: not made again for
-    /// [`HLS_RETRY`] (players that read the provider's stream keep a tuner
-    /// long after, and the trouble may pass: a transcode slot frees).
-    hls_failed: Option<(String, Instant)>,
+    /// The transcoder's jobs that failed, why and when, keyed as
+    /// [`Tuner::hls`]: not made again for [`HLS_RETRY`] (players that read
+    /// the provider's stream keep a tuner long after, and the trouble may
+    /// pass: a transcode slot frees). A job made smaller for a player
+    /// failing keeps the channel's own job from nobody.
+    hls_failed: HashMap<Option<u32>, (String, Instant)>,
     plan: Option<LivePlan>,
     /// A player asked for the transcoder's playlist: it is made now.
     transcoding: bool,
@@ -384,7 +407,7 @@ impl Default for TunerState {
             rate: (Instant::now(), 0, 0),
             idle_since: None,
             ended: false,
-            hls_failed: None,
+            hls_failed: HashMap::new(),
             plan: None,
             transcoding: false,
         }
@@ -402,8 +425,10 @@ struct Tuner {
     feed: Mutex<Feed>,
     state: Mutex<TunerState>,
     stop: CancellationToken,
-    /// The transcoder's live job, once an HLS viewer came.
-    hls: tokio::sync::Mutex<Option<String>>,
+    /// The transcoder's live jobs, once an HLS viewer came, by the lines
+    /// their players asked for ([`Viewer::max_height`]): `None` is the
+    /// channel's own, at the size the settings make it when it starts.
+    hls: tokio::sync::Mutex<HashMap<Option<u32>, String>>,
     played: mpsc::UnboundedSender<Played>,
 }
 
@@ -595,7 +620,8 @@ impl Tuners {
         tuner.close();
         let (transcoder, tuner) = (self.transcoder.clone(), tuner.clone());
         tokio::spawn(async move {
-            if let Some(job) = tuner.hls.lock().await.take() {
+            let jobs: Vec<String> = tuner.hls.lock().await.drain().map(|(_, job)| job).collect();
+            for job in jobs {
                 let _ = transcoder.delete_live(&job).await;
             }
         });
@@ -734,6 +760,7 @@ impl Tuners {
                     commands: CommandWindow::default(),
                     volume: None,
                     stopped: CancellationToken::new(),
+                    max_height: None,
                 },
             );
             tuner
@@ -835,7 +862,7 @@ impl Tuners {
             feed: Mutex::new(Feed::new()),
             state: Mutex::new(TunerState::default()),
             stop: CancellationToken::new(),
-            hls: tokio::sync::Mutex::new(None),
+            hls: tokio::sync::Mutex::default(),
             played: self.played.clone(),
         });
         tracing::info!(channel = tuner.channel_id, name = %tuner.channel_name, source = %tuner.source_name, "live channel tuned");
@@ -1073,8 +1100,6 @@ impl Tuners {
         Some(Ok(()))
     }
 
-    /// The live playlist of an HLS viewer's channel, the transcoder's job
-    /// made when it is the first.
     /// What the transcoder makes of the channel a session watches, once it
     /// has looked at its first moment (starting its live job when there is
     /// none yet, which makes nothing until a player asks for its playlist);
@@ -1093,13 +1118,24 @@ impl Tuners {
         let viewer = self.viewer(session_id, user)?;
         let tuner = self.tuner_of(&viewer)?;
         let known = |plan: LivePlan| SessionPlan { plan, deinterlace: settings.deinterlace, kbps: tuner.kbps() };
+        // A player that asked for a smaller picture reads a job of its own,
+        // which says what it makes (the channel's says its own size).
+        if viewer.max_height.is_some() {
+            let job = tuner.hls.lock().await.get(&viewer.max_height).cloned();
+            if let Some(job) = job
+                && let Ok(status) = self.transcoder.live_status(&job).await
+                && let Some(plan) = status.plan
+            {
+                return Ok(Some(known(plan)));
+            }
+        }
         // Known already (asked again for the player's details): no job for it.
         // Taken out first: `known` locks the tuner's state for its rate.
         let plan = tuner.state.lock().plan.clone();
         if let Some(plan) = plan {
             return Ok(Some(known(plan)));
         }
-        let job = self.hls_job(&tuner, settings, hwaccel).await?;
+        let job = self.hls_job(&tuner, settings, hwaccel, viewer.max_height).await?;
         let deadline = Instant::now() + wait;
         loop {
             let plan = tuner.state.lock().plan.clone();
@@ -1119,6 +1155,8 @@ impl Tuners {
         }
     }
 
+    /// The live playlist of an HLS viewer's channel, the transcoder's job
+    /// made when it is the first.
     pub async fn playlist(
         &self,
         session_id: &str,
@@ -1128,18 +1166,21 @@ impl Tuners {
     ) -> Result<String, AppError> {
         let viewer = self.viewer(session_id, user)?;
         let tuner = self.tuner_of(&viewer)?;
+        let asked = viewer.max_height;
         for attempt in 0..2 {
-            let job = self.hls_job(&tuner, settings, hwaccel).await?;
+            let job = self.hls_job(&tuner, settings, hwaccel, asked).await?;
             match self.transcoder.live_playlist(&job).await {
                 Ok(text) => {
                     tuner.state.lock().transcoding = true;
-                    return Ok(text);
+                    // A job of its own names its segments as the channel's own
+                    // job does: their addresses say which ([`tagged`]).
+                    return Ok(if asked.is_some() { tagged(&text, &job) } else { text });
                 }
                 Err(err) if err.is_job_gone() && attempt == 0 => {
                     // The transcoder restarted, or gave up on it: once more.
                     let mut hls = tuner.hls.lock().await;
-                    if hls.as_deref() == Some(job.as_str()) {
-                        *hls = None;
+                    if hls.get(&asked) == Some(&job) {
+                        hls.remove(&asked);
                     }
                 }
                 Err(err) => {
@@ -1149,43 +1190,54 @@ impl Tuners {
                         && let Some(why) = status.error
                         && tuner.state.lock().connected
                     {
-                        tuner.state.lock().hls_failed = Some((why, Instant::now()));
+                        tuner.state.lock().hls_failed.insert(asked, (why, Instant::now()));
                     }
-                    return Err(self.why_not(&tuner, err.into()));
+                    return Err(self.why_not(&tuner, asked, err.into()));
                 }
             }
         }
-        Err(self.why_not(&tuner, AppError::Unavailable("the channel didn't start".into())))
+        Err(self.why_not(&tuner, asked, AppError::Unavailable("the channel didn't start".into())))
     }
 
-    /// The error a player gets: what the provider did, when it is to blame.
-    fn why_not(&self, tuner: &Tuner, fallback: AppError) -> AppError {
+    /// The error a player of the job for `asked` lines gets: what the
+    /// provider did, when it is to blame.
+    fn why_not(&self, tuner: &Tuner, asked: Option<u32>, fallback: AppError) -> AppError {
         let state = tuner.state.lock();
-        match (&state.error, state.connected, state.hls_failed.as_ref().map(|(why, _)| why)) {
+        match (&state.error, state.connected, state.hls_failed.get(&asked).map(|(why, _)| why)) {
             (Some(why), false, _) => AppError::Unavailable(format!("{} isn't playing: {why}", tuner.channel_name)),
             (_, _, Some(why)) => AppError::Unavailable(format!("{} can't be shown: {why}", tuner.channel_name)),
             _ => fallback,
         }
     }
 
-    async fn hls_job(&self, tuner: &Arc<Tuner>, settings: &LiveSettings, hwaccel: HwAccel) -> Result<String, AppError> {
+    /// The channel's live job for players that asked for at most `asked`
+    /// lines (`None`: the channel's own), made when it is the first.
+    async fn hls_job(
+        &self,
+        tuner: &Arc<Tuner>,
+        settings: &LiveSettings,
+        hwaccel: HwAccel,
+        asked: Option<u32>,
+    ) -> Result<String, AppError> {
         let mut hls = tuner.hls.lock().await;
-        if let Some(job) = hls.clone() {
-            return Ok(job);
+        if let Some(job) = hls.get(&asked) {
+            return Ok(job.clone());
         }
         {
             let mut state = tuner.state.lock();
-            match &state.hls_failed {
+            match state.hls_failed.get(&asked) {
                 Some((why, at)) if at.elapsed() < HLS_RETRY => {
                     return Err(AppError::Unavailable(format!("{} can't be shown: {why}", tuner.channel_name)));
                 }
                 // Long enough ago: tried again.
-                Some(_) => state.hls_failed = None,
+                Some(_) => {
+                    state.hls_failed.remove(&asked);
+                }
                 None => {}
             }
         }
         if !tuner.is_live() {
-            return Err(self.why_not(tuner, AppError::Unavailable("the channel stopped".into())));
+            return Err(self.why_not(tuner, asked, AppError::Unavailable("the channel stopped".into())));
         }
         if !self.transcoder.is_available() {
             return Err(AppError::Unavailable("the transcoder isn't running".into()));
@@ -1200,7 +1252,7 @@ impl Tuners {
                 owner: Some("Live TV".into()),
                 deinterlace: settings.deinterlace,
                 force_transcode: false,
-                max_height: settings.max_height,
+                max_height: job_height(settings, asked),
                 max_bitrate_kbps: None,
                 hwaccel,
                 window_seconds: Some(settings.timeshift_minutes * 60),
@@ -1210,6 +1262,9 @@ impl Tuners {
             })
             .await?;
         let input = tuner.subscribe().ok_or_else(|| AppError::Unavailable("the channel stopped".into()))?;
+        // The channel's own job says what the channel is made into; one made
+        // smaller for a player says it to that player alone ([`Tuners::plan`]).
+        let own = asked.is_none();
         let (transcoder, t, job) = (self.transcoder.clone(), tuner.clone(), created.id.clone());
         tokio::spawn(async move {
             let result = transcoder.feed_live(&job, input).await;
@@ -1220,7 +1275,7 @@ impl Tuners {
             if let Ok(status) = transcoder.live_status(&job).await {
                 // One that failed before it knew the channel says nothing of
                 // it: the plan known already (a direct player's details) stays.
-                if status.plan.is_some() {
+                if own && status.plan.is_some() {
                     t.state.lock().plan = status.plan;
                 }
                 let connected = t.state.lock().connected;
@@ -1228,34 +1283,61 @@ impl Tuners {
                     && connected
                 {
                     tracing::warn!(channel = t.channel_id, "the transcoder gave up on a live channel: {why}");
-                    t.state.lock().hls_failed = Some((why, Instant::now()));
+                    t.state.lock().hls_failed.insert(asked, (why, Instant::now()));
                 }
             } else if let Err(err) = result {
                 tracing::warn!(channel = t.channel_id, "sending a live channel to the transcoder failed: {err}");
             }
             let mut hls = t.hls.lock().await;
-            if hls.as_deref() == Some(job.as_str()) {
-                *hls = None;
-                t.state.lock().transcoding = false;
-            }
-        });
-        // What it is made into, for the administrators' view, once it is known.
-        let (transcoder, t, job) = (self.transcoder.clone(), tuner.clone(), created.id.clone());
-        tokio::spawn(async move {
-            for _ in 0..10 {
-                tokio::time::sleep(Duration::from_secs(2)).await;
-                match transcoder.live_status(&job).await {
-                    Ok(status) if status.plan.is_some() => {
-                        t.state.lock().plan = status.plan;
-                        break;
-                    }
-                    Ok(_) => {}
-                    Err(_) => break,
+            if hls.get(&asked) == Some(&job) {
+                hls.remove(&asked);
+                if hls.is_empty() {
+                    t.state.lock().transcoding = false;
                 }
             }
         });
-        *hls = Some(created.id.clone());
+        // What it is made into, for the administrators' view, once it is known.
+        if own {
+            let (transcoder, t, job) = (self.transcoder.clone(), tuner.clone(), created.id.clone());
+            tokio::spawn(async move {
+                for _ in 0..10 {
+                    tokio::time::sleep(Duration::from_secs(2)).await;
+                    match transcoder.live_status(&job).await {
+                        Ok(status) if status.plan.is_some() => {
+                            t.state.lock().plan = status.plan;
+                            break;
+                        }
+                        Ok(_) => {}
+                        Err(_) => break,
+                    }
+                }
+            });
+        }
+        hls.insert(asked, created.id.clone());
         Ok(created.id)
+    }
+
+    /// The viewer's player can't show the channel's picture as big as it is
+    /// made (a browser that can't decode 4K H.264): its picture has at most
+    /// [`SMALLER`] lines from now, from a job of its own, while others
+    /// watching keep theirs. `false` when its picture is no bigger already,
+    /// or isn't known to be (a radio channel has none).
+    pub fn smaller(&self, session_id: &str, user: &AuthUser) -> Result<bool, AppError> {
+        let viewer = self.viewer(session_id, user)?;
+        let tuner = self.tuner_of(&viewer)?;
+        let made = tuner.state.lock().plan.as_ref().and_then(lines_made);
+        if viewer.max_height.is_some() || !made.is_some_and(|lines| lines > i64::from(SMALLER)) {
+            return Ok(false);
+        }
+        if let Some(v) = self.viewers.lock().get_mut(session_id) {
+            v.max_height = Some(SMALLER);
+        }
+        tracing::info!(
+            channel = tuner.channel_id,
+            session = session_id,
+            "a player asked for the channel at {SMALLER}p"
+        );
+        Ok(true)
     }
 
     /// A segment of an HLS viewer's channel.
@@ -1265,7 +1347,8 @@ impl Tuners {
         }
         let viewer = self.viewer(session_id, user)?;
         let tuner = self.tuner_of(&viewer)?;
-        let job = tuner.hls.lock().await.clone().ok_or_else(|| AppError::not_found("the channel is starting again"))?;
+        let job = tuner.hls.lock().await.get(&viewer.max_height).cloned();
+        let job = job.ok_or_else(|| AppError::not_found("the channel is starting again"))?;
         Ok(self.transcoder.live_segment(&job, name).await?)
     }
 
@@ -1315,7 +1398,8 @@ impl Tuners {
                     source_name: t.source_name.clone(),
                     started_at: t.started_at,
                     connected: state.connected,
-                    error: state.error.clone().or_else(|| state.hls_failed.as_ref().map(|(why, _)| why.clone())),
+                    // The channel's own job's failure: one made smaller is a player's.
+                    error: state.error.clone().or_else(|| state.hls_failed.get(&None).map(|(why, _)| why.clone())),
                     bytes_in: state.bytes_in,
                     kbps,
                     idle: watching.is_empty(),
@@ -1351,6 +1435,24 @@ fn is_segment_name(name: &str) -> bool {
     name.strip_prefix('s')
         .and_then(|n| n.strip_suffix(".ts"))
         .is_some_and(|n| !n.is_empty() && n.len() <= 12 && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// A playlist whose segments' addresses say which job they come from
+/// (`s12.ts?job=…`; the segment route reads the name alone). Every job
+/// names its segments from `s0.ts`, and a browser keeps the ones it was
+/// sent for a minute: without it, a player moved to a job of its own would
+/// be given the other job's segments again from its cache.
+fn tagged(playlist: &str, job: &str) -> String {
+    let mut out = String::with_capacity(playlist.len() + 512);
+    for line in playlist.lines() {
+        out.push_str(line);
+        if !line.is_empty() && !line.starts_with('#') {
+            out.push_str("?job=");
+            out.push_str(job);
+        }
+        out.push('\n');
+    }
+    out
 }
 
 /// Pulls the channel while the tuner lives, connecting again when it breaks.
@@ -1734,7 +1836,25 @@ mod tests {
             commands: CommandWindow::default(),
             volume: None,
             stopped: CancellationToken::new(),
+            max_height: None,
         }
+    }
+
+    #[test]
+    fn a_viewer_asking_for_a_smaller_picture_gets_the_fewer_lines() {
+        let set = |max_height| LiveSettings { max_height, ..Default::default() };
+        assert_eq!(job_height(&set(None), None), None);
+        assert_eq!(job_height(&set(Some(1440)), None), Some(1440));
+        assert_eq!(job_height(&set(None), Some(SMALLER)), Some(1080));
+        assert_eq!(job_height(&set(Some(1440)), Some(SMALLER)), Some(1080));
+        assert_eq!(job_height(&set(Some(720)), Some(SMALLER)), Some(720));
+
+        // What the channel's job makes, which a player may ask to be smaller.
+        let uhd = LivePlan { height: Some(2160), video: "h264_nvenc".into(), ..Default::default() };
+        assert_eq!(lines_made(&LivePlan { out_height: Some(2160), ..uhd.clone() }), Some(2160));
+        assert_eq!(lines_made(&LivePlan { out_height: Some(720), ..uhd.clone() }), Some(720));
+        assert_eq!(lines_made(&LivePlan { video: "copy".into(), ..uhd.clone() }), Some(2160));
+        assert_eq!(lines_made(&LivePlan { height: None, video: "none".into(), ..uhd }), None);
     }
 
     #[test]
@@ -1765,5 +1885,14 @@ mod tests {
         assert!(is_segment_name("s5.ts"));
         assert!(!is_segment_name("../s5.ts"));
         assert!(!is_segment_name("index.m3u8"));
+    }
+
+    #[test]
+    fn a_playlist_names_the_job_its_segments_come_from() {
+        let text = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:41\n#EXTINF:1.000000,\ns41.ts\n\n#EXTINF:1.000000,\ns42.ts\n";
+        assert_eq!(
+            tagged(text, "j1"),
+            "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:41\n#EXTINF:1.000000,\ns41.ts?job=j1\n\n#EXTINF:1.000000,\ns42.ts?job=j1\n"
+        );
     }
 }

@@ -7,7 +7,9 @@ Everything Pley does. The [README](../README.md) has the short version.
 - Movies, TV shows, music and audiobooks, scanned incrementally as files
   change: a change has only the folder of the title it's in scanned
   again, and the periodic scan goes through the whole library. A drive
-  that goes offline isn't treated as deleted.
+  that goes offline isn't treated as deleted, while a library folder
+  whose videos were deleted, all of them, loses their titles (on Windows,
+  outside Docker, a library folder left empty keeps its titles).
 - Files renamed or moved within a library, folders and all, keep what
   people did with their titles: progress, watched, ratings, history, My
   List, playlists, collections and added subtitles. A movie or episode
@@ -57,7 +59,8 @@ In the web and desktop apps only, for now.
 ## Metadata
 
 - Movies from TMDB (free API key), TV from TMDB, TheTVDB or TVmaze, music
-  from MusicBrainz, audiobooks from Open Library and Audnexus
+  from MusicBrainz with artists' pictures from fanart.tv (free API key),
+  audiobooks from Open Library and Audnexus
   ([Metadata sources](CONFIGURATION.md#metadata-sources)).
 - NFO files from Kodi, Jellyfin, Radarr, Sonarr and others decide the
   match and override online sources

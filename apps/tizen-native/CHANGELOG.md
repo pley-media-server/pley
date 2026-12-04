@@ -12,6 +12,8 @@ describes how they are made.
 
 - A show whose spoilers are hidden has a shh mark on its poster, and a
   hidden title's page says "Spoilers hidden" beside its quality tags.
+- Pley is also in Polish, picked with the globe before signing in or under
+  Settings → Profile → Language.
 
 ## [0.1.17] - 2026-12-01
 

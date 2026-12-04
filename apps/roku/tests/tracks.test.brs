@@ -111,7 +111,8 @@ sub test_tracks_languages_are_the_other_apps()
 end sub
 
 ' The languages sort as their names read, accents and all: "Hébreu" before
-' "Hindi" in French, "Árabe" among the A's in Spanish.
+' "Hindi" in French, "Árabe" among the A's in Spanish, "Słowacki" before
+' "Szwedzki" in Polish.
 sub test_tracks_languages_sort_in_the_language_shown()
     i18nUse("fr")
     tkEqual(tracksTestNames(fmtLanguages()), ["Allemand", "Anglais", "Arabe", "Bulgare", "Catalan", "Chinois", "Coréen", "Croate",
@@ -123,6 +124,14 @@ sub test_tracks_languages_sort_in_the_language_shown()
         "Danés", "Eslovaco", "Español", "Finés", "Francés", "Griego", "Hebreo", "Hindi", "Húngaro", "Indonesio", "Inglés",
         "Italiano", "Japonés", "Neerlandés", "Noruego", "Persa", "Polaco", "Portugués", "Rumano", "Ruso", "Serbio", "Sueco",
         "Tailandés", "Turco", "Ucraniano", "Vietnamita"])
+    ' Polish letters sort with the letter they are made from: "Słowacki"
+    ' before "Szwedzki", "Węgierski" before "Wietnamski".
+    i18nUse("pl")
+    tkEqual(tracksTestNames(fmtLanguages()), ["Angielski", "Arabski", "Bułgarski", "Chiński", "Chorwacki", "Czeski", "Duński",
+        "Fiński", "Francuski", "Grecki", "Hebrajski", "Hindi", "Hiszpański", "Indonezyjski", "Japoński", "Kataloński", "Koreański",
+        "Niderlandzki", "Niemiecki", "Norweski", "Perski", "Polski", "Portugalski", "Rosyjski", "Rumuński", "Serbski", "Słowacki",
+        "Szwedzki", "Tajski", "Turecki", "Ukraiński", "Węgierski", "Wietnamski", "Włoski"])
+    i18nUse("en")
 end sub
 
 function tracksTestNames(languages as object) as object

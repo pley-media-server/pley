@@ -327,6 +327,18 @@ function liveRailItems(entries as object, open as string, shown as string) as ob
     return items
 end function
 
+' The rail's headings ("Regions", "More groups"), by index: its list
+' (QuickList's passOver) moves its focus past them in one jump. A Roku
+' shows no focus on a row reached by a second jump made as the first
+' lands on a heading.
+function liveRailHeadings(entries as object) as object
+    headings = []
+    for i = 0 to entries.Count() - 1
+        if entries[i].kind = "heading" then headings.Push(i)
+    end for
+    return headings
+end function
+
 ' Where the rail's focus goes as it lands on at, coming from was: past a
 ' heading ("Regions", "More groups"), the way it was going (on, at the
 ' top); at itself on anything else.
@@ -516,8 +528,8 @@ function liveTimeLeft(p as object, now as integer) as string
 end function
 
 ' "8:05 PM" on a 12-hour clock, "20:05" on a 24-hour one: twelve is
-' fmtTwelveHour's, the Roku's clock in English, 24 hours in French and
-' Spanish.
+' fmtTwelveHour's, the Roku's clock in English, 24 hours in the other
+' languages.
 function liveClockText(hours as integer, minutes as integer, twelve as boolean) as string
     return fmtClockText(hours, minutes, twelve)
 end function
@@ -685,8 +697,10 @@ function liveGuidePrograms(kept as object, channelId as integer) as object
 end function
 
 ' The TimeGrid's channels for channels: [{ fields, programs }], fields
-' the channel's ContentNode's (its name as the guide writes it when the
-' logo doesn't show, the logo, its id) and programs its children's
+' the channel's ContentNode's (its number and name apart for its cell,
+' items/GuideChannel, and together as its title, its logo, whether it is a
+' favorite, its id, and whether its row has the focus, which the screen
+' sets) and programs its children's
 ' (TITLE, PLAYSTART, PLAYDURATION; the details as the screen above the
 ' grid shows them). Between from and upto (what is fetched), time the
 ' guide says nothing of is a program too (id "gap"), else the TimeGrid
@@ -713,7 +727,8 @@ function liveGuideRows(channels as object, kept as object, from as integer, upto
             if p.ends > at then at = p.ends
         end for
         if upto - at >= 60 then programs.Push(liveGuideGap(at, upto, gapTitle))
-        out.Push({ fields: { id: channel.id.ToStr(), title: liveTitle(channel), hdSmallIconUrl: channel.logo }, programs: programs })
+        fields = { id: channel.id.ToStr(), title: liveTitle(channel), number: channel.number, name: channel.name, hdSmallIconUrl: channel.logo, favorite: httpTrue(channel.favorite), rowFocused: false }
+        out.Push({ fields: fields, programs: programs })
     end for
     return out
 end function

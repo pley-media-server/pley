@@ -1,9 +1,10 @@
 /**
- * The languages the Samsung app is in: English, French, Spanish and Chinese
- * (Simplified and Traditional, as {@link supportedLanguage} tells them apart).
+ * The languages the Samsung app is in: English, French, Spanish, Chinese
+ * (Simplified and Traditional, as {@link supportedLanguage} tells them apart)
+ * and Polish.
  *
  * Each language's words are in `locales/<language>/<area>.json`, in the
- * web app's format (nested keys, `{{name}}`, `_one`/`_many`/`_other`),
+ * web app's format (nested keys, `{{name}}`, `_one`/`_few`/`_many`/`_other`),
  * all of them in the app's script ({@link catalogs}). A key is its area
  * and its path, "onboarding.servers.title", typed from the English files,
  * so a wrong one fails the type check. English stands in for a word
@@ -21,10 +22,10 @@ import { createElement, Fragment, type ComponentChildren, type VNode } from "pre
 import { signal, type ReadonlySignal } from "@preact/signals";
 import { catalogs, type Catalog } from "./catalogs";
 
-export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW"] as const;
+export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-/** The globe's mark for a language: its letters ("FR"), or for Chinese its script ("简", "繁"). */
+/** The globe's mark for a language: its letters ("FR", "PL"), or for Chinese its script ("简", "繁"). */
 export function languageMark(language: Language): string {
   return language === "zh-CN" ? "简" : language === "zh-TW" ? "繁" : language.toUpperCase();
 }
@@ -119,13 +120,16 @@ export function currentLocale(): string {
 
 // ---- counting
 
-export type PluralForm = "one" | "many" | "other";
+export type PluralForm = "one" | "few" | "many" | "other";
 
 /**
  * The plural form of `n` in `language`, as CLDR has it: English "one" is
  * exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French and
  * Spanish say "many" for a whole number of millions (1 000 000, 2 000 000…).
- * Chinese counts nothing: every number takes "other".
+ * Chinese counts nothing: every number takes "other". Polish "one" is
+ * exactly 1, "few" a whole number ending in 2 to 4 but not 12 to 14 (2, 24,
+ * 102), "many" every other whole number (0, 5, 12, 25), and "other" one
+ * with a fraction (1.5).
  */
 export function pluralForm(lang: Language, n: number): PluralForm {
   if (lang === "zh-CN" || lang === "zh-TW") return "other";
@@ -133,6 +137,13 @@ export function pluralForm(lang: Language, n: number): PluralForm {
   const whole = Math.floor(abs);
   const integer = whole === abs;
   if (lang === "en") return abs === 1 ? "one" : "other";
+  if (lang === "pl") {
+    if (!integer) return "other";
+    if (whole === 1) return "one";
+    const lastDigit = whole % 10;
+    const lastTwo = whole % 100;
+    return lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14) ? "few" : "many";
+  }
   if (lang === "fr" ? whole === 0 || whole === 1 : abs === 1) return "one";
   return integer && whole !== 0 && whole % 1_000_000 === 0 ? "many" : "other";
 }
@@ -169,9 +180,8 @@ export function formatDate(date: Date | number, options: Intl.DateTimeFormatOpti
 
 // ---- words
 
-type Plural = "one" | "many" | "other";
 /** "count_one" → "count". */
-type Base<K extends string> = K extends `${infer B}_${Plural}` ? B : K;
+type Base<K extends string> = K extends `${infer B}_${PluralForm}` ? B : K;
 type Leaves<T, P extends string> = {
   [K in keyof T & string]: T[K] extends string ? `${P}${Base<K>}` : Leaves<T[K], `${P}${K}.`>;
 }[keyof T & string];
