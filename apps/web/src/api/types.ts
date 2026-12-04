@@ -741,6 +741,8 @@ export interface SessionInfo {
   started_at: Timestamp;
   updated_at: Timestamp;
   transcode: TranscodeInfo | null;
+  /** The remote transcoder that converts it, by its name: for administrators, and absent when the server's own does. */
+  transcoder?: string;
 }
 
 /** A command a remote sends one of the user's players (`POST /api/sessions/{id}/command`). */

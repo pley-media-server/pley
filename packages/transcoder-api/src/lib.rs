@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+pub mod sign;
 pub mod ts;
 
 /// Protocol version spoken by this crate. Bumped on breaking changes.
@@ -1362,6 +1363,13 @@ pub struct JobRequest {
     /// MPEG-TS; [`JobCreated::segment_format`] says what the job makes.
     #[serde(default, skip_serializing_if = "SegmentFormat::is_ts")]
     pub segment_format: SegmentFormat,
+    /// The size in bytes of the file `input` names, as the caller sees it.
+    /// A transcoder on another computer reads the file through a mount of
+    /// its own: with this, it refuses (`not_found`) a file of another size
+    /// at that path, which isn't the one meant. Not checked for an address,
+    /// and ignored by older transcoders.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_size: Option<u64>,
 }
 
 /// How a job's HLS segments are packaged.

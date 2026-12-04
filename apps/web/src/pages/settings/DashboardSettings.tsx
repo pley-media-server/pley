@@ -251,6 +251,7 @@ function SessionCard({ s, receivedAtMs, onStop }: { s: SessionInfo; receivedAtMs
                 <span className="tabular-nums">{t("dashboard.segments", { ready: tc.segments_ready, total: tc.segments_total })}</span>
               </div>
             ) : null}
+            {s.transcoder ? <div className="text-[11px] text-subtle">{t("dashboard.onTranscoder", { name: s.transcoder })}</div> : null}
             {tc.last_error ? <div className="text-xs text-danger">{tc.last_error}</div> : null}
           </div>
         ) : null}

@@ -891,6 +891,7 @@ fn video_args(plan: &Plan, enc: &EncoderInfo) -> Vec<String> {
 fn error_text(e: &ApiError) -> String {
     match e {
         ApiError::BadRequest(m)
+        | ApiError::Clock(m)
         | ApiError::Forbidden(m)
         | ApiError::NotFound(m)
         | ApiError::JobNotFound(m)

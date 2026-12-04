@@ -769,12 +769,7 @@ fn too_late(device: &Found) -> AppError {
 
 fn end_session(state: &AppState, id: &str) {
     if let Some(session) = state.sessions.remove(id) {
-        if let Some(job) = session.job_id() {
-            let transcoder = state.transcoder.clone();
-            tokio::spawn(async move {
-                let _ = transcoder.delete_job(&job).await;
-            });
-        }
+        state.transcoders.end(session.job().into_iter().collect());
         state.events.send(ServerEvent::SessionsChanged { user_id: session.user_id });
     }
 }
@@ -856,9 +851,8 @@ impl Following {
                         if session.update(position_ms, word) {
                             state.events.send(ServerEvent::SessionsChanged { user_id });
                         }
-                        if session.should_touch_transcoder() && let Some(job) = session.job_id() {
-                            let transcoder = state.transcoder.clone();
-                            tokio::spawn(async move { let _ = transcoder.touch_job(&job).await; });
+                        if session.should_touch_transcoder() && let Some(job) = session.job() {
+                            state.transcoders.touch(job);
                         }
                         if word != last.1 || recorded.elapsed() >= RECORD_EVERY {
                             record(&state, user_id, item_id, position_ms, duration_ms, &device.name, word).await;

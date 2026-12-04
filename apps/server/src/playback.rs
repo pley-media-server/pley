@@ -21,7 +21,7 @@ use tokio::sync::Notify;
 
 use crate::catalog::FileRow;
 use crate::events::EventBus;
-use crate::transcoder::Transcoder;
+use crate::transcoders::Transcoders;
 use crate::util::{now, now_ms};
 
 /// What a player plays as it is, sent with every play request.
@@ -2003,6 +2003,16 @@ pub struct TranscodeSpec {
     pub duration_ms: i64,
 }
 
+/// A session's job: its id on the transcoder that makes it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Job {
+    pub id: String,
+    /// The remote transcoder it is on ([`crate::transcoders`]); `None` for
+    /// the server's own. Whatever is asked of the job is asked there
+    /// ([`crate::transcoders::Transcoders::of`]).
+    pub on: Option<i64>,
+}
+
 pub struct Session {
     pub id: String,
     pub user_id: i64,
@@ -2013,7 +2023,7 @@ pub struct Session {
     pub method: Method,
     pub duration_ms: i64,
     pub transcode: Option<TranscodeSpec>,
-    pub job_id: Mutex<Option<String>>,
+    job: Mutex<Option<Job>>,
     pub started_at: i64,
     pub play: Mutex<PlayState>,
     /// The app grant whose token started it (`None`: a session token). The
@@ -2085,7 +2095,7 @@ impl Session {
             method,
             duration_ms,
             transcode,
-            job_id: Mutex::new(job_id),
+            job: Mutex::new(job_id.map(|id| Job { id, on: None })),
             started_at: now,
             play: Mutex::new(PlayState {
                 position_ms: start_ms,
@@ -2114,8 +2124,23 @@ impl Session {
         }
     }
 
-    pub fn job_id(&self) -> Option<String> {
-        self.job_id.lock().clone()
+    /// Its job, and the transcoder that makes it; `None` for a direct
+    /// play, and once the job is gone for good.
+    pub fn job(&self) -> Option<Job> {
+        self.job.lock().clone()
+    }
+
+    /// Another job makes its stream from now on (the first was lost), or none.
+    pub fn set_job(&self, job: Option<Job>) {
+        *self.job.lock() = job;
+    }
+
+    /// Says which remote transcoder makes its job, for a session not
+    /// started yet.
+    pub fn made_on(&mut self, on: Option<i64>) {
+        if let Some(job) = self.job.get_mut() {
+            job.on = on;
+        }
     }
 
     /// Says which device it plays on ([`Session::device_id`]), when that is
@@ -2324,6 +2349,8 @@ pub struct Sessions {
 struct Conversion {
     file_id: i64,
     asked_by: std::collections::HashSet<i64>,
+    /// The remote transcoder that makes it; `None` for the server's own.
+    on: Option<i64>,
 }
 
 /// A session stopped from elsewhere (an administrator, or its owner on
@@ -2363,7 +2390,9 @@ const STOPPED_KEPT: usize = 1_000;
 /// times what copying it does, so those streams have a limit of their own
 /// within the limit of every kind (`max_video_transcodes` and
 /// `max_transcodes` in Settings → Transcoder), which leaves room for people
-/// whose players only need the sound transcoded.
+/// whose players only need the sound transcoded. The limits are for the
+/// streams the server's own transcoder makes: a remote transcoder's are
+/// counted against its own room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pool {
     /// The video is transcoded.
@@ -2445,12 +2474,34 @@ pub const STARTING_SECS: i64 = 30;
 const MAX_DIRECT_PER_USER: usize = 20;
 
 impl Sessions {
-    /// Conversion `id` is made of file `file_id`, and `user_id` asked for it.
-    pub fn note_conversion(&self, id: &str, file_id: i64, user_id: i64) {
+    /// Conversion `id` is made of file `file_id` on transcoder `on`
+    /// ([`Job::on`]), and `user_id` asked for it. `false`, and nothing
+    /// noted, when `id` is another file's conversion already: a transcoder
+    /// names a conversion after its file, so one that gives another's name
+    /// doesn't take that conversion over.
+    #[must_use]
+    pub fn note_conversion(&self, id: &str, file_id: i64, user_id: i64, on: Option<i64>) -> bool {
         let mut conversions = self.conversions.lock();
+        if conversions.get(id).is_some_and(|known| known.file_id != file_id) {
+            return false;
+        }
         let conversion = conversions.entry(id.to_owned()).or_default();
         conversion.file_id = file_id;
+        conversion.on = on;
         conversion.asked_by.insert(user_id);
+        true
+    }
+
+    /// The remote transcoder that makes conversion `id`; `None` for the
+    /// server's own.
+    pub fn conversion_on(&self, id: &str) -> Option<i64> {
+        self.conversions.lock().get(id).and_then(|c| c.on)
+    }
+
+    /// The conversions remote transcoder `id` was asked for.
+    pub fn conversions_on(&self, id: i64) -> Vec<String> {
+        let conversions = self.conversions.lock();
+        conversions.iter().filter(|(_, c)| c.on == Some(id)).map(|(conversion, _)| conversion.clone()).collect()
     }
 
     /// The file conversion `id` is made of; `None` for one not asked for
@@ -2565,8 +2616,9 @@ impl Sessions {
         Ok(())
     }
 
-    /// Add a transcode session, which takes over the slot reserved for it.
-    pub fn insert_transcode(&self, session: Session, slot: TranscodeSlot<'_>) -> Arc<Session> {
+    /// Add a transcode session, which takes over the slot reserved for it:
+    /// none for a stream a remote transcoder makes, which has its own room.
+    pub fn insert_transcode(&self, session: Session, slot: Option<TranscodeSlot<'_>>) -> Arc<Session> {
         let session = Arc::new(session);
         let mut map = self.map.lock();
         map.insert(session.id.clone(), session.clone());
@@ -2729,6 +2781,20 @@ impl Sessions {
         taken
     }
 
+    /// The streams remote transcoder `id` makes now, counted as the server's
+    /// own are against its limits: those whose player was heard from lately
+    /// ([`Session::is_active`]), so one that went away without a word doesn't
+    /// keep its place until it is ended. Nor does what the client `leaving`
+    /// (a user's, by its id) plays now, which ends as its next stream starts.
+    pub fn streams_on(&self, id: i64, leaving: Option<(i64, &str)>) -> usize {
+        let now = now();
+        let on = |session: &Session| session.job.lock().as_ref().is_some_and(|job| job.on == Some(id));
+        let stays = |session: &Session| {
+            leaving.is_none_or(|(user, client)| session.user_id != user || session.client_id.as_deref() != Some(client))
+        };
+        self.map.lock().values().filter(|session| on(session) && stays(session) && session.is_active(now)).count()
+    }
+
     pub fn list(&self) -> Vec<Arc<Session>> {
         let mut list: Vec<_> = self.map.lock().values().cloned().collect();
         list.sort_by_key(|s| s.started_at);
@@ -2794,7 +2860,7 @@ impl Sessions {
     /// Every [`REAP_EVERY`]: sessions whose player went quiet leave "Now
     /// playing" and their transcodes stop (a closed tab, a phone gone
     /// to sleep, a crashed app); sessions quiet for long are forgotten.
-    pub fn spawn_reaper(self: &Arc<Self>, transcoder: Arc<Transcoder>, events: EventBus) {
+    pub fn spawn_reaper(self: &Arc<Self>, transcoders: Arc<Transcoders>, events: EventBus) {
         let sessions = Arc::downgrade(self);
         tokio::spawn(async move {
             let mut tick = tokio::time::interval(REAP_EVERY);
@@ -2805,8 +2871,8 @@ impl Sessions {
                 // A quieted session's job is gone already when it is forgotten.
                 let stop =
                     sweep.quieted.iter().chain(sweep.forgotten.iter().filter(|s| !s.quiet.load(Ordering::SeqCst)));
-                for job in stop.filter_map(|s| s.job_id()).collect::<Vec<_>>() {
-                    let _ = transcoder.delete_job(&job).await;
+                for job in stop.filter_map(|s| s.job()).collect::<Vec<_>>() {
+                    let _ = transcoders.of(job.on).delete_job(&job.id).await;
                 }
                 events.sessions_changed(sweep.quieted.iter().chain(&sweep.forgotten).map(|s| s.user_id));
             }
@@ -2829,7 +2895,9 @@ fn live_transcodes<'a>(sessions: impl Iterator<Item = &'a Arc<Session>>, pool: O
         (Some(spec), Some(pool)) => Pool::of(spec.request.video.as_ref()) == pool,
         (spec, _) => spec.is_some(),
     };
-    sessions.filter(|s| counts(s) && s.is_active(now)).count()
+    // The limits are the server's own transcoder's: a remote one has its own.
+    let here = |s: &Session| s.job.lock().as_ref().is_none_or(|job| job.on.is_none());
+    sessions.filter(|s| counts(s) && here(s) && s.is_active(now)).count()
 }
 
 // ------------------------------------------------------------------ status mapping
@@ -4414,7 +4482,7 @@ mod tests {
         assert_eq!(reserve(2).err(), Some(Full::Total), "both are taken while their jobs are created");
         drop(second);
         let third = reserve(2).expect("a failed request gives its slot back");
-        sessions.insert_transcode(session(1, None, true), first);
+        sessions.insert_transcode(session(1, None, true), Some(first));
         assert_eq!(sessions.active_transcodes(), 1);
         assert!(reserve(2).is_err(), "the session keeps the slot it took over");
         drop(third);
@@ -4430,8 +4498,8 @@ mod tests {
         let video = reserve(Pool::Video).expect("a free slot");
         assert_eq!(reserve(Pool::Video).err(), Some(Full::Video), "its job still being created counts");
         let copy = reserve(Pool::Light).expect("a copy takes none of the video transcodes'");
-        sessions.insert_transcode(session(1, None, true), video);
-        sessions.insert_transcode(remux_session(), copy);
+        sessions.insert_transcode(session(1, None, true), Some(video));
+        sessions.insert_transcode(remux_session(), Some(copy));
         assert_eq!(sessions.active_transcodes(), 2, "both are the transcoder's");
         assert_eq!(reserve(Pool::Video).err(), Some(Full::Video));
         let third = reserve(Pool::Light).expect("room for a third");
@@ -4447,7 +4515,7 @@ mod tests {
         assert_eq!(sessions.transcodes_video(&mut third, 2), Ok(()));
         assert_eq!(sessions.reserve_transcode(Pool::Video, 4, 2).err(), Some(Full::Video), "its job being created");
         assert_eq!(sessions.transcodes_video(&mut third, 2), Ok(()), "asked again, it has its slot");
-        sessions.insert_transcode(session(1, None, true), third);
+        sessions.insert_transcode(session(1, None, true), Some(third));
         assert_eq!(sessions.reserve_transcode(Pool::Video, 4, 2).err(), Some(Full::Video));
         assert!(sessions.reserve_transcode(Pool::Light, 4, 2).is_ok());
         // Music has no video.

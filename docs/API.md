@@ -2573,7 +2573,9 @@ Rules:
   `max_video_transcodes`, so some room stays for the cheap ones. Past
   either, a play request answers `503 unavailable` ("the server is
   already running its maximum of 4 transcodes", or "… of 2 video
-  transcodes"). A direct play counts against neither. A copy the
+  transcodes"). A direct play counts against neither, nor does a stream a
+  [remote transcoder](#remote-transcoders) makes, which has room of its
+  own (`max_streams`). A copy the
   transcoder can only make by transcoding (a picture turned on its side, a
   file whose keyframes it doesn't know yet) is a video transcode: past
   their limit it doesn't start, and answers the same.
@@ -3161,7 +3163,7 @@ would stream, in one Matroska file, or MP4 for a player whose
 | POST | `/api/conversions` | `play` | the play request's body (`item_id`, `file_id?`, `caps`, `audio_index?`, `max_height?`, `max_bitrate?`, `mode?`) → `DownloadInfo` |
 | GET | `/api/conversions/{id}` | `play` | `DownloadInfo` |
 | DELETE | `/api/conversions/{id}` | `play` | `204`: stopped, unless done |
-| GET | `/api/conversions/{id}/file` | `play` | the converted file (`video/x-matroska` or `video/mp4`) once whole, with `Range` |
+| GET | `/api/conversions/{id}/file` | `play` | the converted file (`video/x-matroska` or `video/mp4`, `Content-Disposition: attachment`) once whole, with `Range` |
 
 ```ts
 interface DownloadInfo {
@@ -4538,6 +4540,8 @@ interface SessionInfo {
   started_at: Timestamp;
   updated_at: Timestamp;
   transcode: null | TranscodeInfo;
+  transcoder?: string;          // the remote transcoder that converts it, by name: for
+                                // administrators, absent when the server's own does
 }
 
 type Control = "play" | "pause" | "seek" | "skip" | "next" | "previous" | "audio" | "subtitles" | "quality" | "volume";
@@ -4956,7 +4960,13 @@ on another administrator's account, but for the `GET`s
 | POST | `/api/system/storage/clean` | `admin` | `{ blobs_removed, media_folders_removed, subtitles_removed, bytes_freed, cache_files_removed, cache_bytes_freed }` |
 | GET | `/api/system/backups` | `admin` | `{ health: { ok, problem?, checked_at }, backups: { name, path, bytes, created_at }[] }`, newest first (`ok` and `checked_at` `null` until checked) |
 | POST | `/api/system/backups` | `admin` | the new backup: a checked `VACUUM INTO` copy; the last 3 are kept |
-| GET | `/api/transcoder` | `admin` | `TranscoderStatus`: the transcoder's live metrics (all jobs, Live TV's channels among them, counters) |
+| GET | `/api/transcoder` | `admin` | `TranscoderStatus`: the server's own transcoder's live metrics (all jobs, Live TV's channels among them, counters) |
+| GET | `/api/transcoders` | `admin` | `{ transcoders: RemoteTranscoder[], most: number, version: string }`: the [remote transcoders](#remote-transcoders), in the order streams go to them |
+| POST | `/api/transcoders` | `admin` | `TranscoderInput` → `201 RemoteTranscoder` |
+| PUT | `/api/transcoders/{id}` | `admin` | `TranscoderInput` → `RemoteTranscoder` |
+| DELETE | `/api/transcoders/{id}` | `admin` | `204` |
+| PUT | `/api/transcoders/order` | `admin` | `{ ids: Id[] }` → `204`: every one, once |
+| POST | `/api/transcoders/test` | `admin` | `{ id?, url, token?, paths? }` → `TranscoderTest` |
 | GET | `/api/settings` | `admin` | `Settings` (never with `opensubtitles_password`, `radarr_api_key` or `sonarr_api_key`) |
 | PUT | `/api/settings` | `admin` | partial `Settings` → `Settings` |
 | POST | `/api/settings/test` | `admin` | `{ service, api_key?, pin?, username?, password? }` → `{ ok, message, refused, ms }` |
@@ -4967,6 +4977,68 @@ on another administrator's account, but for the `GET`s
 | GET | `/api/network/airplay` | `admin` | `{ device_id, name, paired_by: string \| null, paired_at }[]`: the AirPlay devices the server paired with, by name; `paired_by` is the name of who typed the PIN, while their account exists |
 | DELETE | `/api/network/airplay/{device_id}` | `admin` | `204`: forgets a pairing (`404` for none); the device wants a PIN again at the next cast |
 
+- <a id="remote-transcoders"></a>**`transcoders`** are the transcoders on
+  other computers that convert video beside the server's own
+  ([TRANSCODER.md](TRANSCODER.md#remote-transcoders)). They are the web
+  app's alone: no app is given these routes.
+
+  ```ts
+  interface TranscoderInput {
+    name: string;               // 64 characters at most, no other's
+    url: string;                // http(s)://host:port and nothing more, no other's
+    token?: string;             // 16 to 256 characters without spaces; left out when
+                                // changing one, the saved token stays (not with another url)
+    enabled?: boolean;          // default true; off, it finishes its streams and takes no new one
+    max_streams?: number;       // 0 (default): as many as it takes; 64 at most
+    hwaccel?: HwAccel;          // its own (default "auto")
+    paths?: { from: string; to: string }[];
+                                // library folders it sees under another path: on the
+                                // server, and there; 32 at most, each from its root
+  }
+
+  interface RemoteTranscoder extends Required<Omit<TranscoderInput, "token">> {
+    id: Id;
+    health: "ready" | "checking" | "unfit" | TranscoderProblem;
+    unfit?: "protocol" | "ffmpeg" | "old" | "encoders";   // why it is given no stream
+    error?: string;             // what went wrong asking it, in the system's words
+    version: string | null;     // what it last said of itself; null while it doesn't answer
+    version_differs: boolean;   // from the server's
+    ffmpeg_version: string | null;
+    accels: HwAccel[];          // with a working H.264 encoder there, best first
+    takes: number;              // the conversions it runs at once
+    keeps_hdr: boolean;         // HDR converted on it stays HDR
+    streams: number;            // what it makes now
+    room: number;               // how many it is given at once
+    trouble?: { at: Timestamp; message: string };
+                                // the last stream it was offered and didn't take
+  }
+
+  type TranscoderProblem = "unreachable" | "timeout" | "not_pley" | "refused" | "clock" | "other";
+
+  interface TranscoderTest {
+    ok: boolean;                // it answers, takes the token and would be given streams
+    why?: TranscoderProblem;
+    unfit?: RemoteTranscoder["unfit"];
+    detail?: string;
+    ms: number;                 // how long its answer took
+    version: string | null; version_differs: boolean; ffmpeg_version: string | null;
+    accels: HwAccel[]; takes: number;
+    folders: {                  // each library folder, 24 at most
+      library: string;
+      folder: string;           // on the server
+      theirs: string;           // as the transcoder is asked for it
+      reads: "yes" | "missing" | "failed" | "untried";   // untried: no file in it yet
+    }[];
+  }
+  ```
+
+  No answer carries a token. `400` for an address with a user name, a
+  password or a path, a token too short, a folder not named from its root
+  or with `..` in it, and more than 16 transcoders; `409` for a name or an
+  address another has. `test` saves nothing: it asks the transcoder what it
+  is, then to look at one file of each library folder. With `id` and no
+  `token` it uses the saved token, and only at the address saved (`400` at
+  another).
 - **`transcode-dir`** is saved in the config file for the next start
   (`null`, or the default folder, removes `transcode_dir`). `400` for a
   relative path, a whole drive, the data folder itself, a folder Pley can't
@@ -5135,8 +5207,8 @@ interface Settings {
   max_video_transcodes: number;     // streams that transcode video, at once (1 to 64, default 4): counted
                                     // within max_transcodes and never more than it (one saved above it
                                     // comes down to it; a server from before it has what max_transcodes was)
-  max_transcodes: number;           // streams the transcoder makes at once, of every kind (1 to 64,
-                                    // default 4)
+  max_transcodes: number;           // streams the server's own transcoder makes at once, of every
+                                    // kind (1 to 64, default 4)
   transcode_preset: "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium";
   throttle_transcodes: boolean;     // real time once a 120 s buffer is built; paused 90 s ahead of the player
   transcode_in_memory: boolean;     // keep throttled transcodes' segments in RAM where the transcoder can

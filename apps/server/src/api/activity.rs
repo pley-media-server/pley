@@ -10,7 +10,6 @@ use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use futures::Stream;
-use pley_transcoder_api::JobStatus;
 use serde::{Deserialize, Serialize};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
@@ -55,6 +54,11 @@ pub struct SessionInfo {
     started_at: i64,
     updated_at: i64,
     transcode: Option<TranscodeInfo>,
+    /// The remote transcoder that converts it, by its name
+    /// ([`crate::transcoders`]): for administrators, and only when it isn't
+    /// the server's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    transcoder: Option<String>,
 }
 
 /// What plays `session`, as [`SessionInfo::player`] says it.
@@ -97,14 +101,7 @@ pub struct Activity {
 pub async fn activity(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Activity>> {
     let everyone = user.oversees_playback();
     let sessions: Vec<_> = state.sessions.listed().into_iter().filter(|s| everyone || s.user_id == user.id).collect();
-    let jobs: HashMap<String, JobStatus> = if sessions.iter().any(|s| s.job_id().is_some()) {
-        match state.transcoder.status().await {
-            Ok(status) => status.jobs.into_iter().map(|j| (j.id.clone(), j)).collect(),
-            Err(_) => HashMap::new(),
-        }
-    } else {
-        HashMap::new()
-    };
+    let jobs = state.transcoders.job_statuses(sessions.iter().filter_map(|s| s.job())).await;
     let mut out = Vec::new();
     let now_ms = crate::util::now_ms();
     for session in sessions {
@@ -127,9 +124,11 @@ pub async fn activity(State(state): State<AppState>, user: AuthUser) -> ApiResul
             started_at: session.started_at,
             updated_at: play.updated_at,
             transcode: session
-                .job_id()
-                .and_then(|id| jobs.get(&id))
+                .job()
+                .and_then(|job| jobs.get(&job))
                 .map(|job| super::playback::transcode_seen_by(&user, job)),
+            // Where the server's video is converted is its administrators' to know.
+            transcoder: session.job().filter(|_| user.administers()).and_then(|job| state.transcoders.name_of(job.on)),
         });
     }
     let analysis = if user.administers() { state.markers.status() } else { None };

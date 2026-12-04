@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! HTTP API of the transcoder (see docs/TRANSCODER.md).
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -18,7 +19,7 @@ use pley_transcoder_api::{
     BitrateChanged, BitrateRequest, ConversionStatus, CoverRequest, FileContainer, Fingerprint, FingerprintRequest,
     Frames, FramesRequest, HoldRequest, JobCreated, JobRequest, JobStatus, KeyframesRequest, MediaInfo,
     PrefetchRequest, Prefetched, ProbeRequest, SUBTITLES_COMPLETE_HEADER, SubtitleRequest, TOKEN_ENV, ThumbnailRequest,
-    TranscoderInfo, TranscoderStatus, TrickplayInfo, TrickplayRequest,
+    TranscoderInfo, TranscoderStatus, TrickplayInfo, TrickplayRequest, sign,
 };
 use tokio_util::io::ReaderStream;
 
@@ -49,6 +50,9 @@ pub struct AppState {
     pub metrics: Arc<Metrics>,
     pub info: TranscoderInfo,
     pub token: Option<String>,
+    /// The nonces of the signed requests answered lately, with the time
+    /// each was signed at: none is answered twice ([`AppState::first_use`]).
+    seen: Mutex<HashMap<String, u64>>,
     pub started: Instant,
     pub work_dir: PathBuf,
     /// Size of the work directory, as last measured ([`Self::work_dir_bytes`]).
@@ -56,6 +60,13 @@ pub struct AppState {
     /// When it was last measured, and whether it is being measured now.
     work_dir_measured: Mutex<(Option<Instant>, bool)>,
 }
+
+/// Signed requests' nonces kept before those too old to be answered again
+/// anyway are dropped.
+const NONCES_SWEPT_AT: usize = 4096;
+/// The most nonces kept at once: some hundred requests a second for as
+/// long as each is kept.
+const NONCES_KEPT: usize = 200_000;
 
 /// How long the work directory's size as measured stands: asked for after
 /// that, it is measured again.
@@ -93,11 +104,29 @@ impl AppState {
             metrics,
             info,
             token,
+            seen: Mutex::default(),
             started: Instant::now(),
             work_dir,
             work_dir_bytes: AtomicU64::new(0),
             work_dir_measured: Mutex::new((None, false)),
         }
+    }
+
+    /// Whether `nonce`, a signed request's, signed at `t`, is answered for
+    /// the first time at `now` (unix seconds), noting it if so. Those past
+    /// the time a request may be off by are forgotten: a copy of theirs is
+    /// refused for its time. More at once than [`NONCES_KEPT`] (no server
+    /// sends that many) are refused too, rather than kept without end.
+    fn first_use(&self, nonce: &str, t: u64, now: u64) -> bool {
+        let mut seen = self.seen.lock();
+        if seen.len() >= NONCES_SWEPT_AT {
+            seen.retain(|_, at| now.abs_diff(*at) <= sign::WINDOW_SECS);
+        }
+        if seen.len() >= NONCES_KEPT || seen.contains_key(nonce) {
+            return false;
+        }
+        seen.insert(nonce.to_owned(), t);
+        true
     }
 
     /// Measures the work directory on the blocking pool, unless it is being
@@ -202,12 +231,18 @@ async fn auth(State(state): Shared, request: Request, next: Next) -> Response {
     }
     match &state.token {
         Some(expected) => {
-            let presented = request
-                .headers()
-                .get(header::AUTHORIZATION)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.strip_prefix("Bearer "))
-                .unwrap_or_default();
+            let authorization =
+                request.headers().get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).unwrap_or_default();
+            // A server on another computer signs its requests with the
+            // token rather than send it.
+            if authorization.starts_with(sign::SCHEME) {
+                let authorization = authorization.to_owned();
+                return match signed(&state, expected, &authorization, request).await {
+                    Ok(request) => next.run(request).await,
+                    Err(refused) => refused.into_response(),
+                };
+            }
+            let presented = authorization.strip_prefix("Bearer ").unwrap_or_default();
             if !constant_time_eq(presented.as_bytes(), expected.as_bytes()) {
                 return ApiError::Unauthorized.into_response();
             }
@@ -227,6 +262,57 @@ async fn auth(State(state): Shared, request: Request, next: Next) -> Response {
         }
     }
     next.run(request).await
+}
+
+/// A signed request (`pley_transcoder_api::sign`), once it is known to be
+/// its sender's and nobody's copy: the MAC first, which makes its time and
+/// nonce the sender's own word; then its time, within [`sign::WINDOW_SECS`]
+/// of this clock; its nonce, not seen before; and its body, read whole (up
+/// to [`sign::BODY_MAX`]), the one its hash names. The request, with the
+/// body it was read from.
+async fn signed(state: &AppState, token: &str, authorization: &str, request: Request) -> ApiResult<Request> {
+    let signed = sign::parse(authorization).ok_or(ApiError::Unauthorized)?;
+    let target = request.uri().path_and_query().map_or_else(|| request.uri().path(), |target| target.as_str());
+    if !sign::verify(token, &signed, request.method().as_str(), target) {
+        return Err(ApiError::Unauthorized);
+    }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_secs());
+    let apart = now.abs_diff(signed.t);
+    if apart > sign::WINDOW_SECS {
+        let way = if signed.t > now { "ahead of" } else { "behind" };
+        return Err(ApiError::Clock(format!(
+            "the request was signed {apart} s {way} this computer's clock: set the clocks of both computers"
+        )));
+    }
+    if !state.first_use(&signed.nonce, signed.t, now) {
+        return Err(ApiError::Unauthorized);
+    }
+    let (parts, body) = request.into_parts();
+    let body = axum::body::to_bytes(body, sign::BODY_MAX).await.map_err(|_| ApiError::Unauthorized)?;
+    if !constant_time_eq(sign::body_hash(&body).as_bytes(), signed.body.as_bytes()) {
+        return Err(ApiError::Unauthorized);
+    }
+    Ok(Request::from_parts(parts, Body::from(body)))
+}
+
+/// Refuses a job for another file than its server means: one of another
+/// size at the path, on a transcoder that reads the server's folders
+/// through mounts of its own ([`JobRequest::input_size`]).
+async fn the_file_meant(req: &JobRequest) -> ApiResult<()> {
+    let Some(size) = req.input_size else { return Ok(()) };
+    let path = std::path::Path::new(&req.input);
+    if crate::source::is_remote(path) {
+        return Ok(());
+    }
+    let here = tokio::fs::metadata(path).await.map_err(|err| ApiError::NotFound(format!("{}: {err}", req.input)))?;
+    if here.len() != size {
+        return Err(ApiError::NotFound(format!(
+            "{} isn't the file asked for: it holds {} bytes here and {size} on the server",
+            req.input,
+            here.len()
+        )));
+    }
+    Ok(())
 }
 
 /// The host `request` is addressed to (its `Host`, and the authority of
@@ -406,6 +492,7 @@ async fn list_jobs(State(state): Shared) -> Json<Vec<JobStatus>> {
 }
 
 async fn create_job(State(state): Shared, Json(req): Json<JobRequest>) -> ApiResult<(StatusCode, Json<JobCreated>)> {
+    the_file_meant(&req).await?;
     let created = state.jobs.create(req).await?;
     Ok((StatusCode::CREATED, Json(created)))
 }
@@ -424,6 +511,7 @@ async fn delete_job(State(state): Shared, Path(id): Path<String>) -> ApiResult<S
 }
 
 async fn create_conversion(State(state): Shared, Json(req): Json<JobRequest>) -> ApiResult<Json<ConversionStatus>> {
+    the_file_meant(&req).await?;
     Ok(Json(state.conversions.create(req).await?))
 }
 
@@ -631,6 +719,25 @@ mod tests {
 
     /// A transcoder with `ff`, on a free local port.
     async fn serve_with(dir: &std::path::Path, token: Option<&str>, ff: Ffmpeg) -> SocketAddr {
+        let state = state_with(dir, token, ff);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, router(state)).await.unwrap() });
+        addr
+    }
+
+    /// A transcoder's state in `dir`, without FFmpeg.
+    fn state_for(dir: &std::path::Path, token: Option<&str>) -> Arc<AppState> {
+        let ff = Ffmpeg {
+            ffmpeg: dir.join("no-ffmpeg"),
+            ffprobe: dir.join("no-ffprobe"),
+            caps: Capabilities::default(),
+            segment_times_relative: true,
+        };
+        state_with(dir, token, ff)
+    }
+
+    fn state_with(dir: &std::path::Path, token: Option<&str>, ff: Ffmpeg) -> Arc<AppState> {
         let ff = Arc::new(ff);
         let metrics = Arc::new(Metrics::default());
         let prober = Arc::new(Prober::new(ff.clone(), metrics.clone(), 1));
@@ -663,7 +770,7 @@ mod tests {
         let info = TranscoderInfo { version: "1.2.3".into(), capabilities, limits, ..Default::default() };
         let conversions =
             Conversions::new(ff.clone(), prober.clone(), jobs.slots.clone(), None, dir.join("conversions"));
-        let state = Arc::new(AppState::new(
+        Arc::new(AppState::new(
             jobs,
             conversions,
             prober,
@@ -675,11 +782,7 @@ mod tests {
             info,
             token.map(str::to_owned),
             dir.to_path_buf(),
-        ));
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        tokio::spawn(async move { axum::serve(listener, router(state)).await.unwrap() });
-        addr
+        ))
     }
 
     struct Answer {
@@ -726,6 +829,99 @@ mod tests {
         let (head, body) = text.split_once("\r\n\r\n").expect("an HTTP response");
         let status = head.split_whitespace().nth(1).and_then(|s| s.parse().ok()).expect("a status line");
         Answer { status, head: head.to_ascii_lowercase(), body: body.to_owned() }
+    }
+
+    fn unix_now() -> u64 {
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()
+    }
+
+    /// A server elsewhere proves it holds the token without sending it.
+    #[tokio::test]
+    async fn a_signed_request_is_answered_once_and_only_as_signed() {
+        let dir = crate::testing::tempdir();
+        let token = "a-token-of-twenty-chars";
+        let addr = serve(dir.path(), Some(token)).await;
+        let now = unix_now();
+        let get = |header: String| async move { request(addr, "GET", "/v1/info", Some(&header), None).await };
+
+        let header = sign::header(token, now, [1; 16], "GET", "/v1/info", b"");
+        assert!(!header.contains(token));
+        assert_eq!(get(header.clone()).await.status, 200);
+        // The same request again is somebody's copy of it.
+        let copy = get(header.clone()).await;
+        assert_eq!((copy.status, copy.code()), (401, "unauthorized".to_owned()));
+        // Signed for one address, sent to another.
+        let moved = request(addr, "GET", "/v1/status", Some(&header), None).await;
+        assert_eq!(moved.status, 401);
+        // Another token's signature.
+        let other = sign::header("another-token-of-chars", now, [2; 16], "GET", "/v1/info", b"");
+        assert_eq!(get(other).await.status, 401);
+        // Clocks too far apart say so, either way; a made-up time doesn't
+        // (its signature is checked first).
+        for (t, way) in [(now - sign::WINDOW_SECS - 30, "behind"), (now + sign::WINDOW_SECS + 30, "ahead of")] {
+            let late = get(sign::header(token, t, [3; 16], "GET", "/v1/info", b"")).await;
+            assert_eq!((late.status, late.code()), (401, "clock".to_owned()));
+            assert!(late.body.contains(way), "{}", late.body);
+        }
+        let forged = header.replace(&format!("t={now}"), &format!("t={}", now - 9999));
+        assert_eq!(get(forged).await.code(), "unauthorized");
+        // A clock a minute off is fine.
+        assert_eq!(get(sign::header(token, now - 60, [4; 16], "GET", "/v1/info", b"")).await.status, 200);
+    }
+
+    #[tokio::test]
+    async fn a_signed_request_carries_the_body_it_was_signed_with() {
+        let dir = crate::testing::tempdir();
+        let token = "a-token-of-twenty-chars";
+        let addr = serve(dir.path(), Some(token)).await;
+        let hold = r#"{"ms":1000}"#;
+        let signed = |nonce: u8| sign::header(token, unix_now(), [nonce; 16], "POST", "/v1/hold", hold.as_bytes());
+        let post = |header: String, body: &str| {
+            let body = body.to_owned();
+            async move { request(addr, "POST", "/v1/hold", Some(&header), Some(body)).await }
+        };
+        assert_eq!(post(signed(1), hold).await.status, 204);
+        // Another body under the same signature.
+        let swapped = post(signed(2), r#"{"ms":9000}"#).await;
+        assert_eq!((swapped.status, swapped.code()), (401, "unauthorized".to_owned()));
+    }
+
+    #[tokio::test]
+    async fn nonces_are_kept_only_while_their_requests_could_be_sent_again() {
+        let dir = crate::testing::tempdir();
+        let state = state_for(dir.path(), Some("a-token-of-twenty-chars"));
+        assert!(state.first_use("a", 1000, 1000));
+        assert!(!state.first_use("a", 1000, 1001));
+        for n in 0..NONCES_SWEPT_AT {
+            assert!(state.first_use(&format!("n{n}"), 1000, 1000));
+        }
+        // Past the window, the old ones go as the next arrives.
+        let later = 1000 + sign::WINDOW_SECS + 1;
+        assert!(state.first_use("b", later, later));
+        assert_eq!(state.seen.lock().len(), 1);
+    }
+
+    /// A transcoder that reads the server's folders through its own mounts
+    /// converts only the file the server meant.
+    #[tokio::test]
+    async fn a_job_for_a_file_of_another_size_is_refused() {
+        let dir = crate::testing::tempdir();
+        let film = dir.path().join("film.mkv");
+        std::fs::write(&film, b"not the same film").unwrap();
+        let job = |size: Option<u64>| JobRequest {
+            input: film.to_string_lossy().into_owned(),
+            input_size: size,
+            ..Default::default()
+        };
+        let refused = the_file_meant(&job(Some(4))).await.unwrap_err();
+        assert!(matches!(&refused, ApiError::NotFound(why) if why.contains("17 bytes here and 4 on the server")));
+        assert!(the_file_meant(&job(Some(17))).await.is_ok());
+        assert!(the_file_meant(&job(None)).await.is_ok(), "a server that names no size");
+        let gone = JobRequest { input: dir.path().join("gone.mkv").to_string_lossy().into_owned(), ..job(Some(4)) };
+        assert!(matches!(the_file_meant(&gone).await, Err(ApiError::NotFound(_))));
+        // An address has no size to look at here.
+        let address = JobRequest { input: "http://127.0.0.1:1/media".into(), ..job(Some(4)) };
+        assert!(the_file_meant(&address).await.is_ok());
     }
 
     #[test]

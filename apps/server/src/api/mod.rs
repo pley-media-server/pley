@@ -21,6 +21,7 @@ mod playlists;
 pub(crate) mod remote;
 mod requests;
 mod subtitles;
+mod transcoders;
 mod two_step;
 mod watchlist;
 
@@ -246,6 +247,10 @@ pub fn router(state: AppState) -> Router {
         .route("/system/storage/clean", post(admin::clean_storage))
         .route("/system/transcode-dir", put(admin::put_transcode_dir))
         .route("/transcoder", get(admin::transcoder_status))
+        .route("/transcoders", get(transcoders::list).post(transcoders::add))
+        .route("/transcoders/order", put(transcoders::reorder))
+        .route("/transcoders/test", post(transcoders::test))
+        .route("/transcoders/{id}", put(transcoders::update).delete(transcoders::remove))
         .route("/settings", get(admin::get_settings).put(admin::put_settings))
         .route("/settings/test", post(admin::test_service))
         .route("/settings/arr", post(admin::arr_options))

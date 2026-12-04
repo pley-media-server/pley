@@ -249,12 +249,9 @@ async fn report(
         Some(session) => {
             let changed = session.update(time_ms, play_state);
             if session.should_touch_transcoder()
-                && let Some(job) = session.job_id()
+                && let Some(job) = session.job()
             {
-                let transcoder = state.transcoder.clone();
-                tokio::spawn(async move {
-                    let _ = transcoder.touch_job(&job).await;
-                });
+                state.transcoders.touch(job);
             }
             if changed {
                 state.events.send(ServerEvent::SessionsChanged { user_id: session.user_id });
@@ -305,15 +302,7 @@ fn end_sessions(state: &AppState, sessions: Vec<Arc<Session>>) {
     if sessions.is_empty() {
         return;
     }
-    let jobs: Vec<String> = sessions.iter().filter_map(|s| s.job_id()).collect();
-    if !jobs.is_empty() {
-        let transcoder = state.transcoder.clone();
-        tokio::spawn(async move {
-            for job in jobs {
-                let _ = transcoder.delete_job(&job).await;
-            }
-        });
-    }
+    state.transcoders.end(sessions.iter().filter_map(|s| s.job()).collect());
     state.events.sessions_changed(sessions.iter().map(|s| s.user_id));
 }
 
@@ -469,14 +458,7 @@ pub async fn sessions(State(state): State<AppState>, PlexUser(user): PlexUser) -
     let everyone = super::sees_everyone(&user);
     let sessions: Vec<Arc<Session>> =
         all.into_iter().filter(|s| (everyone || s.user_id == user.id) && s.is_listed(now)).collect();
-    let jobs: HashMap<String, JobStatus> = if sessions.iter().any(|s| s.job_id().is_some()) {
-        match state.transcoder.status().await {
-            Ok(status) => status.jobs.into_iter().map(|j| (j.id.clone(), j)).collect(),
-            Err(_) => HashMap::new(),
-        }
-    } else {
-        HashMap::new()
-    };
+    let jobs = state.transcoders.job_statuses(sessions.iter().filter_map(|s| s.job())).await;
     let libraries = list_libraries(&state.db).await?;
     let sections = Sections::new(&libraries);
     let mut mc = Node::container();
@@ -497,7 +479,7 @@ pub async fn sessions(State(state): State<AppState>, PlexUser(user): PlexUser) -
         let play = session.play.lock().clone();
         node.set("sessionKey", key.to_string());
         node.set("viewOffset", play.position_ms);
-        let job = session.job_id().and_then(|id| jobs.get(&id));
+        let job = session.job().and_then(|job| jobs.get(&job));
         let bitrate = files.first().and_then(|f| f.bitrate).map(|b| b / 1000);
         let bandwidth = job.and_then(|j| j.video.as_ref()).and_then(|v| v.bitrate_kbps).map(i64::from).or(bitrate);
         node.push(
@@ -575,14 +557,11 @@ pub async fn transcode_sessions(State(state): State<AppState>, PlexUser(user): P
     let everyone = super::sees_everyone(&user);
     let sessions: Vec<Arc<Session>> =
         state.sessions.listed().into_iter().filter(|s| everyone || s.user_id == user.id).collect();
-    let jobs: HashMap<String, JobStatus> = match state.transcoder.status().await {
-        Ok(status) => status.jobs.into_iter().map(|j| (j.id.clone(), j)).collect(),
-        Err(_) => HashMap::new(),
-    };
+    let jobs = state.transcoders.job_statuses(sessions.iter().filter_map(|s| s.job())).await;
     let mut mc = Node::container();
     let mut size = 0;
     for session in sessions {
-        if let Some(job) = session.job_id().and_then(|id| jobs.get(&id)) {
+        if let Some(job) = session.job().and_then(|job| jobs.get(&job)) {
             mc.push(transcode_node(&session, job));
             size += 1;
         }

@@ -9,6 +9,7 @@ import { useToast } from "@/components/Toast";
 import { Button, Select, TextInput, Toggle } from "@/components/ui";
 import { formatBytes } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/hooks";
+import { RemoteTranscoders } from "./RemoteTranscoders";
 import { Group, Link, Note, Row, SettingsForm, TestButton, useSettingsForm } from "./SettingsForm";
 import {
   type AccelFit,
@@ -361,6 +362,8 @@ export function TranscoderSettings() {
                 {memoryProblem ? <Note>{t("transcoder.load.notInMemory", { reason: capitalize(memoryProblem) })}</Note> : null}
               </Row>
             </Group>
+
+            <RemoteTranscoders />
           </>
         );
       }}

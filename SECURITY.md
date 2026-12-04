@@ -215,7 +215,7 @@ Apps sign in on Pley's own page with OAuth 2.1.
   administrator signed in can see what everyone plays and stop it, and
   whoever holds an administrator's phone signed in with `server` can change
   who may sign in and what they see. No app reads or changes what holds the
-  server's keys and passwords: its settings, network and transcoder, Radarr
+  server's keys and passwords: its settings, network and transcoders, Radarr
   and Sonarr, backups and Live TV's sources stay with the web app, as does
   Live TV's lineup, and no answer an app can reach carries a key, a
   password or a provider's address (tests/app_tokens.rs checks every one).
@@ -631,6 +631,36 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - One started on another computer refuses to listen on the network without
   a token of at least 16 characters, since it reads whatever files it can
   open.
+- A transcoder an administrator adds in Settings
+  ([remote transcoders](docs/TRANSCODER.md#remote-transcoders)) is asked
+  with signed requests: an HMAC of each request made with its token, with a
+  time and a nonce the transcoder takes once. The token never crosses the
+  network, and a request read on the way can't be sent again or changed.
+  Its answers aren't signed, and over `http://` neither they nor the video
+  are encrypted: that takes HTTPS or a VPN. Each transcoder gets a token of
+  its own, since a request to one is as good at another with the same
+  token, once, for two minutes.
+- The server keeps such a token sealed (ChaCha20-Poly1305) with a key
+  derived from its `secret.key`, bound to its transcoder: a copy of the
+  database, or a backup, opens none. No answer of the API carries it, and
+  a saved token is never sent to another address than the one it was
+  entered for.
+- Only administrators add, change, test or list them, in the web app: no
+  app is given these routes. An address is `http://` or `https://`, a host
+  and a port; the server follows no redirect from one, reads at most 8 MiB
+  of an answer that isn't a segment or a file, and gives each job the size
+  of the file it means, so a transcoder whose folders hold another file at
+  that path converts nothing.
+- What a remote transcoder answers is checked before it is used or passed
+  on: its jobs' names are letters, digits, `-` and `_` (they go into the
+  addresses the server asks it for), its playlists name only their own
+  stream's files, never an address a player would fetch, and a file it
+  converted is served as a download of a video's type or none, never as a
+  page.
+- A test in Settings sends a request to the address typed, as an
+  administrator could with any service the settings test. It says whether
+  a Pley transcoder answers there, and shows at most 300 characters of the
+  error another service gives.
 - It keeps its work folder private, on Windows too, including the folders it
   makes in one chosen elsewhere (segments, live channels' too, converted
   downloads, its caches). In a work folder other accounts may write in, a

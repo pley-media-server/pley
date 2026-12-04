@@ -14,7 +14,7 @@ use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
 use pley_transcoder_api::{
     AudioMode, ConversionState, ConversionStatus, FileContainer, JobRequest, JobStatus, MediaInfo, MediaStream,
-    SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, VideoMode,
+    OutputRange, SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, VideoMode,
 };
 use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
@@ -28,13 +28,14 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::library::sidecar::EXTERNAL_INDEX_BASE;
 use crate::playback::{
-    Decision, Delivery, Full, HLS_PTS_OFFSET_MS, Method, NOT_CONVERTED, PlaybackInfo, PlaybackRequest, Pool, Session,
-    SessionStatus, TranscodeInfo, TranscodeSpec, decide, decide_with_audio, may_draw_pictures, new_media_key,
+    Decision, Delivery, Full, HLS_PTS_OFFSET_MS, Job, Method, NOT_CONVERTED, PlaybackInfo, PlaybackRequest, Pool,
+    Session, SessionStatus, TranscodeInfo, TranscodeSpec, decide, decide_with_audio, may_draw_pictures, new_media_key,
     picture_to_prepare, sentence, subtitle_tracks, transcode_info, video_range_shown,
 };
 use crate::state::AppState;
 use crate::streams;
 use crate::subtitles::ADDED_INDEX_BASE;
+use crate::transcoder::{Transcoder, TranscoderError};
 use crate::webvtt;
 
 /// Length of HLS segments. Nothing plays before FFmpeg has written a whole
@@ -170,15 +171,142 @@ pub(crate) async fn subtitles_picked(
     Ok(streams::resolve(pref.as_ref(), &defaults, streams, None).subtitle)
 }
 
+/// The remote transcoders a stream is planned without
+/// ([`crate::transcoders`]): those that couldn't take it after all.
+#[derive(Debug, Default)]
+struct Avoid {
+    remotes: Vec<i64>,
+    /// Every one: the server's own transcoder alone reads what it needs.
+    every: bool,
+}
+
+impl Avoid {
+    /// Notes why a stream is planned again.
+    fn also(&mut self, replan: Replan) {
+        match replan {
+            Replan::Without(id) => self.remotes.push(id),
+            Replan::OwnOnly => self.every = true,
+        }
+    }
+}
+
+/// A stream planned for one transcoder is another's to make: what a
+/// player gets depends on what its transcoder does (HDR kept or not), so
+/// it is planned again for the next one rather than handed over as it is.
+#[derive(Debug, Clone, Copy)]
+enum Replan {
+    /// Remote transcoder `id` didn't take it.
+    Without(i64),
+    /// It names a file only the server reads.
+    OwnOnly,
+}
+
+/// The transcoder `file`'s video would be converted on, which a stream is
+/// planned for before it is known whether it converts video at all: the
+/// first remote one with room, else the server's own. A `.strm` file's
+/// media is relayed to the server's own alone.
+fn planned_on(
+    state: &AppState,
+    file: &catalog::FileRow,
+    avoid: &Avoid,
+    leaving: Option<(i64, &str)>,
+) -> Arc<Transcoder> {
+    if avoid.every || file.is_strm() {
+        return state.transcoder.clone();
+    }
+    state
+        .transcoders
+        .for_video(|id| state.sessions.streams_on(id, leaving))
+        .into_iter()
+        .find(|on| on.remote_id().is_none_or(|id| !avoid.remotes.contains(&id)))
+        .unwrap_or_else(|| state.transcoder.clone())
+}
+
+/// The transcoder that makes `req`, a stream planned for `planned`. A
+/// video conversion is `planned`'s, unless that one is on another computer
+/// and `req` names a file only the server reads: planned again, for the
+/// server's own. Anything else (a remux, sound alone) is the server's own,
+/// next to the files; while that one isn't running, a remote one's, so
+/// playback goes on.
+fn maker(
+    state: &AppState,
+    planned: &Arc<Transcoder>,
+    req: &JobRequest,
+    avoid: &Avoid,
+    leaving: Option<(i64, &str)>,
+) -> Result<Arc<Transcoder>, Replan> {
+    let elsewhere = state.transcoders.elsewhere_readable(req);
+    if Pool::of(req.video.as_ref()) == Pool::Video {
+        return if planned.remote_id().is_some() && !elsewhere { Err(Replan::OwnOnly) } else { Ok(planned.clone()) };
+    }
+    if !elsewhere || avoid.every {
+        return Ok(state.transcoder.clone());
+    }
+    Ok(state
+        .transcoders
+        .for_light(|id| state.sessions.streams_on(id, leaving))
+        .into_iter()
+        .find(|on| on.remote_id().is_none_or(|id| !avoid.remotes.contains(&id)))
+        .unwrap_or_else(|| state.transcoder.clone()))
+}
+
+/// Whether `on` keeps HDR in the video it converts for playback: with its
+/// own hardware acceleration when it is a remote transcoder, the server's
+/// setting otherwise.
+fn keeps_hdr_on(on: &Transcoder, settings: &crate::settings::Settings) -> bool {
+    let hwaccel = on.as_remote().map_or(settings.hwaccel, |remote| remote.hwaccel);
+    on.info().is_some_and(|info| crate::settings::keeps_hdr(&info.capabilities, hwaccel, settings.tonemapping))
+}
+
+/// A remote transcoder that refused or failed a stream it was offered is
+/// passed over: the stream is planned again without it (`Some`), and its
+/// administrator reads why in the log and in Settings. An error of the
+/// server's own transcoder is the stream's.
+fn passed_over(on: &Transcoder, err: &TranscoderError) -> Option<Replan> {
+    let remote = on.as_remote()?;
+    if matches!(err, TranscoderError::Http(err) if err.is_connect() || err.is_timeout()) {
+        on.mark_unreachable(err);
+    }
+    tracing::warn!("remote transcoder '{}' didn't take a stream, which goes to the next: {err}", remote.name);
+    on.note_refusal(err);
+    Some(Replan::Without(remote.id))
+}
+
+/// `POST /api/playback`: starts playing an item. A stream that converts
+/// video goes to the first transcoder that takes it
+/// ([`crate::transcoders`]): one that doesn't after all is left out, and
+/// the stream planned again for the next, down to the server's own.
 pub async fn start(
     State(state): State<AppState>,
     user: AuthUser,
     headers: HeaderMap,
     CurrentToken(token): CurrentToken,
-    Json(mut req): Json<PlaybackRequest>,
+    Json(req): Json<PlaybackRequest>,
 ) -> ApiResult<Json<PlaybackInfo>> {
+    let mut avoid = Avoid::default();
+    loop {
+        let mut replan = None;
+        let answer = start_once(&state, &user, &headers, token.as_deref(), req.clone(), &avoid, &mut replan).await;
+        match (answer, replan) {
+            (Err(_), Some(replan)) => avoid.also(replan),
+            (answer, _) => return answer.map(Json),
+        }
+    }
+}
+
+/// [`start`], planned without the transcoders of `avoid`. `replan` says
+/// when it failed for its transcoder rather than for itself.
+async fn start_once(
+    state: &AppState,
+    user: &AuthUser,
+    headers: &HeaderMap,
+    token: Option<&str>,
+    mut req: PlaybackRequest,
+    avoid: &Avoid,
+    replan: &mut Option<Replan>,
+) -> ApiResult<PlaybackInfo> {
     let began = Instant::now();
-    let row = item_or_404(&state, user.id, req.item_id).await?;
+    let row = item_or_404(state, user.id, req.item_id).await?;
     if let Some(why) = crate::playback::asked_again(&req) {
         tracing::info!("playback of item {} {why}", row.id);
     }
@@ -189,12 +317,6 @@ pub async fn start(
         hls.master_playlist = false;
     }
     let settings = state.settings.get();
-    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10),
-    // where its encoder for it keeps up (`settings::keeps_hdr`).
-    req.hdr_transcodes = state
-        .transcoder
-        .info()
-        .is_some_and(|info| crate::settings::keeps_hdr(&info.capabilities, settings.hwaccel, settings.tonemapping));
     // fMP4 segments only from a transcoder that makes them.
     req.fmp4_segments = state.transcoder.info().is_some_and(|info| info.capabilities.fmp4_segments);
     // Music and audiobooks have no video: a track or part is converted as
@@ -214,15 +336,24 @@ pub async fn start(
     // before the session exists.
     let _starting = state.sessions.begin_start();
     // A `.strm` file's media is looked at the first time it is played.
-    let file = crate::strm::ready(&state, file).await?;
+    let file = crate::strm::ready(state, file).await?;
     let info = file.media_info();
     let streams = file.streams();
+    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10),
+    // where its encoder for it keeps up (`settings::keeps_hdr`): the one
+    // this title's video would be converted on.
+    // What this client plays now ends as this starts (a quality or audio
+    // switch, the next episode): its place on a transcoder is this one's.
+    let leaving = req.client_id.clone().filter(|c| !c.is_empty() && c.len() <= 128 && !req.keep_previous);
+    let leaving = leaving.as_deref().map(|client| (user.id, client));
+    let planned = planned_on(state, &file, avoid, leaving);
+    req.hdr_transcodes = keeps_hdr_on(&planned, &settings);
     // No audio track named: the one the user's choices pick, not just the
     // file's default, and of the tracks of that language the one this
     // player plays best (as it is, then with the file as it is, then as it
     // sounds on its output), or for a file that streams anyway the one its
     // stream copies. `PlaybackInfo.audio_index` tells the player.
-    let decision = decide_picked(&state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
+    let decision = decide_picked(state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
     // Before what the client plays now is ended: it goes on.
     if let Some(why) = unwanted_conversion(&req, &decision, info.as_ref()) {
         return Err(video_not_converted(why.into_iter()));
@@ -233,7 +364,7 @@ pub async fn start(
     let picture = if decision.method != Method::Direct && may_draw_pictures(&streams, &req.caps) {
         let chosen = match req.subtitle_index {
             Some(_) => None,
-            None => subtitles_picked(&state, user.id, &row, &streams).await?,
+            None => subtitles_picked(state, user.id, &row, &streams).await?,
         };
         picture_to_prepare(&streams, &req, &decision, chosen)
     } else {
@@ -244,14 +375,14 @@ pub async fn start(
     let mut subtitles = subtitle_tracks(file.id, &streams);
     let added = file.added_subs();
     for track in subtitles.iter_mut().filter(|t| t.added) {
-        track.deletable = added.iter().any(|s| s.index == track.index && s.may_delete(&user));
+        track.deletable = added.iter().any(|s| s.index == track.index && s.may_delete(user));
     }
     let start_ms = req.start_ms.unwrap_or(0).max(0);
     let client_id = req.client_id.clone().filter(|c| !c.is_empty() && c.len() <= 128);
-    let device = super::remote::device_name(req.device_name.as_deref(), &headers);
-    let device_id = req.device_id.clone().or_else(|| super::remote::device_id_of(&user, token.as_deref()));
-    let device_kind = super::remote::device_kind_of(req.device_kind, &user, super::remote::user_agent(&headers));
-    let subtitles_at_start = subtitles_shown(&state, user.id, &row, &streams, &decision).await?;
+    let device = super::remote::device_name(req.device_name.as_deref(), headers);
+    let device_id = req.device_id.clone().or_else(|| super::remote::device_id_of(user, token));
+    let device_kind = super::remote::device_kind_of(req.device_kind, user, super::remote::user_agent(headers));
+    let subtitles_at_start = subtitles_shown(state, user.id, &row, &streams, &decision).await?;
 
     // A client plays one thing at a time: end what it played before (a
     // quality or audio switch, the next episode) so its transcode slot is
@@ -260,7 +391,7 @@ pub async fn start(
     if let Some(client) = client_id.as_ref().filter(|_| !req.keep_previous) {
         let previous = state.sessions.take_client_sessions(user.id, client);
         if !previous.is_empty() {
-            end_sessions(&state, previous);
+            end_sessions(state, previous);
         }
     }
 
@@ -303,7 +434,7 @@ pub async fn start(
             None => format!("/api/files/{}/stream", file.id),
         };
         tracing::info!("playback of item {} starts directly, answered in {} ms", row.id, began.elapsed().as_millis());
-        return Ok(Json(PlaybackInfo {
+        return Ok(PlaybackInfo {
             session_id: session.id.clone(),
             method: Method::Direct,
             url,
@@ -323,20 +454,11 @@ pub async fn start(
             live_bitrate: false,
             pts_offset_ms: None,
             original_only: req.copy_video_only,
-        }));
+        });
     }
 
-    // Taken before the job is created (that takes seconds) and handed to the
-    // session; given back if this request fails or the client goes away.
-    // Video transcodes are some of the streams: never more than all of them.
-    let (total, video) = (settings.max_transcodes, settings.max_video_transcodes.min(settings.max_transcodes));
-    let pool = Pool::of(decision.video.as_ref());
-    let mut slot = state
-        .sessions
-        .reserve_transcode(pool, total as usize, video as usize)
-        .map_err(|full| too_many_streams(pool, full, total, video))?;
     let job_request = JobRequest {
-        input: crate::strm::input(&state, &file).await?,
+        input: crate::strm::input(state, &file).await?,
         media: info,
         label: Some(label(&row)),
         owner: Some(user.username.clone()),
@@ -354,8 +476,35 @@ pub async fn start(
             Vec::new()
         },
         segment_format: decision.segment_format,
+        input_size: None,
     };
-    let created = state.transcoder.create_job(&job_request).await.map_err(|err| for_viewer(&user, err))?;
+    let on = maker(state, &planned, &job_request, avoid, leaving).inspect_err(|again| *replan = Some(*again)).map_err(
+        |_| AppError::Unavailable("this stream is the server's own transcoder's to make: try again in a moment".into()),
+    )?;
+    // The limits are the server's own transcoder's: a remote one has its own
+    // room, which it was chosen for. A slot is taken before the job is
+    // created (that takes seconds) and handed to the session; given back if
+    // this request fails or the client goes away. Video transcodes are some
+    // of the streams: never more than all of them.
+    let (total, video) = (settings.max_transcodes, settings.max_video_transcodes.min(settings.max_transcodes));
+    let pool = Pool::of(decision.video.as_ref());
+    let mut slot = match on.remote_id() {
+        Some(_) => None,
+        None => Some(
+            state
+                .sessions
+                .reserve_transcode(pool, total as usize, video as usize)
+                .map_err(|full| too_many_streams(pool, full, total, video))?,
+        ),
+    };
+    let created = match on.create_job(&job_request).await {
+        Ok(created) => created,
+        Err(err) => {
+            *replan = passed_over(&on, &err);
+            return Err(for_viewer(user, err));
+        }
+    };
+    on.took_a_stream();
     // A copy the transcoder can only make by converting (a file whose
     // keyframes it doesn't know yet): not on a server that converts no
     // video, and elsewhere as one of the video transcodes, while there is
@@ -364,20 +513,22 @@ pub async fn start(
         let refused = if req.copy_video_only {
             Some(video_not_converted(created.warnings.iter().map(|w| sentence(w))))
         } else {
-            state
-                .sessions
-                .transcodes_video(&mut slot, video as usize)
-                .err()
-                .map(|full| too_many_streams(Pool::Video, full, total, video))
+            slot.as_mut().and_then(|slot| {
+                state
+                    .sessions
+                    .transcodes_video(slot, video as usize)
+                    .err()
+                    .map(|full| too_many_streams(Pool::Video, full, total, video))
+            })
         };
         if let Some(refused) = refused {
-            let _ = state.transcoder.delete_job(&created.id).await;
+            let _ = on.delete_job(&created.id).await;
             return Err(refused);
         }
     }
     // Once the transcoder knows a playback starts: the copy waits for it.
     if let Some(index) = picture {
-        prepare_picture_track(&state, &file, index, start_ms);
+        prepare_picture_track(state, &file, index, start_ms);
     }
     let method = match (&created.video, &created.audio) {
         (Some(v), _) if v.mode == VideoMode::Copy => Method::Remux,
@@ -416,6 +567,7 @@ pub async fn start(
     session.device = device;
     session.on_device(device_id, device_kind);
     session.picked_tracks(decision.audio_index, subtitles_at_start);
+    session.made_on(on.remote_id());
     let session = state.sessions.insert_transcode(session, slot);
     state.events.send(ServerEvent::SessionsChanged { user_id: session.user_id });
     // Players that read multivariant playlists learn the codecs (Dolby
@@ -430,12 +582,13 @@ pub async fn start(
         None => format!("/api/playback/{}/{playlist}", session.id),
     };
     tracing::info!(
-        "playback of item {} starts by {method:?} (job {}), answered in {} ms",
+        "playback of item {} starts by {method:?} (job {}{}), answered in {} ms",
         row.id,
         created.id,
+        on.as_remote().map(|remote| format!(" on '{}'", remote.name)).unwrap_or_default(),
         began.elapsed().as_millis()
     );
-    Ok(Json(PlaybackInfo {
+    Ok(PlaybackInfo {
         session_id: session.id.clone(),
         method,
         url,
@@ -458,11 +611,11 @@ pub async fn start(
         adaptive,
         // An fMP4 stream's init segment holds the encoder's settings: its
         // bitrate stays as it began, and players move between variants.
-        live_bitrate: method == Method::Transcode && state.transcoder.live_bitrate() && created.segment_format.is_ts(),
+        live_bitrate: method == Method::Transcode && on.live_bitrate() && created.segment_format.is_ts(),
         // The MP4 muxer keeps the file's times as they are.
         pts_offset_ms: Some(if created.segment_format.is_ts() { HLS_PTS_OFFSET_MS } else { 0 }),
         original_only: req.copy_video_only,
-    }))
+    })
 }
 
 #[derive(Deserialize)]
@@ -490,11 +643,12 @@ pub async fn set_bitrate(
 ) -> ApiResult<Json<BitrateAnswer>> {
     let session = owned_session(&state, &user, &id)?;
     let fmp4 = session.transcode.as_ref().is_some_and(|spec| !spec.request.segment_format.is_ts());
-    if session.method != Method::Transcode || !state.transcoder.live_bitrate() || fmp4 {
+    let job = session.job().ok_or_else(|| AppError::not_found("playback session expired"))?;
+    let on = state.transcoders.of(job.on);
+    if session.method != Method::Transcode || !on.live_bitrate() || fmp4 {
         return Err(AppError::bad_request("this stream's bitrate can't change as it plays"));
     }
-    let job = session.job_id().ok_or_else(|| AppError::not_found("playback session expired"))?;
-    let bitrate = state.transcoder.set_bitrate(&job, body.max_bitrate).await.map_err(|err| for_viewer(&user, err))?;
+    let bitrate = on.set_bitrate(&job.id, body.max_bitrate).await.map_err(|err| for_viewer(&user, err))?;
     *session.bitrate.lock() = Some(bitrate);
     session.touch();
     Ok(Json(BitrateAnswer { bitrate }))
@@ -509,8 +663,10 @@ pub async fn status(
     Path(id): Path<String>,
 ) -> ApiResult<Json<SessionStatus>> {
     let session = owned_session(&state, &user, &id)?;
-    let transcode = match session.job_id() {
-        Some(job) => state.transcoder.job_status(&job).await.ok().map(|status| transcode_seen_by(&user, &status)),
+    let transcode = match session.job() {
+        Some(job) => {
+            state.transcoders.of(job.on).job_status(&job.id).await.ok().map(|status| transcode_seen_by(&user, &status))
+        }
         None => None,
     };
     Ok(Json(SessionStatus { session_id: session.id.clone(), method: session.method, transcode }))
@@ -730,24 +886,62 @@ pub(crate) fn stop_by(state: &AppState, user: &AuthUser, id: &str, message: Opti
 /// Forget sessions that were already removed from the registry and delete
 /// their transcoder jobs in the background.
 fn end_sessions(state: &AppState, sessions: Vec<Arc<Session>>) {
-    let jobs: Vec<String> = sessions.iter().filter_map(|s| s.job_id()).collect();
-    if !jobs.is_empty() {
-        let transcoder = state.transcoder.clone();
-        tokio::spawn(async move {
-            for job in jobs {
-                let _ = transcoder.delete_job(&job).await;
-            }
-        });
-    }
+    state.transcoders.end(sessions.iter().filter_map(|s| s.job()).collect());
     state.events.sessions_changed(sessions.iter().map(|s| s.user_id));
 }
 
-/// The transcoder forgot the job (restart, expiry): create it again with the
-/// same effective request. The client never reloads its VOD playlist, so the
-/// new job must have the very same segment layout; when it does not (the
-/// keyframe cache was cleared), the session is over and the client starts a
-/// new one.
-async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, failed: &str) -> ApiResult<String> {
+/// Whether `err`, the answer of the transcoder `on` for a job, means the
+/// job is lost: the transcoder forgot it, or is one on another computer
+/// that answers no more (turned off, frozen, off the network).
+fn job_lost(on: &Transcoder, err: &TranscoderError) -> bool {
+    if err.is_job_gone() {
+        return true;
+    }
+    if on.as_remote().is_none() {
+        return false;
+    }
+    if matches!(err, TranscoderError::Http(err) if err.is_connect() || err.is_timeout()) {
+        on.mark_unreachable(err);
+    }
+    !on.is_available()
+}
+
+/// The transcoders a lost job is made again on, first choice first: the
+/// one it was on while that one answers, then those a new stream of its
+/// kind is offered to. One that doesn't keep HDR is left out for a stream
+/// whose player was told it does.
+fn remakers(state: &AppState, lost: &Job, request: &JobRequest) -> Vec<Arc<Transcoder>> {
+    let was_on = state.transcoders.of(lost.on);
+    let streams_on = |id| state.sessions.streams_on(id, None);
+    let mut offered = match Pool::of(request.video.as_ref()) {
+        Pool::Video => state.transcoders.for_video(streams_on),
+        Pool::Light => state.transcoders.for_light(streams_on),
+    };
+    if !state.transcoders.elsewhere_readable(request) {
+        offered.retain(|on| on.remote_id().is_none());
+    }
+    offered.retain(|on| on.remote_id() != was_on.remote_id());
+    if was_on.is_available() || was_on.remote_id().is_none() {
+        offered.insert(0, was_on);
+    }
+    let hdr =
+        request.video.as_ref().is_some_and(|v| v.mode == VideoMode::Transcode && v.dynamic_range != OutputRange::Sdr);
+    if hdr {
+        let settings = state.settings.get();
+        // The server's own says what it keeps once it runs again.
+        let restarting = |on: &Transcoder| on.remote_id().is_none() && !on.is_available();
+        offered.retain(|on| keeps_hdr_on(on, &settings) || restarting(on));
+    }
+    offered
+}
+
+/// The transcoder lost the job (it restarted, expired it, or is a remote
+/// one that went away): create it again with the same effective request,
+/// there or on the next transcoder. The client never reloads its VOD
+/// playlist, so the new job must have the very same segment layout; when
+/// it does not (the keyframe cache was cleared), the session is over and
+/// the client starts a new one.
+async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, failed: &Job) -> ApiResult<Job> {
     let _guard = session.recreate.lock().await;
     // Its player waits: as much a start as the first one.
     let _starting = state.sessions.begin_start();
@@ -755,15 +949,41 @@ async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, f
     if let Some(stopped) = state.sessions.stopped(&session.id) {
         return Err(AppError::SessionStopped(stopped.message));
     }
-    if let Some(current) = session.job_id()
-        && current != failed
+    if let Some(current) = session.job()
+        && current != *failed
     {
         return Ok(current);
     }
     let spec = session.transcode.as_ref().ok_or_else(|| AppError::not_found("not a transcode session"))?;
     // Pre-start near the playhead instead of at the beginning.
     let request = JobRequest { start_ms: Some(session.position_ms()), ..spec.request.clone() };
-    let created = state.transcoder.create_job(&request).await.map_err(|err| for_viewer(user, err))?;
+    let mut made = Err(AppError::Unavailable("the transcoder isn't running: try again in a moment".into()));
+    let offered = remakers(state, failed, &request);
+    // No transcoder left makes it as its player was told (HDR kept): the
+    // player starts a new session, planned for those there are.
+    if offered.is_empty() {
+        session.set_job(None);
+        tracing::info!("no transcoder left makes session {}'s stream as it was", session.id);
+        return Err(AppError::not_found("playback session expired"));
+    }
+    for on in offered {
+        match on.create_job(&request).await {
+            Ok(created) => {
+                on.took_a_stream();
+                made = Ok((on, created));
+                break;
+            }
+            Err(err) => {
+                // The next one, if this one is another computer's.
+                let passed = passed_over(&on, &err).is_some();
+                made = Err(for_viewer(user, err));
+                if !passed {
+                    break;
+                }
+            }
+        }
+    }
+    let (on, created) = made?;
     let same_mode = match (&spec.request.video, &created.video) {
         (Some(wanted), Some(got)) => wanted.mode == got.mode,
         (None, None) => true,
@@ -780,26 +1000,32 @@ async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, f
         || created.segment_format != spec.request.segment_format
         || (encoded && !created.segment_format.is_ts())
     {
-        let _ = state.transcoder.delete_job(&created.id).await;
-        *session.job_id.lock() = None;
+        let _ = on.delete_job(&created.id).await;
+        session.set_job(None);
         tracing::info!("transcode job for session {} cannot be recreated with the same layout", session.id);
         return Err(AppError::not_found("playback session expired"));
     }
     // Stopped while the job was being created: nothing else will delete it.
     if let Some(stopped) = state.sessions.stopped(&session.id) {
-        let _ = state.transcoder.delete_job(&created.id).await;
+        let _ = on.delete_job(&created.id).await;
         return Err(AppError::SessionStopped(stopped.message));
     }
-    tracing::info!("recreated transcode job for session {}", session.id);
+    tracing::info!(
+        "recreated transcode job for session {}{}",
+        session.id,
+        on.as_remote().map(|remote| format!(" on '{}'", remote.name)).unwrap_or_default()
+    );
     // At the bitrate its player asked for since.
     let bitrate = *session.bitrate.lock();
     if let Some(kbps) = bitrate
-        && let Err(err) = state.transcoder.set_bitrate(&created.id, kbps).await
+        && let Err(err) = on.set_bitrate(&created.id, kbps).await
     {
         tracing::warn!("the recreated job for session {} keeps its own bitrate: {err}", session.id);
     }
-    *session.job_id.lock() = Some(created.id.clone());
-    Ok(created.id)
+    let job = Job { id: created.id, on: on.remote_id() };
+    session.set_job(Some(job.clone()));
+    state.events.send(ServerEvent::SessionsChanged { user_id: session.user_id });
+    Ok(job)
 }
 
 /// Where a download stands: the original, or a conversion of it.
@@ -867,16 +1093,33 @@ impl DownloadInfo {
 pub async fn convert(
     State(state): State<AppState>,
     user: AuthUser,
-    Json(mut req): Json<PlaybackRequest>,
+    Json(req): Json<PlaybackRequest>,
 ) -> ApiResult<Json<DownloadInfo>> {
-    let row = item_or_404(&state, user.id, req.item_id).await?;
+    // Planned again without a remote transcoder that didn't take it, as a
+    // playback is ([`start`]).
+    let mut avoid = Avoid::default();
+    loop {
+        let mut replan = None;
+        let answer = convert_once(&state, &user, req.clone(), &avoid, &mut replan).await;
+        match (answer, replan) {
+            (Err(_), Some(replan)) => avoid.also(replan),
+            (answer, _) => return answer.map(Json),
+        }
+    }
+}
+
+/// [`convert`], planned without the transcoders of `avoid`.
+async fn convert_once(
+    state: &AppState,
+    user: &AuthUser,
+    mut req: PlaybackRequest,
+    avoid: &Avoid,
+    replan: &mut Option<Replan>,
+) -> ApiResult<DownloadInfo> {
+    let row = item_or_404(state, user.id, req.item_id).await?;
     if !matches!(row.kind.as_str(), "movie" | "episode" | "extra") {
         return Err(AppError::bad_request("only movies, episodes and extras are downloaded"));
     }
-    let transcoder = state.transcoder.info();
-    // A download needn't keep up with a player: x265 keeps HDR where no GPU
-    // encodes HEVC Main 10.
-    req.hdr_transcodes = transcoder.as_ref().is_some_and(|info| info.capabilities.hdr_transcode);
     req.download = true;
     req.copy_video_only = !state.settings.get().transcode_video;
     let files = catalog::files_for_item(&state.db, row.id).await?;
@@ -884,28 +1127,51 @@ pub async fn convert(
         Some(id) => files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"))?,
         None => files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"))?,
     };
-    let file = crate::strm::ready(&state, file).await?;
+    let file = crate::strm::ready(state, file).await?;
     let info = file.media_info();
     let streams = file.streams();
-    let decision = decide_picked(&state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
+    let planned = planned_on(state, &file, avoid, None);
+    // A download needn't keep up with a player: x265 keeps HDR where no GPU
+    // encodes HEVC Main 10.
+    req.hdr_transcodes = planned.info().is_some_and(|info| info.capabilities.hdr_transcode);
+    let decision = decide_picked(state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
     if decision.method == Method::Direct {
-        return Ok(Json(DownloadInfo {
+        return Ok(DownloadInfo {
             id: None,
             state: DownloadState::Direct,
             progress: 1.0,
             size: u64::try_from(file.size).ok(),
             error: None,
             url: format!("/api/files/{}/stream", file.id),
-        }));
+        });
     }
     if let Some(why) = unwanted_conversion(&req, &decision, info.as_ref()) {
         return Err(video_not_converted(why.into_iter()));
     }
     // A player that opens no Matroska (QuickTime) gets MP4.
     let container = req.caps.download_container();
+    let job = JobRequest {
+        input: crate::strm::input(state, &file).await?,
+        media: info,
+        label: Some(label(&row)),
+        owner: Some(user.username.clone()),
+        video: decision.video.clone(),
+        audio: decision.audio.clone(),
+        subtitle: decision.subtitle.clone(),
+        segment_seconds: None,
+        start_ms: None,
+        options: state.settings.get().transcode_options(),
+        container: (container == FileContainer::Mp4).then_some(container),
+        variants: Vec::new(),
+        segment_format: SegmentFormat::Ts,
+        input_size: None,
+    };
+    let on = maker(state, &planned, &job, avoid, None).inspect_err(|again| *replan = Some(*again)).map_err(|_| {
+        AppError::Unavailable("this file is the server's own transcoder's to make: try again in a moment".into())
+    })?;
     // Not running (starting, restarting): a moment's trouble. Running but
     // too old to make files: for good.
-    match transcoder {
+    match on.info() {
         None => return Err(AppError::Unavailable("the transcoder isn't running: try again in a moment".into())),
         Some(info) if !info.capabilities.conversions => {
             return Err(AppError::NotImplemented(
@@ -919,29 +1185,27 @@ pub async fn convert(
         }
         Some(_) => {}
     }
-    let job = JobRequest {
-        input: crate::strm::input(&state, &file).await?,
-        media: info,
-        label: Some(label(&row)),
-        owner: Some(user.username.clone()),
-        video: decision.video.clone(),
-        audio: decision.audio.clone(),
-        subtitle: decision.subtitle.clone(),
-        segment_seconds: None,
-        start_ms: None,
-        options: state.settings.get().transcode_options(),
-        container: (container == FileContainer::Mp4).then_some(container),
-        variants: Vec::new(),
-        segment_format: SegmentFormat::Ts,
-    };
-    let status = state.transcoder.create_conversion(&job).await.map_err(|err| match AppError::from(err) {
-        // The file can't be read now (a share asleep, unmounted): a moment's
-        // trouble for a download, which asks again later.
-        AppError::NotFound(_) => AppError::Unavailable("this title's file can't be read right now".into()),
-        err => for_viewer(&user, err),
+    let status = on.create_conversion(&job).await.map_err(|err| {
+        *replan = passed_over(&on, &err);
+        match AppError::from(err) {
+            // The file can't be read now (a share asleep, unmounted): a moment's
+            // trouble for a download, which asks again later.
+            AppError::NotFound(_) => AppError::Unavailable("this title's file can't be read right now".into()),
+            err => for_viewer(user, err),
+        }
     })?;
-    state.sessions.note_conversion(&status.id, file.id, user.id);
-    Ok(Json(DownloadInfo::for_viewer(&status, &user)))
+    if !state.sessions.note_conversion(&status.id, file.id, user.id, on.remote_id()) {
+        let err = crate::transcoder::bad_answer("names another file's conversion");
+        *replan = passed_over(&on, &err);
+        return Err(for_viewer(user, err));
+    }
+    on.took_a_stream();
+    Ok(DownloadInfo::for_viewer(&status, user))
+}
+
+/// The transcoder that makes conversion `id`.
+fn conversion_on(state: &AppState, id: &str) -> Arc<Transcoder> {
+    state.transcoders.of(state.sessions.conversion_on(id))
 }
 
 /// The file conversion `id` is made of, when this user may see it.
@@ -958,7 +1222,7 @@ pub async fn conversion(
     Path(id): Path<String>,
 ) -> ApiResult<Json<DownloadInfo>> {
     conversion_of(&state, &user, &id).await?;
-    let status = state.transcoder.conversion(&id).await.map_err(|err| for_viewer(&user, err))?;
+    let status = conversion_on(&state, &id).conversion(&id).await.map_err(|err| for_viewer(&user, err))?;
     Ok(Json(DownloadInfo::for_viewer(&status, &user)))
 }
 
@@ -976,9 +1240,10 @@ pub async fn cancel_conversion(
     if !state.sessions.give_up_conversion(&id, user.id) && !user.is_admin {
         return Ok(StatusCode::NO_CONTENT);
     }
-    let status = state.transcoder.conversion(&id).await.map_err(|err| for_viewer(&user, err))?;
+    let on = conversion_on(&state, &id);
+    let status = on.conversion(&id).await.map_err(|err| for_viewer(&user, err))?;
     if status.state != ConversionState::Done {
-        state.transcoder.delete_conversion(&id).await.map_err(|err| for_viewer(&user, err))?;
+        on.delete_conversion(&id).await.map_err(|err| for_viewer(&user, err))?;
         state.sessions.forget_conversion(&id);
         tracing::info!("conversion {id} stopped: its download was deleted");
     }
@@ -995,10 +1260,19 @@ pub async fn conversion_file(
 ) -> ApiResult<Response> {
     conversion_of(&state, &user, &id).await?;
     let range = request.headers().get(header::RANGE);
-    let upstream = state.transcoder.conversion_file(&id, range).await.map_err(|err| for_viewer(&user, err))?;
-    let mut response =
-        Response::builder().status(upstream.status().as_u16()).header(header::CACHE_CONTROL, "private, no-cache");
-    for name in [header::CONTENT_TYPE, header::CONTENT_LENGTH, header::CONTENT_RANGE, header::ACCEPT_RANGES] {
+    let upstream =
+        conversion_on(&state, &id).conversion_file(&id, range).await.map_err(|err| for_viewer(&user, err))?;
+    // A film's file, whatever its transcoder calls it: a download, never a
+    // page or a script from Pley's address.
+    let kind = upstream.headers().get(header::CONTENT_TYPE.as_str()).and_then(|kind| kind.to_str().ok());
+    let kind =
+        kind.filter(|kind| matches!(*kind, "video/mp4" | "video/x-matroska")).unwrap_or("application/octet-stream");
+    let mut response = Response::builder()
+        .status(upstream.status().as_u16())
+        .header(header::CACHE_CONTROL, "private, no-cache")
+        .header(header::CONTENT_TYPE, kind)
+        .header(header::CONTENT_DISPOSITION, "attachment");
+    for name in [header::CONTENT_LENGTH, header::CONTENT_RANGE, header::ACCEPT_RANGES] {
         if let Some(value) = upstream.headers().get(name.as_str()) {
             response = response.header(name, value.as_bytes());
         }
@@ -1029,17 +1303,24 @@ async fn session_hls(state: &AppState, user: &AuthUser, session: &Arc<Session>, 
     if !catalog::is_visible(&state.db, user.id, session.item_id).await? {
         return Err(AppError::not_found("playback session expired"));
     }
-    let job = session.job_id().ok_or_else(|| AppError::not_found("playback session expired"))?;
+    let job = session.job().ok_or_else(|| AppError::not_found("playback session expired"))?;
+    let on = state.transcoders.of(job.on);
 
     let kind = hls_file_kind(file).ok_or_else(|| AppError::not_found("unknown playlist file"))?;
     if kind == HlsFile::Playlist {
-        let playlist = match state.transcoder.playlist_file(&job, file).await {
-            Err(err) if err.is_job_gone() => {
+        let (playlist, from) = match on.playlist_file(&job.id, file).await {
+            Err(err) if job_lost(&on, &err) => {
                 let job = replacement_job(state, user, session, &job).await?;
-                state.transcoder.playlist_file(&job, file).await?
+                let on = state.transcoders.of(job.on);
+                (on.playlist_file(&job.id, file).await?, on)
             }
-            other => other?,
+            other => (other?, on),
         };
+        // A player fetches what a playlist names: from another computer's
+        // transcoder, only this session's own files, never an address.
+        if from.remote_id().is_some() && !names_its_own_files(&playlist) {
+            return Err(for_viewer(user, crate::transcoder::bad_answer("names files that aren't its stream's")));
+        }
         return Ok((
             [(header::CONTENT_TYPE, HlsFile::Playlist.content_type()), (header::CACHE_CONTROL, "no-cache")],
             playlist,
@@ -1047,10 +1328,10 @@ async fn session_hls(state: &AppState, user: &AuthUser, session: &Arc<Session>, 
             .into_response());
     }
 
-    let upstream = match state.transcoder.segment_file(&job, file).await {
-        Err(err) if err.is_job_gone() => {
+    let upstream = match on.segment_file(&job.id, file).await {
+        Err(err) if job_lost(&on, &err) => {
             let job = replacement_job(state, user, session, &job).await?;
-            state.transcoder.segment_file(&job, file).await?
+            state.transcoders.of(job.on).segment_file(&job.id, file).await?
         }
         other => other?,
     };
@@ -1061,6 +1342,18 @@ async fn session_hls(state: &AppState, user: &AuthUser, session: &Arc<Session>, 
         response = response.header(header::CONTENT_LENGTH, len);
     }
     response.body(Body::from_stream(upstream.bytes_stream())).map_err(|e| AppError::Internal(e.into()))
+}
+
+/// Whether `playlist` names only files of its own session (`12.ts`,
+/// `v1.m3u8`, `init.mp4`…), on its lines and in its tags' `URI`s.
+fn names_its_own_files(playlist: &str) -> bool {
+    playlist.lines().map(str::trim).filter(|line| !line.is_empty()).all(|line| match line.strip_prefix('#') {
+        Some(tag) => tag
+            .split("URI=\"")
+            .skip(1)
+            .all(|rest| rest.split_once('"').is_some_and(|(name, _)| hls_file_kind(name).is_some())),
+        None => hls_file_kind(line).is_some(),
+    })
 }
 
 /// What a transcode session's file is, by its name.
