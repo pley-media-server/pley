@@ -9,6 +9,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.22] - 2026-12-04
+
 ### Added
 
 - `.strm` files can point to a local media file path as well as an `http`
@@ -1461,7 +1463,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-03...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
