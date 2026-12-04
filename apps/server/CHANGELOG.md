@@ -25,7 +25,8 @@ describes how they are made.
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on
   the Dashboard and in Playback details. A Rockchip start-up test that
   fails by chance, or before Pley was given the chip's devices, no longer
-  leaves the CPU decoding until the next update.
+  leaves the CPU decoding until the next update, and the log warns at every
+  start while Pley may not open them.
 
 ### Fixed
 

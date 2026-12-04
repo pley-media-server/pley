@@ -91,6 +91,17 @@ pub fn rockchip_chip_hidden() -> Option<ChipHidden> {
     chip_hidden(Path::new("/dev/mpp_service"), Path::new(DEVICE_TREE_CHIP))
 }
 
+/// Rockchip's devices that are here but that Pley may not open, checked
+/// without opening them: MPP's, without which nothing is decoded or encoded
+/// on the chip, and RGA's, without which nothing is decoded on it (every
+/// frame from its decoder goes through RGA) while MPP still encodes.
+pub fn rockchip_devices_closed() -> Vec<&'static str> {
+    if !cfg!(target_os = "linux") {
+        return Vec::new();
+    }
+    ["/dev/mpp_service", "/dev/rga"].into_iter().filter(|device| device_state(device) == "1").collect()
+}
+
 /// [`rockchip_chip_hidden`] with MPP's device at `mpp` and the chip's name
 /// in `tree`. An empty file tells MPP no more than a missing one.
 fn chip_hidden(mpp: &Path, tree: &Path) -> Option<ChipHidden> {
@@ -376,6 +387,17 @@ mod tests {
         // …not where it is the AMD card VAAPI was pointed at.
         assert_eq!(pick("/dev/dri/renderD128").as_deref(), Some("/dev/dri/renderD129"));
         assert_eq!(pick_qsv_node(&both, None).as_deref(), Some("/dev/dri/renderD129"));
+    }
+
+    #[test]
+    fn a_device_is_known_by_whether_pley_may_open_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let rga = dir.path().join("rga");
+        assert_eq!(device_state(&rga.to_string_lossy()), "0");
+        std::fs::write(&rga, b"").unwrap();
+        // Only Linux checks access (access(2)); elsewhere, there is all it says.
+        let open = if cfg!(target_os = "linux") { "rw" } else { "1" };
+        assert_eq!(device_state(&rga.to_string_lossy()), open);
     }
 
     #[test]

@@ -61,6 +61,7 @@ impl Ffmpeg {
                 gpu_summary(&cached.caps),
             );
             warn_of_unknown_chip(&cached.caps);
+            warn_of_closed_rockchip_devices();
             hint_at_mali(&cached.caps, cached.tonemap_opencl);
             return Self { ffmpeg, ffprobe, caps: cached.caps, segment_times_relative: cached.segment_times_relative };
         }
@@ -78,6 +79,7 @@ impl Ffmpeg {
                 gpu_summary(&caps),
             );
             warn_of_unknown_chip(&caps);
+            warn_of_closed_rockchip_devices();
             hint_at_mali(&caps, tonemap_opencl);
             let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative, tonemap_opencl };
             if let Ok(json) = serde_json::to_vec_pretty(&file) {
@@ -263,6 +265,29 @@ fn warn_of_unknown_chip(caps: &Capabilities) {
     {
         tracing::warn!("{}", unknown_chip_warning(cause));
     }
+}
+
+/// Rockchip's devices that Pley may not open, said at every start: a test
+/// by hand as root opens them, and nothing else would say why the CPU
+/// decodes ([`devices::rockchip_devices_closed`]).
+fn warn_of_closed_rockchip_devices() {
+    for device in devices::rockchip_devices_closed() {
+        tracing::warn!("{}", closed_device_warning(device));
+    }
+}
+
+/// [`warn_of_closed_rockchip_devices`]' words for one device: what it
+/// keeps from the chip, and how Pley gets it.
+fn closed_device_warning(device: &str) -> String {
+    let (engine, lost) = if device == "/dev/rga" {
+        ("RGA", "the CPU decodes video for Rockchip's encoder")
+    } else {
+        ("MPP", "nothing is decoded or encoded on the chip")
+    };
+    format!(
+        "Pley may not open {device}, Rockchip's {engine}, so {lost}: give the user Pley runs as its group; one in \
+         root's group needs a group of its own on the host (deploy/docker/README.md, Troubleshooting)"
+    )
 }
 
 /// [`warn_of_unknown_chip`]'s words: the Docker option that is missing, by
@@ -1698,6 +1723,18 @@ mod tests {
         assert!(masked.contains("`security_opt: systempaths=unconfined` (compose.rockchip.yaml)"), "{masked}");
         // The file is shown already: AppArmor's option alone.
         assert!(!denied.contains("systempaths") && !denied.contains("compose.rockchip.yaml"), "{denied}");
+    }
+
+    #[test]
+    fn a_rockchip_device_pley_may_not_open_says_what_it_keeps_from_the_chip() {
+        let rga = closed_device_warning("/dev/rga");
+        assert!(rga.starts_with("Pley may not open /dev/rga, Rockchip's RGA, so the CPU decodes video"), "{rga}");
+        let mpp = closed_device_warning("/dev/mpp_service");
+        assert!(mpp.contains("Rockchip's MPP, so nothing is decoded or encoded on the chip"), "{mpp}");
+        for warning in [&rga, &mpp] {
+            // deploy/docker/README.md's troubleshooting is named.
+            assert!(warning.contains("root's group") && warning.contains("Troubleshooting"), "{warning}");
+        }
     }
 
     #[test]
