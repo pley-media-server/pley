@@ -19,6 +19,7 @@ use crate::schedule::Scheduler;
 use crate::settings::SettingsStore;
 use crate::store::Store;
 use crate::transcoder::Transcoder;
+use crate::transcoders::Transcoders;
 use crate::trickplay::TrickplayService;
 
 /// Shared application state handed to every request handler.
@@ -35,7 +36,12 @@ pub struct Inner {
     pub events: EventBus,
     /// The Plex import (see [`crate::import`]).
     pub plex_import: Arc<crate::import::Importer>,
+    /// The server's own transcoder: everything but the video conversions
+    /// that go to a remote one.
     pub transcoder: Arc<Transcoder>,
+    /// Every transcoder video is converted on: the server's own, and those
+    /// on other computers ([`crate::transcoders`]).
+    pub transcoders: Arc<Transcoders>,
     pub metadata: Arc<MetadataAgent>,
     /// Subtitle search and downloads (see [`crate::subtitles`]).
     pub opensubtitles: Arc<crate::providers::opensubtitles::OpenSubtitles>,
@@ -205,6 +211,7 @@ impl AppState {
         auth.require_two_step(require_two_step);
         // After two-step sign-in, which makes the key it derives its own from.
         let bandwidth = crate::bandwidth::Bandwidth::new(db.clone(), &config.data_dir);
+        let transcoders = Transcoders::load(db.clone(), transcoder.clone(), &config.data_dir).await?;
         let identity = crate::identity::Identity::new(&config.data_dir);
         let users: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users").fetch_one(&db.read).await?;
         if users == 0 {
@@ -237,6 +244,7 @@ impl AppState {
                 settings,
                 events,
                 transcoder,
+                transcoders,
                 metadata,
                 opensubtitles,
                 requests,
@@ -251,7 +259,8 @@ impl AppState {
 
     pub fn start_background_tasks(&self) {
         self.transcoder.start();
-        self.sessions.spawn_reaper(self.transcoder.clone(), self.events.clone());
+        self.transcoders.start();
+        self.sessions.spawn_reaper(self.transcoders.clone(), self.events.clone());
         self.markers.start();
         self.resources.start(self.stopping.clone());
         self.schedule.start(self.stopping.clone());
@@ -346,13 +355,20 @@ impl AppState {
 
     pub async fn shutdown(&self) {
         self.stopping.cancel();
-        // External transcoders keep running: delete our jobs there. A managed
-        // one stops all of its jobs itself when it shuts down.
-        if !self.transcoder.is_managed() {
-            let jobs: Vec<String> = self.sessions.list().iter().filter_map(|s| s.job_id()).collect();
-            let deletes = futures::future::join_all(jobs.iter().map(|job| self.transcoder.delete_job(job)));
-            let _ = tokio::time::timeout(Duration::from_secs(5), deletes).await;
-        }
+        // Transcoders the server didn't start keep running: delete our
+        // jobs there. A managed one stops all of its jobs itself when it
+        // shuts down.
+        let jobs: Vec<_> = self
+            .sessions
+            .list()
+            .iter()
+            .filter_map(|s| s.job())
+            .map(|job| (self.transcoders.of(job.on), job.id))
+            .filter(|(on, _)| !on.is_managed())
+            .collect();
+        let deletes = futures::future::join_all(jobs.iter().map(|(on, job)| on.delete_job(job)));
+        let _ = tokio::time::timeout(Duration::from_secs(5), deletes).await;
+        self.transcoders.shutdown().await;
         self.transcoder.shutdown().await;
         self.db.close().await;
     }

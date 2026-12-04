@@ -27,7 +27,8 @@ const ACCEL_BRAND: Record<Exclude<HwAccel, "auto" | "none">, string> = {
   rkmpp: "Rockchip MPP",
 };
 
-function accelName(accel: HwAccel): string {
+/** A hardware acceleration by its maker's name: Automatic and Software only in the reader's language. */
+export function accelName(accel: HwAccel): string {
   if (accel === "auto") return t("choices.automatic", { ns: "settings" });
   if (accel === "none") return t("choices.softwareOnly", { ns: "settings" });
   return ACCEL_BRAND[accel];

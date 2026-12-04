@@ -19,11 +19,12 @@ use bytes::Bytes;
 use parking_lot::{Mutex, RwLock};
 use pley_transcoder_api::{
     Announce, BitrateChanged, BitrateRequest, ConversionStatus, CoverRequest, ErrorBody, Fingerprint,
-    FingerprintRequest, Frames, FramesRequest, HoldRequest, JobCreated, JobRequest, JobStatus, KeyframesRequest,
-    LiveCreated, LiveRequest, LiveStatus, MediaInfo, PrefetchRequest, Prefetched, ProbeRequest,
+    FingerprintRequest, Frames, FramesRequest, HoldRequest, HwAccel, JobCreated, JobRequest, JobStatus,
+    KeyframesRequest, LiveCreated, LiveRequest, LiveStatus, MediaInfo, PrefetchRequest, Prefetched, ProbeRequest,
     SUBTITLES_COMPLETE_HEADER, SubtitleRequest, TOKEN_ENV, ThumbnailRequest, TranscoderInfo, TranscoderStatus,
-    TrickplayInfo, TrickplayRequest,
+    TrickplayInfo, TrickplayRequest, sign,
 };
+use reqwest::Method;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tokio::io::{AsyncBufReadExt, BufReader};
@@ -121,12 +122,115 @@ struct Node {
     base: Option<String>,
     info: Option<TranscoderInfo>,
     error: Option<String>,
+    /// What kind of trouble `error` is, for a transcoder at an address.
+    why: Option<Why>,
 }
+
+/// Why a transcoder at an address doesn't answer as one: what Settings
+/// tells whoever set it up, in their language.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Why {
+    /// Nothing answers there: not running, another address, a firewall.
+    Unreachable,
+    /// It didn't answer in time.
+    Timeout,
+    /// Something answers, which isn't a Pley transcoder.
+    NotPley,
+    /// It refused the token.
+    Refused,
+    /// Its clock and the server's are too far apart for signed requests.
+    Clock,
+    Other,
+}
+
+impl Why {
+    pub fn of(err: &TranscoderError) -> Self {
+        match err {
+            TranscoderError::Api { status: 401, code, .. } if code == "clock" => Why::Clock,
+            TranscoderError::Api { status: 401 | 403, .. } => Why::Refused,
+            // A transcoder says why in its own words (`ErrorBody`); what
+            // answers otherwise, or redirects, is something else.
+            TranscoderError::Api { code, .. } if code == "http" || code == "bad_answer" => Why::NotPley,
+            TranscoderError::Http(err) if err.is_timeout() => Why::Timeout,
+            TranscoderError::Http(err) if err.is_connect() => Why::Unreachable,
+            _ => Why::Other,
+        }
+    }
+}
+
+/// A folder of the server's as a transcoder on another computer sees it:
+/// the same share mounted elsewhere, or under another drive letter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct PathMap {
+    /// The folder on the server.
+    pub from: String,
+    /// The same folder on the transcoder's computer.
+    pub to: String,
+}
+
+impl PathMap {
+    /// `path`, a file in `from`, as the transcoder names it in `to`;
+    /// `None` for a file elsewhere. What follows the folder keeps its
+    /// names, with the separators of the transcoder's system.
+    fn apply(&self, path: &str) -> Option<String> {
+        let from = self.from.trim_end_matches(is_separator);
+        let (folder, rest) = (path.get(..from.len())?, path.get(from.len()..)?);
+        // Windows tells no capitals from small letters in a path.
+        let same = if cfg!(windows) { folder.eq_ignore_ascii_case(from) } else { folder == from };
+        if !same || !(rest.is_empty() || rest.starts_with(is_separator)) {
+            return None;
+        }
+        let windows = self.to.contains('\\') || self.to.as_bytes().get(1) == Some(&b':');
+        let theirs = if windows { '\\' } else { '/' };
+        let to = self.to.trim_end_matches(['/', '\\']);
+        let rest: String = rest.chars().map(|c| if is_separator(c) { theirs } else { c }).collect();
+        Some(format!("{to}{rest}"))
+    }
+}
+
+/// Whether `c` parts a path's names on the server: `\` is one on Windows,
+/// and a letter like any other elsewhere.
+fn is_separator(c: char) -> bool {
+    c == '/' || (cfg!(windows) && c == '\\')
+}
+
+/// `path` as a transcoder with these folders sees it: by the longest
+/// folder it is in, or as it is when it is in none (the same path there).
+fn mapped(paths: &[PathMap], path: &str) -> String {
+    paths
+        .iter()
+        .filter_map(|map| Some((map.from.trim_end_matches(is_separator).len(), map.apply(path)?)))
+        .max_by_key(|(len, _)| *len)
+        .map_or_else(|| path.to_owned(), |(_, theirs)| theirs)
+}
+
+/// A transcoder on another computer, which an administrator added in
+/// Settings ([`crate::transcoders`]): it converts video beside the
+/// server's own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Remote {
+    pub id: i64,
+    pub name: String,
+    /// The hardware acceleration it encodes with: its own choice, since its
+    /// GPU isn't the server's.
+    pub hwaccel: HwAccel,
+    /// The server's folders as it sees them; a file in none of them is
+    /// named to it as it is here.
+    pub paths: Vec<PathMap>,
+}
+
+/// The most a remote transcoder's answer may hold where it is read whole
+/// (its JSON and its playlists; segments and files are passed on as they
+/// come): a film's playlist is some hundred kilobytes.
+const REMOTE_ANSWER_MAX: usize = 8 << 20;
 
 pub struct Transcoder {
     http: reqwest::Client,
     token: String,
     managed: Option<ManagedSpec>,
+    /// Set for a transcoder an administrator added ([`Transcoder::remote`]).
+    remote: Option<Remote>,
     node: RwLock<Node>,
     ready: Notify,
     started: AtomicBool,
@@ -135,7 +239,24 @@ pub struct Transcoder {
     supervisor: Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// When each file was last read ahead (see [`Transcoder::prefetch_soon`]).
     prefetched: Mutex<HashMap<String, Instant>>,
+    /// The last stream it was offered and didn't take, while none it took
+    /// came after ([`Transcoder::note_refusal`]).
+    trouble: Mutex<Option<Trouble>>,
 }
+
+/// A stream a remote transcoder was offered and didn't take: what its
+/// administrator reads in Settings, since the stream itself played elsewhere.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Trouble {
+    /// When, in seconds since 1970.
+    pub at: i64,
+    /// What it answered. It names the file as the transcoder was asked for
+    /// it: for administrators alone.
+    pub message: String,
+}
+
+/// The most of an answer kept as a [`Trouble`].
+const TROUBLE_MAX: usize = 500;
 
 /// A file is read ahead of a playback at most this often.
 const PREFETCH_EVERY: Duration = Duration::from_secs(120);
@@ -155,26 +276,61 @@ struct ManagedSpec {
 
 pub type TranscoderResult<T> = Result<T, TranscoderError>;
 
-// The transcoder is Pley's own, which the server starts, or which its
-// administrator set up with the token they share: its answers (segments,
-// subtitles, JSON) are read whole, by these three alone.
-
-#[allow(clippy::disallowed_methods)]
-async fn whole(resp: reqwest::Response) -> reqwest::Result<Bytes> {
-    resp.bytes().await
+/// An answer the transcoder gave that isn't what its API says.
+pub(crate) fn bad_answer(why: impl std::fmt::Display) -> TranscoderError {
+    TranscoderError::Api { status: 502, code: "bad_answer".into(), message: format!("the transcoder's answer {why}") }
 }
 
-#[allow(clippy::disallowed_methods)]
-async fn whole_text(resp: reqwest::Response) -> reqwest::Result<String> {
-    resp.text().await
-}
-
-#[allow(clippy::disallowed_methods)]
-async fn whole_json<T: DeserializeOwned>(resp: reqwest::Response) -> reqwest::Result<T> {
-    resp.json().await
+/// Whether `id` is a name a transcoder gives a job or a conversion: short,
+/// of letters, digits, `-` and `_`. The server asks for a job by its name
+/// in an address, so a name that would lead elsewhere there (`../status`)
+/// is no answer.
+fn plain_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 impl Transcoder {
+    /// A transcoder's answer, whole. The server's own (the one it starts,
+    /// or the one its configuration names) is Pley's, set up with the
+    /// token they share: its answers (subtitles, pictures, JSON) are read
+    /// whole, here alone. One added in Settings gives only JSON and
+    /// playlists this way, read up to [`REMOTE_ANSWER_MAX`].
+    #[allow(clippy::disallowed_methods)]
+    async fn whole(&self, mut resp: reqwest::Response) -> TranscoderResult<Bytes> {
+        if self.remote.is_none() {
+            return Ok(resp.bytes().await?);
+        }
+        let mut body = Vec::new();
+        while let Some(chunk) = resp.chunk().await? {
+            if body.len() + chunk.len() > REMOTE_ANSWER_MAX {
+                return Err(bad_answer(format_args!("is larger than {REMOTE_ANSWER_MAX} bytes")));
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Ok(body.into())
+    }
+
+    async fn whole_text(&self, resp: reqwest::Response) -> TranscoderResult<String> {
+        String::from_utf8(self.whole(resp).await?.into()).map_err(|_| bad_answer("isn't text"))
+    }
+
+    async fn whole_json<T: DeserializeOwned>(&self, resp: reqwest::Response) -> TranscoderResult<T> {
+        serde_json::from_slice(&self.whole(resp).await?)
+            .map_err(|err| bad_answer(format_args!("wasn't understood: {err}")))
+    }
+
+    async fn api_error(&self, resp: reqwest::Response) -> TranscoderError {
+        let status = resp.status().as_u16();
+        match self.whole_json::<ErrorBody>(resp).await {
+            Ok(body) => TranscoderError::Api { status, code: body.code, message: body.message },
+            Err(_) => TranscoderError::Api {
+                status,
+                code: "http".into(),
+                message: format!("transcoder returned HTTP {status}"),
+            },
+        }
+    }
+
     pub fn new(config: &Config) -> Arc<Self> {
         let http = reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(5))
@@ -217,6 +373,7 @@ impl Transcoder {
             http,
             token,
             managed,
+            remote: None,
             node: RwLock::new(Node { base, ..Default::default() }),
             ready: Notify::new(),
             started: AtomicBool::new(false),
@@ -224,11 +381,110 @@ impl Transcoder {
             stop: Notify::new(),
             supervisor: Mutex::new(None),
             prefetched: Mutex::default(),
+            trouble: Mutex::default(),
+        })
+    }
+
+    /// The client of a transcoder an administrator added, at `url`
+    /// (`http://host:7540`), which shares `token` with it. Followed
+    /// nowhere else: an answer that redirects is an error, so no request
+    /// goes to another address than the one the administrator gave.
+    pub fn remote(url: &str, token: String, remote: Remote) -> Arc<Self> {
+        let http = reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(5))
+            .pool_idle_timeout(Duration::from_secs(90))
+            .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
+            .build()
+            .expect("http client");
+        Arc::new(Self {
+            http,
+            token,
+            managed: None,
+            remote: Some(remote),
+            node: RwLock::new(Node { base: Some(url.trim_end_matches('/').to_owned()), ..Default::default() }),
+            ready: Notify::new(),
+            started: AtomicBool::new(false),
+            stopping: AtomicBool::new(false),
+            stop: Notify::new(),
+            supervisor: Mutex::new(None),
+            prefetched: Mutex::default(),
+            trouble: Mutex::default(),
         })
     }
 
     pub fn is_managed(&self) -> bool {
         self.managed.is_some()
+    }
+
+    /// What an administrator set for it, when it is one they added.
+    pub fn as_remote(&self) -> Option<&Remote> {
+        self.remote.as_ref()
+    }
+
+    /// The remote transcoder's id; `None` for the server's own.
+    pub fn remote_id(&self) -> Option<i64> {
+        self.remote.as_ref().map(|remote| remote.id)
+    }
+
+    /// How the log names it.
+    fn called(&self) -> String {
+        match &self.remote {
+            Some(remote) => format!("remote transcoder '{}'", remote.name),
+            None => "transcoder".to_owned(),
+        }
+    }
+
+    /// `req` as this transcoder is asked: the server's own as it is. One
+    /// on another computer gets the files' paths as it sees them
+    /// ([`Remote::paths`]), its own hardware acceleration, and the size of
+    /// the file meant, so it converts no other file found at that path.
+    async fn theirs<'a>(&self, req: &'a JobRequest) -> std::borrow::Cow<'a, JobRequest> {
+        let Some(remote) = &self.remote else { return std::borrow::Cow::Borrowed(req) };
+        let mut theirs = req.clone();
+        let file = PathBuf::from(&req.input);
+        theirs.input_size = tokio::task::spawn_blocking(move || std::fs::metadata(file).map(|meta| meta.len()).ok())
+            .await
+            .ok()
+            .flatten();
+        theirs.input = mapped(&remote.paths, &req.input);
+        if let Some(path) = theirs.subtitle.as_mut().and_then(|subtitle| subtitle.external_path.as_mut()) {
+            *path = mapped(&remote.paths, path);
+        }
+        theirs.options.hwaccel = remote.hwaccel;
+        std::borrow::Cow::Owned(theirs)
+    }
+
+    /// Notes that a request never reached it, so nothing more is sent its
+    /// way until it answers `/v1/info` again (asked every few seconds).
+    pub fn mark_unreachable(&self, why: &TranscoderError) {
+        if self.remote.is_some() && self.is_available() {
+            tracing::warn!("{} doesn't answer: {why}", self.called());
+            self.set_failed(why);
+        }
+    }
+
+    /// Notes that it didn't take a stream it was offered, and why.
+    pub fn note_refusal(&self, why: &TranscoderError) {
+        let message = match why {
+            TranscoderError::Api { message, .. } => message.clone(),
+            // Without the address asked, which reqwest adds to its errors.
+            other => crate::transcoders::without_address(other),
+        };
+        let message = message.chars().take(TROUBLE_MAX).collect();
+        *self.trouble.lock() = Some(Trouble { at: crate::util::now(), message });
+    }
+
+    /// Notes that it took a stream: what it refused before is over.
+    pub fn took_a_stream(&self) {
+        if self.remote.is_some() {
+            *self.trouble.lock() = None;
+        }
+    }
+
+    /// The last stream it didn't take, while none it took came after.
+    pub fn trouble(&self) -> Option<Trouble> {
+        self.trouble.lock().clone()
     }
 
     pub fn start(self: &Arc<Self>) {
@@ -259,12 +515,35 @@ impl Transcoder {
         self.node.read().info.clone()
     }
 
+    /// What it is, asked now rather than as it last said.
+    pub async fn info_now(&self) -> TranscoderResult<TranscoderInfo> {
+        let base = self.base()?;
+        self.fetch_info(&base).await
+    }
+
     pub fn base_url(&self) -> Option<String> {
         self.node.read().base.clone()
     }
 
     pub fn last_error(&self) -> Option<String> {
         self.node.read().error.clone()
+    }
+
+    /// What kind of trouble [`Transcoder::last_error`] is.
+    pub fn why(&self) -> Option<Why> {
+        self.node.read().why
+    }
+
+    /// Whether it reads `path`, a file of the server's, where it sees it
+    /// ([`Remote::paths`]): asked to look at the file, as before playing it.
+    pub async fn reads(&self, path: &str) -> TranscoderResult<()> {
+        let req = ProbeRequest { path: self.sees(path), urgent: true };
+        self.post_json::<_, MediaInfo>("/v1/probe", &req, Duration::from_secs(20)).await.map(|_| ())
+    }
+
+    /// `path`, a file of the server's, as this transcoder is asked for it.
+    pub fn sees(&self, path: &str) -> String {
+        self.remote.as_ref().map_or_else(|| path.to_owned(), |remote| mapped(&remote.paths, path))
     }
 
     pub fn is_available(&self) -> bool {
@@ -310,7 +589,7 @@ impl Transcoder {
     pub async fn thumbnail(&self, req: &ThumbnailRequest) -> TranscoderResult<Bytes> {
         of_its_kind(&req.path).await?;
         let resp = self.post("/v1/thumbnail", req, Duration::from_secs(90)).await?;
-        Ok(whole(resp).await?)
+        self.whole(resp).await
     }
 
     pub async fn cover(&self, path: &str) -> TranscoderResult<(Bytes, String)> {
@@ -322,7 +601,7 @@ impl Transcoder {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("image/jpeg")
             .to_owned();
-        Ok((whole(resp).await?, content_type))
+        Ok((self.whole(resp).await?, content_type))
     }
 
     /// A subtitle track as WebVTT, whole: a subtitle file (`stream_index`
@@ -337,7 +616,7 @@ impl Transcoder {
         // A file's conversion ends within the 30 minutes the API gives a request.
         let wait = if stream_index.is_some() { Duration::from_secs(12 * 3600) } else { Duration::from_secs(25 * 60) };
         let resp = self.post("/v1/subtitles", &req, wait).await?;
-        Ok(whole_text(resp).await?)
+        self.whole_text(resp).await
     }
 
     /// A subtitle track (`stream_index`, or the subtitle file at `path`)
@@ -348,7 +627,7 @@ impl Transcoder {
         of_its_kind(path).await?;
         let req = SubtitleRequest { path: path.to_owned(), stream_index, ..Default::default() };
         let resp = self.post("/v1/subtitles/mks", &req, Duration::from_secs(12 * 3600)).await?;
-        Ok(whole(resp).await?.to_vec())
+        Ok(self.whole(resp).await?.to_vec())
     }
 
     /// Whether the transcoder copies subtitle tracks into files of their
@@ -395,7 +674,7 @@ impl Transcoder {
         let req = SubtitleRequest { path: path.to_owned(), stream_index, partial: true, from_ms, media, rest };
         let resp = self.post("/v1/subtitles/mks", &req, Duration::from_secs(90)).await?;
         let complete = resp.headers().get(SUBTITLES_COMPLETE_HEADER).is_none_or(|v| v.as_bytes() != b"0");
-        Ok((whole(resp).await?, complete))
+        Ok((self.whole(resp).await?, complete))
     }
 
     /// An embedded track's subtitles as far as they have been pulled out of
@@ -415,7 +694,7 @@ impl Transcoder {
         let resp = self.post("/v1/subtitles", &req, Duration::from_secs(60)).await?;
         // A transcoder from before partial answers only answers when done.
         let complete = resp.headers().get(SUBTITLES_COMPLETE_HEADER).is_none_or(|v| v.as_bytes() != b"0");
-        Ok((whole_text(resp).await?, complete))
+        Ok((self.whole_text(resp).await?, complete))
     }
 
     pub async fn request_keyframes(&self, path: &str) -> TranscoderResult<()> {
@@ -508,14 +787,14 @@ impl Transcoder {
     pub async fn trickplay_sheet(&self, id: &str, n: u32) -> TranscoderResult<Bytes> {
         let base = self.base()?;
         let resp = self
-            .authed(self.http.get(format!("{base}/v1/trickplay/{id}/{n}.jpg")))
+            .request(Method::GET, &base, &format!("/v1/trickplay/{id}/{n}.jpg"), None)
             .timeout(Duration::from_secs(60))
             .send()
             .await?;
         if !resp.status().is_success() {
-            return Err(api_error(resp).await);
+            return Err(self.api_error(resp).await);
         }
-        Ok(whole(resp).await?)
+        self.whole(resp).await
     }
 
     /// A new job. The transcoder may probe the file first, and pull a text
@@ -523,14 +802,49 @@ impl Transcoder {
     /// the wait here is longer, so its answer comes through.
     pub async fn create_job(&self, req: &JobRequest) -> TranscoderResult<JobCreated> {
         job_of_its_kind(req).await?;
-        self.post_json("/v1/jobs", req, Duration::from_secs(25 * 60)).await
+        let theirs = self.theirs(req).await;
+        let created: JobCreated =
+            self.while_it_answers(self.post_json("/v1/jobs", &*theirs, Duration::from_secs(25 * 60))).await?;
+        if !plain_id(&created.id) {
+            return Err(bad_answer("names its job as no transcoder of Pley's does"));
+        }
+        Ok(created)
+    }
+
+    /// `asked` of it, given up once it stops answering when it is a
+    /// transcoder on another computer (it is looked at every few seconds,
+    /// [`Transcoder::is_available`]): a stream doesn't wait minutes for a
+    /// computer that froze or left the network before it goes to the next.
+    async fn while_it_answers<T>(&self, asked: impl Future<Output = TranscoderResult<T>>) -> TranscoderResult<T> {
+        if self.remote.is_none() {
+            return asked.await;
+        }
+        tokio::pin!(asked);
+        let mut looked = tokio::time::interval(Duration::from_secs(3));
+        looked.tick().await;
+        loop {
+            tokio::select! {
+                answer = &mut asked => return answer,
+                _ = looked.tick() => {
+                    if !self.is_available() {
+                        return Err(TranscoderError::Unavailable(self.last_error()));
+                    }
+                }
+            }
+        }
     }
 
     /// Starts making `req` into one file (a converted download), or finds
     /// the conversion made of it: transcoders with `conversions`.
     pub async fn create_conversion(&self, req: &JobRequest) -> TranscoderResult<ConversionStatus> {
         job_of_its_kind(req).await?;
-        self.post_json("/v1/conversions", req, Duration::from_secs(10 * 60)).await
+        let theirs = self.theirs(req).await;
+        let status: ConversionStatus =
+            self.while_it_answers(self.post_json("/v1/conversions", &*theirs, Duration::from_secs(10 * 60))).await?;
+        if !plain_id(&status.id) {
+            return Err(bad_answer("names its file as no transcoder of Pley's does"));
+        }
+        Ok(status)
     }
 
     pub async fn conversion(&self, id: &str) -> TranscoderResult<ConversionStatus> {
@@ -542,34 +856,46 @@ impl Transcoder {
     /// as the transcoder does (416).
     pub async fn conversion_file(&self, id: &str, range: Option<&HeaderValue>) -> TranscoderResult<reqwest::Response> {
         let base = self.base()?;
-        let mut req = self.authed(self.http.get(format!("{base}/v1/conversions/{id}/file")));
+        let mut req = self.request(Method::GET, &base, &format!("/v1/conversions/{id}/file"), None);
         if let Some(range) = range {
             req = req.header(reqwest::header::RANGE, range.as_bytes());
         }
         // No overall limit: the file comes as fast as the network takes it.
         let resp = req.send().await?;
-        if resp.status().is_success() || resp.status().as_u16() == 416 { Ok(resp) } else { Err(api_error(resp).await) }
+        if resp.status().is_success() || resp.status().as_u16() == 416 {
+            Ok(resp)
+        } else {
+            Err(self.api_error(resp).await)
+        }
     }
 
     /// Stops a conversion and deletes what it made (gone already is fine).
     pub async fn delete_conversion(&self, id: &str) -> TranscoderResult<()> {
         let base = self.base()?;
         let resp = self
-            .authed(self.http.delete(format!("{base}/v1/conversions/{id}")))
+            .request(Method::DELETE, &base, &format!("/v1/conversions/{id}"), None)
             .timeout(Duration::from_secs(20))
             .send()
             .await?;
-        if resp.status().is_success() || resp.status().as_u16() == 404 { Ok(()) } else { Err(api_error(resp).await) }
+        if resp.status().is_success() || resp.status().as_u16() == 404 {
+            Ok(())
+        } else {
+            Err(self.api_error(resp).await)
+        }
     }
 
     pub async fn delete_job(&self, id: &str) -> TranscoderResult<()> {
         let base = self.base()?;
         let resp = self
-            .authed(self.http.delete(format!("{base}/v1/jobs/{id}")))
+            .request(Method::DELETE, &base, &format!("/v1/jobs/{id}"), None)
             .timeout(Duration::from_secs(20))
             .send()
             .await?;
-        if resp.status().is_success() || resp.status().as_u16() == 404 { Ok(()) } else { Err(api_error(resp).await) }
+        if resp.status().is_success() || resp.status().as_u16() == 404 {
+            Ok(())
+        } else {
+            Err(self.api_error(resp).await)
+        }
     }
 
     pub async fn touch_job(&self, id: &str) -> TranscoderResult<()> {
@@ -625,15 +951,14 @@ impl Transcoder {
     /// the codecs; transcoders with `hls_master_playlist`).
     pub async fn playlist_file(&self, job_id: &str, name: &str) -> TranscoderResult<String> {
         let base = self.base()?;
-        let resp = self
-            .authed(self.http.get(format!("{base}/v1/jobs/{job_id}/{name}")))
-            .timeout(Duration::from_secs(30))
-            .send()
-            .await?;
+        let asked = self
+            .request(Method::GET, &base, &format!("/v1/jobs/{job_id}/{name}"), None)
+            .timeout(Duration::from_secs(30));
+        let resp = self.while_it_answers(async { Ok(asked.send().await?) }).await?;
         if !resp.status().is_success() {
-            return Err(api_error(resp).await);
+            return Err(self.api_error(resp).await);
         }
-        Ok(whole_text(resp).await?)
+        self.whole_text(resp).await
     }
 
     /// Streaming response of MPEG-TS segment `n` (the caller forwards the
@@ -648,13 +973,12 @@ impl Transcoder {
     /// answers 404.
     pub async fn segment_file(&self, job_id: &str, name: &str) -> TranscoderResult<reqwest::Response> {
         let base = self.base()?;
-        let resp = self
-            .authed(self.http.get(format!("{base}/v1/jobs/{job_id}/{name}")))
-            .timeout(Duration::from_secs(120))
-            .send()
-            .await?;
+        let asked = self
+            .request(Method::GET, &base, &format!("/v1/jobs/{job_id}/{name}"), None)
+            .timeout(Duration::from_secs(120));
+        let resp = self.while_it_answers(async { Ok(asked.send().await?) }).await?;
         if !resp.status().is_success() {
-            return Err(api_error(resp).await);
+            return Err(self.api_error(resp).await);
         }
         Ok(resp)
     }
@@ -674,15 +998,20 @@ impl Transcoder {
     where
         S: futures::Stream<Item = Result<Bytes, std::io::Error>> + Send + 'static,
     {
+        // A channel's stream has no end to sign: live channels are the
+        // server's own transcoder's.
+        if self.remote.is_some() {
+            return Err(TranscoderError::Unavailable(None));
+        }
         let base = self.base()?;
         // No overall limit: it lasts as long as the channel is watched.
         let resp = self
-            .authed(self.http.put(format!("{base}/v1/live/{id}/input")))
+            .request(Method::PUT, &base, &format!("/v1/live/{id}/input"), None)
             .header(reqwest::header::CONTENT_TYPE, "video/mp2t")
             .body(reqwest::Body::wrap_stream(input))
             .send()
             .await?;
-        if resp.status().is_success() { Ok(()) } else { Err(api_error(resp).await) }
+        if resp.status().is_success() { Ok(()) } else { Err(self.api_error(resp).await) }
     }
 
     pub async fn live_status(&self, id: &str) -> TranscoderResult<LiveStatus> {
@@ -693,36 +1022,40 @@ impl Transcoder {
     pub async fn delete_live(&self, id: &str) -> TranscoderResult<()> {
         let base = self.base()?;
         let resp = self
-            .authed(self.http.delete(format!("{base}/v1/live/{id}")))
+            .request(Method::DELETE, &base, &format!("/v1/live/{id}"), None)
             .timeout(Duration::from_secs(10))
             .send()
             .await?;
-        if resp.status().is_success() || resp.status().as_u16() == 404 { Ok(()) } else { Err(api_error(resp).await) }
+        if resp.status().is_success() || resp.status().as_u16() == 404 {
+            Ok(())
+        } else {
+            Err(self.api_error(resp).await)
+        }
     }
 
     /// A live channel's playlist, which waits for its first segments.
     pub async fn live_playlist(&self, id: &str) -> TranscoderResult<String> {
         let base = self.base()?;
         let resp = self
-            .authed(self.http.get(format!("{base}/v1/live/{id}/index.m3u8")))
+            .request(Method::GET, &base, &format!("/v1/live/{id}/index.m3u8"), None)
             .timeout(Duration::from_secs(40))
             .send()
             .await?;
         if !resp.status().is_success() {
-            return Err(api_error(resp).await);
+            return Err(self.api_error(resp).await);
         }
-        Ok(whole_text(resp).await?)
+        self.whole_text(resp).await
     }
 
     /// Streaming response of a live channel's segment (`s12.ts`).
     pub async fn live_segment(&self, id: &str, name: &str) -> TranscoderResult<reqwest::Response> {
         let base = self.base()?;
         let resp = self
-            .authed(self.http.get(format!("{base}/v1/live/{id}/{name}")))
+            .request(Method::GET, &base, &format!("/v1/live/{id}/{name}"), None)
             .timeout(Duration::from_secs(30))
             .send()
             .await?;
-        if resp.status().is_success() { Ok(resp) } else { Err(api_error(resp).await) }
+        if resp.status().is_success() { Ok(resp) } else { Err(self.api_error(resp).await) }
     }
 
     fn base(&self) -> TranscoderResult<String> {
@@ -730,8 +1063,43 @@ impl Transcoder {
         node.base.clone().ok_or_else(|| TranscoderError::Unavailable(node.error.clone()))
     }
 
-    fn authed(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
-        if self.token.is_empty() { req } else { req.bearer_auth(&self.token) }
+    /// A request for `target` (a path of the transcoder's API, with its
+    /// query) at `base`, with the JSON `body` it sends.
+    ///
+    /// The server's own transcoder is sent its token, on this computer or
+    /// as its configuration names it. One an administrator added is across
+    /// the network, where a token sent could be read and used: its
+    /// requests are signed with the token instead
+    /// ([`pley_transcoder_api::sign`]), each with a time and a nonce of its
+    /// own, so one read on the way can't be sent again.
+    fn request(&self, method: Method, base: &str, target: &str, body: Option<Vec<u8>>) -> reqwest::RequestBuilder {
+        let address = format!("{base}{target}");
+        let mut req = self.http.request(method.clone(), &address);
+        if self.remote.is_some() {
+            // Signed as it is sent: the address as the client writes it.
+            let sent = reqwest::Url::parse(&address).ok().map(|url| match url.query() {
+                Some(query) => format!("{}?{query}", url.path()),
+                None => url.path().to_owned(),
+            });
+            let mut nonce = [0u8; 16];
+            getrandom::fill(&mut nonce).expect("the system's random numbers");
+            let now = u64::try_from(crate::util::now()).unwrap_or(0);
+            let signed = sign::header(
+                &self.token,
+                now,
+                nonce,
+                method.as_str(),
+                sent.as_deref().unwrap_or(target),
+                body.as_deref().unwrap_or_default(),
+            );
+            req = req.header(reqwest::header::AUTHORIZATION, signed);
+        } else if !self.token.is_empty() {
+            req = req.bearer_auth(&self.token);
+        }
+        match body {
+            Some(body) => req.header(reqwest::header::CONTENT_TYPE, "application/json").body(body),
+            None => req,
+        }
     }
 
     async fn post<B: Serialize + ?Sized>(
@@ -741,8 +1109,9 @@ impl Transcoder {
         timeout: Duration,
     ) -> TranscoderResult<reqwest::Response> {
         let base = self.base()?;
-        let resp = self.authed(self.http.post(format!("{base}{path}"))).json(body).timeout(timeout).send().await?;
-        if resp.status().is_success() { Ok(resp) } else { Err(api_error(resp).await) }
+        let body = serde_json::to_vec(body).map_err(|err| bad_answer(format_args!("couldn't be asked for: {err}")))?;
+        let resp = self.request(Method::POST, &base, path, Some(body)).timeout(timeout).send().await?;
+        if resp.status().is_success() { Ok(resp) } else { Err(self.api_error(resp).await) }
     }
 
     async fn post_json<B: Serialize + ?Sized, T: DeserializeOwned>(
@@ -751,25 +1120,24 @@ impl Transcoder {
         body: &B,
         timeout: Duration,
     ) -> TranscoderResult<T> {
-        Ok(whole_json(self.post(path, body, timeout).await?).await?)
+        self.whole_json(self.post(path, body, timeout).await?).await
     }
 
     async fn get_json<T: DeserializeOwned>(&self, path: &str, timeout: Duration) -> TranscoderResult<T> {
         let base = self.base()?;
-        let resp = self.authed(self.http.get(format!("{base}{path}"))).timeout(timeout).send().await?;
+        let resp = self.request(Method::GET, &base, path, None).timeout(timeout).send().await?;
         if !resp.status().is_success() {
-            return Err(api_error(resp).await);
+            return Err(self.api_error(resp).await);
         }
-        Ok(whole_json(resp).await?)
+        self.whole_json(resp).await
     }
 
     async fn fetch_info(&self, base: &str) -> TranscoderResult<TranscoderInfo> {
-        let resp =
-            self.authed(self.http.get(format!("{base}/v1/info"))).timeout(Duration::from_secs(10)).send().await?;
+        let resp = self.request(Method::GET, base, "/v1/info", None).timeout(Duration::from_secs(10)).send().await?;
         if !resp.status().is_success() {
-            return Err(api_error(resp).await);
+            return Err(self.api_error(resp).await);
         }
-        Ok(whole_json(resp).await?)
+        self.whole_json(resp).await
     }
 
     fn set_available(&self, base: String, info: TranscoderInfo) {
@@ -777,6 +1145,7 @@ impl Transcoder {
         node.base = Some(base);
         node.info = Some(info);
         node.error = None;
+        node.why = None;
         drop(node);
         self.ready.notify_waiters();
     }
@@ -788,6 +1157,16 @@ impl Transcoder {
         }
         node.info = None;
         node.error = Some(error);
+        node.why = None;
+    }
+
+    /// [`Transcoder::set_unavailable`] for a transcoder at an address,
+    /// which says what kind of trouble it is.
+    fn set_failed(&self, err: &TranscoderError) {
+        let mut node = self.node.write();
+        node.info = None;
+        node.error = Some(crate::transcoders::without_address(err));
+        node.why = Some(Why::of(err));
     }
 
     // ---------------------------------------------------------- supervision
@@ -798,15 +1177,15 @@ impl Transcoder {
             match self.fetch_info(&base).await {
                 Ok(info) => {
                     if !self.is_available() {
-                        tracing::info!("transcoder {} at {base} is available", info.version);
+                        tracing::info!("{} ({}) at {base} is available", self.called(), info.version);
                     }
                     self.set_available(base.clone(), info);
                 }
                 Err(err) => {
                     if self.is_available() || self.last_error().is_none() {
-                        tracing::warn!("transcoder at {base} unavailable: {err}");
+                        tracing::warn!("{} at {base} unavailable: {err}", self.called());
                     }
-                    self.set_unavailable(err.to_string());
+                    self.set_failed(&err);
                 }
             }
             if !self.sleep_unless_stopped(Duration::from_secs(15)).await {
@@ -1034,16 +1413,6 @@ fn last_words(said: &VecDeque<String>) -> String {
     let words = lines[from..].join(" ");
     let words = words.strip_prefix("Error:").map_or(words.as_str(), str::trim_start);
     if words.is_empty() { String::new() } else { format!(": {words}") }
-}
-
-async fn api_error(resp: reqwest::Response) -> TranscoderError {
-    let status = resp.status().as_u16();
-    match whole_json::<ErrorBody>(resp).await {
-        Ok(body) => TranscoderError::Api { status, code: body.code, message: body.message },
-        Err(_) => {
-            TranscoderError::Api { status, code: "http".into(), message: format!("transcoder returned HTTP {status}") }
-        }
-    }
 }
 
 #[cfg(test)]

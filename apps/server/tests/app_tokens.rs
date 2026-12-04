@@ -117,6 +117,13 @@ const ADMIN: &[(&str, &str)] = &[
     ("GET", "/api/import/plex/users/{id}/picture"),
     ("POST", "/api/import/plex/start"),
     ("PUT", "/api/system/transcode-dir"),
+    // Remote transcoders hold tokens, and say where the server sends files' paths.
+    ("GET", "/api/transcoders"),
+    ("POST", "/api/transcoders"),
+    ("PUT", "/api/transcoders/order"),
+    ("POST", "/api/transcoders/test"),
+    ("PUT", "/api/transcoders/{id}"),
+    ("DELETE", "/api/transcoders/{id}"),
     ("GET", "/api/settings"),
     ("PUT", "/api/settings"),
     ("POST", "/api/settings/test"),

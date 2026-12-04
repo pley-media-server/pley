@@ -329,12 +329,9 @@ pub async fn progress(
         let switched = session.report_tracks(body.audio_index, body.subtitle_index);
         let switched = session.report_quality(body.quality.as_deref()) || switched;
         if session.should_touch_transcoder()
-            && let Some(job) = session.job_id()
+            && let Some(job) = session.job()
         {
-            let transcoder = state.transcoder.clone();
-            tokio::spawn(async move {
-                let _ = transcoder.touch_job(&job).await;
-            });
+            state.transcoders.touch(job);
         }
         if moved || switched {
             state.events.send(ServerEvent::SessionsChanged { user_id: session.user_id });

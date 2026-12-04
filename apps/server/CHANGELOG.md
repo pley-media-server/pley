@@ -11,6 +11,10 @@ describes how they are made.
 
 ### Added
 
+- Other computers can convert video for the server: add their transcoders
+  in Settings → Transcoder → Remote transcoders, with a Test that says
+  which library folders each one reads. Streams go to them in the order
+  you list them, and play on the server's own when none can take them.
 - `.strm` files can point to a local media file path as well as an `http` or `https` address.
 - Polish (`pl`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or

@@ -16,7 +16,7 @@ it, or work on it.
 
 **Contents**
 
-- [Running](#running): flags, [managed and external mode](#managed-and-external-mode), [work folder](#work-folder), [authentication](#authentication), [errors](#errors)
+- [Running](#running): flags, [managed and external mode](#managed-and-external-mode), [remote transcoders](#remote-transcoders), [work folder](#work-folder), [authentication](#authentication), [errors](#errors)
 - [Endpoints](#endpoints): [info](#info-and-capabilities), [media](#media), [subtitles](#subtitles), [background work](#background-work), [jobs](#jobs)
 - [Conversions](#conversions) · [Live channels](#live-channels)
 - [How HLS jobs work](#how-hls-jobs-work): segments, throttling, [the automatic preset](#the-automatic-preset), housekeeping, renditions, bitrates, [segments in memory](#segments-in-memory)
@@ -67,6 +67,106 @@ Other environment variables:
   `PLEY_TRANSCODER_TOKEN` in the server's environment). Media paths must be
   identical on both computers, for example through the same network mount.
 
+Either way that one is the server's own transcoder: it does everything
+below.
+
+### Remote transcoders
+
+A server can also give its video conversions to transcoders on other
+computers, a PC with a graphics card beside a NAS, say. An administrator
+adds them in the web app, under Settings → Transcoder → Remote transcoders,
+up to 16.
+
+**On the other computer**, install `pley-transcoder` and FFmpeg, and start
+the transcoder on its network address with a token of its own:
+
+```
+PLEY_TRANSCODER_TOKEN=<token> pley-transcoder --listen 0.0.0.0:7540
+```
+
+The page makes a token and shows the command with it. The computer needs
+the libraries' folders too: the transcoder reads the files itself.
+
+**In Settings**, a remote transcoder has:
+
+- **A name and an address**: `http://` or `https://`, a host and a port,
+  nothing after it.
+- **Its token.** The server keeps it sealed with a key derived from its
+  `secret.key` and never shows it again; changing the address asks for it
+  again.
+- **Its hardware acceleration**, which is its own: its GPU isn't the
+  server's. The server's other transcoding settings (tone mapping, preset,
+  throttling) apply to it as they are.
+- **How many streams it gets at once**: as many as it takes (`--max-jobs`),
+  or fewer.
+- **Folders**, for libraries it sees under another path: the folder on the
+  server, and the same folder there (`/mnt/media` and `Z:\Media`). A file
+  is asked for under the longest folder it is in, with the separators of
+  the transcoder's system; a file in none is asked for by its path on the
+  server.
+
+Test looks at the transcoder as typed, before it is saved: whether it
+answers and takes the token, its version and FFmpeg, and, for each library
+folder, whether it reads one of its files where the folders say.
+
+**What goes where.** A remote transcoder converts video: a playback's
+transcode, and a download's. Everything else stays with the server's own
+transcoder, next to the files: remuxes and sound, probes, subtitles, seek
+previews, intro and credits detection, and Live TV. So do the files only
+the server reads: a `.strm` file's media, and a title whose added subtitle
+file is burned in.
+
+**Which one.** A stream goes to the first remote transcoder in the list
+that is on, answers, does what the server asks of one, and has room; then
+to the server's own, which is always last. The list's order is the
+administrator's. A stream stays on the transcoder that started it.
+
+- One that refuses a stream (busy, a file it can't read) or can't be
+  reached is passed over: the stream is planned again for the next, since
+  what a player gets depends on what its transcoder does (HDR kept or
+  not). Settings shows the last stream each didn't take, and why.
+- One that goes away as it converts (turned off, frozen, off the network,
+  taken out of Settings) loses nothing for the viewer: the stream is made
+  again on the next transcoder that keeps its form, from where its player
+  is, as after a transcoder restarts. A stream that moves to the server's
+  own this way plays on past the server's limits. The server looks at each
+  remote transcoder every 15 seconds, and gives up what it asked of one
+  that stopped answering.
+- One turned off in Settings finishes the streams it has and takes no new
+  one.
+- A server that stops ends its streams on every remote transcoder. One
+  that stopped without warning (a crash, a power cut) leaves them there:
+  the transcoder forgets a stream nobody asks for after 20 minutes, and
+  says it is busy meanwhile if it has no room left.
+- One whose version isn't the server's still works while it speaks the
+  same protocol and has the server's features; Settings says to update it.
+  One that doesn't is listed and given nothing.
+
+The server's limits (Settings → Transcoder → Load) are for the streams its
+own transcoder makes. A remote transcoder has its own: the streams it is
+given at once, counted as the server's are (those whose player was heard
+from in the last 90 seconds). A player that changes its stream (another
+quality, another audio track) keeps its place.
+
+**What it trusts.** A remote transcoder reads whatever its account can
+open, and whoever holds its token can make it: give it an account that
+reads the libraries and nothing more, and a token of its own. The server
+asks it with [signed requests](#authentication), so the token never
+crosses the network, sends each job the size of the file it means (a job
+for a file of another size is refused, `404`), follows no redirect from
+it, and reads at most 8 MiB of an answer that isn't a segment or a file.
+It doesn't take a remote transcoder at its word either: a job or a
+conversion is named in letters, digits, `-` and `_`, a playlist names only
+its own stream's files (never an address), and a converted file reaches
+its downloader as a download whatever the transcoder calls it. On a server
+that isn't on Windows, a file with a `\` in its name stays with the
+server's own transcoder, since Windows would read it as a folder.
+
+Its answers aren't signed, and over `http://` neither they nor the video
+are encrypted: someone between the two computers could read and change
+them. Keep it on your own network or a VPN, or put the transcoder behind
+HTTPS.
+
 ### Work folder
 
 Default: `%LOCALAPPDATA%\pley-transcoder` on Windows,
@@ -107,7 +207,23 @@ or `~/.cache/pley-transcoder` on Linux.
 ### Authentication
 
 - With a token, every endpoint except `GET /health` needs
-  `Authorization: Bearer <token>`.
+  `Authorization: Bearer <token>`, or a request signed with the token.
+- A signed request proves the server holds the token without sending it,
+  which is how a server asks a [remote transcoder](#remote-transcoders):
+
+  ```
+  Authorization: Pley-HMAC-SHA256 t=<unix seconds>,n=<nonce>,b=<body's SHA-256>,sig=<MAC>
+  ```
+
+  `n` is 32 hexadecimal digits, new for each request; `b` and `sig` are 64.
+  The MAC is HMAC-SHA256 over six lines, each ended by a line feed: `v1`,
+  `t`, `n`, the method in capitals, the request's path with its query, and
+  `b`. Its key is HMAC-SHA256 of `pley transcoder request v1`, keyed with
+  the token. The transcoder answers one whose MAC is right, whose time is
+  within 120 s of its own clock (`401 clock` otherwise), whose nonce it
+  hasn't seen in that time, and whose body has that hash; a body is 4 MiB
+  at most. A request read on the way can't be sent again or changed.
+  `pley_transcoder_api::sign` makes and checks them.
 - Without a token (loopback addresses only), only requests whose `Host` is
   `localhost`, `127.0.0.1` or `[::1]` (any port) are answered, which blocks
   DNS rebinding. Other accounts on the same computer can still reach it: give
@@ -120,7 +236,8 @@ Errors are `{"code": "...", "message": "..."}`:
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `bad_request` | invalid request |
-| 401 | `unauthorized` | missing or wrong token |
+| 401 | `unauthorized` | missing or wrong token, or a signed request that isn't the token's, was seen before or was changed |
+| 401 | `clock` | a signed request's time is more than 120 s from this computer's clock |
 | 403 | `forbidden` | no token, and the request is addressed to another host than this computer |
 | 404 | `job_not_found` | unknown job (expired, deleted, or the transcoder restarted) |
 | 404 | `not_found` | unknown file, or segment out of range |
@@ -430,6 +547,7 @@ variants, segment_format}`. See [How HLS jobs work](#how-hls-jobs-work).
 | Field | Meaning |
 |---|---|
 | `input` | absolute path of the file, as the transcoder sees it |
+| `input_size?` | the file's size in bytes, when the caller knows it: a file of another size at `input` is refused (`404`), so a transcoder on another computer converts the file meant or none |
 | `media?` | `MediaInfo` the caller has, to skip a probe (ignored without a duration; probed again when the duration is implausible) |
 | `label?`, `owner?` | title and user, for status pages |
 | `video?` | `VideoRequest`; none drops the video |

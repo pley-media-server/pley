@@ -79,8 +79,9 @@ struct Args {
     #[arg(long, env = "PLEY_TRANSCODER_LISTEN", default_value = "127.0.0.1:7540")]
     listen: SocketAddr,
 
-    /// Shared secret; clients must send `Authorization: Bearer <token>`. Set
-    /// it in the environment: the command line is in the list of processes
+    /// Shared secret; clients send `Authorization: Bearer <token>`, or sign
+    /// their requests with it. Set it in the environment: the command line
+    /// is in the list of processes
     #[arg(long, env = TOKEN_ENV, hide_env_values = true)]
     token: Option<String>,
 

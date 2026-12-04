@@ -8,6 +8,9 @@ use pley_transcoder_api::ErrorBody;
 pub enum ApiError {
     BadRequest(String),
     Unauthorized,
+    /// A signed request whose time is too far from this computer's clock
+    /// (`pley_transcoder_api::sign`): its token is right, a clock isn't.
+    Clock(String),
     /// Refused whoever asks: a request to a transcoder without a token,
     /// addressed to another host than this computer.
     Forbidden(String),
@@ -32,6 +35,7 @@ impl ApiError {
         match self {
             Self::BadRequest(m) => Self::BadRequest(m.clone()),
             Self::Unauthorized => Self::Unauthorized,
+            Self::Clock(m) => Self::Clock(m.clone()),
             Self::Forbidden(m) => Self::Forbidden(m.clone()),
             Self::NotFound(m) => Self::NotFound(m.clone()),
             Self::JobNotFound(m) => Self::JobNotFound(m.clone()),
@@ -64,6 +68,7 @@ impl IntoResponse for ApiError {
         let (status, code, message) = match self {
             ApiError::BadRequest(m) => (StatusCode::BAD_REQUEST, "bad_request", m),
             ApiError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized", "missing or invalid token".into()),
+            ApiError::Clock(m) => (StatusCode::UNAUTHORIZED, "clock", m),
             ApiError::Forbidden(m) => (StatusCode::FORBIDDEN, "forbidden", m),
             ApiError::NotFound(m) => (StatusCode::NOT_FOUND, "not_found", m),
             ApiError::JobNotFound(m) => (StatusCode::NOT_FOUND, "job_not_found", m),
@@ -98,6 +103,7 @@ mod tests {
         for (err, status, code) in [
             (ApiError::BadRequest("bad".into()), 400, "bad_request"),
             (ApiError::Unauthorized, 401, "unauthorized"),
+            (ApiError::Clock("late".into()), 401, "clock"),
             (ApiError::Forbidden("elsewhere".into()), 403, "forbidden"),
             (ApiError::NotFound("missing".into()), 404, "not_found"),
             (ApiError::JobNotFound("gone".into()), 404, "job_not_found"),

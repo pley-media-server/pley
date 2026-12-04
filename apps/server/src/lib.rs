@@ -78,6 +78,7 @@ pub mod subtitles;
 mod testing;
 pub mod traffic;
 pub mod transcoder;
+pub mod transcoders;
 pub mod trickplay;
 pub mod two_step;
 pub mod util;
