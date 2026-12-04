@@ -214,6 +214,17 @@ public final class ItemActionsModel: ObservableObject {
         }
     }
 
+    /// What Shuffle starts for a show or a season (`itemId`): its episodes
+    /// in a random order the server picks, each once (a show's without its
+    /// Specials), played as a queue from the first; `nil` when it has none
+    /// to play.
+    public func shuffleRequest(_ itemId: Int) async throws -> PlayRequest? {
+        guard let api = await app.session.api else { return nil }
+        let ids = try await api.episodes(itemId, shuffle: true)
+        guard let first = ids.first else { return nil }
+        return PlayRequest(itemId: first, queue: PlayQueue(kind: .shuffle, id: itemId, itemIds: ids))
+    }
+
     /// Marks `item` watched or not: shown at once, undone if refused.
     public func setWatched(_ item: ItemSummary, _ mark: Bool) async {
         let before = watched[item.id]

@@ -54,8 +54,8 @@ use crate::details::{self, DetailsInput, PlaybackDetails};
 use crate::env::{PlayerEnv, ThroughShared};
 use crate::markers::{CreditsGate, SkipWindow, active_marker, markers_of, skip_label, skip_target};
 use crate::nextup::{
-    TRICKPLAY_GIVE_UP_MS, TRICKPLAY_RETRY_MS, has_next, label_of, next_after, preview_bucket, sheet_path, start_of,
-    thumbnail_at,
+    TRICKPLAY_GIVE_UP_MS, TRICKPLAY_RETRY_MS, has_next, label_of, next_after, preview_bucket, sheet_path,
+    shuffled_from, start_of, thumbnail_at,
 };
 use crate::plan::{
     self, Choices, PlayRequest, audio_plays_here, audio_streams, choose_file, dv_container_mode, dv_retry_mode,
@@ -275,6 +275,9 @@ pub struct PlayerState {
     /// Find subtitles is offered: a server searches for them and adds them
     /// (none does for a video on a drive).
     pub can_find_subtitles: bool,
+    /// Shuffle, offered while an episode plays on its own or with its show shuffled (not through
+    /// a playlist or collection, nor from a drive): whether it is on.
+    pub shuffle: Option<bool>,
 }
 
 impl Default for PlayerState {
@@ -316,6 +319,7 @@ impl Default for PlayerState {
             switching: false,
             search: SubtitleSearch::Idle,
             can_find_subtitles: true,
+            shuffle: None,
         }
     }
 }
@@ -526,6 +530,13 @@ enum Done {
     Added {
         result: Result<SubtitleTrack, ApiError>,
     },
+    /// Episode `episode`'s show `show` shuffled, for Shuffle turned on as it played.
+    Shuffled {
+        ask: u64,
+        show: i64,
+        episode: i64,
+        result: Result<Vec<i64>, ApiError>,
+    },
 }
 
 /// A session made ready beside the one playing, waiting for its stream.
@@ -652,6 +663,8 @@ pub struct PlaybackController {
     choices_saved: u64,
     next_lookup: u64,
     searches: u64,
+    /// Bumped by each Shuffle turned on or off, and by each new title: an older answer is dropped.
+    shuffles: u64,
 
     gather: Option<Gather>,
     jobs: Vec<Promise<Done>>,
@@ -745,6 +758,7 @@ impl PlaybackController {
             choices_saved: 0,
             next_lookup: 0,
             searches: 0,
+            shuffles: 0,
             gather: None,
             jobs: Vec::new(),
         }
@@ -1078,6 +1092,7 @@ impl PlaybackController {
             .unwrap_or_default();
         s.trickplay = None;
         s.subtitle_offset_ms = self.offset;
+        s.shuffle = shuffle_offered(&detail, self.current.queue.as_ref(), self.env.server.local());
         let duration = self.file.as_ref().and_then(|f| f.duration_ms).or(detail.duration_ms).unwrap_or(0);
         self.item = Some(detail);
         self.clock.duration_ms = duration;
@@ -2586,6 +2601,42 @@ impl PlaybackController {
         }
     }
 
+    /// Shuffle while an episode plays: on, the other episodes of its show follow it in a random
+    /// order, each once, as the server shuffles them; off, the episodes after it, in order. Says
+    /// which, or that the show has nothing else to shuffle.
+    pub fn toggle_shuffle(&mut self) {
+        if self.closed || self.stopped {
+            return;
+        }
+        let Some(on) = self.state.shuffle else { return };
+        let Some((episode, show)) = self.item.as_ref().and_then(|d| Some((d.id, d.grandparent_id?))) else {
+            return;
+        };
+        self.shuffles += 1;
+        if on {
+            self.current.queue = None;
+            self.state.shuffle = Some(false);
+            self.next_changed();
+            self.notice(details::shuffle_off());
+            return;
+        }
+        let ask = self.shuffles;
+        let server = self.env.server.clone();
+        self.spawn(move || Done::Shuffled { ask, show, episode, result: server.episodes(show, true) });
+    }
+
+    /// What plays next changed (Shuffle): what was found for it goes, and Up Next, showing, looks
+    /// again.
+    fn next_changed(&mut self) {
+        self.next_lookup += 1;
+        self.next = None;
+        self.next_detail = None;
+        if self.state.up_next.is_some() {
+            self.hide_up_next();
+            self.look_up_next(if self.ended { NextFor::Ended } else { NextFor::Credits });
+        }
+    }
+
     /// Hides Up Next; after the end, the player leaves.
     pub fn cancel_up_next(&mut self) {
         self.hide_up_next();
@@ -2837,6 +2888,7 @@ impl PlaybackController {
     fn switch_to(&mut self, target: ItemSummary) {
         self.hide_up_next();
         self.next_lookup += 1;
+        self.shuffles += 1;
         let position = self.live_position();
         let ended_before = self.end_session(position);
         self.next = None;
@@ -2869,6 +2921,8 @@ impl PlaybackController {
             remote_notice_id: s.remote_notice_id,
             // A pause goes on into the next title: the remote's is still the remote's.
             paused_by_remote: s.paused_by_remote,
+            // Shuffle stays where it is while the next one comes.
+            shuffle: s.shuffle,
             ..PlayerState::default()
         };
         self.clock.position_ms = req.start_ms.unwrap_or(0);
@@ -3181,6 +3235,23 @@ impl PlaybackController {
                     return;
                 }
                 self.next_found(purpose, result.ok().flatten());
+            }
+            Done::Shuffled { ask, show, episode, result } => {
+                if ask != self.shuffles || self.item.as_ref().is_none_or(|d| d.id != episode) {
+                    return;
+                }
+                match result {
+                    Ok(ids) => match shuffled_from(show, episode, &ids) {
+                        Some(queue) => {
+                            self.current.queue = Some(queue);
+                            self.state.shuffle = Some(true);
+                            self.next_changed();
+                            self.notice(details::shuffle_on());
+                        }
+                        None => self.notice(details::nothing_to_shuffle()),
+                    },
+                    Err(e) => self.notice(&e.problem()),
+                }
             }
             Done::NextDetail { saved, result } => {
                 // Tracks picked meanwhile change what it starts with: asked again then.
@@ -3576,6 +3647,20 @@ pub fn match_track(tracks: &[AudioTrack], ordinal: usize, language: Option<&str>
         return None;
     }
     tracks.iter().find(|t| same_language(&norm(t.language.as_deref()), &want)).map(|t| t.ordinal)
+}
+
+/// Whether Shuffle is offered for `detail` played from `queue`, and on: for an episode of a show
+/// on its own (off) or with its show shuffled (on); never in a playlist or a collection, nor for
+/// a video on a drive.
+pub fn shuffle_offered(detail: &ItemDetail, queue: Option<&crate::plan::Queue>, local: bool) -> Option<bool> {
+    if local || detail.kind != ItemKind::Episode || detail.grandparent_id.is_none() {
+        return None;
+    }
+    match queue {
+        None => Some(false),
+        Some(crate::plan::Queue::Shuffled { .. }) => Some(true),
+        Some(_) => None,
+    }
 }
 
 /// The chapter start the next-chapter key goes to: the next one starting more than a second ahead.

@@ -626,6 +626,9 @@ class PlayOnUiTest {
         assertEquals(CastTarget(itemId = 101, video = true), CastTarget.of(movie.copy(userState = UserState(positionMs = 600_000, watched = true))))
         // A show plays its next episode there, where that one was left.
         assertEquals(CastTarget(itemId = 201), CastTarget.of(ItemSummary(201, 2, ItemKind.Show, "A Show", userState = UserState(positionMs = 5_000))))
+        // One of more than one episode can go shuffled, as its page's Shuffle.
+        assertEquals(CastTarget(itemId = 201, shuffles = true), CastTarget.of(ItemSummary(201, 2, ItemKind.Show, "A Show", leafCount = 8)))
+        assertEquals(CastTarget(itemId = 202), CastTarget.of(ItemSummary(202, 2, ItemKind.Season, "Season 1", leafCount = 1)))
         assertEquals(CastTarget(itemId = 500, shuffles = true), CastTarget.of(ItemSummary(500, 3, ItemKind.Album, "An Album")))
         assertEquals(CastTarget(itemId = 303), CastTarget.of(ItemSummary(303, 3, ItemKind.Track, "A Track")))
         assertNull(CastTarget.of(ItemSummary(9, 1, ItemKind.Extra, "A Trailer")))

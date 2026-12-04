@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { BookmarkCheck, BookmarkPlus, Check, Eye, EyeOff, Star, Tag } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, Check, CircleCheck, Star, Tag } from "lucide-react";
 import { markGlyph } from "pley-placeholder";
 import { errorMessage } from "@/api/client";
 import { useSetInWatchlist, useSetWatched } from "@/api/hooks";
@@ -8,7 +8,7 @@ import type { ItemDetail, ItemSummary, MediaFile } from "@/api/types";
 import { Artwork } from "@/components/Artwork";
 import { ASPECT_CLASS, type CardAspect } from "@/components/cards";
 import { useToast } from "@/components/Toast";
-import { Badge, Button, IconButton, ProgressBar } from "@/components/ui";
+import { ActionButton, Badge, Button, IconButton, ProgressBar } from "@/components/ui";
 import { currentLocale } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { dynamicRangeBadges, formatRemaining, progressFraction } from "@/lib/format";
@@ -203,13 +203,6 @@ export function WatchedButton({ item, compact }: { item: ItemSummary; compact?: 
     : watched
       ? t("watched.markUnwatched")
       : t("watched.markWatched");
-  const text = book
-    ? watched
-      ? t("book.unlistened")
-      : t("book.listened")
-    : watched
-      ? t("watched.unwatched")
-      : t("watched.watched");
   const onClick = () =>
     setWatched.mutate(
       { id: item.id, watched: !watched },
@@ -224,17 +217,13 @@ export function WatchedButton({ item, compact }: { item: ItemSummary; compact?: 
     );
   }
   return (
-    <Button
-      variant="secondary"
-      size="lg"
+    <ActionButton
+      label={label}
       onClick={onClick}
       loading={setWatched.isPending}
-      icon={watched ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-      title={label}
-      className="max-sm:w-11 max-sm:px-0"
-    >
-      <span className="hidden sm:inline">{text}</span>
-    </Button>
+      // As the apps, Plex and Jellyfin: a check, muted until watched, then circled in the accent.
+      icon={watched ? <CircleCheck className="size-5 text-accent" /> : <Check className="size-5 text-muted" />}
+    />
   );
 }
 
@@ -245,16 +234,11 @@ export function MyListButton({ item }: { item: ItemDetail }) {
   const toast = useToast();
   const inList = !!item.in_watchlist;
   return (
-    <Button
-      variant="secondary"
-      size="lg"
+    <ActionButton
+      label={inList ? t("myList.remove") : t("myList.add")}
       onClick={() => setInWatchlist.mutate({ item, on: !inList }, { onError: (e) => toast.error(errorMessage(e)) })}
-      icon={inList ? <BookmarkCheck className="size-4 text-accent" /> : <BookmarkPlus className="size-4" />}
-      title={inList ? t("myList.remove") : t("myList.add")}
-      className="max-sm:w-11 max-sm:px-0"
-    >
-      <span className="hidden sm:inline">{inList ? t("myList.inList") : t("myList.add")}</span>
-    </Button>
+      icon={inList ? <BookmarkCheck className="size-5 text-accent" /> : <BookmarkPlus className="size-5" />}
+    />
   );
 }
 

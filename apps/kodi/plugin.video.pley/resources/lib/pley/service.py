@@ -835,7 +835,11 @@ class Player(xbmc.Player):
             reports.at(position)
         if notice:
             kodi.notify(notice)
-        if playing.get("kind") == "episode":
+        # An episode in Kodi's video queue (a show's Shuffle, a playlist)
+        # goes on with what the queue holds, as the other apps' queues do:
+        # no Up Next of the show's next episode over it.
+        place = remote.queue_place(playing["item_id"]) if playing.get("kind") == "episode" else None
+        if playing.get("kind") == "episode" and (place is None or place[0] != "video"):
             self.worker.put(lambda: self.find_next(reports, moments))
         if follower is not None:
             # The account's audio and subtitles, as soon as Kodi lists them

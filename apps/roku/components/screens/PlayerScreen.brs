@@ -416,9 +416,15 @@ sub onActive()
     m.global.session.observeFieldScoped("accessToken", "onToken")
     params = m.top.params
     ' A playlist's entries, this one first: Up Next brings on each next.
+    ' shuffled: a show's or a season's episodes in a random order, which
+    ' Shuffle in the controls can turn off.
     m.queue = invalid
     m.queueAt = 0
-    if GetInterface(params.queue, "ifArray") <> invalid then m.queue = params.queue
+    m.shuffled = false
+    if GetInterface(params.queue, "ifArray") <> invalid
+        m.queue = params.queue
+        m.shuffled = httpTrue(params.shuffled)
+    end if
     m.playAudio = Int(httpNumber(params.audioIndex, -1))
     ' A cast's tracks: the remote hears of them as soon as they play.
     m.reportAtPlay = httpTrue(params.tracksGiven)
@@ -641,6 +647,9 @@ end sub
 sub itemKnown()
     if m.queue <> invalid
         if m.queueAt + 1 < m.queue.Count() then m.next = m.queue[m.queueAt + 1]
+        ' A shuffle's entries are ids alone: the next one's details give Up
+        ' Next its words and where it starts.
+        if m.next <> invalid and not m.next.DoesExist("title") then askQueueNext(m.next.itemId)
         return
     end if
     if httpString(m.item.kind) <> "episode" then return
@@ -1578,6 +1587,69 @@ sub onNext(event as object)
     if item <> invalid then m.next = contentUpNext(item, m.global.session.server)
 end sub
 
+' The queue's next entry, known by its id alone, plays from its start
+' until its details come; without them it still plays, Up Next without
+' its words.
+sub askQueueNext(itemId as dynamic)
+    m.next = { itemId: itemId, title: "", line: "", startMs: 0 }
+    uiRequest({ method: "GET", path: "/api/items/" + urlValue(itemId), attempt: m.attempt, nextId: itemId }, "onQueueNext")
+end sub
+
+sub onQueueNext(event as object)
+    if not isCurrent(event) then return
+    answer = event.getData()
+    if not answer.ok or httpObject(answer.data) = invalid then return
+    ' Shuffle turned off or on again meanwhile: another next.
+    if m.next = invalid or m.next.itemId <> event.getRoSGNode().spec.nextId then return
+    m.next = contentUpNext(answer.data, m.global.session.server)
+end sub
+
+' Shuffle in the controls, as the web player's: on, the show's other
+' episodes come after this one in a random order, each once (the server
+' picks it, without the Specials); off, the episodes after this one in
+' order. It plays on either way, and says what changed.
+sub toggleShuffle()
+    if m.shuffled
+        m.queue = invalid
+        m.queueAt = 0
+        m.shuffled = false
+        shuffleChanged(t("player.toasts.shuffleOff"))
+        return
+    end if
+    showId = httpNumber(m.item.grandparent_id, 0)
+    if showId <= 0 then return
+    uiRequest({ method: "GET", path: "/api/items/" + urlValue(showId) + "/episodes?shuffle=true", attempt: m.attempt }, "onShuffled")
+end sub
+
+sub onShuffled(event as object)
+    if not isCurrent(event) or m.shuffled then return
+    answer = event.getData()
+    if not answer.ok or httpObject(answer.data) = invalid
+        if httpString(answer.message) <> "" then showToast(answer.message)
+        return
+    end if
+    queue = playerShuffleFrom(m.itemId, answer.data.ids)
+    if queue.Count() = 0
+        showToast(t("player.toasts.nothingToShuffle"))
+        return
+    end if
+    m.queue = queue
+    m.queueAt = 0
+    m.shuffled = true
+    shuffleChanged(t("player.toasts.shuffleOn"))
+end sub
+
+' What comes next is asked for again (Up Next offers it afresh), and the
+' button says what it would do now.
+sub shuffleChanged(text as string)
+    m.next = invalid
+    m.upNextShown = false
+    m.upNextCancelled = false
+    itemKnown()
+    m.controls.buttons = controlButtons()
+    showToast(text)
+end sub
+
 sub showUpNext()
     closeSync()
     m.menuButton = ""
@@ -1893,7 +1965,8 @@ end sub
 
 ' The row, as the Android TV player's: Chapters (for two or more) at the
 ' left; Previous, Play/Pause and Next in the middle (Previous and Next for
-' an episode, a queue or chapters); Subtitles, Audio (for a file with
+' an episode, a queue or chapters); Shuffle (for an episode of a show, not
+' in a playlist or a collection), Subtitles, Audio (for a file with
 ' tracks), Quality and Info at the right.
 function controlButtons() as object
     buttons = []
@@ -1903,6 +1976,11 @@ function controlButtons() as object
     buttons.Push({ id: "playPause", icon: "pause", label: t("player.controls.pause"), group: "center" })
     if previousNext then buttons.Push({ id: "next", icon: "skip-forward", label: t("player.controls.next"), group: "center" })
     tracks = mediaTracks(playingFile())
+    if playerCanShuffle(m.item, m.queue <> invalid, m.shuffled)
+        label = t("player.controls.turnShuffleOn")
+        if m.shuffled then label = t("player.controls.turnShuffleOff")
+        buttons.Push({ id: "shuffle", icon: "shuffle", label: label, group: "right", on: m.shuffled })
+    end if
     buttons.Push({ id: "subtitles", icon: "captions", label: t("player.menu.subtitles"), group: "right" })
     if tracks.audio.labels.Count() > 0 then buttons.Push({ id: "audio", icon: "audio-lines", label: t("player.menu.audio"), group: "right" })
     buttons.Push({ id: "quality", icon: "gauge", label: t("player.menu.quality"), group: "right" })
@@ -2004,6 +2082,8 @@ sub pressButton(id as string)
         previousPlace()
     else if id = "next"
         nextPlace()
+    else if id = "shuffle"
+        toggleShuffle()
     else if id <> ""
         openPanel(id, id)
     end if

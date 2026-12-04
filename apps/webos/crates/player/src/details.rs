@@ -59,6 +59,21 @@ pub fn last_in_queue() -> &'static str {
     t!("player.toasts.lastInQueue")
 }
 
+/// Shuffle turned on while an episode plays.
+pub fn shuffle_on() -> &'static str {
+    t!("player.toasts.shuffleNowOn")
+}
+
+/// Shuffle turned off.
+pub fn shuffle_off() -> &'static str {
+    t!("player.toasts.shuffleNowOff")
+}
+
+/// Shuffle on an episode whose show has no other.
+pub fn nothing_to_shuffle() -> &'static str {
+    t!("player.toasts.nothingToShuffle")
+}
+
 /// The subtitles menu's first row.
 pub fn subtitles_off() -> &'static str {
     t!("player.subtitles.off")

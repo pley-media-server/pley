@@ -264,6 +264,25 @@ public class ItemModelTests
     }
 
     [Fact]
+    public void Shuffle_plays_a_shows_episodes_in_the_servers_random_order_or_says_there_is_nothing_to_play()
+    {
+        var model = Model(10);
+        data.Set(new ItemDetail { Id = 10, LibraryId = 2, Kind = "show", Title = "Driftline", LeafCount = 3, ChildCount = 1 });
+        data.SetChildren(10, Summary(30, "season", index: 1));
+        data.SetOnDeck(10, null);
+        Assert.True(PageOf(model).Shuffle);
+        data.Set(new ItemDetail { Id = 43, LibraryId = 2, Kind = "episode", Title = "Third", UserState = new UserState { PositionMs = 9_000 } });
+        data.Shuffled[10] = new long[] { 43, 41, 42 };
+        model.Shuffle();
+        // A queue each episode plays once in, the first from where it was left.
+        Assert.Equal(new PlayRequest(43, 9_000, false, Queue: new PlayQueue.Shuffle(10, new long[] { 43, 41, 42 })), Assert.Single(played));
+        data.Shuffled.Remove(10);
+        model.Shuffle();
+        Assert.IsType<ItemEvent.NothingToPlay>(Assert.Single(told));
+        Assert.Single(played);
+    }
+
+    [Fact]
     public void Nothing_to_play_is_told_not_played()
     {
         var model = Model(10);

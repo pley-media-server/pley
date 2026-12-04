@@ -11,7 +11,7 @@ public struct PlayRequest: Codable, Hashable, Sendable {
     public var startMs: Int?
     /// Play from the start, whatever the resume point.
     public var fromStart: Bool
-    /// The collection or playlist to keep playing, in order; `nil` for a title by itself.
+    /// The collection, playlist or shuffled show to keep playing, in its order; `nil` for a title by itself.
     public var queue: PlayQueue?
     /// The tracks a remote cast it with, by stream index (subtitles
     /// `SessionTracks.off`: none): they play in place of the profile's
@@ -32,21 +32,24 @@ public struct PlayRequest: Codable, Hashable, Sendable {
     }
 }
 
-/// A collection's or a playlist's videos, played one after another (the
-/// web's `videoQueue`, Android's `PlayQueue`): which it is, the items in
-/// its order, and which of them plays now. The items travel with the
-/// request (at most 5,000, a playlist's most), so what comes next needs no
-/// fresh read of the list, and an item in a playlist twice keeps its place.
+/// A collection's or a playlist's videos, or a show's or a season's
+/// episodes shuffled, played one after another (the web's `videoQueue`,
+/// Android's `PlayQueue`): which it is, the items in its order, and which
+/// of them plays now. The items travel with the request (at most 5,000, a
+/// playlist's most), so what comes next needs no fresh read of the list,
+/// and an item in a playlist twice keeps its place.
 public struct PlayQueue: Codable, Hashable, Sendable {
     public enum Kind: String, Codable, Hashable, Sendable {
         case collection, playlist
+        /// A show's or a season's episodes in a random order (Shuffle): `id` is that show or season.
+        case shuffle
     }
 
     /// A playlist holds at most this many entries.
     public static let maxItems = 5_000
 
     public var kind: Kind
-    /// The collection's or playlist's id.
+    /// The collection's, playlist's, show's or season's id.
     public var id: Int
     /// Its videos, in order.
     public private(set) var itemIds: [Int]

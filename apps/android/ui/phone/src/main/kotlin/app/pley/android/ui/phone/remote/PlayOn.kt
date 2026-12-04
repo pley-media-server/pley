@@ -89,8 +89,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * title starts, where the page's own Play would resume it, and
  * [audioIndex] and [subtitleIndex] ([PlayingSession.SUBTITLES_OFF]: none)
  * the tracks a movie's or an episode's page picked, which the device plays
- * with. What can be shuffled ([shuffles]: an album, an artist, a playlist)
- * is offered shuffled too. A movie or an episode ([video]) can go to a
+ * with. What can be shuffled ([shuffles]: an album, an artist, a playlist,
+ * a show or a season of more than one episode) is offered shuffled too. A movie or an episode ([video]) can go to a
  * Google Cast or an AirPlay device too, which the server plays on itself.
  */
 @Immutable
@@ -138,10 +138,14 @@ internal data class CastTarget(
             return CastTarget(
                 itemId = item.id,
                 startMs = item.userState.positionMs.takeIf { resumes },
-                shuffles = item.kind == ItemKind.Album || item.kind == ItemKind.Artist,
+                shuffles = item.kind == ItemKind.Album || item.kind == ItemKind.Artist || shufflesEpisodes(item),
                 video = video,
             )
         }
+
+        /** A show or a season of more than one episode: the device plays them in a random order, as its page's Shuffle. */
+        private fun shufflesEpisodes(item: ItemSummary): Boolean =
+            (item.kind == ItemKind.Show || item.kind == ItemKind.Season) && (item.leafCount ?: 0) > 1
 
         fun playlist(playlistId: Long): CastTarget = CastTarget(playlistId = playlistId, shuffles = true)
 

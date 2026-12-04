@@ -160,6 +160,35 @@ fn a_cast_show_plays_its_next_episode_and_a_channel_replaces_the_player() {
 }
 
 #[test]
+fn a_cast_show_or_season_shuffled_plays_its_episodes_in_a_random_order() {
+    let server = fixtures();
+    let (mut app, _) = receiving(&server);
+    let api = app.state.api().unwrap().clone();
+    let in_order = |id| api.episodes(id, false).unwrap();
+    let episodes = in_order(ids::SHOW);
+    assert!(episodes.len() > 3 && episodes.starts_with(&[ids::SHOW_S1E1, ids::SHOW_S1E2, ids::SHOW_S1E3]));
+    let show = CastBody { shuffle: true, ..CastBody::item(ids::SHOW) };
+    cast(&mut app, &server, show, |a| player(a).is_some());
+    let r = player(&app).unwrap();
+    let Some(PlayQueue::Shuffled { of, ids }) = &r.queue else { panic!("not shuffled: {r:?}") };
+    let mut sorted = ids.clone();
+    sorted.sort();
+    // Each of the show's episodes once, the first playing.
+    assert_eq!((*of, &sorted, r.item_id), (ids::SHOW, &episodes, ids[0]));
+
+    let season = CastBody { shuffle: true, ..CastBody::item(ids::SHOW_SEASON_1) };
+    let shuffled_season = |a: &mut TestApp| {
+        player(a).is_some_and(|r| matches!(r.queue, Some(PlayQueue::Shuffled { of: ids::SHOW_SEASON_1, .. })))
+    };
+    cast(&mut app, &server, season, shuffled_season);
+    let Some(PlayQueue::Shuffled { ids, .. }) = &player(&app).unwrap().queue else { unreachable!() };
+    let mut sorted = ids.clone();
+    sorted.sort();
+    assert_eq!(sorted, in_order(ids::SHOW_SEASON_1));
+    assert_eq!(app.shell.depth(), 2, "the season didn't take the show's place");
+}
+
+#[test]
 fn cast_music_plays_in_the_music_player_and_now_playing_shows_it() {
     let server = fixtures();
     let (mut app, played) = receiving(&server);

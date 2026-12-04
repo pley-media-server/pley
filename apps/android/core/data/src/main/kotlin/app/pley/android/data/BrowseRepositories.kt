@@ -112,6 +112,13 @@ interface ItemRepository {
     /** The episode after [itemId], asked fresh (Up Next). */
     suspend fun next(itemId: Long): ItemSummary?
 
+    /**
+     * A show's or a season's episodes, asked fresh: in order, or
+     * [shuffle]d in a random order the server picks, each once (a show's
+     * without its Specials).
+     */
+    suspend fun episodes(itemId: Long, shuffle: Boolean): List<Long> = emptyList()
+
     /** Loads [itemId]'s details ahead (a likely next tap), at low priority. */
     fun prefetch(itemId: Long)
 

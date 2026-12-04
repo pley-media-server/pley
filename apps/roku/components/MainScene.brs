@@ -770,8 +770,9 @@ function castAnswer(event as object) as dynamic
 end function
 
 ' A title: a movie or an episode plays (with the tracks the remote
-' picked), a show or a season its next episode, an album or an artist its
-' tracks, a track its album from it.
+' picked), a show or a season its next episode (shuffled: its episodes in
+' a random order), an album or an artist its tracks, a track its album
+' from it.
 sub onCastItem(event as object)
     item = castAnswer(event)
     if item = invalid then return
@@ -790,6 +791,8 @@ sub onCastItem(event as object)
         castShow({ to: "player", params: params }, spec.banner)
     else if plan.plays = "nextEpisode"
         castRequest("/api/items/" + id + "/on-deck", "onCastOnDeck", { banner: spec.banner })
+    else if plan.plays = "shuffledEpisodes"
+        castRequest("/api/items/" + id + "/episodes?shuffle=true", "onCastShuffled", { banner: spec.banner })
     else if plan.plays = "album"
         castRequest("/api/items/" + id + "/children", "onCastTracks", { build: "trackQueue", banner: spec.banner, shuffle: plan.shuffle })
     else if plan.plays = "artist"
@@ -818,6 +821,19 @@ sub onCastOnDeck(event as object)
         return
     end if
     castShow({ to: "player", params: { itemId: episode.id, startMs: castVideoStartMs(-1, episode) } }, event.getRoSGNode().spec.banner)
+end sub
+
+' A show's or a season's episodes in a random order, as its Shuffle plays
+' them: one after the other in the player, each once.
+sub onCastShuffled(event as object)
+    data = castAnswer(event)
+    if data = invalid then return
+    queue = playerShuffleQueue(data.ids)
+    if queue.Count() = 0
+        castSay(castNothing())
+        return
+    end if
+    castShow({ to: "player", params: { itemId: queue[0].itemId, startMs: 0, queue: queue, shuffled: true } }, event.getRoSGNode().spec.banner)
 end sub
 
 ' An album's tracks, from the first (shuffled: from any); or a track's

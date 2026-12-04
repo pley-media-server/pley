@@ -39,6 +39,9 @@
     <string name="session_up_next_episode">接下來 · %1$s</string>
     <string name="session_last_episode">這是最後一集</string>
     <string name="session_last_in_queue">這是最後一個</string>
+    <string name="session_shuffle_on">隨機播放已開啟。集數將以隨機順序播放。</string>
+    <string name="session_shuffle_off">隨機播放已關閉。集數將依序播放。</string>
+    <string name="session_nothing_to_shuffle">這部劇沒有其他集數可隨機播放。</string>
 
     <!-- Tracks. -->
     <string name="session_subtitles_off">關閉</string>

@@ -76,6 +76,37 @@ sub uiTitleActionDone(event as object)
     onTitleChanged(change)
 end sub
 
+' --- Shuffle ---
+
+' Shuffle on a show's page or a season's: its episodes in a random order
+' (GET /api/items/{id}/episodes?shuffle=true: each once, a show's without
+' its Specials) as the player's queue, which goes back here after the
+' last. With nothing to play, it says so.
+sub uiShuffleEpisodes(itemId as dynamic)
+    ' Once at a time: OK pressed again while it's asked for does nothing.
+    if m.shuffleAsked <> invalid then return
+    m.shuffleAsked = itemId
+    uiGet("/api/items/" + urlValue(itemId) + "/episodes?shuffle=true", "uiShuffled")
+end sub
+
+sub uiShuffled(event as object)
+    m.shuffleAsked = invalid
+    answer = event.getData()
+    if not answer.ok
+        if not uiFailed(answer) then uiMessage(t("common.states.failed"), [answer.message])
+        return
+    end if
+    ' Left meanwhile: nothing starts behind the screen now on top.
+    if not m.top.active then return
+    queue = []
+    if httpObject(answer.data) <> invalid then queue = playerShuffleQueue(answer.data.ids)
+    if queue.Count() = 0
+        uiMessage(t("titles.nothingToPlay"), [t("titles.seasons.noEpisodes")])
+        return
+    end if
+    uiNavigate({ to: "player", params: { itemId: queue[0].itemId, startMs: 0, queue: queue, shuffled: true } })
+end sub
+
 ' --- Add to playlist ---
 
 ' The profile's playlists of the title's kind, to add it to one, or to a

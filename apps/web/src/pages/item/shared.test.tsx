@@ -40,7 +40,7 @@ describe("MyListButton", () => {
     renderWithProviders(<Page />);
     await user.click(await screen.findByRole("button", { name: "Add to My List" }));
 
-    expect(screen.getByRole("button", { name: "In My List" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove from My List" })).toBeInTheDocument();
     expect(requests.some((r) => r.method === "PUT" && r.path === "/api/watchlist/5")).toBe(true);
     answer();
   });
@@ -52,7 +52,7 @@ describe("MyListButton", () => {
       "DELETE /api/watchlist/5": () => undefined,
     });
     renderWithProviders(<Page />);
-    await user.click(await screen.findByRole("button", { name: "In My List" }));
+    await user.click(await screen.findByRole("button", { name: "Remove from My List" }));
     await waitFor(() => expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/watchlist/5")).toBe(true));
   });
 

@@ -203,6 +203,9 @@ impl PlayerServer for LiveFake {
     fn next(&self, _: i64) -> Result<Option<ItemSummary>, ApiError> {
         Ok(None)
     }
+    fn episodes(&self, _: i64, _: bool) -> Result<Vec<i64>, ApiError> {
+        not_here()
+    }
     fn playlist(&self, _: i64) -> Result<PlaylistDetail, ApiError> {
         not_here()
     }

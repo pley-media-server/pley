@@ -172,6 +172,24 @@ fn next_on_the_merged_page_follows_its_movies_and_skips_its_shows() {
     assert_eq!(next(*movies.last().unwrap()), None);
 }
 
+#[test]
+fn a_shuffled_show_goes_through_its_episodes_in_the_servers_order_each_once() {
+    let server = FixtureServer::start();
+    let api = env(&server).server;
+    let ids = api.episodes(ids::SHOW, true).unwrap();
+    let mut sorted = ids.clone();
+    sorted.sort();
+    assert_eq!(sorted, api.episodes(ids::SHOW, false).unwrap());
+    let queue = Queue::Shuffled { of: ids::SHOW, ids: ids.clone() };
+    let next = |id| next_after(api.as_ref(), id, ItemKind::Episode, Some(queue.clone())).unwrap().map(|i| i.id);
+    for pair in ids.windows(2) {
+        assert_eq!(next(pair[0]), Some(pair[1]));
+    }
+    assert_eq!(next(*ids.last().unwrap()), None);
+    // A movie isn't a show: the server refuses.
+    assert!(api.episodes(ids::SAMPLE_1080P, true).unwrap_err().is(400));
+}
+
 /// The first `n` bytes the TV's player reads at `url` (plain HTTP), past the answer's head.
 fn read_from(url: &str, n: usize) -> (String, Vec<u8>) {
     let rest = url.strip_prefix("http://").unwrap();

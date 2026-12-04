@@ -1196,6 +1196,81 @@ describe("Up Next at the credits", () => {
   });
 });
 
+describe("Shuffle in the player", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Episode 70 of show 2 playing, its picture showing; the show's episodes shuffled are `shuffled`, its next in order 71. */
+  async function episode(shuffled: number[], queue?: PlayRequest["queue"]) {
+    vi.useFakeTimers();
+    const detail = item(file({ duration_ms: 2_700_000 }), { kind: "episode", grandparent_id: 2, duration_ms: 2_700_000 });
+    const w = world(detail, () => info({ duration_ms: 2_700_000 }));
+    const summary = (id: number) => ({ id, kind: "episode", title: `Episode ${id}`, user_state: { position_ms: 0, watched: false, play_count: 0 } }) as ItemSummary;
+    const asked: string[] = [];
+    w.env.api.item = (async (id: number) => (id === 70 ? detail : { ...detail, ...summary(id) })) as Api["item"];
+    w.env.api.next = async () => ({ item: summary(71) });
+    w.env.api.episodes = async (id: number, shuffle: boolean) => {
+      asked.push(`episodes ${id}${shuffle ? " shuffled" : ""}`);
+      return { ids: shuffled };
+    };
+    w.env.now = () => Date.now();
+    const c = new PlaybackController({ itemId: 70, queue }, w.env, 0);
+    const notices: string[] = [];
+    c.state.subscribe((s) => {
+      if (s.notice && notices[notices.length - 1] !== s.notice) notices.push(s.notice);
+    });
+    c.start();
+    await vi.advanceTimersByTimeAsync(50);
+    w.engine.state = "ready";
+    w.engine.listener?.status("ready");
+    return { w, c, asked, notices };
+  }
+
+  it("turned on, plays the show's other episodes next in a random order; turned off, the next in order", async () => {
+    const { w, c, asked, notices } = await episode([72, 70, 73]);
+    expect([c.state.value.canShuffle, c.state.value.shuffled]).toEqual([true, false]);
+    await c.setShuffle(true);
+    expect([asked, c.state.value.shuffled]).toEqual([["episodes 2 shuffled"], true]);
+    // The file ends: Up Next is the shuffle's next.
+    w.engine.pos = 2_700_000;
+    w.engine.listener?.status("ended");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(c.state.value.upNext).toMatchObject({ itemId: 72 });
+    // Off with Up Next showing: it follows, the next episode in order.
+    await c.setShuffle(false);
+    await vi.advanceTimersByTimeAsync(10);
+    expect([c.state.value.shuffled, c.state.value.upNext?.itemId]).toEqual([false, 71]);
+    expect(notices).toEqual(["Shuffle is now on. Episodes will play in a random order.", "Shuffle is now off. Episodes will play in order."]);
+    c.close();
+  });
+
+  it("goes on in the shuffle's order, and plays nothing after its last", async () => {
+    const { w, c } = await episode([], { kind: "shuffle", id: 2, ids: [73, 70] });
+    expect([c.state.value.canShuffle, c.state.value.shuffled]).toEqual([true, true]);
+    w.engine.pos = 2_700_000;
+    w.engine.listener?.status("ended");
+    await vi.advanceTimersByTimeAsync(10);
+    expect([c.state.value.upNext, c.state.value.phase.kind]).toEqual([null, "ended"]);
+    c.close();
+  });
+
+  it("says so when the show has no other episode, and stays off", async () => {
+    const { c, notices } = await episode([70]);
+    await c.setShuffle(true);
+    expect([c.state.value.shuffled, notices]).toEqual([false, ["This show has no other episodes to shuffle."]]);
+    c.close();
+  });
+
+  it("isn't offered for an episode played through a playlist", async () => {
+    const { c, asked } = await episode([72, 73], { kind: "playlist", id: 4 });
+    expect(c.state.value.canShuffle).toBe(false);
+    await c.setShuffle(true);
+    expect([c.state.value.shuffled, asked]).toEqual([false, []]);
+    c.close();
+  });
+});
+
 describe("dropped frames", () => {
   afterEach(() => {
     vi.useRealTimers();

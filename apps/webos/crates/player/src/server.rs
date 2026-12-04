@@ -33,6 +33,8 @@ pub trait PlayerServer: Send + Sync {
 
     fn item(&self, id: i64) -> Result<ItemDetail, ApiError>;
     fn next(&self, id: i64) -> Result<Option<ItemSummary>, ApiError>;
+    /// A show's or a season's episodes, shuffled with `shuffle` (`GET /api/items/{id}/episodes`).
+    fn episodes(&self, id: i64, shuffle: bool) -> Result<Vec<i64>, ApiError>;
     fn playlist(&self, id: i64) -> Result<PlaylistDetail, ApiError>;
     fn collection(&self, id: i64) -> Result<CollectionDetail, ApiError>;
     fn merged_collection(&self, ids: &[i64]) -> Result<MergedCollection, ApiError>;
@@ -114,6 +116,10 @@ impl PlayerServer for Api {
 
     fn next(&self, id: i64) -> Result<Option<ItemSummary>, ApiError> {
         Api::next(self, id)
+    }
+
+    fn episodes(&self, id: i64, shuffle: bool) -> Result<Vec<i64>, ApiError> {
+        Api::episodes(self, id, shuffle)
     }
 
     fn playlist(&self, id: i64) -> Result<PlaylistDetail, ApiError> {

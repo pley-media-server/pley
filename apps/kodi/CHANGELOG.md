@@ -21,6 +21,9 @@ describes how they are made.
 - The add-on is in Polish too, in your profile's language or the one
   chosen in Screens → Language, with dates, numbers and counts written the
   Polish way.
+- Shuffle on a show's or a season's page, and in its context menu in
+  Kodi's lists, plays its episodes in a random order, each once, and so
+  does a show or a season cast to Kodi shuffled.
 
 ### Changed
 
@@ -33,11 +36,15 @@ describes how they are made.
   for each at the top right that Up reaches and Left and Right turn.
 - The hero puts a movie or a show on My List, as on the other TV apps,
   where it offered Mark as watched.
+- An episode in a playlist cast to Kodi goes on to the playlist's next
+  title, without Up Next offering the show's next episode.
 
 ### Fixed
 
 - A track sent to Kodi from another device with a place to start at
   starts there, where it started from its beginning.
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.14] - 2026-11-28
 

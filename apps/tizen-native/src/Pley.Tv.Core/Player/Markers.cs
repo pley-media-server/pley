@@ -132,7 +132,10 @@ public static class NextUp
     /// <summary>Up Next plays by itself after this many seconds.</summary>
     public const int CountdownSeconds = 10;
 
-    /// <summary>Whether <paramref name="kind"/> played from <paramref name="queue"/> can have something next, before asking.</summary>
+    /// <summary>
+    /// Whether <paramref name="kind"/> played from <paramref name="queue"/> can have something next,
+    /// before asking: the queue's next (a playlist's, a collection's, a shuffle's), else an episode's.
+    /// </summary>
     public static bool HasNext(string kind, PlayQueue? queue) => queue != null || kind == "episode";
 
     /// <summary>The first video after <paramref name="itemId"/> in <paramref name="items"/>; null when it is the last, or isn't there.</summary>
@@ -141,6 +144,35 @@ public static class NextUp
         var videos = items.Where(i => Format.IsPlayableVideo(i.Kind)).ToList();
         var at = videos.FindIndex(i => i.Id == itemId);
         return at < 0 || at + 1 >= videos.Count ? null : videos[at + 1];
+    }
+
+    /// <summary>The id after <paramref name="itemId"/> in <paramref name="ids"/> (a shuffle's order); null when it is the last, or isn't there.</summary>
+    public static long? NextIdIn(IReadOnlyList<long> ids, long itemId)
+    {
+        for (var i = 0; i < ids.Count; i++)
+            if (ids[i] == itemId) return i + 1 < ids.Count ? ids[i + 1] : (long?)null;
+        return null;
+    }
+
+    /// <summary>
+    /// Whether Shuffle is offered while <paramref name="kind"/> plays (the web player's): an episode
+    /// of a show (<paramref name="showId"/>), on its own or already shuffled, not one played through
+    /// a playlist or a collection.
+    /// </summary>
+    public static bool CanShuffle(string? kind, long? showId, PlayQueue? queue) =>
+        kind == "episode" && showId != null && (queue == null || queue is PlayQueue.Shuffle);
+
+    /// <summary>
+    /// Shuffle turned on as <paramref name="episodeId"/> plays: its show's episodes in the server's
+    /// random order (<paramref name="shuffledIds"/>), this one first so it plays on and the others
+    /// after it, each once; null when the show has no other.
+    /// </summary>
+    public static PlayQueue.Shuffle? ShuffleFrom(long showId, long episodeId, IReadOnlyList<long> shuffledIds)
+    {
+        var others = shuffledIds.Where(id => id != episodeId).ToList();
+        if (others.Count == 0) return null;
+        others.Insert(0, episodeId);
+        return new PlayQueue.Shuffle(showId, others);
     }
 
     /// <summary>Where <paramref name="next"/> starts: from the start when watched, else its resume point.</summary>

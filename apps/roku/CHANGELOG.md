@@ -15,6 +15,9 @@ describes how they are made.
 - An album's page marks the track playing.
 - Live TV's guide shows each channel's number and name beside its logo,
   with a star for a favorite.
+- Shuffle on a show's page and a season's plays its episodes in a random
+  order, each once; in the player, Shuffle turns it on or off for the show
+  playing, and a show cast here shuffled plays shuffled.
 
 ### Changed
 
@@ -116,6 +119,8 @@ describes how they are made.
 - A profile's PIN can have up to 8 digits, as on the other apps.
 - A long message from the server ends at a word, with an ellipsis, rather
   than in the middle of one.
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.16] - 2026-11-28
 

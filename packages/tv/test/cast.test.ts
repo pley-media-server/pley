@@ -28,6 +28,7 @@ function tv(shown?: () => boolean) {
   const items = new Map<number, ItemDetail>();
   const children = new Map<number, ItemSummary[]>();
   const onDeck = new Map<number, ItemSummary | null>();
+  const shuffled = new Map<number, number[]>();
   const playlists = new Map<number, Playlist & { entries: PlaylistEntry[] }>();
   const did: string[] = [];
   const videos: PlayRequest[] = [];
@@ -59,6 +60,10 @@ function tv(shown?: () => boolean) {
     onDeck: async (id) => {
       did.push(`on deck ${id}`);
       return { item: onDeck.get(id) ?? null };
+    },
+    episodes: async (id, shuffle) => {
+      did.push(`episodes ${id}${shuffle ? " shuffled" : ""}`);
+      return { ids: shuffled.get(id) ?? [] };
     },
     children: async (id) => {
       did.push(`children ${id}`);
@@ -98,7 +103,7 @@ function tv(shown?: () => boolean) {
     random: () => 0.5,
   };
   const receiver = new CastReceiver(env);
-  return { items, children, onDeck, playlists, did, videos, queues, said, state, receiver };
+  return { items, children, onDeck, shuffled, playlists, did, videos, queues, said, state, receiver };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -144,6 +149,20 @@ describe("a cast to this TV", () => {
     t.receiver.take(cast({ item_id: 21 }));
     await settle();
     expect(t.videos).toEqual([{ itemId: 23, fromStart: false }]);
+    expect(t.said).toEqual(["Playing from Living room phone", "Nothing to play"]);
+  });
+
+  it("plays a show's or a season's episodes shuffled, as a queue, as their Shuffle does, or says there is nothing to play", async () => {
+    const t = tv();
+    t.items.set(20, detail(20, "show"));
+    t.items.set(21, detail(21, "season"));
+    t.shuffled.set(20, [25, 23, 24]);
+    t.receiver.take(cast({ item_id: 20, shuffle: true }));
+    await settle();
+    t.receiver.take(cast({ item_id: 21, shuffle: true }));
+    await settle();
+    expect(t.did).toEqual(["item 20", "episodes 20 shuffled", "video", "item 21", "episodes 21 shuffled"]);
+    expect(t.videos).toEqual([{ itemId: 25, queue: { kind: "shuffle", id: 20, ids: [25, 23, 24] } }]);
     expect(t.said).toEqual(["Playing from Living room phone", "Nothing to play"]);
   });
 

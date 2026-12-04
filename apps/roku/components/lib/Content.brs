@@ -452,7 +452,8 @@ end function
 ' its context "S1 E2 · Pilot" under it, as on Home's hero and Android TV's
 ' page; a title to resume says its time left ("40 min left") under its
 ' line. actions match buttons: "resume",
-' "start", "playNext" (a show's next episode, onDeck), "episodes",
+' "start", "playNext" (a show's next episode, onDeck), "shuffle" (a
+' show's episodes in a random order), "episodes",
 ' "watched", "unwatched", "tracks" (Audio and subtitles), "listAdd",
 ' "listRemove", "trailer" (trailerId's) and "more". More holds what is
 ' used less, as on the other TVs ([{ label, action }]): "rate", "show" and
@@ -511,6 +512,11 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
                 buttons.Push(t("browse.title.playEpisode", { episode: code }))
             end if
             actions.Push("playNext")
+        end if
+        ' Its episodes in a random order, once it has more than one.
+        if httpNumber(detail.leaf_count, 0) > 1
+            buttons.Push(t("titles.actions.shuffle"))
+            actions.Push("shuffle")
         end if
         buttons.Push(t("browse.title.episodes"))
         actions.Push("episodes")
@@ -926,7 +932,7 @@ end function
 ' under them while focused.
 function contentDetailChips(labels as object, actions as object) as object
     icons = {
-        resume: "play", start: "rotate-ccw", playNext: "play", episodes: "list-video", watched: "circle-check",
+        resume: "play", start: "rotate-ccw", playNext: "play", shuffle: "shuffle", episodes: "list-video", watched: "circle-check",
         unwatched: "eye-off", tracks: "captions", listAdd: "bookmark-plus", listRemove: "bookmark-check",
         trailer: "film", more: "ellipsis"
     }

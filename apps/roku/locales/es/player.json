@@ -40,7 +40,10 @@
     "qualityLowered": "Calidad reducida a {{quality}}",
     "slowServer": "El servidor no da abasto con este video. Prueba una calidad más baja: Abajo y luego el botón Calidad.",
     "notSaved": "No se pudo guardar esta elección para la próxima vez.",
-    "subtitlesAdded": "Subtítulos añadidos: {{track}}"
+    "subtitlesAdded": "Subtítulos añadidos: {{track}}",
+    "shuffleOn": "El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio.",
+    "shuffleOff": "El modo aleatorio está desactivado. Los episodios se reproducirán en orden.",
+    "nothingToShuffle": "Esta serie no tiene otros episodios que mezclar."
   },
   "errors": {
     "cantPlay": "No se puede reproducir este elemento",
@@ -219,6 +222,8 @@
     "seekForward": "+{{seconds}} s",
     "chapter": "Capítulo {{number}}",
     "chapterNamed": "Capítulo {{number}} · {{name}}",
-    "chapterWord": "Capítulo"
+    "chapterWord": "Capítulo",
+    "turnShuffleOn": "Activar el modo aleatorio",
+    "turnShuffleOff": "Desactivar el modo aleatorio"
   }
 }

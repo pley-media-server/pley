@@ -281,8 +281,16 @@
       "out": { "plays": "next_episode" }
     },
     {
-      "in": { "kind": "season", "start_ms": 60000, "shuffle": true },
+      "in": { "kind": "season", "start_ms": 60000, "shuffle": false },
       "out": { "plays": "next_episode" }
+    },
+    {
+      "in": { "kind": "show", "start_ms": null, "shuffle": true },
+      "out": { "plays": "shuffled_episodes" }
+    },
+    {
+      "in": { "kind": "season", "start_ms": 60000, "shuffle": true },
+      "out": { "plays": "shuffled_episodes" }
     },
     {
       "in": { "kind": "album", "start_ms": null, "shuffle": false },

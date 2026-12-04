@@ -6,7 +6,8 @@ import SwiftUI
 
 /// A title's page for the sofa (docs/APPLE.md, Item pages): the backdrop
 /// fills the screen behind the title, where it sits, its facts and summary,
-/// and a row of buttons: Play or Resume, From start, Request more seasons
+/// and a row of buttons: Play or Resume, From start, Shuffle (a show's or
+/// a season's), Request more seasons
 /// (a show some of whose seasons may still be asked for), Watched, My
 /// List, the trailer, the profile's rating, the version, audio and
 /// subtitles, and More. A movie or show someone asked for has its
@@ -199,6 +200,14 @@ struct ItemView: View {
                         .accessibilityLabel("Play from start")
                         .accessibilityIdentifier("item.playFromStart")
                     }
+                }
+                if model.canShuffle {
+                    Button {
+                        Task { play(await model.shuffle()) }
+                    } label: {
+                        Label("Shuffle", systemImage: "shuffle")
+                    }
+                    .accessibilityIdentifier("item.shuffle")
                 }
                 if let block = model.requestBlock, block.more {
                     Button {

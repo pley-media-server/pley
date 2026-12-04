@@ -9,7 +9,9 @@
     "quality": "Quality",
     "chapters": "Chapters",
     "info": "Info",
-    "speed": "Speed"
+    "speed": "Speed",
+    "shuffle": "Shuffle",
+    "shuffleOn": "Shuffle on"
   },
   "status": {
     "loading": "Loading",
@@ -30,6 +32,11 @@
     "nextIn": "Next in {{seconds}}",
     "lastEpisode": "This is the last episode",
     "lastInQueue": "This is the last one"
+  },
+  "shuffle": {
+    "nowOn": "Shuffle is now on. Episodes will play in a random order.",
+    "nowOff": "Shuffle is now off. Episodes will play in order.",
+    "nothing": "This show has no other episodes to shuffle."
   },
   "subtitles": {
     "off": "Off",

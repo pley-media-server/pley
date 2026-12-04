@@ -11,6 +11,8 @@ public enum HeroButtonKind
     /// <summary>Resume, Play, "Play S1 · E3", or Unavailable (not pressable).</summary>
     Primary,
     FromStart,
+    /// <summary>A show's or a season's episodes in a random order.</summary>
+    Shuffle,
     Watched,
     /// <summary>Audio and subtitles: the tracks panel.</summary>
     Tracks,
@@ -74,6 +76,7 @@ public static class ItemText
     public static string Resume => Strings.T("item.hero.resume");
     public static string Unavailable => Strings.T("item.hero.unavailable");
     public static string FromStart => Strings.T("item.hero.fromStart");
+    public static string Shuffle => Strings.T("item.hero.shuffle");
     public static string MarkWatched => Strings.T("item.hero.markWatched");
     public static string MarkUnwatched => Strings.T("item.hero.markUnwatched");
     public static string Tracks => Strings.T("item.hero.tracks");
@@ -181,14 +184,15 @@ public static class ItemText
     };
 
     /// <summary>
-    /// The hero's buttons, in order: Resume or Play, From start, Watched, Audio and subtitles, My
-    /// List, Trailer, Add to playlist, More; each only where it applies.
+    /// The hero's buttons, in order: Resume or Play, From start, Shuffle, Watched, Audio and
+    /// subtitles, My List, Trailer, Add to playlist, More; each only where it applies.
     /// </summary>
     public static IReadOnlyList<HeroButton> Buttons(ItemPage page)
     {
         var unavailable = page.Primary.Kind == PrimaryKind.Unavailable;
         var buttons = new List<HeroButton> { new HeroButton(HeroButtonKind.Primary, PrimaryLabel(page.Primary), unavailable ? null : "play", !unavailable) };
         if (page.FromStart) buttons.Add(new HeroButton(HeroButtonKind.FromStart, FromStart, "rotate-ccw"));
+        if (page.Shuffle) buttons.Add(new HeroButton(HeroButtonKind.Shuffle, Shuffle, "shuffle"));
         buttons.Add(page.Watched
             ? new HeroButton(HeroButtonKind.Watched, MarkUnwatched, "eye-off")
             : new HeroButton(HeroButtonKind.Watched, MarkWatched, "circle-check"));

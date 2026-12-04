@@ -9,6 +9,14 @@
   },
   "video": {
     "nextEpisode": "下一集",
+    "nextChapter": "下一章",
+    "fromBeginning": "从头播放",
+    "shuffle": "随机播放",
+    "turnShuffleOn": "开启随机播放",
+    "turnShuffleOff": "关闭随机播放",
+    "shuffleNowOn": "随机播放已开启。剧集将以随机顺序播放。",
+    "shuffleNowOff": "随机播放已关闭。剧集将按顺序播放。",
+    "nothingToShuffle": "这部剧没有其他剧集可随机播放。",
     "fullscreen": "全屏",
     "exitFullscreen": "退出全屏",
     "fullscreenShortcut": "全屏 (f)",
@@ -19,8 +27,6 @@
     "subtitlesDeleted": "字幕已删除",
     "subtitlesNotDeleted": "无法删除这些字幕。{{error}}",
     "subtitlesNotLoaded": "无法加载这些字幕。",
-    "lastInQueue": "这是最后一个",
-    "lastEpisode": "这是最后一集",
     "qualityLowered": "画质已降至 {{quality}}",
     "remotePlaying": "正在播放",
     "remotePaused": "已暂停",
@@ -69,6 +75,7 @@
     "title": "接下来播放",
     "episode": "接下来 · {{episode}}",
     "playNow": "立即播放",
+    "shuffleOn": "随机播放已开启",
     "cancel": "取消自动播放"
   },
   "chapters": {
@@ -98,7 +105,12 @@
     "burnedIn": "内嵌",
     "speed": "速度",
     "realTime": "{{speed}}× 实时",
-    "ready": "{{seconds}} 秒后就绪"
+    "ready": "{{seconds}} 秒后就绪",
+    "device": "此设备",
+    "picture": "画面",
+    "display": "显示",
+    "dropped": "丢帧",
+    "droppedOf": "{{dropped}} / {{total}}"
   },
   "settings": {
     "label": "播放设置",

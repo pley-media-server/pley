@@ -159,3 +159,40 @@ describe("the title page's quality badges", () => {
     expect(screen.queryByText("HDR10")).not.toBeInTheDocument();
   });
 });
+
+describe("the title page's Play from the beginning", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("[]", { headers: { "Content-Type": "application/json" } }))));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const unstarted = { position_ms: 0, watched: false, play_count: 0 };
+  const fromStart = () => screen.queryByRole("button", { name: "Play from the beginning" });
+
+  it("is always offered for an episode", () => {
+    renderWithProviders(<VideoItemView item={{ ...movie(file()), kind: "episode", user_state: unstarted }} />);
+    expect(fromStart()).toBeInTheDocument();
+  });
+
+  it("is offered for a film only part way through", () => {
+    const { unmount } = renderWithProviders(<VideoItemView item={{ ...movie(file()), user_state: unstarted }} />);
+    expect(fromStart()).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(<VideoItemView item={{ ...movie(file()), user_state: { ...unstarted, position_ms: 90_000 } }} />);
+    expect(fromStart()).toBeInTheDocument();
+  });
+});
+
+describe("the title page's square buttons", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("[]", { headers: { "Content-Type": "application/json" } }))));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("name themselves in a tip on hover, Play from the beginning too", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<VideoItemView item={{ ...movie(file()), kind: "episode", user_state: { position_ms: 0, watched: false, play_count: 0 } }} />);
+    await user.hover(screen.getByRole("button", { name: "Play from the beginning" }));
+    expect(await screen.findByRole("tooltip", { hidden: true })).toHaveTextContent("Play from the beginning");
+  });
+});

@@ -7,6 +7,8 @@
     <string name="tv_item_resume_episode">Resume %1$s</string>
     <string name="tv_item_unavailable">Unavailable</string>
     <string name="tv_item_from_start">From start</string>
+    <!-- A show's or a season's episodes in a random order. -->
+    <string name="tv_item_shuffle">Shuffle</string>
     <string name="tv_item_mark_watched">Mark as watched</string>
     <string name="tv_item_mark_unwatched">Mark as unwatched</string>
     <string name="tv_item_tracks">Audio and subtitles</string>

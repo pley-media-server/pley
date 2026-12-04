@@ -9,7 +9,9 @@
     "quality": "Jakość",
     "chapters": "Rozdziały",
     "info": "Informacje",
-    "speed": "Szybkość"
+    "speed": "Szybkość",
+    "shuffle": "Odtwarzaj losowo",
+    "shuffleOn": "Odtwarzanie losowe włączone"
   },
   "status": {
     "loading": "Wczytywanie",
@@ -222,5 +224,10 @@
     "connectionFailed": "nie udało się nawiązać połączenia",
     "nothingAtAddress": "serwer nie ma niczego pod tym adresem",
     "interrupted": "telewizor zajął odtwarzacz czymś innym"
+  },
+  "shuffle": {
+    "nowOn": "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności.",
+    "nowOff": "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei.",
+    "nothing": "Ten serial nie ma innych odcinków do odtwarzania losowego."
   }
 }

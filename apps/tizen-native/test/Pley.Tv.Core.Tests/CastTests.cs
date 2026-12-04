@@ -88,6 +88,7 @@ public class CastRuleTests
             ItemPlays.Album => new Dictionary<string, object?> { ["plays"] = "album", ["shuffle"] = plan.Shuffle },
             ItemPlays.Artist => new Dictionary<string, object?> { ["plays"] = "artist", ["shuffle"] = plan.Shuffle },
             ItemPlays.NextEpisode => new Dictionary<string, object?> { ["plays"] = "next_episode" },
+            ItemPlays.ShuffledEpisodes => new Dictionary<string, object?> { ["plays"] = "shuffled_episodes" },
             _ => new Dictionary<string, object?> { ["plays"] = "nothing" },
         };
         Fixtures.SameFields(input, written, c.GetProperty("out"));
@@ -144,6 +145,7 @@ public class CastReceiverTests
         public readonly Dictionary<long, ItemDetail> Items = new Dictionary<long, ItemDetail>();
         public readonly Dictionary<long, IReadOnlyList<ItemSummary>> Children_ = new Dictionary<long, IReadOnlyList<ItemSummary>>();
         public readonly Dictionary<long, ItemSummary?> Next = new Dictionary<long, ItemSummary?>();
+        public readonly Dictionary<long, IReadOnlyList<long>> Shuffled = new Dictionary<long, IReadOnlyList<long>>();
         public readonly Dictionary<long, PlaylistDetail> Playlists = new Dictionary<long, PlaylistDetail>();
         /// <summary>When set, items are answered only once it is.</summary>
         public TaskCompletionSource<bool>? Held;
@@ -155,6 +157,8 @@ public class CastReceiverTests
         }
 
         public Task<ItemSummary?> OnDeck(long id) => Task.FromResult(Next.TryGetValue(id, out var next) ? next : null);
+
+        public Task<IReadOnlyList<long>> Episodes(long id, bool shuffle) => Task.FromResult(shuffle && Shuffled.TryGetValue(id, out var ids) ? ids : new long[0]);
 
         public Task<IReadOnlyList<ItemSummary>> Children(long id) => Task.FromResult(Children_.TryGetValue(id, out var list) ? list : new ItemSummary[0]);
 
@@ -340,6 +344,20 @@ public class CastReceiverTests
         receiver.Take(Cast(item: 20));
         receiver.Take(Cast(item: 21));
         Assert.Equal(new[] { (new PlayRequest(23, 90_000, false), "Playing from Living room phone") }, target.Videos);
+        Assert.Equal(new[] { Casts.NothingToPlay }, target.Said);
+    }
+
+    [Fact]
+    public void A_show_or_a_season_shuffled_plays_its_episodes_as_a_queue_or_says_there_is_nothing_to_play()
+    {
+        server.Items[20] = Detail(20, "show");
+        server.Items[21] = Detail(21, "season");
+        server.Items[25] = Detail(25, "episode", positionMs: 60_000);
+        server.Shuffled[20] = new long[] { 25, 23, 24 };
+        receiver.Take(Cast(item: 20, shuffle: true));
+        receiver.Take(Cast(item: 21, shuffle: true));
+        // The first from where it was left, as the show's own Shuffle starts it.
+        Assert.Equal(new[] { (new PlayRequest(25, 60_000, false, Queue: new PlayQueue.Shuffle(20, new long[] { 25, 23, 24 })), "Playing from Living room phone") }, target.Videos);
         Assert.Equal(new[] { Casts.NothingToPlay }, target.Said);
     }
 

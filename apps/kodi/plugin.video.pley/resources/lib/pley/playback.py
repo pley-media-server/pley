@@ -183,18 +183,17 @@ def prepare(
 def obeys(item_id: int, kind=None, file=None) -> list:
     """What the user's remote may do with this playback (remote.controls):
     a track's, one in Kodi's music queue or known to be music or a book's
-    part; a video's
-    otherwise, with next for an episode (the one after it, as Up Next
-    plays) or when Kodi's queue has something after it, audio and
-    subtitles when `file` (its details) has tracks of them, and the
-    quality. Without the details, which come with the server's answer,
-    both tracks: most files have them, and a remote offers only the tracks
-    the session lists."""
+    part; a video's otherwise, with next when Kodi's queue has something
+    after it, or for an episode played on its own (the one after it, as Up
+    Next plays), audio and subtitles when `file` (its details) has tracks
+    of them, and the quality. Without the details, which come with the
+    server's answer, both tracks: most files have them, and a remote offers
+    only the tracks the session lists."""
     place = remote.queue_place(item_id)
     music = (place is not None and place[0] == "music") or kind in listing.AUDIO
     if music:
         return remote.controls("music")
-    has_next = (place is not None and place[1] + 1 < place[2]) or kind == "episode"
+    has_next = (place is not None and place[1] + 1 < place[2]) or (place is None and kind == "episode")
     audio = subtitles = 1
     if file is not None:
         streams = file.get("streams") or []
@@ -280,6 +279,38 @@ def music_tracks(client, item: dict) -> list:
     albums = newest_first(children(item["id"]))
     lists = api.together(*[lambda a=a: children(a["id"]) for a in albums]) if albums else []
     return [track for found in lists for track in found or []]
+
+
+def shuffled_episodes(client, item_id: int) -> list:
+    """Shuffle of a show or a season: its episodes in a random order, each
+    once (a show's without its Specials), as the server picks them and
+    their order (`GET /api/items/{id}/episodes?shuffle=true`); with what
+    its seasons list of each, for Kodi's queue to name them."""
+    ids = (client.get("/api/items/%d/episodes" % item_id, shuffle="true") or {}).get("ids") or []
+    ids = [i for i in ids if isinstance(i, int) and not isinstance(i, bool)]
+    if not ids:
+        return []
+    children = lambda id_: (client.get("/api/items/%d/children" % id_) or {}).get("items") or []  # noqa: E731
+    found = children(item_id)
+    seasons = [c for c in found if c.get("kind") == "season"]
+    if seasons:
+        lists = api.together(*[lambda s=s: children(s["id"]) for s in seasons])
+        found = [episode for episodes in lists for episode in episodes or []]
+    known = {e.get("id"): e for e in found if e.get("kind") == "episode"}
+    return [known.get(i) or {"id": i, "kind": "episode", "title": ""} for i in ids]
+
+
+def play_shuffled(client, base: str, item_id: int, player) -> bool:
+    """Plays a show's or a season's Shuffle on Kodi's `player`: its
+    episodes in Kodi's video queue, in the server's order, each through the
+    plugin's play route, so Kodi's own next goes through them. Whether
+    there was one to play."""
+    episodes = shuffled_episodes(client, item_id)
+    if not episodes:
+        return False
+    found, at = queue(base, episodes, music=False)
+    player.play(found, startpos=at)
+    return True
 
 
 # ------------------------------------------------------------- audiobooks

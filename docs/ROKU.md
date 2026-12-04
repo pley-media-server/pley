@@ -149,7 +149,14 @@ the quality in boxes, how long is left of a title begun ("40 min left"),
 then its buttons in a row, Play (or Resume) a pill, then round icons
 named while focused: Play from start,
 Mark as watched, Audio and subtitles, My List, Trailer (where its extras
-have one: it plays from its start) and More…. A title without a backdrop
+have one: it plays from its start) and More…. A show's Play (its next
+episode) is followed by Shuffle once it has more than one episode: its
+episodes in a random order, each once and without its Specials
+(`GET /api/items/{id}/episodes?shuffle=true`), one after the other in the
+player, Up Next and Next going by that order, and back to the page after
+the last. A season's page (a season's tile, Go to season, a show's
+Episodes) has Play for the show's next episode and Shuffle season for the
+season whose episodes it shows. A title without a backdrop
 shows its poster at the right. Audio and subtitles and More
 open a panel at the right; Back closes it, and Down from the buttons goes
 to the rows under them, which keep the room of a round button's name
@@ -411,8 +418,9 @@ scrubber, the time played and the time left,
 the chapters as gaps in it and "Intro" or "Credits" under the marker
 playing, then a row of buttons: Chapters (for a file with two or more) at
 the left, Previous, Play/Pause and Next in the middle (Previous and Next
-for an episode, a queue or chapters), Subtitles, Audio (where the file has
-tracks), Quality and Info at the right. The focused button fills with the
+for an episode, a queue or chapters), Shuffle (for an episode of a show),
+Subtitles, Audio (where the file has tracks), Quality and Info at the
+right. The focused button fills with the
 accent and says its name, but Previous, Play/Pause and Next, whose icons
 say what they do.
 
@@ -431,6 +439,13 @@ say what they do.
 - **Previous and Next:** Previous goes to the chapter's start (the one
   before within its first 3 s), Next to the next episode or entry, else the
   next chapter.
+- **Shuffle,** for an episode of a show played on its own or in a
+  shuffle (a playlist's or a collection's order stays), as on the web:
+  on, the show's other episodes, without its Specials, come after the one
+  playing in a random order, each once; off, the episodes after it, in
+  order. It plays on either way, and a notice says which; while on, its
+  icon is in the accent and its name is Turn shuffle off. A show with no
+  other episode says "This show has no other episodes to shuffle".
 - **Seek previews** show over the scrubber while a seek waits: the
   server's previews of the file as a BIF file (`previews.bif`, which the
   session's key opens), fetched once into `cachefs:` (which doesn't count
@@ -721,7 +736,7 @@ remote sends plays as the Roku's own Play would, in place of what plays:
   remote's page in place of the profile's choices for that play (asked
   for with the play request's `audio_index`, shown as the menu's pick, and
   not saved), where its first file has them; a show or a season its next
-  episode;
+  episode, or shuffled its episodes, as its page's Shuffle plays them;
 - an album or an artist as the music's queue, in order or shuffled, with
   Now Playing; a track its album from it, from the place sent;
 - a playlist as its page plays it: music as the queue, videos in the

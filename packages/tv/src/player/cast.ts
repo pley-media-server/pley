@@ -97,12 +97,14 @@ export function castBanner(from: string | null): string {
 /**
  * What a title cast here plays, as Play on its page does: a movie, an
  * episode or an extra in the player (from `startMs`, else where Play
- * resumes); a show or a season its next episode; an album or an artist
+ * resumes); a show or a season its next episode, or with `shuffle` its
+ * episodes in a random order, as its Shuffle does; an album or an artist
  * its tracks as the music's queue; a track its album from it.
  */
 export type ItemPlay =
   | { plays: "video"; startMs: number | null }
   | { plays: "next_episode" }
+  | { plays: "shuffled_episodes" }
   | { plays: "album" | "artist"; shuffle: boolean }
   | { plays: "track"; startMs: number | null }
   | { plays: "nothing" };
@@ -115,7 +117,7 @@ export function itemPlay(kind: string, startMs: number | null, shuffle: boolean)
       return { plays: "video", startMs };
     case "show":
     case "season":
-      return { plays: "next_episode" };
+      return shuffle ? { plays: "shuffled_episodes" } : { plays: "next_episode" };
     case "album":
     case "artist":
       return { plays: kind, shuffle };
@@ -131,6 +133,7 @@ export function itemPlay(kind: string, startMs: number | null, shuffle: boolean)
 export interface CastServer {
   item(id: Id): Promise<ItemDetail>;
   onDeck(id: Id): Promise<{ item: ItemSummary | null }>;
+  episodes(id: Id, shuffle: boolean): Promise<{ ids: Id[] }>;
   children(id: Id): Promise<{ items: ItemSummary[] }>;
   playlist(id: Id): Promise<Playlist & { entries: PlaylistEntry[] }>;
 }
@@ -264,6 +267,13 @@ export class CastReceiver {
         if (!current()) return "dropped";
         if (!item) return "nothing";
         env.video({ itemId: item.id, fromStart: false });
+        return "played";
+      }
+      case "shuffled_episodes": {
+        const { ids } = await server.episodes(detail.id, true);
+        if (!current()) return "dropped";
+        if (!ids.length) return "nothing";
+        env.video({ itemId: ids[0]!, queue: { kind: "shuffle", id: detail.id, ids } });
         return "played";
       }
       case "album":

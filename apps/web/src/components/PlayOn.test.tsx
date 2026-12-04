@@ -320,6 +320,40 @@ describe("PlayOn", () => {
     expect(screen.getByRole("button", { name: /^Remote/ })).toHaveFocus();
   });
 
+  it("has a Shuffle switch for what shuffles, which makes it Shuffle on…, after the devices, and off again each time it opens", async () => {
+    const requests = serve();
+    const user = userEvent.setup();
+    renderWithProviders(<PlayOn kind="item" shuffles cast={() => ({ item_id: 7 })} />);
+
+    await user.click(await screen.findByRole("button", { name: "Play on…" }));
+    let menu = screen.getByRole("menu", { name: "Play on…" });
+    // The first device keeps the focus the menu opens with; the switch is last.
+    expect(within(menu).getByRole("menuitem", { name: "Living room TV" })).toHaveFocus();
+    await user.keyboard("{End}");
+    const shuffle = within(menu).getByRole("menuitemcheckbox", { name: "Shuffle" });
+    expect(shuffle).toHaveFocus();
+    expect(shuffle).toHaveAttribute("aria-checked", "false");
+    await user.keyboard("{Enter}");
+    expect(shuffle).toHaveAttribute("aria-checked", "true");
+    expect(within(menu).getByText("Shuffle on…")).toBeInTheDocument();
+    await user.click(within(menu).getByRole("menuitem", { name: "Phone" }));
+    expect(casts(requests)).toEqual([["/api/remote/devices/phone-1/cast", { item_id: 7, shuffle: true }]]);
+
+    await user.click(await screen.findByRole("button", { name: "Play on…" }));
+    menu = screen.getByRole("menu", { name: "Play on…" });
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "Shuffle" })).toHaveAttribute("aria-checked", "false");
+    await user.click(within(menu).getByRole("menuitem", { name: "Phone" }));
+    expect(casts(requests)[1]).toEqual(["/api/remote/devices/phone-1/cast", { item_id: 7 }]);
+  });
+
+  it("has no Shuffle switch for what doesn't shuffle", async () => {
+    serve();
+    const user = userEvent.setup();
+    renderWithProviders(<PlayOn kind="item" cast={() => ({ item_id: 7 })} />);
+    await user.click(await screen.findByRole("button", { name: "Play on…" }));
+    expect(within(screen.getByRole("menu", { name: "Play on…" })).queryByRole("menuitemcheckbox")).toBeNull();
+  });
+
   it("says why a device didn't take it, and asks again which devices there are when one went", async () => {
     let answer: Response = apiError(404, "not_found", "no such device");
     const requests = serve(() => answer);
@@ -373,9 +407,14 @@ describe("PlayOn", () => {
 
     it("asks for the user's PIN first when their profile has one, and lets them try again", async () => {
       const requests = serveAttic();
-      renderWithProviders(<PlayOn kind="item" label="Shuffle on…" cast={() => ({ item_id: 7, shuffle: true })} />, { user: withPin });
+      renderWithProviders(<PlayOn kind="item" shuffles cast={() => ({ item_id: 7 })} />, { user: withPin });
 
-      await choose("Shuffle on…", "Attic TV");
+      // Shuffled, the PIN's title says so.
+      const opener = userEvent.setup();
+      await opener.click(await screen.findByRole("button", { name: "Play on…" }));
+      const menu = screen.getByRole("menu", { name: "Play on…" });
+      await opener.click(within(menu).getByRole("menuitemcheckbox", { name: "Shuffle" }));
+      await opener.click(within(menu).getByRole("menuitem", { name: "Attic TV" }));
       const asking = await screen.findByRole("dialog", { name: "Shuffle on Attic TV" });
       expect(asking).toHaveAccessibleDescription("Attic TV is on Sam's profile: it switches to yours first.");
       expect(asking).toHaveFocus();

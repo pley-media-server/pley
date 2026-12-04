@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -405,13 +406,17 @@ internal data class RowOptions(
     val audio: Boolean,
     val quality: Boolean,
     val chapters: Boolean,
+    /** Shuffle is offered (an episode of a show, not in a playlist or a collection), and whether it is on. */
+    val shuffle: Boolean = false,
+    val shuffled: Boolean = false,
 )
 
 /**
  * The control row, top y = 441 (design spec §2.7): Previous · Play/Pause ·
  * Next centered; Subtitles · Audio · Quality · Info at the right safe edge;
  * Chapters (their cards over the scrubber, [onChapters]), when the file has
- * them, and Speed at the left one. Up goes back to the scrubber. As in
+ * them, Speed and, for an episode of a show, Shuffle ([onShuffle]) at the
+ * left one. Up goes back to the scrubber. As in
  * streaming apps' players, the icons stand on the scrim alone until focused.
  * Previous, Play/Pause and Next stay unnamed when focused: their icons say
  * what they are, where the others' name them less plainly.
@@ -426,6 +431,7 @@ internal fun BoxScope.TvControlRow(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onChapters: () -> Unit,
+    onShuffle: () -> Unit = {},
 ) {
     val up = Modifier.focusProperties {
         this.up = ui.requester(PlayerFocus.Scrubber)
@@ -449,6 +455,17 @@ internal fun BoxScope.TvControlRow(
                 PlayerRoundButton(stringResource(R.string.tv_player_chapters), PleyIcons.ListVideo, onChapters, beside, ui, PlayerFocus.Chapters)
             }
             PlayerRoundButton(stringResource(R.string.tv_player_speed), PleyIcons.FastForward, { ui.openPanel(PlayerPanel.Speed) }, beside, ui, PlayerFocus.Speed)
+            if (options.shuffle) {
+                PlayerRoundButton(
+                    stringResource(if (options.shuffled) R.string.tv_player_shuffle_off else R.string.tv_player_shuffle),
+                    PleyIcons.Shuffle,
+                    onShuffle,
+                    beside,
+                    ui,
+                    PlayerFocus.Shuffle,
+                    selected = options.shuffled,
+                )
+            }
         }
         Row(
             Modifier.align(Alignment.TopCenter),
@@ -495,7 +512,9 @@ internal fun BoxScope.TvControlRow(
  * alone on the scrim, in fg; focused, the accent fills a
  * [control][PleyShape.Control] square behind it, 1.08 larger, and, when
  * [named], its label fades in 8 dp below (always there for screen readers).
- * [target] names it for focus requests.
+ * [target] names it for focus requests. [selected] (Shuffle on) puts the
+ * glyph in the accent with a dot under it, as the TV's other buttons that
+ * turn on show it, seen without the focus.
  */
 @Composable
 private fun PlayerRoundButton(
@@ -508,9 +527,12 @@ private fun PlayerRoundButton(
     size: Dp = BUTTON,
     iconSize: Dp = ICON,
     named: Boolean = true,
+    selected: Boolean = false,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
+    // Focused, the button is the accent already.
+    val onAlpha by animateFloatAsState(if (selected && !focused) 1f else 0f, PleyMotion.reveal(), label = "on")
     Box(modifier.width(size), contentAlignment = Alignment.TopCenter) {
         IconButton(
             onClick = onClick,
@@ -539,7 +561,16 @@ private fun PlayerRoundButton(
             glow = IconButtonDefaults.glow(Glow.None, Glow.None, Glow.None),
             border = IconButtonDefaults.border(Border.None, Border.None, Border.None, Border.None, Border.None),
         ) {
-            Icon(icon, contentDescription = null, size = iconSize, tint = androidx.tv.material3.LocalContentColor.current)
+            Icon(icon, contentDescription = null, size = iconSize, tint = lerp(androidx.tv.material3.LocalContentColor.current, PleyColors.Accent, onAlpha))
+        }
+        if (selected || onAlpha > 0f) {
+            Box(
+                Modifier
+                    .padding(top = size - ON_DOT_FROM_BOTTOM)
+                    .size(ON_DOT)
+                    .graphicsLayer { alpha = onAlpha }
+                    .background(PleyColors.Accent, PleyShape.Circle),
+            )
         }
         if (named) {
             val labelAlpha by animateFloatAsState(if (focused) 1f else 0f, PleyMotion.reveal(), label = "label")
@@ -617,6 +648,10 @@ private val TRANSPORT_ICON = 24.dp
 private val PLAY_BUTTON = 44.dp
 private val PLAY_ICON = 26.dp
 private val TRANSPORT_GAP = 16.dp
+
+/** The dot under a button that is on (Shuffle), and how far above the button's bottom it starts: below the glyph. */
+private val ON_DOT = 4.dp
+private val ON_DOT_FROM_BOTTOM = 7.dp
 
 /** Where things sit on the 540 dp canvas (design spec §2.7): the row's focused labels end above the safe area's 513. */
 internal val TIMES_TOP = 399.dp

@@ -12,7 +12,8 @@ import PleyPlayer
 /// is in `page`, worked out here.
 ///
 /// Play plays the movie or episode (Resume where the profile left it,
-/// with From start beside it), or a show's or season's on-deck episode.
+/// with From start beside it), or a show's or season's on-deck episode;
+/// Shuffle, a show's or a season's episodes in a random order.
 /// An item with several files has a version picker; the audio and subtitle
 /// pickers save the choice on the server (`PUT /api/items/{id}/streams`),
 /// for the movie or the whole show, and Automatic forgets the audio picked.
@@ -380,6 +381,32 @@ public final class ItemModel: ObservableObject {
     public func request(fromStart: Bool = false) -> PlayRequest? {
         guard let playable, !playable.files.isEmpty else { return nil }
         return PlayRequest(itemId: playable.id, fileId: pickedFileId, fromStart: fromStart)
+    }
+
+    /// Shuffle, on a show's or a season's page with more than one episode,
+    /// while online (the server picks the order).
+    public var canShuffle: Bool {
+        guard !app.offline, let item, item.kind == .show || item.kind == .season else { return false }
+        return (item.summary.leafCount ?? 0) > 1
+    }
+
+    /// What Shuffle plays: the show's or the season's episodes in a random
+    /// order, each once (a show's without its Specials), as a queue. `nil`
+    /// when none plays, and a toast says why.
+    public func shuffle() async -> PlayRequest? {
+        guard canShuffle else { return nil }
+        do {
+            guard let request = try await app.actions.shuffleRequest(itemId) else {
+                app.shell.show(localized("Nothing to play"))
+                return nil
+            }
+            return request
+        } catch is CancellationError {
+            return nil
+        } catch {
+            app.shell.show(asSentence(describe(error)))
+            return nil
+        }
     }
 
     /// What "Play on…" sends another of the profile's devices: a movie or

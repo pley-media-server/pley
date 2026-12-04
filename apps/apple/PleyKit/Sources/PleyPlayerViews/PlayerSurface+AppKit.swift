@@ -292,7 +292,8 @@ public final class ActionMenuSource: NSObject, NSMenuDelegate {
 public enum PlayerMenus {
     /// Quality (the one playing checked), Audio (when there is a choice),
     /// Subtitles and their sync (when the file has some), their style
-    /// (while text subtitles show), Speed, Chapters and Details.
+    /// (while text subtitles show), Speed, Shuffle (for an episode of a
+    /// show), Chapters and Details.
     @MainActor
     public static func actionMenu(_ state: PlayerState, controller: PlaybackController?,
                                   findSubtitles: (@MainActor () -> Void)? = nil) -> NSMenu {
@@ -338,6 +339,7 @@ public enum PlayerMenus {
             if let style = styleMenu(state, controller: controller) { menu.addItem(style) }
         }
         menu.addItem(speedMenu(state, controller: controller))
+        if let shuffle = shuffleItem(state, controller: controller) { menu.addItem(shuffle) }
         if !state.chapters.isEmpty {
             menu.addItem(submenu(localized("Chapters"), state.chapters.map { chapter in
                 let item = ClosureMenuItem(title: chapter.label) { [weak controller] in
@@ -423,6 +425,17 @@ public enum PlayerMenus {
             return item
         })
         item.subtitle = state.speedLabel
+        return item
+    }
+
+    /// Shuffle, checked while the show plays shuffled; `nil` unless an
+    /// episode of a show plays (`state.canShuffle`).
+    @MainActor
+    public static func shuffleItem(_ state: PlayerState, controller: PlaybackController?) -> NSMenuItem? {
+        guard state.canShuffle else { return nil }
+        let on = state.shuffled
+        let item = ClosureMenuItem(title: localized("Shuffle")) { [weak controller] in controller?.setShuffle(!on) }
+        item.state = on ? .on : .off
         return item
     }
 

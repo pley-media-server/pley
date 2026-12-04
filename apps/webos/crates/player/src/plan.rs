@@ -14,13 +14,19 @@ use pley_core::model::{
 
 use crate::quality::Quality;
 
-/// A playlist or collection played through, for Up Next.
+/// A playlist or collection played through, or a show shuffled, for Up Next.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Queue {
     Playlist(i64),
     Collection(i64),
     /// Several libraries' same-titled collections as one (a Home row's merged page).
     Collections(Vec<i64>),
+    /// A show's or a season's episodes in a random order, each once (Shuffle): `of` the show or
+    /// season, `ids` in the order they play.
+    Shuffled {
+        of: i64,
+        ids: Vec<i64>,
+    },
 }
 
 /// What starts a playback.

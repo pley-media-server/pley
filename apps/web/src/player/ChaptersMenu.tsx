@@ -5,6 +5,7 @@ import type { Chapter } from "@/api/types";
 import { t as translate } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatClock } from "@/lib/format";
+import { ControlButton } from "./ControlButton";
 
 export function chapterTitle(chapter: Chapter, index: number): string {
   return chapter.title?.trim() || translate("chapters.numbered", { ns: "player", number: index + 1 });
@@ -39,6 +40,8 @@ export function ChaptersMenu({
   open,
   setOpen,
   onSeek,
+  tipContainer,
+  noTip,
 }: {
   chapters: Chapter[];
   /** Playhead in seconds. */
@@ -46,6 +49,10 @@ export function ChaptersMenu({
   open: boolean;
   setOpen: (open: boolean) => void;
   onSeek: (seconds: number) => void;
+  /** Where its button's tip is drawn: the player, so it shows in fullscreen too. */
+  tipContainer?: () => HTMLElement | null;
+  /** No tip, while the controls are hidden. */
+  noTip?: boolean;
 }) {
   const { t } = useTranslation("player");
   const ref = useRef<HTMLDivElement>(null);
@@ -76,16 +83,17 @@ export function ChaptersMenu({
 
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
+      <ControlButton
         aria-label={t("chapters.title")}
-        title={t("chapters.title")}
+        // None while its list shows.
+        tip={open || noTip ? undefined : t("chapters.title")}
+        container={tipContainer}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className={cn("flex size-10 items-center justify-center rounded-full transition hover:bg-white/15", open && "bg-white/15")}
       >
         <ListOrdered className="size-5" />
-      </button>
+      </ControlButton>
       {open ? (
         <div
           className={cn(

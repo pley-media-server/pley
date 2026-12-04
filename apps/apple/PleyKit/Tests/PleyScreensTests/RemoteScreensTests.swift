@@ -226,6 +226,20 @@ private func castPlayer(_ app: AppModel) async throws -> PlaybackController {
         await app.closePlayer(controller)
     }
 
+    @Test func aCastShowShuffledPlaysItsEpisodesShuffled() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        server.setShuffledEpisodes(201, [205, 203, 204])
+        server.sendCast(to: "apple-test", ["item_id": 201, "shuffle": true], from: nil)
+        let controller = try await castPlayer(app)
+        // As its Shuffle plays it: the server's order, as a queue, not its next episode.
+        #expect(controller.queue == PlayQueue(kind: .shuffle, id: 201, itemIds: [205, 203, 204]))
+        #expect(server.requests("/api/items/201/episodes").last?.query["shuffle"] == "true")
+        #expect(server.requests("/api/items/201/on-deck").isEmpty)
+        await app.closePlayer(controller)
+    }
+
     @Test func aCastAlbumOrTrackPlaysAsItsPageAndAChannelTunesIt() async throws {
         let server = try await fixture()
         defer { server.stop() }

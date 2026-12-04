@@ -27,6 +27,8 @@
     <string name="player_lock">Bloquear</string>
     <string name="player_unlock">Desbloquear</string>
     <string name="player_next_episode">Siguiente episodio</string>
+    <string name="player_shuffle">Aleatorio</string>
+    <string name="player_shuffle_off">Detener la reproducción aleatoria</string>
     <string name="player_fit">Ajustar</string>
     <string name="player_fill">Rellenar</string>
     <string name="player_zoom">Zoom</string>

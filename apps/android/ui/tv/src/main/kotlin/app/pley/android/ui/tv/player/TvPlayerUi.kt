@@ -24,6 +24,7 @@ internal enum class PlayerFocus {
     Chapters,
     Info,
     Speed,
+    Shuffle,
     UpNext,
 
     /** The chapters' cards over the scrubber, which take Left, Right and OK themselves. */

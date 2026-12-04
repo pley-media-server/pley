@@ -375,6 +375,11 @@ export class Api {
     return this.get(`/api/items/${id}/next`, { cancel });
   }
 
+  /** The episodes a show or a season plays (a show's without its Specials), in order or, with `shuffle`, in a random order. */
+  episodes(id: Id, shuffle: boolean, cancel?: Cancel): Promise<{ ids: Id[] }> {
+    return this.get(`/api/items/${id}/episodes`, { query: shuffle ? { shuffle: true } : undefined, cancel });
+  }
+
   related(id: Id, cancel?: Cancel): Promise<{ items: ItemSummary[] }> {
     return this.get(`/api/items/${id}/related`, { query: { limit: 20 }, cancel });
   }

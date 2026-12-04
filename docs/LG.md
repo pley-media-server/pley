@@ -136,6 +136,15 @@ on LG:
   it, and a countdown that starts again takes it back at once. The button
   keeps the width it has at 10 as the count shortens. With Reduce motion
   it reads "Next in 7" and the sweep steps once a second.
+- **Shuffle** is on a show's and a season's page, beside Play, when they
+  have more than one episode: it plays their episodes in the server's
+  random order (`GET /api/items/{id}/episodes?shuffle=true`, a show's
+  without its Specials), each once, Up Next and Next following that order,
+  and leaves the player after the last. While an episode plays on its own
+  or shuffled, the control row has Shuffle after Speed, its glyph in the
+  Accent while on: on, the show's other episodes follow this one in a
+  random order; off, the episodes after it, in order. An episode played
+  through a playlist or a collection, or from a USB drive, has none.
 - **Typing** uses the app's own keyboard and pads (a search, a server's
   address, a PIN); the TV's keyboard doesn't open.
 - **On webOS 4**, Home opens as a ribbon over the app, which keeps
@@ -523,7 +532,8 @@ way to it):
   (`audio_index`, `subtitle_index`, -1 for none) for that play, in place of
   the saved ones, which stay for a track its file doesn't have; the
   quality is the TV's own. A show or a season its next episode, where
-  Play resumes it;
+  Play resumes it, or with `shuffle` its episodes in a random order, as
+  its page's Shuffle plays them;
 - an album or an artist as the music's queue, in order or shuffled from a
   random track, with Now Playing; a track its album from it, at the place
   sent;

@@ -103,6 +103,11 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   rest. Kodi doesn't tell the window whether a picture loads or won't
   come, so the mark is there while one loads too, where the other apps
   show the gradient alone.
+- **Shuffle** on a show's or a season's page, and in its context menu in
+  Kodi's lists, plays its episodes in a random order, each once (a show's
+  without its Specials), as Kodi's video queue: Kodi's Next and the end of
+  each episode go on to the next of them. It shows where there is more
+  than one episode, and says "Nothing to play" when none can play.
 - **The menu key** on a tile: mark watched, My List, add to a playlist,
   remove from Continue Watching, go to the show. In a playlist it also
   moves and removes entries.
@@ -217,7 +222,8 @@ less before it) bring Up Next instead: the next episode plays after a
 10-second countdown unless canceled, which leaves Skip Credits. Credits
 that something follows (an after-credits scene, a show's last minutes)
 keep Skip Credits, and Up Next comes when the file ends, as it does for an
-episode without credits.
+episode without credits. An episode played from Kodi's video queue (a
+Shuffle, a playlist) has no Up Next: what the queue holds plays next.
 
 ### Audiobooks
 
@@ -320,8 +326,8 @@ tested against every case of `packages/tv/test/fixtures/remote.json`:
   server names it from the add-on instead.
 - **Movies and episodes:** play, pause, seek, skip, audio, subtitles and
   quality, and next when Kodi's queue has something after it. An episode
-  always lists next: with nothing queued after it, Next plays the episode
-  after it, as Up Next does (and does nothing on a show's last).
+  played on its own always lists next: Next plays the episode after it, as
+  Up Next does (and does nothing on a show's last).
 - **Audio and subtitles:** a video lists `audio` and `subtitles` when its
   file has tracks of them, and both while its details are still loading
   (they come with the server's answer). A pick switches Kodi's player to
@@ -394,7 +400,8 @@ it (`casting.py`):
     choice would be, and neither is saved. A track of another version
     leaves the account's choice. Played again (another quality,
     Automatic), it keeps them;
-  - a show or a season its next episode;
+  - a show or a season its next episode, or, shuffled, its episodes as
+    its Shuffle plays them;
   - an album or an artist as Kodi's music queue, shuffled when asked, and
     a track its album from it;
   - a playlist what it holds: music as Kodi's music queue, titles as
@@ -740,6 +747,10 @@ add-on's changelog.
   profile's; a title's Details, the library's letter bar and a
   person's page; downloads; playing a video playlist through (a title in
   one opens its page).
+- Shuffle isn't in the player: the other apps' player shuffles an
+  episode's show from it, but Kodi's player is its own, and an add-on
+  can't add a button to its OSD. Shuffle is on the show's and the
+  season's pages.
 - Audiobooks have no Speed, nor the other apps' back 15 seconds and
   forward 30 seconds: Kodi's music player has no speed setting, and its
   own skip steps apply. Previous and Next go from part to part, not

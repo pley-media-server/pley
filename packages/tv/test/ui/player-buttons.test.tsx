@@ -40,6 +40,8 @@ const EPISODE: PlayerState = {
   chapters: [],
   trickplay: null,
   upNext: null,
+  canShuffle: false,
+  shuffled: false,
   details: null,
   notice: null,
   remoteNotice: null,
@@ -56,7 +58,10 @@ const EPISODE: PlayerState = {
   switching: false,
 };
 
-function show() {
+/** What Shuffle in the row asked of the controller: on or off. */
+let shuffleAsked: boolean[] = [];
+
+function show(state: PlayerState = EPISODE) {
   document.body.innerHTML = "";
   root = document.createElement("div");
   document.body.appendChild(root);
@@ -78,13 +83,17 @@ function show() {
     platform: { keepAwake: () => undefined, clock24: () => true },
   } as unknown as AppState;
   const controller = {
-    state: signal<PlayerState>(EPISODE),
+    state: signal<PlayerState>(state),
     clock: signal<PlayerClock>({ positionMs: 90_000, durationMs: 2_700_000, bufferedMs: 0 }),
     subs: signal(NOTHING_SHOWN),
     engine: null,
     wantsToPlay: true,
     livePositionMs: () => 90_000,
     close: () => undefined,
+    setShuffle: (on: boolean) => {
+      shuffleAsked.push(on);
+      return Promise.resolve();
+    },
   } as unknown as PlaybackController;
   act(() =>
     render(
@@ -108,6 +117,7 @@ function nameUnder(fid: string): string | null {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  shuffleAsked = [];
 });
 afterEach(() => {
   detach?.();
@@ -128,5 +138,22 @@ describe("The control row's names", () => {
     show();
     const heard = (fid: string) => root!.querySelector(`.pbtn[data-fid="${fid}"]`)!.getAttribute("aria-label");
     expect(["previous", "playpause", "next"].map(heard)).toEqual(["Previous", "Pause", "Next"]);
+  });
+});
+
+describe("Shuffle in the control row", () => {
+  it("shows for an episode that can shuffle, named for whether it is on, and turns it on or off", () => {
+    show();
+    expect(root!.querySelector('.pbtn[data-fid="shuffle"]')).toBeNull();
+    act(() => render(null, root!));
+    show({ ...EPISODE, canShuffle: true });
+    expect(nameUnder("shuffle")).toBe("Shuffle");
+    act(() => (root!.querySelector('.pbtn[data-fid="shuffle"]') as HTMLElement).click());
+    act(() => render(null, root!));
+    show({ ...EPISODE, canShuffle: true, shuffled: true });
+    expect(nameUnder("shuffle")).toBe("Shuffle on");
+    expect(root!.querySelector('.pbtn[data-fid="shuffle"]')!.classList.contains("on")).toBe(true);
+    act(() => (root!.querySelector('.pbtn[data-fid="shuffle"]') as HTMLElement).click());
+    expect(shuffleAsked).toEqual([true, false]);
   });
 });

@@ -101,6 +101,19 @@ import UIKit
         #expect(position.map(\.title) == ["Bottom", "Raised 5 %", "Raised 10 %", "Raised 15 %"])
     }
 
+    @Test func shuffleIsAToggleForAShowsEpisode() throws {
+        var state = PlayerState()
+        let actions = PlayerMenus.Actions()
+        // A movie, or an episode of a collection or a playlist: none.
+        #expect(PlayerMenus.shuffle(state, actions) == nil)
+        state.canShuffle = true
+        let off = try #require(PlayerMenus.shuffle(state, actions))
+        #expect(off.title == "Shuffle" && off.state == .off)
+        state.shuffled = true
+        let on = try #require(PlayerMenus.shuffle(state, actions))
+        #expect(on.state == .on)
+    }
+
     #if os(tvOS)
     @Test func skipIsAContextualActionByItselfThenOnlyWithTheTransportBar() {
         var state = PlayerState()
@@ -150,6 +163,10 @@ import UIKit
         state.textSubtitles = true
         let styled = PlayerMenus.options(state, PlayerMenus.Actions()).children.compactMap { ($0 as? UIMenu)?.title }
         #expect(styled == ["Quality", "Audio", "Subtitles", "Subtitle style", "Speed", "Chapters", "Details"])
+        // An episode of a show: Shuffle after Speed.
+        state.canShuffle = true
+        let shuffle = PlayerMenus.options(state, PlayerMenus.Actions()).children.map(\.title)
+        #expect(shuffle.firstIndex(of: "Shuffle") == shuffle.firstIndex(of: "Speed").map { $0 + 1 })
         let quality = menu.children.first as? UIMenu
         #expect(quality?.options.contains(.displayInline) == true)
         #expect((quality?.children as? [UIAction])?.allSatisfy { $0.subtitle != nil && $0.state == .off } == true)

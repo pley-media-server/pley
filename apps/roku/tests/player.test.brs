@@ -300,3 +300,34 @@ sub test_player_banner_names_the_show_over_the_episode()
     tkEqual(playerBanner({ kind: "movie", title: "Dune" }), { title: "Dune", line: "" })
     tkEqual(playerBanner(invalid), { title: "", line: "" })
 end sub
+
+' A show's or a season's Shuffle plays the server's random order, each
+' episode once, the first from its start; the others start where Up Next
+' finds them.
+sub test_player_plays_shuffled_episodes_in_the_servers_order()
+    tkEqual(playerShuffleQueue([12, 7, 30]), [{ itemId: 12, startMs: 0 }, { itemId: 7, startMs: 0 }, { itemId: 30, startMs: 0 }])
+    tkEqual(playerShuffleQueue([]), [], "nothing to play")
+    tkEqual(playerShuffleQueue(invalid), [], "an answer without ids")
+    tkEqual(playerShuffleQueue([4, "x", invalid, 0]), [{ itemId: 4, startMs: 0 }], "only ids")
+end sub
+
+' Shuffle turned on while an episode plays: that one first, so it plays on,
+' then the show's others in the server's order, each once.
+sub test_player_shuffles_the_show_from_the_episode_playing()
+    tkEqual(playerShuffleFrom(7, [12, 7, 30]), [{ itemId: 7, startMs: 0 }, { itemId: 12, startMs: 0 }, { itemId: 30, startMs: 0 }])
+    tkEqual(playerShuffleFrom(7, [12]), [{ itemId: 7, startMs: 0 }, { itemId: 12, startMs: 0 }], "a Special: the show's others")
+    tkEqual(playerShuffleFrom(7, [7]), [], "no other episode")
+    tkEqual(playerShuffleFrom(7, []), [])
+end sub
+
+' The player offers Shuffle for an episode of a show, alone or in a
+' shuffle, never in a playlist's or a collection's order, nor for a movie.
+sub test_player_offers_shuffle_for_a_shows_episode()
+    episode = { kind: "episode", grandparent_id: 3 }
+    tkTrue(playerCanShuffle(episode, false, false), "played alone")
+    tkTrue(playerCanShuffle(episode, true, true), "in a shuffle, to turn it off")
+    tkFalse(playerCanShuffle(episode, true, false), "in a playlist")
+    tkFalse(playerCanShuffle({ kind: "episode" }, false, false), "without its show")
+    tkFalse(playerCanShuffle({ kind: "movie" }, false, false))
+    tkFalse(playerCanShuffle(invalid, false, false))
+end sub

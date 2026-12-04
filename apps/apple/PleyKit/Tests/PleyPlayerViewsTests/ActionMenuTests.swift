@@ -71,6 +71,19 @@ import Testing
         #expect(background.submenu?.items.filter { $0.state == .on }.map(\.title) == ["Dark box"])
     }
 
+    @Test func shuffleIsCheckedWhileTheShowPlaysShuffled() throws {
+        var now = state(quality: MenuChoice.original)
+        #expect(!PlayerMenus.actionItems(now, controller: nil).contains { $0.title == "Shuffle" })
+        now.canShuffle = true
+        var titles = PlayerMenus.actionItems(now, controller: nil).map(\.title)
+        #expect(titles.firstIndex(of: "Shuffle") == titles.firstIndex(of: "Speed").map { $0 + 1 })
+        #expect(PlayerMenus.actionItems(now, controller: nil).first { $0.title == "Shuffle" }?.state == .off)
+        now.shuffled = true
+        titles = PlayerMenus.actionItems(now, controller: nil).map(\.title)
+        #expect(titles.contains("Shuffle"))
+        #expect(PlayerMenus.actionItems(now, controller: nil).first { $0.title == "Shuffle" }?.state == .on)
+    }
+
     @Test func withoutAStateTheMenuIsEmpty() {
         let source = ActionMenuSource(state: { nil })
         let menu = NSMenu()

@@ -1,16 +1,17 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ChevronRight, Play } from "lucide-react";
+import { ChevronRight, Play, RotateCcw, Shuffle } from "lucide-react";
 import { markGlyph } from "pley-placeholder";
 import { useChildren, useOnDeck, type ChildItem } from "@/api/hooks";
 import type { ItemDetail } from "@/api/types";
 import { Artwork } from "@/components/Artwork";
 import { PlayOn } from "@/components/PlayOn";
-import { Button, SectionTitle, Skeleton } from "@/components/ui";
+import { ActionButton, Button, SectionTitle, Skeleton } from "@/components/ui";
 import { episodeLabel, formatDate, formatDuration, progressFraction, seasonTitle } from "@/lib/format";
 import { thumbCandidates } from "@/lib/images";
 import { prefetchPlay } from "@/lib/prefetchPlay";
 import { usePlayItem } from "@/lib/usePlayItem";
+import { useFromBeginning, useShuffleEpisodes } from "@/lib/videoQueue";
 import { playIntent } from "@/player/preload";
 import { MoreActions } from "./ItemActions";
 import { ItemArt, ItemPageShell, MetaLine, SectionError, Summary, WatchedButton } from "./shared";
@@ -66,11 +67,15 @@ function EpisodeRow({ ep }: { ep: ChildItem }) {
 export function SeasonView({ item }: { item: ItemDetail }) {
   const { t } = useTranslation(["item", "common"]);
   const play = usePlayItem();
+  const shuffle = useShuffleEpisodes();
   const episodes = useChildren(item.id);
   const onDeck = useOnDeck(item.id);
   const ep = onDeck.data;
   const resuming = ep && ep.user_state.position_ms > 0 && !ep.user_state.watched;
   const title = seasonTitle(item);
+  const fromBeginning = useFromBeginning(item, !!item.leaf_count);
+  // Offered when Play would play another episode, or this one part way through.
+  const canRestart = onDeck.isSuccess && fromBeginning.first != null && (ep?.id !== fromBeginning.first || !!resuming);
 
   return (
     <ItemPageShell item={item}>
@@ -106,9 +111,17 @@ export function SeasonView({ item }: { item: ItemDetail }) {
                 ? t(resuming ? "resumeEpisode" : "playEpisode", { episode: episodeLabel(ep) })
                 : t("common:actions.play")}
             </Button>
-            {/* The device plays the episode its own Play would. */}
-            {episodes.data?.length === 0 ? null : <PlayOn kind="item" cast={() => ({ item_id: item.id })} />}
+            {canRestart ? (
+              <ActionButton label={t("fromBeginning")} icon={<RotateCcw className="size-5" />} onClick={fromBeginning.play} />
+            ) : null}
             <WatchedButton item={item} />
+            {(episodes.data?.length ?? 0) > 1 ? (
+              <ActionButton label={t("shuffle")} icon={<Shuffle className="size-5" />} onClick={() => void shuffle(item)} />
+            ) : null}
+            {/* The device plays the episode its own Play would, or with Shuffle, as Shuffle does. */}
+            {episodes.data?.length === 0 ? null : (
+              <PlayOn kind="item" iconOnly shuffles={(episodes.data?.length ?? 0) > 1} cast={() => ({ item_id: item.id })} />
+            )}
             <MoreActions item={item} />
           </div>
           <Summary text={item.summary} />

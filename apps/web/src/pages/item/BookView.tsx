@@ -3,7 +3,7 @@ import { AudioLines, Check, Play, RotateCcw } from "lucide-react";
 import { useChildren, useItem, useOnDeck, type ChildItem } from "@/api/hooks";
 import type { Chapter, ItemDetail } from "@/api/types";
 import { useAudioPlayer, useAudioTime } from "@/audio/AudioPlayer";
-import { Button, ProgressBar, SectionTitle, Skeleton } from "@/components/ui";
+import { ActionButton, Button, ProgressBar, SectionTitle, Skeleton } from "@/components/ui";
 import { currentLocale } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatClock, formatDuration } from "@/lib/format";
@@ -133,9 +133,11 @@ export function BookView({ item }: { item: ItemDetail }) {
                     : t("common:actions.play")}
             </Button>
             {started ? (
-              <Button size="lg" icon={<RotateCcw className="size-4" />} onClick={() => list.length && audio.playQueue(list, 0)}>
-                {t("book.fromStart")}
-              </Button>
+              <ActionButton
+                label={t("fromBeginning")}
+                icon={<RotateCcw className="size-5" />}
+                onClick={() => list.length && audio.playQueue(list, 0)}
+              />
             ) : null}
             <WatchedButton item={item} />
             <MoreActions item={item} />

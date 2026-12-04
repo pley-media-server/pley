@@ -39,6 +39,7 @@ import app.pley.android.player.ChapterMark
 import app.pley.android.player.EngineSource
 import app.pley.android.player.FoundSubtitle
 import app.pley.android.player.PlaybackSpeeds
+import app.pley.android.player.PlayQueue
 import app.pley.android.player.PlayRequest
 import app.pley.android.player.PlaybackController
 import app.pley.android.player.PlayerEngine
@@ -113,6 +114,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   their first 8 s and then with the controls ([SkipWindow]); entering credits
  *   that run to the end of their file, or the end, brings up what plays next
  *   with a 10 s countdown ([CreditsGate]).
+ * - **Shuffle**, for an episode of a show ([toggleShuffle]): its show's
+ *   other episodes in a random order come after it, or, turned off, the
+ *   episodes after it in order.
  * - **Subtitles.** The server's WebVTT for streams and files beside the
  *   media, and pictures side-loaded beside a stream (its .mks), drawn at
  *   the playhead moved by the subtitle offset; a file's own text tracks
@@ -326,6 +330,7 @@ class SessionPlaybackController(
     private var choicesSaved = 0
     private var countdown: Job? = null
     private var nextLookup: Job? = null
+    private var shuffleJob: Job? = null
 
     // ---------------------------------------------------------------- details
 
@@ -444,6 +449,8 @@ class SessionPlaybackController(
                 markers = markers,
                 chapters = chosen?.chapters.orEmpty().map { c -> ChapterMark(c.title, c.startMs, c.endMs, c.thumbUrl?.let { u -> env.api.url(u) }) },
                 hasThumbnails = false,
+                canShuffle = shufflable(detail, req.queue),
+                shuffled = req.queue is PlayQueue.Shuffled,
             )
         }
         publishChoices()
@@ -1910,6 +1917,68 @@ class SessionPlaybackController(
     override fun cancelUpNext() {
         hideUpNext()
         if (ended) phase(PlayerPhase.Ended)
+    }
+
+    /**
+     * An episode of a show can be shuffled with its show, unless it plays in
+     * a playlist or a collection (VideoPlayer.tsx, canShuffle); a file on a
+     * drive has no show.
+     */
+    private fun shufflable(detail: ItemDetail, queue: PlayQueue?): Boolean =
+        !env.drive && detail.kind == ItemKind.Episode && detail.grandparentId != null && (queue == null || queue is PlayQueue.Shuffled)
+
+    override fun toggleShuffle() {
+        val detail = item ?: return
+        if (closed || stopped || !shufflable(detail, current.queue)) return
+        shuffleJob?.cancel()
+        if (current.queue is PlayQueue.Shuffled) {
+            playFrom(null)
+            notice(texts.shuffleOff)
+            return
+        }
+        val show = detail.grandparentId ?: return
+        shuffleJob = scope.launch {
+            val ids = try {
+                env.api.episodes(show, shuffle = true).ids
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notice(texts.words(errorText(e)))
+                return@launch
+            }
+            // Another title began meanwhile: its own Shuffle is for it.
+            if (item?.id != detail.id) return@launch
+            // This episode plays on, first; the show's others follow, each once.
+            val others = ids.filter { it != detail.id }
+            if (others.isEmpty()) {
+                notice(texts.nothingToShuffle)
+                return@launch
+            }
+            playFrom(PlayQueue.Shuffled(show, listOf(detail.id) + others))
+            notice(texts.shuffleOn)
+        }
+    }
+
+    /**
+     * What comes after this title comes from [queue] from now on (`null`:
+     * the next episode): what was found next by the order before is
+     * forgotten, and Up Next, if it shows, shows what comes next now.
+     */
+    private fun playFrom(queue: PlayQueue?) {
+        current = current.copy(queue = queue)
+        next = null
+        nextDetail = null
+        nextLookup?.cancel()
+        val showing = ui.value.upNextCard != null
+        hideUpNext()
+        ui.update { it.copy(shuffled = queue is PlayQueue.Shuffled) }
+        if (!showing && !ended) return
+        lookUpNext { found ->
+            when {
+                found != null -> showUpNext(found, restartCountdown = true)
+                ended -> phase(PlayerPhase.Ended)
+            }
+        }
     }
 
     override fun playOriginal() {

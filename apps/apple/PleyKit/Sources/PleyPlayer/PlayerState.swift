@@ -59,6 +59,11 @@ public struct PlayerState: Equatable, Sendable {
     public var skipAlone = false
     /// What plays next, while its card shows.
     public var upNext: UpNextCard?
+    /// Shuffle is offered: an episode of a show, played by itself or
+    /// through its show shuffled (not a collection's or a playlist's).
+    public var canShuffle = false
+    /// The episodes that follow are the show's, shuffled (`setShuffle`).
+    public var shuffled = false
     /// The file's chapters, the one playing marked.
     public var chapters: [ChapterChoice] = []
     /// The Audio menu: the file's audio tracks, the one playing selected; ids are stream indexes.
@@ -237,6 +242,9 @@ enum PlayerTexts {
     static var automaticHint: String { localized("Dynamically adjust to conditions") }
     static var lastEpisode: String { localized("This is the last episode") }
     static var nothingNext: String { localized("Nothing plays next") }
+    static var shuffleOn: String { localized("Shuffle is now on. Episodes will play in a random order.") }
+    static var shuffleOff: String { localized("Shuffle is now off. Episodes will play in order.") }
+    static var nothingToShuffle: String { localized("This show has no other episodes to shuffle.") }
     /// The Subtitles menu's Off (Spanish "Desactivados": los subtítulos).
     static var subtitlesOff: String {
         localized(keyed: LocalizedStringResource("subtitles.off", defaultValue: "Off",

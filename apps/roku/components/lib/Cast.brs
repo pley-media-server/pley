@@ -109,11 +109,14 @@ end function
 ' What a title cast here plays, as Play on its page does, as { plays }:
 ' "video" (a movie, an episode or an extra in the player, from startMs,
 ' -1 where Play starts); "nextEpisode" (a show or a season: its next
-' episode); "album" or "artist" (its tracks as the music's queue, with
-' shuffle); "track" (its album from it, startMs into it, -1 from its
-' start); "nothing" (a kind a newer server knows).
+' episode); "shuffledEpisodes" (a show or a season with shuffle: its
+' episodes in a random order, as its Shuffle plays them); "album" or
+' "artist" (its tracks as the music's queue, with shuffle); "track" (its
+' album from it, startMs into it, -1 from its start); "nothing" (a kind a
+' newer server knows).
 function castItemPlay(kind as string, startMs as integer, shuffle as boolean) as object
     if kind = "movie" or kind = "episode" or kind = "extra" then return { plays: "video", startMs: startMs }
+    if (kind = "show" or kind = "season") and shuffle then return { plays: "shuffledEpisodes" }
     if kind = "show" or kind = "season" then return { plays: "nextEpisode" }
     if kind = "album" or kind = "artist" then return { plays: kind, shuffle: shuffle }
     if kind = "track" then return { plays: "track", startMs: startMs }

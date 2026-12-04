@@ -111,6 +111,8 @@ internal class PageActions(private val model: ItemViewModel, private val navigat
 
     fun play(item: ItemSummary) = model.play(item)
 
+    fun shuffle() = model.shuffle()
+
     fun toggleWatched() = model.toggleWatched()
 
     fun toggleMyList() = model.toggleMyList()

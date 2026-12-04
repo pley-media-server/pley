@@ -211,6 +211,8 @@ public final class PlaybackController: ObservableObject {
     public private(set) var file: MediaFile?
     /// The download playing instead of the server's stream; `nil` when it streams.
     public private(set) var localFile: LocalFile?
+    /// The collection, playlist or shuffled show it plays through; `nil` for a title by itself.
+    public var queue: PlayQueue? { request.queue }
 
     private var request: PlayRequest
     private let env: PlaybackEnvironment
@@ -281,6 +283,8 @@ public final class PlaybackController: ObservableObject {
     private var next: ItemSummary?
     private var nextLookup: Task<Void, Never>?
     private var nextAsked = false
+    /// Shuffle being turned on: the show's episodes asked for.
+    private var shuffleTask: Task<Void, Never>?
     /// The Up Next countdown's time left, counted on the clock while it is meant to play.
     private var countdownLeftMs: Int?
     private var lastCountdownAt: Int64 = 0
@@ -420,6 +424,56 @@ public final class PlaybackController: ObservableObject {
                 self.state.notice = episode ? PlayerTexts.lastEpisode : PlayerTexts.nothingNext
             }
         }
+    }
+
+    /// Shuffle in the player, for an episode (`state.canShuffle`), the
+    /// web's: on, the show's other episodes follow this one in a random
+    /// order, each once (`GET /api/items/{show}/episodes?shuffle=true`,
+    /// without its Specials); off, the episodes after this one, in order.
+    /// It plays on either way, and says so over the picture. What came
+    /// next before is forgotten, and looked up again from the new order.
+    public func setShuffle(_ on: Bool) {
+        guard !closed, !stopped, state.canShuffle, let item else { return }
+        shuffleTask?.cancel()
+        shuffleTask = nil
+        guard on else {
+            guard state.shuffled else { return }
+            followQueue(nil)
+            state.notice = PlayerTexts.shuffleOff
+            return
+        }
+        guard !state.shuffled, let show = item.summary.grandparentId else { return }
+        let (api, id) = (env.api, item.id)
+        shuffleTask = Task { [weak self] in
+            do {
+                let others = try await api.episodes(show, shuffle: true).filter { $0 != id }
+                guard let self, !Task.isCancelled, self.item?.id == id, !self.closed, !self.stopped else { return }
+                guard !others.isEmpty else {
+                    self.state.notice = PlayerTexts.nothingToShuffle
+                    return
+                }
+                self.followQueue(PlayQueue(kind: .shuffle, id: show, itemIds: [id] + others))
+                self.state.notice = PlayerTexts.shuffleOn
+            } catch is CancellationError {
+            } catch {
+                guard let self, !Task.isCancelled, self.item?.id == id else { return }
+                let words = (error as? any LocalizedError)?.errorDescription ?? localized("something went wrong")
+                self.state.notice = Self.sentence(words)
+            }
+        }
+    }
+
+    /// Plays on through `queue` from here (`nil`: the next episode by
+    /// itself): what was to come next is forgotten and its card goes; the
+    /// next one is looked up again from the new order when its time comes.
+    private func followQueue(_ queue: PlayQueue?) {
+        request.queue = queue
+        state.shuffled = queue?.kind == .shuffle
+        nextLookup?.cancel()
+        nextLookup = nil
+        next = nil
+        nextAsked = false
+        hideUpNext()
     }
 
     // MARK: The profile's remotes
@@ -757,6 +811,7 @@ public final class PlaybackController: ObservableObject {
         tickTask?.cancel()
         eventTask?.cancel()
         nextLookup?.cancel()
+        shuffleTask?.cancel()
         hideSubtitles()
         deletePictureFiles()
         removePictureFolder()
@@ -853,6 +908,10 @@ public final class PlaybackController: ObservableObject {
             state.subtitle = nil
         }
         state.itemId = item.id
+        // A collection's or a playlist's episode plays through it: Shuffle is the show's alone.
+        state.canShuffle = item.kind == .episode && summary.grandparentId != nil
+            && (request.queue == nil || request.queue?.kind == .shuffle)
+        state.shuffled = request.queue?.kind == .shuffle
         state.canFindSubtitles = true
         state.durationMs = file.durationMs ?? item.durationMs ?? 0
         lastPositionMs = PlaybackPlan.startMs(item, request)
@@ -1473,6 +1532,8 @@ public final class PlaybackController: ObservableObject {
         hideUpNext()
         nextLookup?.cancel()
         nextLookup = nil
+        shuffleTask?.cancel()
+        shuffleTask = nil
         startTask?.cancel()
         sessionTask?.cancel()
         sessionTask = nil

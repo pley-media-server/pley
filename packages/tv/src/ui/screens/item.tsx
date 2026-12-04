@@ -39,7 +39,7 @@ import { ArtTile, Tile, TILES } from "../kit/tile";
 import type { Entry } from "../shell/navigator";
 import { ActionsPanel } from "./actions";
 import { failedTitle, Message, PageBadge, problem, sentence, useApp, useLoad } from "./common";
-import { openPlayer, pageOf, prefetchPlayback, setInMyList, setWatched } from "./item-actions";
+import { offersShuffle, openPlayer, pageOf, prefetchPlayback, setInMyList, setWatched, shuffleEpisodes } from "./item-actions";
 import { ItemRequestLine, useItemRequest } from "./request-kit";
 
 /** Where the focused part of the page sits. */
@@ -372,6 +372,8 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
           setReadOn(0);
         }}
         onPlay={play}
+        // Every episode but the Specials, in a random order: for more than one.
+        onShuffle={offersShuffle(item) ? () => void shuffleEpisodes(app, ui, item) : null}
         // Holding OK on Play: the actions of what the page is (a show as a whole), as on Android TV.
         onPlayActions={() => setPanel({ actions: item })}
         onWatched={() => void setWatched(app, ui, item, !watched).then((ok) => ok && p.reload())}
@@ -744,6 +746,8 @@ function ItemHero(p: {
   hidden: boolean;
   onFocus: () => void;
   onPlay: (fromStart: boolean) => void;
+  /** A show's or a season's episodes in a random order; `null` with one or none. */
+  onShuffle: (() => void) | null;
   onPlayActions: () => void;
   onWatched: () => void;
   onTracks: () => void;
@@ -828,6 +832,7 @@ function ItemHero(p: {
           </F>
         </div>
         {p.resume && <Round label={t("browse.actions.fromStart")} icon="rotate-ccw" fid="fromStart" onFocus={focus} onSelect={() => p.onPlay(true)} />}
+        {p.onShuffle && <Round label={t("browse.actions.shuffle")} icon="shuffle" fid="shuffle" onFocus={focus} onSelect={p.onShuffle} />}
         {p.onRequestMore && <Round label={t("browse.item.requestMore")} icon="plus" fid="requestMore" onFocus={focus} onSelect={p.onRequestMore} />}
         <Round
           label={p.watched ? t("browse.actions.markUnwatched") : t("browse.actions.markWatched")}

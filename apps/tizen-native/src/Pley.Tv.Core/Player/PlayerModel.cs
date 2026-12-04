@@ -288,6 +288,8 @@ public sealed class PlayerModel : IDisposable
             Chapters = (chosen?.Chapters ?? new Chapter[0]).Select(c => new ChapterMark(c.Title, c.StartMs, c.EndMs, c.ThumbUrl != null ? source.Url(c.ThumbUrl) : null)).ToList(),
             Trickplay = null,
             SubtitleOffsetMs = offset,
+            CanShuffle = NextUp.CanShuffle(detail.Kind, detail.GrandparentId, request.Queue),
+            Shuffled = request.Queue is PlayQueue.Shuffle,
         });
         SetClock(durationMs: chosen?.DurationMs ?? detail.DurationMs ?? 0);
         PublishChoices();
@@ -1443,6 +1445,55 @@ public sealed class PlayerModel : IDisposable
         });
     }
 
+    /// <summary>
+    /// Shuffle turned on or off as an episode plays (the web player's): on, its show's other
+    /// episodes in a random order come after it, each once; off, the episodes after it in order.
+    /// Up Next, when it shows, follows.
+    /// </summary>
+    public void SetShuffle(bool on)
+    {
+        var detail = item;
+        if (closed || detail == null || !State.Value.CanShuffle || on == State.Value.Shuffled) return;
+        if (!on)
+        {
+            PlayOnFrom(null);
+            return;
+        }
+        var show = detail.GrandparentId!.Value;
+        Plays.When(scheduler, () => source.Episodes(show, true), ids =>
+        {
+            if (closed || !ReferenceEquals(item, detail)) return;
+            if (NextUp.ShuffleFrom(show, detail.Id, ids) is { } queue) PlayOnFrom(queue);
+            else Notice(SessionText.NothingToShuffle);
+        }, e =>
+        {
+            if (!closed && ReferenceEquals(item, detail)) Notice(Errors.Message(e));
+        });
+    }
+
+    /// <summary>Plays on from <paramref name="queue"/> (null: the episodes in order): what came next before is looked up again.</summary>
+    void PlayOnFrom(PlayQueue.Shuffle? queue)
+    {
+        current = current with { Queue = queue };
+        Update(s => s with { Shuffled = queue != null });
+        Notice(queue != null ? SessionText.ShuffleNowOn : SessionText.ShuffleNowOff);
+        next = null;
+        nextDetail = null;
+        var card = State.Value.UpNext;
+        if (card == null)
+        {
+            nextLookup++;
+            return;
+        }
+        var counting = card.SecondsLeft != null;
+        HideUpNext();
+        LookUpNext(found =>
+        {
+            if (found != null) ShowUpNext(found, restartCountdown: counting);
+            else if (ended) Phase(PlayerPhase.Ended);
+        });
+    }
+
     /// <summary>Up Next's Cancel: the card goes; at the end, playback ends.</summary>
     public void CancelUpNext()
     {
@@ -1590,6 +1641,13 @@ public sealed class PlayerModel : IDisposable
         var queue = current.Queue;
         Plays.When(scheduler, async () =>
         {
+            // A shuffle's next, asked for afresh so its watch state is today's.
+            if (queue is PlayQueue.Shuffle shuffle)
+            {
+                if (NextUp.NextIdIn(shuffle.EpisodeIds, detail.Id) is not long id) return null;
+                ItemSummary? episode = await source.Item(id).ConfigureAwait(false);
+                return episode;
+            }
             if (queue != null) return NextUp.NextIn(await source.Queue(queue).ConfigureAwait(false), detail.Id);
             return detail.Kind == "episode" ? await source.Next(detail.Id).ConfigureAwait(false) : null;
         }, found =>

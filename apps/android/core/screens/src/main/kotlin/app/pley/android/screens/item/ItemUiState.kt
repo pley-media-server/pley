@@ -56,6 +56,11 @@ data class ItemPage(
     val primary: PrimaryAction,
     /** "From start" plays from the beginning what Play would resume. */
     val fromStart: Boolean,
+    /**
+     * Shuffle: a show or a season with more than one episode plays them in
+     * a random order ([ItemViewModel.shuffle]).
+     */
+    val shuffle: Boolean,
     /** Watched: movies and episodes, or every episode of a show or season. */
     val watched: Boolean,
     /** In My List; `null` where My List doesn't take the item (seasons, episodes). */

@@ -113,6 +113,15 @@ extension PleyAPI {
         try await client.get("/api/items/\(id)/children", as: ItemList.self).items
     }
 
+    /// `GET /api/items/{id}/episodes`: the episodes a show or a season
+    /// plays, by id, those the profile may see with a file to play; in
+    /// order or, with `shuffle`, in a random order the server picks, each
+    /// once (Shuffle). A show's leave out its Specials. `400` for another kind.
+    public func episodes(_ id: Int, shuffle: Bool = false) async throws -> [Int] {
+        let query = shuffle ? [URLQueryItem(name: "shuffle", value: "true")] : []
+        return try await client.get("/api/items/\(id)/episodes", query: query, as: EpisodeIds.self).ids
+    }
+
     /// `GET /api/items/{id}/related`: More Like This.
     public func related(_ id: Int, limit: Int = 20) async throws -> [ItemSummary] {
         try await client.get("/api/items/\(id)/related", query: [URLQueryItem(name: "limit", value: String(limit))],
@@ -140,6 +149,11 @@ extension PleyAPI {
     public func person(_ id: Int) async throws -> PersonDetail {
         try await client.get("/api/people/\(id)", as: PersonDetail.self)
     }
+}
+
+/// `{ ids }`: a show's or a season's episodes.
+private struct EpisodeIds: Decodable, Sendable {
+    let ids: [Int]
 }
 
 /// `{ rating }`, with `null` written out: no rating.

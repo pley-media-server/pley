@@ -6,7 +6,7 @@ import { useLibraries } from "@/api/hooks";
 import { useMergedCollection, type MergedCollection } from "@/api/lists";
 import type { Id } from "@/api/types";
 import { CardSkeleton, MediaCard } from "@/components/cards";
-import { Button, EmptyState, Skeleton } from "@/components/ui";
+import { ActionButton, Button, EmptyState, Skeleton } from "@/components/ui";
 import { useDocumentTitle, useElementWidth } from "@/lib/hooks";
 import { decodeId } from "@/lib/ids";
 import { usePlayItem } from "@/lib/usePlayItem";
@@ -90,9 +90,7 @@ function MergedView({ merged }: { merged: MergedCollection }) {
           <Button variant="primary" size="lg" icon={<Play className="size-5 fill-current" />} onClick={() => onPlay(false)} disabled={!items.length}>
             {t("common:actions.play")}
           </Button>
-          <Button size="lg" icon={<Shuffle className="size-4" />} onClick={() => onPlay(true)} disabled={items.length < 2}>
-            {t("shuffle")}
-          </Button>
+          <ActionButton label={t("shuffle")} icon={<Shuffle className="size-5" />} onClick={() => onPlay(true)} disabled={items.length < 2} />
         </div>
       </div>
       <div

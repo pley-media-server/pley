@@ -100,6 +100,7 @@ public sealed record HubsAnswer(IReadOnlyList<Hub> Hubs);
 public sealed record ItemsPage(long Total, IReadOnlyList<ItemSummary> Items);
 public sealed record ItemsAnswer(IReadOnlyList<ItemSummary> Items);
 public sealed record ItemAnswer(ItemSummary? Item);
+public sealed record IdsAnswer(IReadOnlyList<long> Ids);
 /// <summary>
 /// What a library's listing can be filtered by. <see cref="Resolutions"/> and <see cref="DynamicRanges"/>
 /// hold the server's tokens, best first, and only when the titles have two or more; a server from
@@ -409,6 +410,10 @@ public sealed class Api
     public Task<ItemAnswer> OnDeck(long id, CancellationToken cancel = default) => Get<ItemAnswer>($"/api/items/{id}/on-deck", cancel: cancel);
 
     public Task<ItemAnswer> Next(long id, CancellationToken cancel = default) => Get<ItemAnswer>($"/api/items/{id}/next", cancel: cancel);
+
+    /// <summary>The episodes a show or a season plays (a show's without its Specials), in order or, <paramref name="shuffle"/>d, in a random order.</summary>
+    public Task<IdsAnswer> Episodes(long id, bool shuffle, CancellationToken cancel = default) =>
+        Get<IdsAnswer>($"/api/items/{id}/episodes", shuffle ? new[] { Q("shuffle", true) } : null, cancel);
 
     public Task<ItemsAnswer> Related(long id, CancellationToken cancel = default) => Get<ItemsAnswer>($"/api/items/{id}/related", new[] { Q("limit", 20) }, cancel);
 

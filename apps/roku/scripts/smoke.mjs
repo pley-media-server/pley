@@ -866,7 +866,7 @@ async function walk() {
   await waitFor(/^GET \/api\/items\/99\/on-deck$/, since, "the show's next episode");
   shoot("show-details");
   since = mark();
-  await press("right"); // Episodes, after Play
+  await press("right", 2); // Episodes, after Play and Shuffle
   await press("select");
   await waitFor(/^GET \/api\/items\/100\/children$/, since, "a season's episodes");
   shoot("show");

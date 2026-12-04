@@ -241,6 +241,14 @@ impl Api {
         self.get::<MaybeItem>(&id_path("/api/items/{id}/on-deck", id)).map(|m| m.item)
     }
 
+    /// The episodes a show or a season plays, those the profile may see with a file to play: in
+    /// order, or with `shuffle` in a random order, each once (Shuffle). A show's leave out its
+    /// Specials; the server answers `400` for anything else.
+    pub fn episodes(&self, id: i64, shuffle: bool) -> Result<Vec<i64>, ApiError> {
+        let query = [("shuffle", shuffle.then(|| "true".to_string()))];
+        self.get_query::<EpisodeIds>(&id_path("/api/items/{id}/episodes", id), &query).map(|e| e.ids)
+    }
+
     /// Up Next: the episode after this one, or the track after it in its album.
     pub fn next(&self, id: i64) -> Result<Option<ItemSummary>, ApiError> {
         self.get::<MaybeItem>(&id_path("/api/items/{id}/next", id)).map(|m| m.item)

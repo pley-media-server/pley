@@ -7,8 +7,8 @@ import app.pley.android.player.PlayRequest
 /**
  * Where a playback was, to start it again after Android killed the app in
  * the background (the player screen keeps it in its saved instance state):
- * the item, its version, the position, the tracks, the quality and the queue,
- * or the video on a drive.
+ * the item, its version, the position, the tracks, the quality and the queue
+ * (a shuffled show's order too), or the video on a drive.
  */
 data class SavedPlaybackState(
     val itemId: Long,
@@ -44,6 +44,10 @@ data class SavedPlaybackState(
             is PlayQueue.Playlist -> putLong(PLAYLIST, queue.playlistId)
             is PlayQueue.Collection -> putLong(COLLECTION, queue.collectionId)
             is PlayQueue.MergedCollection -> putLongArray(MERGED, queue.collectionIds.toLongArray())
+            is PlayQueue.Shuffled -> {
+                putLong(SHUFFLED_OF, queue.of)
+                putLongArray(SHUFFLED, queue.episodeIds.toLongArray())
+            }
             null -> Unit
         }
         drivePath?.let { putString(DRIVE, it) }
@@ -59,6 +63,8 @@ data class SavedPlaybackState(
         private const val PLAYLIST = "pley.playlist"
         private const val COLLECTION = "pley.collection"
         private const val MERGED = "pley.merged"
+        private const val SHUFFLED_OF = "pley.shuffled_of"
+        private const val SHUFFLED = "pley.shuffled"
         private const val DRIVE = "pley.drive"
 
         /** What [toBundle] saved; `null` when [bundle] holds none. */
@@ -74,9 +80,15 @@ data class SavedPlaybackState(
                 quality = bundle.getString(QUALITY) ?: QualityPreset.ORIGINAL_ID,
                 queue = long(PLAYLIST)?.let { PlayQueue.Playlist(it) }
                     ?: long(COLLECTION)?.let { PlayQueue.Collection(it) }
-                    ?: bundle.getLongArray(MERGED)?.let { PlayQueue.MergedCollection(it.toList()) },
+                    ?: bundle.getLongArray(MERGED)?.let { PlayQueue.MergedCollection(it.toList()) }
+                    ?: shuffled(bundle),
                 drivePath = bundle.getString(DRIVE),
             )
+        }
+
+        private fun shuffled(bundle: Bundle): PlayQueue.Shuffled? {
+            val ids = bundle.getLongArray(SHUFFLED) ?: return null
+            return if (bundle.containsKey(SHUFFLED_OF)) PlayQueue.Shuffled(bundle.getLong(SHUFFLED_OF), ids.toList()) else null
         }
     }
 }

@@ -34,6 +34,8 @@
     <string name="player_lock">锁定</string>
     <string name="player_unlock">解锁</string>
     <string name="player_next_episode">下一集</string>
+    <string name="player_shuffle">随机播放</string>
+    <string name="player_shuffle_off">关闭随机播放</string>
     <string name="player_fit">适应屏幕</string>
     <string name="player_fill">填充屏幕</string>
     <string name="player_zoom">缩放</string>

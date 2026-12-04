@@ -42,6 +42,8 @@ const AT_CREDITS: PlayerState = {
   chapters: [],
   trickplay: null,
   upNext: { itemId: 71, title: "Second", heading: "Up next · S1 · E2", secondsLeft: 10 },
+  canShuffle: false,
+  shuffled: false,
   details: null,
   notice: null,
   remoteNotice: null,

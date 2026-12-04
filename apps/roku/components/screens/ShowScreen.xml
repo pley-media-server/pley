@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A show: the episode to play next, its seasons on the left and the
-     chosen season's episodes on the right, right of the scene's rail. -->
+<!-- A show: the episode to play next and Shuffle for the season shown,
+     its seasons on the left and the chosen season's episodes on the
+     right, right of the scene's rail. -->
 <component name="ShowScreen" extends="Group">
     <interface>
         <field id="route" type="string" />
@@ -28,7 +29,8 @@
         <LayoutGroup translation="[192, 64]" layoutDirection="vert" itemSpacings="[16, 40]">
             <Label id="title" width="460" wrap="true" maxLines="2" color="0xE9EBEFFF" />
             <Label id="meta" width="460" color="0xA1A9B6FF" />
-            <!-- Play (or Resume) the next episode: Android TV's pill. -->
+            <!-- Play (or Resume) the next episode, Android TV's pill, and
+                 Shuffle, a round button. -->
             <ChipRow id="play" look="buttons" pad="64" visible="false" />
         </LayoutGroup>
         <QuickList id="seasons" translation="[168, 380]" itemComponentName="PanelRow" itemSize="[484, 64]" itemSpacing="[0, 4]" numRows="9" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
