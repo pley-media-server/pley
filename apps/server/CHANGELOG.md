@@ -11,23 +11,27 @@ describes how they are made.
 
 ### Added
 
-- `.strm` files can point to a local media file path as well as an `http` or `https` address.
-- Polish (`pl`) for the server's own words and the web app: hub titles, why
-  a request couldn't be sent, and every page. Pick it on your Account page or
-  in Settings → General, or let Pley follow your device's language.
-- Season folders named in Polish (`Sezon 01`) are read as seasons.
-- The server log says why a player asked again for something it failed to
-  play, and the error its player gave, where the app says (Samsung TVs).
+- `.strm` files can point to a local media file path as well as an `http`
+  or `https` address.
+- Pley is in Polish: the web app and the server's own words, such as
+  Home's rows. Pick it on your Account page or in Settings → General, or
+  let Pley follow your device's language.
+- Season folders named in Polish (`Sezon 01`) are read as seasons. For a
+  library scanned before, use Force full rescan in Settings → Libraries.
 - Artists get a picture and background from fanart.tv, with a free
   personal key in Settings → Server → Metadata. Pictures in an artist's
   folder win.
 
+On Samsung TVs:
+
+- The server log says why the TV asked again for something it failed to
+  play, and the error its player gave.
+
 ### Fixed
 
-- Movies and shows deleted from a library folder, leaving it empty, leave the library and Continue Watching at the next scan.
-
-### Fixed
-
+- Movies and shows deleted from a library folder, leaving it empty, leave
+  the library and Continue Watching at the next scan, except on Windows
+  outside Docker.
 - A movie's NFO file written as an episode's (`<episodedetails>`), as some
   tools write for every video, gives the movie its title, summary, date
   and other details, from the next scan.

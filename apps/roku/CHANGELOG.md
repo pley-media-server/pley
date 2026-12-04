@@ -24,7 +24,8 @@ describes how they are made.
   title's page does, and Which seasons? ticks a box filled with the accent.
 - An episode's page shows "S1 E2 · Pilot" under the show's name and the
   time left; a title's page lists Extras before Cast & crew, puts its
-  credits under the summary and separates genres with dots.
+  credits under the summary unless Cast & crew is right under its buttons,
+  and separates genres with dots.
 - A person's page has a larger photo, and a collection drawn from several
   libraries names each library on its button.
 - The rail keeps Settings at its foot and holds still as the app starts;
@@ -34,16 +35,15 @@ describes how they are made.
 - Signing in, choosing a server, a server out of reach, Which seasons? and
   the pages of text start at the same margin as the other pages.
 - Signing in ends on a check, and the language picker is a side panel.
-- Who's watching? shows names larger, bold on the focused profile, and
-  problems in red.
+- Who's watching? gives names more room, bold on the focused profile, and
+  shows problems in red.
 - A library's sort and filters are chips, its tabs fit their words, the
   Filter panel shows each filter's value, and a filtered library counts
   "3 of 175 movies".
 - Playlists are square covers, five across, and Delete is a trash can.
 - Sort libraries has the rail and the side panels' rows.
-- An album's page has larger art, the artist on a line of its own and
-  track titles in full; its tracks and Now Playing's Up next fill the
-  focused row with the accent.
+- An album's page has larger art and the artist on a line of its own; its
+  tracks and Now Playing's Up next fill the focused row with the accent.
 - Now Playing's scrubber matches the video player's, and Now playing
   buttons use the rail's Now Playing icon.
 - Live TV's channel cards are three across, clear of the keys' hint, and
@@ -56,11 +56,8 @@ describes how they are made.
   its banner fades in, reads "Next 10:00 AM · Title" and has a matching
   Live badge.
 - Skip Intro and Skip Credits are a rounded button with chevrons.
-- Dialogs are Pley's own, as on Android TV, in the app's type and theme: a
-  card over the dimmed page with its buttons in a row, Cancel first and
-  focused where an action can't be undone, and what the Options key offers
-  as a column of buttons. Words and PINs are typed on the Roku's keyboard
-  and PIN pad inside the card, and Back closes it.
+- Dialogs are Pley's own, as on Android TV, in the app's type and theme,
+  with words and PINs typed inside them, and Back closes them.
 - Sunshine is rounder, as on the web: tiles and their focus ring, buttons,
   chips, cards and the player's controls have larger corners.
 
@@ -86,15 +83,14 @@ describes how they are made.
 - Try again after the server was out of reach brings back the profile:
   its avatar, Discover, the requests and its theme.
 - When another device answers at a saved server's address, as a server
-  set up anew does, the app says so and how to connect to it again,
-  rather than that it can't reach the server.
+  set up anew does, the app says so and how to connect to it again.
 - In the live player's channel list, a channel with nothing on has its
   name in the middle of its row.
 - The start of a focused row in Settings, Sort libraries or Live TV's
   categories is no longer shaded by the rail.
 - With the rail open over Settings, the category shown keeps its fill.
 - Live TV's guide no longer offers Rewind and fast forward for earlier
-  and later times, which a Roku's guide keeps to page its channels.
+  and later times.
 - In Traditional Chinese, 简体中文 in the language list no longer starts
   with an empty box.
 - A poster's time left is no longer cut short in French, Spanish and
