@@ -1127,8 +1127,11 @@ the start-up test.
   fails is tried again with no other test running, and where it fails
   again the log quotes what FFmpeg said; one that didn't finish isn't
   tried again, which would hold up the start. Where MPP's or RGA's device
-  is there and Pley may not open it, the log warns at every start, naming
-  the device: a test by hand as root opens it. A job that MPP encodes and the
+  is there and Pley may not open it, or MPP has nowhere to allocate its
+  buffers (Pley may neither read all four DMA heaps nor open
+  `/dev/dri/card0`), the log warns at every start, naming the device: a
+  test by hand as root opens it. Such a device given to Pley later is
+  tested again. A job that MPP encodes and the
   CPU decodes says why among its warnings, on the Dashboard and in
   Playback details (`decoding on the CPU: the video is interlaced`); the
   log's line for a new job names the source's HDR, its decoder and the

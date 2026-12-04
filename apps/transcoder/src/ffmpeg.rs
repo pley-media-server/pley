@@ -279,6 +279,14 @@ fn warn_of_closed_rockchip_devices() {
 /// [`warn_of_closed_rockchip_devices`]' words for one device: what it
 /// keeps from the chip, and how Pley gets it.
 fn closed_device_warning(device: &str) -> String {
+    const HELP: &str = "(deploy/docker/README.md, Troubleshooting)";
+    if device == devices::MPP_BUFFERS {
+        return format!(
+            "Pley may neither read every DMA heap (/dev/dma_heap) nor open /dev/dri/card0, which Rockchip's MPP \
+             allocates its buffers from, so nothing is decoded or encoded on the chip: give the user Pley runs as \
+             the heaps' group, or card0's; heaps in root's group need a group of their own on the host {HELP}"
+        );
+    }
     let (engine, lost) = if device == "/dev/rga" {
         ("RGA", "the CPU decodes video for Rockchip's encoder")
     } else {
@@ -286,7 +294,7 @@ fn closed_device_warning(device: &str) -> String {
     };
     format!(
         "Pley may not open {device}, Rockchip's {engine}, so {lost}: give the user Pley runs as its group; one in \
-         root's group needs a group of its own on the host (deploy/docker/README.md, Troubleshooting)"
+         root's group needs a group of its own on the host {HELP}"
     )
 }
 
@@ -1731,7 +1739,11 @@ mod tests {
         assert!(rga.starts_with("Pley may not open /dev/rga, Rockchip's RGA, so the CPU decodes video"), "{rga}");
         let mpp = closed_device_warning("/dev/mpp_service");
         assert!(mpp.contains("Rockchip's MPP, so nothing is decoded or encoded on the chip"), "{mpp}");
-        for warning in [&rga, &mpp] {
+        // Nowhere for MPP's buffers: the heaps and card0, both named.
+        let buffers = closed_device_warning(devices::MPP_BUFFERS);
+        assert!(buffers.starts_with("Pley may neither read every DMA heap (/dev/dma_heap) nor open /dev/dri/card0"));
+        assert!(buffers.contains("so nothing is decoded or encoded on the chip"), "{buffers}");
+        for warning in [&rga, &mpp, &buffers] {
             // deploy/docker/README.md's troubleshooting is named.
             assert!(warning.contains("root's group") && warning.contains("Troubleshooting"), "{warning}");
         }

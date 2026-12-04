@@ -91,15 +91,44 @@ pub fn rockchip_chip_hidden() -> Option<ChipHidden> {
     chip_hidden(Path::new("/dev/mpp_service"), Path::new(DEVICE_TREE_CHIP))
 }
 
+/// What [`rockchip_devices_closed`] names where Rockchip's MPP has nowhere
+/// to allocate its buffers ([`mpp_buffers_open`]).
+pub const MPP_BUFFERS: &str = "/dev/dma_heap";
+
+/// The DMA heaps Rockchip's MPP allocates its buffers from where Pley may
+/// read every one: MPP opens them to read, and passes them over otherwise.
+const MPP_DMA_HEAPS: [&str; 4] = ["system", "system-dma32", "system-uncached", "system-uncached-dma32"];
+
 /// Rockchip's devices that are here but that Pley may not open, checked
 /// without opening them: MPP's, without which nothing is decoded or encoded
 /// on the chip, and RGA's, without which nothing is decoded on it (every
-/// frame from its decoder goes through RGA) while MPP still encodes.
+/// frame from its decoder goes through RGA) while MPP still encodes; and
+/// [`MPP_BUFFERS`] where MPP has nowhere to allocate its buffers, which
+/// keeps everything from the chip too.
 pub fn rockchip_devices_closed() -> Vec<&'static str> {
     if !cfg!(target_os = "linux") {
         return Vec::new();
     }
-    ["/dev/mpp_service", "/dev/rga"].into_iter().filter(|device| device_state(device) == "1").collect()
+    let mut closed: Vec<&str> = ["/dev/mpp_service", "/dev/rga"]
+        .into_iter()
+        .filter(|device| device_state(device, Open::ReadWrite) == "1")
+        .collect();
+    if Path::new("/dev/mpp_service").exists() && !mpp_buffers_open(Path::new("/dev")) {
+        closed.push(MPP_BUFFERS);
+    }
+    closed
+}
+
+/// Rockchip's MPP may allocate its buffers with the devices under `dev`, as
+/// it picks where: from the DMA heaps where Pley may read all four, else
+/// from `dri/card0`, else from ION's device (older kernels), which it opens
+/// to read and write. With none of them it has only memory the chip can't
+/// reach.
+fn mpp_buffers_open(dev: &Path) -> bool {
+    let open = |path: &Path, how| may_open(&path.to_string_lossy(), how);
+    MPP_DMA_HEAPS.iter().all(|heap| open(&dev.join("dma_heap").join(heap), Open::Read))
+        || open(&dev.join("dri/card0"), Open::ReadWrite)
+        || open(&dev.join("ion"), Open::ReadWrite)
 }
 
 /// [`rockchip_chip_hidden`] with MPP's device at `mpp` and the chip's name
@@ -225,8 +254,9 @@ fn mali_access() -> Option<MaliAccess> {
 
 /// What detection's results depend on besides FFmpeg: the render nodes and
 /// their drivers, NVIDIA's driver, WSL's GPU, Rockchip's video engines
-/// (MPP's and RGA's devices, which a Docker add-on hands over, and whether
-/// MPP can read the chip's name), and OpenCL's drivers ([`opencl_stamp`]).
+/// (MPP's and RGA's devices, which a Docker add-on hands over, whether MPP
+/// may allocate its buffers, and whether it can read the chip's name), and
+/// OpenCL's drivers ([`opencl_stamp`]).
 pub fn stamp() -> String {
     let nodes: Vec<String> =
         render_nodes().iter().map(|(node, driver)| format!("{node}={}", driver.as_deref().unwrap_or("?"))).collect();
@@ -237,20 +267,22 @@ pub fn stamp() -> String {
     let present = |path: &str| if Path::new(path).exists() { "1" } else { "0" };
     // Rockchip's devices and the DMA heaps, each of which can have a group
     // of its own (deploy/docker/README.md): one given to Pley later is
-    // tested again.
+    // tested again, as is a heap made readable or /dev/dri/card0 given,
+    // where MPP's buffers come from.
     let heaps = if Path::new("/dev/mpp_service").exists() {
         let mut heaps: Vec<String> = std::fs::read_dir("/dev/dma_heap")
             .map(|dir| {
                 dir.flatten()
                     .map(|entry| {
-                        let state = device_state(&entry.path().to_string_lossy());
+                        let state = device_state(&entry.path().to_string_lossy(), Open::Read);
                         format!("{}={state}", entry.file_name().to_string_lossy())
                     })
                     .collect()
             })
             .unwrap_or_default();
         heaps.sort();
-        format!(":heaps={}", heaps.join("+"))
+        let buffers = if mpp_buffers_open(Path::new("/dev")) { "1" } else { "0" };
+        format!(":heaps={}:buffers={buffers}", heaps.join("+"))
     } else {
         String::new()
     };
@@ -260,34 +292,49 @@ pub fn stamp() -> String {
         vaapi_device(),
         present("/dev/nvidia0"),
         present("/dev/dxg"),
-        device_state("/dev/mpp_service"),
-        device_state("/dev/rga"),
+        device_state("/dev/mpp_service", Open::ReadWrite),
+        device_state("/dev/rga", Open::ReadWrite),
         if rockchip_chip_hidden().is_some() { ":chip-hidden" } else { "" },
         opencl_state()
     )
 }
 
-/// A device for the cache's key: "0" missing, "1" there, "rw" there and
-/// Pley may open it, checked without opening it, as [`mali_access`] does.
-fn device_state(path: &str) -> &'static str {
+/// How a device is opened: MPP reads the DMA heaps, and reads and writes
+/// the others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Open {
+    Read,
+    ReadWrite,
+}
+
+/// A device for the cache's key: "0" missing, "1" there, "rw" (or "r", to
+/// read) there and Pley may open it so, checked without opening it, as
+/// [`mali_access`] does.
+fn device_state(path: &str, how: Open) -> &'static str {
     if !Path::new(path).exists() {
         "0"
-    } else if may_open(path) {
-        "rw"
-    } else {
+    } else if !may_open(path, how) {
         "1"
+    } else if how == Open::Read {
+        "r"
+    } else {
+        "rw"
     }
 }
 
 #[cfg(target_os = "linux")]
-fn may_open(path: &str) -> bool {
+fn may_open(path: &str, how: Open) -> bool {
     let Ok(path) = std::ffi::CString::new(path) else { return false };
+    let mode = match how {
+        Open::Read => libc::R_OK,
+        Open::ReadWrite => libc::R_OK | libc::W_OK,
+    };
     // SAFETY: a NUL-terminated path; nothing is opened (see `mali_access`).
-    unsafe { libc::access(path.as_ptr(), libc::R_OK | libc::W_OK) == 0 }
+    unsafe { libc::access(path.as_ptr(), mode) == 0 }
 }
 
 #[cfg(not(target_os = "linux"))]
-fn may_open(_: &str) -> bool {
+fn may_open(_: &str, _: Open) -> bool {
     false
 }
 
@@ -393,11 +440,47 @@ mod tests {
     fn a_device_is_known_by_whether_pley_may_open_it() {
         let dir = tempfile::tempdir().unwrap();
         let rga = dir.path().join("rga");
-        assert_eq!(device_state(&rga.to_string_lossy()), "0");
+        assert_eq!(device_state(&rga.to_string_lossy(), Open::ReadWrite), "0");
         std::fs::write(&rga, b"").unwrap();
         // Only Linux checks access (access(2)); elsewhere, there is all it says.
-        let open = if cfg!(target_os = "linux") { "rw" } else { "1" };
-        assert_eq!(device_state(&rga.to_string_lossy()), open);
+        let linux = cfg!(target_os = "linux");
+        assert_eq!(device_state(&rga.to_string_lossy(), Open::ReadWrite), if linux { "rw" } else { "1" });
+        // A DMA heap, which MPP only reads.
+        assert_eq!(device_state(&rga.to_string_lossy(), Open::Read), if linux { "r" } else { "1" });
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn mpp_allocates_from_every_heap_or_from_card0() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let dev = dir.path();
+        std::fs::create_dir_all(dev.join("dma_heap")).unwrap();
+        std::fs::create_dir_all(dev.join("dri")).unwrap();
+        // Nothing to allocate from.
+        assert!(!mpp_buffers_open(dev));
+        // Three heaps of four: MPP passes them over.
+        for heap in &MPP_DMA_HEAPS[..3] {
+            std::fs::write(dev.join("dma_heap").join(heap), b"").unwrap();
+        }
+        assert!(!mpp_buffers_open(dev));
+        // All four.
+        std::fs::write(dev.join("dma_heap").join(MPP_DMA_HEAPS[3]), b"").unwrap();
+        assert!(mpp_buffers_open(dev));
+        // One unreadable, as a heap only root may open: card0 in its place.
+        let heap = dev.join("dma_heap/system");
+        std::fs::set_permissions(&heap, std::fs::Permissions::from_mode(0o000)).unwrap();
+        // Root may read it whatever its mode, as where the tests run in Docker.
+        if std::fs::read(&heap).is_err() {
+            assert!(!mpp_buffers_open(dev));
+        }
+        std::fs::write(dev.join("dri/card0"), b"").unwrap();
+        assert!(mpp_buffers_open(dev));
+        // Or ION's device, on an older kernel.
+        std::fs::remove_file(dev.join("dri/card0")).unwrap();
+        std::fs::write(dev.join("ion"), b"").unwrap();
+        assert!(mpp_buffers_open(dev));
     }
 
     #[test]
