@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-04
+
 ### Added
 
 - Pley is also in Polish, picked with the globe before signing in or under
@@ -613,7 +615,8 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
