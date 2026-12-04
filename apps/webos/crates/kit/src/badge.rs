@@ -1,8 +1,10 @@
 //! Badges and the metadata line. Quality and rating badges are `Tv.Badge` text 18 dp tall with 6 dp
 //! of padding and 2 dp corners: on art on Bg at 80 %, on the page outlined in 1 dp of Outline
 //! (`TileCaption.kt`, `TileOverlays.kt`). Live TV's are uppercase with 5 × 2 of padding: LIVE and
-//! ON NOW on Danger, NEW on PrimaryContainer (`TvLiveTvScreen.kt`). The metadata line (`TvMetaLine`
-//! in `TvHomeParts.kt`) strings a title's facts together with "·".
+//! ON NOW on Danger, NEW on PrimaryContainer (`TvLiveTvScreen.kt`). The shh of a title whose
+//! spoilers are hidden is a badge with a 14 dp icon: alone on a show's poster, followed by "Spoilers
+//! hidden" on a page. The metadata line (`TvMetaLine` in `TvHomeParts.kt`) strings a title's facts
+//! together with "·".
 
 use pley_base::{Color, Icon, Point, Rect, Size};
 use pley_i18n::t;
@@ -30,18 +32,37 @@ pub enum BadgeStyle {
 
 /// A badge's height, except Live TV's.
 pub const BADGE_HEIGHT: f32 = 18.0;
+/// An icon in a badge: its side, its gap to the text, and the padding beside an icon alone (the
+/// web's shh mark on a poster).
+const BADGE_ICON: f32 = 14.0;
+const BADGE_ICON_GAP: f32 = 4.0;
+const BADGE_ICON_PADDING: f32 = 4.0;
 
 /// A small label in a box.
 #[derive(Clone, Copy, Debug)]
 pub struct Badge<'a> {
     text: &'a str,
     style: BadgeStyle,
+    /// Drawn before the text, in its color.
+    icon: Option<Icon>,
 }
 
 impl<'a> Badge<'a> {
     /// A badge saying `text`.
     pub fn new(text: &'a str, style: BadgeStyle) -> Badge<'a> {
-        Badge { text, style }
+        Badge { text, style, icon: None }
+    }
+
+    /// `icon` before the text; with no text, the icon alone.
+    pub fn icon(self, icon: Icon) -> Badge<'a> {
+        Badge { icon: Some(icon), ..self }
+    }
+
+    /// The shh of a title whose spoilers are hidden: alone on a show's poster, with "Spoilers
+    /// hidden" after the quality badges of a page.
+    pub fn spoilers(style: BadgeStyle, words: bool) -> Badge<'static> {
+        let text = if words { t!("common.badges.spoilersHidden") } else { "" };
+        Badge::new(text, style).icon(Icon::Shush)
     }
 
     /// "LIVE".
@@ -60,9 +81,22 @@ impl<'a> Badge<'a> {
     }
 
     fn padding(&self) -> (f32, f32) {
+        if self.icon.is_some() && self.text.is_empty() {
+            return (BADGE_ICON_PADDING, 0.0);
+        }
         match self.style {
             BadgeStyle::Live | BadgeStyle::New | BadgeStyle::Number => (5.0, 2.0),
             _ => (6.0, 0.0),
+        }
+    }
+
+    /// The width of what is inside the padding: the icon, the gap, the text.
+    fn content_width(&self, ui: &Ui) -> f32 {
+        let text = if self.text.is_empty() { 0.0 } else { ui.measure(self.text, &theme::BADGE, &free_line()).w };
+        match self.icon {
+            Some(_) if text > 0.0 => BADGE_ICON + BADGE_ICON_GAP + text,
+            Some(_) => BADGE_ICON,
+            None => text,
         }
     }
 
@@ -78,7 +112,7 @@ impl<'a> Badge<'a> {
 
     /// Its size.
     pub fn size(&self, ui: &Ui) -> Size {
-        let w = ui.measure(self.text, &theme::BADGE, &free_line()).w;
+        let w = self.content_width(ui);
         let (px, py) = self.padding();
         let h = if py > 0.0 { theme::BADGE.line_height + 2.0 * py } else { BADGE_HEIGHT };
         let min = if self.style == BadgeStyle::Count { BADGE_HEIGHT + 2.0 } else { 0.0 };
@@ -94,9 +128,16 @@ impl<'a> Badge<'a> {
         if self.style == BadgeStyle::Outline {
             inner_stroke(ui, rect, theme::outline(), radius::BADGE, 1.0);
         }
-        let layout = ui.layout(self.text, &theme::BADGE, &free_line());
-        let x = rect.x + (rect.w - layout.size.w) / 2.0;
-        text_mid(ui, x, rect.y, rect.h, layout, text);
+        let mut x = rect.x + (rect.w - self.content_width(ui)) / 2.0;
+        if let Some(icon) = self.icon {
+            let glyph = Rect::new(x, rect.y + (rect.h - BADGE_ICON) / 2.0, BADGE_ICON, BADGE_ICON);
+            ui.icon(glyph, icon, text);
+            x += BADGE_ICON + BADGE_ICON_GAP;
+        }
+        if !self.text.is_empty() {
+            let layout = ui.layout(self.text, &theme::BADGE, &free_line());
+            text_mid(ui, x, rect.y, rect.h, layout, text);
+        }
         size
     }
 }
@@ -108,12 +149,22 @@ enum Part<'a> {
     Rating(&'a str),
     Stars(&'a str),
     Quality(&'a str),
+    /// The shh and "Spoilers hidden", outlined as a quality badge.
+    Spoilers,
+}
+
+impl Part<'_> {
+    /// Badges in a row with these: 6 apart, with no "·" between them.
+    fn tag(&self) -> bool {
+        matches!(self, Part::Quality(_) | Part::Spoilers)
+    }
 }
 
 /// A title's facts on one 18 dp line, 8 apart with "·" between them in Subtle (`TvMetaLine`): a
 /// lead in Fg that gives way first when the line is too long, then facts in Muted, the content
 /// rating outlined, "★ 7.4" (a 14 dp Accent star, 4, the rating in Fg), and quality badges 6
-/// apart. Parts with nothing to say are left out, with their separator.
+/// apart, then the shh of a title whose spoilers are hidden beside them. Parts with nothing to say
+/// are left out, with their separator.
 #[derive(Clone, Debug, Default)]
 pub struct MetaLine<'a> {
     parts: Vec<Part<'a>>,
@@ -171,6 +222,15 @@ impl<'a> MetaLine<'a> {
         self
     }
 
+    /// "Spoilers hidden" with the shh, after the quality badges, when `hidden`: a title's bare
+    /// episode titles and missing synopses then read as meant, not as a fault.
+    pub fn spoilers(mut self, hidden: bool) -> MetaLine<'a> {
+        if hidden {
+            self.parts.push(Part::Spoilers);
+        }
+        self
+    }
+
     /// Whether nothing would be drawn.
     pub fn is_empty(&self) -> bool {
         self.parts.is_empty()
@@ -181,6 +241,7 @@ impl<'a> MetaLine<'a> {
             Part::Lead(t) | Part::Text(t) => ui.measure(t, &theme::LABEL, &free_line()).w,
             Part::Rating(t) | Part::Quality(t) => Badge::new(t, BadgeStyle::Outline).size(ui).w,
             Part::Stars(t) => self.star + 4.0 + ui.measure(t, &theme::LABEL, &free_line()).w,
+            Part::Spoilers => Badge::spoilers(BadgeStyle::Outline, true).size(ui).w,
         }
     }
 
@@ -190,10 +251,7 @@ impl<'a> MetaLine<'a> {
             return 0.0;
         }
         let dot = ui.measure("·", &theme::LABEL, &free_line()).w;
-        let gap = |a: &Part, b: &Part| match (a, b) {
-            (Part::Quality(_), Part::Quality(_)) => QUALITY_GAP,
-            _ => META_GAP * 2.0 + dot,
-        };
+        let gap = |a: &Part, b: &Part| if a.tag() && b.tag() { QUALITY_GAP } else { META_GAP * 2.0 + dot };
         let mut fixed = 0.0;
         let mut lead_w = 0.0;
         for (i, p) in self.parts.iter().enumerate() {
@@ -232,6 +290,9 @@ impl<'a> MetaLine<'a> {
                 }
                 Part::Rating(t) | Part::Quality(t) => {
                     x += Badge::new(t, BadgeStyle::Outline).show(ui, Point::new(x, at.y)).w;
+                }
+                Part::Spoilers => {
+                    x += Badge::spoilers(BadgeStyle::Outline, true).show(ui, Point::new(x, at.y)).w;
                 }
                 Part::Stars(t) => {
                     let star = Rect::new(x, at.y + (META_HEIGHT - self.star) / 2.0, self.star, self.star);

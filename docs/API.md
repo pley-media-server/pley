@@ -255,6 +255,8 @@ interface Library {
                                     // with labels they never see don't see it until a run finishes
   tmdb_collections: boolean;        // Pley makes collections from TMDB in it; only a movie library uses it,
                                     // and the others are always true
+  spoilers: "default" | "never" | "new" | "always"; // what its episodes and movies hide (Items, Spoilers);
+                                    // a music or audiobook library is always "default"
 }
 
 type ItemKind = "movie" | "show" | "season" | "episode" | "artist" | "album" | "track"
@@ -298,6 +300,7 @@ interface ItemSummary {
                                     // interview | scene | short | other
   media?: MediaSummary;             // only in library listings
   authors?: string[];               // audiobook: its writers, for the line under its cover
+  spoilers_hidden?: true;           // a show labeled `no-spoilers`, its seasons and episodes (see Items)
 }
 
 interface MediaSummary {            // a movie's best file, or a show's episodes together
@@ -1700,12 +1703,12 @@ Invitations have fixed limits only.
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/libraries` | `library` | `Library[]` in the user's order (query `order=shared`: the shared order) |
-| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` is `400` |
+| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], tmdb_collections?: boolean, spoilers? }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` is `400`, as is `spoilers` other than `"default"` for `music` or `audiobooks` |
 | PUT | `/api/libraries/order` | `admin` | `{ ids: Id[] }` (every library, once) → `Library[]` in the new shared order |
 | PUT | `/api/me/libraries/order` | `play` | `{ ids: Id[] }` (every library the user may open, once) → `Library[]` in the user's own new order |
 | DELETE | `/api/me/libraries/order` | `play` | `Library[]` in the shared order, which the user sees again |
 | GET | `/api/libraries/{id}` | `library` | `Library` |
-| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` is `400` |
+| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, labels_pending?, tmdb_collections?, spoilers? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` is `400`; `spoilers` as for `POST` |
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
@@ -1801,6 +1804,8 @@ user's watch state and their access are unchanged.
 | POST | `/api/items/{id}/unwatched` | `play` | `204` |
 | PUT | `/api/items/{id}/rating` | `play` | `{ rating: number \| null }` → `204`: the user's own rating (`user_state.rating`); `400` outside 0-10 |
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
+| PUT | `/api/items/{id}/spoilers` | `admin` | `{ hidden: boolean }` → `204`: hides a show's or movie's spoilers, or shows them again (Spoilers, below); other kinds: `400` |
+| GET | `/api/spoilers` | `admin` | `ItemSummary[]`: the shows and movies whose spoilers are hidden by hand, by title |
 | PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
 | GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
 | POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
@@ -1833,6 +1838,31 @@ user's watch state and their access are unchanged.
   Empty for other kinds.
 - **`images`**: long-lived cache headers. Falls back to the parent's
   artwork (season → show); `404` if none.
+- **Spoilers.** Some titles hide what they're about,
+  for the competition shows whose titles, synopses and stills say who won:
+  - a show labeled `no-spoilers` (whatever its case; on a season or
+    episode, for that alone), and a movie with the label. `PUT
+    /api/items/{id}/spoilers` puts the label on a show or movie, or takes
+    it off it and a show's seasons and episodes;
+  - with `spoilers_new_episodes` or `spoilers_new_movies` on, an episode
+    or movie that came out in the last `spoilers_new_days` days (or, with
+    no release date, was added then);
+  - in a library whose `spoilers` is `"always"`, every episode, season and
+    movie (and its shows say so); `"new"`, its new episodes and movies
+    whatever the settings say of them; `"never"`, none but those hidden by
+    hand. `"default"` goes by the settings.
+
+  A hidden episode is titled `Episode N` (or by its air date, without a
+  number), with no synopsis, guest stars, original title or tagline. A
+  hidden movie keeps its title, cast and original title, and has no
+  synopsis or tagline. Either's still is the backdrop (an episode's, its
+  show's): `thumb_url` points at it and `thumb` serves it. Seasons lose
+  their synopsis. No seek previews or chapter pictures are served for a
+  hidden title (`404`), here or through the Plex- and Jellyfin-compatible
+  APIs. What is hidden says `spoilers_hidden: true`, and so does a labeled
+  show, so apps can say so. Lists, search, Continue Watching and the
+  compatibility APIs read the same rows. With `spoilers` off (Settings →
+  Spoilers), nothing is hidden and the labels stay.
 - **`progress`**: `state` is `playing` (the default), `paused`, `stopped`
   or `buffering`. Movies, episodes, tracks, audiobook parts and extras
   only; other kinds answer `400`.
@@ -5156,6 +5186,12 @@ interface Settings {
                                     // 400), and only while the server can use its secret.key (else 400)
   cast_devices: boolean;            // Google Cast and AirPlay devices are listed and cast to (default false):
                                     // off, the server doesn't look for them ([Casting](#casting))
+  spoilers: boolean;                // titles labeled `no-spoilers` and new ones hide their spoilers (default
+                                    // true; see Items, Spoilers); off, every title is shown as it is
+  spoilers_new_episodes: boolean;   // new episodes hide theirs too (default false)
+  spoilers_new_movies: boolean;     // new movies hide theirs too (default false)
+  spoilers_new_days: number;        // how long a title counts as new, in days from the day it came out
+                                    // (or was added, without a release date): 1-365, default 7. Outside: 400
   proxy_addresses: string[];        // addresses with a port Pley is reached at through a reverse proxy that
                                     // drops the port from `Host` ("https://media.example.com:9999"; see
                                     // Discovery). http or https with a port and no path, one per scheme and

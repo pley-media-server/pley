@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -30,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
@@ -56,6 +55,7 @@ import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.text.asString
 import app.pley.android.designsystem.text.sharedFit
 import app.pley.android.designsystem.tile.QualityBadge
+import app.pley.android.designsystem.tile.SpoilersBadge
 import app.pley.android.designsystem.tile.TileStyle
 import app.pley.android.model.ItemKind
 import app.pley.android.screens.item.ItemPage
@@ -246,32 +246,79 @@ private fun Breadcrumb(page: ItemPage, actions: PageActions) {
 
 /**
  * The metadata line (design spec §2.6): "2021 · PG-13 · 2h 31m · ★ 8.1 ·
- * 4K DV P8.1 Atmos", "·" in [subtle][PleyColors.Subtle]; it wraps.
+ * 4K DV P8.1 Atmos", "·" in [subtle][PleyColors.Subtle]. It wraps a part
+ * whole onto the next line, and a "·" only ever sits between two parts on
+ * the same line: a line doesn't end on one when the badges after it wrap.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MetaLine(parts: List<MetaPart>, modifier: Modifier = Modifier) {
     if (parts.isEmpty()) return
-    FlowRow(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        parts.forEachIndexed { i, part ->
-            if (i > 0) Text("·", style = MaterialTheme.typography.labelMedium, color = PleyColors.Subtle)
-            when (part) {
-                is MetaPart.Text -> Text(part.text.asString(), style = MaterialTheme.typography.bodyMedium, color = PleyColors.Muted)
-                is MetaPart.ContentRating -> QualityBadge(part.rating, TileStyle.Phone)
-                is MetaPart.Rating -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(PleyIcons.Star, contentDescription = null, size = 14.dp, tint = PleyColors.Accent)
-                    Spacer(Modifier.width(4.dp))
-                    Text(part.rating, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Fg)
-                }
-                is MetaPart.Badges -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    part.badges.forEach { QualityBadge(it, TileStyle.Phone) }
-                }
+    val dotStyle = MaterialTheme.typography.labelMedium
+    val dotColor = PleyColors.Subtle
+    Layout(
+        contents = listOf(
+            { parts.forEach { MetaPartView(it) } },
+            { repeat(parts.size - 1) { Text("·", style = dotStyle, color = dotColor) } },
+        ),
+        modifier = modifier,
+    ) { (items, dots), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val shown = items.map { it.measure(loose) }
+        val between = dots.map { it.measure(loose) }
+        val gap = 8.dp.roundToPx()
+        val lineGap = 6.dp.roundToPx()
+        // The parts on each line, and each line's width: a part goes on the
+        // line before when it fits there after a "·", else it starts a line.
+        val lines = mutableListOf(mutableListOf(0))
+        val widths = mutableListOf(shown[0].width)
+        for (i in 1 until shown.size) {
+            val joined = widths.last() + gap + between[i - 1].width + gap + shown[i].width
+            if (joined <= constraints.maxWidth) {
+                lines.last() += i
+                widths[widths.lastIndex] = joined
+            } else {
+                lines += mutableListOf(i)
+                widths += shown[i].width
             }
+        }
+        val heights = lines.map { line -> line.maxOf { i -> maxOf(shown[i].height, if (i == line[0]) 0 else between[i - 1].height) } }
+        val width = widths.max().coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = (heights.sum() + lineGap * (lines.size - 1)).coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            var top = 0
+            lines.forEachIndexed { n, line ->
+                val h = heights[n]
+                var x = 0
+                for (i in line) {
+                    if (i != line[0]) {
+                        val dot = between[i - 1]
+                        x += gap
+                        dot.placeRelative(x, top + (h - dot.height) / 2)
+                        x += dot.width + gap
+                    }
+                    shown[i].placeRelative(x, top + (h - shown[i].height) / 2)
+                    x += shown[i].width
+                }
+                top += h + lineGap
+            }
+        }
+    }
+}
+
+/** One part of [MetaLine]. */
+@Composable
+private fun MetaPartView(part: MetaPart) {
+    when (part) {
+        is MetaPart.Text -> Text(part.text.asString(), style = MaterialTheme.typography.bodyMedium, color = PleyColors.Muted)
+        is MetaPart.ContentRating -> QualityBadge(part.rating, TileStyle.Phone)
+        is MetaPart.Rating -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(PleyIcons.Star, contentDescription = null, size = 14.dp, tint = PleyColors.Accent)
+            Spacer(Modifier.width(4.dp))
+            Text(part.rating, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Fg)
+        }
+        is MetaPart.Badges -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            part.badges.forEach { QualityBadge(it, TileStyle.Phone) }
+            if (part.spoilersHidden) SpoilersBadge(stringResource(R.string.item_spoilers_hidden), TileStyle.Phone)
         }
     }
 }

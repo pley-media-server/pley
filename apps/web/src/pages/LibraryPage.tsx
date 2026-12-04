@@ -9,6 +9,7 @@ import { useAuth } from "@/auth";
 import { HubRow, HubRowSkeleton } from "@/components/HubRow";
 import { TmdbKeyNotice } from "@/components/MetadataNotice";
 import { ItemGrid, ItemGridSkeleton } from "@/components/ItemGrid";
+import { LibrarySpoilersMenu } from "@/components/LibrarySpoilers";
 import { LibraryIcon } from "@/components/Sidebar";
 import { useToast } from "@/components/Toast";
 import { Button, EmptyState, IconButton, Select } from "@/components/ui";
@@ -90,6 +91,7 @@ export function LibraryPage() {
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-bold tracking-tight">{lib.data?.name ?? " "}</h1>
           </div>
+          {lib.data ? <LibrarySpoilersMenu library={lib.data} /> : null}
         </div>
         <div className="flex rounded-lg bg-surface-2 p-1" role="tablist">
           {(kind === "music" || kind === "audiobooks"

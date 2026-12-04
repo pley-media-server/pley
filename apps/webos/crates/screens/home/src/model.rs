@@ -7,7 +7,7 @@
 use pley_base::Icon;
 use pley_core::format::{
     card_subtitle, episode_label, format_runtime, format_time_left, is_in_progress, progress_fraction, quality_badges,
-    unwatched_count,
+    spoilers_mark, unwatched_count,
 };
 use pley_core::model::{Hub, ItemDetail, ItemKind, ItemSummary, Library, LibraryKind, LibrarySort};
 use pley_i18n::t;
@@ -231,6 +231,8 @@ pub struct TileText {
     pub unwatched: u32,
     /// The tick: watched, with nothing unwatched under it.
     pub watched: bool,
+    /// A show whose spoilers are hidden: the shh at the foot of its poster.
+    pub spoilers: bool,
 }
 
 /// What a `kind` tile says of `item`: a wide tile of an episode names its show, then "S1 · E3 ·"
@@ -273,6 +275,7 @@ pub fn tile_text(item: &ItemSummary, kind: TileKind) -> TileText {
         progress: in_progress.then(|| progress_fraction(item.user_state.position_ms, item.duration_ms)),
         unwatched: u32::try_from(unwatched).unwrap_or(u32::MAX),
         watched: item.user_state.watched && unwatched == 0,
+        spoilers: spoilers_mark(item),
     }
 }
 
@@ -586,6 +589,12 @@ mod tests {
         assert_eq!(info.context, "");
         let tile = tile_text(&s, TileKind::Poster);
         assert_eq!((tile.subtitle.as_str(), tile.unwatched, tile.watched), ("2 seasons", 4, false));
+        assert!(!tile.spoilers);
+        // Its spoilers hidden, its poster carries the shh; its episodes' tiles don't.
+        s.spoilers_hidden = true;
+        assert!(tile_text(&s, TileKind::Poster).spoilers);
+        let episode = ItemSummary { kind: ItemKind::Episode, ..s.clone() };
+        assert!(!tile_text(&episode, TileKind::Landscape).spoilers);
         s.child_count = None;
         s.leaf_count = None;
         assert_eq!(home_info(&s, None).runtime, "");

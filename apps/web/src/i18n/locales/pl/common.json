@@ -435,5 +435,16 @@
     "failed": "Import z serwera Plex nie powiódł się",
     "cancelled": "Zatrzymano import z serwera Plex",
     "interrupted": "Przerwano import z serwera Plex"
+  },
+  "librarySpoilers": {
+    "label": "Spoilery",
+    "hint": "Co ukrywają jej odcinki i filmy: tytuły, opisy i kadry. Seriale i filmy ukryte ręcznie pozostają ukryte.",
+    "choices": {
+      "default": "Jak w Ustawieniach → Spoilery",
+      "new": "Ukrywaj nowe tytuły",
+      "always": "Ukrywaj wszystkie tytuły",
+      "never": "Nie ukrywaj nowych tytułów"
+    },
+    "menu": "Spoilery: {{choice}}"
   }
 }

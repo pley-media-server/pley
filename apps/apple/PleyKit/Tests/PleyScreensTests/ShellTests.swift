@@ -479,6 +479,28 @@ import Testing
         #expect(poster.pictures == ["/api/items/9/images/poster"])
     }
 
+    @Test func aShowWhoseSpoilersAreHiddenIsMarkedNotItsEpisodes() {
+        var show = ItemSummary(id: 1, libraryId: 1, kind: .show, title: "Quiz Night")
+        show.leafCount = 6
+        show.spoilersHidden = true
+        let tile = Tile(show, shape: .poster)
+        #expect(tile.spoilersHidden)
+        #expect(tile.spokenValue == "6 unwatched episodes, Spoilers hidden")
+        // A mark made at once keeps it.
+        #expect(tile.marked(watched: true).spoilersHidden)
+        // Its seasons and episodes, and a movie hidden while new, say so on their pages only, as on the web.
+        for kind in [ItemKind.season, .episode, .movie] {
+            var item = ItemSummary(id: 2, libraryId: 1, kind: kind, title: "Episode 3")
+            item.spoilersHidden = true
+            let other = Tile(item, shape: kind == .episode ? .landscape : .poster)
+            #expect(!other.spoilersHidden, "\(kind)")
+            #expect(!other.spokenValue.contains("Spoilers"), "\(kind)")
+        }
+        show.spoilersHidden = false
+        #expect(!Tile(show, shape: .poster).spoilersHidden)
+        #expect(Tile(show, shape: .poster).spokenValue == "6 unwatched episodes")
+    }
+
     @Test func homeRowsCarryTheirSeeAll() {
         let row = HomeRow(Hub(key: "recently_added:3", title: "Recently Added in Movies", libraryId: 3,
                               items: [ItemSummary(id: 2, libraryId: 3, kind: .movie, title: "Arrival")]))

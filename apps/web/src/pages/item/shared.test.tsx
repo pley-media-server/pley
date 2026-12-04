@@ -5,7 +5,7 @@ import { useItem } from "@/api/hooks";
 import type { ItemDetail } from "@/api/types";
 import { makeItem } from "@/test/fixtures";
 import { apiError, mockApi, renderWithProviders } from "@/test/render";
-import { MyListButton } from "./shared";
+import { MyListButton, QualityBadges } from "./shared";
 
 function detail(overrides: Partial<ItemDetail> = {}): ItemDetail {
   return {
@@ -66,5 +66,15 @@ describe("MyListButton", () => {
     await user.click(await screen.findByRole("button", { name: "Add to My List" }));
     expect(await screen.findByText("Only movies and shows can be on my list")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Add to My List" })).toBeInTheDocument();
+  });
+});
+
+describe("QualityBadges", () => {
+  it("says a title's spoilers are hidden beside its quality, and nothing otherwise", () => {
+    const { unmount } = renderWithProviders(<QualityBadges file={undefined} spoilers />);
+    expect(screen.getByText("Spoilers hidden")).toBeInTheDocument();
+    unmount();
+    const { container } = renderWithProviders(<QualityBadges file={undefined} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

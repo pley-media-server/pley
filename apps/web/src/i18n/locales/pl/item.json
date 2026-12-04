@@ -73,6 +73,13 @@
     "remove": "Usuń z Mojej listy",
     "inList": "Na Mojej liście"
   },
+  "spoilers": {
+    "hidden": "Spoilery ukryte",
+    "hide": "Ukryj spoilery",
+    "show": "Pokaż spoilery",
+    "hiddenFor": "Ukryto spoilery: {{title}}",
+    "shownFor": "Pokazano spoilery: {{title}}"
+  },
   "video": {
     "episodeNumber": "Odcinek {{number}}",
     "unavailable": "Niedostępne",

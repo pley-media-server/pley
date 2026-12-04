@@ -381,5 +381,16 @@
     "failed": "Plex 导入失败",
     "cancelled": "Plex 导入已停止",
     "interrupted": "Plex 导入提前结束"
+  },
+  "librarySpoilers": {
+    "label": "剧透",
+    "hint": "其剧集和电影隐藏的内容：标题、简介和剧照。手动隐藏的剧集和电影仍会隐藏。",
+    "choices": {
+      "default": "按“设置 → 剧透”",
+      "new": "隐藏新内容",
+      "always": "隐藏所有内容",
+      "never": "不隐藏新内容"
+    },
+    "menu": "剧透：{{choice}}"
   }
 }

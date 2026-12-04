@@ -15,6 +15,7 @@
     <string name="item_play_named">Odtwórz „%1$s”</string>
     <string name="item_your_rating">Twoja ocena</string>
     <string name="item_part_of">Należy do: %1$s</string>
+    <string name="item_spoilers_hidden">Spoilery ukryte</string>
     <string name="item_read_more">Więcej</string>
     <string name="item_read_less">Mniej</string>
     <string name="item_version">Wersja</string>

@@ -507,6 +507,38 @@ sub test_content_detail_parts_and_chips()
     tkEqual(chips[2].icon, "ellipsis")
 end sub
 
+sub test_content_a_show_whose_spoilers_are_hidden_says_so()
+    server = contentTestServer()
+    show = ParseJson("{""id"":99,""kind"":""show"",""title"":""Severance"",""year"":2022,""child_count"":2,""spoilers_hidden"":true}")
+    tkTrue(contentTile(show, server, false).spoilers, "the shush mark on its poster")
+    tkTrue(contentTile(show, server, true).spoilers, "and on a wide tile")
+    show.spoilers_hidden = false
+    tkFalse(contentTile(show, server, false).DoesExist("spoilers"))
+    show.Delete("spoilers_hidden")
+    tkFalse(contentTile(show, server, false).DoesExist("spoilers"), "the key is left out when they show")
+    ' Its seasons and episodes are hidden too, but only the show's poster is marked.
+    for each kind in ["season", "episode", "movie"]
+        tkFalse(contentTile({ id: 1, kind: kind, title: "A", spoilers_hidden: true }, server, false).DoesExist("spoilers"), kind)
+    end for
+    badged = contentTiles([ParseJson("{""id"":99,""kind"":""show"",""title"":""Severance"",""spoilers_hidden"":true,""media"":{""width"":3840,""height"":2160,""dynamic_range"":""dolby_vision""}}")], server, true)
+    tkEqual(badged[0].qualityBadges, ["4K", "DV"])
+    tkTrue(badged[0].spoilers, "after its quality badges")
+
+    ' A title's page says so after its quality, boxed as it is, with the mark.
+    hidden = { text: "Spoilers hidden", boxed: true, icon: "shush" }
+    movie = { kind: "movie", year: 2021, files: [{ width: 3840, height: 2160, streams: [{ kind: "video", dynamic_range: "hdr10" }] }], spoilers_hidden: true }
+    tkEqual(contentDetailParts(movie), [{ text: "2021" }, { text: "4K", boxed: true }, { text: "HDR", boxed: true }, hidden])
+    tkEqual(contentDetailParts({ kind: "show", year: 2022, child_count: 2, spoilers_hidden: true }), [{ text: "2022" }, { text: "2 seasons" }, hidden], "a show has no quality")
+    episode = { kind: "episode", grandparent_title: "Show", title: "Episode 2", parent_index: 1, index: 2, spoilers_hidden: true }
+    tkEqual(contentDetailParts(episode), [hidden], "its number and title are the line over it")
+    movie.spoilers_hidden = false
+    tkEqual(contentDetailParts(movie).Count(), 3, "not when they show")
+    i18nUse("fr")
+    tkEqual(contentSpoilersPart().text, "Spoilers masqués")
+    i18nUse("zh-TW")
+    tkEqual(contentSpoilersPart().text, "已隱藏劇透")
+end sub
+
 sub test_content_episode_to_watch()
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.4, watched: false }, { progress: 0, watched: false }]), 1, "the one begun")
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: false }]), 1, "else the first not watched")

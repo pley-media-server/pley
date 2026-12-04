@@ -8,7 +8,8 @@
   "badges": {
     "live": "NA ŻYWO",
     "onNow": "TERAZ",
-    "new": "PREMIERA"
+    "new": "PREMIERA",
+    "spoilersHidden": "Spoilery ukryte"
   },
   "keyboard": {
     "field": "pole tekstowe",

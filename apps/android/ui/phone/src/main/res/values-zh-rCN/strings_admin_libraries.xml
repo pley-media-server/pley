@@ -60,6 +60,11 @@
     <string name="admin_libraries_tmdb_collections_off_title">移除 TMDB 合集？</string>
     <string name="admin_libraries_tmdb_collections_off_message">%1$s 中来自 TMDB 的合集将被移除，包括你所做的更改。</string>
     <string name="admin_libraries_tmdb_collections_off_confirm">移除</string>
+    <string name="admin_libraries_spoilers">剧透</string>
+    <string name="admin_libraries_spoilers_default">按“设置 → 剧透”</string>
+    <string name="admin_libraries_spoilers_new">隐藏新内容</string>
+    <string name="admin_libraries_spoilers_always">隐藏所有内容</string>
+    <string name="admin_libraries_spoilers_never">不隐藏新内容</string>
     <string name="admin_libraries_phase_queued">排队中</string>
     <string name="admin_libraries_phase_walking">查找文件</string>
     <string name="admin_libraries_phase_probing">分析媒体</string>

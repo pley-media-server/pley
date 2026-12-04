@@ -10,7 +10,8 @@
       "requests": "请求",
       "server": "服务器",
       "transcoder": "转码器",
-      "network": "网络"
+      "network": "网络",
+      "spoilers": "剧透"
     }
   },
   "form": {
@@ -1065,5 +1066,36 @@
     "paired": "配对于 {{date}}",
     "forget": "忘记 {{device}}",
     "forgotten": "已忘记 {{device}}"
+  },
+  "spoilers": {
+    "title": "剧透",
+    "description": "隐藏剧集和电影的内容，适用于标题和图片会透露谁赢了的节目。在所有应用中生效，也包括 Plex 和 Jellyfin 应用。",
+    "on": "隐藏剧透",
+    "onHint": "关闭后，所有内容照常显示。下方的剧集和电影会保留在列表中，以便再次开启。",
+    "new": {
+      "title": "新内容",
+      "description": "在大家都有机会观看之前，隐藏新内容。",
+      "episodes": "新剧集",
+      "episodesHint": "以集数为标题，不显示简介、客串演员或剧照。",
+      "movies": "新电影",
+      "moviesHint": "不显示简介、宣传语或剧照。",
+      "days": "视为新内容",
+      "daysHint": "从上映之日算起；没有上映日期的，从添加之日算起。隐藏新内容的媒体库也按此计算。",
+      "dayCount_other": "{{count}} 天"
+    },
+    "libraries": {
+      "title": "媒体库",
+      "description": "每个电影或剧集媒体库隐藏的内容，与它在“设置 → 媒体库”中的设置相同。",
+      "none": "还没有电影或剧集媒体库。"
+    },
+    "titles": {
+      "title": "剧集和电影",
+      "description": "一直隐藏，直到你再次显示。剧集的每一集以集数为标题，不显示简介、客串演员或剧照；电影不显示简介或剧照。在标题的 ⋯ 菜单中选择“隐藏剧透”也会将其添加到这里。",
+      "search": "查找剧集或电影",
+      "searchPlaceholder": "查找剧集或电影…",
+      "empty": "还没有隐藏剧透的剧集或电影。",
+      "noMatch": "没有匹配的剧集或电影。",
+      "couldntLoad": "无法加载剧集和电影"
+    }
   }
 }

@@ -171,7 +171,7 @@ sealed class TileView : View
         }
         // Drawn again only when they change, the new over the old for the same item: emptied first,
         // a badge's text and the progress bar blinked as Home came back from a film.
-        var marks = $"{model.Progress}|{model.Unwatched}|{model.Watched}|{string.Join("", model.Badges)}";
+        var marks = $"{model.Progress}|{model.Unwatched}|{model.Watched}|{string.Join("", model.Badges)}|{model.SpoilersHidden}";
         if (marks != overlaysFor || model.Id != overlaysId)
         {
             // Those on their way out already go with their own timer: taken again, they were let go twice.
@@ -431,7 +431,7 @@ sealed class TileView : View
         focusAnimation.Play();
     }
 
-    /// <summary>The progress bar along the bottom, the watched tick or unwatched count top right, badges bottom left.</summary>
+    /// <summary>The progress bar along the bottom, the watched tick or unwatched count top right, badges and the shh mark bottom left.</summary>
     static void Overlays(View well, TileModel model, float w, float h)
     {
         var inset = Ui.Dp(6);
@@ -479,6 +479,7 @@ sealed class TileView : View
         // Bottom left, 6 dp apart; the well doesn't clip, so a badge that would pass the art's edge is
         // left out, with those after it.
         var x = inset;
+        var room = true;
         foreach (var badge in model.Badges)
         {
             var text = Text.Label(badge, PleyType.Badge, PleyColors.Fg);
@@ -486,6 +487,7 @@ sealed class TileView : View
             if (x + width > w - inset)
             {
                 text.Dispose();
+                room = false;
                 break;
             }
             var box = new View
@@ -500,6 +502,21 @@ sealed class TileView : View
             box.Add(text);
             well.Add(box);
             x += width + Ui.Dp(6);
+        }
+        // A show whose spoilers are hidden: the shh mark after the badges, alone in a badge of its own.
+        if (model.SpoilersHidden && room && x + Ui.Dp(22) <= w - inset)
+        {
+            var box = new View
+            {
+                Size = new Size(Ui.Dp(22), Ui.Dp(18)),
+                Position = new Position(x, h - bar - inset - Ui.Dp(18)),
+                BackgroundColor = PleyColors.OnArt,
+                CornerRadius = round,
+            };
+            var glyph = Icons.Shush(14, PleyColors.Fg);
+            glyph.Position = new Position(Ui.Dp(4), Ui.Dp(2));
+            box.Add(glyph);
+            well.Add(box);
         }
     }
 }

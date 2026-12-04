@@ -21,6 +21,23 @@ enum class LibraryKind(override val wire: String) : WireEnum {
 }
 
 /**
+ * What a movie or show library's titles hide of themselves
+ * (apps/server/src/library/mod.rs, `LibrarySpoilers`): as Settings →
+ * Spoilers says of new titles, new ones, every one, or none but those
+ * hidden by hand.
+ */
+@Serializable(with = LibrarySpoilers.Serializer::class)
+enum class LibrarySpoilers(override val wire: String) : WireEnum {
+    Default("default"),
+    New("new"),
+    Always("always"),
+    Never("never"),
+    ;
+
+    object Serializer : LenientEnumSerializer<LibrarySpoilers>("LibrarySpoilers", LibrarySpoilers.entries, LibrarySpoilers.Default)
+}
+
+/**
  * A library: GET /api/libraries (in the profile's own order, else the one
  * administrators chose) and GET /api/libraries/{id}
  * (apps/server/src/api/libraries.rs, `LibraryDto`). Times are unix seconds.
@@ -44,6 +61,8 @@ data class Library(
      * say, and always makes them.
      */
     val tmdbCollections: Boolean = true,
+    /** What its episodes and movies hide; an older server doesn't say. */
+    val spoilers: LibrarySpoilers? = null,
 )
 
 /** `{ ids }`: the body of PUT /api/me/libraries/order, every library the profile may open once, in its order. */

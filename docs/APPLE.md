@@ -164,8 +164,11 @@ behind it.
   row's shape: stills for Continue Watching and episodes, posters for
   films and shows, squares for music. A tile shows its picture, its title
   and a second line (the year, "S2 · E5", the artist), how far it was
-  played, a check once watched, and a show's unwatched episodes; VoiceOver
-  reads it as one ("Arrival, 2016", "watched"). Tiles grow with the text
+  played, a check once watched, and a show's unwatched episodes. A show
+  whose spoilers are hidden has a finger to the lips, Pley's own drawing,
+  in a small tag at its poster's bottom left, as on the web. VoiceOver
+  reads a tile as one ("Arrival, 2016", "watched", and "Spoilers hidden"
+  for such a show). Tiles grow with the text
   size, up to 1.6 times. Pictures are fetched at the width they show,
   rounded up to a multiple of 64 pixels, and fade in except under Reduce
   Motion. A tile, an item page's poster, or a playlist's or history's
@@ -334,7 +337,11 @@ behind it.
   episode's show and season, a season's show, as links. Under the title,
   one line of facts read by VoiceOver as one: the year (a show's years,
   "3 seasons"), the running time, the content rating, the critics' rating
-  and the file's quality badges ("4K", "DV", "Atmos"). Then **Play** or
+  and the file's quality badges ("4K", "DV", "Atmos"). When the title's
+  spoilers are hidden (a show, its seasons and episodes, or a movie),
+  "Spoilers hidden" follows them with the shh mark, in a tag like theirs,
+  or stands in their place on a show's or season's page, which has none.
+  Then **Play** or
   **Resume**, with how far it was played and the time left (a show or
   season plays its next episode: "Play S1 · E3"), **From start** when
   part played, **Play on…** while another of the profile's devices takes

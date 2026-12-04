@@ -50,18 +50,133 @@ pub(crate) const VISIBLE: &str = "((SELECT all_libs FROM me)
                        WHERE r.user_id = (SELECT uid FROM me) AND r.kind = 'show'
                          AND l.item_id IN (i.id, i.parent_id, i.grandparent_id))))";
 
+/// What the spoiler settings ([`crate::settings::Settings::spoilers`]) ask
+/// of this query, read once from the saved settings, with their defaults
+/// when they were never saved: whether any title is labeled
+/// [`SPOILER_LABEL`] and any library chose for itself
+/// ([`crate::library::LibrarySpoilers`]), so a server with neither looks
+/// for neither; which new titles hide theirs, and the first day that
+/// counts as new.
+macro_rules! spoil_cte {
+    () => {
+        "spoil(labels, libraries, episodes, movies, since) AS (
+            SELECT on_ AND EXISTS (SELECT 1 FROM item_labels WHERE label = 'no-spoilers'),
+                   on_ AND EXISTS (SELECT 1 FROM libraries WHERE spoilers <> 'default'),
+                   on_ AND COALESCE(json_extract(s, '$.spoilers_new_episodes'), 0),
+                   on_ AND COALESCE(json_extract(s, '$.spoilers_new_movies'), 0),
+                   date('now', '-' || COALESCE(json_extract(s, '$.spoilers_new_days'), 7) || ' days')
+            FROM (SELECT s, COALESCE(json_extract(s, '$.spoilers'), 1) AS on_
+                  FROM (SELECT (SELECT value FROM settings WHERE key = 'server') AS s)))"
+    };
+}
+
+/// What item `i`'s library chose ([`crate::library::LibrarySpoilers`]).
+macro_rules! spoiler_library {
+    () => {
+        "CASE WHEN (SELECT libraries FROM spoil)
+              THEN (SELECT sl.spoilers FROM libraries sl WHERE sl.id = i.library_id) ELSE 'default' END"
+    };
+}
+
+/// Whether item `i`, its season or its show has the [`SPOILER_LABEL`] label
+/// (`item_labels` matches labels whatever their case).
+macro_rules! spoiler_labeled {
+    () => {
+        "((SELECT labels FROM spoil) AND EXISTS (SELECT 1 FROM item_labels sl
+            WHERE sl.label = 'no-spoilers' AND sl.item_id IN (i.id, i.parent_id, i.grandparent_id)))"
+    };
+}
+
+/// Whether item `i` is in a library that hides every title's spoilers.
+macro_rules! spoiler_always {
+    () => {
+        concat!("((", spoiler_library!(), ") = 'always')")
+    };
+}
+
+/// Whether item `i` is an episode or movie new enough for its library, or
+/// the settings, to hide its spoilers: it came out (or, without a date,
+/// was added) in the last days the settings name.
+macro_rules! spoiler_new {
+    () => {
+        concat!(
+            "(i.kind IN ('episode', 'movie')
+              AND COALESCE(i.release_date, date(i.added_at, 'unixepoch')) >= (SELECT since FROM spoil)
+              AND CASE ",
+            spoiler_library!(),
+            " WHEN 'new' THEN 1 WHEN 'default'
+                  THEN i.kind = 'episode' AND (SELECT episodes FROM spoil) OR i.kind = 'movie' AND (SELECT movies FROM spoil)
+                  ELSE 0 END)"
+        )
+    };
+}
+
+/// Whether item `i` is an episode, season or movie whose spoilers are
+/// hidden ([`ItemRow::spoiler_safe`]): what it's about isn't shown, anywhere.
+macro_rules! spoiler_safe {
+    () => {
+        concat!(
+            "((i.kind IN ('episode', 'season', 'movie') AND (",
+            spoiler_labeled!(),
+            " OR ",
+            spoiler_always!(),
+            ")) OR ",
+            spoiler_new!(),
+            ")"
+        )
+    };
+}
+
+/// The label that hides what a title is about: a show's episodes' titles,
+/// synopses and stills, or a movie's synopsis and stills, in every app and
+/// the compatibility APIs.
+pub const SPOILER_LABEL: &str = "no-spoilers";
+
+/// [`spoil_cte!`] for a query of its own, after [`ME_CTE`]: `{ME_CTE}, {SPOIL_CTE}`.
+pub(crate) const SPOIL_CTE: &str = spoil_cte!();
+
+/// [`spoiler_safe!`] of item `i`, in a query with [`SPOIL_CTE`].
+pub(crate) const SPOILER_SAFE: &str = spoiler_safe!();
+
 /// Columns of [`ItemRow`]; callers add `WHERE {VISIBLE} AND …`.
 /// The `me` CTE that [`VISIBLE`] reads (binds the user id).
 pub(crate) const ME_CTE: &str = me_cte!();
 
 const SUMMARY_SELECT: &str = concat!(
     me_cte!(),
+    ", ",
+    spoil_cte!(),
     "
-SELECT i.id, i.library_id, i.kind, i.title, i.sort_title, i.year, i.idx, i.disc,
+SELECT i.id, i.library_id, i.kind,
+       CASE WHEN i.kind = 'episode' AND ",
+    spoiler_safe!(),
+    " THEN COALESCE('Episode ' || i.idx, i.release_date, 'Episode') ELSE i.title END AS title,
+       CASE WHEN i.kind = 'episode' AND ",
+    spoiler_safe!(),
+    " THEN COALESCE(CASE WHEN i.idx IS NOT NULL THEN printf('Episode %05d', i.idx) END, i.release_date, 'Episode')
+              ELSE i.sort_title END AS sort_title,
+       i.year, i.idx, i.disc,
        i.parent_id, p.title AS parent_title, p.idx AS parent_idx,
        i.grandparent_id, gp.title AS grandparent_title,
-       i.duration_ms, i.rating, i.added_at, i.updated_at, i.summary, i.release_date, i.extra_type,
-       i.poster IS NOT NULL AS has_poster, i.backdrop IS NOT NULL AS has_backdrop, i.thumb IS NOT NULL AS has_thumb,
+       i.duration_ms, i.rating, i.added_at, i.updated_at,
+       CASE WHEN ",
+    spoiler_safe!(),
+    " THEN NULL ELSE i.summary END AS summary,
+       i.release_date, i.extra_type,
+       i.poster IS NOT NULL AS has_poster, i.backdrop IS NOT NULL AS has_backdrop,
+       i.thumb IS NOT NULL AND NOT ",
+    spoiler_safe!(),
+    " AS has_thumb,
+       ",
+    spoiler_safe!(),
+    " AS spoiler_safe,
+       (",
+    spoiler_safe!(),
+    " OR i.kind = 'show' AND (",
+    spoiler_labeled!(),
+    " OR ",
+    spoiler_always!(),
+    ")) AS spoilers_hidden,
        COALESCE(p.poster IS NOT NULL, 0) AS parent_has_poster, COALESCE(p.backdrop IS NOT NULL, 0) AS parent_has_backdrop,
        p.updated_at AS parent_updated_at,
        COALESCE(gp.poster IS NOT NULL, 0) AS grandparent_has_poster, COALESCE(gp.backdrop IS NOT NULL, 0) AS grandparent_has_backdrop,
@@ -110,6 +225,16 @@ pub struct ItemRow {
     pub has_poster: bool,
     pub has_backdrop: bool,
     pub has_thumb: bool,
+    /// An episode or season of a show labeled [`SPOILER_LABEL`], a movie
+    /// with the label, or an episode or movie the spoiler settings or its
+    /// library count as hidden. The query already put an episode's number
+    /// (or air date) in its title and sort title (the number zero-padded,
+    /// so episodes sort in order), and left out the synopsis and
+    /// `has_thumb`; its still is the backdrop (an episode's, its show's).
+    pub spoiler_safe: bool,
+    /// [`ItemRow::spoiler_safe`], or a show labeled [`SPOILER_LABEL`]
+    /// ([`ItemSummary::spoilers_hidden`]).
+    pub spoilers_hidden: bool,
     pub parent_has_poster: bool,
     pub parent_has_backdrop: bool,
     pub parent_updated_at: Option<i64>,
@@ -195,6 +320,12 @@ pub struct ItemSummary {
     /// An audiobook's writers, for the line under its cover.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub authors: Option<Vec<String>>,
+    /// What this title is about is hidden: a show labeled `no-spoilers`
+    /// and its seasons and episodes, a movie with the label, or an episode
+    /// or movie new enough for the spoiler settings. Apps say so. Left out
+    /// when false.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub spoilers_hidden: bool,
 }
 
 /// A title's best file (a show's files on average), for library listings:
@@ -578,7 +709,13 @@ impl ItemRow {
         } else {
             None
         };
-        let thumb_url = matches!(self.kind.as_str(), "movie" | "episode" | "extra").then(|| own("thumb"));
+        // A spoiler-safe episode's or movie's still is the backdrop, at the
+        // backdrop's address, so a still an app kept isn't shown.
+        let thumb_url = if self.spoiler_safe && matches!(self.kind.as_str(), "episode" | "movie") {
+            backdrop_url.clone()
+        } else {
+            matches!(self.kind.as_str(), "movie" | "episode" | "extra").then(|| own("thumb"))
+        };
         let watched = match self.kind.as_str() {
             "show" | "season" | "audiobook" => {
                 let leaves = self.leaf_count.unwrap_or(0);
@@ -622,6 +759,7 @@ impl ItemRow {
             extra_type: self.extra_type.clone(),
             media: None,
             authors: self.authors.as_deref().and_then(|a| serde_json::from_str(a).ok()),
+            spoilers_hidden: self.spoilers_hidden,
         }
     }
 
@@ -743,6 +881,67 @@ pub async fn is_visible(db: &Db, user_id: i64, item_id: i64) -> sqlx::Result<boo
         me_cte!()
     );
     sqlx::query_scalar(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(item_id).fetch_one(&db.read).await
+}
+
+/// Whether `item_id` is a spoiler-safe episode, season or movie
+/// ([`ItemRow::spoiler_safe`]), for what is asked for by id alone: artwork
+/// and seek previews.
+pub async fn spoiler_safe(db: &Db, item_id: i64) -> sqlx::Result<bool> {
+    let safe: Option<bool> =
+        sqlx::query_scalar(concat!("WITH ", spoil_cte!(), " SELECT ", spoiler_safe!(), " FROM items i WHERE i.id = ?"))
+            .bind(item_id)
+            .fetch_optional(&db.read)
+            .await?;
+    Ok(safe.unwrap_or(false))
+}
+
+/// The shows and movies whose spoilers are hidden by hand: labeled
+/// [`SPOILER_LABEL`], or (a show) with a season or episode that is. By
+/// title; whether the spoiler settings are on or not.
+pub async fn spoiler_titles(db: &Db, user_id: i64) -> sqlx::Result<Vec<ItemRow>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SUMMARY_SELECT} WHERE {VISIBLE} AND i.kind IN ('show', 'movie') AND i.id IN (
+             SELECT COALESCE(c.grandparent_id, c.parent_id, c.id) FROM item_labels l JOIN items c ON c.id = l.item_id
+             WHERE l.label = '{SPOILER_LABEL}')
+         ORDER BY i.sort_title"
+    )))
+    .bind(user_id)
+    .fetch_all(&db.read)
+    .await
+}
+
+/// Every library's listings change: what the spoiler settings hide did
+/// (`listing_versions`, which tag the listings apps keep).
+pub async fn spoilers_changed(db: &Db, library_id: Option<i64>) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO listing_versions (scope, id, version)
+         SELECT 'library', id, 1 FROM libraries WHERE ?1 IS NULL OR id = ?1
+         ON CONFLICT (scope, id) DO UPDATE SET version = version + 1",
+    )
+    .bind(library_id)
+    .execute(&db.write)
+    .await?;
+    Ok(())
+}
+
+/// Hides what show or movie `id` is about, or shows it again: puts
+/// [`SPOILER_LABEL`] on it, or takes it off it and a show's seasons and
+/// episodes (where Kometa or a Plex import may have put it too).
+pub async fn hide_spoilers(db: &Db, id: i64, hidden: bool) -> sqlx::Result<()> {
+    if hidden {
+        return crate::labels::edit(db, id, &[SPOILER_LABEL.to_owned()], &[]).await;
+    }
+    sqlx::query(
+        "DELETE FROM item_labels WHERE label = ?
+           AND item_id IN (SELECT id FROM items WHERE id = ? OR parent_id = ? OR grandparent_id = ?)",
+    )
+    .bind(SPOILER_LABEL)
+    .bind(id)
+    .bind(id)
+    .bind(id)
+    .execute(&db.write)
+    .await?;
+    Ok(())
 }
 
 pub async fn item(db: &Db, user_id: i64, item_id: i64) -> sqlx::Result<Option<ItemRow>> {
@@ -1192,15 +1391,22 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
     let markers = crate::markers::for_item(db, row.id).await?;
     // Seasons have the cast and crew of their show.
     let credits_of = if row.kind == "season" { row.parent_id.unwrap_or(row.id) } else { row.id };
-    let (cast, crew) =
+    let (mut cast, crew): (Vec<_>, Vec<_>) =
         crate::people::for_item(db, credits_of).await?.into_iter().partition(|c| c.role == crate::people::Role::Actor);
     let book = if row.kind == "audiobook" { BookDetail::of(db, row.id).await? } else { None };
+    // A spoiler-safe episode's guest stars (a quiz's contestants), original
+    // title and tagline would give it away too; a movie keeps its cast and
+    // original title, and loses its tagline with its synopsis.
+    let episode = row.spoiler_safe && row.kind == "episode";
+    if episode {
+        cast.clear();
+    }
     let mut summary = row.to_summary();
     summary.summary = row.summary;
     Ok(ItemDetail {
         summary,
-        original_title: detail.original_title,
-        tagline: detail.tagline,
+        original_title: detail.original_title.filter(|_| !episode),
+        tagline: detail.tagline.filter(|_| !row.spoiler_safe),
         genres: detail.genres.and_then(|g| serde_json::from_str(&g).ok()).unwrap_or_default(),
         studio: detail.studio,
         content_rating: detail.content_rating,
@@ -2151,6 +2357,8 @@ impl ItemRow {
             has_poster: false,
             has_backdrop: false,
             has_thumb: false,
+            spoiler_safe: false,
+            spoilers_hidden: false,
             parent_has_poster: false,
             parent_has_backdrop: false,
             parent_updated_at: None,
@@ -2309,6 +2517,238 @@ mod tests {
         let mut track = ItemRow::test_row(3, "track", "Song");
         (track.disc, track.parent_idx) = (Some(2), Some(7));
         assert_eq!(track.to_summary().parent_index, Some(2), "tracks show their disc number");
+    }
+
+    #[tokio::test]
+    async fn a_no_spoilers_show_hides_its_episodes_titles_synopses_and_stills() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 0).await;
+        let add = |id: i64, kind: &'static str, title: &'static str, parent: Option<i64>, show: Option<i64>| {
+            let db = db.clone();
+            async move {
+                sqlx::query(
+                    "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at,
+                                        parent_id, grandparent_id, summary, thumb, backdrop)
+                     VALUES (?, 1, ?, ?, ?, ?, 0, 7, ?, ?, 'Who went home.', 'blob:still.jpg',
+                             CASE WHEN ? IN ('show', 'movie') THEN 'blob:art.jpg' END)",
+                )
+                .bind(id)
+                .bind(kind)
+                .bind(format!("item-{id}"))
+                .bind(title)
+                .bind(title)
+                .bind(parent)
+                .bind(show)
+                .bind(kind)
+                .execute(&db.write)
+                .await
+                .unwrap();
+            }
+        };
+        add(10, "show", "Jeopardy!", None, None).await;
+        add(11, "season", "Season 42", Some(10), None).await;
+        add(12, "episode", "Show #9421 - Alice vs Bob", Some(11), Some(10)).await;
+        add(13, "episode", "Show #9422 - Carol vs Dan", Some(11), Some(10)).await;
+        add(20, "show", "Lost", None, None).await;
+        add(21, "season", "Season 1", Some(20), None).await;
+        add(22, "episode", "Pilot", Some(21), Some(20)).await;
+        sqlx::query("UPDATE items SET idx = 57 WHERE id = 12").execute(&db.write).await.unwrap();
+        sqlx::query("UPDATE items SET release_date = '2026-11-10' WHERE id = 13").execute(&db.write).await.unwrap();
+
+        // Unlabeled: as it was.
+        let pilot = item(&db, 1, 22).await.unwrap().unwrap();
+        assert!(!pilot.spoiler_safe);
+        assert_eq!(
+            (pilot.title.as_str(), pilot.summary.as_deref(), pilot.has_thumb),
+            ("Pilot", Some("Who went home."), true)
+        );
+        assert_eq!(pilot.to_summary().thumb_url.as_deref(), Some("/api/items/22/images/thumb?v=7"));
+
+        let search = |q: &'static str| {
+            let db = db.clone();
+            async move { crate::search::items(&db, 1, q, 10).await.unwrap().iter().map(|r| r.id).collect::<Vec<_>>() }
+        };
+        assert_eq!(search("Alice").await, [12]);
+
+        // The label on the show, whatever its case, covers its seasons and episodes.
+        crate::labels::edit(&db, 10, &["No-Spoilers".to_owned()], &[]).await.unwrap();
+        assert!(search("Alice").await.is_empty(), "not found by the title it hides");
+        let ep = item(&db, 1, 12).await.unwrap().unwrap();
+        assert!(ep.spoiler_safe);
+        assert_eq!(
+            (ep.title.as_str(), ep.sort_title.as_str()),
+            ("Episode 57", "Episode 00057"),
+            "sorts after Episode 9"
+        );
+        assert_eq!((ep.summary.as_deref(), ep.has_thumb), (None, false));
+        let summary = ep.to_summary();
+        assert_eq!(summary.thumb_url.as_deref(), Some("/api/items/10/images/backdrop?v=7"), "the show's backdrop");
+        assert_eq!(summary.grandparent_title.as_deref(), Some("Jeopardy!"));
+        // Without an episode number, the air date (printf would make it
+        // "Episode 00000", which sorts every such episode the same).
+        let dated = item(&db, 1, 13).await.unwrap().unwrap();
+        assert_eq!((dated.title.as_str(), dated.sort_title.as_str()), ("2026-11-10", "2026-11-10"));
+        // The season keeps its title, not its synopsis.
+        let season = item(&db, 1, 11).await.unwrap().unwrap();
+        assert_eq!((season.title.as_str(), season.summary.as_deref()), ("Season 42", None));
+        assert_eq!(season.to_summary().thumb_url, None);
+        // Lists and the detail page say the same.
+        let mut listed: Vec<String> = children(&db, 1, 11).await.unwrap().into_iter().map(|r| r.title).collect();
+        listed.sort();
+        assert_eq!(listed, ["2026-11-10", "Episode 57"]);
+        assert!(item_detail(&db, ep).await.unwrap().summary.summary.is_none());
+        // The badge: the show, its seasons and episodes say so (the JSON
+        // leaves it out when false); another show doesn't.
+        let show = item(&db, 1, 10).await.unwrap().unwrap();
+        assert!(!show.spoiler_safe && show.to_summary().spoilers_hidden);
+        assert!(summary.spoilers_hidden && season.to_summary().spoilers_hidden);
+        let pilot = item(&db, 1, 22).await.unwrap().unwrap().to_summary();
+        assert!(!pilot.spoilers_hidden);
+        assert!(serde_json::to_value(&pilot).unwrap().get("spoilers_hidden").is_none());
+        assert_eq!(serde_json::to_value(&summary).unwrap()["spoilers_hidden"], true);
+        // Artwork asked for by id alone.
+        assert!(spoiler_safe(&db, 12).await.unwrap() && spoiler_safe(&db, 11).await.unwrap());
+        assert!(!spoiler_safe(&db, 10).await.unwrap(), "the show itself is shown as it is");
+        assert!(!spoiler_safe(&db, 22).await.unwrap() && !spoiler_safe(&db, 99).await.unwrap());
+        // Another show is untouched.
+        assert_eq!(item(&db, 1, 22).await.unwrap().unwrap().title, "Pilot");
+
+        // Turned off, every title is as it is, and the labels stay.
+        let settings = |json: &'static str| {
+            let db = db.clone();
+            async move {
+                sqlx::query("INSERT OR REPLACE INTO settings (key, value) VALUES ('server', ?)")
+                    .bind(json)
+                    .execute(&db.write)
+                    .await
+                    .unwrap();
+            }
+        };
+        settings(r#"{"spoilers": false}"#).await;
+        let ep = item(&db, 1, 12).await.unwrap().unwrap();
+        assert_eq!(
+            (ep.title.as_str(), ep.spoiler_safe, ep.to_summary().spoilers_hidden),
+            ("Show #9421 - Alice vs Bob", false, false)
+        );
+        assert!(!item(&db, 1, 10).await.unwrap().unwrap().to_summary().spoilers_hidden);
+        assert!(!spoiler_safe(&db, 12).await.unwrap());
+        // Settings → Spoilers lists it all the same.
+        let listed: Vec<i64> = spoiler_titles(&db, 1).await.unwrap().iter().map(|r| r.id).collect();
+        assert_eq!(listed, [10]);
+
+        // New episodes and movies: what came out in the last days named
+        // (or, without a date, was added then).
+        add(30, "movie", "New Movie", None, None).await;
+        add(31, "movie", "Old Movie", None, None).await;
+        sqlx::query("UPDATE items SET release_date = date('now', '-2 days') WHERE id IN (22, 30)")
+            .execute(&db.write)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE items SET release_date = date('now', '-30 days') WHERE id = 31")
+            .execute(&db.write)
+            .await
+            .unwrap();
+        settings(r#"{"spoilers": true, "spoilers_new_episodes": true, "spoilers_new_days": 7}"#).await;
+        let pilot = item(&db, 1, 22).await.unwrap().unwrap();
+        assert!(pilot.spoiler_safe && pilot.to_summary().spoilers_hidden);
+        assert_eq!(Some(pilot.title.as_str()), pilot.release_date.as_deref(), "titled by its air date");
+        assert_eq!(pilot.summary, None);
+        assert!(!item(&db, 1, 21).await.unwrap().unwrap().to_summary().spoilers_hidden, "its season isn't new");
+        assert!(!item(&db, 1, 30).await.unwrap().unwrap().spoiler_safe, "movies weren't asked for");
+        settings(r#"{"spoilers_new_movies": true, "spoilers_new_days": 7}"#).await;
+        assert!(!item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe, "episodes weren't asked for");
+        let movie = item(&db, 1, 30).await.unwrap().unwrap();
+        assert!(movie.spoiler_safe && spoiler_safe(&db, 30).await.unwrap());
+        // A movie keeps its title, and its still is its backdrop.
+        assert_eq!((movie.title.as_str(), movie.summary.as_deref(), movie.has_thumb), ("New Movie", None, false));
+        assert_eq!(movie.to_summary().thumb_url.as_deref(), Some("/api/items/30/images/backdrop?v=7"));
+        assert!(!item(&db, 1, 31).await.unwrap().unwrap().spoiler_safe, "out a month ago");
+        settings(r#"{"spoilers_new_movies": true, "spoilers_new_days": 60}"#).await;
+        assert!(item(&db, 1, 31).await.unwrap().unwrap().spoiler_safe);
+        // Without a release date, the day it was added.
+        sqlx::query("UPDATE items SET release_date = NULL, added_at = 0 WHERE id = 31")
+            .execute(&db.write)
+            .await
+            .unwrap();
+        assert!(!item(&db, 1, 31).await.unwrap().unwrap().spoiler_safe);
+        sqlx::query("UPDATE items SET added_at = ? WHERE id = 31")
+            .bind(crate::util::now())
+            .execute(&db.write)
+            .await
+            .unwrap();
+        assert!(item(&db, 1, 31).await.unwrap().unwrap().spoiler_safe);
+
+        // Hidden by hand: a movie, and a show whose season Kometa labeled.
+        sqlx::query("DELETE FROM settings").execute(&db.write).await.unwrap();
+        let defaults = crate::settings::Settings::default();
+        assert_eq!(
+            (
+                defaults.spoilers,
+                defaults.spoilers_new_episodes,
+                defaults.spoilers_new_movies,
+                defaults.spoilers_new_days
+            ),
+            (true, false, false, 7),
+            "the defaults `spoil_cte!` reads when the settings were never saved"
+        );
+        assert!(!item(&db, 1, 30).await.unwrap().unwrap().spoiler_safe);
+        hide_spoilers(&db, 30, true).await.unwrap();
+        assert!(item(&db, 1, 30).await.unwrap().unwrap().spoiler_safe);
+        crate::labels::edit(&db, 21, &[SPOILER_LABEL.to_owned()], &[]).await.unwrap();
+        assert!(item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe, "the season's label");
+        assert!(!item(&db, 1, 20).await.unwrap().unwrap().to_summary().spoilers_hidden, "not the whole show");
+        let listed: Vec<i64> = spoiler_titles(&db, 1).await.unwrap().iter().map(|r| r.id).collect();
+        assert_eq!(listed, [10, 20, 30], "by title: Jeopardy!, Lost, New Movie");
+        // Shown again: the label comes off the show, its seasons and episodes.
+        hide_spoilers(&db, 20, false).await.unwrap();
+        hide_spoilers(&db, 10, false).await.unwrap();
+        hide_spoilers(&db, 30, false).await.unwrap();
+        assert!(spoiler_titles(&db, 1).await.unwrap().is_empty());
+        assert_eq!(item(&db, 1, 12).await.unwrap().unwrap().title, "Show #9421 - Alice vs Bob");
+        assert!(!item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe);
+
+        // A library's own choice. Every title: its episodes, seasons and
+        // movies hide theirs, and its shows say so.
+        let library = |choice: &'static str| {
+            let db = db.clone();
+            async move {
+                sqlx::query("UPDATE libraries SET spoilers = ? WHERE id = 1")
+                    .bind(choice)
+                    .execute(&db.write)
+                    .await
+                    .unwrap();
+            }
+        };
+        library("always").await;
+        assert!(
+            item(&db, 1, 12).await.unwrap().unwrap().spoiler_safe
+                && item(&db, 1, 11).await.unwrap().unwrap().spoiler_safe
+        );
+        assert!(spoiler_safe(&db, 31).await.unwrap(), "a movie, asked for by id");
+        let show = item(&db, 1, 10).await.unwrap().unwrap();
+        assert!(!show.spoiler_safe && show.to_summary().spoilers_hidden);
+        // New ones, whatever the settings say of new titles: the pilot came
+        // out two days ago, the season isn't new.
+        library("new").await;
+        assert!(item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe);
+        assert!(
+            !item(&db, 1, 12).await.unwrap().unwrap().spoiler_safe
+                && !item(&db, 1, 21).await.unwrap().unwrap().spoiler_safe
+        );
+        // None but those hidden by hand, whatever the settings say.
+        library("never").await;
+        settings(r#"{"spoilers_new_episodes": true}"#).await;
+        assert!(!item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe);
+        hide_spoilers(&db, 20, true).await.unwrap();
+        assert!(item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe, "by hand");
+        hide_spoilers(&db, 20, false).await.unwrap();
+        library("default").await;
+        assert!(item(&db, 1, 22).await.unwrap().unwrap().spoiler_safe, "as the settings say");
+        // Turned off, a library's choice hides nothing either.
+        library("always").await;
+        settings(r#"{"spoilers": false}"#).await;
+        assert!(!item(&db, 1, 12).await.unwrap().unwrap().spoiler_safe);
+        assert!(!item(&db, 1, 10).await.unwrap().unwrap().to_summary().spoilers_hidden);
     }
 
     /// A database with a user (1), a movie library (1) and movies 1..=`n`.

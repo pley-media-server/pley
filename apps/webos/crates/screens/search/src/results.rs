@@ -6,7 +6,8 @@
 use pley_base::{ImageRequest, MarkGlyph};
 use pley_core::ApiError;
 use pley_core::format::{
-    card_subtitle, episode_label, format_time_left, is_in_progress, progress_fraction, season_title, unwatched_count,
+    card_subtitle, episode_label, format_time_left, is_in_progress, progress_fraction, season_title, spoilers_mark,
+    unwatched_count,
 };
 use pley_core::model::{
     DiscoverPage, DiscoverTitle, ItemKind, ItemSummary, LiveChannel, LiveProgram, PersonSummary, SearchResults,
@@ -110,6 +111,8 @@ pub struct ResultTile {
     pub watched: bool,
     /// A show's or season's unwatched episodes.
     pub unwatched: u32,
+    /// A show whose spoilers are hidden: the shh on its poster.
+    pub spoilers: bool,
     /// The page Select opens.
     pub opens: Route,
 }
@@ -228,6 +231,7 @@ pub fn person_tile(person: &PersonSummary, resolve: Resolve) -> ResultTile {
         progress: None,
         watched: false,
         unwatched: 0,
+        spoilers: false,
         opens: Route::Person { id: person.id },
     }
 }
@@ -275,6 +279,7 @@ pub fn item_tile(item: &ItemSummary, kind: TileKind, resolve: Resolve) -> Result
         progress: in_progress.then(|| progress_fraction(item.user_state.position_ms, item.duration_ms)),
         watched: item.user_state.watched && unwatched == 0,
         unwatched: unwatched.clamp(0, i64::from(u32::MAX)) as u32,
+        spoilers: spoilers_mark(item),
         opens: opens(item),
     }
 }

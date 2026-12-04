@@ -102,7 +102,7 @@ function contentTile(item as object, server as string, wide as boolean) as objec
             if kind = "episode" and showTitle <> "" and code <> "" then subtitle = code + " · " + left
         end if
     end if
-    return {
+    tile = {
         title: title,
         subtitle: subtitle,
         place: placeLine,
@@ -118,6 +118,11 @@ function contentTile(item as object, server as string, wide as boolean) as objec
         positionMs: position,
         durationMs: duration
     }
+    ' A show whose spoilers are hidden has the shush mark on its poster
+    ' (Tile), as on the other apps: its episodes' bare titles would look
+    ' like a fault without it. Its seasons and episodes don't.
+    if kind = "show" and httpTrue(item.spoilers_hidden) then tile.spoilers = true
+    return tile
 end function
 
 ' The picture of a tile, width pixels wide (0: the tile's own size): for
@@ -896,9 +901,10 @@ function contentItemBadges(item as object) as object
 end function
 
 ' The title page's line as MetaRow draws it, as Android TV's: [{ text,
-' boxed, star }], the content rating and the quality boxed, the score
-' after a star. An episode's "S1 E2 · Pilot" is the line over it
-' (contentDetail's context).
+' boxed, star, icon }], the content rating and the quality boxed, the
+' score after a star. An episode's "S1 E2 · Pilot" is the line over it
+' (contentDetail's context). A title whose spoilers are hidden says so
+' last, boxed beside its quality with the shush mark.
 function contentDetailParts(detail as object) as object
     kind = httpString(detail.kind)
     parts = []
@@ -918,7 +924,13 @@ function contentDetailParts(detail as object) as object
     for each badge in contentItemBadges(detail)
         parts.Push({ text: badge, boxed: true })
     end for
+    if httpTrue(detail.spoilers_hidden) then parts.Push(contentSpoilersPart())
     return parts
+end function
+
+' "Spoilers hidden" with the shush mark, boxed as the quality is (MetaRow).
+function contentSpoilersPart() as object
+    return { text: t("browse.title.spoilersHidden"), boxed: true, icon: "shush" }
 end function
 
 ' The title page's buttons as chips (ChipRow), as Android TV's: the first,

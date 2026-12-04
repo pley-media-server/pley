@@ -54,6 +54,12 @@ ICONS["trash-2"] ??= {
   filled: false,
   paths: ["M10 11v6", "M14 11v6", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", "M3 6h18", "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"],
 };
+// Pley's own mark for a title whose spoilers are hidden, drawn on Lucide's
+// grid beside its icons (Shush.kt).
+ICONS.shush = {
+  filled: false,
+  paths: [...readFileSync(join(root, "apps/android/core/designsystem/src/main/kotlin/app/pley/android/designsystem/icon/Shush.kt"), "utf8").matchAll(/^\s+"(M[^"]+)",$/gm)].map((m) => m[1]),
+};
 
 /** Icon [name], [size] px, in [color], with its top left at (x, y), as SVG elements. */
 function icon(name, size, color, x = 0, y = 0) {
@@ -100,6 +106,8 @@ for (const name of ["skip-back", "skip-forward"]) add(`icon-${name}-48.png`, 48,
 for (const name of ["play", "pause"]) add(`icon-${name}-52.png`, 52, 52, icon(name, 52, "#ffffff"));
 // Skip Intro's chevrons after its words, 36 px (18 dp), as Android TV's.
 add("icon-chevrons-right-36.png", 36, 36, icon("chevrons-right", 36, "#ffffff"));
+// The spoilers mark in a tile's badge and a page's chip.
+add("icon-shush-28.png", 28, 28, icon("shush", 28, "#ffffff"));
 
 // Rounded boxes to tint: corners of 4 (badges), 6 (the focus in lists: the
 // rail, Settings' rows, side panels), 8 (tiles, buttons and the player's

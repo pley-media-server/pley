@@ -11,6 +11,11 @@ describes how they are made.
 
 ### Added
 
+- Spoiler protection for competition shows: hide a show or movie from
+  its ⋯ menu or Settings → Spoilers (or with a `no-spoilers` label), a
+  whole library from its settings, or new episodes and movies for a few
+  days, and its episodes are titled by number, without descriptions,
+  guest stars or stills, in every app and in Plex and Jellyfin apps.
 - `.strm` files can point to a local media file path as well as an `http` or `https` address.
 - Polish (`pl`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or

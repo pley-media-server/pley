@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.pley.android.data.ServerAdmin
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibrarySpoilers
 import app.pley.android.model.PleyJson
 import app.pley.android.model.admin.LibraryChange
 import app.pley.android.model.admin.LibraryScan
@@ -42,6 +43,8 @@ data class LibraryForm(
     val paths: List<String> = emptyList(),
     /** Pley makes the library's collections from TMDB; only a film library shows and sends it. */
     val tmdbCollections: Boolean = true,
+    /** What its titles hide; only a movie or show library shows and sends it. */
+    val spoilers: LibrarySpoilers = LibrarySpoilers.Default,
     /** Saving was tried without a folder: said before anything is sent, as the web does. */
     val noFolder: Boolean = false,
 )
@@ -83,7 +86,13 @@ class LibraryAdminViewModel(admin: ServerAdmin, private val libraryId: Long?) : 
                 val first = page.state.first { it is AdminLoad.Ready } as AdminLoad.Ready
                 val library = first.value.library ?: return@launch
                 if (formNow.value == null) {
-                    formNow.value = LibraryForm(library.name, library.kind, library.paths, tmdbCollections = library.tmdbCollections)
+                    formNow.value = LibraryForm(
+                        library.name,
+                        library.kind,
+                        library.paths,
+                        tmdbCollections = library.tmdbCollections,
+                        spoilers = library.spoilers ?: LibrarySpoilers.Default,
+                    )
                 }
             }
         }
@@ -108,12 +117,16 @@ class LibraryAdminViewModel(admin: ServerAdmin, private val libraryId: Long?) : 
     /** Whether Pley makes the library's collections from TMDB (a film library's). */
     fun setTmdbCollections(on: Boolean) = edit { it.copy(tmdbCollections = on) }
 
+    /** What a movie or show library's titles hide of themselves. */
+    fun setSpoilers(spoilers: LibrarySpoilers) = edit { it.copy(spoilers = spoilers) }
+
     /** The form differs from the library as saved (a new one's always can be sent). */
     fun changed(form: LibraryForm, library: Library?): Boolean =
         library == null ||
             form.name.trim() != library.name ||
             form.paths != library.paths ||
-            form.tmdbCollections != library.tmdbCollections
+            form.tmdbCollections != library.tmdbCollections ||
+            library.spoilers != null && form.spoilers != library.spoilers
 
     /**
      * Saving [form] turns the library's collections from TMDB off, which
@@ -140,16 +153,24 @@ class LibraryAdminViewModel(admin: ServerAdmin, private val libraryId: Long?) : 
             change(said = AdminDone(LibraryAdmin.ADDED, listOf(name)), after = close) {
                 // Only a film library shows the switch: another kind keeps the server's default.
                 val tmdbCollections = form.tmdbCollections || form.kind != LibraryKind.Movies
-                val body = PleyJson.encodeToJsonElement(NewLibrary.serializer(), NewLibrary(name, form.kind, form.paths, tmdbCollections))
+                val spoilers = form.spoilers.takeIf { hidesSpoilers(form.kind) && it != LibrarySpoilers.Default }
+                val body = PleyJson.encodeToJsonElement(
+                    NewLibrary.serializer(),
+                    NewLibrary(name, form.kind, form.paths, tmdbCollections, spoilers),
+                )
                 send("POST", Library.serializer(), LibraryAdmin.LIBRARIES, body)
                 ok = true
             }
         } else {
             change(said = AdminDone(LibraryAdmin.UPDATED), after = close) {
                 // Sent only when it changes: turning it on reads the library's metadata again.
-                val saved = page.state.value.valueOrNull?.library?.tmdbCollections
-                val tmdbCollections = form.tmdbCollections.takeIf { it != saved }
-                val body = PleyJson.encodeToJsonElement(LibraryChange.serializer(), LibraryChange(name, form.paths, tmdbCollections))
+                val library = page.state.value.valueOrNull?.library
+                val tmdbCollections = form.tmdbCollections.takeIf { it != library?.tmdbCollections }
+                val spoilers = form.spoilers.takeIf { library?.spoilers != null && it != library.spoilers }
+                val body = PleyJson.encodeToJsonElement(
+                    LibraryChange.serializer(),
+                    LibraryChange(name, form.paths, tmdbCollections, spoilers),
+                )
                 send("PATCH", Library.serializer(), listOf("api", "libraries", libraryId), body)
                 ok = true
             }
@@ -195,3 +216,6 @@ class LibraryAdminViewModel(admin: ServerAdmin, private val libraryId: Long?) : 
         }
     }
 }
+
+/** Only movies and episodes hide their spoilers, so only their libraries choose what. */
+fun hidesSpoilers(kind: LibraryKind): Boolean = kind == LibraryKind.Movies || kind == LibraryKind.Shows

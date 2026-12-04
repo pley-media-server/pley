@@ -55,6 +55,13 @@
     "remove": "Remove from My List",
     "inList": "In My List"
   },
+  "spoilers": {
+    "hidden": "Spoilers hidden",
+    "hide": "Hide spoilers",
+    "show": "Show spoilers",
+    "hiddenFor": "Spoilers hidden for {{title}}",
+    "shownFor": "Spoilers shown for {{title}}"
+  },
   "video": {
     "episodeNumber": "Episode {{number}}",
     "unavailable": "Unavailable",

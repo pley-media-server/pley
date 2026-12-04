@@ -435,7 +435,9 @@ pub fn item_node(
                 .opt("art", art);
         }
         "episode" => {
-            let still = plex_image(summary.thumb_url.as_deref(), "thumb");
+            // A spoiler-safe episode's still is its show's backdrop
+            // (`ItemRow::to_summary`): Plex calls a show's backdrop `art`.
+            let still = plex_image(summary.thumb_url.as_deref(), if row.spoiler_safe { "art" } else { "thumb" });
             node = node
                 .opt("index", row.idx)
                 .opt("parentIndex", row.parent_idx)

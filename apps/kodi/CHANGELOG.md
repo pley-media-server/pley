@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- A show whose spoilers are hidden has a shh mark on its poster, and a
+  hidden title's page says "Spoilers hidden" beside its quality tags.
 - Themes: Appearance, in your profile's menu and in the add-on's settings
   (Screens), picks one of the nine themes and an accent over it, kept for
   each profile on this Kodi, as on the other TVs.

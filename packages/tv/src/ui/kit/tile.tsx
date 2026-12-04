@@ -28,6 +28,12 @@ export interface TileModel {
   unwatched: number;
   watched: boolean;
   badges: string[];
+  /**
+   * A show whose spoilers are hidden: the shh mark after the badges, on
+   * every tile of it, as its episodes' bare titles would look like a fault
+   * without a reason.
+   */
+  spoilers: boolean;
 }
 
 export function tileModel(item: ItemSummary, kind: TileKind, opts: { badges?: boolean; subtitle?: string } = {}): TileModel {
@@ -54,6 +60,7 @@ export function tileModel(item: ItemSummary, kind: TileKind, opts: { badges?: bo
     unwatched,
     watched: item.user_state.watched && unwatched === 0,
     badges: opts.badges ? summaryBadges(item.media) : [],
+    spoilers: item.kind === "show" && !!item.spoilers_hidden,
   };
 }
 
@@ -90,7 +97,7 @@ function TileView(p: TileProps) {
       style={`width:${spec.w}px;${p.style ?? ""}`}
       fid={p.fid}
       initial={p.initial}
-      label={[m.title, m.subtitle].filter(Boolean).join(", ")}
+      label={[m.title, m.subtitle, m.spoilers ? t("browse.spoilersHidden") : ""].filter(Boolean).join(", ")}
       onSelect={p.onSelect}
       onLongSelect={p.onActions}
       onMenu={p.onActions}
@@ -112,13 +119,18 @@ function TileView(p: TileProps) {
               <div style={`width:${(m.progress * 100).toFixed(2)}%`} />
             </div>
           )}
-          {m.badges.length > 0 && (
+          {(m.badges.length > 0 || m.spoilers) && (
             <div class={`tile-badges${m.progress > 0 ? " above-progress" : ""}`}>
               {m.badges.map((b) => (
                 <div key={b} class="tile-badge t-badge">
                   {b}
                 </div>
               ))}
+              {m.spoilers && (
+                <div class="tile-badge tile-spoilers" role="img" aria-label={t("browse.spoilersHidden")}>
+                  <Icon name="shush" size={14} />
+                </div>
+              )}
             </div>
           )}
           {m.unwatched > 0 ? (

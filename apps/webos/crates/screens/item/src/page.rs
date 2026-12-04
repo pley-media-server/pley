@@ -229,13 +229,16 @@ pub fn track_choices(d: &ItemDetail, playing: &Playing) -> Option<TrackChoices> 
 }
 
 /// The metadata line's parts (`meta`): facts, the content rating, the critics' rating, the
-/// quality badges of the version that plays.
+/// quality badges of the version that plays, and whether the title's spoilers are hidden.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Meta {
     pub facts: Vec<String>,
     pub content_rating: Option<String>,
     pub rating: Option<String>,
     pub badges: Vec<String>,
+    /// "Spoilers hidden" after the badges: the server hides what this show, season, episode or
+    /// movie gives away.
+    pub spoilers: bool,
 }
 
 /// The metadata line of `d` playing `file`; a show's seasons give its count and years.
@@ -262,6 +265,7 @@ pub fn meta(d: &ItemDetail, file: Option<&MediaFile>, seasons: &[ItemSummary]) -
         content_rating: d.content_rating.clone().filter(|r| !r.trim().is_empty()),
         rating: d.rating.filter(|r| *r > 0.0).map(|r| pley_i18n::decimal(r, 1)),
         badges: file.map(quality_badges).unwrap_or_default(),
+        spoilers: d.spoilers_hidden,
     }
 }
 
@@ -705,6 +709,23 @@ mod tests {
             ItemSummary { index: Some(2), year: Some(2024), ..ItemSummary::default() },
         ];
         assert_eq!(meta(&show, None, &seasons).facts, vec!["2 seasons".to_string(), "2021-2024".to_string()]);
+    }
+
+    #[test]
+    fn a_title_whose_spoilers_are_hidden_says_so_on_its_metadata_line() {
+        let mut d = movie();
+        assert!(!meta(&d, d.files.first(), &[]).spoilers);
+        d.summary.spoilers_hidden = true;
+        let m = meta(&d, d.files.first(), &[]);
+        assert!(m.spoilers && m.badges.first().is_some_and(|b| b == "4K"));
+        // A show's or a season's page has no quality badges, and says so all the same.
+        for kind in [ItemKind::Show, ItemKind::Season, ItemKind::Episode] {
+            let mut t = ItemDetail::default();
+            t.summary.kind = kind;
+            t.summary.spoilers_hidden = true;
+            let m = meta(&t, None, &[]);
+            assert!(m.spoilers && m.badges.is_empty(), "{kind:?}");
+        }
     }
 
     #[test]

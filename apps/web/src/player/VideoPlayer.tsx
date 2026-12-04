@@ -359,7 +359,8 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   // Explicit tracks from the URL win; otherwise the remembered choice for the show / movie.
   // The audio is left to the server unless picked: of the chosen language, it plays the
   // track this browser plays best, and the session says which (`info.audio_index`).
-  const trickplay = useTrickplay(file?.id);
+  // A title whose spoilers are hidden has none: the server would refuse every ask.
+  const trickplay = useTrickplay(item.spoilers_hidden ? null : file?.id);
   const [audioIndex, setAudioIndex] = useState<number | null>(initialAudio ?? null);
   const [subIndex, setSubIndex] = useState<number | null>(initialSub ?? file?.selected_subtitle ?? null);
   // Only a quality picked is stored: until one is, Automatic plays.

@@ -348,6 +348,8 @@ function world(detail: ItemDetail, answer: (req: PlaybackRequest) => PlaybackInf
   /** How a stream's playlists and segments are answered (`api.media`); at once, unless a test says. */
   const media = { answer: (method: string, url: string): Promise<string> => Promise.resolve(method === "HEAD" ? "" : playlistFor(url)) };
   const answered = <T>(value: () => T): Promise<T> => (net.down ? Promise.reject(new NetworkError("Can't reach the server")) : Promise.resolve(value()));
+  /** How often seek previews were asked for (never ready here). */
+  const previews = { asked: 0 };
   /** How PUT /api/playback/{id}/bitrate is answered: what the stream goes on at, as asked unless a test says. */
   const bitrate = { answer: (kbps: number): Promise<{ bitrate: number }> => Promise.resolve({ bitrate: kbps }) };
   const api = {
@@ -379,6 +381,7 @@ function world(detail: ItemDetail, answer: (req: PlaybackRequest) => PlaybackInf
     // Subtitle files: never answered here.
     send: () => new Promise(() => undefined),
     trickplay: async () => {
+      previews.asked++;
       throw new Error("not ready");
     },
     next: async () => ({ item: null }),
@@ -400,7 +403,7 @@ function world(detail: ItemDetail, answer: (req: PlaybackRequest) => PlaybackInf
       return () => undefined;
     },
   };
-  return { env, engine, calls, requests, saved, reported, qualities, net, media, bitrate, send: (e: ServerEvent) => listeners.forEach((l) => l(e)) };
+  return { env, engine, calls, requests, saved, reported, qualities, net, media, bitrate, previews, send: (e: ServerEvent) => listeners.forEach((l) => l(e)) };
 }
 
 /** A stream in two sizes, each in 4 s segments over the film's two hours. */
@@ -431,6 +434,21 @@ describe("a playback session", () => {
     expect(w.requests[0]).toMatchObject({ item_id: 70, file_id: 7, start_ms: 600_000, keyed_urls: true, client_id: "webos-abc" });
     expect(w.engine.prepared[0]).toMatchObject({ url: "http://nas:7539/api/media/pley_mk_KEY/file.mkv", hls: false, mime: "video/x-matroska", startMs: 600_000 });
     c.close();
+  });
+
+  it("asks for no seek previews of a title whose spoilers are hidden, which the server refuses", async () => {
+    const shown = world(item(file()), () => info());
+    const c = new PlaybackController({ itemId: 70 }, shown.env, 0);
+    c.start();
+    await settle();
+    expect(shown.previews.asked).toBe(1);
+    c.close();
+    const hidden = world({ ...item(file()), spoilers_hidden: true }, () => info());
+    const h = new PlaybackController({ itemId: 70 }, hidden.env, 0);
+    h.start();
+    await settle();
+    expect(hidden.previews.asked).toBe(0);
+    h.close();
   });
 
   it("asks for a remux of Dolby Vision in Matroska on a TV that shows it only from MP4 and TS", async () => {

@@ -6,7 +6,7 @@ use pley_base::ImageRequest;
 use pley_core::Api;
 use pley_core::format::{
     card_subtitle, episode_label, format_bitrate, format_bytes, format_runtime, format_time_left, is_in_progress,
-    progress_fraction, summary_badges, unwatched_count,
+    progress_fraction, spoilers_mark, summary_badges, unwatched_count,
 };
 use pley_core::model::{ItemKind, ItemSummary};
 use pley_kit::{Tile, TileKind};
@@ -142,6 +142,8 @@ pub struct Cell {
     /// Quality badges: 4K and the dynamic range, from a library listing's media summary, where
     /// [`Quality::badges`] asks for them.
     pub badges: Vec<String>,
+    /// A show whose spoilers are hidden: the shh after the badges, whatever the grid is about.
+    pub spoilers: bool,
 }
 
 impl Cell {
@@ -191,7 +193,8 @@ impl Cell {
         // show only where the grid is about quality.
         let badges = item.media.as_ref().filter(|_| quality.badges).map(summary_badges).unwrap_or_default();
         let watched = item.user_state.watched && unwatched == 0;
-        Cell { item, title, subtitle, art, progress, unwatched, watched, badges }
+        let spoilers = spoilers_mark(&item);
+        Cell { item, title, subtitle, art, progress, unwatched, watched, badges, spoilers }
     }
 
     /// The tile of `kind` showing this cell.
@@ -204,6 +207,7 @@ impl Cell {
             .unwatched(self.unwatched)
             .watched(self.watched)
             .badges(&self.badges)
+            .spoilers(self.spoilers)
     }
 }
 
@@ -330,6 +334,22 @@ mod tests {
         // No lower resolution, and no badge for SDR.
         let m = ItemSummary { media: Some(summary(1920, 1080, DynamicRange::Sdr)), ..movie() };
         assert!(Cell::with_art(m, TileKind::LibraryGrid, Vec::new(), FILTERED_BY_QUALITY).badges.is_empty());
+    }
+
+    #[test]
+    fn a_show_whose_spoilers_are_hidden_carries_the_shh_whatever_the_grid_is_about() {
+        let show = ItemSummary { kind: ItemKind::Show, spoilers_hidden: true, ..ItemSummary::default() };
+        for quality in [Quality::NONE, FILTERED_BY_QUALITY] {
+            let c = Cell::with_art(show.clone(), TileKind::LibraryGrid, Vec::new(), quality);
+            assert!(c.spoilers && c.tile(TileKind::LibraryGrid).spoilers);
+        }
+        // Its episodes, its seasons and a hidden movie say so on their pages, not on their tiles.
+        for kind in [ItemKind::Episode, ItemKind::Season, ItemKind::Movie] {
+            let item = ItemSummary { kind, ..show.clone() };
+            assert!(!Cell::with_art(item, TileKind::LibraryGrid, Vec::new(), Quality::NONE).spoilers, "{kind:?}");
+        }
+        let open = ItemSummary { spoilers_hidden: false, ..show };
+        assert!(!Cell::with_art(open, TileKind::LibraryGrid, Vec::new(), Quality::NONE).spoilers);
     }
 
     #[test]

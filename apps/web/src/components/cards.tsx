@@ -11,6 +11,7 @@ import { prefetchPlay } from "@/lib/prefetchPlay";
 import { usePlayItem } from "@/lib/usePlayItem";
 import { playIntent } from "@/player/preload";
 import { Artwork } from "./Artwork";
+import { ShushIcon } from "./ShushIcon";
 import { useListMenu } from "./lists/ListMenu";
 import { Skeleton } from "./ui";
 import { itemUrl } from "@/lib/urls";
@@ -117,6 +118,9 @@ export const MediaCard = memo(function MediaCard({
   const name = title ?? defaults.title;
   const line = subtitle ?? (media ? mediaLine(item.media) : defaults.subtitle);
   const badges = showBadges ? mediaBadges(item.media) : [];
+  // A show whose spoilers are hidden says so beside them, whatever the grid
+  // is about: its episodes' titles would look bare without a reason.
+  const spoilers = item.kind === "show" && !!item.spoilers_hidden;
   const to = href ?? itemUrl(item.id);
   const candidates = aspect === "thumb" ? thumbCandidates(item) : posterCandidates(item);
   const progress = item.user_state.watched ? 0 : progressFraction(item);
@@ -168,7 +172,7 @@ export const MediaCard = memo(function MediaCard({
               {unwatched}
             </span>
           ) : null}
-          {badges.length ? (
+          {badges.length || spoilers ? (
             <span className="absolute bottom-2 left-1.5 flex flex-wrap gap-1">
               {badges.map((b) => (
                 <span
@@ -178,6 +182,16 @@ export const MediaCard = memo(function MediaCard({
                   {b}
                 </span>
               ))}
+              {spoilers ? (
+                <span
+                  className="flex items-center rounded bg-black/80 px-1 py-px text-white shadow"
+                  title={t("cards.spoilersHidden")}
+                  role="img"
+                  aria-label={t("cards.spoilersHidden")}
+                >
+                  <ShushIcon className="size-3.5" strokeWidth={2.25} />
+                </span>
+              ) : null}
             </span>
           ) : null}
           {progress > 0 ? (

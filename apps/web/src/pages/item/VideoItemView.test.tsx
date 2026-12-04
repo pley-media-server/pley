@@ -159,3 +159,18 @@ describe("the title page's quality badges", () => {
     expect(screen.queryByText("HDR10")).not.toBeInTheDocument();
   });
 });
+
+describe("the title page's notice of missing details", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("isn't shown for a movie whose synopsis is hidden with its spoilers", async () => {
+    mockApi({ "GET /api/settings": () => ({ tmdb_api_key: "" }), "GET /api/sessions": () => [], "GET /api/remote/devices": () => [] });
+    const bare = { ...movie(file()), tmdb_id: null };
+    const { unmount } = renderWithProviders(<VideoItemView item={bare} />);
+    expect(await screen.findByRole("note")).toHaveTextContent(/No details yet/);
+    unmount();
+    renderWithProviders(<VideoItemView item={{ ...bare, spoilers_hidden: true }} />);
+    expect(await screen.findByText("Spoilers hidden")).toBeInTheDocument();
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+});

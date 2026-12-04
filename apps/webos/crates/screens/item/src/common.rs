@@ -108,6 +108,8 @@ pub struct TileData {
     pub progress: Option<f32>,
     pub watched: bool,
     pub unwatched: u32,
+    /// A show whose spoilers are hidden: the shh at the foot of its poster.
+    pub spoilers: bool,
     /// The title it shows, for its actions and for playing it.
     pub item: Option<ItemSummary>,
 }
@@ -125,6 +127,7 @@ impl TileData {
             progress,
             watched: crate::page::watched(item),
             unwatched: pley_core::format::unwatched_count(item).clamp(0, u32::MAX as i64) as u32,
+            spoilers: pley_core::format::spoilers_mark(item),
             item: Some(item.clone()),
         }
     }
@@ -138,6 +141,7 @@ impl TileData {
             .progress(self.progress)
             .watched(self.watched)
             .unwatched(self.unwatched)
+            .spoilers(self.spoilers)
     }
 }
 

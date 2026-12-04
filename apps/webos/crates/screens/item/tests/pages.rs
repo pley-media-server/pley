@@ -4,7 +4,7 @@
 mod common;
 
 use common::TestApp;
-use pley_base::Key;
+use pley_base::{Icon, Key};
 use pley_core::model::{DynamicRange, ItemDetail, ItemKind, MediaFile, MediaStream, StreamKind, TitleKind};
 use pley_fixtures::{ids, request_titles};
 use pley_shell::{AppCx, PlayRequest, Requests, Route};
@@ -180,6 +180,26 @@ fn the_page_shows_the_version_the_tv_plays_and_play_names_one_only_when_picked()
     app.press(Key::Ok);
     let r = played(&app).expect("Play opened no player");
     assert_eq!((r.file_id, r.audio_index), (Some(TWO_VERSIONS_1080P), Some(1)));
+}
+
+#[test]
+fn a_title_whose_spoilers_are_hidden_says_so_after_its_quality_badges() {
+    let mut app = TestApp::start();
+    let mut hidden = two_versions();
+    hidden.summary.spoilers_hidden = true;
+    app.state.keep_item(hidden);
+    app.open(Route::Item { id: TWO_VERSIONS });
+    assert!(app.until(|a| a.shows("4K") && a.shows("Spoilers hidden")), "the page never said so");
+    // The last of the metadata line, on the line of 4K, with the shh before its words.
+    let words = app.text_at("Spoilers hidden").unwrap();
+    assert_eq!(app.text_y("4K"), Some(words.y));
+    let line: Vec<f32> = app.texts_on(words.y).into_iter().map(|(_, at)| at.x).collect();
+    assert!(line.iter().all(|x| *x <= words.x), "{line:?}");
+    let shh = app.icon_at(Icon::Shush).expect("no shh");
+    assert!(shh.right() < words.x && shh.x > app.text_at("4K").unwrap().x, "{shh:?}");
+    // A title whose spoilers aren't hidden doesn't say so.
+    open_movie(&mut app);
+    assert!(!app.shows("Spoilers hidden") && app.icon_at(Icon::Shush).is_none());
 }
 
 #[test]

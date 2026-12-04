@@ -108,6 +108,27 @@ struct FixtureTests {
         #expect(hub.libraryId == nil)
     }
 
+    @Test func hiddenSpoilersAreRead() throws {
+        let show = try decode(ItemSummary.self, json: """
+            {"id":1,"library_id":2,"kind":"show","title":"Quiz Night","spoilers_hidden":true}
+            """)
+        #expect(show.spoilersHidden)
+        // The server leaves the key out when it is false; null reads the same.
+        let plain = try decode(ItemSummary.self, json: #"{"id":2,"library_id":2,"kind":"show","title":"Heat"}"#)
+        #expect(!plain.spoilersHidden)
+        let null = try decode(ItemSummary.self, json: """
+            {"id":3,"library_id":2,"kind":"movie","title":"Heat","spoilers_hidden":null}
+            """)
+        #expect(!null.spoilersHidden)
+        // An item's details carry it with the rest of the summary's fields.
+        let episode = try decode(ItemDetail.self, json: """
+            {"id":4,"library_id":2,"kind":"episode","title":"Episode 3","spoilers_hidden":true,"files":[]}
+            """)
+        #expect(episode.summary.spoilersHidden)
+        // Home's snapshot keeps it.
+        #expect(try PleyJSON.decoder.decode(ItemSummary.self, from: PleyJSON.encoder.encode(show)) == show)
+    }
+
     @Test func unknownNeedsDecode() throws {
         let profile = try decode(HouseholdProfile.self, json: #"{"id":9,"name":"New","current":false,"needs":"face"}"#)
         #expect(profile.needs == ProfileNeeds(rawValue: "face"))

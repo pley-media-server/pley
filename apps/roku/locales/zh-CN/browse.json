@@ -55,7 +55,8 @@
     "addToPlaylist": "添加到播放列表",
     "directedBy": "导演：{{names}}",
     "createdBy": "创作者：{{names}}",
-    "starring": "主演：{{names}}"
+    "starring": "主演：{{names}}",
+    "spoilersHidden": "已隐藏剧透"
   },
   "about": {
     "createdBy": "创作者：{{names}}",

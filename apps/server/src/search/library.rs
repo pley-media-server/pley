@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use super::fuzzy::{self, Reading, Words};
 use super::text::{Query, closeness, match_rank};
 use super::trigram::Trigrams;
-use crate::catalog::{self, ItemRow, ME_CTE, VISIBLE};
+use crate::catalog::{self, ItemRow, ME_CTE, SPOIL_CTE, SPOILER_SAFE, VISIBLE};
 use crate::db::Db;
 use crate::people::{PersonSummary, photo_url};
 
@@ -239,9 +239,10 @@ async fn matching_items(db: &Db, user_id: i64, reading: &Reading, year: Option<i
     let Some(fts) = reading.fts() else { return Ok(Vec::new()) };
     let years = if year.is_some() { "AND i.year BETWEEN ? AND ?" } else { "" };
     let sql = format!(
-        "{ME_CTE} SELECT i.id FROM items_fts f JOIN items i ON i.id = f.rowid
+        "{ME_CTE}, {SPOIL_CTE} SELECT i.id FROM items_fts f JOIN items i ON i.id = f.rowid
              LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
          WHERE items_fts MATCH ? AND i.kind NOT IN {UNSEARCHED} AND {VISIBLE} {years}
+           AND NOT (i.kind = 'episode' AND {SPOILER_SAFE})
          ORDER BY f.rank LIMIT ?"
     );
     let mut q = sqlx::query_scalar(sqlx::AssertSqlSafe(sql)).bind(user_id).bind(fts);
@@ -273,8 +274,13 @@ fn search_order(kind: &str) -> u8 {
 /// counts too), top-level items before seasons, albums, episodes and tracks
 /// that match as well, so a large library's episodes don't crowd out the
 /// movie whose name was typed. When words were read as others (`near`), the
-/// titles closest to what was typed come first among equals.
+/// titles closest to what was typed come first among equals. An episode
+/// whose spoilers are hidden is left out: it's found by the title it hides
+/// (a contestant's name), which would say what it hides. The index's query
+/// leaves such episodes out already, so they don't take others' places;
+/// this is for titles found alike.
 fn rank_items(rows: &mut Vec<ItemRow>, query: &Query, near: bool, limit: usize) {
+    rows.retain(|r| !(r.spoiler_safe && r.kind == "episode"));
     let text = query.text();
     let depth = |kind: &str| match kind {
         "movie" | "show" | "artist" | "audiobook" => 0,
@@ -435,6 +441,13 @@ mod tests {
         assert_eq!(rows[1].id, 1);
         rank_items(&mut rows, &office_query, false, 1);
         assert_eq!(rows[0].id, 1);
+
+        // An episode whose spoilers are hidden isn't found by the title it hides.
+        let mut hidden = row(6, "episode", "Heat");
+        hidden.spoiler_safe = true;
+        let mut rows = vec![hidden, row(4, "movie", "Heat")];
+        rank_items(&mut rows, &heat, false, 10);
+        assert_eq!(rows.iter().map(|r| r.id).collect::<Vec<_>>(), [4]);
     }
 
     #[test]

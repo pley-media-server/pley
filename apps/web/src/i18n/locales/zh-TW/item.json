@@ -46,6 +46,13 @@
     "remove": "從我的片單中移除",
     "inList": "已在我的片單中"
   },
+  "spoilers": {
+    "hidden": "已隱藏劇透",
+    "hide": "隱藏劇透",
+    "show": "顯示劇透",
+    "hiddenFor": "已隱藏{{title}}的劇透",
+    "shownFor": "已顯示{{title}}的劇透"
+  },
   "video": {
     "episodeNumber": "第 {{number}} 集",
     "unavailable": "不可用",

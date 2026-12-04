@@ -150,6 +150,50 @@ fn badges_and_the_metadata_line() {
 }
 
 #[test]
+fn spoilers_hidden_sits_with_the_quality_badges_on_the_metadata_line() {
+    let quality = vec!["4K".to_owned()];
+    let mut screen = |ui: &mut Ui| {
+        let movie = MetaLine::new().text("2016").quality(&quality).spoilers(true);
+        movie.show(ui, Point::new(96.0, 100.0), 464.0);
+        // A show's page has no quality badges: it follows the facts.
+        MetaLine::new().text("2 seasons").spoilers(true).show(ui, Point::new(96.0, 200.0), 464.0);
+        MetaLine::new().text("2019").quality(&quality).spoilers(false).show(ui, Point::new(96.0, 300.0), 464.0);
+    };
+    let mut h = Harness::new();
+    let f = h.idle(&mut screen);
+    let shh: Vec<(Rect, pley_base::Color)> = f
+        .list
+        .cmds
+        .iter()
+        .filter_map(|c| match c {
+            Cmd::Icon { rect, icon: pley_base::Icon::Shush, color } => Some((*rect, *color)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(shh.len(), 2, "{shh:?}");
+    // Outlined as 4K is, 6 after it with no "·" between: 6 in, the 14 dp shh, 4, its words, all in
+    // Muted, centered down the 18 dp line.
+    let four_k = text_at(&f.list, "4K").unwrap();
+    let chip = four_k.x + 2.0 * 5.9 + 6.0 + 6.0;
+    assert!(super::close_rect(shh[0].0, Rect::new(chip + 6.0, 102.0, 14.0, 14.0)), "{shh:?}");
+    assert!(shh.iter().all(|(_, c)| *c == theme::muted()));
+    let words: Vec<(Point, pley_base::Color)> = f
+        .list
+        .cmds
+        .iter()
+        .filter_map(|c| match c {
+            Cmd::Text { origin, layout, color } if &*layout.text == "Spoilers hidden" => Some((*origin, *color)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(words.len(), 2);
+    assert!(super::close(words[0].0.x, chip + 6.0 + 14.0 + 4.0) && words[0].1 == theme::muted());
+    // On the show's line it comes after "·", as a quality badge would.
+    assert_eq!(shh[1].0.y, 202.0);
+    assert_eq!(f.list.texts().filter(|t| *t == "·").count(), 1 + 1 + 1);
+}
+
+#[test]
 fn the_backdrop_waits_for_rest_and_its_picture_then_crossfades() {
     let state = RefCell::new(BackdropState::default());
     let wanted = RefCell::new(BackdropArt::new(1, vec![ImageRequest::new("http://pley/b/1", 1280)], "Arrival"));

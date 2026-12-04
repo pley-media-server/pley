@@ -10,7 +10,8 @@
       "requests": "Prośby",
       "server": "Serwer",
       "transcoder": "Transkoder",
-      "network": "Sieć"
+      "network": "Sieć",
+      "spoilers": "Spoilery"
     }
   },
   "form": {
@@ -1203,5 +1204,39 @@
     "paired": "Sparowane: {{date}}",
     "forget": "Zapomnij urządzenie {{device}}",
     "forgotten": "Zapomniano urządzenie {{device}}"
+  },
+  "spoilers": {
+    "title": "Spoilery",
+    "description": "Ukrywaj, o czym są odcinki i filmy, w serialach, których tytuły i obrazy zdradzają, kto wygrał. We wszystkich aplikacjach, a także w aplikacjach Plex i Jellyfin.",
+    "on": "Ukrywaj spoilery",
+    "onHint": "Po wyłączeniu każdy tytuł jest pokazywany w całości. Seriale i filmy poniżej zostają na liście na czas, gdy znów to włączysz.",
+    "new": {
+      "title": "Nowe tytuły",
+      "description": "Ukrywaj nowości, dopóki wszyscy nie zdążą ich obejrzeć.",
+      "episodes": "Nowe odcinki",
+      "episodesHint": "Z numerem zamiast tytułu, bez opisu, gości ani kadru.",
+      "movies": "Nowe filmy",
+      "moviesHint": "Bez opisu, sloganu ani kadru.",
+      "days": "Nowe przez",
+      "daysHint": "Od dnia premiery albo od dodania, gdy nie ma daty premiery. Biblioteki, które ukrywają nowe tytuły, liczą je tak samo.",
+      "dayCount_one": "{{count}} dzień",
+      "dayCount_few": "{{count}} dni",
+      "dayCount_many": "{{count}} dni",
+      "dayCount_other": "{{count}} dnia"
+    },
+    "libraries": {
+      "title": "Biblioteki",
+      "description": "Co ukrywa każda biblioteka filmów lub seriali, tak jak w jej własnych ustawieniach (Ustawienia → Biblioteki).",
+      "none": "Nie ma jeszcze biblioteki filmów ani seriali."
+    },
+    "titles": {
+      "title": "Seriale i filmy",
+      "description": "Ukryte, dopóki ich znów nie pokażesz. Odcinki serialu mają numer zamiast tytułu i nie mają opisów, gości ani kadrów; film nie ma opisu ani kadru. „Ukryj spoilery” w menu ⋯ tytułu także dodaje go tutaj.",
+      "search": "Znajdź serial lub film",
+      "searchPlaceholder": "Znajdź serial lub film…",
+      "empty": "Żaden serial ani film nie ukrywa jeszcze spoilerów.",
+      "noMatch": "Żaden serial ani film nie pasuje.",
+      "couldntLoad": "Nie udało się wczytać seriali i filmów"
+    }
   }
 }

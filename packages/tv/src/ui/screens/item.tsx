@@ -38,7 +38,7 @@ import { Row, rowHeight, SectionPage, type Section } from "../kit/row";
 import { ArtTile, Tile, TILES } from "../kit/tile";
 import type { Entry } from "../shell/navigator";
 import { ActionsPanel } from "./actions";
-import { failedTitle, Message, PageBadge, problem, sentence, useApp, useLoad } from "./common";
+import { failedTitle, Message, PageBadge, problem, sentence, SpoilersBadge, useApp, useLoad } from "./common";
 import { openPlayer, pageOf, prefetchPlayback, setInMyList, setWatched } from "./item-actions";
 import { ItemRequestLine, useItemRequest } from "./request-kit";
 
@@ -674,7 +674,7 @@ export function mediumDate(iso: string): string {
 }
 
 /** The meta line of each kind (ItemPages): year, edition, runtime; seasons; air date. */
-function ItemMeta(p: { item: ItemDetail; file: MediaFile | null }) {
+export function ItemMeta(p: { item: ItemDetail; file: MediaFile | null }) {
   const item = p.item;
   let lead: string | null = null;
   if (item.kind === "movie") {
@@ -690,9 +690,15 @@ function ItemMeta(p: { item: ItemDetail; file: MediaFile | null }) {
   return <MetaLineOf detail={item} file={p.file} text={lead} />;
 }
 
-/** The meta line: its words, the content rating, the critics' rating with a star, the quality badges. */
+/**
+ * The meta line: its words, the content rating, the critics' rating with a
+ * star, the quality badges and whether the title's spoilers are hidden (a
+ * show's or season's alone, as they have no quality).
+ */
 function MetaLineOf(p: { detail: ItemDetail; file: MediaFile | null; text: string | null }) {
   const badges = qualityBadges(p.file);
+  const spoilers = !!p.detail.spoilers_hidden;
+  const rating = p.detail.rating && p.detail.rating > 0 ? localDecimal(p.detail.rating.toFixed(1)) : null;
   return (
     <div class="meta-line" style="max-width:464px">
       {p.text && <span class="t-label c-muted one-line">{p.text}</span>}
@@ -702,24 +708,25 @@ function MetaLineOf(p: { detail: ItemDetail; file: MediaFile | null; text: strin
           <PageBadge text={p.detail.content_rating} />
         </>
       )}
-      {p.detail.rating && p.detail.rating > 0 ? (
+      {rating ? (
         <>
           <span class="t-label c-subtle">·</span>
-          <span class="meta-rating" aria-label={t("browse.rated", { rating: localDecimal(p.detail.rating.toFixed(1)) })}>
+          <span class="meta-rating" aria-label={t("browse.rated", { rating })}>
             <Icon name="star" size={16} color="var(--accent)" />
             <span class="t-label c-fg" style="margin-left:4px">
-              {localDecimal(p.detail.rating.toFixed(1))}
+              {rating}
             </span>
           </span>
         </>
       ) : null}
-      {badges.length > 0 && (
+      {(badges.length > 0 || spoilers) && (
         <>
-          <span class="t-label c-subtle">·</span>
+          {(p.text || p.detail.content_rating || rating) && <span class="t-label c-subtle">·</span>}
           <span class="meta-badges">
             {badges.map((b) => (
               <PageBadge key={b} text={b} />
             ))}
+            {spoilers && <SpoilersBadge />}
           </span>
         </>
       )}

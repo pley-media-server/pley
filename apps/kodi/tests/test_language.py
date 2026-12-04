@@ -349,6 +349,7 @@ class LanguageTest(Shown):
         self.assertEqual(words.stars(3), "1½ étoile")
         self.assertEqual(words.episode_label(1, 3), "S1 · É3")
         self.assertEqual(words.seasons_label([0, 1, 2]), "Saisons 1–2 et épisodes spéciaux")
+        self.assertEqual(words.item_meta({"kind": "show", "spoilers_hidden": True}), [("spoilers", "Spoilers masqués")])
         self.show(account="es")
         self.assertEqual(kodi.count("movies", 0), "0 películas")
         self.assertEqual(kodi.count("movies", 1), "1 película")

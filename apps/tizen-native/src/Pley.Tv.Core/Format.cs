@@ -220,8 +220,13 @@ public static class Format
             : item.UserState.Watched ? Strings.T("format.tile.watched")
             : item.Kind is "show" or "season" && unwatched > 0 ? Strings.Count("format.tile.unwatched", unwatched)
             : "";
-        return string.Join(", ", new[] { item.Title, context, state }.Where(s => s.Length > 0));
+        // A show's shh mark, said.
+        var spoilers = item.Kind == "show" && item.SpoilersHidden ? SpoilersHidden : "";
+        return string.Join(", ", new[] { item.Title, context, state, spoilers }.Where(s => s.Length > 0));
     }
+
+    /// <summary>"Spoilers hidden": a title's page beside its quality badges, and a show's shh mark said.</summary>
+    public static string SpoilersHidden => Strings.T("format.spoilersHidden");
 
     /// <summary>"4K", "1080p", "720p", "SD", or null without a height.</summary>
     public static string? ResolutionBadge(int? width, int? height)

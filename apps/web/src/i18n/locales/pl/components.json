@@ -124,7 +124,8 @@
     }
   },
   "cards": {
-    "playTitle": "Odtwórz {{title}}"
+    "playTitle": "Odtwórz {{title}}",
+    "spoilersHidden": "Spoilery ukryte"
   },
   "castReceiver": {
     "playingFrom": "Odtwarzanie z: {{device}}",

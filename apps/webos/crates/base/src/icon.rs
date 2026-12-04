@@ -1,6 +1,6 @@
 //! The icons the app draws: Lucide's (ISC license), on a 24-unit grid, as the
-//! Android TV app and the web TV app draw them, and Pley's mark. `pley-gfx`
-//! holds their paths and rasterises them at device pixels.
+//! Android TV app and the web TV app draw them, and Pley's own: its mark and the
+//! shh. `pley-gfx` holds their paths and rasterises them at device pixels.
 
 use crate::mark::MarkGlyph;
 
@@ -87,6 +87,9 @@ pub enum Icon {
     ServerOff,
     Settings,
     Shuffle,
+    /// A finger to the lips (not Lucide's: Pley's own, on its grid and in its strokes): a title
+    /// whose spoilers are hidden. The web and Android apps draw the same paths.
+    Shush,
     SkipBack,
     SkipForward,
     SlidersHorizontal,

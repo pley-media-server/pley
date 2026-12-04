@@ -147,7 +147,7 @@ async fn playback_info(
     let mut sources = Vec::new();
     for file in &ready {
         // About to be played: its seek previews are made, if they aren't yet.
-        if dto::is_video(&row.kind) {
+        if dto::is_video(&row.kind) && !row.spoiler_safe {
             state.trickplay.request(file);
         }
         let mut out = dto::media_source(&jellyfin, &row, file, &files, token_id);
@@ -593,6 +593,10 @@ async fn trickplay(
     request: Request,
 ) -> JfResult<Response> {
     let (user, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
+    // None for a title whose spoilers are hidden: they show what happens in it.
+    if catalog::spoiler_safe(&state.db, file.item_id).await? {
+        return Err(JfError::NotFound);
+    }
     let Some(info) = state.trickplay.index(&file) else {
         state.trickplay.request(&file);
         return Err(JfError::NotFound);

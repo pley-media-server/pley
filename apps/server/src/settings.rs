@@ -138,6 +138,18 @@ pub struct Settings {
     /// listed, cast to or paired with, and Pley doesn't look for any. Casts
     /// already playing when it is turned off go on until they end.
     pub cast_devices: bool,
+    /// Spoiler protection (see `catalog::SPOILER_LABEL`): shows and movies
+    /// labeled `no-spoilers`, and the new titles named below, hide what
+    /// they're about, in every app and the compatibility APIs. On by
+    /// default; off, every title is shown as it is and its labels stay.
+    pub spoilers: bool,
+    /// New episodes hide their spoilers too, for [`Settings::spoilers_new_days`].
+    pub spoilers_new_episodes: bool,
+    /// New movies hide their spoilers too, for [`Settings::spoilers_new_days`].
+    pub spoilers_new_movies: bool,
+    /// How many days an episode or movie counts as new from the day it came
+    /// out (or, without a release date, was added), 1 to 365.
+    pub spoilers_new_days: u32,
     /// Addresses with a port that pley is reached at through a reverse
     /// proxy which leaves the port out of `Host` (nginx's `$host`, Nginx
     /// Proxy Manager's default): `https://media.example.com:9999`. A request
@@ -267,6 +279,10 @@ impl Default for Settings {
             third_party_apps: false,
             require_two_step: false,
             cast_devices: false,
+            spoilers: true,
+            spoilers_new_episodes: false,
+            spoilers_new_movies: false,
+            spoilers_new_days: 7,
             proxy_addresses: Vec::new(),
             opensubtitles_api_key: String::new(),
             opensubtitles_username: String::new(),
@@ -690,6 +706,10 @@ pub struct SettingsPatch {
     pub third_party_apps: Option<bool>,
     pub require_two_step: Option<bool>,
     pub cast_devices: Option<bool>,
+    pub spoilers: Option<bool>,
+    pub spoilers_new_episodes: Option<bool>,
+    pub spoilers_new_movies: Option<bool>,
+    pub spoilers_new_days: Option<u32>,
     pub proxy_addresses: Option<Vec<String>>,
     pub opensubtitles_api_key: Option<String>,
     pub opensubtitles_username: Option<String>,
@@ -904,6 +924,21 @@ impl SettingsStore {
         if let Some(v) = patch.cast_devices {
             next.cast_devices = v;
         }
+        if let Some(v) = patch.spoilers {
+            next.spoilers = v;
+        }
+        if let Some(v) = patch.spoilers_new_episodes {
+            next.spoilers_new_episodes = v;
+        }
+        if let Some(v) = patch.spoilers_new_movies {
+            next.spoilers_new_movies = v;
+        }
+        if let Some(v) = patch.spoilers_new_days {
+            if !(1..=365).contains(&v) {
+                return Err(AppError::bad_request("new titles hide their spoilers for 1 to 365 days"));
+            }
+            next.spoilers_new_days = v;
+        }
         if let Some(v) = patch.proxy_addresses {
             let mut addresses: Vec<String> = Vec::new();
             for value in v.iter().filter(|value| !value.trim().is_empty()) {
@@ -1110,6 +1145,8 @@ mod tests {
         assert!(bad(serde_json::json!({"library_work_from": 24})).await);
         assert!(bad(serde_json::json!({"library_work_max_cpu": 5})).await);
         assert!(bad(serde_json::json!({"library_work_max_cpu": 101})).await);
+        assert!(bad(serde_json::json!({"spoilers_new_days": 0})).await);
+        assert!(bad(serde_json::json!({"spoilers_new_days": 366})).await);
 
         let s = store
             .update(

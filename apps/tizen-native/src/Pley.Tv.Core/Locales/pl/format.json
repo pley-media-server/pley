@@ -52,6 +52,7 @@
     "unwatched_many": "{{count}} nieobejrzanych odcinków",
     "unwatched_other": "{{count}} nieobejrzanego odcinka"
   },
+  "spoilersHidden": "Spoilery ukryte",
   "relative": {
     "never": "nigdy",
     "now": "teraz",

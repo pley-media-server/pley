@@ -421,8 +421,9 @@ def item_meta(detail: dict, seasons=None) -> list:
     """An item page's metadata line (ItemPages.kt): a show's seasons and
     years, a season's year and episodes, an episode's air date and
     runtime, others' year and runtime; then the content rating, the rating
-    and the quality badges. As (kind, text) pieces: text, badge (the
-    content rating), rating, quality."""
+    and the quality badges, and "Spoilers hidden" where the server hides
+    them. As (kind, text) pieces: text, badge (the content rating), rating,
+    quality, spoilers."""
     parts = []
 
     def text(value):
@@ -454,6 +455,9 @@ def item_meta(detail: dict, seasons=None) -> list:
     if detail.get("rating"):
         parts.append(("rating", rating(detail["rating"])))
     parts += [("quality", b) for b in quality_badges(files[0] if files else None)]
+    if detail.get("spoilers_hidden"):
+        # Its episodes' bare titles and missing summaries would look like a fault.
+        parts.append(("spoilers", kodi.text("spoilers_hidden")))
     return parts
 
 

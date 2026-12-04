@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- A show whose spoilers are hidden has a shh mark on its poster, and a
+  hidden title's page says "Spoilers hidden" beside its quality tags.
 - Choose Polish (Polski) as the app's language, for your account or on this
   TV.
 

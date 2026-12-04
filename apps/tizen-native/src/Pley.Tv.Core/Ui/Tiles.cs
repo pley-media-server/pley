@@ -143,7 +143,9 @@ public static class Artwork
 /// ArtworkTileModel): the picture's addresses, the caption, the overlays and what a screen reader says.
 /// <see cref="ItemKind"/> is the item's kind as the API names it ("movie", "episode", "album"),
 /// which picks the glyph of Pley's mark on a placeholder whose picture won't come; people have
-/// none, and no mark.
+/// none, and no mark. <see cref="SpoilersHidden"/>: a show whose spoilers are hidden, which has
+/// the shh mark after its badges on every tile of it, as its episodes' bare titles would look
+/// like a fault without a reason.
 /// </summary>
 public sealed record TileModel(
     long Id,
@@ -155,7 +157,8 @@ public sealed record TileModel(
     int Unwatched,
     IReadOnlyList<string> Badges,
     string Description,
-    string? ItemKind = null)
+    string? ItemKind = null,
+    bool SpoilersHidden = false)
 {
     /// <summary>The glyph of Pley's mark on the tile's placeholder (<see cref="Placeholder.Glyph"/>); null for no mark.</summary>
     public string? MarkGlyph => ItemKind is { } kind ? Placeholder.Glyph(kind) : null;
@@ -193,6 +196,7 @@ public sealed record TileModel(
             unwatched,
             badges ? Format.QualityBadges(item.Media) : Array.Empty<string>(),
             Format.TileDescription(item),
-            item.Kind);
+            item.Kind,
+            item.Kind == "show" && item.SpoilersHidden);
     }
 }

@@ -38,6 +38,7 @@
     "unwatched_one": "{{count}} unwatched",
     "unwatched_other": "{{count}} unwatched"
   },
+  "spoilersHidden": "Spoilers hidden",
   "relative": {
     "never": "never",
     "now": "now",

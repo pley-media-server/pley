@@ -10,7 +10,8 @@
       "requests": "Solicitudes",
       "server": "Servidor",
       "transcoder": "Transcodificador",
-      "network": "Red"
+      "network": "Red",
+      "spoilers": "Spoilers"
     }
   },
   "form": {
@@ -1157,5 +1158,38 @@
     "paired": "Vinculado el {{date}}",
     "forget": "Olvidar {{device}}",
     "forgotten": "{{device}} olvidado"
+  },
+  "spoilers": {
+    "title": "Spoilers",
+    "description": "Oculta de qué tratan los episodios y las películas, para las series cuyos títulos e imágenes revelan quién ganó. En todas las apps, y en las apps de Plex y Jellyfin.",
+    "on": "Ocultar spoilers",
+    "onHint": "Desactivado, todo se muestra tal cual. Las series y películas de abajo siguen en la lista para cuando lo actives de nuevo.",
+    "new": {
+      "title": "Novedades",
+      "description": "Oculta lo nuevo hasta que todos hayan podido verlo.",
+      "episodes": "Episodios nuevos",
+      "episodesHint": "Titulados por número, sin descripción, estrellas invitadas ni imagen.",
+      "movies": "Películas nuevas",
+      "moviesHint": "Sin descripción, eslogan ni imagen.",
+      "days": "Nuevos durante",
+      "daysHint": "Desde el día de su estreno, o desde que se añadieron si no tienen fecha de estreno. Las bibliotecas que ocultan las novedades también cuentan así.",
+      "dayCount_one": "{{count}} día",
+      "dayCount_many": "{{count}} de días",
+      "dayCount_other": "{{count}} días"
+    },
+    "libraries": {
+      "title": "Bibliotecas",
+      "description": "Lo que oculta cada biblioteca de películas o series, como en sus propios ajustes en Ajustes → Bibliotecas.",
+      "none": "Todavía no hay bibliotecas de películas ni de series."
+    },
+    "titles": {
+      "title": "Series y películas",
+      "description": "Ocultos hasta que los vuelvas a mostrar. Los episodios de una serie se titulan por número, sin descripción, estrellas invitadas ni imagen; una película no tiene descripción ni imagen. «Ocultar spoilers» en el menú ⋯ de un título también lo añade aquí.",
+      "search": "Buscar una serie o película",
+      "searchPlaceholder": "Buscar una serie o película…",
+      "empty": "Ninguna serie ni película oculta sus spoilers todavía.",
+      "noMatch": "Ninguna serie ni película coincide.",
+      "couldntLoad": "No se pudieron cargar las series y películas"
+    }
   }
 }

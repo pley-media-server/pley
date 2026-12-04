@@ -67,7 +67,8 @@
     "addToPlaylist": "Añadir a una lista",
     "directedBy": "Dirección: {{names}}",
     "createdBy": "Creación: {{names}}",
-    "starring": "Reparto: {{names}}"
+    "starring": "Reparto: {{names}}",
+    "spoilersHidden": "Spoilers ocultos"
   },
   "about": {
     "createdBy": "Creación: {{names}}",

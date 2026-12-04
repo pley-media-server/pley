@@ -103,6 +103,18 @@ class WordsTest(unittest.TestCase):
         episode = {"kind": "episode", "release_date": "2024-03-05", "duration_ms": 45 * 60_000}
         self.assertEqual(words.item_meta(episode), [("text", "Mar 5, 2024"), ("text", "45 min")])
 
+    def test_an_items_line_says_its_spoilers_are_hidden_last(self):
+        movie = {"kind": "movie", "year": 2024, "files": [FILE], "spoilers_hidden": True}
+        self.assertEqual(
+            words.item_meta(movie),
+            [("text", "2024"), ("quality", "4K"), ("quality", "DV P8.1"), ("quality", "Atmos"), ("spoilers", "Spoilers hidden")],
+        )
+        show = {"kind": "show", "year": 2021, "child_count": 2, "spoilers_hidden": True}
+        self.assertEqual(words.item_meta(show, [{"index": 1, "year": 2021}])[-1], ("spoilers", "Spoilers hidden"))
+        season = {"kind": "season", "year": 2021, "leaf_count": 8, "spoilers_hidden": True}
+        self.assertEqual(words.item_meta(season), [("text", "2021"), ("text", "8 episodes"), ("spoilers", "Spoilers hidden")])
+        self.assertNotIn("spoilers", [kind for kind, _ in words.item_meta(dict(movie, spoilers_hidden=False))])
+
     def test_homes_line_takes_details_when_in(self):
         item = {"id": 1, "kind": "movie", "year": 2024, "duration_ms": 58 * 60_000}
         self.assertEqual(words.meta(item)["badges"], [])

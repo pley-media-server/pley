@@ -10,7 +10,8 @@
       "requests": "Demandes",
       "server": "Serveur",
       "transcoder": "Transcodeur",
-      "network": "Réseau"
+      "network": "Réseau",
+      "spoilers": "Spoilers"
     }
   },
   "form": {
@@ -1157,5 +1158,38 @@
     "paired": "Associé le {{date}}",
     "forget": "Oublier {{device}}",
     "forgotten": "{{device}} oublié"
+  },
+  "spoilers": {
+    "title": "Spoilers",
+    "description": "Masque de quoi parlent les épisodes et les films, pour les séries dont les titres et les images révèlent qui a gagné. Dans toutes les applis, et dans les applis Plex et Jellyfin.",
+    "on": "Masquer les spoilers",
+    "onHint": "Désactivé, tout s'affiche tel quel. Les séries et films ci-dessous restent dans la liste pour quand vous le réactiverez.",
+    "new": {
+      "title": "Nouveautés",
+      "description": "Masque ce qui est nouveau le temps que chacun ait pu le regarder.",
+      "episodes": "Nouveaux épisodes",
+      "episodesHint": "Titrés par leur numéro, sans résumé, invités ni image.",
+      "movies": "Nouveaux films",
+      "moviesHint": "Sans résumé, accroche ni image.",
+      "days": "Nouveaux pendant",
+      "daysHint": "À partir de leur sortie, ou de leur ajout s'ils n'ont pas de date de sortie. Les bibliothèques qui masquent les nouveautés comptent de même.",
+      "dayCount_one": "{{count}} jour",
+      "dayCount_many": "{{count}} de jours",
+      "dayCount_other": "{{count}} jours"
+    },
+    "libraries": {
+      "title": "Bibliothèques",
+      "description": "Ce que masque chaque bibliothèque de films ou de séries, comme dans ses propres réglages sous Paramètres → Bibliothèques.",
+      "none": "Aucune bibliothèque de films ou de séries pour l'instant."
+    },
+    "titles": {
+      "title": "Séries et films",
+      "description": "Masqués jusqu'à ce que vous les affichiez de nouveau. Les épisodes d'une série sont titrés par leur numéro, sans résumé, invités ni image ; un film n'a ni résumé ni image. « Masquer les spoilers » dans le menu ⋯ d'un titre l'ajoute aussi ici.",
+      "search": "Chercher une série ou un film",
+      "searchPlaceholder": "Chercher une série ou un film…",
+      "empty": "Aucune série ni aucun film ne masque encore ses spoilers.",
+      "noMatch": "Aucune série ni aucun film ne correspond.",
+      "couldntLoad": "Impossible de charger les séries et films"
+    }
   }
 }
