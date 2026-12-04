@@ -18,6 +18,9 @@ describes how they are made.
 - Season folders named in Polish (`Sezon 01`) are read as seasons.
 - The server log says why a player asked again for something it failed to
   play, and the error its player gave, where the app says (Samsung TVs).
+- Artists get a picture and background from fanart.tv, with a free
+  personal key in Settings → Server → Metadata. Pictures in an artist's
+  folder win.
 
 ### Fixed
 

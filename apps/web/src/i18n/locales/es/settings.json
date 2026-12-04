@@ -56,6 +56,9 @@
       "musicHint": "Géneros y fechas de lanzamiento de <a>MusicBrainz</a>, y portadas del Cover Art Archive para los álbumes que no tienen. Las etiquetas de los archivos tienen prioridad. No hace falta clave; la primera búsqueda tarda alrededor de un segundo por álbum.",
       "musicToggle": "Metadatos de música de MusicBrainz",
       "testMusicBrainz": "Probar MusicBrainz",
+      "fanartKey": "Clave de API de fanart.tv",
+      "fanartKeyHint": "Imágenes y fondos de los artistas, que MusicBrainz no tiene. Clave personal gratuita en <a>fanart.tv/get-an-api-key</a>. Las imágenes de la carpeta del artista tienen prioridad.",
+      "testFanart": "Probar la clave de fanart.tv",
       "books": "Metadatos de audiolibros",
       "booksHint": "Sinopsis, años y portadas de <openlibrary>Open Library</openlibrary>, por título y autor. Para los libros cuyos archivos llevan un ASIN de Audible, como lo escriben Libation y OpenAudible, también narradores, series y géneros, de <audnexus>Audnexus</audnexus>. Las etiquetas de los archivos tienen prioridad. No hace falta clave.",
       "booksToggle": "Metadatos de audiolibros de Open Library y Audnexus",
@@ -65,7 +68,7 @@
       "nfoToggle": "Leer los archivos NFO",
       "language": "Títulos y resúmenes",
       "languageHint": "Para TMDB y TheTVDB. TVmaze está en inglés.",
-      "attribution": "Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Metadatos de TV de <tvdb>TheTVDB</tvdb>. Los datos de TV de TVmaze tienen licencia <license>CC BY-SA</license>; los datos de música de MusicBrainz y los de audiolibros de Open Library son de dominio público; los datos y las portadas de audiolibros de Audnexus pertenecen a sus titulares."
+      "attribution": "Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Metadatos de TV de <tvdb>TheTVDB</tvdb>. Los datos de TV de TVmaze tienen licencia <license>CC BY-SA</license>; los datos de música de MusicBrainz y los de audiolibros de Open Library son de dominio público; los datos y las portadas de audiolibros de Audnexus y las imágenes de artistas de fanart.tv pertenecen a sus titulares."
     },
     "subtitles": {
       "title": "Subtítulos",

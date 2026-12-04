@@ -64,6 +64,8 @@ pub struct Settings {
     pub tvdb_pin: String,
     /// Look artists and albums up on MusicBrainz (covers from the Cover Art Archive).
     pub music_metadata: bool,
+    /// fanart.tv personal key, for artists' pictures ([`crate::providers::fanart`]).
+    pub fanart_api_key: String,
     /// Look audiobooks up on Open Library, and Audnexus for those with an ASIN
     /// ([`crate::providers::books`]).
     pub book_metadata: bool,
@@ -238,6 +240,7 @@ impl Default for Settings {
             tvdb_api_key: String::new(),
             tvdb_pin: String::new(),
             music_metadata: true,
+            fanart_api_key: String::new(),
             book_metadata: true,
             read_nfo: true,
             strm_files: false,
@@ -661,6 +664,7 @@ pub struct SettingsPatch {
     pub tvdb_api_key: Option<String>,
     pub tvdb_pin: Option<String>,
     pub music_metadata: Option<bool>,
+    pub fanart_api_key: Option<String>,
     pub book_metadata: Option<bool>,
     pub read_nfo: Option<bool>,
     pub strm_files: Option<bool>,
@@ -787,6 +791,16 @@ impl SettingsStore {
         }
         if let Some(v) = patch.music_metadata {
             next.music_metadata = v;
+        }
+        if let Some(v) = patch.fanart_api_key {
+            // It's sent as a header's value.
+            let v = v.trim().to_owned();
+            if v.len() > 128 || !v.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(AppError::bad_request(
+                    "the fanart.tv key must be up to 128 ASCII characters, without spaces",
+                ));
+            }
+            next.fanart_api_key = v;
         }
         if let Some(v) = patch.book_metadata {
             next.book_metadata = v;
@@ -1186,6 +1200,19 @@ mod tests {
         // Auto never needs a key.
         let s = set(serde_json::json!({"tv_metadata": "auto", "tvdb_api_key": ""})).await.unwrap();
         assert_eq!((s.tv_metadata, s.tvdb_api_key.as_str()), (TvMetadata::Auto, ""));
+    }
+
+    #[tokio::test]
+    async fn the_fanart_tv_key_is_off_by_default_and_must_be_sendable() {
+        let (_dir, db, store) = store().await;
+        assert_eq!(store.get().fanart_api_key, "", "artists' pictures are off until a key is set");
+        let set = |json: serde_json::Value| store.update(&db, patch(json));
+        assert_eq!(set(serde_json::json!({"fanart_api_key": " 0123abcd "})).await.unwrap().fanart_api_key, "0123abcd");
+        for refused in ["two words", "k\u{e9}y", "k\ney", &"k".repeat(129)] {
+            assert!(set(serde_json::json!({ "fanart_api_key": refused })).await.is_err(), "{refused:?}");
+        }
+        assert_eq!(store.get().fanart_api_key, "0123abcd");
+        assert_eq!(set(serde_json::json!({"fanart_api_key": ""})).await.unwrap().fanart_api_key, "");
     }
 
     #[tokio::test]
