@@ -30,6 +30,10 @@ describes how they are made.
 
 ### Fixed
 
+- Docker's `setup.sh` gives Pley the group of a Rockchip board's RGA device
+  or DMA heaps where it isn't MPP's, so video decodes on the chip rather
+  than the CPU, and says which of Rockchip's devices Pley may not open and
+  how to fix it.
 - Movies and shows deleted from a library folder, leaving it empty, leave the library and Continue Watching at the next scan.
 - A movie's NFO file written as an episode's (`<episodedetails>`), as some
   tools write for every video, gives the movie its title, summary, date
