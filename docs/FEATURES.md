@@ -73,6 +73,11 @@ In the web and desktop apps only, for now.
 - Audio and subtitle defaults per profile, carried over to the next
   episode.
 - Resume, Up Next, Skip Intro, Skip Credits and seek-bar previews.
+- In this scene: a paused movie shows the cast members on screen, in the
+  web app. An administrator has the movie scanned (More → Find who's on
+  screen); its faces are matched only against the movie's own cast, on
+  the graphics card on Windows and Apple silicon
+  ([API.md](API.md#in-this-scene)).
 - Picture in picture in the web app and on Android phones and tablets.
 - Android TV, Fire TV, Samsung and LG play videos from a USB drive, with no
   server ([TV_PLATFORMS.md](TV_PLATFORMS.md#videos-on-a-usb-drive)).

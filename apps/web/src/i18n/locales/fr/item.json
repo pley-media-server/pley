@@ -116,6 +116,20 @@
       "season": "Recherche des intros et génériques de cette saison…",
       "show": "Recherche des intros et génériques de toutes les saisons…",
       "item": "Recherche de l’intro et du générique de cet élément…"
+    },
+    "scanFaces": "Trouver qui est à l’écran",
+    "scanningFaces": "Recherche de qui est à l’écran dans ce film…"
+  },
+  "faces": {
+    "queued": "En attente",
+    "preparing": "Démarrage",
+    "failed": {
+      "no_cast": "Aucune photo de la distribution ne montre un visage",
+      "no_file": "Le fichier ne peut pas être lu",
+      "download": "Les modèles n’ont pas pu être téléchargés",
+      "engine": "Les modèles n’ont pas pu être chargés",
+      "frames": "Trop d’images n’ont pas pu être lues",
+      "stopped": "Arrêté avant la fin"
     }
   },
   "edit": {

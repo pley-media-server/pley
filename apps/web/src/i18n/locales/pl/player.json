@@ -71,6 +71,9 @@
     "playNow": "Odtwórz teraz",
     "cancel": "Anuluj autoodtwarzanie"
   },
+  "scene": {
+    "title": "W tej scenie"
+  },
   "chapters": {
     "title": "Rozdziały",
     "numbered": "Rozdział {{number}}"

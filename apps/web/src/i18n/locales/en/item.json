@@ -103,6 +103,20 @@
       "season": "Looking for intros and credits in this season…",
       "show": "Looking for intros and credits in every season…",
       "item": "Looking for intros and credits in this item…"
+    },
+    "scanFaces": "Find who's on screen",
+    "scanningFaces": "Looking for who's on screen in this movie…"
+  },
+  "faces": {
+    "queued": "Waiting",
+    "preparing": "Starting",
+    "failed": {
+      "no_cast": "No cast photo shows a face",
+      "no_file": "The file can't be read",
+      "download": "The models couldn't be downloaded",
+      "engine": "The models couldn't be loaded",
+      "frames": "Too many frames couldn't be read",
+      "stopped": "Stopped before the end"
     }
   },
   "edit": {

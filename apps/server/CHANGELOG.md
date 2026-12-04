@@ -21,6 +21,10 @@ describes how they are made.
 - Artists get a picture and background from fanart.tv, with a free
   personal key in Settings → Server → Metadata. Pictures in an artist's
   folder win.
+- A paused movie shows the cast members on screen ("In this scene") in the
+  web app, once an administrator has it scanned from its More menu → Find
+  who's on screen. Faces are matched only against the movie's own cast; the
+  first scan downloads the face models, about 50 MB.
 
 ### Fixed
 

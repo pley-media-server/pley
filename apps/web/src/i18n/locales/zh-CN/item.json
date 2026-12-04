@@ -90,6 +90,20 @@
       "season": "正在此季中查找片头片尾…",
       "show": "正在每一季中查找片头片尾…",
       "item": "正在此项目中查找片头片尾…"
+    },
+    "scanFaces": "识别出镜演员",
+    "scanningFaces": "正在识别本片的出镜演员…"
+  },
+  "faces": {
+    "queued": "等待中",
+    "preparing": "正在启动",
+    "failed": {
+      "no_cast": "没有能看到脸的演员照片",
+      "no_file": "无法读取文件",
+      "download": "无法下载模型",
+      "engine": "无法加载模型",
+      "frames": "太多画面无法读取",
+      "stopped": "未完成即已停止"
     }
   },
   "edit": {

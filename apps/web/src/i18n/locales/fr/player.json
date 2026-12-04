@@ -71,6 +71,9 @@
     "playNow": "Lire maintenant",
     "cancel": "Annuler la lecture automatique"
   },
+  "scene": {
+    "title": "Dans cette scène"
+  },
   "chapters": {
     "title": "Chapitres",
     "numbered": "Chapitre {{number}}"

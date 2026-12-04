@@ -71,6 +71,9 @@
     "playNow": "立即播放",
     "cancel": "取消自动播放"
   },
+  "scene": {
+    "title": "本场景演员"
+  },
   "chapters": {
     "title": "章节",
     "numbered": "第 {{number}} 章"

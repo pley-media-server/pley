@@ -116,6 +116,20 @@
       "season": "Buscando intros y créditos en esta temporada…",
       "show": "Buscando intros y créditos en todas las temporadas…",
       "item": "Buscando la intro y los créditos de este elemento…"
+    },
+    "scanFaces": "Buscar quién sale en pantalla",
+    "scanningFaces": "Buscando quién sale en pantalla en esta película…"
+  },
+  "faces": {
+    "queued": "En espera",
+    "preparing": "Iniciando",
+    "failed": {
+      "no_cast": "Ninguna foto del reparto muestra una cara",
+      "no_file": "No se puede leer el archivo",
+      "download": "No se pudieron descargar los modelos",
+      "engine": "No se pudieron cargar los modelos",
+      "frames": "No se pudieron leer demasiados fotogramas",
+      "stopped": "Se detuvo antes de terminar"
     }
   },
   "edit": {

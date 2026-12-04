@@ -71,6 +71,9 @@
     "playNow": "Play now",
     "cancel": "Cancel autoplay"
   },
+  "scene": {
+    "title": "In this scene"
+  },
   "chapters": {
     "title": "Chapters",
     "numbered": "Chapter {{number}}"

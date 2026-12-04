@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
-import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, RefreshCw } from "lucide-react";
+import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, RefreshCw, ScanFace } from "lucide-react";
 import { api, errorMessage } from "@/api/client";
+import { scanning, useFaces, useScanFaces, type Faces } from "@/api/faces";
 import { useRefreshItem } from "@/api/hooks";
 import { collectable } from "@/api/lists";
 import type { ItemDetail, MediaFile } from "@/api/types";
@@ -12,6 +13,7 @@ import { Menu, MenuItem, MenuSeparator } from "@/components/Menu";
 import { useToast } from "@/components/Toast";
 import { IconButton } from "@/components/ui";
 import { downloadName, fileUrl, saveFile } from "@/lib/download";
+import { currentLocale } from "@/i18n";
 import { formatBytes } from "@/lib/format";
 import { appShell } from "@/lib/shell";
 import { EditDialogs, editActions, type EditDialog } from "./EditMenu";
@@ -35,6 +37,9 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   const [dialog, setDialog] = useState<EditDialog | null>(null);
 
   const admin = user.is_admin;
+  const faces = useFaces(item.id, admin && item.kind === "movie" && item.files.length > 0);
+  const scan = useScanFaces();
+  const canScan = !!faces.data?.available;
   const edits = admin ? editActions(item) : [];
   // No playlist holds an audiobook's parts.
   const playlists = item.kind === "audiobook" ? null : lists;
@@ -43,6 +48,13 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   // The Android app's web view keeps no files (the app downloads on its own).
   const download = file && appShell() !== "android" ? file : null;
   if (!playlists && !admin && !download) return null;
+
+  const scanFaces = () => {
+    scan.mutate(item.id, {
+      onSuccess: () => toast.success(t("actions.scanningFaces")),
+      onError: (e) => toast.error(errorMessage(e)),
+    });
+  };
 
   const findMarkers = () => {
     const scope = item.kind === "episode" ? "season" : item.kind === "show" ? "show" : "item";
@@ -118,10 +130,33 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
                 {t("actions.findMarkers")}
               </MenuItem>
             ) : null}
+            {canScan && faces.data ? (
+              <MenuItem icon={<ScanFace />} disabled={scan.isPending || scanning(faces.data.job)} onClick={() => (close(), scanFaces())}>
+                <span className="min-w-0">
+                  {t("actions.scanFaces")}
+                  <ScanStatus faces={faces.data} />
+                </span>
+              </MenuItem>
+            ) : null}
           </>
         )}
       </Menu>
       <EditDialogs item={item} dialog={dialog} onClose={() => setDialog(null)} />
     </>
   );
+}
+
+/** Where a scan is, or why the last one failed, under the menu item's name. */
+function ScanStatus({ faces }: { faces: Faces }) {
+  const { t } = useTranslation("item");
+  const job = faces.job;
+  const text = !job
+    ? null
+    : job.state === "scanning"
+      ? new Intl.NumberFormat(currentLocale(), { style: "percent" }).format(job.progress)
+      : job.state === "failed"
+        ? t(`faces.failed.${job.reason}`)
+        : t(`faces.${job.state}`);
+  if (!text) return null;
+  return <span className="block text-xs tabular-nums text-subtle">{text}</span>;
 }

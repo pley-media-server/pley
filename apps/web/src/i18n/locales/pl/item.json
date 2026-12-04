@@ -129,6 +129,20 @@
       "season": "Wyszukiwanie czołówek i napisów końcowych w tym sezonie…",
       "show": "Wyszukiwanie czołówek i napisów końcowych we wszystkich sezonach…",
       "item": "Wyszukiwanie czołówki i napisów końcowych w tej pozycji…"
+    },
+    "scanFaces": "Rozpoznaj, kto jest na ekranie",
+    "scanningFaces": "Rozpoznawanie, kto jest na ekranie w tym filmie…"
+  },
+  "faces": {
+    "queued": "W kolejce",
+    "preparing": "Uruchamianie",
+    "failed": {
+      "no_cast": "Na żadnym zdjęciu obsady nie widać twarzy",
+      "no_file": "Nie można odczytać pliku",
+      "download": "Nie udało się pobrać modeli",
+      "engine": "Nie udało się wczytać modeli",
+      "frames": "Zbyt wielu klatek nie udało się odczytać",
+      "stopped": "Zatrzymano przed końcem"
     }
   },
   "edit": {

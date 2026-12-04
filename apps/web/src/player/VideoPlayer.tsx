@@ -19,6 +19,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
+import { inThisScene, useFaces } from "@/api/faces";
 import { onServerEvent } from "@/api/events";
 import { fetchNext, invalidateWatchState, keys, useTrickplay } from "@/api/hooks";
 import { deleteSubtitle, trackStream } from "@/api/subtitles";
@@ -88,6 +89,7 @@ import {
   type SubtitleStyle,
 } from "./subtitles";
 import { QualityNotice, type QualityNoticeText } from "./QualityNotice";
+import { InThisScene } from "./InThisScene";
 import { UpNext } from "./UpNext";
 import { itemUrl } from "@/lib/urls";
 
@@ -1549,6 +1551,11 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     ended ||
     !!stopped;
   const spinning = (loading || buffering) && !error && !needsGesture && !stopped;
+  // Who is on screen, for a film scanned for faces: shown while it is paused.
+  const faces = useFaces(item.id, item.kind === "movie");
+  const pausedScene =
+    !playing && showControls && !loading && !error && !needsGesture && !ended && !stopped && !upNext && !remotePaused;
+  const scene = useMemo(() => (pausedScene ? inThisScene(faces.data, current * 1000) : []), [pausedScene, faces.data, current]);
 
   const togglePlay = () => {
     const v = videoRef.current;
@@ -2243,6 +2250,8 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       ) : null}
 
       {!stopped && !error ? <QualityNotice notice={qualityNotice} /> : null}
+
+      <InThisScene people={scene} onHover={setHoveringControls} />
 
       {upNext ? (
         <UpNext
