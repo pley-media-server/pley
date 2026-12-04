@@ -220,6 +220,7 @@ public final class FixtureServer: Sendable {
         var conversions = Conversions()
         var proofs = Proofs()
         var remote = Remote()
+        var admin = Admin()
         /// Events a route sends, pushed to the open streams once it answered.
         var outbox: [String] = []
     }
@@ -730,10 +731,15 @@ public final class FixtureServer: Sendable {
         case "/api/server" where get:
             return serverInfo(s, request)
         case "/.well-known/oauth-authorization-server" where get:
-            return json(200, metadata(issuer: s.issuerOverride ?? s.origin, origin: s.origin))
+            var answer = metadata(issuer: s.issuerOverride ?? s.origin, origin: s.origin)
+            if s.admin.listsServer, let scopes = answer["scopes_supported"] as? [String] {
+                answer["scopes_supported"] = scopes + ["server"]
+            }
+            return json(200, answer)
         case "/api/auth/me" where get:
             return withToken(&s, request) { s, access in
-                json(200, withTrackDefaults(s, me(profile: access.profile, scope: access.scope), profile: access.profile))
+                json(200, withAccountAdmin(s, withTrackDefaults(s, me(profile: access.profile, scope: access.scope),
+                                                                profile: access.profile), profile: access.profile))
             }
         case "/api/oauth/profiles" where get:
             return withToken(&s, request, scope: "profiles") { _, access in
@@ -762,6 +768,7 @@ public final class FixtureServer: Sendable {
                 return image(width: width, height: max(height, 1), type: "public.png", contentType: "image/png")
             }
         }
+        if let answer = admin(&s, request, parts) { return answer }
         if let answer = live(&s, request, parts) { return answer }
         if let answer = requests(&s, request, parts) { return answer }
         if let answer = subtitles(&s, request, parts) { return answer }
@@ -1101,11 +1108,15 @@ public final class FixtureServer: Sendable {
               let challenge = query["code_challenge"], challenge.count == 43,
               let state = query["state"], !state.isEmpty,
               let scope = query["scope"], !scope.isEmpty,
-              Set(scope.split(separator: " ")).isSubset(of: Set(allScopes.split(separator: " ")))
+              Set(scope.split(separator: " ")).isSubset(of: Set((allScopes + " server").split(separator: " ")))
         else { return json(400, ["code": "bad_request", "message": "a parameter is missing or wrong"]) }
         let issuer = s.issuerOverride ?? s.origin
         var back = URLComponents(string: redirectURI)!
-        if let error = s.authorizeError {
+        // A server from before iPhones could manage it refuses the whole sign-in for `server`, as the server
+        // refuses an app asking for more than its description allows.
+        let refused = scope.split(separator: " ").contains("server") && (s.admin.refusesServer || !s.admin.listsServer
+            || !client.hasSuffix("/ios.json"))
+        if let error = s.authorizeError ?? (refused ? "invalid_scope" : nil) {
             back.queryItems = [URLQueryItem(name: "error", value: error), URLQueryItem(name: "state", value: state),
                                URLQueryItem(name: "iss", value: issuer)]
         } else {
@@ -1139,6 +1150,9 @@ public final class FixtureServer: Sendable {
             return oauthError("unauthorized_client", "this app can't sign in with a code")
         }
         let scope = form["scope"] ?? "library"
+        if scope.split(separator: " ").contains("server") {
+            return oauthError("invalid_scope", "managing the server can't be allowed with a code")
+        }
         let deviceCode = randomToken()
         s.devices[deviceCode] = Device(clientID: client, scope: scope)
         return json(200, ["device_code": deviceCode, "user_code": "BCDFGHJK",

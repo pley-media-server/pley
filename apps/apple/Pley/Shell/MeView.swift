@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Me: the profile signed in and its server, Switch profile, Discover and
 /// Your requests (Requests for managers, with its number) where requests
-/// are open, the profile's audio and subtitle defaults, History, Settings (on the Mac, the
+/// are open, Manage server for administrators (iPhone and iPad), the
+/// profile's audio and subtitle defaults, History, Settings (on the Mac, the
 /// Settings window, ⌘,), Diagnostics and About, Servers and Sign out.
 struct MeView: View {
     @ObservedObject private var app: AppModel
@@ -43,6 +44,7 @@ struct MeView: View {
                 Text(MeModel.webNote)
             }
             MeRequestsSection(shell: app.shell)
+            MeAdminSection(app: app)
             TrackDefaultsSection(model: model)
             if app.downloads.available {
                 Section {

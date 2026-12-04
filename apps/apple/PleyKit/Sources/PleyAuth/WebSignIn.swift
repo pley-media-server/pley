@@ -31,11 +31,22 @@ public struct WebSignIn: Sendable {
         guard let home = Addresses.origin(origin) else { throw AuthError.notAnAddress }
         if Servers.unencrypted(home) { throw AuthError.unencrypted }
 
-        let verifier = PKCE.verifier()
-        let state = PKCE.state()
-        let scope = metadata.scope
-        let url = try authorizationURL(metadata.authorizationEndpoint, verifier: verifier, state: state, scope: scope)
-        let answer = try await authenticator.authenticate(url: url, callbackScheme: AppClient.redirectScheme)
+        var scope = metadata.scope(managing: client.managesServer)
+        var verifier = PKCE.verifier()
+        var state = PKCE.state()
+        var url = try authorizationURL(metadata.authorizationEndpoint, verifier: verifier, state: state, scope: scope)
+        var answer = try await authenticator.authenticate(url: url, callbackScheme: AppClient.redirectScheme)
+        if Self.refusedScope(in: answer, state: state, issuer: metadata.issuer),
+           scope.split(separator: " ").contains(Substring(AppClient.serverScope)) {
+            // A server from before iPhones could manage it refuses the
+            // whole sign-in for `server`, before showing its page: asked
+            // again without it, the app signs in as it did before.
+            scope = metadata.scope
+            verifier = PKCE.verifier()
+            state = PKCE.state()
+            url = try authorizationURL(metadata.authorizationEndpoint, verifier: verifier, state: state, scope: scope)
+            answer = try await authenticator.authenticate(url: url, callbackScheme: AppClient.redirectScheme)
+        }
         let code = try Self.code(in: answer, state: state, issuer: metadata.issuer)
 
         let data: Data
@@ -91,6 +102,13 @@ public struct WebSignIn: Sendable {
         }
         guard let code = parameters["code"] else { throw AuthError.noCode }
         return code
+    }
+
+    /// Whether the browser's answer `url` to this sign-in says the server
+    /// refused what the app asked for (`invalid_scope`).
+    static func refusedScope(in url: URL, state: String, issuer: String) -> Bool {
+        guard let parameters = parameters(of: url) else { return false }
+        return parameters["state"] == state && parameters["iss"] == issuer && parameters["error"] == "invalid_scope"
     }
 
     /// The query's parameters, without empty ones; `nil` when one is given twice.

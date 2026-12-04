@@ -153,6 +153,12 @@ public enum Words {
         return localized("\(kbps) kbps")
     }
 
+    /// A network speed: `bitrate`, and "0 kbps" for none.
+    public static func speed(_ bps: Int) -> String {
+        let text = bitrate(bps)
+        return text.isEmpty ? localized("\("0") kbps") : text
+    }
+
     /// `value` with `digits` decimals, rounded as `%f` does, its decimal
     /// separator the shown locale's ("1.5" in English, "1,5" in French),
     /// without grouping, as Android's `fixed` writes it.
@@ -382,6 +388,9 @@ public enum Words {
         default: localized("\(n) items")
         }
     }
+
+    /// "106 channels": how many Live TV has.
+    public static func channelCount(_ n: Int) -> String { localized("\(n) channels") }
 
     /// "S1 · E3", "E3", or "" with neither number: the screens' episode label.
     public static func episodeLabel(season: Int?, episode: Int?) -> String {

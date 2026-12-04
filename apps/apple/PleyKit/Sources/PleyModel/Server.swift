@@ -13,6 +13,8 @@ public struct ServerInfo: Codable, Hashable, Sendable {
     /// The server language, an administrator's choice ("en", "fr", "es");
     /// `nil` before one was made, English then (docs/API.md, "Language").
     public var language: String?
+    /// Every account with a password has to sign in in two steps.
+    public var twoStepRequired: Bool
 
     public init(name: String, version: String, commit: String? = nil, setupRequired: Bool = false,
                 setupCodeRequired: Bool = false, language: String? = nil) {
@@ -22,6 +24,7 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         self.setupRequired = setupRequired
         self.setupCodeRequired = setupCodeRequired
         self.language = language
+        twoStepRequired = false
     }
 
     public init(from decoder: any Decoder) throws {
@@ -32,5 +35,6 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         setupRequired = try c.value(.setupRequired, or: false)
         setupCodeRequired = try c.value(.setupCodeRequired, or: false)
         language = try c.decodeIfPresent(String.self, forKey: .language)
+        twoStepRequired = try c.value(.twoStepRequired, or: false)
     }
 }

@@ -324,7 +324,7 @@ struct HistoryView: View {
 }
 
 /// A play: its picture, title, what it was and when and where it played.
-private struct HistoryRowView: View {
+struct HistoryRowView: View {
     let app: AppModel
     let row: HistoryRow
     let open: () -> Void

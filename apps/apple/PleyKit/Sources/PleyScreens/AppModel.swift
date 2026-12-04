@@ -588,14 +588,21 @@ public final class AppModel: ObservableObject, SnapshotCache {
     }
 
     /// Signs in again on the open server, for the scopes this sign-in came
-    /// before (requests, approvals): its sign-in shows over the servers,
-    /// saying why. Signing in brings the app back with the new scopes.
-    public func signInAgain() {
+    /// before (requests, approvals, managing the server): its sign-in shows
+    /// over the servers, saying why (`notice`; requests' by default).
+    /// Signing in brings the app back with the new scopes.
+    public func signInAgain(notice: String? = nil) {
         guard let server else { return }
         Task { await closePlayer() }
-        notice = RequestWords.signInNotice
+        self.notice = notice ?? RequestWords.signInNotice
         root = .servers
         signingIn = [server]
+    }
+
+    /// Asks the server again who the profile is, after it stopped letting
+    /// the app manage it (the role taken away elsewhere): Me then says so.
+    public func recheckUser() async {
+        if let api = await session.api, let fresh = try? await api.me() { user = fresh }
     }
 
     /// Signing in again was given up: the app as it was.

@@ -77,6 +77,9 @@ On Samsung TVs:
 
 ### Changed
 
+- Pley for iPhone and iPad may ask to manage the server, as Android's
+  phones do: an administrator allows it by ticking "Manage the server" as
+  the app signs in.
 - Where Rockchip's MPP can't read the device tree, the log's warning names
   the Docker option that is missing: `systempaths=unconfined` where Docker
   hides it, `apparmor=unconfined` where AppArmor refuses it.

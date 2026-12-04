@@ -31,11 +31,16 @@ public struct ServerMetadata: Sendable, Hashable {
     /// offers (all of them when it doesn't say), and `requests` and
     /// `approvals` only where it lists them. A server without profiles
     /// doesn't know `profiles` and would refuse the whole sign-in for it.
-    public var scope: String {
+    public var scope: String { scope(managing: false) }
+
+    /// `scope`, and with `managing`, `server` where the server lists it: a
+    /// browser's sign-in of an app that manages the server.
+    public func scope(managing: Bool) -> String {
         let wanted = AppClient.scope.split(separator: " ").map(String.init)
         let offered = wanted.filter { scopesSupported == nil || scopesSupported!.contains($0) }
-        let listed = AppClient.listedScope.split(separator: " ").map(String.init)
-            .filter { scopesSupported?.contains($0) == true }
+        var extra = AppClient.listedScope.split(separator: " ").map(String.init)
+        if managing { extra.append(AppClient.serverScope) }
+        let listed = extra.filter { scopesSupported?.contains($0) == true }
         return ((offered.isEmpty ? ["library"] : offered) + listed).joined(separator: " ")
     }
 
