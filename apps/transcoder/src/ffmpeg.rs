@@ -244,7 +244,7 @@ fn gpu_summary(caps: &Capabilities) -> String {
             p.p010.join(", ")
         ));
     } else if caps.encoders.iter().any(|e| e.hardware && e.accel == HwAccel::Rkmpp) {
-        parts.push("Rockchip decodes nothing: its start-up tests failed".to_owned());
+        parts.push("Rockchip decodes nothing: no start-up test passed".to_owned());
     }
     if caps.rkmpp_opencl {
         parts.push("HDR tone mapped on the Mali GPU".to_owned());
@@ -356,15 +356,16 @@ async fn run(program: &Path, args: &[&str], timeout: Duration) -> Option<Output>
     Some(Output { success: output.status.success(), text })
 }
 
-/// What a failed test's FFmpeg said last, for the log: its last three
-/// lines, or that it didn't finish.
-fn last_words(output: Option<&Output>) -> String {
+/// What a failed test's FFmpeg said, for the log: its first line, which
+/// is usually the cause, and its last two, or that it didn't finish.
+fn ffmpeg_said(output: Option<&Output>) -> String {
     let Some(output) = output else { return "it didn't start or didn't finish in time".to_owned() };
     let lines: Vec<&str> = output.text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
-    if lines.is_empty() {
-        return "FFmpeg said nothing".to_owned();
+    match lines.as_slice() {
+        [] => "FFmpeg said nothing".to_owned(),
+        [first, .., before_last, last] if lines.len() > 4 => format!("{first} | … | {before_last} | {last}"),
+        _ => lines.join(" | "),
     }
-    lines[lines.len().saturating_sub(3)..].join(" | ")
 }
 
 /// Encoder candidates in order of preference, with the extra arguments needed
@@ -1313,12 +1314,19 @@ async fn detect_gpu_pipelines(
     // running, and what FFmpeg said is logged where it fails again: what
     // these pass decides whether jobs decode a codec on the chip or on the
     // CPU, which can't keep up with 4K HDR, and nothing else would say why.
+    // Not one that didn't finish: tried alone, each that hangs would hold
+    // the start up for its whole timeout.
     let run_rockchip_test = |args: Vec<String>, what: String| {
         let first = run_logged(args.clone());
         let limiter = limiter.clone();
         async move {
-            if passed(&first.await) {
+            let first = first.await;
+            if passed(&first) {
                 return true;
+            }
+            if first.is_none() {
+                tracing::info!("Rockchip's test of {what} failed: {}", ffmpeg_said(None));
+                return false;
             }
             let again = {
                 let _alone = limiter.acquire_many(AT_ONCE).await.ok();
@@ -1329,7 +1337,7 @@ async fn detect_gpu_pipelines(
                 tracing::info!("Rockchip's test of {what} passed when tried again alone");
                 return true;
             }
-            tracing::info!("Rockchip's test of {what} failed: {}", last_words(again.as_ref()));
+            tracing::info!("Rockchip's test of {what} failed: {}", ffmpeg_said(again.as_ref()));
             false
         }
     };
@@ -1696,7 +1704,7 @@ mod tests {
     fn the_start_says_what_rockchips_decoder_takes() {
         let mut caps = Capabilities { encoders: vec![enc("h264_rkmpp", HwAccel::Rkmpp)], ..Default::default() };
         // Every test of its decoder failed: said, rather than left out.
-        assert_eq!(gpu_summary(&caps), ", Rockchip decodes nothing: its start-up tests failed");
+        assert_eq!(gpu_summary(&caps), ", Rockchip decodes nothing: no start-up test passed");
         caps.gpu_pipelines = vec![GpuPipeline {
             accel: HwAccel::Rkmpp,
             codecs: vec!["hevc".into(), "hevc10".into()],
@@ -1717,12 +1725,14 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_tests_last_words_are_ffmpegs_last_lines() {
-        let said = |text: &str| last_words(Some(&Output { success: false, text: text.into() }));
-        assert_eq!(said("a\nb\n\nc\nd\n"), "b | c | d");
+    fn a_failed_test_quotes_ffmpegs_first_and_last_lines() {
+        let said = |text: &str| ffmpeg_said(Some(&Output { success: false, text: text.into() }));
+        assert_eq!(said("a\nb\n\nc\nd\n"), "a | b | c | d");
+        // The first line, usually the cause, and the last two.
+        assert_eq!(said("cause\nb\nc\nd\nend\n"), "cause | … | d | end");
         assert_eq!(said("  only  \n"), "only");
         assert_eq!(said(""), "FFmpeg said nothing");
-        assert_eq!(last_words(None), "it didn't start or didn't finish in time");
+        assert_eq!(ffmpeg_said(None), "it didn't start or didn't finish in time");
     }
 
     #[test]

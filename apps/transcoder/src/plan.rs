@@ -1195,17 +1195,22 @@ impl Plan {
                             "the video is interlaced".to_owned()
                         } else if turned {
                             "the picture is turned".to_owned()
+                        } else if !rga && src_width < 68 {
+                            format!("RGA takes no video under 68 pixels wide ({src_width}x{src_height})")
                         } else if !rga {
-                            format!("RGA doesn't scale {src_width}x{src_height} to {width}x{height}")
+                            format!("RGA scales 8 times at most, not {src_width}x{src_height} to {width}x{height}")
+                        } else if metadata_read && dolby_vision_metadata {
+                            // MPP's decoder brings it too, untried (above).
+                            "the tone mapper reads its Dolby Vision metadata, untried from Rockchip's decoder"
+                                .to_owned()
                         } else if metadata_read {
-                            let kind = if dolby_vision_metadata { "Dolby Vision" } else { "HDR10+" };
-                            format!("the tone mapper reads its {kind} metadata, which only FFmpeg's decoder brings")
+                            "the tone mapper reads its HDR10+ metadata, which only FFmpeg's decoder brings".to_owned()
                         } else if reshaped_on_cpu {
                             "tonemapx reshapes its Dolby Vision profile 5".to_owned()
                         } else if !decodes {
                             format!("Rockchip's decoder passed no start-up test for {key}")
                         } else {
-                            format!("RGA failed its start-up test bringing {key} to memory in 10 bits (P010)")
+                            format!("RGA passed no start-up test bringing {key} to memory in 10 bits (P010)")
                         };
                         warnings.push(format!("decoding on the CPU: {why}"));
                     }
@@ -4174,7 +4179,7 @@ mod tests {
         // The job says why the CPU decodes, and says nothing where it doesn't.
         assert_eq!(
             cpu_decoding(&Plan::build(&request(), &dv, &opencl, None).unwrap()).as_deref(),
-            Some("the tone mapper reads its Dolby Vision metadata, which only FFmpeg's decoder brings")
+            Some("the tone mapper reads its Dolby Vision metadata, untried from Rockchip's decoder")
         );
         assert_eq!(cpu_decoding(&Plan::build(&request(), &hdr, &opencl, None).unwrap()), None);
         assert_eq!(cpu_decoding(&Plan::build(&request(), &plus, &opencl, None).unwrap()), None);
@@ -4189,7 +4194,7 @@ mod tests {
         assert!(args.contains("-c:v h264_rkmpp"), "{args}");
         assert_eq!(
             cpu_decoding(&plan).as_deref(),
-            Some("RGA failed its start-up test bringing hevc10 to memory in 10 bits (P010)")
+            Some("RGA passed no start-up test bringing hevc10 to memory in 10 bits (P010)")
         );
         // Nor where MPP's 10-bit test failed.
         let ff = rockchip(&["hevc"], &[]);
@@ -4458,14 +4463,17 @@ mod tests {
         // RGA scales within 8 times: 4K made 240 lines is 9 times.
         let mut small = request();
         small.video.as_mut().unwrap().max_height = Some(240);
-        assert_eq!(decoded_by(&small, &media(DynamicRange::Sdr, None)), cpu("RGA doesn't scale 3840x2160 to 426x240"));
+        assert_eq!(
+            decoded_by(&small, &media(DynamicRange::Sdr, None)),
+            cpu("RGA scales 8 times at most, not 3840x2160 to 426x240")
+        );
         small.video.as_mut().unwrap().max_height = Some(270);
         let (on_chip, why) = decoded_by(&small, &media(DynamicRange::Sdr, None));
         assert_eq!((on_chip.0, why), (Pipeline::Gpu(HwAccel::Rkmpp), None));
         // RGA3 takes nothing narrower than 68 pixels.
         let mut tiny = media(DynamicRange::Sdr, None);
         (tiny.streams[0].width, tiny.streams[0].height) = (Some(64), Some(48));
-        assert_eq!(decoded_by(&request(), &tiny), cpu("RGA doesn't scale 64x48 to 64x48"));
+        assert_eq!(decoded_by(&request(), &tiny), cpu("RGA takes no video under 68 pixels wide (64x48)"));
         // Interlaced video is deinterlaced on the CPU, from the CPU's frames.
         let mut interlaced = media(DynamicRange::Sdr, None);
         interlaced.streams[0].interlaced = Some(true);

@@ -1124,7 +1124,8 @@ the start-up test.
   (`Rockchip decodes [h264, hevc, hevc10], in 10 bits for tone mapping
   [hevc10]`), or that it decodes nothing. A decoder or download test that
   fails is tried again with no other test running, and where it fails
-  again the log quotes FFmpeg's last lines. A job that MPP encodes and the
+  again the log quotes what FFmpeg said; one that didn't finish isn't
+  tried again, which would hold up the start. A job that MPP encodes and the
   CPU decodes says why among its warnings, on the Dashboard and in
   Playback details (`decoding on the CPU: the video is interlaced`); the
   log's line for a new job names the source's HDR, its decoder and the
