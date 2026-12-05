@@ -5275,6 +5275,7 @@ mod tests {
                 gpu_pipelines: vec![GpuPipeline {
                     accel: HwAccel::Rkmpp,
                     codecs: vec!["h264".into()],
+                    to_memory: vec!["h264".into()],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -5364,6 +5365,7 @@ mod tests {
                     accel: HwAccel::Rkmpp,
                     codecs: vec!["hevc10".into()],
                     p010: vec!["hevc10".into()],
+                    to_memory: vec!["hevc10".into()],
                     ..Default::default()
                 }],
                 tonemappers: vec![Tonemapper::Opencl, Tonemapper::Zscale],

@@ -18,6 +18,8 @@ describes how they are made.
 
 - On Rockchip boards whose RGA device has a group of its own, Docker's
   `setup.sh` gives Pley that group, so video decodes on the chip.
+- Rockchip boards decode video on the chip whenever their start-up tests
+  show it can, testing with 720p video.
 - Rockchip's start-up tests run again once Pley is given the chip's
   devices, and a test that fails by chance is retried.
 

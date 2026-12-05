@@ -203,7 +203,7 @@ before using what it names:
 | `dolby_vision` | Dolby Vision profile 5 renders with correct colors (needs libplacebo, or Pley's FFmpeg's `tonemapx`) |
 | `vulkan_decode` | codecs the GPU decodes straight into Vulkan memory, for libplacebo |
 | `vulkan_encode` | `h264_vulkan` encodes libplacebo's output on the GPU |
-| `gpu_pipelines` | GPU-only decode → scale → encode pipelines, with the codecs each passed for, and `main10`: those Quick Sync's keeps in 10 bits into its HEVC Main 10 encoder (HDR kept); `p010`: those Rockchip's scaler downloads in 10 bits ([Rockchip](#rockchip)) |
+| `gpu_pipelines` | GPU-only decode → scale → encode pipelines, with the codecs each passed for, and `main10`: those Quick Sync's keeps in 10 bits into its HEVC Main 10 encoder (HDR kept); `p010` and `to_memory`: those Rockchip's scaler brings to memory in 10 bits and in 8 ([Rockchip](#rockchip)) |
 | `qsv_tonemap` | Quick Sync's scaler (VAAPI's `tonemap_vaapi` on Linux) tone maps HDR10 its decoder decoded into `h264_qsv` ([Sharing the GPU](#sharing-the-gpu)) |
 | `qsv_opencl_dovi` | OpenCL tone maps Dolby Vision by its metadata between FFmpeg's decoder on Direct3D 11 and `h264_qsv`, the frames mapped rather than copied (Windows, pley-ffmpeg and jellyfin-ffmpeg; [Sharing the GPU](#sharing-the-gpu)) |
 | `rkmpp_opencl` | OpenCL tone maps HDR on a Rockchip board's Mali GPU between Rockchip's decoder and its encoder, the frames mapped rather than copied (Arm's OpenCL driver, pley-ffmpeg and jellyfin-ffmpeg; [Rockchip](#rockchip)) |
@@ -1108,13 +1108,18 @@ the start-up test.
   `-init_hw_device rkmpp=rk -hwaccel rkmpp -hwaccel_device rk
   -hwaccel_output_format drm_prime`, then
   `scale_rkrga=…:format=nv12:force_original_aspect_ratio=disable` into the
-  encoder. MPP's decoders have no software fallback, so they decode only
-  codecs that passed (`gpu_pipelines`).
-- **Into memory.** Frames for CPU filters or x264 go through
-  `scale_rkrga=…,hwdownload`: NV12, or P010 for the tone mapper where RGA3
-  (RK3588) makes it (`gpu_pipelines[].p010`), which `tonemapx` makes NV12
-  for MPP's encoder without a conversion either way. Otherwise 10-bit
-  video is decoded on the CPU (MPP's 10-bit frames are packed NV15).
+  encoder. MPP's decoders have no software fallback, so this takes only
+  codecs that passed it at start-up (`gpu_pipelines[].codecs`).
+- **Into memory.** Frames for CPU filters, x264, or MPP's encoder where
+  they failed the zero-copy test go through `scale_rkrga=…,hwdownload`:
+  NV12 (`gpu_pipelines[].to_memory`), or P010 for the tone mapper where
+  RGA3 (RK3588) makes it (`gpu_pipelines[].p010`), which `tonemapx` makes
+  NV12 for MPP's encoder without a conversion either way. MPP decodes the
+  codecs that passed these tests, whatever the zero-copy test said.
+  Otherwise 10-bit video is decoded on the CPU (MPP's 10-bit frames are
+  packed NV15).
+- **Start-up tests** decode 720p clips and scale them to 360p, as jobs
+  ask MPP and RGA for, where other GPUs' tests take 320x240 to 160x120.
 - **CPU decoding** for video past RGA's limits (8× scaling, under 68
   pixels wide), interlaced video, Dolby Vision that libplacebo or OpenCL
   reads, HDR10+ that libplacebo reads, and Dolby Vision profile 5 that
@@ -1122,11 +1127,13 @@ the start-up test.
   static HDR10 metadata MPP's decoder brings too: MPP decodes HDR10+ for it.
 - **Saying why.** The start-up log lists the codecs MPP's decoder passed
   for and those RGA brings to memory in 10 bits
-  (`Rockchip decodes [h264, hevc, hevc10], in 10 bits for tone mapping
-  [hevc10]`), or that it decodes nothing. A decoder or download test that
-  fails is tried again with no other test running, and where it fails
-  again the log quotes what FFmpeg said; one that didn't finish isn't
-  tried again, which would hold up the start. Where MPP's or RGA's device
+  (`Rockchip decodes [h264, hevc, hevc10], straight into its encoder
+  [h264, hevc, hevc10], in 10 bits for tone mapping [hevc10]`), or that it
+  decodes nothing. A Rockchip test that fails, the Mali GPU's among them,
+  is tried again with no other test running, and where it fails again the
+  log quotes what FFmpeg said; one that didn't finish isn't tried again,
+  which would hold up the start. A test clip that can't be made is logged
+  too. Where MPP's or RGA's device
   is there and Pley may not open it, the log warns at every start, naming
   the device: a test by hand as root opens it. Such a device given to Pley
   later is tested again. A job that MPP encodes and the CPU decodes says

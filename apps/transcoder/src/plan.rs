@@ -1148,7 +1148,9 @@ impl Plan {
                         && !metadata_read
                         && !reshaped_on_cpu
                         && ff.caps.gpu_pipelines.iter().any(|p| {
-                            p.accel == HwAccel::Rkmpp && p.codecs.contains(&key) && (!ten_bits || p.p010.contains(&key))
+                            p.accel == HwAccel::Rkmpp
+                                && p.to_memory.contains(&key)
+                                && (!ten_bits || p.p010.contains(&key))
                         });
                     // HDR that OpenCL tone maps stays on the chip on the Mali
                     // GPU, where that passed its start-up test
@@ -1187,8 +1189,11 @@ impl Plan {
                     // takes most of a board's cores at 4K: the job says so,
                     // as the conditions above go.
                     if encoder.accel == HwAccel::Rkmpp && encoder.hardware && hw_decode.is_none() {
-                        let decodes =
-                            ff.caps.gpu_pipelines.iter().any(|p| p.accel == HwAccel::Rkmpp && p.codecs.contains(&key));
+                        let decodes = ff
+                            .caps
+                            .gpu_pipelines
+                            .iter()
+                            .any(|p| p.accel == HwAccel::Rkmpp && p.to_memory.contains(&key));
                         let why = if !hardware_decoding {
                             "hardware decoding is off".to_owned()
                         } else if deinterlace {
@@ -1240,7 +1245,14 @@ impl Plan {
                             && !turned
                             && (tonemap != Some(Tonemapper::Libplacebo)
                                 || matches!(accel, HwAccel::Qsv | HwAccel::Rkmpp))
-                            && ff.caps.gpu_pipelines.iter().any(|p| p.accel == *accel && p.codecs.contains(&key))
+                            // Rockchip's by its own test of frames to memory.
+                            && ff.caps.gpu_pipelines.iter().any(|p| {
+                                p.accel == *accel
+                                    && match accel {
+                                        HwAccel::Rkmpp => p.to_memory.contains(&key),
+                                        _ => p.codecs.contains(&key),
+                                    }
+                            })
                     });
                     // Dolby Vision that OpenCL could tone map by its metadata
                     // where libplacebo can't keep up, unless libplacebo is
@@ -4066,6 +4078,7 @@ mod tests {
             accel: HwAccel::Rkmpp,
             codecs: codecs.iter().map(|c| c.to_string()).collect(),
             p010: p010.iter().map(|c| c.to_string()).collect(),
+            to_memory: codecs.iter().map(|c| c.to_string()).collect(),
             ..Default::default()
         }];
         ff
@@ -4214,6 +4227,24 @@ mod tests {
             cpu_decoding(&Plan::build(&request(), &hdr, &ff, None).unwrap()).as_deref(),
             Some("Rockchip's MPP can't read the device tree, so it decodes H.264 alone")
         );
+    }
+
+    #[test]
+    fn rockchip_decodes_what_reaches_memory_without_its_zero_copy_test() {
+        // Its decoder's frames reach memory through RGA but failed the test
+        // straight into its encoder: decoded on the chip all the same, and
+        // brought to memory for the encoder, SDR and HDR alike.
+        let mut ff = rockchip(&["hevc", "hevc10"], &["hevc10"]);
+        ff.caps.gpu_pipelines[0].codecs.clear();
+        for media in [media(DynamicRange::Sdr, None), ten_bit(media(DynamicRange::Hdr10, None))] {
+            let plan = Plan::build(&request(), &media, &ff, None).unwrap();
+            let v = plan.video.as_ref().unwrap();
+            assert_eq!((v.pipeline, v.hw_decode.as_deref()), (Pipeline::Software, Some("rkmpp")));
+            assert_eq!(cpu_decoding(&plan), None);
+            let args = args_string(&plan, 0, 2);
+            assert!(args.contains("scale_rkrga=w=1920:h=1080") && args.contains("hwdownload"), "{args}");
+            assert!(args.contains("-c:v h264_rkmpp"), "{args}");
+        }
     }
 
     /// Why the job says the CPU decodes for Rockchip's encoder, if it does.

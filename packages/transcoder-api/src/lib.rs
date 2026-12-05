@@ -603,6 +603,12 @@ pub struct GpuPipeline {
     /// RGA3 (RK3588) makes P010, RGA2 (RK3568 and older) doesn't.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub p010: Vec<String>,
+    /// Those whose frames its scaler brings to memory (NV12), for the
+    /// CPU's filters and encoders, the chip's encoder among them, whether
+    /// or not they also go straight into its encoder (`codecs`). Rockchip's
+    /// only; older transcoders tried none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub to_memory: Vec<String>,
 }
 
 /// A sample aspect ratio as FFmpeg writes it (`64:45`, or `64/45`), where

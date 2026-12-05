@@ -241,7 +241,8 @@ fn gpu_summary(caps: &Capabilities) -> String {
     // from its decoder only where RGA brings it in P010.
     if let Some(p) = caps.gpu_pipelines.iter().find(|p| p.accel == HwAccel::Rkmpp) {
         parts.push(format!(
-            "Rockchip decodes [{}], in 10 bits for tone mapping [{}]",
+            "Rockchip decodes [{}], straight into its encoder [{}], in 10 bits for tone mapping [{}]",
+            p.to_memory.join(", "),
             p.codecs.join(", "),
             p.p010.join(", ")
         ));
@@ -1153,6 +1154,12 @@ struct GpuDetection {
     rkmpp_opencl: bool,
 }
 
+/// The test clips' size on a Rockchip board, and the size its tests scale
+/// them to: 720p made 360p, as jobs ask of MPP's decoder, RGA and MPP's
+/// encoder, rather than the others' 320x240 made 160x120, which none does.
+const RK_CLIP_SIZE: &str = "1280x720";
+const RK_TEST_SIZE: (i64, i64) = (640, 360);
+
 /// x265's options for the 10-bit test clip: a 1000-nit P3 mastering display
 /// and the content's light levels, HDR10's static metadata.
 const HDR10_TEST_PARAMS: &str = "log-level=error:max-cll=1000,400:\
@@ -1232,8 +1239,9 @@ async fn detect_gpu_pipelines(
     if working("h264_qsv") && hwaccel("qsv") && filters.contains("vpp_qsv") {
         candidates.push((HwAccel::Qsv, qsv_gpu.clone(), "vpp_qsv=w=160:h=120:format=nv12", vec!["-c:v", "h264_qsv"]));
     }
-    // Rockchip: MPP's decoder into RGA's scaler into MPP's encoder.
-    let rkmpp_nv12 = crate::plan::rkmpp_scale(160, 120, "nv12");
+    // Rockchip: MPP's decoder into RGA's scaler into MPP's encoder, at a
+    // size its jobs have (RK_TEST_SIZE).
+    let rkmpp_nv12 = crate::plan::rkmpp_scale(RK_TEST_SIZE.0, RK_TEST_SIZE.1, "nv12");
     let rkmpp =
         cfg!(target_os = "linux") && working("h264_rkmpp") && hwaccel("rkmpp") && filters.contains("scale_rkrga");
     if rkmpp {
@@ -1288,34 +1296,40 @@ async fn detect_gpu_pipelines(
     }
 
     let dir = std::env::temp_dir().join(format!("pley-gpu-selftest-{}", uuid::Uuid::new_v4().simple()));
-    if std::fs::create_dir_all(&dir).is_err() {
+    if let Err(err) = std::fs::create_dir_all(&dir) {
+        tracing::warn!("no GPU pipeline tested: {} can't be made ({err})", dir.display());
         return GpuDetection::default();
     }
+    // The test clips: on a Rockchip board at a size like a job's, as MPP
+    // and RGA see few videos as small as the others' clips.
+    let clip_size = if rkmpp { RK_CLIP_SIZE } else { "320x240" };
     const AT_ONCE: u32 = 6;
     let limiter = Arc::new(Semaphore::new(AT_ONCE as usize));
+    let passed = |output: &Option<Output>| matches!(output, Some(Output { success: true, .. }));
+    let source = format!("testsrc2=size={clip_size}:rate=25:duration=0.4");
     let clips: Vec<(&str, PathBuf)> =
         futures::future::join_all(test_clip_specs(encoders).into_iter().map(|(key, args)| {
             let dir = dir.clone();
             let limiter = limiter.clone();
+            let source = &source;
             async move {
                 let _permit = limiter.acquire().await.ok();
                 let out = dir.join(format!("{key}.mkv"));
                 let out_arg = out.to_string_lossy().into_owned();
-                let mut cmd = vec![
-                    "-hide_banner",
-                    "-nostdin",
-                    "-loglevel",
-                    "error",
-                    "-y",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    "testsrc2=size=320x240:rate=25:duration=0.4",
-                ];
+                let mut cmd =
+                    vec!["-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi", "-i", &source];
                 cmd.extend(args);
                 cmd.push(&out_arg);
-                let ok = matches!(run(ffmpeg, &cmd, Duration::from_secs(60)).await, Some(Output { success: true, .. }));
-                ok.then_some((key, out))
+                let output = run(ffmpeg, &cmd, Duration::from_secs(60)).await;
+                if !passed(&output) {
+                    // Its codec then goes untested, which would leave a GPU
+                    // that decodes it unused without a word.
+                    tracing::info!(
+                        "no {key} test clip, so no GPU is tested decoding it: {}",
+                        ffmpeg_said(output.as_ref())
+                    );
+                }
+                passed(&output).then_some((key, out))
             }
         }))
         .await
@@ -1331,7 +1345,6 @@ async fn detect_gpu_pipelines(
             run(ffmpeg, &refs, Duration::from_secs(30)).await
         }
     };
-    let passed = |output: &Option<Output>| matches!(output, Some(Output { success: true, .. }));
     let run_test = |args: Vec<String>| {
         let output = run_logged(args);
         async move { passed(&output.await) }
@@ -1488,7 +1501,8 @@ async fn detect_gpu_pipelines(
     let rkmpp_memory_tests = futures::future::join_all(clips.iter().filter(|_| rkmpp).map(|(key, clip)| {
         let download = |format: &str| {
             let mut args = base("error", &crate::plan::RKMPP_DECODE, clip);
-            let vf = format!("{},hwdownload,format={format}", crate::plan::rkmpp_scale(160, 120, format));
+            let (w, h) = RK_TEST_SIZE;
+            let vf = format!("{},hwdownload,format={format}", crate::plan::rkmpp_scale(w, h, format));
             args.extend(["-vf".to_string(), vf, "-f".into(), "null".into(), "-".into()]);
             run_rockchip_test(args, format!("{key} to memory in {format}"))
         };
@@ -1577,13 +1591,14 @@ async fn detect_gpu_pipelines(
             return false;
         }
         let mut args = base("error", &crate::plan::RKMPP_DECODE, clip);
-        let vf = format!("{HDR_TAGS},{}", crate::plan::rkmpp_opencl_tonemap(160, 120, crate::plan::OPENCL_BT2390));
+        let (w, h) = RK_TEST_SIZE;
+        let vf = format!("{HDR_TAGS},{}", crate::plan::rkmpp_opencl_tonemap(w, h, crate::plan::OPENCL_BT2390));
         args.extend(["-vf".to_string(), vf, "-c:v".into(), "h264_rkmpp".into()]);
         args.extend(crate::plan::RKMPP_VBR.map(String::from));
         args.extend(["-b:v", "1000k", "-maxrate", "1000k"].map(String::from));
         args.extend(crate::plan::RKMPP_IN_ORDER.map(String::from));
         args.extend(["-f", "null", "-"].map(String::from));
-        run_test(args).await
+        run_rockchip_test(args, "hevc10 tone mapped on the Mali GPU".into()).await
     };
     let (
         vulkan_results,
@@ -1613,7 +1628,7 @@ async fn detect_gpu_pipelines(
     let ok_keys =
         |results: Vec<(String, bool)>| results.into_iter().filter(|(_, ok)| *ok).map(|(k, _)| k).collect::<Vec<_>>();
     let main10 = ok_keys(main10_results);
-    let rkmpp_nv12: Vec<String> =
+    let rkmpp_memory: Vec<String> =
         rkmpp_memory_results.iter().filter(|(_, nv12, _)| *nv12).map(|r| r.0.clone()).collect();
     let rkmpp_p010: Vec<String> = rkmpp_memory_results.iter().filter(|(.., p010)| *p010).map(|r| r.0.clone()).collect();
     GpuDetection {
@@ -1623,23 +1638,23 @@ async fn detect_gpu_pipelines(
         pipelines: pipeline_results
             .into_iter()
             .map(|(accel, results)| {
-                let mut codecs = ok_keys(results);
+                let codecs = ok_keys(results);
                 let main10 = match accel {
                     HwAccel::Qsv => main10.iter().filter(|k| codecs.contains(k)).cloned().collect(),
                     _ => Vec::new(),
                 };
                 // Rockchip's frames come to memory through RGA for every job
-                // that isn't zero-copy: a codec counts where they do too.
-                if accel == HwAccel::Rkmpp {
-                    codecs.retain(|k| rkmpp_nv12.contains(k));
-                }
-                let p010 = match accel {
-                    HwAccel::Rkmpp => rkmpp_p010.iter().filter(|k| codecs.contains(k)).cloned().collect(),
-                    _ => Vec::new(),
+                // that isn't zero-copy, the CPU's tone mapping and OpenCL's
+                // among them: tested apart, so that a codec its decoder
+                // takes to memory is decoded on the chip even where it
+                // failed the test straight into the encoder.
+                let (to_memory, p010) = match accel {
+                    HwAccel::Rkmpp => (rkmpp_memory.clone(), rkmpp_p010.clone()),
+                    _ => (Vec::new(), Vec::new()),
                 };
-                GpuPipeline { accel, codecs, main10, p010 }
+                GpuPipeline { accel, codecs, main10, p010, to_memory }
             })
-            .filter(|p| !p.codecs.is_empty())
+            .filter(|p| !p.codecs.is_empty() || !p.to_memory.is_empty())
             .collect(),
         qsv_tonemap,
         qsv_overlay,
@@ -1745,19 +1760,24 @@ mod tests {
         assert_eq!(gpu_summary(&caps), ", Rockchip decodes nothing: no start-up test showed its decoder working");
         caps.gpu_pipelines = vec![GpuPipeline {
             accel: HwAccel::Rkmpp,
-            codecs: vec!["hevc".into(), "hevc10".into()],
+            codecs: vec!["hevc".into()],
             p010: vec!["hevc10".into()],
+            to_memory: vec!["hevc".into(), "hevc10".into()],
             ..Default::default()
         }];
         caps.rkmpp_opencl = true;
         assert_eq!(
             gpu_summary(&caps),
-            ", Rockchip decodes [hevc, hevc10], in 10 bits for tone mapping [hevc10], HDR tone mapped on the Mali GPU"
+            ", Rockchip decodes [hevc, hevc10], straight into its encoder [hevc], in 10 bits for tone mapping \
+             [hevc10], HDR tone mapped on the Mali GPU"
         );
         // RGA2 makes no P010.
         caps.gpu_pipelines[0].p010.clear();
         caps.rkmpp_opencl = false;
-        assert_eq!(gpu_summary(&caps), ", Rockchip decodes [hevc, hevc10], in 10 bits for tone mapping []");
+        assert_eq!(
+            gpu_summary(&caps),
+            ", Rockchip decodes [hevc, hevc10], straight into its encoder [hevc], in 10 bits for tone mapping []"
+        );
         // Elsewhere, nothing of it.
         assert_eq!(gpu_summary(&Capabilities::default()), "");
     }
