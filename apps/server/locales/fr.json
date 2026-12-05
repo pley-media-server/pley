@@ -55,6 +55,12 @@
       "noTvdbId": "TMDB ne connaît aucun identifiant TheTVDB pour cette série, dont Sonarr a besoin : ajoutez-la à Sonarr à la main",
       "qualityProfile": "choisissez le profil de qualité de {{service}} dans Paramètres → Demandes",
       "rootFolder": "choisissez le dossier racine de {{service}} dans Paramètres → Demandes"
+    },
+    "delete": {
+      "notSet": "Pley supprime les titres par {{service}} : ajoutez son adresse et sa clé API dans Paramètres → Demandes",
+      "notThere": "{{service}} n’a pas ce titre, Pley ne peut donc pas le supprimer",
+      "notTheirs": "{{service}} ne gère pas {{file}}, Pley ne peut donc pas supprimer ce titre",
+      "noFiles": "ce titre n’a aucun fichier à supprimer"
     }
   }
 }

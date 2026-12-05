@@ -90,7 +90,19 @@
       "season": "正在此季中查找片头片尾…",
       "show": "正在每一季中查找片头片尾…",
       "item": "正在此项目中查找片头片尾…"
-    }
+    },
+    "delete": "删除…",
+    "deleteTitle": {
+      "movie": "删除这部电影？",
+      "season": "删除这一季？",
+      "episode": "删除这一集？"
+    },
+    "deleteMessage": {
+      "movie": "Radarr 将从磁盘上删除<name>{{title}}</name>的文件。此操作无法撤销。",
+      "season": "Sonarr 将从磁盘上删除{{show}}<name>{{title}}</name>每一集的文件。此操作无法撤销。",
+      "episode": "Sonarr 将从磁盘上删除<name>{{title}}</name>的文件。此操作无法撤销。"
+    },
+    "deleted": "已删除“{{title}}”"
   },
   "edit": {
     "menu": {

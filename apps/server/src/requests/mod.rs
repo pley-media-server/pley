@@ -7,6 +7,7 @@
 //! or every season asked for, whole. See docs/API.md, Requests.
 
 pub mod arr;
+pub mod delete;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;

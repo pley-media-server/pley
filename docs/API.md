@@ -329,6 +329,7 @@ interface ItemDetail extends ItemSummary {
   cast: Credit[];                   // actors in billing order; episodes: guest stars; seasons: the show's
   crew: Credit[];                   // creators, directors, writers, producers
   in_watchlist: boolean;            // in the user's My List (movies and shows)
+  deletable: boolean;               // this request may delete it through Radarr or Sonarr (Deleting titles)
   book?: Book;                      // audiobooks only
 }
 
@@ -1379,7 +1380,9 @@ What apps see:
   and its `devices`, `apps` and `two-step`, `/api/invites`, and what an
   age limit and its exceptions are picked from, `/api/ratings/systems` and
   `/api/labels`) and the dashboard (`/api/system`, `/api/system/resources`,
-  `/api/system/storage` and its `clean`, `/api/transcoder`). It sees and
+  `/api/system/storage` and its `clean`, `/api/transcoder`), and deleting
+  a title through Radarr or Sonarr (`DELETE /api/items/{id}`, which never
+  reaches their settings or keys). It sees and
   stops everyone's streams as one allowed `activity` does, with the
   dashboard's library work, everyone's history (`all`, `user_id`, and
   removing anyone's plays) and libraries' folders (`paths`).
@@ -1829,6 +1832,7 @@ user's watch state and their access are unchanged.
 | DELETE | `/api/items/{id}/artwork/{kind}` | `admin` | `204`; back to local or downloaded artwork |
 | POST | `/api/items/{id}/refresh` | `admin` | `202`: re-fetch metadata from the item's source |
 | POST | `/api/items/{id}/analyze` | `admin` | `202`: find the intro and credits again |
+| DELETE | `/api/items/{id}` | `admin` | `204`: a movie, a season or an episode, files included, deleted through Radarr or Sonarr; `409` with a `code` when it can't be ([Deleting titles](#deleting-titles)) |
 | GET | `/api/items/{id}/subtitles/search` | `play` | `{ results: SubtitleResult[] }` ([Added subtitles](#added-subtitles)) |
 | POST | `/api/items/{id}/subtitles` | `play` | `201` `SubtitleTrack` ([Added subtitles](#added-subtitles)) |
 | DELETE | `/api/items/{id}/subtitles/{index}` | `play` | `204`; an added track of the title, by an administrator or whoever added it |
@@ -1920,6 +1924,35 @@ user's watch state and their access are unchanged.
   file names.
 - **`analyze`**: a movie's chapters, or every episode of the season of an
   episode, a season or a show. `400` for other kinds.
+
+### Deleting titles
+
+Pley keeps media folders read-only, so an administrator deletes a movie,
+a season or an episode through the service that put its files there:
+Radarr for movies, Sonarr for seasons and episodes, at the address and
+with the key saved in Settings → Requests. `ItemDetail.deletable` says
+whether the request may (an administrator's, where that service has an
+address and a key); the web app and Android's phones offer Delete then.
+Of apps, only Pley's own allowed `server` may, which a TV's code never is.
+
+- Each of the title's files must be one the service keeps: the same name
+  and size, whatever folder the service sees it in. A title with a file
+  it doesn't keep (another copy, a `.strm` file) is left whole, and
+  nothing is deleted.
+- The service deletes those files, never their folders. Then it keeps the
+  title unmonitored, so it isn't downloaded again: a movie, a season's
+  episodes and the season, or the episodes an episode's file held.
+  `radarr_delete_removes` removes the movie from Radarr instead, and
+  `sonarr_delete_removes` a show from Sonarr once it has no files left.
+- The library is then scanned where the files were, and the title leaves
+  it as when its files are deleted by hand.
+
+Refusals are `409` with a `message` in the account's language and a
+`code`: `arr_not_set` (the service has no address or key), `not_in_arr`
+(it doesn't have the title), `file_not_in_arr` (it doesn't keep one of the
+files, which the message names), `no_files`, and `arr_failed` (it failed
+or refused, in its words). Files it deleted before failing are scanned for
+all the same. Other kinds are `400`.
 
 ### Added subtitles
 
@@ -2516,8 +2549,9 @@ one of an audiobook library is refused (`400`).
   fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused"; // asked for again after
                                   // the player's last session failed, or refused a seek: why, for the server's log
                                   // alone. Unknown values are left out
-  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), for the
-                                  // log alone: letters, digits and `_`, at most 64; anything else is left out
+  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), or
+                                  // how a refused seek failed ("SEEK_NOT_LANDED"), for the log alone: letters,
+                                  // digits and `_`, at most 64; anything else is left out
   caps?: {                        // what the client decodes natively (left out: nothing)
     containers: string[];         // ["mp4","m4v","mov","webm","mp3","m4a","flac","ogg","wav"]
     video_codecs: string[];       // ["h264","hevc","vp9","av1"]
@@ -5208,6 +5242,8 @@ interface Settings {
   radarr_minimum_availability: "announced" | "in_cinemas" | "released"; // when Radarr may take a release
                                     // (default "released")
   radarr_search: boolean;           // search as soon as a movie is added (default true)
+  radarr_delete_removes: boolean;   // a movie an administrator deletes is removed from Radarr; false (default) =
+                                    // kept there unmonitored (Deleting titles)
   sonarr_url: string;               // "http://localhost:8989"; "" = no Sonarr
   sonarr_api_key?: string;          // as radarr_api_key
   sonarr_api_key_set: boolean;
@@ -5218,6 +5254,8 @@ interface Settings {
   sonarr_anime_root_folder: string;
   sonarr_season_folders: boolean;   // a folder for each season (default true)
   sonarr_search: boolean;           // search for the seasons asked for as soon as they're added (default true)
+  sonarr_delete_removes: boolean;   // a show left with no files once an administrator deletes some is removed
+                                    // from Sonarr; false (default) = kept there, what was deleted unmonitored
 }
 
 interface ArrOptions {

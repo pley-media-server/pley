@@ -103,7 +103,19 @@
       "season": "Looking for intros and credits in this season…",
       "show": "Looking for intros and credits in every season…",
       "item": "Looking for intros and credits in this item…"
-    }
+    },
+    "delete": "Delete…",
+    "deleteTitle": {
+      "movie": "Delete this movie?",
+      "season": "Delete this season?",
+      "episode": "Delete this episode?"
+    },
+    "deleteMessage": {
+      "movie": "Radarr will delete the files of <name>{{title}}</name> from disk. This can't be undone.",
+      "season": "Sonarr will delete the files of every episode in <name>{{title}}</name> of {{show}} from disk. This can't be undone.",
+      "episode": "Sonarr will delete the files of <name>{{title}}</name> from disk. This can't be undone."
+    },
+    "deleted": "Deleted \"{{title}}\""
   },
   "edit": {
     "menu": {

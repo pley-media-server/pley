@@ -1015,6 +1015,8 @@ keep a release's.
 - **No audio delay:** the pipeline plays the sound itself and offers apps
   no delay to set.
 - **No HDR10+** on any LG TV; DTS only where the table above says.
+- **No deleting titles:** it takes the `server` permission, which the
+  server never gives to a TV's code ([API.md](API.md#deleting-titles)).
 - **Surround over HLS** reaches a receiver as stereo on webOS 23, 24 and
   26.
 - **No folder that survives a restart** on some older sets: there the

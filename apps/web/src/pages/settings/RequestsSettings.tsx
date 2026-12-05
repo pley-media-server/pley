@@ -24,6 +24,7 @@ const KEYS = [
   "radarr_anime_root_folder",
   "radarr_minimum_availability",
   "radarr_search",
+  "radarr_delete_removes",
   "sonarr_url",
   "sonarr_api_key",
   "sonarr_quality_profile",
@@ -33,6 +34,7 @@ const KEYS = [
   "sonarr_anime_root_folder",
   "sonarr_season_folders",
   "sonarr_search",
+  "sonarr_delete_removes",
 ] as const satisfies readonly (keyof Settings)[];
 
 /** Each service's settings. */
@@ -46,6 +48,7 @@ const FIELDS = {
     animeProfile: "radarr_anime_quality_profile",
     animeFolder: "radarr_anime_root_folder",
     search: "radarr_search",
+    deleteRemoves: "radarr_delete_removes",
   },
   sonarr: {
     url: "sonarr_url",
@@ -56,6 +59,7 @@ const FIELDS = {
     animeProfile: "sonarr_anime_quality_profile",
     animeFolder: "sonarr_anime_root_folder",
     search: "sonarr_search",
+    deleteRemoves: "sonarr_delete_removes",
   },
 } as const satisfies Record<ArrService, Record<string, keyof Settings>>;
 
@@ -324,6 +328,9 @@ function ArrGroup({ service, form, draft }: { service: ArrService; form: Setting
           ) : null}
           <Row label={t("requests.arr.search")} hint={service === "radarr" ? t("requests.arr.searchMovie") : t("requests.arr.searchSeasons")}>
             <Toggle checked={form[f.search] ?? true} onChange={(v) => set(f.search, v)} label={t("requests.arr.searchToggle", { name })} />
+          </Row>
+          <Row label={t("requests.arr.deleteRemoves")} hint={service === "radarr" ? t("requests.arr.deleteRemovesMovie") : t("requests.arr.deleteRemovesShow")}>
+            <Toggle checked={form[f.deleteRemoves] ?? false} onChange={(v) => set(f.deleteRemoves, v)} label={t("requests.arr.deleteRemovesToggle", { name })} />
           </Row>
         </>
       ) : null}

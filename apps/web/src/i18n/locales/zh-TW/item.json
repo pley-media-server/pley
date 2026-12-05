@@ -90,7 +90,19 @@
       "season": "正在此季中偵測片頭片尾…",
       "show": "正在每一季中偵測片頭片尾…",
       "item": "正在此項目中偵測片頭片尾…"
-    }
+    },
+    "delete": "刪除…",
+    "deleteTitle": {
+      "movie": "刪除這部電影？",
+      "season": "刪除這一季？",
+      "episode": "刪除這一集？"
+    },
+    "deleteMessage": {
+      "movie": "Radarr 將從磁碟上刪除<name>{{title}}</name>的檔案。此操作無法復原。",
+      "season": "Sonarr 將從磁碟上刪除{{show}}<name>{{title}}</name>每一集的檔案。此操作無法復原。",
+      "episode": "Sonarr 將從磁碟上刪除<name>{{title}}</name>的檔案。此操作無法復原。"
+    },
+    "deleted": "已刪除「{{title}}」"
   },
   "edit": {
     "menu": {

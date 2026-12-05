@@ -21,6 +21,10 @@ describes how they are made.
   Automatic writes English dates in the region's order.
 - Settings → General has a Date format and a Time format for every device:
   each app's Automatic writes dates and times in them.
+- An administrator can delete a movie, a season or an episode, files
+  included, from its More menu in the web app: Radarr or Sonarr deletes its
+  files, then keeps the title unmonitored, or removes it where Settings →
+  Requests says to. Titles they don't manage can't be deleted.
 
 ### Changed
 

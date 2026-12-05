@@ -297,6 +297,8 @@ export interface ItemDetail extends ItemSummary {
   crew?: Credit[];
   /** On the user's My List (movies and shows). */
   in_watchlist?: boolean;
+  /** This account may delete it, files included, through Radarr or Sonarr (administrators; absent from servers before it). */
+  deletable?: boolean;
   /** Who wrote and reads an audiobook, and its series (audiobooks only). */
   book?: Book;
 }
@@ -1171,6 +1173,8 @@ export interface Settings {
   radarr_minimum_availability?: MinimumAvailability;
   /** Search as soon as a movie is added. */
   radarr_search?: boolean;
+  /** A movie an administrator deletes is removed from Radarr; false (default) = kept there, unmonitored. */
+  radarr_delete_removes?: boolean;
   /** "http://localhost:8989"; "" = no Sonarr. */
   sonarr_url?: string;
   sonarr_api_key?: string;
@@ -1185,6 +1189,8 @@ export interface Settings {
   sonarr_season_folders?: boolean;
   /** Search for the seasons asked for as soon as they're added. */
   sonarr_search?: boolean;
+  /** A show left with no files once an administrator deletes some is removed from Sonarr; false (default) = kept there, what was deleted unmonitored. */
+  sonarr_delete_removes?: boolean;
 }
 
 export type MinimumAvailability = "announced" | "in_cinemas" | "released";

@@ -758,6 +758,21 @@ export function useRefreshItem() {
   });
 }
 
+/**
+ * Deletes a movie, a season or an episode, files included, through Radarr or
+ * Sonarr (administrators, where `deletable`). It leaves the library once the
+ * scan that follows finds its files gone; its page is forgotten at once.
+ */
+export function useDeleteItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: Id) => api.del<void>(`/api/items/${id}`),
+    onSuccess: (_data, id) => {
+      qc.removeQueries({ queryKey: ["item", id] });
+    },
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Home / search
 // ---------------------------------------------------------------------------

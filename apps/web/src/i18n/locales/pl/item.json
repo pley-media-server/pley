@@ -129,7 +129,19 @@
       "season": "Wyszukiwanie czołówek i napisów końcowych w tym sezonie…",
       "show": "Wyszukiwanie czołówek i napisów końcowych we wszystkich sezonach…",
       "item": "Wyszukiwanie czołówki i napisów końcowych w tej pozycji…"
-    }
+    },
+    "delete": "Usuń…",
+    "deleteTitle": {
+      "movie": "Usunąć ten film?",
+      "season": "Usunąć ten sezon?",
+      "episode": "Usunąć ten odcinek?"
+    },
+    "deleteMessage": {
+      "movie": "Radarr usunie z dysku pliki tytułu <name>{{title}}</name>. Tego nie da się cofnąć.",
+      "season": "Sonarr usunie z dysku pliki wszystkich odcinków: <name>{{title}}</name>, {{show}}. Tego nie da się cofnąć.",
+      "episode": "Sonarr usunie z dysku pliki odcinka <name>{{title}}</name>. Tego nie da się cofnąć."
+    },
+    "deleted": "Usunięto „{{title}}”"
   },
   "edit": {
     "menu": {
