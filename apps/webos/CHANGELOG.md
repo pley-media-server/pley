@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- When the app can't start, its log says why: it starts before the window and
+  keeps its last lines when the app stops before its first screen. Details the
+  TV passes at launch that the app doesn't expect no longer stop it.
+
 ## [0.1.19] - 2026-12-04
 
 ### Added

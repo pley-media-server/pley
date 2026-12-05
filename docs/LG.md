@@ -871,7 +871,12 @@ setting and saved picture, as if the app were just installed.
 and the TV's libraries print goes through one writer, which stamps each
 line with the time since start and takes out tokens, codes, keyed
 addresses, the relay's path and a drive's folder and file names. The
-files are 0640, readable by the app's group.
+files are 0640, readable by the app's group, so webOS Dev Manager can fetch
+them. The log starts before the window and is written out before the app
+leaves, so a start that fails (no window, no GL context, no data folder, a
+panic) says why in it, even before the first screen. What the TV passes the
+app at launch never stops it: what isn't a launch payload is logged and
+ignored.
 
 ## Building and testing
 
