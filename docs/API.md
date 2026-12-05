@@ -329,7 +329,7 @@ interface ItemDetail extends ItemSummary {
   cast: Credit[];                   // actors in billing order; episodes: guest stars; seasons: the show's
   crew: Credit[];                   // creators, directors, writers, producers
   in_watchlist: boolean;            // in the user's My List (movies and shows)
-  deletable: boolean;               // this request may delete it through Radarr or Sonarr (Deleting titles)
+  deletable: boolean;               // this request may delete it, files included (Deleting titles)
   book?: Book;                      // audiobooks only
 }
 
@@ -1362,8 +1362,8 @@ What apps see:
   age limit and its exceptions are picked from, `/api/ratings/systems` and
   `/api/labels`) and the dashboard (`/api/system`, `/api/system/resources`,
   `/api/system/storage` and its `clean`, `/api/transcoder`), and deleting
-  a title through Radarr or Sonarr (`DELETE /api/items/{id}`, which never
-  reaches their settings or keys). It sees and
+  a title, files included (`DELETE /api/items/{id}`, which never reaches
+  Radarr's or Sonarr's settings or keys). It sees and
   stops everyone's streams as one allowed `activity` does, with the
   dashboard's library work, everyone's history (`all`, `user_id`, and
   removing anyone's plays) and libraries' folders (`paths`).
@@ -1813,7 +1813,7 @@ user's watch state and their access are unchanged.
 | DELETE | `/api/items/{id}/artwork/{kind}` | `admin` | `204`; back to local or downloaded artwork |
 | POST | `/api/items/{id}/refresh` | `admin` | `202`: re-fetch metadata from the item's source |
 | POST | `/api/items/{id}/analyze` | `admin` | `202`: find the intro and credits again |
-| DELETE | `/api/items/{id}` | `admin` | `204`: a movie, a season or an episode, files included, deleted through Radarr or Sonarr; `409` with a `code` when it can't be ([Deleting titles](#deleting-titles)) |
+| DELETE | `/api/items/{id}` | `admin` | `204`: a movie, a season or an episode, files included, deleted by Pley or through Radarr or Sonarr; `409` with a `code` when it can't be ([Deleting titles](#deleting-titles)) |
 | GET | `/api/items/{id}/subtitles/search` | `play` | `{ results: SubtitleResult[] }` ([Added subtitles](#added-subtitles)) |
 | POST | `/api/items/{id}/subtitles` | `play` | `201` `SubtitleTrack` ([Added subtitles](#added-subtitles)) |
 | DELETE | `/api/items/{id}/subtitles/{index}` | `play` | `204`; an added track of the title, by an administrator or whoever added it |
@@ -1908,13 +1908,29 @@ user's watch state and their access are unchanged.
 
 ### Deleting titles
 
-Pley keeps media folders read-only, so an administrator deletes a movie,
-a season or an episode through the service that put its files there:
-Radarr for movies, Sonarr for seasons and episodes, at the address and
-with the key saved in Settings → Requests. `ItemDetail.deletable` says
-whether the request may (an administrator's, where that service has an
-address and a key); the web app and Android's phones offer Delete then.
-Of apps, only Pley's own allowed `server` may, which a TV's code never is.
+An administrator deletes a movie, a season or an episode, files included.
+`ItemDetail.deletable` says whether the request may (an administrator's,
+for a movie, a season or an episode, and where Radarr or Sonarr deletes it,
+the service has an address and a key); the web app and Android's phones
+offer Delete then. Of apps, only Pley's own allowed `server` may, which a
+TV's code never is.
+
+Pley deletes the files itself, by default:
+
+- Each of the title's files must be in one of its library's folders, its
+  folder's links resolved; a file outside them, or a folder, is refused and
+  nothing is deleted. A link is deleted itself, never what it points at.
+- A movie goes with its bonus material, a season with its episodes. The
+  subtitles, pictures and NFO files named after a file go with it
+  (`Heat.en.srt`, `Heat-poster.jpg`), and so does a folder left with
+  nothing but such files, then each folder above it left empty, up to the
+  library's own folder, which stays.
+- Pley needs write access to the media folders for this: a folder mounted
+  read-only is refused with `no_write`.
+
+Where `radarr_deletes` or `sonarr_deletes` is on, Radarr deletes movies and
+Sonarr seasons and episodes instead, at the address and with the key saved
+in Settings → Requests, and Pley needs no write access:
 
 - Each of the title's files must be one the service keeps: the same name
   and size, whatever folder the service sees it in. A title with a file
@@ -1925,15 +1941,21 @@ Of apps, only Pley's own allowed `server` may, which a TV's code never is.
   episodes and the season, or the episodes an episode's file held.
   `radarr_delete_removes` removes the movie from Radarr instead, and
   `sonarr_delete_removes` a show from Sonarr once it has no files left.
-- The library is then scanned where the files were, and the title leaves
-  it as when its files are deleted by hand.
+
+When Pley deletes the files, Radarr and Sonarr aren't told: one that still
+monitors the title may download it again.
+
+Either way, the library is then scanned where the files were, and the title
+leaves it as when its files are deleted by hand.
 
 Refusals are `409` with a `message` in the account's language and a
-`code`: `arr_not_set` (the service has no address or key), `not_in_arr`
-(it doesn't have the title), `file_not_in_arr` (it doesn't keep one of the
-files, which the message names), `no_files`, and `arr_failed` (it failed
-or refused, in its words). Files it deleted before failing are scanned for
-all the same. Other kinds are `400`.
+`code`: `no_files`, `not_in_library` (a file isn't in the library's folders,
+which the message names), `no_write` (Pley may not delete files there), and
+through Radarr or Sonarr `arr_not_set` (the service has no address or key),
+`not_in_arr` (it doesn't have the title), `file_not_in_arr` (it doesn't keep
+one of the files, which the message names) and `arr_failed` (it failed or
+refused, in its words). Files deleted before a failure are scanned for all
+the same. Other kinds are `400`.
 
 ### Added subtitles
 
@@ -5219,8 +5241,10 @@ interface Settings {
   radarr_minimum_availability: "announced" | "in_cinemas" | "released"; // when Radarr may take a release
                                     // (default "released")
   radarr_search: boolean;           // search as soon as a movie is added (default true)
-  radarr_delete_removes: boolean;   // a movie an administrator deletes is removed from Radarr; false (default) =
-                                    // kept there unmonitored (Deleting titles)
+  radarr_deletes: boolean;          // Radarr deletes a movie an administrator deletes; false (default) = Pley
+                                    // does (Deleting titles)
+  radarr_delete_removes: boolean;   // a movie Radarr deletes is removed from it; false (default) = kept there
+                                    // unmonitored
   sonarr_url: string;               // "http://localhost:8989"; "" = no Sonarr
   sonarr_api_key?: string;          // as radarr_api_key
   sonarr_api_key_set: boolean;
@@ -5231,8 +5255,9 @@ interface Settings {
   sonarr_anime_root_folder: string;
   sonarr_season_folders: boolean;   // a folder for each season (default true)
   sonarr_search: boolean;           // search for the seasons asked for as soon as they're added (default true)
-  sonarr_delete_removes: boolean;   // a show left with no files once an administrator deletes some is removed
-                                    // from Sonarr; false (default) = kept there, what was deleted unmonitored
+  sonarr_deletes: boolean;          // as radarr_deletes, for seasons and episodes
+  sonarr_delete_removes: boolean;   // a show left with no files once Sonarr deletes some is removed from it;
+                                    // false (default) = kept there, what was deleted unmonitored
 }
 
 interface ArrOptions {

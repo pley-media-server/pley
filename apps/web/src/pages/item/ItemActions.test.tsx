@@ -85,7 +85,7 @@ describe("MoreActions", () => {
     await user.click(screen.getByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete…" }));
     expect(screen.getByRole("dialog", { name: "Delete this movie?" })).toHaveTextContent(
-      "Radarr will delete the files of Alien from disk. This can't be undone.",
+      "The files of Alien will be deleted from disk. This can't be undone.",
     );
     expect(requests).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Delete" }));
@@ -95,16 +95,19 @@ describe("MoreActions", () => {
     expect(screen.getByText('Deleted "Alien"')).toBeInTheDocument();
   });
 
-  it("says why Radarr couldn't delete it, and stays", async () => {
+  it("says why it couldn't be deleted, and stays", async () => {
     const user = userEvent.setup();
-    mockApi({ "DELETE /api/items/5": () => apiError(409, "not_in_arr", "Radarr doesn't have this title, so Pley can't delete it") });
+    mockApi({
+      "DELETE /api/items/5": () =>
+        apiError(409, "no_write", "Pley can't delete files in this library's folders: give it write access to them, or have Radarr and Sonarr delete titles in Settings → Requests"),
+    });
     renderWithProviders(<MoreActions item={{ ...movie([file(7)]), deletable: true }} />);
 
     await user.click(screen.getByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete…" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
-    expect(await screen.findByText("Radarr doesn't have this title, so Pley can't delete it")).toBeInTheDocument();
+    expect(await screen.findByText(/^Pley can't delete files in this library's folders/)).toBeInTheDocument();
   });
 
   it("offers no Delete where the server doesn't, nor to anyone but an administrator", async () => {

@@ -98,9 +98,9 @@
       "episode": "刪除這一集？"
     },
     "deleteMessage": {
-      "movie": "Radarr 將從磁碟上刪除<name>{{title}}</name>的檔案。此操作無法復原。",
-      "season": "Sonarr 將從磁碟上刪除{{show}}<name>{{title}}</name>每一集的檔案。此操作無法復原。",
-      "episode": "Sonarr 將從磁碟上刪除<name>{{title}}</name>的檔案。此操作無法復原。"
+      "movie": "<name>{{title}}</name>的檔案將從磁碟上刪除。此操作無法復原。",
+      "season": "{{show}}<name>{{title}}</name>每一集的檔案將從磁碟上刪除。此操作無法復原。",
+      "episode": "<name>{{title}}</name>的檔案將從磁碟上刪除。此操作無法復原。"
     },
     "deleted": "已刪除「{{title}}」"
   },

@@ -913,8 +913,8 @@ apps do, by Pley's rules ([API.md](API.md#playlists)):
   aren't listed.
 - `DELETE /Items/{id}` deletes the caller's playlist, or with `manage` a
   collection; `CanDelete` says which. A title is never deleted (`403`):
-  an administrator deletes one through Radarr or Sonarr from Pley's web
-  app or an Android phone ([API.md](API.md#deleting-titles)).
+  an administrator deletes one from Pley's web app or an Android phone
+  ([API.md](API.md#deleting-titles)).
 
 ### Editing metadata
 

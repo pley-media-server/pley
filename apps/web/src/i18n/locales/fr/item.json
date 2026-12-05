@@ -124,9 +124,9 @@
       "episode": "Supprimer cet épisode ?"
     },
     "deleteMessage": {
-      "movie": "Radarr supprimera du disque les fichiers de <name>{{title}}</name>. Impossible de revenir en arrière.",
-      "season": "Sonarr supprimera du disque les fichiers de chaque épisode de <name>{{title}}</name> de {{show}}. Impossible de revenir en arrière.",
-      "episode": "Sonarr supprimera du disque les fichiers de <name>{{title}}</name>. Impossible de revenir en arrière."
+      "movie": "Les fichiers de <name>{{title}}</name> seront supprimés du disque. Impossible de revenir en arrière.",
+      "season": "Les fichiers de chaque épisode de <name>{{title}}</name> de {{show}} seront supprimés du disque. Impossible de revenir en arrière.",
+      "episode": "Les fichiers de <name>{{title}}</name> seront supprimés du disque. Impossible de revenir en arrière."
     },
     "deleted": "Supprimé : « {{title}} »"
   },

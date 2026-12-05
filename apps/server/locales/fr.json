@@ -60,7 +60,9 @@
       "notSet": "Pley supprime les titres par {{service}} : ajoutez son adresse et sa clé API dans Paramètres → Demandes",
       "notThere": "{{service}} n’a pas ce titre, Pley ne peut donc pas le supprimer",
       "notTheirs": "{{service}} ne gère pas {{file}}, Pley ne peut donc pas supprimer ce titre",
-      "noFiles": "ce titre n’a aucun fichier à supprimer"
+      "noFiles": "ce titre n’a aucun fichier à supprimer",
+      "notInLibrary": "{{file}} n’est dans aucun des dossiers de la bibliothèque, Pley ne le supprimera donc pas",
+      "noWrite": "Pley ne peut pas supprimer de fichiers dans les dossiers de cette bibliothèque : donnez-lui le droit d’y écrire, ou faites supprimer les titres par Radarr et Sonarr dans Paramètres → Demandes"
     }
   }
 }

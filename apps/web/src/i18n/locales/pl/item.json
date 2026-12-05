@@ -137,9 +137,9 @@
       "episode": "Usunąć ten odcinek?"
     },
     "deleteMessage": {
-      "movie": "Radarr usunie z dysku pliki tytułu <name>{{title}}</name>. Tego nie da się cofnąć.",
-      "season": "Sonarr usunie z dysku pliki wszystkich odcinków: <name>{{title}}</name>, {{show}}. Tego nie da się cofnąć.",
-      "episode": "Sonarr usunie z dysku pliki odcinka <name>{{title}}</name>. Tego nie da się cofnąć."
+      "movie": "Pliki tytułu <name>{{title}}</name> zostaną usunięte z dysku. Tego nie da się cofnąć.",
+      "season": "Pliki wszystkich odcinków: <name>{{title}}</name>, {{show}}, zostaną usunięte z dysku. Tego nie da się cofnąć.",
+      "episode": "Pliki odcinka <name>{{title}}</name> zostaną usunięte z dysku. Tego nie da się cofnąć."
     },
     "deleted": "Usunięto „{{title}}”"
   },

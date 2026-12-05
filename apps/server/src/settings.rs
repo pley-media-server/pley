@@ -177,9 +177,12 @@ pub struct Settings {
     pub radarr_minimum_availability: MinimumAvailability,
     /// Radarr searches for a movie as soon as it's added.
     pub radarr_search: bool,
-    /// What becomes of a movie in Radarr once an administrator deletes it
-    /// ([`crate::requests::delete`]): removed from Radarr, or (by default)
-    /// kept there unmonitored, so it isn't downloaded again.
+    /// Radarr deletes a movie's files when an administrator deletes it
+    /// ([`crate::requests::delete`]), rather than Pley.
+    pub radarr_deletes: bool,
+    /// What becomes of a movie in Radarr once it deletes it: removed from
+    /// Radarr, or (by default) kept there unmonitored, so it isn't
+    /// downloaded again.
     pub radarr_delete_removes: bool,
     /// Sonarr, as Radarr for movies, for shows.
     pub sonarr_url: String,
@@ -194,6 +197,8 @@ pub struct Settings {
     pub sonarr_season_folders: bool,
     /// Sonarr searches for the seasons asked for as soon as they're added.
     pub sonarr_search: bool,
+    /// As `radarr_deletes`, for seasons and episodes.
+    pub sonarr_deletes: bool,
     /// As `radarr_delete_removes`, for a show: removed from Sonarr once
     /// deleting leaves it no files, else its deleted episodes unmonitored.
     pub sonarr_delete_removes: bool,
@@ -289,6 +294,7 @@ impl Default for Settings {
             radarr_anime_root_folder: String::new(),
             radarr_minimum_availability: MinimumAvailability::Released,
             radarr_search: true,
+            radarr_deletes: false,
             radarr_delete_removes: false,
             sonarr_url: String::new(),
             sonarr_api_key: String::new(),
@@ -299,6 +305,7 @@ impl Default for Settings {
             sonarr_anime_root_folder: String::new(),
             sonarr_season_folders: true,
             sonarr_search: true,
+            sonarr_deletes: false,
             sonarr_delete_removes: false,
         }
     }
@@ -716,6 +723,7 @@ pub struct SettingsPatch {
     pub radarr_anime_root_folder: Option<String>,
     pub radarr_minimum_availability: Option<MinimumAvailability>,
     pub radarr_search: Option<bool>,
+    pub radarr_deletes: Option<bool>,
     pub radarr_delete_removes: Option<bool>,
     pub sonarr_url: Option<String>,
     /// As Radarr's.
@@ -727,6 +735,7 @@ pub struct SettingsPatch {
     pub sonarr_anime_root_folder: Option<String>,
     pub sonarr_season_folders: Option<bool>,
     pub sonarr_search: Option<bool>,
+    pub sonarr_deletes: Option<bool>,
     pub sonarr_delete_removes: Option<bool>,
 }
 
@@ -1041,9 +1050,11 @@ impl SettingsStore {
         }
         for (on, field) in [
             (patch.radarr_search, &mut next.radarr_search),
+            (patch.radarr_deletes, &mut next.radarr_deletes),
             (patch.radarr_delete_removes, &mut next.radarr_delete_removes),
             (patch.sonarr_season_folders, &mut next.sonarr_season_folders),
             (patch.sonarr_search, &mut next.sonarr_search),
+            (patch.sonarr_deletes, &mut next.sonarr_deletes),
             (patch.sonarr_delete_removes, &mut next.sonarr_delete_removes),
         ] {
             if let Some(v) = on {

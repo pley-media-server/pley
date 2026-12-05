@@ -37,7 +37,10 @@ protect your server.
 - **Mount media read-only**, run Pley as an unprivileged user, and don't let
   untrusted people write to library folders. The Docker setup does the first
   two and more: a read-only image, no capabilities, the port on 127.0.0.1
-  only ([deploy/docker/README.md](deploy/docker/README.md#security)).
+  only ([deploy/docker/README.md](deploy/docker/README.md#security)). With
+  media read-only, administrators delete titles through Radarr and Sonarr
+  (**Settings → Requests**); Pley deletes them itself only where it may
+  write.
 - **Turn on two-step sign-in** for administrators of a server reachable from
   the internet (**Account → Two-step sign-in**), and keep the recovery codes
   somewhere safe. To have everyone use it, require it
@@ -659,10 +662,14 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   connection itself. Their answers are read 32 MB at most.
 - Only administrators approve and decline, see everyone's requests, and ask
   Radarr and Sonarr anything; others see their own.
-- Only administrators delete titles, through Radarr and Sonarr: from their
-  own sign-in, or Pley's own apps allowed `server`, which a TV's code never
-  is, so a code passed to an administrator never deletes anything. Pley
-  itself never writes to media folders. It asks the service to delete only
+- Only administrators delete titles: from their own sign-in, or Pley's own
+  apps allowed `server`, which a TV's code never is, so a code passed to an
+  administrator never deletes anything. Pley deletes only the files it has
+  of the title, each in one of its library's folders once links are
+  resolved, never through a link and never a folder outside the library's,
+  and nothing at all when one of them is elsewhere; then the sidecar files
+  named after them and folders left with nothing else, never a library's
+  own folder. Through Radarr and Sonarr, it asks the service to delete only
   the files of the title it lists, each matched by name and size with one
   of the title's own, never a folder, and nothing at all when one of the
   title's files isn't the service's. Who deleted what is logged by account

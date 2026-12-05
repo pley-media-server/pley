@@ -111,9 +111,9 @@
       "episode": "Delete this episode?"
     },
     "deleteMessage": {
-      "movie": "Radarr will delete the files of <name>{{title}}</name> from disk. This can't be undone.",
-      "season": "Sonarr will delete the files of every episode in <name>{{title}}</name> of {{show}} from disk. This can't be undone.",
-      "episode": "Sonarr will delete the files of <name>{{title}}</name> from disk. This can't be undone."
+      "movie": "The files of <name>{{title}}</name> will be deleted from disk. This can't be undone.",
+      "season": "The files of every episode in <name>{{title}}</name> of {{show}} will be deleted from disk. This can't be undone.",
+      "episode": "The files of <name>{{title}}</name> will be deleted from disk. This can't be undone."
     },
     "deleted": "Deleted \"{{title}}\""
   },

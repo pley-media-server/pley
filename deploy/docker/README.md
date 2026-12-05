@@ -276,7 +276,9 @@ work.
   capability dropped and `no-new-privileges`; the image has no setuid
   programs.
 - **Read-only everywhere but its data.** The image is read-only, `/tmp` can't
-  run programs, and media is read-only. The config folder, the only writable
+  run programs, and media is read-only, so administrators delete titles
+  through Radarr and Sonarr (**Settings → Requests**), or mount media without
+  `:ro` for Pley to delete them itself. The config folder, the only writable
   one, is private (`chmod 700`): it holds the database and the key that
   encrypts two-step sign-in secrets.
 - **Only the GPU, not the machine.** The Intel/AMD add-on hands over one
