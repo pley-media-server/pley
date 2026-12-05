@@ -72,11 +72,11 @@ describe("the desktop's language", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("is the first of its languages that Pley has, else none", () => {
-    vi.stubGlobal("navigator", { language: "de-DE", languages: ["de-DE", "es-MX", "fr-FR"] });
+    vi.stubGlobal("navigator", { language: "it-IT", languages: ["it-IT", "es-MX", "fr-FR"] });
     expect(deviceLanguage()).toBe("es");
     vi.stubGlobal("navigator", { language: "fr-CA", languages: [] });
     expect(deviceLanguage()).toBe("fr");
-    vi.stubGlobal("navigator", { language: "de-DE", languages: ["de-DE"] });
+    vi.stubGlobal("navigator", { language: "it-IT", languages: ["it-IT"] });
     expect(deviceLanguage()).toBeUndefined();
   });
 
@@ -91,7 +91,10 @@ describe("the desktop's language", () => {
     expect(supportedLanguage("pl")).toBe("pl");
     expect(supportedLanguage("pl-PL")).toBe("pl");
     expect(supportedLanguage("pl_PL")).toBe("pl");
-    expect(supportedLanguage("de")).toBeUndefined();
+    expect(supportedLanguage("de")).toBe("de");
+    expect(supportedLanguage("de-AT")).toBe("de");
+    expect(supportedLanguage("de_CH")).toBe("de");
+    expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });
 });

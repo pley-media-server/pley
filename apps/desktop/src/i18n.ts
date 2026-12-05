@@ -14,11 +14,12 @@ import i18next from "i18next";
 import en from "./locales/en.json";
 import es from "./locales/es.json";
 import fr from "./locales/fr.json";
+import de from "./locales/de.json";
 import pl from "./locales/pl.json";
 import zhCN from "./locales/zh-CN.json";
 import zhTW from "./locales/zh-TW.json";
 
-export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl"] as const;
+export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /**
@@ -27,9 +28,9 @@ export type Language = (typeof LANGUAGES)[number];
  * catalogs have only the `_other` form of a counted word; Polish has four
  * (`_one`, `_few`, `_many` and `_other`, for a fraction).
  */
-export const CATALOGS = { en, fr, es, "zh-CN": zhCN, "zh-TW": zhTW, pl };
+export const CATALOGS = { en, fr, es, "zh-CN": zhCN, "zh-TW": zhTW, pl, de };
 
-/** The language Pley has for a tag ("fr-CA" → "fr", "pl-PL" → "pl", "zh-Hant" → "zh-TW"), if any. */
+/** The language Pley has for a tag ("fr-CA" → "fr", "de-AT" → "de", "zh-Hant" → "zh-TW"), if any. */
 export function supportedLanguage(tag: string | null | undefined): Language | undefined {
   const [base, ...rest] = (tag ?? "").trim().toLowerCase().split(/[-_]/);
   // Chinese is two languages: Traditional by its script or a region that writes it.

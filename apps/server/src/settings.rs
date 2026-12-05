@@ -1100,7 +1100,7 @@ mod tests {
         assert!(bad(serde_json::json!({"metadata_language": "en-US-x-twelve"})).await);
         assert!(bad(serde_json::json!({"country": "NZL"})).await);
         assert!(bad(serde_json::json!({"country": "N1"})).await);
-        assert!(bad(serde_json::json!({"language": "de"})).await);
+        assert!(bad(serde_json::json!({"language": "it"})).await);
         assert!(bad(serde_json::json!({"language": "fr-FR"})).await);
         assert!(bad(serde_json::json!({"max_transcodes": 0})).await);
         assert!(bad(serde_json::json!({"max_transcodes": 65})).await);
