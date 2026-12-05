@@ -635,6 +635,14 @@ jobs:
             jq -e '.services.pley | (.security_opt | sort) == ["apparmor=unconfined", "no-new-privileges:true", "systempaths=unconfined"]
               and .cap_drop == ["ALL"] and .read_only == true and .user == "1000:1000"' >/dev/null ||
             { echo "::error::Rockchip's add-ons change more of the lockdown than Docker's masks and AppArmor's profile"; exit 1; }
+          # RGA's group beside MPP's and the Mali add-on's, and Pley's own group
+          # may be MPP's. Compose before 5.5.1 refuses a group two files both
+          # add, so each group here is another.
+          groups=$(PLEY_ROCKCHIP_EXTRA_GID=990 PLEY_MALI_GID=991 docker compose -f compose.yaml \
+            -f compose.rockchip.yaml -f compose.rockchip.extra.yaml -f compose.mali.yaml config --format json |
+            jq -c '.services.pley.group_add | map(tostring)')
+          test "$groups" = '["44","990","991"]' || { echo "::error::Rockchip's groups are $groups"; exit 1; }
+          PLEY_GID=44 docker compose -f compose.yaml -f compose.rockchip.yaml config --quiet
       # The documented setup, with the image just built.
       - name: Start Pley with setup.sh
         env:

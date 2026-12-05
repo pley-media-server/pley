@@ -12,6 +12,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
+use futures::future::Either;
 use pley_transcoder_api::{
     Capabilities, EncoderInfo, GpuPipeline, HwAccel, TonemapMode, TonemapQuality, TonemapSpeed, Tonemapper, VideoCodec,
 };
@@ -23,7 +24,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 33;
+const DETECTION_REVISION: u32 = 34;
 
 pub struct Ffmpeg {
     pub ffmpeg: PathBuf,
@@ -53,12 +54,14 @@ impl Ffmpeg {
 
         if !force && let Some(cached) = read_cache(cache_path, &key) {
             tracing::info!(
-                "ffmpeg {} (cached capabilities): encoders [{}], tone mapping [{}]",
+                "ffmpeg {} (cached capabilities): encoders [{}], tone mapping [{}]{}",
                 cached.caps.ffmpeg_version.as_deref().unwrap_or("?"),
                 encoder_names(&cached.caps),
                 tonemapper_names(&cached.caps),
+                gpu_summary(&cached.caps),
             );
             warn_of_unknown_chip(&cached.caps);
+            warn_of_closed_rockchip_devices(&cached.caps);
             hint_at_mali(&cached.caps, cached.tonemap_opencl);
             return Self { ffmpeg, ffprobe, caps: cached.caps, segment_times_relative: cached.segment_times_relative };
         }
@@ -76,6 +79,7 @@ impl Ffmpeg {
                 gpu_summary(&caps),
             );
             warn_of_unknown_chip(&caps);
+            warn_of_closed_rockchip_devices(&caps);
             hint_at_mali(&caps, tonemap_opencl);
             let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative, tonemap_opencl };
             if let Ok(json) = serde_json::to_vec_pretty(&file) {
@@ -232,6 +236,19 @@ fn gpu_summary(caps: &Capabilities) -> String {
     if caps.qsv_opencl_dovi {
         parts.push("Dolby Vision on OpenCL".to_owned());
     }
+    // What Rockchip's decoder takes, which nothing else says: a codec
+    // missing here is decoded on the CPU, and HDR in 10 bits is tone mapped
+    // from its decoder only where RGA brings it in P010.
+    if let Some(p) = caps.gpu_pipelines.iter().find(|p| p.accel == HwAccel::Rkmpp) {
+        parts.push(format!(
+            "Rockchip decodes [{}], straight into its encoder [{}], in 10 bits for tone mapping [{}]",
+            p.to_memory.join(", "),
+            p.codecs.join(", "),
+            p.p010.join(", ")
+        ));
+    } else if caps.encoders.iter().any(|e| e.hardware && e.accel == HwAccel::Rkmpp) {
+        parts.push("Rockchip decodes nothing: no start-up test showed its decoder working".to_owned());
+    }
     if caps.rkmpp_opencl {
         parts.push("HDR tone mapped on the Mali GPU".to_owned());
     }
@@ -249,6 +266,34 @@ fn warn_of_unknown_chip(caps: &Capabilities) {
     {
         tracing::warn!("{}", unknown_chip_warning(cause));
     }
+}
+
+/// Rockchip's devices that Pley may not open, said at every start where
+/// FFmpeg has Rockchip's decoder: a test by hand as root opens them, and
+/// nothing else would say why the CPU decodes
+/// ([`devices::rockchip_devices_closed`]).
+fn warn_of_closed_rockchip_devices(caps: &Capabilities) {
+    if !caps.hwaccels.iter().any(|h| h == "rkmpp") {
+        return;
+    }
+    for device in devices::rockchip_devices_closed() {
+        tracing::warn!("{}", closed_device_warning(device));
+    }
+}
+
+/// [`warn_of_closed_rockchip_devices`]' words for one device: what it
+/// keeps from the chip, and how Pley gets it.
+fn closed_device_warning(device: &str) -> String {
+    const HELP: &str = "(deploy/docker/README.md, Troubleshooting)";
+    let (engine, lost) = if device == "/dev/rga" {
+        ("RGA", "the CPU decodes video for Rockchip's encoder")
+    } else {
+        ("MPP", "nothing is decoded or encoded on the chip")
+    };
+    format!(
+        "Pley may not open {device}, Rockchip's {engine}, so {lost}: give the user Pley runs as its group; one in \
+         root's group needs a group of its own on the host {HELP}"
+    )
 }
 
 /// [`warn_of_unknown_chip`]'s words: the Docker option that is missing, by
@@ -340,6 +385,18 @@ async fn run(program: &Path, args: &[&str], timeout: Duration) -> Option<Output>
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
     text.push_str(&String::from_utf8_lossy(&output.stderr));
     Some(Output { success: output.status.success(), text })
+}
+
+/// What a failed test's FFmpeg said, for the log: its first line, which
+/// is usually the cause, and its last two, or that it didn't finish.
+fn ffmpeg_said(output: Option<&Output>) -> String {
+    let Some(output) = output else { return "it didn't start or didn't finish in time".to_owned() };
+    let lines: Vec<&str> = output.text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    match lines.as_slice() {
+        [] => "FFmpeg said nothing".to_owned(),
+        [first, .., before_last, last] if lines.len() > 4 => format!("{first} | … | {before_last} | {last}"),
+        _ => lines.join(" | "),
+    }
 }
 
 /// Encoder candidates in order of preference, with the extra arguments needed
@@ -1101,6 +1158,12 @@ struct GpuDetection {
     rkmpp_opencl: bool,
 }
 
+/// The test clips' size on a Rockchip board, and the size its tests scale
+/// them to: 720p made 360p, as jobs ask of MPP's decoder, RGA and MPP's
+/// encoder, rather than the others' 320x240 made 160x120, which none does.
+const RK_CLIP_SIZE: &str = "1280x720";
+const RK_TEST_SIZE: (i64, i64) = (640, 360);
+
 /// x265's options for the 10-bit test clip: a 1000-nit P3 mastering display
 /// and the content's light levels, HDR10's static metadata.
 const HDR10_TEST_PARAMS: &str = "log-level=error:max-cll=1000,400:\
@@ -1180,8 +1243,9 @@ async fn detect_gpu_pipelines(
     if working("h264_qsv") && hwaccel("qsv") && filters.contains("vpp_qsv") {
         candidates.push((HwAccel::Qsv, qsv_gpu.clone(), "vpp_qsv=w=160:h=120:format=nv12", vec!["-c:v", "h264_qsv"]));
     }
-    // Rockchip: MPP's decoder into RGA's scaler into MPP's encoder.
-    let rkmpp_nv12 = crate::plan::rkmpp_scale(160, 120, "nv12");
+    // Rockchip: MPP's decoder into RGA's scaler into MPP's encoder, at a
+    // size its jobs have (RK_TEST_SIZE).
+    let rkmpp_nv12 = crate::plan::rkmpp_scale(RK_TEST_SIZE.0, RK_TEST_SIZE.1, "nv12");
     let rkmpp =
         cfg!(target_os = "linux") && working("h264_rkmpp") && hwaccel("rkmpp") && filters.contains("scale_rkrga");
     if rkmpp {
@@ -1236,33 +1300,40 @@ async fn detect_gpu_pipelines(
     }
 
     let dir = std::env::temp_dir().join(format!("pley-gpu-selftest-{}", uuid::Uuid::new_v4().simple()));
-    if std::fs::create_dir_all(&dir).is_err() {
+    if let Err(err) = std::fs::create_dir_all(&dir) {
+        tracing::warn!("no GPU pipeline tested: {} can't be made ({err})", dir.display());
         return GpuDetection::default();
     }
-    let limiter = Arc::new(Semaphore::new(6));
+    // The test clips: on a Rockchip board at a size like a job's, as MPP
+    // and RGA see few videos as small as the others' clips.
+    let clip_size = if rkmpp { RK_CLIP_SIZE } else { "320x240" };
+    const AT_ONCE: u32 = 6;
+    let limiter = Arc::new(Semaphore::new(AT_ONCE as usize));
+    let passed = |output: &Option<Output>| matches!(output, Some(Output { success: true, .. }));
+    let source = format!("testsrc2=size={clip_size}:rate=25:duration=0.4");
     let clips: Vec<(&str, PathBuf)> =
         futures::future::join_all(test_clip_specs(encoders).into_iter().map(|(key, args)| {
             let dir = dir.clone();
             let limiter = limiter.clone();
+            let source = &source;
             async move {
                 let _permit = limiter.acquire().await.ok();
                 let out = dir.join(format!("{key}.mkv"));
                 let out_arg = out.to_string_lossy().into_owned();
-                let mut cmd = vec![
-                    "-hide_banner",
-                    "-nostdin",
-                    "-loglevel",
-                    "error",
-                    "-y",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    "testsrc2=size=320x240:rate=25:duration=0.4",
-                ];
+                let mut cmd =
+                    vec!["-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi", "-i", &source];
                 cmd.extend(args);
                 cmd.push(&out_arg);
-                let ok = matches!(run(ffmpeg, &cmd, Duration::from_secs(60)).await, Some(Output { success: true, .. }));
-                ok.then_some((key, out))
+                let output = run(ffmpeg, &cmd, Duration::from_secs(60)).await;
+                if !passed(&output) {
+                    // Its codec then goes untested, which would leave a GPU
+                    // that decodes it unused without a word.
+                    tracing::info!(
+                        "no {key} test clip, so no GPU is tested decoding it: {}",
+                        ffmpeg_said(output.as_ref())
+                    );
+                }
+                passed(&output).then_some((key, out))
             }
         }))
         .await
@@ -1280,7 +1351,40 @@ async fn detect_gpu_pipelines(
     };
     let run_test = |args: Vec<String>| {
         let output = run_logged(args);
-        async move { matches!(output.await, Some(Output { success: true, .. })) }
+        async move { passed(&output.await) }
+    };
+    // A Rockchip test that fails is tried once more alone, nothing else
+    // running, and what FFmpeg said is logged where it fails again: what
+    // these pass decides whether jobs decode a codec on the chip or on the
+    // CPU, which can't keep up with 4K HDR, and nothing else would say why.
+    // Not one that didn't finish: tried alone, each that hangs would hold
+    // the start up for its whole timeout. Nor where Pley may not open MPP's
+    // or RGA's device, which the start-up log names: every test fails again.
+    let rockchip_closed = !devices::rockchip_devices_closed().is_empty();
+    let run_rockchip_test = |args: Vec<String>, what: String| {
+        let first = run_logged(args.clone());
+        let limiter = limiter.clone();
+        async move {
+            let first = first.await;
+            if passed(&first) {
+                return true;
+            }
+            if first.is_none() || rockchip_closed {
+                tracing::info!("Rockchip's test of {what} failed: {}", ffmpeg_said(first.as_ref()));
+                return false;
+            }
+            let again = {
+                let _alone = limiter.acquire_many(AT_ONCE).await.ok();
+                let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+                run(ffmpeg, &refs, Duration::from_secs(30)).await
+            };
+            if passed(&again) {
+                tracing::info!("Rockchip's test of {what} passed when tried again alone");
+                return true;
+            }
+            tracing::info!("Rockchip's test of {what} failed: {}", ffmpeg_said(again.as_ref()));
+            false
+        }
     };
     let base = |loglevel: &str, pre: &[&str], clip: &Path| -> Vec<String> {
         let mut v: Vec<String> =
@@ -1364,7 +1468,10 @@ async fn detect_gpu_pipelines(
             args.extend(["-vf".to_string(), vf.to_string()]);
             args.extend(enc.iter().map(|s| s.to_string()));
             args.extend(["-f", "null", "-"].map(String::from));
-            let test = run_test(args);
+            let test = match accel {
+                HwAccel::Rkmpp => Either::Left(run_rockchip_test(args, format!("{key} into its encoder"))),
+                _ => Either::Right(run_test(args)),
+            };
             async move { (key.to_string(), test.await) }
         }));
         async move { (*accel, tests.await) }
@@ -1400,9 +1507,10 @@ async fn detect_gpu_pipelines(
     let rkmpp_memory_tests = futures::future::join_all(clips.iter().filter(|_| rkmpp).map(|(key, clip)| {
         let download = |format: &str| {
             let mut args = base("error", &crate::plan::RKMPP_DECODE, clip);
-            let vf = format!("{},hwdownload,format={format}", crate::plan::rkmpp_scale(160, 120, format));
+            let (w, h) = RK_TEST_SIZE;
+            let vf = format!("{},hwdownload,format={format}", crate::plan::rkmpp_scale(w, h, format));
             args.extend(["-vf".to_string(), vf, "-f".into(), "null".into(), "-".into()]);
-            run_test(args)
+            run_rockchip_test(args, format!("{key} to memory in {format}"))
         };
         let (nv12, p010) = (download("nv12"), download("p010le"));
         let ten_bits = MAIN10_KEYS.contains(key);
@@ -1489,13 +1597,14 @@ async fn detect_gpu_pipelines(
             return false;
         }
         let mut args = base("error", &crate::plan::RKMPP_DECODE, clip);
-        let vf = format!("{HDR_TAGS},{}", crate::plan::rkmpp_opencl_tonemap(160, 120, crate::plan::OPENCL_BT2390));
+        let (w, h) = RK_TEST_SIZE;
+        let vf = format!("{HDR_TAGS},{}", crate::plan::rkmpp_opencl_tonemap(w, h, crate::plan::OPENCL_BT2390));
         args.extend(["-vf".to_string(), vf, "-c:v".into(), "h264_rkmpp".into()]);
         args.extend(crate::plan::RKMPP_VBR.map(String::from));
         args.extend(["-b:v", "1000k", "-maxrate", "1000k"].map(String::from));
         args.extend(crate::plan::RKMPP_IN_ORDER.map(String::from));
         args.extend(["-f", "null", "-"].map(String::from));
-        run_test(args).await
+        run_rockchip_test(args, "hevc10 tone mapped on the Mali GPU".into()).await
     };
     let (
         vulkan_results,
@@ -1525,7 +1634,7 @@ async fn detect_gpu_pipelines(
     let ok_keys =
         |results: Vec<(String, bool)>| results.into_iter().filter(|(_, ok)| *ok).map(|(k, _)| k).collect::<Vec<_>>();
     let main10 = ok_keys(main10_results);
-    let rkmpp_nv12: Vec<String> =
+    let rkmpp_memory: Vec<String> =
         rkmpp_memory_results.iter().filter(|(_, nv12, _)| *nv12).map(|r| r.0.clone()).collect();
     let rkmpp_p010: Vec<String> = rkmpp_memory_results.iter().filter(|(.., p010)| *p010).map(|r| r.0.clone()).collect();
     GpuDetection {
@@ -1535,23 +1644,23 @@ async fn detect_gpu_pipelines(
         pipelines: pipeline_results
             .into_iter()
             .map(|(accel, results)| {
-                let mut codecs = ok_keys(results);
+                let codecs = ok_keys(results);
                 let main10 = match accel {
                     HwAccel::Qsv => main10.iter().filter(|k| codecs.contains(k)).cloned().collect(),
                     _ => Vec::new(),
                 };
                 // Rockchip's frames come to memory through RGA for every job
-                // that isn't zero-copy: a codec counts where they do too.
-                if accel == HwAccel::Rkmpp {
-                    codecs.retain(|k| rkmpp_nv12.contains(k));
-                }
-                let p010 = match accel {
-                    HwAccel::Rkmpp => rkmpp_p010.iter().filter(|k| codecs.contains(k)).cloned().collect(),
-                    _ => Vec::new(),
+                // that isn't zero-copy, the CPU's tone mapping and OpenCL's
+                // among them: tested apart, so that a codec its decoder
+                // takes to memory is decoded on the chip even where it
+                // failed the test straight into the encoder.
+                let (to_memory, p010) = match accel {
+                    HwAccel::Rkmpp => (rkmpp_memory.clone(), rkmpp_p010.clone()),
+                    _ => (Vec::new(), Vec::new()),
                 };
-                GpuPipeline { accel, codecs, main10, p010 }
+                GpuPipeline { accel, codecs, main10, p010, to_memory }
             })
-            .filter(|p| !p.codecs.is_empty())
+            .filter(|p| !p.codecs.is_empty() || !p.to_memory.is_empty())
             .collect(),
         qsv_tonemap,
         qsv_overlay,
@@ -1636,6 +1745,58 @@ mod tests {
         assert!(masked.contains("`security_opt: systempaths=unconfined` (compose.rockchip.yaml)"), "{masked}");
         // The file is shown already: AppArmor's option alone.
         assert!(!denied.contains("systempaths") && !denied.contains("compose.rockchip.yaml"), "{denied}");
+    }
+
+    #[test]
+    fn a_rockchip_device_pley_may_not_open_says_what_it_keeps_from_the_chip() {
+        let rga = closed_device_warning("/dev/rga");
+        assert!(rga.starts_with("Pley may not open /dev/rga, Rockchip's RGA, so the CPU decodes video"), "{rga}");
+        let mpp = closed_device_warning("/dev/mpp_service");
+        assert!(mpp.contains("Rockchip's MPP, so nothing is decoded or encoded on the chip"), "{mpp}");
+        for warning in [&rga, &mpp] {
+            // deploy/docker/README.md's troubleshooting is named.
+            assert!(warning.contains("root's group") && warning.contains("Troubleshooting"), "{warning}");
+        }
+    }
+
+    #[test]
+    fn the_start_says_what_rockchips_decoder_takes() {
+        let mut caps = Capabilities { encoders: vec![enc("h264_rkmpp", HwAccel::Rkmpp)], ..Default::default() };
+        // Every test of its decoder failed: said, rather than left out.
+        assert_eq!(gpu_summary(&caps), ", Rockchip decodes nothing: no start-up test showed its decoder working");
+        caps.gpu_pipelines = vec![GpuPipeline {
+            accel: HwAccel::Rkmpp,
+            codecs: vec!["hevc".into()],
+            p010: vec!["hevc10".into()],
+            to_memory: vec!["hevc".into(), "hevc10".into()],
+            ..Default::default()
+        }];
+        caps.rkmpp_opencl = true;
+        assert_eq!(
+            gpu_summary(&caps),
+            ", Rockchip decodes [hevc, hevc10], straight into its encoder [hevc], in 10 bits for tone mapping \
+             [hevc10], HDR tone mapped on the Mali GPU"
+        );
+        // RGA2 makes no P010.
+        caps.gpu_pipelines[0].p010.clear();
+        caps.rkmpp_opencl = false;
+        assert_eq!(
+            gpu_summary(&caps),
+            ", Rockchip decodes [hevc, hevc10], straight into its encoder [hevc], in 10 bits for tone mapping []"
+        );
+        // Elsewhere, nothing of it.
+        assert_eq!(gpu_summary(&Capabilities::default()), "");
+    }
+
+    #[test]
+    fn a_failed_test_quotes_ffmpegs_first_and_last_lines() {
+        let said = |text: &str| ffmpeg_said(Some(&Output { success: false, text: text.into() }));
+        assert_eq!(said("a\nb\n\nc\nd\n"), "a | b | c | d");
+        // The first line, usually the cause, and the last two.
+        assert_eq!(said("cause\nb\nc\nd\nend\n"), "cause | … | d | end");
+        assert_eq!(said("  only  \n"), "only");
+        assert_eq!(said(""), "FFmpeg said nothing");
+        assert_eq!(ffmpeg_said(None), "it didn't start or didn't finish in time");
     }
 
     #[test]

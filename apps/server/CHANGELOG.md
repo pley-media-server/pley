@@ -13,6 +13,8 @@ describes how they are made.
 
 - More Live TV channels get their guide, found by their name when their
   guide id has none, such as ES| MTV HD finding ES| MTV.
+- A transcode that Rockchip's chip encodes and the CPU decodes says why on
+  the Dashboard and in Playback details.
 
 ### Fixed
 
@@ -21,6 +23,12 @@ describes how they are made.
 - A Live TV source's In the guide, in Settings, counts the channels people
   see, not the hidden ones, and says how many of them have a guide, such as
   47 of 2,765 channels.
+- On Rockchip boards whose RGA device has a group of its own, Docker's
+  `setup.sh` gives Pley that group, so video decodes on the chip.
+- Rockchip boards decode video on the chip whenever their start-up tests
+  show it can, testing with 720p video.
+- Rockchip's start-up tests run again once Pley is given the chip's
+  devices, and a test that fails by chance is retried.
 
 ## [0.1.22] - 2026-12-04
 
