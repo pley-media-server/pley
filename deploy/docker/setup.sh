@@ -92,15 +92,16 @@ fi
 # Rockchip's Mali GPU, on its vendor driver: compose.mali.yaml tone maps HDR
 # on it with this system's Mali driver. Pointed out beside Rockchip's add-on,
 # never turned on: it hands Pley a kernel driver with flaws attackers have
-# used (README.md, Security). Its group, where it isn't MPP's (and isn't
-# root's, unless anyone may open it), and the driver, where it isn't where
-# the add-on looks; neither where .env already sets it.
+# used (README.md, Security). Its group, where it is neither MPP's nor
+# Pley's own (and isn't root's, unless anyone may open it), and the driver,
+# where it isn't where the add-on looks; neither where .env already sets it.
 mali='' mali_also=''
 if [ -n "$rockchip" ] && [ -z "$rockchip_skipped" ] && [ -c /dev/mali0 ]; then
     mali_gid=$(stat -c %g /dev/mali0)
     if [ "$mali_gid" != 0 ]; then
         mali=1
-        [ "$mali_gid" = "$(stat -c %g /dev/mpp_service)" ] || [ -n "$(setting PLEY_MALI_GID '')" ] ||
+        [ "$mali_gid" = "$(stat -c %g /dev/mpp_service)" ] || [ "$mali_gid" = "$(setting PLEY_GID "${SUDO_GID:-$(id -g)}")" ] ||
+            [ -n "$(setting PLEY_MALI_GID '')" ] ||
             mali_also=" and PLEY_MALI_GID=$mali_gid to .env"
     elif [ $((0$(stat -c %a /dev/mali0) & 6)) = 6 ]; then
         mali=1
