@@ -2905,6 +2905,19 @@ const LAST_QUALITY_WORDS: &[&str] = &["sd", "raw", "lq", "hq"];
 /// kept, as numbers and `+` are (`HBO (East)`, `Channel 4 (+1)`).
 const FEED_WORDS: &[&str] = &["east", "west", "pacific", "mountain", "central", "atlantic", "north", "south"];
 
+/// Countries and regions as providers write them in brackets (`Sky Sports
+/// (UK)`): taken as the region written before a name (`UK| Sky Sports`), so a
+/// name in brackets never finds another country's channel either. A closed
+/// list, as most bracketed words are tags; `TV`, `FM` and the like are words
+/// there, not the countries they could be.
+const REGION_CODES: &[&str] = &[
+    "uk", "us", "usa", "ca", "mx", "br", "ar", "cl", "co", "pe", "ve", "lat", "de", "at", "ch", "fr", "be", "nl", "lu",
+    "es", "pt", "it", "pl", "ro", "gr", "tr", "cy", "ie", "se", "no", "dk", "fi", "is", "cz", "sk", "hu", "hr", "rs",
+    "ba", "si", "mk", "al", "bg", "ua", "ru", "lt", "lv", "ee", "exyu", "au", "nz", "za", "ng", "eg", "ma", "dz", "tn",
+    "sa", "ae", "qa", "kw", "il", "iq", "ir", "arb", "pk", "in", "bd", "ph", "id", "my", "th", "vn", "cn", "hk", "tw",
+    "jp", "kr", "sg",
+];
+
 /// A channel name as compared with the guide's: accents and compatibility
 /// letters folded (`ᴴᴰ` is `HD`), lower case, bracketed tags (`[LIVE]`,
 /// `(backup)`, but not a feed: `(East)`, `(+1)`) and [`QUALITY_WORDS`] left
@@ -2912,8 +2925,9 @@ const FEED_WORDS: &[&str] = &["east", "west", "pacific", "mountain", "central", 
 /// and a trailing quality said or not (`BBCOneHD`). A `+` against a number is
 /// the feed that much later (`+1` is `plus1`, never the channel numbered 1),
 /// and one ending the name is the word (`AMC+` isn't `AMC`). A region before the name
-/// (`ES|`, `UK:`) stays, so that a name never finds another country's
-/// channel. A name of nothing but tags and quality words stays as it is.
+/// (`ES|`, `UK:`) stays, and one in brackets (`(UK)`, of [`REGION_CODES`])
+/// goes before it, so that a name never finds another country's channel. A
+/// name of nothing but tags and quality words stays as it is.
 fn normalize(name: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
     use unicode_normalization::char::is_combining_mark;
@@ -2938,7 +2952,8 @@ fn normalize(name: &str) -> String {
     let words = |text: &str| -> Vec<String> {
         text.split(|c: char| !c.is_alphanumeric() && c != '+').filter(|w| !w.is_empty()).map(str::to_owned).collect()
     };
-    let named = words(&without_tags(&spaced));
+    let (untagged, region) = without_tags(&spaced);
+    let named = words(&untagged);
     let mut kept: Vec<&str> = Vec::new();
     let mut i = 0;
     while i < named.len() {
@@ -2971,6 +2986,11 @@ fn normalize(name: &str) -> String {
     if ends_with_plus {
         kept.push("plus");
     }
+    // A region in brackets comes first, as one written before the name does,
+    // unless the name begins with it already (`UK: Sky One (UK)`).
+    if let Some(region) = region.filter(|r| kept.first() != Some(r)) {
+        kept.insert(0, region);
+    }
     let mut s = kept.concat();
     if s.is_empty() {
         s = words(&folded).concat().replace('+', "");
@@ -2986,8 +3006,10 @@ fn normalize(name: &str) -> String {
 
 /// `text` without what is between `[` and `]` or `(` and `)`, unless it
 /// names a feed (a number alone, a shift such as `+1`, one of [`FEED_WORDS`]);
-/// a bracket that isn't closed stays.
-fn without_tags(text: &str) -> String {
+/// a bracket that isn't closed stays. With the first region in brackets, one
+/// of [`REGION_CODES`], taken out of its place.
+fn without_tags(text: &str) -> (String, Option<&str>) {
+    let mut region = None;
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find(['[', '(']) {
@@ -3007,6 +3029,8 @@ fn without_tags(text: &str) -> String {
                 if feed {
                     out.push_str(inside);
                     out.push(' ');
+                } else if region.is_none() && REGION_CODES.contains(&inner) {
+                    region = Some(inner);
                 }
                 rest = &rest[at + end + 1..];
             }
@@ -3017,7 +3041,7 @@ fn without_tags(text: &str) -> String {
         }
     }
     out.push_str(rest);
-    out
+    (out, region)
 }
 
 /// A guide channels were given by its address: read once, however many
@@ -3697,6 +3721,8 @@ mod tests {
         assert_eq!(index.matching("", "|UK| SKY ONE ᶠᴴᴰ"), Some("one.uk"));
         assert_eq!(index.matching("", "DE| Sky One"), None);
         assert_eq!(index.matching("", "Sky One"), None);
+        assert_eq!(index.matching("", "Sky One (UK)"), Some("one.uk"));
+        assert_eq!(index.matching("", "Sky One [DE]"), None);
     }
 
     /// A guide's file as [`read_guide_file`] reads it, every channel kept.
@@ -3899,6 +3925,23 @@ mod tests {
         // Only alike: the first listed, as before.
         assert_eq!(index.matching("", "ES| CUATRO HD"), Some("cuatro.es"));
         assert_eq!(index.matching("", "FR| CANAL+ KIDS HD"), Some("kids-4k.fr"));
+    }
+
+    #[test]
+    fn a_region_in_brackets_is_the_region_before_the_name() {
+        assert_eq!(normalize("Sky Sports (UK)"), normalize("UK| Sky Sports HD"));
+        assert_eq!(normalize("Sky Sports [UK] FHD"), "ukskysports");
+        assert_ne!(normalize("Sky Sports (UK)"), normalize("Sky Sports (DE)"));
+        assert_ne!(normalize("Sky Sports (UK)"), normalize("Sky Sports"));
+        // Said twice, it is said once.
+        assert_eq!(normalize("UK: Sky One (UK)"), normalize("UK: Sky One"));
+        // Other words in brackets are tags, a country's code within more words too.
+        assert_eq!(normalize("Disney (Kids)"), "disney");
+        assert_eq!(normalize("Sky News (TV)"), "skynews");
+        assert_eq!(normalize("Sky News (UK backup)"), "skynews");
+        // A feed comes before a region, which a name of nothing else keeps.
+        assert_ne!(normalize("HBO (US) (East)"), normalize("HBO (US)"));
+        assert_eq!(normalize("(UK)"), "uk");
     }
 
     #[test]
