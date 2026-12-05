@@ -503,4 +503,234 @@ line two</desc></programme></tv>"#;
         assert_eq!(parse_time("2026"), None);
         assert_eq!(onscreen("1x05"), (Some(1), Some(5)));
     }
+
+    /// A guide long enough to cut anywhere: channels, then programmes with
+    /// what programmes hold (entities, CDATA, comments, empty elements), every
+    /// fourth long gone, so skipped rather than read.
+    fn long_guide() -> String {
+        let mut xml = String::from(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE tv SYSTEM \"xmltv.dtd\">\n<tv generator-info-name=\"test\">\n",
+        );
+        for c in 0..6 {
+            xml.push_str(&format!(
+                "  <channel id=\"c{c}\"><display-name>Channel {c} &amp; Co</display-name><icon src=\"https://l/{c}.png\"/></channel>\n"
+            ));
+        }
+        for p in 0..24 {
+            let day = if p % 4 == 3 { "20200101" } else { "20261029" };
+            xml.push_str(&format!(
+                "  <programme start=\"{day}{p:02}0000 +0000\" stop=\"{day}{p:02}3000 +0000\" channel=\"c{}\">\n    \
+                 <title lang=\"en\">Show {p} &amp; more</title>\n    <desc><![CDATA[About <it> ]]></desc><!-- a note -->\n    \
+                 <category>Drama</category><new/>\n  </programme>\n",
+                p % 6
+            ));
+        }
+        xml.push_str("</tv>\n");
+        xml
+    }
+
+    #[test]
+    fn a_guide_cut_anywhere_never_reads_as_whole() {
+        let from = parse_time("20261029000000").unwrap();
+        let to = from + 86_400;
+        let xml = long_guide();
+        let whole = list(xml.as_bytes(), from, to).unwrap();
+        assert!(whole.ended);
+        assert_eq!((whole.channels.len(), whole.listed_programs, whole.scheduled.len()), (6, 24, 6));
+        let end = xml.find("</tv>").unwrap() + "</tv>".len();
+        let keep: HashSet<String> = whole.channels.iter().map(|c| c.id.clone()).collect();
+        let kept = programs(xml.as_bytes(), from, to, &keep).unwrap().len();
+        assert_eq!(kept, 18);
+        for cut in 0..xml.len() {
+            let part = &xml.as_bytes()[..cut];
+            match list(part, from, to) {
+                Ok(listing) if cut < end => assert!(!listing.ended, "cut at {cut} read as a whole guide"),
+                Ok(listing) => {
+                    assert!(listing.ended, "cut at {cut}, after its end");
+                    assert_eq!((listing.channels.len(), listing.listed_programs), (6, 24), "cut at {cut}");
+                }
+                Err(_) => assert!(cut < end, "cut at {cut}, after its end, failed"),
+            }
+            // The second read neither panics nor finds more than there is.
+            if let Ok(found) = programs(part, from, to, &keep) {
+                assert!(found.len() <= kept, "cut at {cut}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_gzipped_guide_cut_anywhere_never_reads_as_whole() {
+        use std::io::Write;
+        let from = parse_time("20261029000000").unwrap();
+        let to = from + 86_400;
+        let xml = long_guide();
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(xml.as_bytes()).unwrap();
+        let gz = gz.finish().unwrap();
+        let open = |bytes: &[u8]| {
+            std::io::BufReader::new(flate2::bufread::MultiGzDecoder::new(std::io::Cursor::new(bytes.to_vec())))
+        };
+        let whole = list(open(&gz), from, to).unwrap();
+        assert!(whole.ended && whole.listed_programs == 24);
+        let mut read_whole = Vec::new();
+        for cut in 0..gz.len() {
+            match list(open(&gz[..cut]), from, to) {
+                // All of the guide came, and only the stream's own end is
+                // missing: its last bytes, which say nothing of the guide.
+                Ok(listing) if listing.ended => {
+                    assert_eq!((listing.channels.len(), listing.listed_programs), (6, 24), "cut at {cut}");
+                    read_whole.push(cut);
+                }
+                Ok(listing) => assert!(!listing.ended),
+                Err(_) => {}
+            }
+        }
+        // Only cuts within the stream's last bytes (its end of block, check and length).
+        assert!(read_whole.iter().all(|cut| gz.len() - cut <= 16), "{read_whole:?} of {}", gz.len());
+    }
+
+    #[test]
+    fn a_guide_in_gzip_streams_one_after_another_is_read_whole() {
+        use std::io::Write;
+        let from = parse_time("20261029000000").unwrap();
+        let xml = long_guide();
+        let (first, second) = xml.split_at(xml.len() / 2);
+        let mut gz = Vec::new();
+        for part in [first, second] {
+            let mut member = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+            member.write_all(part.as_bytes()).unwrap();
+            gz.extend(member.finish().unwrap());
+        }
+        let input = std::io::BufReader::new(flate2::bufread::MultiGzDecoder::new(&gz[..]));
+        let listing = list(input, from, from + 86_400).unwrap();
+        assert!(listing.ended);
+        assert_eq!((listing.channels.len(), listing.listed_programs), (6, 24));
+    }
+
+    #[test]
+    fn the_guides_end_in_a_comment_or_in_text_is_not_its_end() {
+        let from = parse_time("20261029000000").unwrap();
+        let guide = r#"<?xml version="1.0"?>
+<tv><channel id="a"><display-name>A <![CDATA[</tv>]]></display-name></channel>
+<!-- </tv> -->
+<programme start="20261029200000" stop="20261029210000" channel="a"><title>One</title><desc><![CDATA[ </tv> </programme> ]]></desc></programme>
+<?note </tv> ?>
+<programme start="20261029210000" stop="20261029220000" channel="a"><title>Two &lt;/tv&gt;</title><!-- </programme></tv> --></programme>
+<programme start="20200101000000" stop="20200101010000" channel="a"><title>Long gone</title><desc><![CDATA[</programme></tv>]]></desc><!-- </programme> --></programme>
+<programme start="20261029220000" stop="20261029230000" channel="a"><title>Three</title></programme>
+</tv>"#;
+        let read = read(guide.as_bytes(), from, from + 86_400, |l| l.channels.iter().map(|c| c.id.clone()).collect());
+        assert!(read.ended);
+        assert_eq!(read.channels[0].names, ["A </tv>"]);
+        assert_eq!(read.listed_programs, 4);
+        let titles: Vec<&str> = read.programs.iter().map(|p| p.title.as_str()).collect();
+        assert_eq!(titles, ["One", "Two </tv>", "Three"]);
+        assert_eq!(read.programs[0].description.as_deref(), Some("</tv> </programme>"));
+        // Without its real end, it broke off, whatever its text says.
+        let cut = &guide[..guide.rfind("</tv>").unwrap()];
+        assert!(!list(cut.as_bytes(), from, from + 86_400).unwrap().ended);
+    }
+
+    #[test]
+    fn programmes_before_their_channels_are_read() {
+        let from = parse_time("20261029000000").unwrap();
+        let guide = r#"<tv>
+  <programme start="20261029200000" stop="20261029210000" channel="b"><title>On B</title></programme>
+  <programme start="20261029200000" stop="20261029210000" channel="a"><title>On A</title></programme>
+  <programme start="20261029200000" stop="20261029210000" channel="nobody"><title>On none</title></programme>
+  <channel id="a"><display-name>A</display-name></channel>
+  <channel id="b"><display-name>B</display-name></channel>
+</tv>"#;
+        let listing = list(guide.as_bytes(), from, from + 86_400).unwrap();
+        assert!(listing.ended);
+        assert_eq!(listing.channels.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+        // One no channel is listed for has programs all the same.
+        assert_eq!(listing.scheduled, ["a", "b", "nobody"].map(str::to_owned).into());
+        assert_eq!(listing.listed_programs, 3);
+        let read = read(guide.as_bytes(), from, from + 86_400, |l| l.channels.iter().map(|c| c.id.clone()).collect());
+        let titles: Vec<&str> = read.programs.iter().map(|p| p.title.as_str()).collect();
+        assert_eq!(titles, ["On B", "On A"]);
+    }
+
+    #[test]
+    fn a_channel_listed_twice_keeps_each_of_its_names() {
+        // As providers list them: a channel for each stream, under one id.
+        let from = parse_time("20261029000000").unwrap();
+        let guide = r#"<tv>
+  <channel id="mtv.es"><display-name>ES| MTV HD</display-name></channel>
+  <channel id="mtv.es"><display-name>ES| MTV SD</display-name><icon src="https://l/mtv.png"/></channel>
+  <channel id=""><display-name>No id</display-name></channel>
+  <channel><display-name>No id either</display-name></channel>
+  <channel id="bare"/>
+  <programme start="20261029200000" stop="20261029210000" channel="mtv.es"><title>Once</title></programme>
+</tv>"#;
+        let listing = list(guide.as_bytes(), from, from + 86_400).unwrap();
+        let names: Vec<(&str, &[String])> =
+            listing.channels.iter().map(|c| (c.id.as_str(), c.names.as_slice())).collect();
+        assert_eq!(names, [("mtv.es", &["ES| MTV HD".to_owned()][..]), ("mtv.es", &["ES| MTV SD".to_owned()][..])]);
+        let read = read(guide.as_bytes(), from, from + 86_400, |l| l.channels.iter().map(|c| c.id.clone()).collect());
+        assert_eq!(read.programs.len(), 1, "its programs once, however often it is listed");
+    }
+
+    #[test]
+    fn only_a_program_with_a_title_gives_its_channel_a_schedule() {
+        let from = parse_time("20261029000000").unwrap();
+        let program = |channel: &str, inside: &str| {
+            format!(
+                r#"<programme start="20261029200000" stop="20261029210000" channel="{channel}">{inside}</programme>"#
+            )
+        };
+        let guide = format!(
+            "<tv>{}{}{}{}{}{}{}{}<programme start=\"20261029200000\" stop=\"20261029210000\" channel=\"empty\"/>\
+             <programme start=\"20261029200000\" stop=\"20261029210000\"><title>No channel</title></programme></tv>",
+            program("none", ""),
+            program("blank", "<title>  \n </title>"),
+            program("nbsp", "<title>&nbsp;</title>"),
+            program("cdata-blank", "<title><![CDATA[  ]]></title>"),
+            program("desc-only", "<desc>About it</desc>"),
+            program("cdata", "<title><![CDATA[News & <more>]]></title>"),
+            program("second", "<title lang=\"en\"></title><title lang=\"fr\">Journal</title>"),
+            program("entity", "<title>&#233;</title>"),
+        );
+        let listing = list(guide.as_bytes(), from, from + 86_400).unwrap();
+        assert!(listing.ended);
+        assert_eq!(listing.scheduled, ["cdata", "second", "entity"].map(str::to_owned).into());
+        // The one written as an empty element isn't counted: it says nothing.
+        assert_eq!(listing.listed_programs, 9);
+        let keep = ["none", "blank", "nbsp", "cdata-blank", "desc-only", "cdata", "second", "entity", "empty"]
+            .map(str::to_owned)
+            .into();
+        let kept = programs(guide.as_bytes(), from, from + 86_400, &keep).unwrap();
+        let titles: Vec<&str> = kept.iter().map(|p| p.title.as_str()).collect();
+        assert_eq!(titles, ["News & <more>", "Journal", "é"]);
+    }
+
+    #[test]
+    fn a_guide_that_opens_with_a_byte_order_mark_or_spaces_is_read() {
+        let from = parse_time("20261029000000").unwrap();
+        for before in ["\u{feff}", "\n\n  ", "\u{feff}\r\n"] {
+            let guide = format!("{before}{GUIDE}");
+            let listing = list(guide.as_bytes(), from, from + 14 * 86_400).unwrap();
+            assert!(listing.ended, "{before:?}");
+            assert_eq!((listing.channels.len(), listing.listed_programs), (2, 4), "{before:?}");
+        }
+        // Nothing at all, or nothing of a guide: not one that ended.
+        for nothing in
+            ["", " ", "\u{feff}", "<?xml version=\"1.0\"?>", "<html><body>Not found</body></html>", "{\"error\":true}"]
+        {
+            assert!(!list(nothing.as_bytes(), from, from + 86_400).is_ok_and(|l| l.ended), "{nothing:?}");
+        }
+    }
+
+    #[test]
+    fn a_guide_whose_elements_dont_close_as_they_opened_isnt_read() {
+        let from = parse_time("20261029000000").unwrap();
+        for guide in [
+            "<tv><channel id=\"a\"><display-name>A</channel></tv>",
+            "<tv><programme start=\"20261029200000\" channel=\"a\"><title>One</programme></tv>",
+            "<tv><channel id=\"a\"></tv>",
+        ] {
+            assert!(list(guide.as_bytes(), from, from + 86_400).is_err(), "{guide}");
+        }
+    }
 }

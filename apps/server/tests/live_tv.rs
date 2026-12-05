@@ -118,6 +118,31 @@ fn own_guide(name: &str) -> axum::response::Response {
         "empty.xml" => r#"<?xml version="1.0" encoding="UTF-8"?>
 <tv><channel id="one.test"><display-name>One</display-name></channel></tv>"#
             .to_owned(),
+        // The provider's guide, gzipped, its answer ending two thirds in.
+        "cut.xml.gz" => {
+            let gz = guide_xml();
+            let cut = gz[..gz.len() * 2 / 3].to_vec();
+            return ([(header::CONTENT_TYPE, "application/gzip")], cut).into_response();
+        }
+        // A guide gone stale: whole, its programs long over.
+        "stale.xml" => r#"<?xml version="1.0" encoding="UTF-8"?>
+<tv><channel id="one.test"><display-name>One</display-name></channel>
+  <programme channel="one.test" start="20200101000000 +0000" stop="20200101010000 +0000"><title>Long Gone</title></programme></tv>"#
+            .to_owned(),
+        // As providers list them: the id the playlist gives with nothing to
+        // show, and the channel's programs under another, named as its
+        // stream is; a feed of it an hour later beside it.
+        "named.xml" => format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<tv><channel id="one.test"><display-name>One</display-name></channel>
+  <programme channel="one.other" start="{0}" stop="{1}"><title>Under Another Id</title></programme>
+  <programme channel="one.plus" start="{0}" stop="{1}"><title>An Hour Later</title></programme>
+  <programme channel="one.test" start="{0}" stop="{1}"><title> </title></programme>
+  <channel id="one.plus"><display-name>One (+1)</display-name></channel>
+  <channel id="one.other"><display-name>ONE ᴴᴰ [backup]</display-name></channel></tv>"#,
+            at(-300),
+            at(3000)
+        ),
         // Its beginning, then, once that's on its way, the connection breaks.
         "broken.xml" => {
             let start = futures::stream::once(async {
@@ -1411,6 +1436,82 @@ async fn a_guide_that_ends_early_keeps_the_programs_it_had() {
         assert_eq!(source["guide_at"], read["guide_at"], "a guide that failed isn't a read: {source}");
         assert_eq!(on_now(&app, &admin, one).await["title"], "The News", "{guide}: the programs it had stay");
     }
+}
+
+/// A gzipped guide whose answer stops short is told as one that broke off,
+/// and the programs it had stay. A guide that is whole and stale is a read:
+/// the error goes, and its channels have nothing on.
+#[tokio::test]
+async fn a_gzipped_guide_cut_short_keeps_the_programs_it_had() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input =
+        |guide: &str| json!({"name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": guide});
+    let added = app.post("/api/live/sources", &admin, input("")).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let source_id = added.body["id"].as_i64().unwrap();
+    let read = wait_until_read(&app, &admin).await;
+    assert_eq!((&read["guide_error"], &read["guided_count"]), (&Value::Null, &json!(2)), "{read}");
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let one = channels.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap()["id"].as_i64().unwrap();
+    assert_eq!(on_now(&app, &admin, one).await["title"], "The News");
+
+    let cut =
+        app.put(&format!("/api/live/sources/{source_id}"), &admin, input(&format!("{base}/own/cut.xml.gz"))).await;
+    assert_eq!(cut.status, StatusCode::OK, "{:?}", cut.body);
+    let mut source = Value::Null;
+    for _ in 0..100 {
+        source = app.get("/api/live/sources", &admin).await.body[0].clone();
+        if source["guide_error"].is_string() && source["refreshing"] == false {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let said = source["guide_error"].as_str().unwrap_or_default();
+    assert!(said.starts_with("the guide broke off before its end"), "{source}");
+    assert_eq!(source["guide_at"], read["guide_at"], "a guide that failed isn't a read: {source}");
+    assert_eq!(source["guided_count"], 2, "its channels are in the guide as they were: {source}");
+    assert_eq!(on_now(&app, &admin, one).await["title"], "The News", "the programs it had stay");
+
+    let stale =
+        app.put(&format!("/api/live/sources/{source_id}"), &admin, input(&format!("{base}/own/stale.xml"))).await;
+    assert_eq!(stale.status, StatusCode::OK, "{:?}", stale.body);
+    for _ in 0..100 {
+        source = app.get("/api/live/sources", &admin).await.body[0].clone();
+        if source["guide_error"].is_null() && source["guided_count"] == 0 && source["refreshing"] == false {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!((&source["guide_error"], &source["guided_count"]), (&Value::Null, &json!(0)), "{source}");
+    assert!(app.get(&format!("/api/live/channels/{one}"), &admin).await.body["now"].is_null());
+}
+
+/// A channel whose guide id has no program with a title takes the guide
+/// channel named as it is, wherever the guide lists it, and not the feed an
+/// hour later.
+#[tokio::test]
+async fn a_channel_whose_guide_id_has_nothing_on_takes_the_guide_channel_of_its_name() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input = json!({
+        "name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": format!("{base}/own/named.xml")
+    });
+    let added = app.post("/api/live/sources", &admin, input).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let read = wait_until_read(&app, &admin).await;
+    assert_eq!(read["guide_error"], Value::Null, "{read}");
+    let lineup = app.get("/api/live/lineup", &admin).await.body;
+    let one = lineup.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap().clone();
+    assert_eq!(
+        (&one["source_guide_id"], &one["matched_guide_id"], &one["has_guide"]),
+        (&json!("one.test"), &json!("one.other"), &json!(true)),
+        "{one}"
+    );
+    assert_eq!(on_now(&app, &admin, one["id"].as_i64().unwrap()).await["title"], "Under Another Id");
+    assert_eq!(read["guided_count"], 1, "{read}");
 }
 
 /// A guide whose download breaks off leaves no part of it behind.
