@@ -57,7 +57,7 @@ import { AutoQuality, FIRST_MINUTE_MS, type AutoMemory, type AutoStep, type Live
 import type { NetworkMemory } from "./network";
 import { PREPARE_LEAD_MS, warmStream, type StreamFetch } from "./prepare";
 import { AUTO, autoLadder, chooseQuality, fileHint, liveFloor, liveLabel, modeOf, namedFor, offeredQualities, ORIGINAL, presetById, PRESETS, qualitiesFor, streamLines, type QualityPreset } from "./quality";
-import { failureText, Recovery, StruggleMeter, type EngineError, type RecoveryAction } from "./recovery";
+import { errorName, failureText, Recovery, StruggleMeter, type EngineError, type RecoveryAction } from "./recovery";
 import { qualityAction, remoteAction, trackAction, videoControls, type PlayerCommand } from "./remote";
 import type { Reporter } from "./reporter";
 import { badgeText } from "./seeker";
@@ -354,6 +354,8 @@ export class PlaybackController {
   private info: PlaybackInfo | null = null;
   /** The session whose failure is being dealt with: the TV's player can say one failure twice. */
   private failed: PlaybackInfo | null = null;
+  /** Why the next session is asked for, when recovery asks for it: told the server, for its log. */
+  private askedAgain: { reason: PlaybackRequest["fallback_reason"] | null; error: string | null } | null = null;
   private sessionEnded = true;
   /** Bumped by every new start: what an older one finds when it resumes is no longer its own. */
   private generation = 0;
@@ -615,6 +617,9 @@ export class PlaybackController {
    * for any other start.
    */
   private async begin(atMs: number, generation: number, prepared = false): Promise<void> {
+    // Recovery's reason belongs to the start it asked for, not to any after it: told once, in its first request.
+    let why = this.askedAgain;
+    this.askedAgain = null;
     const detail = this.item;
     if (!detail) return;
     const chosen = this.file;
@@ -658,6 +663,9 @@ export class PlaybackController {
       const req = playbackRequest(detail.id, fromFirstSegment(c) ? { ...c, startMs: 0 } : c, this.env.clientId, c.streaming && caps ? streamingCaps(caps) : caps, this.env.keyedUrls);
       req.controls = videoControls(hasNext(detail.kind, this.current.queue), audioStreams(chosen).length, subtitleStreams(chosen).length);
       if (alongside) req.keep_previous = true;
+      if (why?.reason) req.fallback_reason = why.reason;
+      if (why?.error) req.player_error = why.error;
+      why = null;
       return req;
     };
     let sent = ask(choices);
@@ -956,7 +964,7 @@ export class PlaybackController {
 
   private recover(error: EngineError, info: PlaybackInfo): void {
     if (this.info !== info || this.closed || this.stopped) return;
-    this.act(this.recovery.decide(error, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(error, info)), false);
+    this.act(this.recovery.decide(error, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(error, info)), false, error);
   }
 
   /**
@@ -978,12 +986,14 @@ export class PlaybackController {
     return withoutAudio(this.caps, this.recovery.refusedAudio);
   }
 
-  private act(action: RecoveryAction, starving: boolean): void {
+  /** Does what recovery says; `error`: the TV player's, when that is what it answers. */
+  private act(action: RecoveryAction, starving: boolean, error: EngineError | null = null): void {
     switch (action.kind) {
       case "new_session":
         // The player's own fallback is a change too: Automatic waits before it changes again.
         if (action.reason) this.auto?.fellBack(this.now());
         if (action.reason === "not_smooth" && this.recovery.struggleSwitched) this.update({ canPlayOriginal: true });
+        this.askedAgain = { reason: action.reason, error: error ? errorName(error) : null };
         this.restart(this.livePosition());
         break;
       case "check_server": {
@@ -1136,6 +1146,7 @@ export class PlaybackController {
     const info = this.info!;
     if (info.method === "direct" && this.playingPreset.id === ORIGINAL.id && !this.guardMode) this.guardMode = "remux";
     console.info(`[player] ${why}`, target, this.guardMode ?? info.method);
+    this.askedAgain = { reason: "seek_refused", error: null };
     this.seekRetryFor = target;
     this.lastPositionMs = target;
     this.restart(target);

@@ -9,17 +9,6 @@ describes how they are made.
 
 ## [Unreleased]
 
-### Added
-
-- `.strm` files can point to a local media file path as well as an `http` or `https` address.
-- Polish (`pl`) for the server's own words and the web app: hub titles, why
-  a request couldn't be sent, and every page. Pick it on your Account page or
-  in Settings → General, or let Pley follow your device's language.
-- Season folders named in Polish (`Sezon 01`) are read as seasons.
-- Artists get a picture and background from fanart.tv, with a free
-  personal key in Settings → Server → Metadata. Pictures in an artist's
-  folder win.
-
 ### Changed
 
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on
@@ -34,7 +23,32 @@ describes how they are made.
   or DMA heaps where it isn't MPP's, so video decodes on the chip rather
   than the CPU, and says which of Rockchip's devices Pley may not open and
   how to fix it.
-- Movies and shows deleted from a library folder, leaving it empty, leave the library and Continue Watching at the next scan.
+
+## [0.1.22] - 2026-12-04
+
+### Added
+
+- `.strm` files can point to a local media file path as well as an `http`
+  or `https` address.
+- Pley is in Polish: the web app and the server's own words, such as
+  Home's rows. Pick it on your Account page or in Settings → General, or
+  let Pley follow your device's language.
+- Season folders named in Polish (`Sezon 01`) are read as seasons. For a
+  library scanned before, use Force full rescan in Settings → Libraries.
+- Artists get a picture and background from fanart.tv, with a free
+  personal key in Settings → Server → Metadata. Pictures in an artist's
+  folder win.
+
+On Samsung TVs:
+
+- The server log says why the TV asked again for something it failed to
+  play, and the error its player gave.
+
+### Fixed
+
+- Movies and shows deleted from a library folder, leaving it empty, leave
+  the library and Continue Watching at the next scan, except on Windows
+  outside Docker.
 - A movie's NFO file written as an episode's (`<episodedetails>`), as some
   tools write for every video, gives the movie its title, summary, date
   and other details, from the next scan.
@@ -1464,7 +1478,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-03...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28

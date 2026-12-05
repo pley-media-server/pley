@@ -179,6 +179,9 @@ pub async fn start(
 ) -> ApiResult<Json<PlaybackInfo>> {
     let began = Instant::now();
     let row = item_or_404(&state, user.id, req.item_id).await?;
+    if let Some(why) = crate::playback::asked_again(&req) {
+        tracing::info!("playback of item {} {why}", row.id);
+    }
     // A transcoder older than master playlists can't name Dolby Vision
     // (or anything else) in one: the player gets what older servers gave.
     let master_ok = state.transcoder.info().is_some_and(|info| info.capabilities.hls_master_playlist);

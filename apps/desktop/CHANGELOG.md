@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-04
+
 ### Added
 
 - Polish for the server picker, the downloads and the request
@@ -176,7 +178,8 @@ On a Mac:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.11]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.10]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
