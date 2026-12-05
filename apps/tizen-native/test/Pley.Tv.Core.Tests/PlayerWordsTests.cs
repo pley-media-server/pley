@@ -44,6 +44,21 @@ public sealed class PlayerWordsTests : IDisposable
     }
 
     [Fact]
+    public void The_player_reads_in_German_its_counts_in_two_forms_and_its_decimals_with_a_comma()
+    {
+        Strings.Use("de");
+        Assert.Equal("Untertitel", PlayerText.Subtitles);
+        Assert.Equal("Untertitel: Englisch (SRT)", PlayerText.SubtitlesToast("Englisch (SRT)"));
+        Assert.Equal("Als Nächstes · S1 · F2", SessionText.UpNext("S1 · F2"));
+        Assert.Equal("Wiedergabe von: ein anderes Gerät", Casts.Banner(" "));
+        Assert.Equal("1 Stunde 2 Minuten von 0 Sekunden", PlayerText.Position(3_720_000, 0));
+        Assert.Equal("2 Stunden 1 Sekunde", PlayerText.Spoken(7_201_000));
+        Assert.Equal("+0,5 s", SubtitleSync.Label(500));
+        Assert.Equal("1,25×", PlaybackSpeeds.Label(1.25));
+        Assert.Equal("Jetzt abspielen (7)", PlayerText.PlayNowIn(7));
+    }
+
+    [Fact]
     public void Counts_and_numbers_are_the_languages_own()
     {
         Strings.Use("fr");

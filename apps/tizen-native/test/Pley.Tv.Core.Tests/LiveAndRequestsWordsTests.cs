@@ -87,6 +87,23 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
     }
 
     [Fact]
+    public void Requests_read_in_German()
+    {
+        Strings.Use("de");
+        Assert.Equal("Staffeln 1–2 und Specials", RequestText.Seasons(new[] { 0, 1, 2 }));
+        Assert.Equal("in 3 Stunden", texts.Until(Now + 3 * 3_600));
+        Assert.Equal($"heute um {new DateTime(2025, 10, 30, 21, 0, 0).ToString("t", Strings.Culture)}", texts.DayOf(Now + 9 * 3_600));
+        // The day with its period, before the month in German words.
+        Assert.Equal($"Erscheint: {new DateTime(2025, 11, 4).ToString("d. MMM", Strings.Culture)}", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
+        Assert.StartsWith("4. ", texts.DayOf(1_762_257_600));
+        Assert.Equal(new DateTime(2026, 1, 2).ToString("d. MMM yyyy", Strings.Culture), texts.DayOf(1_767_355_200));
+        Assert.Equal(new[] { "Du kannst 2 weitere Filme und 5 weitere Staffeln anfragen.", "Limits: 3 Filme und 10 Staffeln pro 7 Tage." },
+            texts.Allowance(new Allowance(2, 5, 3, 10, null, null)));
+        Assert.Equal("Staffel 2 von „Severance“ ist bereit zum Ansehen.",
+            RequestText.Notice(new RequestNotice.Ready(2, 47, "Severance", TitleKind.Show, 201, new[] { 2 }, false)));
+    }
+
+    [Fact]
     public void Requests_read_in_Spanish()
     {
         Strings.Use("es");

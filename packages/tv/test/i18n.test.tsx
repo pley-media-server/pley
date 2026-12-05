@@ -139,6 +139,14 @@ describe("the languages' words", () => {
         expect(text, `pl:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
       }
     });
+
+    it(`de/${area}.json writes German quotation marks and ellipses`, () => {
+      for (const [key, text] of Object.entries(flatten(file("de", area)))) {
+        expect(text, `de:${area}:${key}: „…“, not "…" or ”`).not.toMatch(/["”]/);
+        expect((text.match(/„/g) ?? []).length, `de:${area}:${key}: „ closed by “`).toBe((text.match(/“/g) ?? []).length);
+        expect(text, `de:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
+      }
+    });
   }
 });
 
@@ -168,6 +176,9 @@ describe("t", () => {
     expect([0, 1, 2].map(digits)).toEqual(["0 chiffre saisi", "1 chiffre saisi", "2 chiffres saisis"]);
     setLanguage("es");
     expect([0, 1, 2].map(digits)).toEqual(["0 dígitos introducidos", "1 dígito introducido", "2 dígitos introducidos"]);
+    setLanguage("de");
+    expect([0, 1, 2].map(digits)).toEqual(["0 Ziffern eingegeben", "1 Ziffer eingegeben", "2 Ziffern eingegeben"]);
+    expect(t("format.counts.movies", { count: 12345 })).toBe("12.345 Filme");
   });
 
   it("counts in Polish's four forms", () => {
@@ -264,7 +275,10 @@ describe("the language shown", () => {
     expect(supportedLanguage("pl")).toBe("pl");
     expect(supportedLanguage("pl-PL")).toBe("pl");
     expect(supportedLanguage("pl_PL")).toBe("pl");
-    expect(supportedLanguage("de")).toBeUndefined();
+    expect(supportedLanguage("de")).toBe("de");
+    expect(supportedLanguage("de-AT")).toBe("de");
+    expect(supportedLanguage("de_CH")).toBe("de");
+    expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
     expect(supportedLanguage("")).toBeUndefined();
   });
@@ -288,6 +302,19 @@ describe("the language shown", () => {
     // A decimal comma, and groups of three with a no-break space from five digits.
     expect([formatNumber(7.4), formatNumber(1234), formatNumber(12345), formatNumber(1234567)]).toEqual(["7,4", "1234", "12\u00a0345", "1\u00a0234\u00a0567"]);
     expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13 maja 2026");
+    expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
+  });
+
+  it("writes numbers and dates as German does, in the TV's region", () => {
+    setDeviceLanguages(() => ["de-AT"]);
+    setLanguage("de");
+    expect(currentLocale()).toBe("de-AT");
+    setDeviceLanguages(() => ["de-DE"]);
+    setLanguage("de");
+    expect(currentLocale()).toBe("de-DE");
+    // A decimal comma, and groups of three with a dot from four digits.
+    expect([formatNumber(7.4), formatNumber(1234), formatNumber(1234567)]).toEqual(["7,4", "1.234", "1.234.567"]);
+    expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13. Mai 2026");
     expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
   });
 });

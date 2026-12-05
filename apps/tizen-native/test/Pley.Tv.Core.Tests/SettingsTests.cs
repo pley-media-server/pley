@@ -304,11 +304,11 @@ public class SettingsModelTests
         Assert.Equal(new SettingAction.Pick(new SettingPick.Language()), row.Action);
         // Automatic is the TV's language, in itself, before the server's.
         Assert.Equal("Automatic (English)", row.Value);
-        account.TvLanguages = new[] { "de-DE", "es-MX" };
+        account.TvLanguages = new[] { "it-IT", "es-MX" };
         account.ServerLanguage = "fr";
         Assert.Equal("Automatic (Español)", Row(m, SettingsCategory.Profile, "row-language").Value);
         // A TV in a language Pley doesn't have: the server's.
-        account.TvLanguages = new[] { "de-DE" };
+        account.TvLanguages = new[] { "it-IT" };
         Assert.Equal("Automatic (Français)", Row(m, SettingsCategory.Profile, "row-language").Value);
         // The one picked on this TV with the globe, before the TV's.
         account.DeviceLanguage = "en";
@@ -317,7 +317,7 @@ public class SettingsModelTests
 
         var panel = m.Panel(new SettingPick.Language());
         Assert.Equal("Language", panel.Title);
-        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski" }, panel.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski", "Deutsch" }, panel.Choices.Select(c => c.Label));
         Assert.Equal(0, panel.Focus);
         Assert.Equal("row-language", panel.Pick.RowKey);
 
@@ -378,7 +378,7 @@ public class SettingsModelTests
         Assert.Equal(new SettingAction.Pick(new SettingPick.Language()), row.Action);
         // Automatic is the TV's own language, not the one picked.
         var panel = m.Panel(new SettingPick.Language());
-        Assert.Equal(new[] { "Automatic (English)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski" }, panel.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { "Automatic (English)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski", "Deutsch" }, panel.Choices.Select(c => c.Label));
         Assert.Equal(3, panel.Focus);
         m.Choose(new SettingPick.Language(), 2);
         Assert.Equal("fr", account.DeviceLanguage);

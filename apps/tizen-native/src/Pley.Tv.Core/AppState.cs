@@ -225,7 +225,7 @@ public sealed class AppState
     long? lastSync;
     /// <summary>
     /// What each server said of its language in this launch (GET /api/server), by its address, as it
-    /// named it: a later Pley may name one this app doesn't have ("de"). Null: none, as a Pley from
+    /// named it: a later Pley may name one this app doesn't have ("it"). Null: none, as a Pley from
     /// before languages.
     /// </summary>
     readonly Dictionary<string, string?> serverLanguages = new Dictionary<string, string?>();
@@ -255,7 +255,7 @@ public sealed class AppState
     }
 
     /// <summary>
-    /// The language the app shows ("en", "fr", "es", "zh-CN", "zh-TW" or "pl"): the account's own, else the one picked on
+    /// The language the app shows ("en", "fr", "es", "zh-CN", "zh-TW", "pl" or "de"): the account's own, else the one picked on
     /// this TV, else the TV's that Pley has, else the server's, else English (<see cref="Languages.Pick"/>). It starts as the last one
     /// shown, and changes once the account or the server says otherwise; requests ask for answers
     /// in it (<c>Accept-Language</c>).

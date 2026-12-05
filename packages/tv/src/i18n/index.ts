@@ -1,7 +1,7 @@
 /**
  * The languages the Samsung app is in: English, French, Spanish, Chinese
- * (Simplified and Traditional, as {@link supportedLanguage} tells them apart)
- * and Polish.
+ * (Simplified and Traditional, as {@link supportedLanguage} tells them apart),
+ * Polish and German.
  *
  * Each language's words are in `locales/<language>/<area>.json`, in the
  * web app's format (nested keys, `{{name}}`, `_one`/`_few`/`_many`/`_other`),
@@ -22,10 +22,10 @@ import { createElement, Fragment, type ComponentChildren, type VNode } from "pre
 import { signal, type ReadonlySignal } from "@preact/signals";
 import { catalogs, type Catalog } from "./catalogs";
 
-export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl"] as const;
+export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-/** The globe's mark for a language: its letters ("FR", "PL"), or for Chinese its script ("简", "繁"). */
+/** The globe's mark for a language: its letters ("FR", "DE"), or for Chinese its script ("简", "繁"). */
 export function languageMark(language: Language): string {
   return language === "zh-CN" ? "简" : language === "zh-TW" ? "繁" : language.toUpperCase();
 }
@@ -124,7 +124,7 @@ export type PluralForm = "one" | "few" | "many" | "other";
 
 /**
  * The plural form of `n` in `language`, as CLDR has it: English "one" is
- * exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French and
+ * and German "one" is exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French and
  * Spanish say "many" for a whole number of millions (1 000 000, 2 000 000…).
  * Chinese counts nothing: every number takes "other". Polish "one" is
  * exactly 1, "few" a whole number ending in 2 to 4 but not 12 to 14 (2, 24,
@@ -136,7 +136,7 @@ export function pluralForm(lang: Language, n: number): PluralForm {
   const abs = Math.abs(n);
   const whole = Math.floor(abs);
   const integer = whole === abs;
-  if (lang === "en") return abs === 1 ? "one" : "other";
+  if (lang === "en" || lang === "de") return abs === 1 ? "one" : "other";
   if (lang === "pl") {
     if (!integer) return "other";
     if (whole === 1) return "one";

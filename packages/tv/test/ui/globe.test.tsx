@@ -134,6 +134,7 @@ describe("the globe on Choose your server", () => {
       "简体中文",
       "繁體中文",
       "Polski",
+      "Deutsch",
     ]);
     expect(checked()).toEqual(["Automatic (English)"]);
     expect(focus.current?.textContent).toBe("Automatic (English)");
@@ -162,6 +163,7 @@ describe("the globe on Choose your server", () => {
       "简体中文",
       "繁體中文",
       "Polski",
+      "Deutsch",
     ]);
     expect(checked()).toEqual(["Français"]);
     expect(focus.current?.textContent).toBe("Français");
@@ -190,7 +192,7 @@ describe("the globe on Choose your server", () => {
     expect(page.querySelector(".address-entry")).not.toBeNull();
     act(() => void focus.focus(globe()));
     press("ok");
-    expect(rows()).toHaveLength(7);
+    expect(rows()).toHaveLength(8);
     press("back");
     expect(document.querySelector(".side-panel")).toBeNull();
     expect(page.querySelector(".address-entry")).not.toBeNull();
@@ -237,7 +239,7 @@ describe("the globe on the sign-in code", () => {
   });
 
   it("says what Automatic is with the server's language, on a TV in a language Pley doesn't have", async () => {
-    const { focus, press, globe, rows } = await show(<LinkScreen server={SERVER} />, { device: ["de-DE"], server: "fr" });
+    const { focus, press, globe, rows } = await show(<LinkScreen server={SERVER} />, { device: ["it-IT"], server: "fr" });
     expect(currentLanguage()).toBe("fr");
     act(() => void focus.focus(globe()));
     press("ok");
