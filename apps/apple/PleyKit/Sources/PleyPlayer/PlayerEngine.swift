@@ -60,6 +60,9 @@ public struct EngineSample: Sendable, Equatable {
     /// `durationWatched`, over this media's events).
     public var droppedFrames = 0
     public var watchedSeconds = 0.0
+    /// The video plays on another screen, a TV through AirPlay (AVPlayer's
+    /// `isExternalPlaybackActive`), rather than on this device.
+    public var external = false
 
     public init() {}
 }

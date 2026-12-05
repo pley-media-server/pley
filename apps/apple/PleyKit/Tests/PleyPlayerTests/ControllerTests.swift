@@ -311,6 +311,32 @@ struct ControllerTests {
         await rig.controller.close()
     }
 
+    @Test func onAirPlayLeavingTheAppPlaysOnAndReports() async throws {
+        let rig = try await rig()
+        defer { rig.cleanUp() }
+        let first = try await playing(rig)
+        rig.engine.playing(at: 3_000)
+        rig.engine.current.external = true
+        rig.controller.tick()
+        #expect(rig.controller.playsOnAirPlay)
+        await rig.controller.appWillBackground()
+        #expect(!rig.engine.calls.contains("pause"))
+        #expect(rig.controller.state.phase == .playing)
+        // It reports as it plays, in the background too.
+        rig.engine.playing(at: 20_000)
+        rig.engine.current.external = true
+        rig.clock.advance(ms: 15_000)
+        rig.controller.tick()
+        #expect(await rig.reports().last?.state == .playing)
+        #expect(await rig.reports().last?.positionMs == 20_000)
+        // Back long after, nothing is checked: it played all along.
+        rig.clock.advance(ms: 61_000)
+        await rig.controller.appDidBecomeActive()
+        #expect(rig.server.requests("/api/playback/\(first.id)").isEmpty)
+        #expect(rig.engine.loads.count == 1)
+        await rig.controller.close()
+    }
+
     @Test func anItemThatDoesntExistFailsWithoutTryAgain() async throws {
         let server = FixtureServer()
         try await server.start()

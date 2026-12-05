@@ -180,6 +180,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A video playing on a TV through AirPlay goes on when you leave Pley or
+  lock the iPhone or iPad.
 - Music playing here pauses once Play on… sends something to another
   device, rather than playing in both places.
 - Up Next no longer comes during credits that something follows (an

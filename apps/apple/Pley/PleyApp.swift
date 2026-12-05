@@ -199,7 +199,8 @@ struct RootView: View {
     #if os(iOS)
     /// Going to the background pauses, and the system gives the pause's
     /// report time to go out. A video going on in Picture in Picture
-    /// (started as the app left, a moment later) plays on.
+    /// (started as the app left, a moment later), or on a TV through
+    /// AirPlay (the controller's own check), plays on.
     private func background() {
         guard let player = app.player else { return }
         let task = UIApplication.shared.beginBackgroundTask(withName: "Pley playback report")

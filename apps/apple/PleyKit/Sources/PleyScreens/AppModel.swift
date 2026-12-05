@@ -1017,8 +1017,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
         }
     }
 
-    /// Music, or a video in Picture in Picture, playing in the background
-    /// keeps the event stream, so the profile's remotes reach it, as on
+    /// Music, or a video in Picture in Picture or on AirPlay, playing in the
+    /// background keeps the event stream, so the profile's remotes reach it, as on
     /// Android; once it ends or music pauses, the system suspends the app,
     /// and the stream goes until something plays or the app is back.
     private func followBackground() {
@@ -1027,9 +1027,11 @@ public final class AppModel: ObservableObject, SnapshotCache {
     }
 
     /// Music plays, or loads its next track meanwhile, or a video goes on in
-    /// Picture in Picture: its session keeps the controls it declared.
+    /// Picture in Picture or on a TV through AirPlay: its session keeps the
+    /// controls it declared.
     private var playsInBackground: Bool {
         music.state.playing || music.state.loading || (pictureInPicture && player != nil)
+            || player?.playsOnAirPlay == true
     }
 
     /// A change this app made itself: the other screens showing it follow.

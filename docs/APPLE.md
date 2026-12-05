@@ -579,8 +579,8 @@ when it ends or fails, after 1, 2 and 5 seconds and then every 15; `429`
 (too many streams for the sign-in) waits 30 seconds. A connection made
 again, or the app coming back to the front, reads everything showing
 again, since events were missed. It stops when the app goes to the
-background, unless music or a video in Picture in Picture plays there
-([Remote control](#remote-control)), and for good when the sign-in ends
+background, unless music or a video in Picture in Picture or on AirPlay
+plays there ([Remote control](#remote-control)), and for good when the sign-in ends
 or the server refuses the stream.
 
 When the server stops this device's playback (`session_stopped`, from
@@ -981,6 +981,9 @@ last rule.
 **Leaving the app.** On iPhone, iPad and Apple TV, going to the background
 pauses and reports at once. Back after more than a minute (time the
 device slept counts), the session is checked, and one the server forgot starts again where it was, paused.
+A video in Picture in Picture, or on a TV through AirPlay (AVPlayer's
+`isExternalPlaybackActive`), plays on instead: the TV shows it, and its
+progress reports and the lock screen's Now Playing go on as in front.
 
 ### Resume, skips, Up Next and chapters
 
@@ -1601,7 +1604,7 @@ Stop is the stop from another device the players already obeyed
 closes and says so, music stops, and Live TV stops and says so.
 
 **In the background.** Music playing in the background, or a video in
-Picture in Picture, keeps the event stream, as on Android, so a remote
+Picture in Picture or on AirPlay, keeps the event stream, as on Android, so a remote
 reaches it on the lock screen or over other apps too; a cast that comes
 meanwhile does nothing, since casts play only while the app is in front.
 Once the music pauses or the video ends, the system suspends the app, so
