@@ -56,7 +56,7 @@ All in `.env`; [.env.example](.env.example) explains each one.
 | `PLEY_RENDER_GID` | | Intel / AMD: the GPU render node's group |
 | `PLEY_RENDER_DEVICE` | `/dev/dri/renderD128` | Intel / AMD: which GPU |
 | `PLEY_ROCKCHIP_GID` | | Rockchip: the group of MPP's device |
-| `PLEY_ROCKCHIP_EXTRA_GID` | | `compose.rockchip.extra.yaml`: the group of RGA's device or of the DMA heaps |
+| `PLEY_ROCKCHIP_EXTRA_GID` | | `compose.rockchip.extra.yaml`: the group of RGA's device |
 | `PLEY_MALI_LIBRARY` | `/usr/lib/aarch64-linux-gnu/libmali.so.1` | `compose.mali.yaml`: the Mali driver (libmali) Pley loads, any copy on the host |
 | `PLEY_MALI_GID` | `PLEY_ROCKCHIP_GID` | `compose.mali.yaml`: the group of `/dev/mali0` |
 | `PLEY_PROXY_NETWORK` | `proxy` | `compose.proxy.yaml`: the proxy's Docker network |
@@ -77,7 +77,7 @@ All in `.env`; [.env.example](.env.example) explains each one.
 | `compose.nvidia.yaml` | NVIDIA hardware transcoding |
 | `compose.rockchip.yaml` | Rockchip hardware transcoding (arm64) |
 | `compose.rockchip.apparmor.yaml` | With `compose.rockchip.yaml`, on a host with AppArmor: Rockchip's HEVC, VP9 and AV1 |
-| `compose.rockchip.extra.yaml` | With `compose.rockchip.yaml`, where RGA's device or the DMA heaps have a group of their own: Rockchip's decoding |
+| `compose.rockchip.extra.yaml` | With `compose.rockchip.yaml`, where RGA's device has a group of its own: Rockchip's decoding |
 | `compose.mali.yaml` | With `compose.rockchip.yaml`: HDR tone mapped on Rockchip's Mali GPU, with a Mali driver from the host ([read Security first](#security)) |
 | `compose.proxy.yaml` | A reverse proxy in Docker: no published port |
 | `compose.plex.yaml` | The [Plex-compatible API](../../docs/COMPATIBILITY.md) on port 32400 (without it, it answers on Pley's port) |
@@ -111,7 +111,7 @@ later runs points out one Pley doesn't use yet.
 |---|---|---|
 | Intel, AMD | VAAPI, Quick Sync (Intel 11th generation and newer), Vulkan tone mapping | Add `compose.vaapi.yaml`, and set `PLEY_RENDER_GID` to `stat -c %g /dev/dri/renderD128`. With several GPUs, `PLEY_RENDER_DEVICE` picks one (`ls -l /dev/dri/by-path` names them) |
 | NVIDIA | NVENC, NVDEC, CUDA scaling, Vulkan tone mapping | Install the driver and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then add `compose.nvidia.yaml` |
-| Rockchip (RK3588, RK3568 and the like) | MPP decoding and encoding, RGA scaling | On Rockchip's kernel, add `compose.rockchip.yaml`, and set `PLEY_ROCKCHIP_GID` to `stat -c %g /dev/mpp_service`; where RGA's device or the DMA heaps have another group, add `compose.rockchip.extra.yaml` with `PLEY_ROCKCHIP_EXTRA_GID` (below). On a host with AppArmor, add `compose.rockchip.apparmor.yaml` after it |
+| Rockchip (RK3588, RK3568 and the like) | MPP decoding and encoding, RGA scaling | On Rockchip's kernel, add `compose.rockchip.yaml`, and set `PLEY_ROCKCHIP_GID` to `stat -c %g /dev/mpp_service`; where RGA's device has another group, add `compose.rockchip.extra.yaml` with `PLEY_ROCKCHIP_EXTRA_GID` (below). On a host with AppArmor, add `compose.rockchip.apparmor.yaml` after it |
 | Rockchip's Mali GPU (RK3588 and the like) | HDR tone mapping (OpenCL), with a Mali driver from the host | Never turned on by `setup.sh`: it accepts flaws in the Mali GPU's kernel driver that Rockchip's kernels so far don't fix ([Security](#security)). With the Mali GPU's vendor driver (`/dev/mali0`) and libmali (below) on the host, add `compose.mali.yaml` beside `compose.rockchip.yaml`; set `PLEY_MALI_LIBRARY` where `libmali.so.1` isn't `/usr/lib/aarch64-linux-gnu/libmali.so.1`, and `PLEY_MALI_GID` to `stat -c %g /dev/mali0` where it isn't `PLEY_ROCKCHIP_GID` |
 
 - Intel's drivers are in the amd64 image only, and work from the 5th
@@ -149,17 +149,15 @@ later runs points out one Pley doesn't use yet.
 - Other arm64 boards, and Rockchip without Rockchip's kernel, transcode on
   the CPU.
 - On Rockchip, Pley's user must be able to read and write MPP's device
-  (`/dev/mpp_service`) and RGA's (`/dev/rga`), and to read all four DMA
-  heaps MPP allocates its buffers from (`system`, `system-dma32`,
-  `system-uncached` and `system-uncached-dma32` in `/dev/dma_heap`), or
-  else to read and write `/dev/dri/card0`. Every frame MPP decodes goes
-  through RGA: without RGA's device, the CPU decodes while the chip still
-  encodes. Without MPP's device or its buffers, nothing runs on the chip.
-  `setup.sh` checks each one's group and mode. At its first run it adds
+  (`/dev/mpp_service`) and RGA's (`/dev/rga`). Every frame MPP decodes
+  goes through RGA: without RGA's device, the CPU decodes while the chip
+  still encodes. `setup.sh` checks both. At its first run it adds
   `compose.rockchip.extra.yaml` with `PLEY_ROCKCHIP_EXTRA_GID` where RGA's
-  device or the heaps have a group other than MPP's, and on every run it
-  says which device Pley may not open and what to set, with the udev rules
-  for one only root may open ([Troubleshooting](#troubleshooting)).
+  device has a group other than MPP's, and on every run it says which
+  device Pley may not open and what to set, with the udev rules for one
+  only root may open ([Troubleshooting](#troubleshooting)). If
+  `/dev/dma_heap` has another group than `/dev/mpp_service`, add it under
+  `group_add` in `compose.override.yaml`.
 - Rockchip's MPP knows which chip it runs on, and so which codecs it has,
   only from the device tree, which Docker hides. `compose.rockchip.yaml`
   shows it (`security_opt: systempaths=unconfined`; Podman:
@@ -336,6 +334,6 @@ Debian's security fixes).
 | `port is already allocated` | Something else uses 7539: change `PLEY_LISTEN` (`127.0.0.1:7600`) and your proxy |
 | Transcodes stay on the CPU | The log's `detected` line lists the encoders found. Intel/AMD: `docker compose exec pley ls -l /dev/dri` should list `renderD128`. NVIDIA: `docker compose exec pley nvidia-smi` should list the GPU. Rockchip: `docker compose exec pley ls -l /dev/mpp_service /dev/rga` should list both (missing on the host: not Rockchip's kernel) |
 | The log says "a Mali GPU (/dev/mali0) is here, but OpenCL doesn't work with it" | The Mali driver didn't load in the container. `docker compose exec pley ls -l /dev/mali0 /usr/lib/pley/mali/libmali.so.1` should list both (`PLEY_MALI_LIBRARY` names the host's libmali), and `docker compose exec pley ldd /usr/lib/pley/mali/libmali.so.1` says "not found" for a library the image lacks: a libmali built for GBM needs none. `/dev/mali0`'s group must be `PLEY_MALI_GID` (or `PLEY_ROCKCHIP_GID`). libmali must fit the kernel's driver (g24p0 or g13p0, [Hardware transcoding](#hardware-transcoding)), and where `sudo dmesg \| grep 'firmware image'` says "Failed to load firmware image", the kernel's Mali driver didn't find its firmware |
-| The log says "Pley may not open /dev/rga" (or `/dev/mpp_service`), or "Pley may neither read every DMA heap" | Pley's user may not open one of Rockchip's devices: without RGA's, the CPU decodes while the chip still encodes; without MPP's or the heaps, nothing runs on the chip. Run `./setup.sh` again: it names each device Pley may not open and what to set. By hand, `ls -ln /dev/mpp_service /dev/rga /dev/dma_heap /dev/dri/card0` shows each one's group and mode: a group other than `PLEY_ROCKCHIP_GID` goes in `PLEY_ROCKCHIP_EXTRA_GID`, with `compose.rockchip.extra.yaml` in `COMPOSE_FILE`, and a third under `group_add` in `compose.override.yaml`. A device only root may open needs a group on the host: udev rules such as `KERNEL=="rga", GROUP="video", MODE="0660"` and, for the heaps, `SUBSYSTEM=="dma_heap", KERNEL=="system*", GROUP="video", MODE="0640"` in `/etc/udev/rules.d/99-pley-rockchip.rules` (the group `stat -c %G /dev/mpp_service` names), then `sudo udevadm control --reload && sudo udevadm trigger` and `docker compose up -d --force-recreate`. A test by hand as root (`sudo` on the host, `docker exec -u 0`) opens devices Pley's user can't; `docker compose exec pley` runs as Pley's user |
+| The log says "Pley may not open /dev/rga" (or `/dev/mpp_service`) | Pley's user may not open one of Rockchip's devices: without RGA's, the CPU decodes while the chip still encodes; without MPP's, nothing runs on the chip. Run `./setup.sh` again: it names each device Pley may not open and what to set. By hand, `ls -ln /dev/mpp_service /dev/rga` shows each one's group and mode: RGA's group, where it isn't `PLEY_ROCKCHIP_GID`, goes in `PLEY_ROCKCHIP_EXTRA_GID`, with `compose.rockchip.extra.yaml` in `COMPOSE_FILE`. A device only root may open needs a group on the host: a udev rule such as `KERNEL=="rga", GROUP="video", MODE="0660"` in `/etc/udev/rules.d/99-pley-rockchip.rules` (the group `stat -c %G /dev/mpp_service` names), then `sudo udevadm control --reload && sudo udevadm trigger` and `docker compose up -d --force-recreate`. A test by hand as root (`sudo` on the host, `docker exec -u 0`) opens devices Pley's user can't; `docker compose exec pley` runs as Pley's user |
 | Rockchip transcodes H.264 on the chip, but not HEVC, VP9 or AV1 | MPP can't read the device tree (the log warns "Rockchip's MPP can't read the device tree"): the container needs `security_opt: systempaths=unconfined`, which `compose.rockchip.yaml` has, and on a host with AppArmor `compose.rockchip.apparmor.yaml` too ([Hardware transcoding](#hardware-transcoding)) |
 | Rootless Docker | `PLEY_UID=0` and `PLEY_GID=0` (what `setup.sh` picks): root in the container is you. The host's render group doesn't carry over, so Intel and AMD transcoding stays off |

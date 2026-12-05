@@ -92,64 +92,36 @@ fi
 
 # What else Pley opens there: RGA's device, which every frame from MPP's
 # decoder goes through (without it, the CPU decodes while MPP still
-# encodes), and what MPP allocates its buffers from: the four DMA heaps,
-# which it only reads, where it may read every one, else /dev/dri/card0
-# (without either, nothing is decoded or encoded on the chip). Each in a
-# group of its own, or one only root may open, as a host may have them.
-heaps="system system-dma32 system-uncached system-uncached-dma32"
+# encodes). It may have a group of its own, or one only root may open, as a
+# host may have it.
 nl='
 '
 
-# Who besides root may open device $1 for $2 (6: reading and writing, 4:
-# reading), by its mode and group: "-" anyone, a group's members, or 0 (root
-# alone, as for a device that isn't there).
+# Who besides root may read and write device $1, by its mode and group: "-"
+# anyone, its group's members, or 0 (root alone, as for a device that isn't
+# there).
 device_group() {
     [ -e "$1" ] || {
         printf %s 0
         return
     }
     dg_mode=0$(stat -c %a "$1") dg_group=$(stat -c %g "$1")
-    if [ $((dg_mode & $2)) = "$2" ]; then
+    if [ $((dg_mode & 6)) = 6 ]; then
         printf %s -
-    elif [ "$dg_group" != 0 ] && [ $((dg_mode >> 3 & $2)) = "$2" ]; then
+    elif [ "$dg_group" != 0 ] && [ $((dg_mode >> 3 & 6)) = 6 ]; then
         printf %s "$dg_group"
     else
         printf %s 0
     fi
 }
 
-# What MPP's buffers need: "-" where anyone may read every heap, the
-# heaps' group where that group may, else what /dev/dri/card0 needs.
-buffers_group() {
-    bg_group=-
-    for heap in $heaps; do
-        bg_heap=$(device_group "/dev/dma_heap/$heap" 4)
-        case $bg_heap in
-            -) ;;
-            0) bg_group=0 && break ;;
-            *)
-                # Heaps in two groups: Pley gets one.
-                if [ "$bg_group" = - ]; then
-                    bg_group=$bg_heap
-                elif [ "$bg_group" != "$bg_heap" ]; then
-                    bg_group=0 && break
-                fi
-                ;;
-        esac
-    done
-    if [ "$bg_group" = 0 ]; then device_group /dev/dri/card0 6; else printf %s "$bg_group"; fi
-}
-
-# The group RGA's device or MPP's buffers need besides MPP's device's and
-# Pley's own ($1), which compose.rockchip.extra.yaml gives Pley
-# (PLEY_ROCKCHIP_EXTRA_GID): RGA's first. Empty where none is needed, or
-# where only root may open them.
+# RGA's group where it is neither MPP's device's nor Pley's own ($1), which
+# compose.rockchip.extra.yaml gives Pley (PLEY_ROCKCHIP_EXTRA_GID). Empty
+# where none is needed, or where only root may open it.
 rockchip_extra_group() {
     mpp_gid=$(stat -c %g /dev/mpp_service)
-    extra_gid=''
-    for group in "$(device_group /dev/rga 6)" "$(buffers_group)"; do
-        case $group in - | 0 | "$mpp_gid" | "$1") ;; *) extra_gid=${extra_gid:-$group} ;; esac
-    done
+    extra_gid=$(device_group /dev/rga)
+    case $extra_gid in - | 0 | "$mpp_gid" | "$1") extra_gid='' ;; esac
 }
 
 # The groups Pley runs with: its own, and those Compose adds (group_add) by
@@ -178,59 +150,38 @@ pley_groups() {
 
 # Rockchip's devices Pley may not open with the groups it has, what that
 # keeps from the chip, and the fix: a group in .env, or, for a device only
-# root may open, a group on the host (udev rules).
+# root may open, a group on the host (udev rules). While Rockchip's add-on
+# is left off, only the rules are said.
 check_rockchip_devices() {
     given=" $(pley_groups) "
     rockchip_extra_group "$(setting PLEY_GID 1000)"
     group_name=video
     [ "$mpp_gid" = 0 ] || group_name=$(stat -c %G /dev/mpp_service)
-    rules='' mpp_root=''
-    # Each: what Pley loses, what it needs, the .env setting or the rule.
-    for check in \
-        "mpp_service|$(device_group /dev/mpp_service 6)|PLEY_ROCKCHIP_GID|KERNEL==\"mpp_service\", GROUP=\"$group_name\", MODE=\"0660\"" \
-        "rga|$(device_group /dev/rga 6)|PLEY_ROCKCHIP_EXTRA_GID|KERNEL==\"rga\", GROUP=\"$group_name\", MODE=\"0660\"" \
-        "buffers|$(buffers_group)|PLEY_ROCKCHIP_EXTRA_GID|SUBSYSTEM==\"dma_heap\", KERNEL==\"system*\", GROUP=\"$group_name\", MODE=\"0640\""; do
-        IFS='|' read -r device need variable rule <<EOF
-$check
-EOF
-        # Until MPP's device has a group, which the setup then gives Pley,
-        # only rules are said.
+    rules=''
+    for device in mpp_service rga; do
+        need=$(device_group "/dev/$device")
         case $need in
             -) continue ;;
-            0) [ "$device" != mpp_service ] || mpp_root=1 ;;
+            0) ;;
             *) case $given in *" $need "*) continue ;; esac ;;
         esac
-        [ "$need" = 0 ] || [ -z "$mpp_root" ] || continue
-        case $device in
-            mpp_service)
-                what="Pley may not open /dev/mpp_service, Rockchip's MPP, so nothing is decoded or encoded on the chip"
-                closed="only root may open it"
-                ;;
-            rga)
-                what="Pley may not open /dev/rga, Rockchip's RGA, so the CPU decodes video while MPP still encodes"
-                closed="only root may open it"
-                ;;
-            *)
-                what="Pley may neither read every DMA heap (/dev/dma_heap) nor open /dev/dri/card0, which Rockchip's MPP allocates its buffers from, so nothing is decoded or encoded on the chip"
-                closed="only root may open them"
-                ;;
-        esac
+        [ "$need" = 0 ] || [ -z "$rockchip_skipped" ] || continue
+        if [ "$device" = rga ]; then
+            what="Pley may not open /dev/rga, Rockchip's RGA, so the CPU decodes video while MPP still encodes"
+        else
+            what="Pley may not open /dev/mpp_service, Rockchip's MPP, so nothing is decoded or encoded on the chip"
+        fi
         if [ "$need" = 0 ]; then
-            say "$what: $closed."
-            rules="$rules  $rule$nl"
-        elif [ "$variable" = PLEY_ROCKCHIP_GID ]; then
+            say "$what: only root may open it."
+            rules="$rules  KERNEL==\"$device\", GROUP=\"$group_name\", MODE=\"0660\"$nl"
+        elif [ "$device" = mpp_service ]; then
             say "$what: set PLEY_ROCKCHIP_GID=$need in .env."
             given="$given$need "
-        elif [ "$need" != "$extra_gid" ]; then
-            # RGA's group has PLEY_ROCKCHIP_EXTRA_GID: the heaps' goes in a
-            # file of the owner's own.
-            say "$what: add group $need under group_add in compose.override.yaml (README.md)."
         else
             case $(setting COMPOSE_FILE compose.yaml) in
                 *compose.rockchip.extra.yaml*) say "$what: set PLEY_ROCKCHIP_EXTRA_GID=$need in .env." ;;
                 *) say "$what: add compose.rockchip.extra.yaml to COMPOSE_FILE and PLEY_ROCKCHIP_EXTRA_GID=$need to .env." ;;
             esac
-            given="$given$need "
         fi
     done
     if [ -n "$rules" ]; then
@@ -298,7 +249,7 @@ if [ ! -f .env ]; then
         if [ -n "$extra_gid" ]; then
             files="$files${sep}compose.rockchip.extra.yaml"
             set -- "$@" -e "s|^# PLEY_ROCKCHIP_EXTRA_GID=.*|PLEY_ROCKCHIP_EXTRA_GID=$extra_gid|"
-            say "RGA's device or the DMA heaps have a group of their own here: Pley gets it too (compose.rockchip.extra.yaml)."
+            say "RGA's device has a group of its own here: Pley gets it too (compose.rockchip.extra.yaml)."
         fi
         if [ -n "$apparmor" ]; then
             files="$files${sep}compose.rockchip.apparmor.yaml"

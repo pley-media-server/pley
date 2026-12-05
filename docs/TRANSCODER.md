@@ -1028,10 +1028,10 @@ Each candidate encoder is test-encoded at start, not just listed:
 - Forced keyframes are IDR frames, so every segment decodes on its own.
 - Results are cached in `capabilities.json`, keyed by the FFmpeg binary's
   size and modification time and by the GPUs present (render nodes and their
-  drivers, NVIDIA's driver, Rockchip's devices and DMA heaps and whether
-  Pley may open them, and the Mali GPU's device: its mode, its group and
-  whether Pley may open it, all checked without opening them) and OpenCL's
-  drivers (those `/etc/OpenCL/vendors` lists, or
+  drivers, NVIDIA's driver, Rockchip's devices and whether Pley may open
+  them, and the Mali GPU's device: its mode, its group and whether Pley may
+  open it, all checked without opening them) and OpenCL's drivers (those
+  `/etc/OpenCL/vendors` lists, or
   the one `OCL_ICD_VENDORS` names, with its size and modification time), so
   a GPU or a driver added, swapped or given its group later is tested.
   `--redetect` ignores the cache.
@@ -1127,15 +1127,13 @@ the start-up test.
   fails is tried again with no other test running, and where it fails
   again the log quotes what FFmpeg said; one that didn't finish isn't
   tried again, which would hold up the start. Where MPP's or RGA's device
-  is there and Pley may not open it, or MPP has nowhere to allocate its
-  buffers (Pley may neither read all four DMA heaps nor open
-  `/dev/dri/card0`), the log warns at every start, naming the device: a
-  test by hand as root opens it. Such a device given to Pley later is
-  tested again. A job that MPP encodes and the
-  CPU decodes says why among its warnings, on the Dashboard and in
-  Playback details (`decoding on the CPU: the video is interlaced`); the
-  log's line for a new job names the source's HDR, its decoder and the
-  warnings.
+  is there and Pley may not open it, the log warns at every start, naming
+  the device: a test by hand as root opens it. Such a device given to Pley
+  later is tested again. A job that MPP encodes and the CPU decodes says
+  why among its warnings, on the Dashboard and in Playback details
+  (`decoding on the CPU: the video is interlaced`, or that MPP can't read
+  the device tree); the log's line for a new job names the source's HDR,
+  its decoder and the warnings.
 - **Tone mapping** is on the Mali GPU (`tonemap_opencl`) where OpenCL
   works with it: the Mali GPU's vendor driver (`/dev/mali0`) and Arm's
   user-space driver, libmali, which the Docker image doesn't carry; an

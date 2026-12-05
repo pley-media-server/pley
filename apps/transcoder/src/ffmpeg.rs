@@ -246,7 +246,7 @@ fn gpu_summary(caps: &Capabilities) -> String {
             p.p010.join(", ")
         ));
     } else if caps.encoders.iter().any(|e| e.hardware && e.accel == HwAccel::Rkmpp) {
-        parts.push("Rockchip decodes nothing: no start-up test passed".to_owned());
+        parts.push("Rockchip decodes nothing: no start-up test showed its decoder working".to_owned());
     }
     if caps.rkmpp_opencl {
         parts.push("HDR tone mapped on the Mali GPU".to_owned());
@@ -280,13 +280,6 @@ fn warn_of_closed_rockchip_devices() {
 /// keeps from the chip, and how Pley gets it.
 fn closed_device_warning(device: &str) -> String {
     const HELP: &str = "(deploy/docker/README.md, Troubleshooting)";
-    if device == devices::MPP_BUFFERS {
-        return format!(
-            "Pley may neither read every DMA heap (/dev/dma_heap) nor open /dev/dri/card0, which Rockchip's MPP \
-             allocates its buffers from, so nothing is decoded or encoded on the chip: give the user Pley runs as \
-             the heaps' group, or card0's; heaps in root's group need a group of their own on the host {HELP}"
-        );
-    }
     let (engine, lost) = if device == "/dev/rga" {
         ("RGA", "the CPU decodes video for Rockchip's encoder")
     } else {
@@ -1739,11 +1732,7 @@ mod tests {
         assert!(rga.starts_with("Pley may not open /dev/rga, Rockchip's RGA, so the CPU decodes video"), "{rga}");
         let mpp = closed_device_warning("/dev/mpp_service");
         assert!(mpp.contains("Rockchip's MPP, so nothing is decoded or encoded on the chip"), "{mpp}");
-        // Nowhere for MPP's buffers: the heaps and card0, both named.
-        let buffers = closed_device_warning(devices::MPP_BUFFERS);
-        assert!(buffers.starts_with("Pley may neither read every DMA heap (/dev/dma_heap) nor open /dev/dri/card0"));
-        assert!(buffers.contains("so nothing is decoded or encoded on the chip"), "{buffers}");
-        for warning in [&rga, &mpp, &buffers] {
+        for warning in [&rga, &mpp] {
             // deploy/docker/README.md's troubleshooting is named.
             assert!(warning.contains("root's group") && warning.contains("Troubleshooting"), "{warning}");
         }
@@ -1753,7 +1742,7 @@ mod tests {
     fn the_start_says_what_rockchips_decoder_takes() {
         let mut caps = Capabilities { encoders: vec![enc("h264_rkmpp", HwAccel::Rkmpp)], ..Default::default() };
         // Every test of its decoder failed: said, rather than left out.
-        assert_eq!(gpu_summary(&caps), ", Rockchip decodes nothing: no start-up test passed");
+        assert_eq!(gpu_summary(&caps), ", Rockchip decodes nothing: no start-up test showed its decoder working");
         caps.gpu_pipelines = vec![GpuPipeline {
             accel: HwAccel::Rkmpp,
             codecs: vec!["hevc".into(), "hevc10".into()],

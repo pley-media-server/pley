@@ -12,17 +12,14 @@ describes how they are made.
 ### Changed
 
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on
-  the Dashboard and in Playback details. A Rockchip start-up test that
-  fails by chance, or before Pley was given the chip's devices, no longer
-  leaves the CPU decoding until the next update, and the log warns at every
-  start while Pley may not open them.
+  the Dashboard and in Playback details.
 
 ### Fixed
 
-- Docker's `setup.sh` gives Pley the group of a Rockchip board's RGA device
-  or DMA heaps where it isn't MPP's, so video decodes on the chip rather
-  than the CPU, and says which of Rockchip's devices Pley may not open and
-  how to fix it.
+- On Rockchip boards whose RGA device has a group of its own, Docker's
+  `setup.sh` gives Pley that group, so video decodes on the chip.
+- Rockchip's start-up tests run again once Pley is given the chip's
+  devices, and a test that fails by chance is retried.
 
 ## [0.1.22] - 2026-12-04
 

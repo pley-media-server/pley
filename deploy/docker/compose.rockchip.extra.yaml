@@ -1,11 +1,10 @@
-# Add-on to compose.rockchip.yaml, where RGA's device or what Rockchip's MPP
-# allocates its buffers from (the DMA heaps, else /dev/dri/card0) has a
-# group other than MPP's device: every frame MPP decodes goes through RGA,
-# so without RGA's device the CPU decodes, and without buffers nothing runs
-# on the chip. setup.sh adds it where it finds one; by hand, add this file
-# after that one to COMPOSE_FILE in .env and set PLEY_ROCKCHIP_EXTRA_GID.
+# Add-on to compose.rockchip.yaml, where RGA's device has a group other than
+# MPP's device: every frame MPP decodes goes through RGA, so without RGA's
+# device the CPU decodes. setup.sh adds it where it finds one; by hand, add
+# this file after that one to COMPOSE_FILE in .env and set
+# PLEY_ROCKCHIP_EXTRA_GID.
 # A group of its own, since Compose refuses the same group twice in one file.
 services:
   pley:
     group_add:
-      - "${PLEY_ROCKCHIP_EXTRA_GID:?set PLEY_ROCKCHIP_EXTRA_GID in .env to the group of RGA's device or the DMA heaps, from: stat -c %g /dev/rga /dev/dma_heap/system}"
+      - "${PLEY_ROCKCHIP_EXTRA_GID:?set PLEY_ROCKCHIP_EXTRA_GID in .env to the group of RGA's device, from: stat -c %g /dev/rga}"

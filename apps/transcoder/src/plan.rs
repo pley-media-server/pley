@@ -1207,10 +1207,14 @@ impl Plan {
                             "the tone mapper reads its HDR10+ metadata, which only FFmpeg's decoder brings".to_owned()
                         } else if reshaped_on_cpu {
                             "tonemapx reshapes its Dolby Vision profile 5".to_owned()
+                        } else if !decodes && ff.caps.rockchip_chip_unknown && key != "h264" {
+                            // MPP takes the chip for one with H.264 alone; the
+                            // start-up log says which Docker option is missing.
+                            "Rockchip's MPP can't read the device tree, so it decodes H.264 alone".to_owned()
                         } else if !decodes {
-                            format!("Rockchip's decoder passed no start-up test for {key}")
+                            format!("no start-up test showed Rockchip's decoder taking {key}")
                         } else {
-                            format!("RGA passed no start-up test bringing {key} to memory in 10 bits (P010)")
+                            format!("no start-up test showed RGA bringing {key} to memory in 10 bits (P010)")
                         };
                         warnings.push(format!("decoding on the CPU: {why}"));
                     }
@@ -4194,13 +4198,21 @@ mod tests {
         assert!(args.contains("-c:v h264_rkmpp"), "{args}");
         assert_eq!(
             cpu_decoding(&plan).as_deref(),
-            Some("RGA passed no start-up test bringing hevc10 to memory in 10 bits (P010)")
+            Some("no start-up test showed RGA bringing hevc10 to memory in 10 bits (P010)")
         );
         // Nor where MPP's 10-bit test failed.
         let ff = rockchip(&["hevc"], &[]);
         assert_eq!(
             cpu_decoding(&Plan::build(&request(), &hdr, &ff, None).unwrap()).as_deref(),
-            Some("Rockchip's decoder passed no start-up test for hevc10")
+            Some("no start-up test showed Rockchip's decoder taking hevc10")
+        );
+        // Nor where MPP can't read the chip's name, as in Docker without its
+        // options: it takes the chip for one with H.264 alone.
+        let mut ff = rockchip(&["h264"], &[]);
+        ff.caps.rockchip_chip_unknown = true;
+        assert_eq!(
+            cpu_decoding(&Plan::build(&request(), &hdr, &ff, None).unwrap()).as_deref(),
+            Some("Rockchip's MPP can't read the device tree, so it decodes H.264 alone")
         );
     }
 
@@ -4481,7 +4493,7 @@ mod tests {
         // A codec its tests didn't pass (VP9 here): the CPU, MPP encoding.
         let mut vp9 = media(DynamicRange::Sdr, None);
         vp9.streams[0].codec = "vp9".into();
-        assert_eq!(decoded_by(&request(), &vp9), cpu("Rockchip's decoder passed no start-up test for vp9"));
+        assert_eq!(decoded_by(&request(), &vp9), cpu("no start-up test showed Rockchip's decoder taking vp9"));
         // Hardware decoding off.
         let mut off = request();
         off.options.hardware_decoding = false;
