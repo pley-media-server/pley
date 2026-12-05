@@ -109,6 +109,7 @@
               <option label="30608">zh-CN</option>
               <option label="30609">zh-TW</option>
               <option label="30606">pl</option>
+              <option label="30667">de</option>
             </options>
           </constraints>
           <control type="list" format="string">

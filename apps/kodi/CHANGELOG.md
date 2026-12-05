@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The add-on is in German too, in your profile's language or the one chosen
+  in Screens → Language, with dates, numbers and counts written the German
+  way.
+
 ## [0.1.15] - 2026-12-04
 
 ### Added

@@ -535,7 +535,7 @@ WEEKDAYS = tuple(range(30622, 30629))
 # The byte units: B, KB, MB, GB, TB.
 BYTES = tuple(range(30652, 30657))
 # Each language as it names itself, the same in every language: ids.
-LANGUAGE_NAMES = {"en": 30602, "fr": 30603, "es": 30604, "zh-CN": 30608, "zh-TW": 30609, "pl": 30606}
+LANGUAGE_NAMES = {"en": 30602, "fr": 30603, "es": 30604, "zh-CN": 30608, "zh-TW": 30609, "pl": 30606, "de": 30667}
 
 # What the add-on keeps of the language (remembered.json): the account's
 # own and the server's, as last heard ("" for none); the device's choice is

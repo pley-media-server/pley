@@ -1,6 +1,6 @@
 """The languages Pley is in (English, French, Spanish, Simplified and
-Traditional Chinese, and Polish), and the add-on's words in each: its
-strings.po files, read here rather than through Kodi.
+Traditional Chinese, Polish and German), and the add-on's words in each:
+its strings.po files, read here rather than through Kodi.
 
 Kodi's getLocalizedString gives an add-on's words in Kodi's own language
 only, and Pley shows the account's when it has one (docs/API.md,
@@ -13,7 +13,7 @@ A word that counts has four ids in a row, one for each plural form CLDR
 gives its languages: one, few (Polish's 2 to 4, 22 to 24…), many (French
 and Spanish's whole number of millions, Polish's other whole numbers),
 other. A language writes a form it doesn't have as it writes other:
-English few and many, French and Spanish few; Chinese, which has only
+English and German few and many, French and Spanish few; Chinese, which has only
 other, writes all four the same.
 
 No Kodi here: kodi.py says which language is shown."""
@@ -24,7 +24,7 @@ import os
 import re
 
 ENGLISH = "en"
-LANGUAGES = (ENGLISH, "fr", "es", "zh-CN", "zh-TW", "pl")
+LANGUAGES = (ENGLISH, "fr", "es", "zh-CN", "zh-TW", "pl", "de")
 # Kodi's folder for each language's strings.po.
 FOLDERS = {
     "en": "resource.language.en_gb",
@@ -33,6 +33,7 @@ FOLDERS = {
     "zh-CN": "resource.language.zh_cn",
     "zh-TW": "resource.language.zh_tw",
     "pl": "resource.language.pl_pl",
+    "de": "resource.language.de_de",
 }
 # Where the folders are: resources/language, beside resources/lib.
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "language")
@@ -43,8 +44,8 @@ FORMS = ("one", "few", "many", "other")
 # How each language writes numbers: what groups the thousands, and the
 # decimal mark. A no-break space for French and Polish, as CLDR has it,
 # where Kodi's fonts have the narrow one only sometimes.
-GROUPS = {"en": ",", "fr": " ", "es": ".", "zh-CN": ",", "zh-TW": ",", "pl": " "}
-POINTS = {"en": ".", "fr": ",", "es": ",", "zh-CN": ".", "zh-TW": ".", "pl": ","}
+GROUPS = {"en": ",", "fr": " ", "es": ".", "zh-CN": ",", "zh-TW": ",", "pl": " ", "de": "."}
+POINTS = {"en": ".", "fr": ",", "es": ",", "zh-CN": ".", "zh-TW": ".", "pl": ",", "de": ","}
 # The languages that group thousands only from five digits ("1234",
 # "12.345"), as CLDR has them.
 GROUPED_FROM_FIVE = ("es", "pl")
@@ -86,7 +87,7 @@ def pick(account, server, device, choice=None) -> str:
 
 
 def plural_form(language: str, n) -> str:
-    """The plural form of `n`, as CLDR has it: English "one" is exactly 1;
+    """The plural form of `n`, as CLDR has it: English and German "one" is exactly 1;
     French "one" is 0 to 1.99…; Spanish "one" is 1. French and Spanish say
     "many" of a whole number of millions. Chinese has only "other". Polish
     "one" is exactly 1, "few" a whole number ending in 2 to 4 but not 12 to
@@ -95,7 +96,7 @@ def plural_form(language: str, n) -> str:
         return "other"
     value = abs(n)
     whole = int(value)
-    if language == ENGLISH:
+    if language in (ENGLISH, "de"):
         return "one" if value == 1 else "other"
     if language == "pl":
         if whole != value:
@@ -110,7 +111,7 @@ def plural_form(language: str, n) -> str:
 
 def number(n, language: str) -> str:
     """A whole number as `language` writes it: "12,345" (English and Chinese),
-    "12 345" (French and Polish), "12.345" (Spanish). Spanish and Polish
+    "12 345" (French and Polish), "12.345" (Spanish and German). Spanish and Polish
     group from five digits ("1234")."""
     text = "{:,}".format(int(n))
     if language in GROUPED_FROM_FIVE and abs(int(n)) < 10_000:
@@ -120,7 +121,7 @@ def number(n, language: str) -> str:
 
 def decimal(value, digits: int, language: str) -> str:
     """`value` with `digits` decimals, as `language` writes it: "7.4"
-    (English and Chinese), "7,4" (French, Spanish and Polish)."""
+    (English and Chinese), "7,4" (French, Spanish, Polish and German)."""
     return ("%.*f" % (digits, value)).replace(".", POINTS.get(language, "."))
 
 
