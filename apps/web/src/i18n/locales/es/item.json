@@ -124,9 +124,9 @@
       "episode": "¿Eliminar este episodio?"
     },
     "deleteMessage": {
-      "movie": "Radarr eliminará del disco los archivos de <name>{{title}}</name>. No se puede deshacer.",
-      "season": "Sonarr eliminará del disco los archivos de cada episodio de <name>{{title}}</name> de {{show}}. No se puede deshacer.",
-      "episode": "Sonarr eliminará del disco los archivos de <name>{{title}}</name>. No se puede deshacer."
+      "movie": "Los archivos de <name>{{title}}</name> se eliminarán del disco. No se puede deshacer.",
+      "season": "Los archivos de cada episodio de <name>{{title}}</name> de {{show}} se eliminarán del disco. No se puede deshacer.",
+      "episode": "Los archivos de <name>{{title}}</name> se eliminarán del disco. No se puede deshacer."
     },
     "deleted": "Se eliminó “{{title}}”"
   },

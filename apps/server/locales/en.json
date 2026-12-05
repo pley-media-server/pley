@@ -60,7 +60,9 @@
       "notSet": "Pley deletes titles through {{service}}: add its address and API key in Settings → Requests",
       "notThere": "{{service}} doesn't have this title, so Pley can't delete it",
       "notTheirs": "{{service}} doesn't manage {{file}}, so Pley can't delete this title",
-      "noFiles": "this title has no files to delete"
+      "noFiles": "this title has no files to delete",
+      "notInLibrary": "{{file}} isn't in one of the library's folders, so Pley won't delete it",
+      "noWrite": "Pley can't delete files in this library's folders: give it write access to them, or have Radarr and Sonarr delete titles in Settings → Requests"
     }
   }
 }

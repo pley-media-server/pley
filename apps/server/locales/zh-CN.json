@@ -60,7 +60,9 @@
       "notSet": "Pley 通过 {{service}} 删除影片：请在 设置 → 请求 中填写它的地址和 API 密钥",
       "notThere": "{{service}} 中没有这部影片，因此 Pley 无法删除它",
       "notTheirs": "{{service}} 没有管理 {{file}}，因此 Pley 无法删除这部影片",
-      "noFiles": "这部影片没有可删除的文件"
+      "noFiles": "这部影片没有可删除的文件",
+      "notInLibrary": "{{file}} 不在媒体库的任何文件夹中，因此 Pley 不会删除它",
+      "noWrite": "Pley 无法删除此媒体库文件夹中的文件：请授予它写入权限，或在 设置 → 请求 中改由 Radarr 和 Sonarr 删除影片"
     }
   }
 }

@@ -2485,9 +2485,32 @@ async fn item_id(w: &World, kind: &str, title: &str) -> i64 {
 }
 
 #[tokio::test]
-async fn an_administrator_deletes_a_movie_through_radarr() {
+async fn an_administrator_deletes_a_movie_and_what_goes_with_it() {
     let w = world().await;
     w.turn_on(json!({})).await;
+    let folder = "movies/The Matrix (1999)";
+    w.app.media_file(&format!("{folder}/The Matrix (1999).en.srt"), 10);
+    w.app.media_file(&format!("{folder}/poster.jpg"), 10);
+    w.add(w.movies, &[&format!("{folder}/The Matrix (1999).mkv"), "movies/Heat (1995)/Heat (1995).mkv"]).await;
+    w.services.movies.lock().push(json!({"id": 11, "tmdbId": 603, "monitored": true, "hasFile": true}));
+    let id = item_id(&w, "movie", "The Matrix").await;
+    assert_eq!(w.app.get(&format!("/api/items/{id}"), &w.admin).await.body["deletable"], json!(true));
+
+    let deleted = w.app.delete(&format!("/api/items/{id}"), &w.admin).await;
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
+    assert!(!std::path::Path::new(&w.app.media_path(folder)).exists(), "the folder, its subtitles and poster");
+    assert!(std::path::Path::new(&w.app.media_path("movies/Heat (1995)/Heat (1995).mkv")).exists());
+    assert!(w.services.radarr.lock().iter().all(|c| c.method == "GET"), "Pley deletes it itself, without Radarr");
+
+    w.app.wait_for_scans().await;
+    assert_eq!(w.app.get(&format!("/api/items/{id}"), &w.admin).await.status, StatusCode::NOT_FOUND);
+    item_id(&w, "movie", "Heat").await;
+}
+
+#[tokio::test]
+async fn an_administrator_deletes_a_movie_through_radarr() {
+    let w = world().await;
+    w.turn_on(json!({"radarr_deletes": true})).await;
     let rel = "movies/The Matrix (1999)/The Matrix (1999).mkv";
     w.add(w.movies, &[rel]).await;
     w.identify("The Matrix", "tmdb_id = 603").await;
@@ -2522,7 +2545,7 @@ async fn an_administrator_deletes_a_movie_through_radarr() {
 #[tokio::test]
 async fn a_title_with_a_file_radarr_doesnt_keep_is_left_whole() {
     let w = world().await;
-    w.turn_on(json!({"radarr_delete_removes": true})).await;
+    w.turn_on(json!({"radarr_deletes": true, "radarr_delete_removes": true})).await;
     let rel = "movies/The Matrix (1999)/The Matrix (1999).mkv";
     w.add(w.movies, &[rel, "movies/The Matrix Reloaded (2003).mkv"]).await;
     w.identify("The Matrix", "tmdb_id = 603").await;
@@ -2564,7 +2587,7 @@ async fn a_title_with_a_file_radarr_doesnt_keep_is_left_whole() {
 #[tokio::test]
 async fn a_season_is_deleted_through_sonarr_and_unmonitored() {
     let w = world().await;
-    w.turn_on(json!({})).await;
+    w.turn_on(json!({"sonarr_deletes": true})).await;
     let rels = [
         "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E01.mkv",
         "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E02.mkv",
@@ -2618,4 +2641,41 @@ async fn a_season_is_deleted_through_sonarr_and_unmonitored() {
             .await
             .unwrap();
     assert_eq!(left, [Some(2)], "season 2's episode is left");
+}
+
+#[tokio::test]
+async fn an_episode_is_deleted_through_sonarr_and_unmonitored() {
+    let w = world().await;
+    w.turn_on(json!({"sonarr_deletes": true, "sonarr_delete_removes": true})).await;
+    let rels = [
+        "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E01.mkv",
+        "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E02.mkv",
+    ];
+    w.add(w.shows, &rels).await;
+    w.identify("Breaking Bad", "tvdb_id = 81189").await;
+    w.services.series.lock().push(json!({
+        "id": 21, "tvdbId": 81189, "monitored": true, "seasons": [{"seasonNumber": 1, "monitored": true}],
+    }));
+    for (n, rel) in rels.iter().enumerate() {
+        w.services.files.lock().push(json!({
+            "id": 41 + n, "seriesId": 21, "seasonNumber": 1, "path": format!("/tv/{rel}"), "size": 1024,
+            "real": w.app.media_path(rel),
+        }));
+        w.services.episodes.lock().push(json!({
+            "id": 51 + n, "seriesId": 21, "seasonNumber": 1, "episodeFileId": 41 + n,
+        }));
+    }
+    let episode: i64 = sqlx::query_scalar("SELECT id FROM items WHERE kind = 'episode' AND idx = 1")
+        .fetch_one(&w.app.state.db.read)
+        .await
+        .unwrap();
+
+    let reply = w.app.delete(&format!("/api/items/{episode}"), &w.admin).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
+    assert_eq!(w.services.sonarr_calls("DELETE", "/episodefile/41").len(), 1);
+    let monitor = w.services.sonarr_calls("PUT", "/episode/monitor");
+    assert_eq!(monitor.len(), 1);
+    assert_eq!(monitor[0].body, json!({"episodeIds": [51], "monitored": false}), "the episode its file held");
+    assert!(w.services.sonarr_calls("DELETE", "/series/21").is_empty(), "the show still has a file, so it stays");
+    assert!(w.services.sonarr_calls("PUT", "/series/21").is_empty(), "the season stays monitored");
 }

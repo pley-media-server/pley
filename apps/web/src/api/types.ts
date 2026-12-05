@@ -1173,7 +1173,9 @@ export interface Settings {
   radarr_minimum_availability?: MinimumAvailability;
   /** Search as soon as a movie is added. */
   radarr_search?: boolean;
-  /** A movie an administrator deletes is removed from Radarr; false (default) = kept there, unmonitored. */
+  /** Radarr deletes a movie's files when an administrator deletes it; false (default) = Pley does. */
+  radarr_deletes?: boolean;
+  /** A movie Radarr deletes is removed from Radarr; false (default) = kept there, unmonitored. */
   radarr_delete_removes?: boolean;
   /** "http://localhost:8989"; "" = no Sonarr. */
   sonarr_url?: string;
@@ -1189,7 +1191,9 @@ export interface Settings {
   sonarr_season_folders?: boolean;
   /** Search for the seasons asked for as soon as they're added. */
   sonarr_search?: boolean;
-  /** A show left with no files once an administrator deletes some is removed from Sonarr; false (default) = kept there, what was deleted unmonitored. */
+  /** Sonarr deletes the files of seasons and episodes an administrator deletes; false (default) = Pley does. */
+  sonarr_deletes?: boolean;
+  /** A show left with no files once Sonarr deletes some is removed from Sonarr; false (default) = kept there, what was deleted unmonitored. */
   sonarr_delete_removes?: boolean;
 }
 

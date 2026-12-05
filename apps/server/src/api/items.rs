@@ -427,13 +427,16 @@ pub async fn delete(
     let mut deleted = crate::requests::delete::Deleted::default();
     let result = crate::requests::delete::delete(&state.db, state.requests.arr(), &settings, &row, &mut deleted).await;
     if !deleted.paths.is_empty() {
-        let service = deleted.service.map_or("", |service| service.name());
-        let kept = if deleted.removed { "removed from it" } else { "kept there unmonitored" };
+        let how = match deleted.service {
+            None => String::new(),
+            Some(service) if deleted.removed => format!(" through {}, removed from it", service.name()),
+            Some(service) => format!(" through {}, kept there unmonitored", service.name()),
+        };
         tracing::info!(
-            "account {} deleted {} file(s) of item {id} through {service}, {}",
+            "account {} deleted {} file(s) of item {id}{how}{}",
             user.id,
             deleted.paths.len(),
-            if result.is_ok() { kept } else { "then it failed" }
+            if result.is_ok() { "" } else { ", then it failed" }
         );
         state.scanner.enqueue_changes(row.library_id, std::mem::take(&mut deleted.paths));
     }
