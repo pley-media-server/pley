@@ -370,6 +370,9 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     ("DELETE", "/api/libraries/{id}", Need::Scope(Server)),
     ("POST", "/api/libraries/{id}/scan", Need::Scope(Server)),
     ("POST", "/api/fs", Need::Scope(Server)),
+    // deleting a movie, a season or an episode, files included, through
+    // Radarr or Sonarr (their settings and keys stay with the web app)
+    ("DELETE", "/api/items/{id}", Need::Scope(Server)),
     // accounts and invitations
     ("GET", "/api/users", Need::Scope(Server)),
     ("POST", "/api/users", Need::Scope(Server)),
@@ -459,7 +462,7 @@ mod tests {
     fn every_app_route_is_on_a_real_path() {
         // Whether each names a route of api/mod.rs is checked by
         // tests/app_tokens.rs, which reads it.
-        assert_eq!(APP_ROUTES.len(), 135);
+        assert_eq!(APP_ROUTES.len(), 136);
         for (i, (method, path, _)) in APP_ROUTES.iter().enumerate() {
             assert!(["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method), "{method} {path}");
             assert!(path.starts_with("/api/") && !path.ends_with('/'), "{path}");

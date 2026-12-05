@@ -802,6 +802,9 @@ Exit key always exits
 
 - No playback speed.
 - No subtitle upload or delete.
+- No deleting titles, in this app or the native one: it takes the `server`
+  permission, which the server never gives to a TV's code
+  ([API.md](API.md#deleting-titles)).
 - No audiobooks, in this app or the native one: the server gives them no
   audiobook library, nor their books on Home, in search or in history.
   They are in the web and desktop apps.

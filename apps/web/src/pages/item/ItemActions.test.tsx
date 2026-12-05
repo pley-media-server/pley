@@ -1,9 +1,9 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ItemDetail, MediaFile } from "@/api/types";
 import { makeItem } from "@/test/fixtures";
-import { renderWithProviders, testUser } from "@/test/render";
+import { apiError, LocationDisplay, mockApi, renderWithProviders, testUser } from "@/test/render";
 import { MoreActions } from "./ItemActions";
 
 const viewer = { ...testUser, is_admin: false };
@@ -68,5 +68,54 @@ describe("MoreActions", () => {
   it("has nothing to download without a file", () => {
     renderWithProviders(<MoreActions item={movie([])} />, { user: viewer });
     expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+  });
+
+  it("deletes a title the server lets an administrator delete, once asked, then leaves its page", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "DELETE /api/items/5": () => undefined });
+    const item = { ...movie([file(7)]), deletable: true };
+    renderWithProviders(
+      <>
+        <MoreActions item={item} />
+        <LocationDisplay />
+      </>,
+      { route: "/item/5" },
+    );
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    expect(screen.getByRole("dialog", { name: "Delete this movie?" })).toHaveTextContent(
+      "Radarr will delete the files of Alien from disk. This can't be undone.",
+    );
+    expect(requests).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/library\//));
+    expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(["DELETE /api/items/5"]);
+    expect(screen.getByText('Deleted "Alien"')).toBeInTheDocument();
+  });
+
+  it("says why Radarr couldn't delete it, and stays", async () => {
+    const user = userEvent.setup();
+    mockApi({ "DELETE /api/items/5": () => apiError(409, "not_in_arr", "Radarr doesn't have this title, so Pley can't delete it") });
+    renderWithProviders(<MoreActions item={{ ...movie([file(7)]), deletable: true }} />);
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Radarr doesn't have this title, so Pley can't delete it")).toBeInTheDocument();
+  });
+
+  it("offers no Delete where the server doesn't, nor to anyone but an administrator", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithProviders(<MoreActions item={movie([file(7)])} />);
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Delete…" })).toBeNull();
+    unmount();
+
+    renderWithProviders(<MoreActions item={{ ...movie([file(7)]), deletable: true }} />, { user: viewer });
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Delete…" })).toBeNull();
   });
 });

@@ -9,6 +9,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- An administrator can delete a movie, a season or an episode, files
+  included, from its More menu in the web app: Radarr or Sonarr deletes its
+  files, then keeps the title unmonitored, or removes it where Settings →
+  Requests says to. Titles they don't manage can't be deleted.
+
 ### Changed
 
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on

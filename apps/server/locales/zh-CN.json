@@ -55,6 +55,12 @@
       "noTvdbId": "TMDB 不知道这部剧的 TheTVDB ID，而 Sonarr 需要它：请手动添加到 Sonarr",
       "qualityProfile": "在 设置 → 请求 中选择 {{service}} 的质量配置",
       "rootFolder": "在 设置 → 请求 中选择 {{service}} 的根文件夹"
+    },
+    "delete": {
+      "notSet": "Pley 通过 {{service}} 删除影片：请在 设置 → 请求 中填写它的地址和 API 密钥",
+      "notThere": "{{service}} 中没有这部影片，因此 Pley 无法删除它",
+      "notTheirs": "{{service}} 没有管理 {{file}}，因此 Pley 无法删除这部影片",
+      "noFiles": "这部影片没有可删除的文件"
     }
   }
 }

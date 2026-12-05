@@ -123,6 +123,9 @@ In the web and desktop apps only, for now.
   or let some accounts auto-approve, with weekly limits.
 - Approved requests go to Radarr and Sonarr, with download progress and a
   notification once it's ready.
+- Administrators delete a movie, a season or an episode, files included,
+  through Radarr and Sonarr, from the web app or an Android phone; Pley
+  itself never writes to the media folders.
 
 ## Accounts
 

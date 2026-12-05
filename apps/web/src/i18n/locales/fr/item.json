@@ -116,7 +116,19 @@
       "season": "Recherche des intros et génériques de cette saison…",
       "show": "Recherche des intros et génériques de toutes les saisons…",
       "item": "Recherche de l’intro et du générique de cet élément…"
-    }
+    },
+    "delete": "Supprimer…",
+    "deleteTitle": {
+      "movie": "Supprimer ce film ?",
+      "season": "Supprimer cette saison ?",
+      "episode": "Supprimer cet épisode ?"
+    },
+    "deleteMessage": {
+      "movie": "Radarr supprimera du disque les fichiers de <name>{{title}}</name>. Impossible de revenir en arrière.",
+      "season": "Sonarr supprimera du disque les fichiers de chaque épisode de <name>{{title}}</name> de {{show}}. Impossible de revenir en arrière.",
+      "episode": "Sonarr supprimera du disque les fichiers de <name>{{title}}</name>. Impossible de revenir en arrière."
+    },
+    "deleted": "Supprimé : « {{title}} »"
   },
   "edit": {
     "menu": {

@@ -116,7 +116,19 @@
       "season": "Buscando intros y créditos en esta temporada…",
       "show": "Buscando intros y créditos en todas las temporadas…",
       "item": "Buscando la intro y los créditos de este elemento…"
-    }
+    },
+    "delete": "Eliminar…",
+    "deleteTitle": {
+      "movie": "¿Eliminar esta película?",
+      "season": "¿Eliminar esta temporada?",
+      "episode": "¿Eliminar este episodio?"
+    },
+    "deleteMessage": {
+      "movie": "Radarr eliminará del disco los archivos de <name>{{title}}</name>. No se puede deshacer.",
+      "season": "Sonarr eliminará del disco los archivos de cada episodio de <name>{{title}}</name> de {{show}}. No se puede deshacer.",
+      "episode": "Sonarr eliminará del disco los archivos de <name>{{title}}</name>. No se puede deshacer."
+    },
+    "deleted": "Se eliminó “{{title}}”"
   },
   "edit": {
     "menu": {
