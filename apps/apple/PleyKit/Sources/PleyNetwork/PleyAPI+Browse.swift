@@ -15,9 +15,12 @@ public struct LibraryQuery: Hashable, Sendable {
     public var watched: Bool?
     public var genre: String?
     public var year: Int?
+    /// `album`: a music library's albums rather than its artists; `nil`: its titles.
+    public var kind: String?
 
     public init(sort: String = "title", order: String = "asc", watched: Bool? = nil, genre: String? = nil,
-                year: Int? = nil) {
+                year: Int? = nil, kind: String? = nil) {
+        self.kind = kind
         self.sort = sort
         self.order = order
         self.watched = watched
@@ -27,7 +30,9 @@ public struct LibraryQuery: Hashable, Sendable {
 
     /// The query of the page from `offset`, `limit` items long.
     public func items(offset: Int, limit: Int) -> [URLQueryItem] {
-        var out = [URLQueryItem(name: "sort", value: sort), URLQueryItem(name: "order", value: order)]
+        var out: [URLQueryItem] = []
+        if let kind { out.append(URLQueryItem(name: "kind", value: kind)) }
+        out += [URLQueryItem(name: "sort", value: sort), URLQueryItem(name: "order", value: order)]
         if let watched { out.append(URLQueryItem(name: "watched", value: watched ? "true" : "false")) }
         if let genre { out.append(URLQueryItem(name: "genre", value: genre)) }
         if let year { out.append(URLQueryItem(name: "year", value: String(year))) }
