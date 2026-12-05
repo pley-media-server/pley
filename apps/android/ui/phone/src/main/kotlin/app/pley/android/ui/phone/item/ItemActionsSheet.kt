@@ -54,7 +54,7 @@ import app.pley.android.ui.phone.shell.PhoneNavigation
  * that row), My List, Add to playlist, and Go to show or season. Choosing
  * one closes the sheet; the action carries on after it. Last, for an
  * administrator who manages the server, Delete… deletes a movie, a season
- * or an episode through Radarr or Sonarr: asked first, the sheet stays
+ * or an episode, files included: asked first, the sheet stays
  * while the server works, then closes and leaves the title's page.
  */
 @Composable
@@ -172,7 +172,7 @@ internal fun ItemActionsSheet(itemId: Long, continueWatching: Boolean = false) {
     }
 }
 
-/** Asks before deleting [item] through Radarr (a movie) or Sonarr (a season, an episode), in the web's words. */
+/** Asks before deleting [item], a movie, a season or an episode, in the web's words. */
 @Composable
 private fun DeleteDialog(item: ItemSummary, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val (title, body) = when (item.kind) {

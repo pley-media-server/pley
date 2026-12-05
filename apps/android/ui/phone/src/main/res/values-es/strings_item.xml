@@ -90,9 +90,9 @@
     <string name="item_delete_movie_title">¿Eliminar esta película?</string>
     <string name="item_delete_season_title">¿Eliminar esta temporada?</string>
     <string name="item_delete_episode_title">¿Eliminar este episodio?</string>
-    <string name="item_delete_movie_body">Radarr eliminará del disco los archivos de %1$s. No se puede deshacer.</string>
-    <string name="item_delete_season_body">Sonarr eliminará del disco los archivos de cada episodio de %1$s de %2$s. No se puede deshacer.</string>
-    <string name="item_delete_episode_body">Sonarr eliminará del disco los archivos de %1$s. No se puede deshacer.</string>
+    <string name="item_delete_movie_body">Los archivos de %1$s se eliminarán del disco. No se puede deshacer.</string>
+    <string name="item_delete_season_body">Los archivos de cada episodio de %1$s de %2$s se eliminarán del disco. No se puede deshacer.</string>
+    <string name="item_delete_episode_body">Los archivos de %1$s se eliminarán del disco. No se puede deshacer.</string>
     <string name="item_delete_confirm">Eliminar</string>
     <string name="item_deleted">Se eliminó “%1$s”</string>
 
