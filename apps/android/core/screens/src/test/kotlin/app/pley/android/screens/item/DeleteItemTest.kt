@@ -26,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Deleting a title through Radarr or Sonarr from the phone's action sheet, for an administrator who manages the server. */
+/** Deleting a title from the phone's action sheet, for an administrator who manages the server. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeleteItemTest {
     private val dispatcher = UnconfinedTestDispatcher()
@@ -70,7 +70,7 @@ class DeleteItemTest {
         data.set(movie(id = 2))
         assertFalse("the server didn't say it may go", actions(2).ready.deletable)
         data.set(ItemDetail(id = 10, libraryId = 2, kind = ItemKind.Show, title = "Kestrel", deletable = true))
-        assertFalse("Radarr and Sonarr delete movies, seasons and episodes", actions(10).ready.deletable)
+        assertFalse("only movies, seasons and episodes are deleted", actions(10).ready.deletable)
     }
 
     @Test

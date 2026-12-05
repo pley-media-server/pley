@@ -87,9 +87,9 @@
     <string name="item_delete_movie_title">Usunąć ten film?</string>
     <string name="item_delete_season_title">Usunąć ten sezon?</string>
     <string name="item_delete_episode_title">Usunąć ten odcinek?</string>
-    <string name="item_delete_movie_body">Radarr usunie z dysku pliki tytułu %1$s. Tego nie da się cofnąć.</string>
-    <string name="item_delete_season_body">Sonarr usunie z dysku pliki wszystkich odcinków: %1$s, %2$s. Tego nie da się cofnąć.</string>
-    <string name="item_delete_episode_body">Sonarr usunie z dysku pliki odcinka %1$s. Tego nie da się cofnąć.</string>
+    <string name="item_delete_movie_body">Pliki tytułu %1$s zostaną usunięte z dysku. Tego nie da się cofnąć.</string>
+    <string name="item_delete_season_body">Pliki wszystkich odcinków: %1$s, %2$s, zostaną usunięte z dysku. Tego nie da się cofnąć.</string>
+    <string name="item_delete_episode_body">Pliki odcinka %1$s zostaną usunięte z dysku. Tego nie da się cofnąć.</string>
     <string name="item_delete_confirm">Usuń</string>
     <string name="item_deleted">Usunięto „%1$s”</string>
 

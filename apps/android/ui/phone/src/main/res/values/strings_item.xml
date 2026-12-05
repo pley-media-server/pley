@@ -96,9 +96,9 @@
     <string name="item_delete_movie_title">Delete this movie?</string>
     <string name="item_delete_season_title">Delete this season?</string>
     <string name="item_delete_episode_title">Delete this episode?</string>
-    <string name="item_delete_movie_body">Radarr will delete the files of %1$s from disk. This can\'t be undone.</string>
-    <string name="item_delete_season_body">Sonarr will delete the files of every episode in %1$s of %2$s from disk. This can\'t be undone.</string>
-    <string name="item_delete_episode_body">Sonarr will delete the files of %1$s from disk. This can\'t be undone.</string>
+    <string name="item_delete_movie_body">The files of %1$s will be deleted from disk. This can\'t be undone.</string>
+    <string name="item_delete_season_body">The files of every episode in %1$s of %2$s will be deleted from disk. This can\'t be undone.</string>
+    <string name="item_delete_episode_body">The files of %1$s will be deleted from disk. This can\'t be undone.</string>
     <string name="item_delete_confirm">Delete</string>
     <string name="item_deleted">Deleted “%1$s”</string>
 

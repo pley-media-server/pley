@@ -220,9 +220,9 @@ data class ItemDetail(
     /** In the profile's My List (movies and shows). */
     val inWatchlist: Boolean = false,
     /**
-     * This request may delete the title, files included, through Radarr or
-     * Sonarr: movies, seasons and episodes, for an administrator's sign-in
-     * that the server allows `server`.
+     * This request may delete the title, files included: movies, seasons
+     * and episodes, for an administrator's sign-in that the server allows
+     * `server`.
      */
     val deletable: Boolean = false,
     /** Audiobooks only: who wrote and reads it, its series. */

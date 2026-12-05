@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
  * part): playing, watched marks, leaving Continue Watching, My List,
  * playlists, and going to its show or season. Editing, refreshing and analyzing are the web's, for
  * administrators: never offered here, whatever the server says of the
- * profile. Deleting a title through Radarr or Sonarr is the phone's alone,
+ * profile. Deleting a title, files included, is the phone's alone,
  * outside these actions ([ItemActionsUiState.Ready.deletable]): it needs
  * the `server` scope, which a TV's code never gets.
  */
@@ -150,7 +150,7 @@ sealed interface ItemActionsUiState {
  * Watching and My List are done here; the rest open a page ([destination]).
  * Opened from a Continue Watching tile ([continueWatching]), it offers to
  * take the item out of that row. On an administrator's phone it deletes
- * the title through Radarr or Sonarr ([delete]).
+ * the title, files included ([delete]).
  */
 class ItemActionsViewModel(
     private val data: DataGraph,
@@ -229,10 +229,10 @@ class ItemActionsViewModel(
     }
 
     /**
-     * Deletes the title, files included, through Radarr or Sonarr (asked
-     * first), when [ItemActionsUiState.Ready.deletable]: [deleted] tells
-     * once the server took it, [events] why it refused (in its own words).
-     * It runs past the sheet, as the server deletes it anyway.
+     * Deletes the title, files included (asked first), when
+     * [ItemActionsUiState.Ready.deletable]: [deleted] tells once the server
+     * took it, [events] why it refused (in its own words). It runs past the
+     * sheet, as the server deletes it anyway.
      */
     fun delete() {
         val ready = state.value as? ItemActionsUiState.Ready ?: return
@@ -295,7 +295,7 @@ class ItemActionsViewModel(
  */
 internal val OutlivingWork: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-/** The kinds Radarr (movies) and Sonarr (seasons, episodes) delete. */
+/** The kinds the server deletes. */
 private val DELETABLE_KINDS = setOf(ItemKind.Movie, ItemKind.Season, ItemKind.Episode)
 
 /** A 404: the item or person isn't there for this profile. */

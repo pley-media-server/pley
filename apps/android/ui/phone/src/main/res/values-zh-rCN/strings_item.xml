@@ -94,9 +94,9 @@
     <string name="item_delete_movie_title">删除这部电影？</string>
     <string name="item_delete_season_title">删除这一季？</string>
     <string name="item_delete_episode_title">删除这一集？</string>
-    <string name="item_delete_movie_body">Radarr 将从磁盘上删除%1$s的文件。此操作无法撤销。</string>
-    <string name="item_delete_season_body">Sonarr 将从磁盘上删除%2$s%1$s每一集的文件。此操作无法撤销。</string>
-    <string name="item_delete_episode_body">Sonarr 将从磁盘上删除%1$s的文件。此操作无法撤销。</string>
+    <string name="item_delete_movie_body">%1$s的文件将从磁盘上删除。此操作无法撤销。</string>
+    <string name="item_delete_season_body">%2$s%1$s每一集的文件将从磁盘上删除。此操作无法撤销。</string>
+    <string name="item_delete_episode_body">%1$s的文件将从磁盘上删除。此操作无法撤销。</string>
     <string name="item_delete_confirm">删除</string>
     <string name="item_deleted">已删除“%1$s”</string>
 
