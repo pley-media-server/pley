@@ -3,7 +3,7 @@ import os
 
 /// The languages Pley is in (docs/API.md, "Language"), English first, the
 /// fallback. The raw value is the tag the app asks for: the two-letter code
-/// for English, French, Spanish and Polish, the script code for Chinese,
+/// for English, French, Spanish, Polish and German, the script code for Chinese,
 /// which the server answers as `zh-CN` and `zh-TW`.
 public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {
     case english = "en"
@@ -12,13 +12,14 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
     case simplifiedChinese = "zh-Hans"
     case traditionalChinese = "zh-Hant"
     case polish = "pl"
+    case german = "de"
 
     public var id: String { rawValue }
 
-    /// "en", "fr", "es", "zh-Hans", "zh-Hant", "pl".
+    /// "en", "fr", "es", "zh-Hans", "zh-Hant", "pl", "de".
     public var code: String { rawValue }
 
-    /// The code the server takes and answers: "en", "fr", "es", "zh-CN", "zh-TW", "pl".
+    /// The code the server takes and answers: "en", "fr", "es", "zh-CN", "zh-TW", "pl", "de".
     public var serverCode: String {
         switch self {
         case .simplifiedChinese: "zh-CN"
@@ -36,10 +37,11 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
         case .simplifiedChinese: "简体中文"
         case .traditionalChinese: "繁體中文"
         case .polish: "Polski"
+        case .german: "Deutsch"
         }
     }
 
-    /// The short mark the globe shows: "EN", "FR", "ES", "简", "繁", "PL".
+    /// The short mark the globe shows: "EN", "FR", "ES", "简", "繁", "PL", "DE".
     public var short: String {
         switch self {
         case .english: "EN"
@@ -48,6 +50,7 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
         case .simplifiedChinese: "简"
         case .traditionalChinese: "繁"
         case .polish: "PL"
+        case .german: "DE"
         }
     }
 
@@ -59,7 +62,7 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
     }
 
     /// The language Pley has for `tag` ("fr", "fr-CA", "es_ES", " FR_ca",
-    /// "pl-PL", "zh-Hans", "zh-CN", "zh-Hant", "zh-TW", "zh-HK"), `nil` for
+    /// "pl-PL", "de_AT", "zh-Hans", "zh-CN", "zh-Hant", "zh-TW", "zh-HK"), `nil` for
     /// any other. The script or a region that writes traditional characters
     /// tells the two Chineses apart (docs/API.md, "Language").
     public static func of(_ tag: String?) -> Language? {

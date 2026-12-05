@@ -4,6 +4,12 @@
     "Not enough space on this device" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht genug Speicherplatz auf diesem Gerät"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
     "Sign in to the server again to download this" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut beim Server an, um das herunterzuladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74,6 +86,12 @@
     "The downloaded file is gone" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die heruntergeladene Datei ist weg"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,6 +127,12 @@
     "The server can't make it now: try again later" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server kann die Datei gerade nicht erstellen: Versuch es später noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +168,12 @@
     "The server can't make smaller downloads: choose Original in Settings → Downloads" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server kann keine kleineren Downloads erstellen: Wähle Original unter Einstellungen → Downloads"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,6 +209,12 @@
     "The server couldn't make it for this device" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server konnte die Datei für dieses Gerät nicht erstellen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +250,12 @@
     "The server couldn't send this file (%@)" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server konnte diese Datei nicht senden (%@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -249,6 +291,12 @@
     "The server stopped making it for this device" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat aufgehört, die Datei für dieses Gerät zu erstellen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284,6 +332,12 @@
     "The server's address isn't https or on your home network, so the download was stopped" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Serveradresse nutzt kein https und liegt nicht in deinem Heimnetz, deshalb wurde der Download gestoppt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -319,6 +373,12 @@
     "This file is no longer on the server" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist nicht mehr auf dem Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -354,6 +414,12 @@
     "This title has no file to download" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Titel hat keine Datei zum Herunterladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

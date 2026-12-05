@@ -4,6 +4,12 @@
     "%@ fps" : {
       "comment" : "A video track's frame rate in a title's media info: \"23.98 fps\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fps"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
     "%@ of %@" : {
       "comment" : "VoiceOver, Now Playing's scrubber: \"1 minute of 3 minutes\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74,6 +86,12 @@
     "%@ on this device · %@ free" : {
       "comment" : "Me → Downloads: what downloads take and what's free: \"1.2 GB on this device · 20 GB free\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ auf diesem Gerät · %@ frei"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,6 +127,12 @@
     "%@ out of 10" : {
       "comment" : "VoiceOver: the critics' rating, \"7.6 out of 10\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von 10"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +168,12 @@
     "%@ to %@" : {
       "comment" : "VoiceOver, Live TV's guide: a program's times: \"6:00 PM to 6:30 PM\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bis %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,6 +209,12 @@
     "%@, %@" : {
       "comment" : "Live TV: a program's day and times: \"Saturday, 6:00 PM – 6:30 PM\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +250,12 @@
     "%@: %@" : {
       "comment" : "A name or what failed, then why: \"Living room: the server can't be reached\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -249,6 +291,24 @@
     "%lld albums" : {
       "comment" : "An artist's count of albums.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Album"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Alben"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -374,6 +434,24 @@
     "%lld collections" : {
       "comment" : "A library's Collections tab: how many collections show.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sammlung"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sammlungen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -499,6 +577,24 @@
     "%lld downloads" : {
       "comment" : "Find Subtitles…: how often a result was downloaded.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Download"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Downloads"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -624,6 +720,24 @@
     "%lld episodes" : {
       "comment" : "A season's count of episodes.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Folge"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Folgen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -749,6 +863,12 @@
     "%lld h %lld min left" : {
       "comment" : "Live TV: what's left of a program: \"1 h 5 min left\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch %lld Std. %lld Min."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -784,6 +904,24 @@
     "%lld h left" : {
       "comment" : "Live TV: what's left of a program, whole hours.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "noch %lld Std."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "noch %lld Std."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -909,6 +1047,24 @@
     "%lld items" : {
       "comment" : "How many titles are added to a playlist.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Element"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Elemente"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1034,6 +1190,24 @@
     "%lld min left" : {
       "comment" : "Live TV: what's left of a program, under an hour.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "noch %lld Min."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "noch %lld Min."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1159,6 +1333,24 @@
     "%lld movies" : {
       "comment" : "A count of movies: a collection's or a person's.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Film"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Filme"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1284,6 +1476,24 @@
     "%lld results" : {
       "comment" : "VoiceOver, after a search group's name: \"Movies, 3 results\".",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Ergebnis"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Ergebnisse"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1409,6 +1619,24 @@
     "%lld seasons" : {
       "comment" : "A show's count of seasons, in the line under its title.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Staffel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Staffeln"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1534,6 +1762,24 @@
     "%lld shows" : {
       "comment" : "A count of shows: a collection's or a person's.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Serie"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Serien"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1659,6 +1905,24 @@
     "%lld tracks" : {
       "comment" : "A count of tracks: an artist's or an album's.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Titel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Titel"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1784,6 +2048,12 @@
     "%lld-bit" : {
       "comment" : "A video track's bit depth in a title's media info: \"10-bit\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Bit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1819,6 +2089,12 @@
     "0 seconds" : {
       "comment" : "VoiceOver, Now Playing's scrubber at the start.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 Sekunden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1854,6 +2130,12 @@
     "A profile's name, picture and PIN are changed in Pley on the web." : {
       "comment" : "The account page, under the profile.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name, Bild und PIN eines Profils änderst du in Pley im Web."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1889,6 +2171,12 @@
     "Acting" : {
       "comment" : "A person's page: titles they acted in.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schauspiel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1924,6 +2212,12 @@
     "Add to My List" : {
       "comment" : "An item action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „Meine Liste“ hinzufügen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1959,6 +2253,12 @@
     "Add to playlist…" : {
       "comment" : "An item action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Playlist hinzufügen…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1994,6 +2294,12 @@
     "Added %lld items to %@" : {
       "comment" : "Toast after adding two or more titles to a playlist.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Elemente zu %@ hinzugefügt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2029,6 +2335,12 @@
     "Added to %@" : {
       "comment" : "Toast after adding one title to a playlist.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu %@ hinzugefügt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2064,6 +2376,12 @@
     "After %@" : {
       "comment" : "A smart filter's words: after a year.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2099,6 +2417,12 @@
     "Albums" : {
       "comment" : "A search group.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2134,6 +2458,12 @@
     "All categories" : {
       "comment" : "A library's collections: the Category filter, keeping every category.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Kategorien"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2169,6 +2499,12 @@
     "All channels" : {
       "comment" : "Live TV's category: every channel.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2204,6 +2540,12 @@
     "Always" : {
       "comment" : "A subtitle mode.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2239,6 +2581,12 @@
     "Artists" : {
       "comment" : "A search group.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstler"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2274,6 +2622,12 @@
     "Ask who's watching" : {
       "comment" : "Always start as: ask each time.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragen, wer schaut"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2309,6 +2663,12 @@
     "At most %@" : {
       "comment" : "A smart filter's words: a limit.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2344,6 +2704,24 @@
     "At most %lld characters" : {
       "comment" : "A playlist title that is too long.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Höchstens %lld Zeichen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Höchstens %lld Zeichen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2469,6 +2847,12 @@
     "Audio" : {
       "comment" : "Media info: an audio stream.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2504,6 +2888,12 @@
     "Audio language saved" : {
       "comment" : "Toast.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiosprache gespeichert"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2539,6 +2929,12 @@
     "Automatic" : {
       "comment" : "The quality setting's Automatic.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2574,6 +2970,12 @@
     "Automatic (%@)" : {
       "comment" : "The audio picker: Automatic, and the language it plays (Spanish: la pista, feminine).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch (%@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2609,6 +3011,12 @@
     "Before %@" : {
       "comment" : "A smart filter's words: before a year.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2644,6 +3052,12 @@
     "Best rated first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beste Bewertung zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2679,6 +3093,12 @@
     "Bitrate" : {
       "comment" : "Media info, and a library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitrate"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2714,6 +3134,12 @@
     "By release date" : {
       "comment" : "A collection's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Erscheinungsdatum"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2749,6 +3175,12 @@
     "By title" : {
       "comment" : "A smart filter's or a collection's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Titel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2784,6 +3216,12 @@
     "By title, Z to A" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Titel, Z bis A"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2819,6 +3257,12 @@
     "Cancel download" : {
       "comment" : "A download's menu while it downloads: stops and deletes it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download abbrechen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2854,6 +3298,12 @@
     "Cast" : {
       "comment" : "A title's cast row.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Besetzung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2889,6 +3339,12 @@
     "Channels" : {
       "comment" : "Live TV's view: the channels as cards.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2924,6 +3380,12 @@
     "Collections" : {
       "comment" : "A library tab.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammlungen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2959,6 +3421,12 @@
     "Container" : {
       "comment" : "Media info: the file format.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Container"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2994,6 +3462,12 @@
     "Couldn't add it: %@" : {
       "comment" : "Toast: adding to a playlist failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen fehlgeschlagen: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3029,6 +3503,12 @@
     "Couldn't change My List" : {
       "comment" : "Toast when adding to or removing from My List failed; the reason follows after a colon.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Meine Liste“ konnte nicht geändert werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3064,6 +3544,12 @@
     "Couldn't change the order: %@" : {
       "comment" : "Toast: changing the libraries' order failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihenfolge konnte nicht geändert werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3099,6 +3585,12 @@
     "Couldn't delete it: %@" : {
       "comment" : "Toast: deleting a playlist failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen fehlgeschlagen: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3134,6 +3626,12 @@
     "Couldn't load more: %@" : {
       "comment" : "Toast: the next page of history didn't load, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr konnte nicht geladen werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3169,6 +3667,12 @@
     "Couldn't load the collections" : {
       "comment" : "A library's Collections tab when it didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammlungen konnten nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3204,6 +3708,12 @@
     "Couldn't load this collection" : {
       "comment" : "A collection's page when it didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammlung konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3239,6 +3749,12 @@
     "Couldn't load this library" : {
       "comment" : "A library's page when it didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3274,6 +3790,12 @@
     "Couldn't load this playlist" : {
       "comment" : "A playlist's page when it didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3309,6 +3831,12 @@
     "Couldn't load your history: %@" : {
       "comment" : "Toast: watch history didn't load, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Verlauf konnte nicht geladen werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3344,6 +3872,12 @@
     "Couldn't load your home screen" : {
       "comment" : "Home when it didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Startseite konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3379,6 +3913,12 @@
     "Couldn't load your libraries" : {
       "comment" : "Libraries when they didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Mediatheken konnten nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3414,6 +3954,12 @@
     "Couldn't load your playlists" : {
       "comment" : "Playlists when they didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Playlists konnten nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3449,6 +3995,12 @@
     "Couldn't make the playlist: %@" : {
       "comment" : "Toast: making a playlist failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist konnte nicht erstellt werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3484,6 +4036,12 @@
     "Couldn't mark it" : {
       "comment" : "Toast when marking watched or unwatched failed; the reason follows after a colon.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markieren fehlgeschlagen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3519,6 +4077,12 @@
     "Couldn't move it: %@" : {
       "comment" : "Toast: moving a playlist entry failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschieben fehlgeschlagen: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3554,6 +4118,12 @@
     "Couldn't remove it" : {
       "comment" : "Toast when removing from Continue Watching failed; the reason follows after a colon.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen fehlgeschlagen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3589,6 +4159,12 @@
     "Couldn't remove it: %@" : {
       "comment" : "Toast: removing from history or a playlist failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen fehlgeschlagen: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3624,6 +4200,12 @@
     "Couldn't rename it: %@" : {
       "comment" : "Toast: renaming a playlist failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen fehlgeschlagen: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3659,6 +4241,12 @@
     "Couldn't save that choice: %@" : {
       "comment" : "Toast: picking a version or track on an item's page failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl konnte nicht gespeichert werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3694,6 +4282,12 @@
     "Couldn't save the order: %@" : {
       "comment" : "Toast: saving the libraries' order failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihenfolge konnte nicht gespeichert werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3729,6 +4323,12 @@
     "Couldn't save your rating: %@" : {
       "comment" : "Toast: rating a title failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Bewertung konnte nicht gespeichert werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3764,6 +4364,12 @@
     "Couldn't save: %@" : {
       "comment" : "Toast: saving an audio or subtitle default failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichern fehlgeschlagen: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3799,6 +4405,12 @@
     "Creating" : {
       "comment" : "A person's page: titles they created.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idee"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3834,6 +4446,12 @@
     "Custom order" : {
       "comment" : "A collection's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Reihenfolge"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3869,6 +4487,12 @@
     "Date added" : {
       "comment" : "A library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzugefügt am"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3904,6 +4528,12 @@
     "Default" : {
       "comment" : "Media info: the default stream.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3939,6 +4569,12 @@
     "Delete all" : {
       "comment" : "Settings → Downloads → Delete all downloads: confirms.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle löschen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3974,6 +4610,12 @@
     "Delete all downloads" : {
       "comment" : "Settings → Downloads: a button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Downloads löschen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4009,6 +4651,12 @@
     "Delete all downloads?" : {
       "comment" : "Settings → Downloads → Delete all downloads: the question.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Downloads löschen?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4044,6 +4692,12 @@
     "Delete download" : {
       "comment" : "A download's menu: deletes it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download löschen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4079,6 +4733,12 @@
     "Deleted %@" : {
       "comment" : "Toast after deleting a playlist: its title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ gelöscht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4114,6 +4774,12 @@
     "Didn't download: %@" : {
       "comment" : "A failed download's status, with the reason.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download fehlgeschlagen: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4149,6 +4815,12 @@
     "Directing" : {
       "comment" : "A person's page: titles they directed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regie"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4184,6 +4856,12 @@
     "Download" : {
       "comment" : "An item page's button: downloads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herunterladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4219,6 +4897,12 @@
     "Download a movie or episode from its page to watch it offline." : {
       "comment" : "Me → Downloads, empty: what to do.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade Filme oder Folgen auf ihrer Seite herunter, um sie offline zu schauen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4254,6 +4938,12 @@
     "Download on mobile data" : {
       "comment" : "Settings → Downloads: a switch.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über Mobilfunk herunterladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4289,6 +4979,12 @@
     "Download season" : {
       "comment" : "A season's button: downloads its episodes.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffel herunterladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4324,6 +5020,12 @@
     "Downloaded" : {
       "comment" : "An item page's button once it's downloaded.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heruntergeladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4359,6 +5061,12 @@
     "Downloading · %lld%% of %@" : {
       "comment" : "A download's status: \"Downloading · 40% of 1.2 GB\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird heruntergeladen · %lld %% von %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4394,6 +5102,12 @@
     "Downloading. It's in Downloads, under Me." : {
       "comment" : "Toast after a download starts.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird heruntergeladen. Du findest es unter Ich → Downloads."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4429,6 +5143,12 @@
     "Downloads" : {
       "comment" : "Me → Downloads; the offline banner's button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4464,6 +5184,12 @@
     "Duration" : {
       "comment" : "Media info, and a library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4499,6 +5225,12 @@
     "Earliest release first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Früheste Veröffentlichung zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4534,6 +5266,12 @@
     "English" : {
       "comment" : "Find Subtitles…: the language searched when none is known.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Englisch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4569,6 +5307,12 @@
     "Episode %lld" : {
       "comment" : "VoiceOver: an episode's number.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folge %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4604,6 +5348,12 @@
     "Episodes" : {
       "comment" : "A search group.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4639,6 +5389,12 @@
     "External" : {
       "comment" : "Media info: subtitles in a file of their own (French, Spanish: les sous-titres, plural).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4674,6 +5430,12 @@
     "Favorites" : {
       "comment" : "Live TV's category: the starred channels.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4709,6 +5471,12 @@
     "File" : {
       "comment" : "Media info: the file name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4744,6 +5512,12 @@
     "First added first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älteste Zugänge zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4779,6 +5553,12 @@
     "Forced" : {
       "comment" : "Media info and Find Subtitles…: forced subtitles (French, Spanish: les sous-titres, plural).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erzwungen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4814,6 +5594,12 @@
     "From %@" : {
       "comment" : "A smart filter's words: a year.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jahr: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4849,6 +5635,12 @@
     "Full subtitles come on when the audio isn't in your subtitle language." : {
       "comment" : "Under the subtitle mode When the audio is in another language.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vollständige Untertitel erscheinen, wenn der Ton nicht in deiner Untertitelsprache ist."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4884,6 +5676,12 @@
     "Genre: %@" : {
       "comment" : "A smart filter's words.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genre: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4919,6 +5717,12 @@
     "Give it a title" : {
       "comment" : "Under a playlist's title field when it is empty.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib ihr einen Titel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4954,6 +5758,12 @@
     "Go to season" : {
       "comment" : "An item action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Staffel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4989,6 +5799,12 @@
     "Go to show" : {
       "comment" : "An item action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Serie"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5024,6 +5840,12 @@
     "Go to the page" : {
       "comment" : "A download's menu: opens its item page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Seite"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5059,6 +5881,12 @@
     "Guest Stars" : {
       "comment" : "An episode's cast row.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gaststars"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5094,6 +5922,12 @@
     "Guide" : {
       "comment" : "Live TV's view: the guide, channels by time.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV-Programm"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5129,6 +5963,12 @@
     "Hearing impaired" : {
       "comment" : "Find Subtitles…: a result made for the deaf and hard of hearing.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Hörgeschädigte"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5164,6 +6004,12 @@
     "Home" : {
       "comment" : "A section: tab, sidebar row, View menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startseite"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5199,6 +6045,12 @@
     "Image-based" : {
       "comment" : "Media info: a subtitle drawn as pictures.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildbasiert"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5234,6 +6086,12 @@
     "In progress" : {
       "comment" : "A smart filter's words.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angefangen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5269,6 +6127,12 @@
     "Keep them" : {
       "comment" : "Settings → Downloads → Delete all downloads: keeps them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behalten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5304,6 +6168,12 @@
     "Label: %@" : {
       "comment" : "A smart filter's words.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Label: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5339,6 +6209,12 @@
     "Last played" : {
       "comment" : "A library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt abgespielt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5374,6 +6250,12 @@
     "Latest release first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neueste Veröffentlichung zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5409,6 +6291,12 @@
     "Least played first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am seltensten abgespielt zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5444,6 +6332,12 @@
     "Least recently played first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am längsten nicht abgespielt zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5479,6 +6373,12 @@
     "Libraries" : {
       "comment" : "A section.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediatheken"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5514,6 +6414,12 @@
     "Libraries are in the server's order" : {
       "comment" : "Toast after Use the server's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediatheken sind in der Reihenfolge des Servers"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5549,6 +6455,12 @@
     "Library" : {
       "comment" : "A library tab, and a library without a name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5584,6 +6496,12 @@
     "Live TV" : {
       "comment" : "A section, a search group, and Now Playing's title for a channel without a name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5619,6 +6537,12 @@
     "Longest first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Längste zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5654,6 +6578,12 @@
     "Lowest rated first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlechteste Bewertung zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5689,6 +6619,12 @@
     "Made for this file" : {
       "comment" : "Find Subtitles…: a result made for the file playing.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passend zu dieser Datei"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5724,6 +6660,12 @@
     "Managed profile" : {
       "comment" : "The account page: a profile without a password of its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwaltetes Profil"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5759,6 +6701,12 @@
     "Mark as unwatched" : {
       "comment" : "An item action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als nicht gesehen markieren"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5794,6 +6742,12 @@
     "Mark as watched" : {
       "comment" : "An item action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als gesehen markieren"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5829,6 +6783,12 @@
     "Most played first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am häufigsten abgespielt zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5864,6 +6824,12 @@
     "Movies" : {
       "comment" : "A search group.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5899,6 +6865,12 @@
     "Network" : {
       "comment" : "Details: a show's TV network.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5934,6 +6906,12 @@
     "Newest first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neueste zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5969,6 +6947,12 @@
     "No channel %@" : {
       "comment" : "The live player: no channel has the number typed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Sender %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6004,6 +6988,12 @@
     "No channel's name, number or program on now has “%@” in it." : {
       "comment" : "Live TV: a search that found no channel, with the search.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Sender enthält „%@“ in Name, Nummer oder laufender Sendung."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6039,6 +7029,12 @@
     "No channels" : {
       "comment" : "Live TV: a group with no channels.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6074,6 +7070,12 @@
     "No channels in this group." : {
       "comment" : "Live TV: a group with no channels, its line.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Sender in dieser Gruppe."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6109,6 +7111,12 @@
     "No channels match" : {
       "comment" : "Live TV: a search that found no channel.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine passenden Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6144,6 +7152,12 @@
     "No collections in this library" : {
       "comment" : "A library's Collections tab when empty.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Sammlungen in dieser Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6179,6 +7193,12 @@
     "No favorites yet" : {
       "comment" : "Live TV, Favorites, empty.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Favoriten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6214,6 +7234,12 @@
     "No group" : {
       "comment" : "Live TV: the name of a group that has none.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Gruppe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6249,6 +7275,12 @@
     "No information for this time" : {
       "comment" : "Live TV's guide: a time with no program.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Infos für diese Zeit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6284,6 +7316,12 @@
     "No libraries yet" : {
       "comment" : "Home and Libraries when the profile sees no library.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Mediatheken"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6319,6 +7357,12 @@
     "No playlists yet" : {
       "comment" : "Playlists when there are none.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Playlists"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6354,6 +7398,12 @@
     "No results for “%@”" : {
       "comment" : "Search with no results: the query in quotes.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Ergebnisse für „%@“"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6389,6 +7439,12 @@
     "No subtitles found in %@" : {
       "comment" : "Find Subtitles…: nothing found, with the language: \"No subtitles found in English\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Untertitel auf %@ gefunden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6424,6 +7480,12 @@
     "Not in progress" : {
       "comment" : "A smart filter's words.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht angefangen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6459,6 +7521,12 @@
     "Nothing downloaded yet" : {
       "comment" : "Me → Downloads, empty: its title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts heruntergeladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6494,6 +7562,12 @@
     "Nothing here yet" : {
       "comment" : "Home or a library with nothing in it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier ist noch nichts"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6529,6 +7603,12 @@
     "Nothing in this playlist yet" : {
       "comment" : "A playlist with no entries.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Playlist ist noch leer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6564,6 +7644,12 @@
     "Nothing matches these filters" : {
       "comment" : "A library's grid when the filters leave nothing.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts passt zu diesen Filtern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6599,6 +7685,12 @@
     "Nothing played yet. Titles you watch to the end show here." : {
       "comment" : "Watch history when it is empty.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts abgespielt. Titel, die du bis zum Ende schaust, erscheinen hier."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6634,6 +7726,12 @@
     "Nothing to add" : {
       "comment" : "Toast: nothing was added to the playlist.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts hinzuzufügen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6669,6 +7767,12 @@
     "Nothing to play" : {
       "comment" : "Toast, and the main button when there is nothing to play.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zum Abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6704,6 +7808,12 @@
     "Nothing to play yet" : {
       "comment" : "Toast: music with no tracks yet.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts zum Abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6739,6 +7849,12 @@
     "Nothing watched yet" : {
       "comment" : "Live TV, Recently watched, empty.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6774,6 +7890,12 @@
     "Now playing" : {
       "comment" : "VoiceOver, the mini player: \"Now playing, Song, Artist\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6809,6 +7931,12 @@
     "Off" : {
       "comment" : "The subtitles picker or row when no subtitles are on.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6844,6 +7972,12 @@
     "Oldest first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älteste zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6879,6 +8013,12 @@
     "Only for foreign dialogue" : {
       "comment" : "A subtitle mode.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur bei fremdsprachigen Dialogen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6914,6 +8054,12 @@
     "Only forced subtitles, for signs and foreign dialogue." : {
       "comment" : "Under the subtitle mode Only for foreign dialogue.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur erzwungene Untertitel, für Schilder und fremdsprachige Dialoge."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6949,6 +8095,12 @@
     "Open" : {
       "comment" : "A toast's button, and the action that opens a music page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6984,6 +8136,12 @@
     "Open-source licenses: none. Pley for Apple is built only with Apple's frameworks and contains no third-party code." : {
       "comment" : "About.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Source-Lizenzen: keine. Pley für Apple nutzt nur Apples eigene Frameworks und enthält keinen Code von Dritten."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7019,6 +8177,12 @@
     "Original" : {
       "comment" : "The quality setting's Original.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7054,6 +8218,12 @@
     "Original downloads the file unchanged when this device can play it. Lower qualities take less space; the server converts them first." : {
       "comment" : "Settings → Downloads → Quality's footer.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original lädt die Datei unverändert herunter, wenn dieses Gerät sie abspielen kann. Niedrigere Qualitäten brauchen weniger Platz; der Server wandelt sie vorher um."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7089,6 +8259,12 @@
     "Original title" : {
       "comment" : "Details: the original title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originaltitel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7124,6 +8300,12 @@
     "Otherwise downloads wait for Wi-Fi" : {
       "comment" : "Settings → Downloads → Download on mobile data's hint.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonst warten Downloads auf WLAN"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7159,6 +8341,12 @@
     "People" : {
       "comment" : "A search group.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7194,6 +8382,12 @@
     "Person not found" : {
       "comment" : "A person's page when they're gone.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person nicht gefunden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7229,6 +8423,12 @@
     "Play" : {
       "comment" : "The main button and the Play action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7264,6 +8464,12 @@
     "Play %@" : {
       "comment" : "The main button of a show: the episode it plays, \"Play S1 · E3\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7299,6 +8505,12 @@
     "Play from start" : {
       "comment" : "An item action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von vorn abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7334,6 +8546,12 @@
     "Play “%@”" : {
       "comment" : "The Mac's Play menu item, with the title it plays.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7369,6 +8587,12 @@
     "Playlists" : {
       "comment" : "A section.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlists"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7404,6 +8628,12 @@
     "Plays" : {
       "comment" : "Details: how many times it was played.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergaben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7439,6 +8669,12 @@
     "Pley %@ (build %@) for %@" : {
       "comment" : "About: the version, build and device.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley %@ (Build %@) für %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7474,6 +8710,12 @@
     "Pley is licensed under the terms in its LICENSE file." : {
       "comment" : "About.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley ist unter den Bedingungen seiner LICENSE-Datei lizenziert."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7509,6 +8751,12 @@
     "Pley is offline" : {
       "comment" : "The offline banner.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley ist offline"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7544,6 +8792,12 @@
     "Preparing on the server · %lld%%" : {
       "comment" : "A download's status while the server converts it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird auf dem Server vorbereitet · %lld %%"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7579,6 +8833,12 @@
     "Producing" : {
       "comment" : "A person's page: titles they produced.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produktion"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7614,6 +8874,12 @@
     "Quality" : {
       "comment" : "The quality setting's title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7649,6 +8915,12 @@
     "Quality on Wi-Fi" : {
       "comment" : "The quality setting's title on a device with mobile data.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität im WLAN"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7684,6 +8956,12 @@
     "Quality on mobile data" : {
       "comment" : "The quality setting's title on a device with mobile data.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität im Mobilfunk"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7719,6 +8997,12 @@
     "Rated %@" : {
       "comment" : "A smart filter's words: a content rating.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altersfreigabe: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7754,6 +9038,12 @@
     "Rating" : {
       "comment" : "A library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewertung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7789,6 +9079,12 @@
     "Recently added first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neueste Zugänge zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7824,6 +9120,12 @@
     "Recently played first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt abgespielt zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7859,6 +9161,12 @@
     "Recently watched" : {
       "comment" : "Live TV's category: the channels watched last (French: les chaînes, feminine).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7894,6 +9202,12 @@
     "Recommended" : {
       "comment" : "A library tab.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfohlen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7929,6 +9243,12 @@
     "Release date" : {
       "comment" : "A library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erscheinungsdatum"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7964,6 +9284,12 @@
     "Released" : {
       "comment" : "Details: the release date.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erschienen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7999,6 +9325,12 @@
     "Remove from Continue Watching" : {
       "comment" : "An item action on a Continue Watching tile.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus „Weiterschauen“ entfernen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8034,6 +9366,12 @@
     "Remove from My List" : {
       "comment" : "An item action.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus „Meine Liste“ entfernen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8069,6 +9407,12 @@
     "Removed %@" : {
       "comment" : "Toast after removing an entry from a playlist, with Undo.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ aus der Playlist entfernt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8104,6 +9448,12 @@
     "Resume" : {
       "comment" : "The main button when part-way.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8139,6 +9489,12 @@
     "Resume %@" : {
       "comment" : "The main button of a show: the episode it resumes, \"Resume S2 · E5\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fortsetzen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8174,6 +9530,12 @@
     "Resume from %@" : {
       "comment" : "Resume with where it starts: \"Resume from 12:34\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab %@ fortsetzen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8209,6 +9571,12 @@
     "Same as the audio language" : {
       "comment" : "The subtitle language row with no language set.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie die Audiosprache"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8244,6 +9612,12 @@
     "Scanning your libraries…" : {
       "comment" : "Home while the server scans and nothing shows yet.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Mediatheken werden gescannt…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8279,6 +9653,12 @@
     "Seasons" : {
       "comment" : "A search group.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffeln"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8314,6 +9694,12 @@
     "Set it up in Pley on the web, under Settings → Server." : {
       "comment" : "Find Subtitles…, for an administrator: where to set subtitle search up.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte sie in Pley im Web ein, unter Einstellungen → Server."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8349,6 +9735,12 @@
     "Settings" : {
       "comment" : "A section.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8384,6 +9776,12 @@
     "Shortest first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kürzeste zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8419,6 +9817,12 @@
     "Shows" : {
       "comment" : "A search group.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serien"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8454,6 +9858,12 @@
     "Signing in in a private window keeps no Pley cookie on this device, so you type your password each time." : {
       "comment" : "Under Sign in privately.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei der Anmeldung in einem privaten Fenster bleibt kein Pley-Cookie auf diesem Gerät, also gibst du dein Passwort jedes Mal ein."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8489,6 +9899,12 @@
     "Size" : {
       "comment" : "Media info: the file size.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8524,6 +9940,12 @@
     "Sorted by %@" : {
       "comment" : "A smart filter's order the app doesn't know: its field.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortiert nach %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8559,6 +9981,12 @@
     "Star a channel to find it here." : {
       "comment" : "Live TV, Favorites, empty: what to do.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markiere einen Sender mit einem Stern, um ihn hier zu finden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8594,6 +10022,12 @@
     "Studio" : {
       "comment" : "Details: a movie's studio.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studio"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8629,6 +10063,12 @@
     "Studio: %@" : {
       "comment" : "A smart filter's words.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studio: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8664,6 +10104,12 @@
     "Subtitle language saved" : {
       "comment" : "Toast.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitelsprache gespeichert"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8699,6 +10145,12 @@
     "Subtitle search isn't set up on this server" : {
       "comment" : "Find Subtitles…: the server has no subtitle search.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Untertitelsuche ist auf diesem Server nicht eingerichtet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8734,6 +10186,12 @@
     "Subtitles" : {
       "comment" : "Media info: a subtitle stream.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8769,6 +10227,12 @@
     "Subtitles in your language come on whenever there are some." : {
       "comment" : "Under the subtitle mode Always.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel in deiner Sprache erscheinen immer, wenn es welche gibt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8804,6 +10268,12 @@
     "Subtitles saved" : {
       "comment" : "Toast.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel gespeichert"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8839,6 +10309,12 @@
     "Subtitles stay off until you turn them on." : {
       "comment" : "Under the subtitle mode Off.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel bleiben aus, bis du sie einschaltest."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8874,6 +10350,12 @@
     "System uses your caption style from Settings → Accessibility → Subtitles & Captioning." : {
       "comment" : "Under the subtitle style settings: what System means.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System nutzt deinen Untertitelstil aus Einstellungen → Bedienungshilfen → Untertitel & erweiterte Untertitel."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8909,6 +10391,12 @@
     "Text" : {
       "comment" : "Media info: a subtitle in text.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8944,6 +10432,12 @@
     "The %@s" : {
       "comment" : "A smart filter's words: a decade, \"The 1990s\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die %@er"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8979,6 +10473,12 @@
     "The channels you watch show here, the last first." : {
       "comment" : "Live TV, Recently watched, empty: what shows here.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier erscheinen die Sender, die du schaust, der letzte zuerst."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9014,6 +10514,12 @@
     "The favorite wasn't saved: %@" : {
       "comment" : "Toast: starring a channel failed, with why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Favorit wurde nicht gespeichert: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9049,6 +10555,12 @@
     "The file's default" : {
       "comment" : "The audio language row with no language set.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard der Datei"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9084,6 +10596,12 @@
     "This collection isn't available" : {
       "comment" : "A collection's page when it's gone.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sammlung ist nicht verfügbar"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9119,6 +10637,12 @@
     "This deletes every download on this device, for all servers and profiles." : {
       "comment" : "Settings → Downloads → Delete all downloads: the question's message.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit werden alle Downloads auf diesem Gerät gelöscht, für alle Server und Profile."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9154,6 +10678,12 @@
     "This is how subtitles look." : {
       "comment" : "The subtitle style's preview line.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So sehen Untertitel aus."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9189,6 +10719,12 @@
     "This library isn't available" : {
       "comment" : "A library's page when it's gone.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Mediathek ist nicht verfügbar"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9224,6 +10760,12 @@
     "This playlist isn't available" : {
       "comment" : "A playlist's page when it's gone.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Playlist ist nicht verfügbar"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9259,6 +10801,12 @@
     "This server can't search for subtitles: it may need an update." : {
       "comment" : "Find Subtitles…: an older server.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Server kann keine Untertitel suchen: Vielleicht braucht er ein Update."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9294,6 +10842,12 @@
     "This sign-in can't change them: change them in Pley on the web." : {
       "comment" : "The account page, when this sign-in can't change the track defaults.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Anmeldung kann sie nicht ändern: Ändere sie in Pley im Web."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9329,6 +10883,12 @@
     "This title isn't available" : {
       "comment" : "An item's page when it's gone.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Titel ist nicht verfügbar"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9364,6 +10924,12 @@
     "Title" : {
       "comment" : "A library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9399,6 +10965,12 @@
     "Tomorrow, %@" : {
       "comment" : "Live TV: a program's times on the next day: \"Tomorrow, 6:00 PM – 6:30 PM\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgen, %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9434,6 +11006,12 @@
     "Track %lld" : {
       "comment" : "VoiceOver: a track's number on its album.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9469,6 +11047,12 @@
     "Tracks" : {
       "comment" : "A search group.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9504,6 +11088,12 @@
     "Try again" : {
       "comment" : "A failed download's menu, or a failed screen's button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9539,6 +11129,12 @@
     "Undo" : {
       "comment" : "A toast's button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9574,6 +11170,12 @@
     "Unwatched" : {
       "comment" : "A library filter, and a smart filter's words.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9609,6 +11211,12 @@
     "Version %lld" : {
       "comment" : "Media info: a file without an edition name, when there are several.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9644,6 +11252,12 @@
     "Versions" : {
       "comment" : "Details: the versions (files).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versionen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9679,6 +11293,12 @@
     "Video" : {
       "comment" : "Media info: a video stream.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9714,6 +11334,12 @@
     "Waiting for Wi-Fi" : {
       "comment" : "A download's status while it waits for Wi-Fi.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf WLAN"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9749,6 +11375,12 @@
     "Waiting for your server" : {
       "comment" : "A download's status while the server can't be reached.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf deinen Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9784,6 +11416,12 @@
     "Waiting to download" : {
       "comment" : "A download's status before it starts.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf Download"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9819,6 +11457,12 @@
     "Watch without your server" : {
       "comment" : "Me → Downloads' hint.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne deinen Server schauen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9854,6 +11498,12 @@
     "Watched" : {
       "comment" : "A library filter, and a smart filter's words.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9889,6 +11539,12 @@
     "When the audio is in another language" : {
       "comment" : "A subtitle mode.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn der Ton in einer anderen Sprache ist"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9924,6 +11580,12 @@
     "Writing" : {
       "comment" : "A person's page: titles they wrote.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drehbuch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9959,6 +11621,12 @@
     "Year" : {
       "comment" : "A library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jahr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9994,6 +11662,12 @@
     "Yesterday, %@" : {
       "comment" : "Live TV: a program's times on the day before.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestern, %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10029,6 +11703,12 @@
     "Your best rated first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine beste Bewertung zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10064,6 +11744,12 @@
     "Your lowest rated first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine schlechteste Bewertung zuerst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10099,6 +11785,12 @@
     "Your rating" : {
       "comment" : "A library sort.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Bewertung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10134,6 +11826,24 @@
     "and %lld more" : {
       "comment" : "After the first names of a crew line: \"A, B, C, D and 2 more\".",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "und %lld weitere"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "und %lld weitere"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -10259,6 +11969,12 @@
     "audio.automaticPlain" : {
       "comment" : "The audio picker's Automatic when the tracks don't say their language (Spanish: la pista, feminine).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10300,6 +12016,12 @@
     "collection" : {
       "comment" : "VoiceOver: what a collection card is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammlung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10335,6 +12057,12 @@
     "iPhone and iPad" : {
       "comment" : "About: the devices this app is for, \"Pley 1.0 (build 12) for iPhone and iPad\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone und iPad"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10370,6 +12098,12 @@
     "music playlist" : {
       "comment" : "VoiceOver: what a music playlist card is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik-Playlist"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10405,6 +12139,12 @@
     "on %@" : {
       "comment" : "VoiceOver: the device a history entry played on, \"on Pixel 9\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10440,6 +12180,12 @@
     "on now" : {
       "comment" : "VoiceOver, Live TV's guide: the program is on now.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "läuft gerade"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10475,6 +12221,12 @@
     "playlist" : {
       "comment" : "VoiceOver: what a playlist card is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10510,6 +12262,12 @@
     "rated %@" : {
       "comment" : "VoiceOver: the content rating, \"rated PG-13\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altersfreigabe %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10545,6 +12303,12 @@
     "scanning" : {
       "comment" : "VoiceOver: a library being scanned.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wird gescannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10580,6 +12344,12 @@
     "smart collection" : {
       "comment" : "VoiceOver: what a smart collection card is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "intelligente Sammlung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10615,6 +12385,12 @@
     "smart playlist" : {
       "comment" : "VoiceOver: what a smart playlist card is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "intelligente Playlist"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10650,6 +12426,12 @@
     "something went wrong" : {
       "comment" : "A failed download's reason when there's none: \"Didn't download: something went wrong\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "etwas ist schiefgelaufen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10685,6 +12467,12 @@
     "something went wrong: try again" : {
       "comment" : "An error without words of its own, in lower case: it follows \"Couldn't …: \".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "etwas ist schiefgelaufen: Versuch es noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10720,6 +12508,12 @@
     "watched" : {
       "comment" : "VoiceOver, after an episode's length.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10755,6 +12549,12 @@
     "“%@”" : {
       "comment" : "A request card: the decline's reason, quoted.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
