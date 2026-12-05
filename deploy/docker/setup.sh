@@ -172,7 +172,7 @@ pley_groups() {
         *compose.rockchip.extra.yaml*) printf '%s ' "$(setting PLEY_ROCKCHIP_EXTRA_GID '')" ;;
     esac
     case $(setting COMPOSE_FILE compose.yaml) in
-        *compose.mali.yaml*) printf '%s ' "$(setting PLEY_MALI_GID '')" ;;
+        *compose.mali.yaml*) printf '%s ' "$(setting PLEY_MALI_GID "$(setting PLEY_ROCKCHIP_GID '')")" ;;
     esac
 }
 
@@ -243,26 +243,24 @@ EOF
 # Rockchip's Mali GPU, on its vendor driver: compose.mali.yaml tone maps HDR
 # on it with this system's Mali driver. Pointed out beside Rockchip's add-on,
 # never turned on: it hands Pley a kernel driver with flaws attackers have
-# used (README.md, Security). Its group, where Pley doesn't have it already
-# (and it isn't root's, unless anyone may open it), and the driver, where it
-# isn't where the add-on looks; neither where .env already sets it.
-mali='' mali_gid='' mali_library=''
+# used (README.md, Security). Its group, where it isn't MPP's (and isn't
+# root's, unless anyone may open it), and the driver, where it isn't where
+# the add-on looks; neither where .env already sets it.
+mali='' mali_also=''
 if [ -n "$rockchip" ] && [ -z "$rockchip_skipped" ] && [ -c /dev/mali0 ]; then
-    if [ "$(stat -c %g /dev/mali0)" != 0 ]; then
-        mali=1 mali_gid=$(stat -c %g /dev/mali0)
+    mali_gid=$(stat -c %g /dev/mali0)
+    if [ "$mali_gid" != 0 ]; then
+        mali=1
+        [ "$mali_gid" = "$(stat -c %g /dev/mpp_service)" ] || [ -n "$(setting PLEY_MALI_GID '')" ] ||
+            mali_also=" and PLEY_MALI_GID=$mali_gid to .env"
     elif [ $((0$(stat -c %a /dev/mali0) & 6)) = 6 ]; then
         mali=1
     fi
     [ -e /usr/lib/aarch64-linux-gnu/libmali.so.1 ] || [ -n "$(setting PLEY_MALI_LIBRARY '')" ] ||
-        mali_library=", and set PLEY_MALI_LIBRARY to this system's libmali.so.1"
+        mali_also="$mali_also, and set PLEY_MALI_LIBRARY to this system's libmali.so.1"
 fi
-# $1: the groups Pley has without the Mali add-on.
 mali_hint() {
-    mh_group=''
-    if [ -n "$mali_gid" ] && [ -z "$(setting PLEY_MALI_GID '')" ]; then
-        case " $1 " in *" $mali_gid "*) ;; *) mh_group=" and PLEY_MALI_GID=$mali_gid to .env" ;; esac
-    fi
-    say "Found Rockchip's Mali GPU (/dev/mali0), left off: it can tone map HDR with this system's Mali driver, but hands Pley a kernel driver with flaws attackers have used (README.md, Security). To turn it on, add compose.mali.yaml to COMPOSE_FILE$mh_group$mali_library."
+    say "Found Rockchip's Mali GPU (/dev/mali0), left off: it can tone map HDR with this system's Mali driver, but hands Pley a kernel driver with flaws attackers have used (README.md, Security). To turn it on, add compose.mali.yaml to COMPOSE_FILE$mali_also."
 }
 
 # ---- .env, on the first run ------------------------------------------------
@@ -306,7 +304,7 @@ if [ ! -f .env ]; then
             files="$files${sep}compose.rockchip.apparmor.yaml"
             say "Docker uses AppArmor here, which keeps Rockchip's MPP from the device tree it tells the chip by: Pley runs without Docker's AppArmor profile (compose.rockchip.apparmor.yaml)."
         fi
-        [ -z "$mali" ] || mali_hint "$gid $(stat -c %g /dev/mpp_service) $extra_gid"
+        [ -z "$mali" ] || mali_hint
     elif [ -n "$rockchip" ]; then
         say "Found Rockchip's video engines (/dev/mpp_service), left off: $rockchip_skipped (README.md, Hardware transcoding)."
     fi
@@ -345,7 +343,7 @@ else
             fi
             case $files in
                 *compose.mali.yaml*) ;;
-                *) [ -z "$mali" ] || mali_hint "$(pley_groups)" ;;
+                *) [ -z "$mali" ] || mali_hint ;;
             esac
             ;;
         *)
