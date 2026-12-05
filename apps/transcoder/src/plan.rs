@@ -15,10 +15,10 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use pley_transcoder_api::{
-    AudioCodec, AudioMode, AudioPlan, Capabilities, DolbyVisionLayer, DolbyVisionMode, DynamicRange, EncoderInfo,
-    FileContainer, HwAccel, JobRequest, MediaInfo, MediaStream, SegmentFormat, StreamKind, TonemapMode, TonemapQuality,
-    TonemapSpeed, Tonemapper, VideoCodec, VideoMode, VideoPlan, VideoRequest, decode_key, default_video_kbps,
-    is_text_subtitle_codec,
+    AudioCodec, AudioMode, AudioPlan, CPU_DECODING_WARNING, Capabilities, DolbyVisionLayer, DolbyVisionMode,
+    DynamicRange, EncoderInfo, FileContainer, HwAccel, JobRequest, MediaInfo, MediaStream, SegmentFormat, StreamKind,
+    TonemapMode, TonemapQuality, TonemapSpeed, Tonemapper, VideoCodec, VideoMode, VideoPlan, VideoRequest, decode_key,
+    default_video_kbps, is_text_subtitle_codec,
 };
 
 use crate::devices::{qsv_device, vaapi_device};
@@ -1212,16 +1212,20 @@ impl Plan {
                             "the tone mapper reads its HDR10+ metadata, which only FFmpeg's decoder brings".to_owned()
                         } else if reshaped_on_cpu {
                             "tonemapx reshapes its Dolby Vision profile 5".to_owned()
-                        } else if !decodes && ff.caps.rockchip_chip_unknown && key != "h264" {
-                            // MPP takes the chip for one with H.264 alone; the
-                            // start-up log says which Docker option is missing.
-                            "Rockchip's MPP can't read the device tree, so it decodes H.264 alone".to_owned()
+                        } else if !decodes
+                            && ff.caps.rockchip_chip_unknown
+                            && matches!(key.as_str(), "hevc" | "hevc10" | "vp9" | "vp9-10" | "av1")
+                        {
+                            // MPP takes the chip for an older one, which has
+                            // these codecs' decoders; the start-up log says
+                            // which Docker option is missing.
+                            "Rockchip's MPP can't read the device tree, so it decodes no HEVC, VP9 or AV1".to_owned()
                         } else if !decodes {
                             format!("no start-up test showed Rockchip's decoder taking {key}")
                         } else {
                             format!("no start-up test showed RGA bringing {key} to memory in 10 bits (P010)")
                         };
-                        warnings.push(format!("decoding on the CPU: {why}"));
+                        warnings.push(format!("{CPU_DECODING_WARNING}{why}"));
                     }
                     // Frames that come to memory are scaled by the GPU that
                     // decoded them first, where its pipeline handles the codec;
@@ -4225,7 +4229,14 @@ mod tests {
         ff.caps.rockchip_chip_unknown = true;
         assert_eq!(
             cpu_decoding(&Plan::build(&request(), &hdr, &ff, None).unwrap()).as_deref(),
-            Some("Rockchip's MPP can't read the device tree, so it decodes H.264 alone")
+            Some("Rockchip's MPP can't read the device tree, so it decodes no HEVC, VP9 or AV1")
+        );
+        // Not for a codec the older chips decode too: its own test failed.
+        let mut sdr = media(DynamicRange::Sdr, None);
+        sdr.streams[0].codec = "mpeg2video".into();
+        assert_eq!(
+            cpu_decoding(&Plan::build(&request(), &sdr, &ff, None).unwrap()).as_deref(),
+            Some("no start-up test showed Rockchip's decoder taking mpeg2video")
         );
     }
 
@@ -4249,7 +4260,7 @@ mod tests {
 
     /// Why the job says the CPU decodes for Rockchip's encoder, if it does.
     fn cpu_decoding(plan: &Plan) -> Option<String> {
-        plan.warnings.iter().find_map(|w| w.strip_prefix("decoding on the CPU: ")).map(str::to_owned)
+        plan.warnings.iter().find_map(|w| w.strip_prefix(CPU_DECODING_WARNING)).map(str::to_owned)
     }
 
     /// An RK3588 board whose Mali GPU passed the start-up test of OpenCL's

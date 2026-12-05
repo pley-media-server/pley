@@ -1525,6 +1525,9 @@ pub struct JobCreated {
     pub segment_count: u32,
     pub video: Option<VideoPlan>,
     pub audio: Option<AudioPlan>,
+    /// What the job notes about how it runs, said in Playback details and
+    /// on the Dashboard, such as why the CPU decodes
+    /// ([`CPU_DECODING_WARNING`]).
     pub warnings: Vec<String>,
     /// The lower renditions made of [`JobRequest::variants`]: with any, the
     /// job is played from its `master.m3u8`.
@@ -1719,6 +1722,11 @@ pub struct SubtitleRequest {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rest: bool,
 }
+
+/// How a job's warning starts that says why the CPU decodes for a GPU's
+/// encoder ([`JobCreated::warnings`]): how the job runs, never why its
+/// video must be converted.
+pub const CPU_DECODING_WARNING: &str = "decoding on the CPU: ";
 
 /// Header of a `partial` subtitles answer: `1` when the track is complete.
 pub const SUBTITLES_COMPLETE_HEADER: &str = "x-pley-complete";

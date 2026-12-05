@@ -61,7 +61,7 @@ impl Ffmpeg {
                 gpu_summary(&cached.caps),
             );
             warn_of_unknown_chip(&cached.caps);
-            warn_of_closed_rockchip_devices();
+            warn_of_closed_rockchip_devices(&cached.caps);
             hint_at_mali(&cached.caps, cached.tonemap_opencl);
             return Self { ffmpeg, ffprobe, caps: cached.caps, segment_times_relative: cached.segment_times_relative };
         }
@@ -79,7 +79,7 @@ impl Ffmpeg {
                 gpu_summary(&caps),
             );
             warn_of_unknown_chip(&caps);
-            warn_of_closed_rockchip_devices();
+            warn_of_closed_rockchip_devices(&caps);
             hint_at_mali(&caps, tonemap_opencl);
             let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative, tonemap_opencl };
             if let Ok(json) = serde_json::to_vec_pretty(&file) {
@@ -268,10 +268,14 @@ fn warn_of_unknown_chip(caps: &Capabilities) {
     }
 }
 
-/// Rockchip's devices that Pley may not open, said at every start: a test
-/// by hand as root opens them, and nothing else would say why the CPU
-/// decodes ([`devices::rockchip_devices_closed`]).
-fn warn_of_closed_rockchip_devices() {
+/// Rockchip's devices that Pley may not open, said at every start where
+/// FFmpeg has Rockchip's decoder: a test by hand as root opens them, and
+/// nothing else would say why the CPU decodes
+/// ([`devices::rockchip_devices_closed`]).
+fn warn_of_closed_rockchip_devices(caps: &Capabilities) {
+    if !caps.hwaccels.iter().any(|h| h == "rkmpp") {
+        return;
+    }
     for device in devices::rockchip_devices_closed() {
         tracing::warn!("{}", closed_device_warning(device));
     }
@@ -1354,7 +1358,9 @@ async fn detect_gpu_pipelines(
     // these pass decides whether jobs decode a codec on the chip or on the
     // CPU, which can't keep up with 4K HDR, and nothing else would say why.
     // Not one that didn't finish: tried alone, each that hangs would hold
-    // the start up for its whole timeout.
+    // the start up for its whole timeout. Nor where Pley may not open MPP's
+    // or RGA's device, which the start-up log names: every test fails again.
+    let rockchip_closed = !devices::rockchip_devices_closed().is_empty();
     let run_rockchip_test = |args: Vec<String>, what: String| {
         let first = run_logged(args.clone());
         let limiter = limiter.clone();
@@ -1363,8 +1369,8 @@ async fn detect_gpu_pipelines(
             if passed(&first) {
                 return true;
             }
-            if first.is_none() {
-                tracing::info!("Rockchip's test of {what} failed: {}", ffmpeg_said(None));
+            if first.is_none() || rockchip_closed {
+                tracing::info!("Rockchip's test of {what} failed: {}", ffmpeg_said(first.as_ref()));
                 return false;
             }
             let again = {
