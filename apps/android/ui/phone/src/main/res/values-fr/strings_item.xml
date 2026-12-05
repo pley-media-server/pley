@@ -85,6 +85,17 @@
     <string name="item_action_go_to_season">Aller à la saison</string>
     <string name="item_action_open">Ouvrir</string>
 
+    <string name="item_action_delete">Supprimer…</string>
+    <string name="item_deleting">Suppression…</string>
+    <string name="item_delete_movie_title">Supprimer ce film ?</string>
+    <string name="item_delete_season_title">Supprimer cette saison ?</string>
+    <string name="item_delete_episode_title">Supprimer cet épisode ?</string>
+    <string name="item_delete_movie_body">Les fichiers de %1$s seront supprimés du disque. Impossible de revenir en arrière.</string>
+    <string name="item_delete_season_body">Les fichiers de chaque épisode de %1$s de %2$s seront supprimés du disque. Impossible de revenir en arrière.</string>
+    <string name="item_delete_episode_body">Les fichiers de %1$s seront supprimés du disque. Impossible de revenir en arrière.</string>
+    <string name="item_delete_confirm">Supprimer</string>
+    <string name="item_deleted">Supprimé : « %1$s »</string>
+
     <string name="person_movies">Films</string>
     <string name="person_shows">Séries</string>
     <string name="person_in_libraries">%1$s dans vos bibliothèques</string>

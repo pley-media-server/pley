@@ -55,6 +55,14 @@
       "noTvdbId": "TMDB knows no TheTVDB id for this show, which Sonarr needs: add it to Sonarr by hand",
       "qualityProfile": "choose {{service}}'s quality profile in Settings → Requests",
       "rootFolder": "choose {{service}}'s root folder in Settings → Requests"
+    },
+    "delete": {
+      "notSet": "Pley deletes titles through {{service}}: add its address and API key in Settings → Requests",
+      "notThere": "{{service}} doesn't have this title, so Pley can't delete it",
+      "notTheirs": "{{service}} doesn't manage {{file}}, so Pley can't delete this title",
+      "noFiles": "this title has no files to delete",
+      "notInLibrary": "{{file}} isn't in one of the library's folders, so Pley won't delete it",
+      "noWrite": "Pley can't delete files in this library's folders: give it write access to them, or have Radarr and Sonarr delete titles in Settings → Requests"
     }
   }
 }

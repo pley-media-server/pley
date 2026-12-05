@@ -1264,6 +1264,8 @@ The manifest asks for SceneGraph 1.2, which every Roku OS from 9 runs.
 ## Known limits
 
 - No playback speed or audio delay: the Video node has neither.
+- No deleting titles: it takes the `server` permission, which the server
+  never gives to a TV's code ([API.md](API.md#deleting-titles)).
 - Live updates need an `http://` server; with `https://`, Home and the
   requests' summary refresh once a minute, the requests, Discover's Your
   requests and a title page with a request each 30 s. The remote on other

@@ -9,6 +9,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- An administrator can delete a movie, a season or an episode, files
+  included, from its More menu in the web app. Pley deletes the files, which
+  needs write access to the media folders, or Settings → Requests has Radarr
+  or Sonarr delete them, then keep the title unmonitored or remove it.
+
 ### Changed
 
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on

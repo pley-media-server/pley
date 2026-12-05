@@ -353,6 +353,12 @@ pub fn is_playable_extension(path: &Path) -> bool {
     VIDEO_EXTENSIONS.contains(&ext.as_str()) || AUDIO_EXTENSIONS.contains(&ext.as_str())
 }
 
+/// Whether `path` is named as a sidecar file: a picture, subtitles or an NFO
+/// file.
+pub fn is_sidecar_file(path: &Path) -> bool {
+    is_sidecar(&extension(path))
+}
+
 /// Whether a file with this extension is a sidecar file: a picture,
 /// subtitles or an NFO file, kept by name rather than as media.
 fn is_sidecar(ext: &str) -> bool {

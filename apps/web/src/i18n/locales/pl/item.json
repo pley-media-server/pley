@@ -129,7 +129,19 @@
       "season": "Wyszukiwanie czołówek i napisów końcowych w tym sezonie…",
       "show": "Wyszukiwanie czołówek i napisów końcowych we wszystkich sezonach…",
       "item": "Wyszukiwanie czołówki i napisów końcowych w tej pozycji…"
-    }
+    },
+    "delete": "Usuń…",
+    "deleteTitle": {
+      "movie": "Usunąć ten film?",
+      "season": "Usunąć ten sezon?",
+      "episode": "Usunąć ten odcinek?"
+    },
+    "deleteMessage": {
+      "movie": "Pliki tytułu <name>{{title}}</name> zostaną usunięte z dysku. Tego nie da się cofnąć.",
+      "season": "Pliki wszystkich odcinków: <name>{{title}}</name>, {{show}}, zostaną usunięte z dysku. Tego nie da się cofnąć.",
+      "episode": "Pliki odcinka <name>{{title}}</name> zostaną usunięte z dysku. Tego nie da się cofnąć."
+    },
+    "deleted": "Usunięto „{{title}}”"
   },
   "edit": {
     "menu": {

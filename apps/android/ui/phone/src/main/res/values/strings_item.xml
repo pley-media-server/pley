@@ -90,6 +90,18 @@
     <string name="item_action_go_to_season">Go to season</string>
     <string name="item_action_open">Open</string>
 
+    <!-- Deleting a title through Radarr or Sonarr (an administrator's phone). -->
+    <string name="item_action_delete">Delete…</string>
+    <string name="item_deleting">Deleting…</string>
+    <string name="item_delete_movie_title">Delete this movie?</string>
+    <string name="item_delete_season_title">Delete this season?</string>
+    <string name="item_delete_episode_title">Delete this episode?</string>
+    <string name="item_delete_movie_body">The files of %1$s will be deleted from disk. This can\'t be undone.</string>
+    <string name="item_delete_season_body">The files of every episode in %1$s of %2$s will be deleted from disk. This can\'t be undone.</string>
+    <string name="item_delete_episode_body">The files of %1$s will be deleted from disk. This can\'t be undone.</string>
+    <string name="item_delete_confirm">Delete</string>
+    <string name="item_deleted">Deleted “%1$s”</string>
+
     <!-- Person pages (PersonPage.tsx). -->
     <string name="person_movies">Movies</string>
     <string name="person_shows">Shows</string>

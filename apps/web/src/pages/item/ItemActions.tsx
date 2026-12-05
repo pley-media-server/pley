@@ -1,19 +1,22 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
-import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, RefreshCw } from "lucide-react";
+import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, RefreshCw, Trash2 } from "lucide-react";
 import { api, errorMessage } from "@/api/client";
-import { useRefreshItem } from "@/api/hooks";
+import { useDeleteItem, useRefreshItem } from "@/api/hooks";
 import { collectable } from "@/api/lists";
 import type { ItemDetail, MediaFile } from "@/api/types";
 import { useAuth } from "@/auth";
 import { useListMenu } from "@/components/lists/ListMenu";
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu";
+import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { IconButton } from "@/components/ui";
 import { downloadName, fileUrl, saveFile } from "@/lib/download";
 import { formatBytes } from "@/lib/format";
 import { appShell } from "@/lib/shell";
+import { itemUrl, libraryUrl } from "@/lib/urls";
 import { EditDialogs, editActions, type EditDialog } from "./EditMenu";
 
 /** Kinds whose intro and credits can be detected. */
@@ -22,7 +25,7 @@ const ANALYZABLE = new Set(["movie", "show", "season", "episode"]);
 /**
  * The "More" menu of an item page: downloading the file, playlists and
  * collections, then (for administrators) editing and maintenance, each
- * with its name. `file` is the version the page plays (the first if not
+ * with its name, and deleting the title through Radarr or Sonarr. `file` is the version the page plays (the first if not
  * given).
  */
 export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; file?: MediaFile }) {
@@ -33,6 +36,7 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   const refresh = useRefreshItem();
   const analyze = useMutation({ mutationFn: (id: number) => api.post<void>(`/api/items/${id}/analyze`) });
   const [dialog, setDialog] = useState<EditDialog | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const admin = user.is_admin;
   const edits = admin ? editActions(item) : [];
@@ -40,6 +44,9 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   const playlists = item.kind === "audiobook" ? null : lists;
   const canCollect = admin && collectable(item);
   const canAnalyze = admin && ANALYZABLE.has(item.kind);
+  // The server says whether this account may (administrators, where Radarr
+  // or Sonarr is set up).
+  const canDelete = admin && item.deletable === true;
   // The Android app's web view keeps no files (the app downloads on its own).
   const download = file && appShell() !== "android" ? file : null;
   if (!playlists && !admin && !download) return null;
@@ -118,10 +125,64 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
                 {t("actions.findMarkers")}
               </MenuItem>
             ) : null}
+            {canDelete ? (
+              <>
+                <MenuSeparator />
+                <MenuItem icon={<Trash2 />} danger onClick={() => (close(), setDeleting(true))}>
+                  {t("actions.delete")}
+                </MenuItem>
+              </>
+            ) : null}
           </>
         )}
       </Menu>
       <EditDialogs item={item} dialog={dialog} onClose={() => setDialog(null)} />
+      {canDelete ? <DeleteDialog item={item} open={deleting} onClose={() => setDeleting(false)} /> : null}
     </>
+  );
+}
+
+/** The kinds that can be deleted, and so the words of the dialog. */
+type Deletable = "movie" | "season" | "episode";
+
+/**
+ * Asks before deleting a title through Radarr or Sonarr, then leaves its
+ * page for the one above it: an episode's season, a season's show, a
+ * movie's library.
+ */
+function DeleteDialog({ item, open, onClose }: { item: ItemDetail; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation(["item", "common"]);
+  const toast = useToast();
+  const navigate = useNavigate();
+  const remove = useDeleteItem();
+  const kind: Deletable = item.kind === "movie" || item.kind === "season" ? item.kind : "episode";
+  const above = kind === "movie" || item.parent_id == null ? libraryUrl(item.library_id) : itemUrl(item.parent_id);
+  return (
+    <ConfirmModal
+      open={open}
+      onClose={onClose}
+      title={t(`actions.deleteTitle.${kind}`)}
+      message={
+        <Trans
+          t={t}
+          i18nKey={`actions.deleteMessage.${kind}`}
+          values={{ title: item.title, show: item.parent_title ?? "" }}
+          components={{ name: <strong className="text-fg" /> }}
+        />
+      }
+      confirmLabel={t("common:actions.delete")}
+      danger
+      loading={remove.isPending}
+      onConfirm={() =>
+        remove.mutate(item.id, {
+          onSuccess: () => {
+            onClose();
+            toast.success(t("actions.deleted", { title: item.title }));
+            void navigate(above, { replace: true });
+          },
+          onError: (e) => toast.error(errorMessage(e)),
+        })
+      }
+    />
   );
 }

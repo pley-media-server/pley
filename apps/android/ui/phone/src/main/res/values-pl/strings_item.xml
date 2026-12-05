@@ -81,6 +81,18 @@
     <string name="item_action_go_to_show">Przejdź do serialu</string>
     <string name="item_action_go_to_season">Przejdź do sezonu</string>
     <string name="item_action_open">Otwórz</string>
+
+    <string name="item_action_delete">Usuń…</string>
+    <string name="item_deleting">Usuwanie…</string>
+    <string name="item_delete_movie_title">Usunąć ten film?</string>
+    <string name="item_delete_season_title">Usunąć ten sezon?</string>
+    <string name="item_delete_episode_title">Usunąć ten odcinek?</string>
+    <string name="item_delete_movie_body">Pliki tytułu %1$s zostaną usunięte z dysku. Tego nie da się cofnąć.</string>
+    <string name="item_delete_season_body">Pliki wszystkich odcinków: %1$s, %2$s, zostaną usunięte z dysku. Tego nie da się cofnąć.</string>
+    <string name="item_delete_episode_body">Pliki odcinka %1$s zostaną usunięte z dysku. Tego nie da się cofnąć.</string>
+    <string name="item_delete_confirm">Usuń</string>
+    <string name="item_deleted">Usunięto „%1$s”</string>
+
     <string name="person_movies">Filmy</string>
     <string name="person_shows">Seriale</string>
     <string name="person_in_libraries">%1$s w twoich bibliotekach</string>

@@ -57,6 +57,14 @@
       "noTvdbId": "TMDB nie zna identyfikatora TheTVDB tego serialu, a Sonarr go wymaga: dodaj serial ręcznie w aplikacji Sonarr",
       "qualityProfile": "wybierz profil jakości dla aplikacji {{service}} w sekcji Ustawienia → Prośby",
       "rootFolder": "wybierz folder główny dla aplikacji {{service}} w sekcji Ustawienia → Prośby"
+    },
+    "delete": {
+      "notSet": "Pley usuwa tytuły przez aplikację {{service}}: dodaj jej adres i klucz API w sekcji Ustawienia → Prośby",
+      "notThere": "{{service}} nie ma tego tytułu, więc Pley nie może go usunąć",
+      "notTheirs": "{{service}} nie zarządza plikiem {{file}}, więc Pley nie może usunąć tego tytułu",
+      "noFiles": "ten tytuł nie ma plików do usunięcia",
+      "notInLibrary": "Plik {{file}} nie znajduje się w żadnym z folderów biblioteki, więc Pley go nie usunie",
+      "noWrite": "Pley nie może usuwać plików w folderach tej biblioteki: nadaj mu prawo zapisu w nich albo zleć usuwanie tytułów aplikacjom Radarr i Sonarr w sekcji Ustawienia → Prośby"
     }
   }
 }

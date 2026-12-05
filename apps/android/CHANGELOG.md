@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- An administrator can delete a movie, a season or an episode, files
+  included, from its More menu on a phone or tablet.
+
 ## [0.1.24] - 2026-12-04
 
 ### Added
