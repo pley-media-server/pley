@@ -1,14 +1,14 @@
 // Checks the app's words (locales/<language>/<area>.json) and the code that
 // names them, as the other apps' tests check theirs: every language has
 // English's areas and keys, every plural form it counts in and the same
-// {{values}}; French, Spanish and Polish keep their punctuation; every key
-// the code names with t("…") is in English, and every English word is
-// named by the code. scripts/test.mjs runs it before the unit tests.
+// {{values}}; French, Spanish, Polish and German keep their punctuation;
+// every key the code names with t("…") is in English, and every English
+// word is named by the code. scripts/test.mjs runs it before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl"];
+const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"];
 // The plural forms each language counts in, as CLDR has them.
 const FORMS = {
   en: ["one", "other"],
@@ -17,6 +17,7 @@ const FORMS = {
   "zh-CN": ["other"],
   "zh-TW": ["other"],
   pl: ["one", "few", "many", "other"],
+  de: ["one", "other"],
 };
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 const VALUE = /\{\{\s*([^,}\s]+)[^}]*\}\}/g;
@@ -136,6 +137,12 @@ export function checkLocales(root) {
           // Polish quotes open low and close high („…”), with no space before : ; ? or !.
           const count = (c) => [...text].filter((x) => x === c).length;
           if (/[“"]/.test(text) || count("„") !== count("”")) problems.push(`${where} needs Polish quotes („…”): ${text}`);
+          if (/\s[:;?!]/.test(text)) problems.push(`${where} has a space before a colon, a semicolon, a question or an exclamation mark: ${text}`);
+        }
+        if (language === "de") {
+          // German quotes open low and close high („…“), with no space before : ; ? or !.
+          const count = (c) => [...text].filter((x) => x === c).length;
+          if (/[”"]/.test(text) || count("„") !== count("“")) problems.push(`${where} needs German quotes („…“): ${text}`);
           if (/\s[:;?!]/.test(text)) problems.push(`${where} has a space before a colon, a semicolon, a question or an exclamation mark: ${text}`);
         }
       }

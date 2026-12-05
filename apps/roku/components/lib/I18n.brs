@@ -1,5 +1,6 @@
 ' The languages the app is in: English, French, Spanish, Simplified and
-' Traditional Chinese and Polish, and the words of each, looked up with t().
+' Traditional Chinese, Polish and German, and the words of each, looked up
+' with t().
 '
 ' The words are in locales/<language>/<area>.json, in the format of the
 ' other apps' catalogs (i18next's: nested keys, {{name}} for values,
@@ -16,11 +17,12 @@
 ' for each request, the tests) reads that instead.
 
 function i18nLanguages() as object
-    return ["en", "fr", "es", "zh-CN", "zh-TW", "pl"]
+    return ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"]
 end function
 
 ' The language Pley has for a tag ("fr-CA", "FR_ca", "fr" → "fr",
-' "pl_PL" → "pl", "zh-Hant" → "zh-TW", "zh" → "zh-CN"); "" for none.
+' "pl_PL" → "pl", "de_AT" → "de", "zh-Hant" → "zh-TW", "zh" → "zh-CN");
+' "" for none.
 function i18nSupported(tag as dynamic) as string
     if GetInterface(tag, "ifString") = invalid then return ""
     parts = LCase(tag.Trim().Replace("_", "-")).Split("-")
@@ -153,10 +155,10 @@ function i18nHasCjk(text as dynamic) as boolean
 end function
 
 ' A language's name in itself: "English", "Français", "Español",
-' "简体中文", "繁體中文", "Polski". The Chinese keys need quotes: a hyphen
-' in a BrightScript name would read as a minus.
+' "简体中文", "繁體中文", "Polski", "Deutsch". The Chinese keys need quotes:
+' a hyphen in a BrightScript name would read as a minus.
 function i18nName(language as string) as string
-    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski" }
+    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski", de: "Deutsch" }
     name = names[language]
     if name = invalid then return language
     return name
@@ -183,9 +185,9 @@ end sub
 ' --- Counting ---
 
 ' The plural form of n in language, as CLDR has it: English "one" is
-' exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French and
-' Spanish say "many" for a whole number of millions (1 000 000, 2 000 000…);
-' Chinese has only "other". Polish counts in four: "one" is 1, "few" a
+' exactly 1, as is German's; French "one" is 0 to 1.99…; Spanish "one" is
+' 1. French and Spanish say "many" for a whole number of millions
+' (1 000 000, 2 000 000…); Chinese has only "other". Polish counts in four: "one" is 1, "few" a
 ' whole number ending in 2 to 4 but not 12 to 14 (2, 3, 24), "many" every
 ' other whole number (0, 5, 12, 25), "other" one with a fraction (1,5).
 function i18nPluralForm(language as string, n as dynamic) as string
@@ -193,7 +195,7 @@ function i18nPluralForm(language as string, n as dynamic) as string
     value = i18nNumeric(n)
     if value < 0 then value = -value
     whole = Int(value)
-    if language = "en"
+    if language = "en" or language = "de"
         if value = 1 then return "one"
         return "other"
     end if
@@ -217,9 +219,10 @@ end function
 ' --- Numbers ---
 
 ' n as the language shown writes it: "12,345" in English and Chinese,
-' "12 345" in French and Polish (a no-break space), "12.345" in Spanish;
-' Spanish and Polish group from five digits ("1234"). Decimals, when
-' given, after "." or "," (a "." in Chinese, a "," in Polish).
+' "12 345" in French and Polish (a no-break space), "12.345" in Spanish
+' and German; Spanish and Polish group from five digits ("1234"), German
+' from four ("1.234"). Decimals, when given, after "." or "," (a "." in
+' Chinese, a "," in Polish and German).
 function i18nNumber(n as dynamic, decimals = 0 as integer) as string
     value = i18nNumeric(n)
     language = i18nLanguage()
@@ -244,7 +247,7 @@ function i18nNumber(n as dynamic, decimals = 0 as integer) as string
         ' Roku's system font may not have U+202F.
         group = Chr(160)
         point = ","
-    else if language = "es"
+    else if language = "es" or language = "de"
         group = "."
         point = ","
     else if language = "pl"

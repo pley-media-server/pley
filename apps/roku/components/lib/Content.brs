@@ -842,11 +842,11 @@ function contentSubtitleName(track as object, language as string) as string
     return name
 end function
 
-' Whether a track's name says it is forced, in English, French, Spanish or
-' Polish ("Forced", "English (Forced)", "Français (forcés)", "Forzados",
-' "Polski (wymuszone)").
+' Whether a track's name says it is forced, in English, French, Spanish,
+' Polish or German ("Forced", "English (Forced)", "Français (forcés)",
+' "Forzados", "Polski (wymuszone)", "Deutsch (erzwungen)").
 function contentSaysForced(name as string) as boolean
-    re = CreateObject("roRegex", "(^|[^a-z0-9])(forced|forcée?s?|forzad[oa]s?|wymuszon[aey])($|[^a-z0-9])", "i")
+    re = CreateObject("roRegex", "(^|[^a-z0-9])(forced|forcée?s?|forzad[oa]s?|wymuszon[aey]|erzwungene?)($|[^a-z0-9])", "i")
     return re.IsMatch(name)
 end function
 

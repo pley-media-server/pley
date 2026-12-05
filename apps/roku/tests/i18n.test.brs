@@ -37,18 +37,22 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nSupported("pl"), "pl")
     tkEqual(i18nSupported("pl-PL"), "pl")
     tkEqual(i18nSupported("pl_PL"), "pl", "Roku's own locale")
-    tkEqual(i18nSupported("de_DE"), "")
+    tkEqual(i18nSupported("de"), "de")
+    tkEqual(i18nSupported("de_AT"), "de", "German of any region")
+    tkEqual(i18nSupported("de-CH"), "de")
+    tkEqual(i18nSupported("it_IT"), "")
     tkEqual(i18nSupported(""), "")
     tkEqual(i18nSupported(invalid), "")
     tkEqual(i18nDeviceLanguage("es_MX"), "es", "one tag, as Roku gives it")
-    tkEqual(i18nSystem("", "de_DE"), "en")
-    tkEqual(i18nSystem("es", "de_DE"), "es")
+    tkEqual(i18nSystem("", "it_IT"), "en")
+    tkEqual(i18nSystem("es", "it_IT"), "es")
     tkEqual(i18nSystem("es", "fr_CA"), "fr")
     tkEqual(i18nName("fr"), "Français")
     tkEqual(i18nName("es"), "Español")
     tkEqual(i18nName("zh-CN"), "简体中文")
     tkEqual(i18nName("zh-TW"), "繁體中文")
     tkEqual(i18nName("pl"), "Polski")
+    tkEqual(i18nName("de"), "Deutsch")
 end sub
 
 sub test_i18n_counts_take_the_plural_form_cldr_gives()
@@ -60,7 +64,8 @@ sub test_i18n_counts_take_the_plural_form_cldr_gives()
         ["zh-TW", 2, "other"], ["zh-TW", 1500000, "other"],
         ["pl", 1, "one"], ["pl", 2, "few"], ["pl", 5, "many"], ["pl", 12, "many"], ["pl", 22, "few"], ["pl", 25, "many"],
         ["pl", 0, "many"], ["pl", 4, "few"], ["pl", 11, "many"], ["pl", 14, "many"], ["pl", 21, "many"], ["pl", 104, "few"],
-        ["pl", 112, "many"], ["pl", 1000000, "many"], ["pl", 1.5, "other"], ["pl", -3, "few"]
+        ["pl", 112, "many"], ["pl", 1000000, "many"], ["pl", 1.5, "other"], ["pl", -3, "few"],
+        ["de", 0, "other"], ["de", 1, "one"], ["de", 2, "other"], ["de", 1.5, "other"], ["de", 1000000, "other"]
     ]
     for each c in cases
         tkEqual(i18nPluralForm(c[0], c[1]), c[2], c[0] + " " + Str(c[1]).Trim())
@@ -92,6 +97,11 @@ sub test_i18n_numbers_are_written_the_languages_way()
     tkEqual(i18nNumber(1234567), "1" + Chr(160) + "234" + Chr(160) + "567")
     tkEqual(i18nNumber(7.4, 1), "7,4", "Polish writes a decimal comma")
     tkEqual(i18nNumber(-12345), "-12" + Chr(160) + "345")
+    i18nUse("de")
+    tkEqual(i18nNumber(1234), "1.234", "German groups from four digits")
+    tkEqual(i18nNumber(1234567), "1.234.567")
+    tkEqual(i18nNumber(7.4, 1), "7,4", "German writes a decimal comma")
+    tkEqual(i18nNumber(-12345), "-12.345")
     i18nUse("en")
 end sub
 
@@ -166,6 +176,22 @@ sub test_i18n_polish_counts_in_the_packages_words()
     i18nUse("en")
 end sub
 
+' German counts as English does, in one and other.
+sub test_i18n_german_counts_in_two_forms()
+    i18nUse("de")
+    words = []
+    for each n in [0, 1, 2, 1234]
+        words.Push(t("format.counts.movies", { count: n }))
+    end for
+    tkEqual(words, ["0 Filme", "1 Film", "2 Filme", "1.234 Filme"])
+    tkEqual(t("browse.counts.episodes", { count: 1 }), "1 Folge")
+    tkEqual(t("requests.counts.requests", { count: 5 }), "5 Anfragen")
+    tkEqual(t("livetv.trouble.people", { count: 2 }), "2 Personen")
+    tkEqual(t("format.time.hoursAgo", { count: 1 }), "vor 1 Stunde")
+    tkEqual(t("format.time.inDays", { count: 3 }), "in 3 Tagen")
+    i18nUse("en")
+end sub
+
 sub test_i18n_the_package_words_are_read_in_the_language_shown()
     tkEqual(t("common.actions.cancel"), "Cancel")
     i18nUse("fr")
@@ -175,6 +201,8 @@ sub test_i18n_the_package_words_are_read_in_the_language_shown()
     i18nUse("pl")
     tkEqual(t("common.actions.cancel"), "Anuluj")
     i18nUse("de")
+    tkEqual(t("common.actions.cancel"), "Abbrechen")
+    i18nUse("it")
     tkEqual(i18nLanguage(), "en", "a language Pley isn't in")
 end sub
 
@@ -188,7 +216,7 @@ end function
 sub test_i18n_a_start_shows_the_language_shown_last()
     tkEqual(i18nAtStart("es", "fr_CA"), "es")
     tkEqual(i18nAtStart("", "fr_CA"), "fr", "the first start: the Roku's")
-    tkEqual(i18nAtStart("de", "de_DE"), "en", "neither known: English")
+    tkEqual(i18nAtStart("it", "it_IT"), "en", "neither known: English")
 end sub
 
 sub test_i18n_the_language_waits_for_what_picks_it()
@@ -196,10 +224,10 @@ sub test_i18n_the_language_waits_for_what_picks_it()
     tkEqual(i18nShown(i18nTestFacts({ signedIn: true, server: "http://nas:7539", serverHeard: true, serverLanguage: "en" })), "", "signed in: the account first")
     tkEqual(i18nShown(i18nTestFacts({ signedIn: true, accountHeard: true, account: "es", server: "http://nas:7539" })), "es", "the account's, the server unheard")
     tkEqual(i18nShown(i18nTestFacts({ signedIn: true, accountHeard: true, account: "", server: "http://nas:7539" })), "fr", "Automatic: the Roku's, which needs no server")
-    tkEqual(i18nShown(i18nTestFacts({ device: "de_DE", server: "http://nas:7539" })), "", "a Roku in German waits for the server")
-    tkEqual(i18nShown(i18nTestFacts({ device: "de_DE", server: "http://nas:7539", serverHeard: true, serverLanguage: "es" })), "es")
-    tkEqual(i18nShown(i18nTestFacts({ device: "de_DE", server: "http://nas:7539", choice: "en" })), "en", "the one picked here needs no server")
-    tkEqual(i18nShown(i18nTestFacts({ device: "de_DE", server: "http://nas:7539", serverHeard: true, serverLanguage: "" })), "en", "a server from before languages: English")
+    tkEqual(i18nShown(i18nTestFacts({ device: "it_IT", server: "http://nas:7539" })), "", "a Roku in Italian waits for the server")
+    tkEqual(i18nShown(i18nTestFacts({ device: "it_IT", server: "http://nas:7539", serverHeard: true, serverLanguage: "es" })), "es")
+    tkEqual(i18nShown(i18nTestFacts({ device: "it_IT", server: "http://nas:7539", choice: "en" })), "en", "the one picked here needs no server")
+    tkEqual(i18nShown(i18nTestFacts({ device: "it_IT", server: "http://nas:7539", serverHeard: true, serverLanguage: "" })), "en", "a server from before languages: English")
     tkEqual(i18nShown(i18nTestFacts({ signedIn: false, accountHeard: true, account: "es", choice: "en" })), "en", "signed out, the account counts no more")
 end sub
 
@@ -216,9 +244,9 @@ sub test_i18n_the_settings_row_is_the_accounts_where_the_server_keeps_one()
     tkTrue(row.onDevice, "a Pley from before languages names none")
     tkEqual(row.current, "es")
     tkEqual(row.automatic, "fr", "Automatic: the Roku's own, never the choice")
-    row = i18nRow(i18nTestFacts({ device: "de_DE", signedIn: true, accountHeard: true, serverHeard: true, serverLanguage: "es", refused: true }))
+    row = i18nRow(i18nTestFacts({ device: "it_IT", signedIn: true, accountHeard: true, serverHeard: true, serverLanguage: "es", refused: true }))
     tkTrue(row.onDevice, "refused with a 404 or a 405")
-    tkEqual(row.automatic, "es", "a Roku in German: the server's")
+    tkEqual(row.automatic, "es", "a Roku in Italian: the server's")
     row = i18nRow(i18nTestFacts({ signedIn: true, accountHeard: true, serverHeard: true, serverLanguage: "de" }))
     tkFalse(row.onDevice, "a later Pley in a language the Roku hasn't still keeps the account's")
 end sub
@@ -237,8 +265,8 @@ end sub
 
 sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     choice = i18nChoices("fr", "")
-    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski"])
-    tkEqual(choice.values, ["", "en", "fr", "es", "zh-CN", "zh-TW", "pl"])
+    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski", "Deutsch"])
+    tkEqual(choice.values, ["", "en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"])
     tkEqual(choice.current, 0)
     i18nUse("es")
     choice = i18nChoices("en", "es")
@@ -250,8 +278,13 @@ sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     i18nUse("pl")
     choice = i18nChoices("pl", "pl")
     tkEqual(choice.labels[0], "Automatycznie (Polski)")
-    tkEqual(choice.current, 6, "Polish comes last")
+    tkEqual(choice.current, 6, "Polish's place in the settings")
     tkEqual(choice.labels[6], "Polski")
+    i18nUse("de")
+    choice = i18nChoices("de", "de")
+    tkEqual(choice.labels[0], "Automatisch (Deutsch)")
+    tkEqual(choice.current, 7, "German comes last")
+    tkEqual(choice.labels[7], "Deutsch")
 end sub
 
 sub test_i18n_errors_and_sign_in_speak_the_language_shown()
@@ -268,6 +301,10 @@ sub test_i18n_errors_and_sign_in_speak_the_language_shown()
     tkEqual(httpStatusSentence(500), "Serwer nie mógł odpowiedzieć (HTTP 500).")
     tkEqual(profNeedsLabel("password"), "Hasło")
     tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "Nieprawidłowy PIN.")
+    i18nUse("de")
+    tkEqual(httpStatusSentence(500), "Der Server konnte nicht antworten (HTTP 500).")
+    tkEqual(profNeedsLabel("password"), "Passwort")
+    tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "Falsche PIN.")
 end sub
 
 sub test_i18n_chinese_has_a_family_of_type_of_its_own()
@@ -275,10 +312,12 @@ sub test_i18n_chinese_has_a_family_of_type_of_its_own()
     tkEqual(i18nFontFamily("zh-TW"), "noto-tc")
     tkEqual(i18nFontFamily("fr"), "roboto")
     tkEqual(i18nFontFamily("pl"), "roboto", "Roboto has every Polish letter")
+    tkEqual(i18nFontFamily("de"), "roboto", "and every German one")
     tkEqual(i18nFontFamily(invalid), "roboto")
     tkTrue(i18nHasCjk("简体中文"))
     tkTrue(i18nHasCjk("Movies 電影"), "among Latin letters")
     tkFalse(i18nHasCjk("Español"), "Latin-1 isn't")
     tkFalse(i18nHasCjk("Zażółć gęślą jaźń „Polski” – Wczytywanie…"), "nor Polish, its quotes and dashes")
+    tkFalse(i18nHasCjk("Größe „Ärger“ übel – Wird geladen…"), "nor German")
     tkFalse(i18nHasCjk(invalid))
 end sub

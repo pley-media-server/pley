@@ -112,7 +112,7 @@ end sub
 
 ' The languages sort as their names read, accents and all: "Hébreu" before
 ' "Hindi" in French, "Árabe" among the A's in Spanish, "Słowacki" before
-' "Szwedzki" in Polish.
+' "Szwedzki" in Polish, "Dänisch" before "Deutsch" in German.
 sub test_tracks_languages_sort_in_the_language_shown()
     i18nUse("fr")
     tkEqual(tracksTestNames(fmtLanguages()), ["Allemand", "Anglais", "Arabe", "Bulgare", "Catalan", "Chinois", "Coréen", "Croate",
@@ -131,6 +131,13 @@ sub test_tracks_languages_sort_in_the_language_shown()
         "Fiński", "Francuski", "Grecki", "Hebrajski", "Hindi", "Hiszpański", "Indonezyjski", "Japoński", "Kataloński", "Koreański",
         "Niderlandzki", "Niemiecki", "Norweski", "Perski", "Polski", "Portugalski", "Rosyjski", "Rumuński", "Serbski", "Słowacki",
         "Szwedzki", "Tajski", "Turecki", "Ukraiński", "Węgierski", "Wietnamski", "Włoski"])
+    ' German's umlauts sort with their vowel: "Dänisch" before "Deutsch",
+    ' "Türkisch" after "Tschechisch".
+    i18nUse("de")
+    tkEqual(tracksTestNames(fmtLanguages()), ["Arabisch", "Bulgarisch", "Chinesisch", "Dänisch", "Deutsch", "Englisch", "Finnisch",
+        "Französisch", "Griechisch", "Hebräisch", "Hindi", "Indonesisch", "Italienisch", "Japanisch", "Katalanisch", "Koreanisch",
+        "Kroatisch", "Niederländisch", "Norwegisch", "Persisch", "Polnisch", "Portugiesisch", "Rumänisch", "Russisch", "Schwedisch",
+        "Serbisch", "Slowakisch", "Spanisch", "Thailändisch", "Tschechisch", "Türkisch", "Ukrainisch", "Ungarisch", "Vietnamesisch"])
     i18nUse("en")
 end sub
 
