@@ -42,7 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish and Polish. */
+/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, Polish and German. */
 @RunWith(RobolectricTestRunner::class)
 class FormatWordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -55,6 +55,7 @@ class FormatWordsTest {
     private val french = wordsIn("fr")
     private val spanish = wordsIn("es")
     private val polish = wordsIn("pl")
+    private val german = wordsIn("de")
 
     private val counts = listOf(0, 1, 2, 5, 21, 1_000_000)
 
@@ -193,6 +194,33 @@ class FormatWordsTest {
     }
 
     @Test
+    fun germanCountsAsEnglishDoesAndWritesADecimalComma() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), german)
+        assertEquals("1 Staffel", seasons(1))
+        assertEquals("3 Staffeln", seasons(3))
+        assertEquals("0 Folgen", cardSubtitle(item(ItemKind.Season, leafCount = 0), german))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3 Staffeln, 6 nicht gesehen", tileDescription(show, german))
+
+        val now = 1_700_000_000L
+        assertEquals("vor 1 Minute", formatRelative(now - 60, now, german))
+        assertEquals("vor 3 Minuten", formatRelative(now - 180, now, german))
+        assertEquals("in 2 Stunden", formatRelative(now + 7_200, now, german))
+        assertEquals("gestern", formatRelative(now - 86_400, now, german))
+        assertEquals("1 Stunde 12 Minuten", spokenDuration(4_320_000, german))
+        assertEquals("noch 26 Min.", formatTimeLeft(1_920_000, 3_480_000, german))
+        assertEquals("S1 · F3", episodeLabel(1, 3, german))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, Staffel 2 Folge 5, noch 26 Minuten", tileDescription(episode, german))
+
+        assertEquals(',', german.decimalSeparator)
+        assertEquals("1,5 KB", formatBytes(1536, german))
+        assertEquals("8,2 Mbit/s", formatBitrate(8_200_000, german))
+        assertEquals("23,976 fps", frameRateLabel(23.976, german))
+    }
+
+    @Test
     fun aBookHeardToItsEndIsFinishedInEveryLanguage() {
         val book = item(ItemKind.Audiobook).copy(title = "Harbor Lights", authors = listOf("Ilse Brandt"), userState = UserState(watched = true))
         assertEquals("Harbor Lights, Ilse Brandt, finished", tileDescription(book, english))
@@ -201,6 +229,7 @@ class FormatWordsTest {
         assertEquals("Harbor Lights, Ilse Brandt, 已听完", tileDescription(book, wordsIn("zh-CN")))
         assertEquals("Harbor Lights, Ilse Brandt, 已聽完", tileDescription(book, wordsIn("zh-TW")))
         assertEquals("Harbor Lights, Ilse Brandt, wysłuchane", tileDescription(book, polish))
+        assertEquals("Harbor Lights, Ilse Brandt, zu Ende gehört", tileDescription(book, german))
         // A video is still watched.
         assertEquals("Harbor Lights, vu", tileDescription(book.copy(kind = ItemKind.Movie, authors = emptyList()), french))
     }

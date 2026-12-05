@@ -616,6 +616,9 @@ class MusicLibraryTest {
         assertEquals("road trip", playlistNamed("listę odtwarzania road trip"))
         assertEquals("road trip", playlistNamed("mojej listy odtwarzania road trip"))
         assertEquals("Night Drive", playlistNamed("swoją listę Night Drive"))
+        assertEquals("Night Drive", playlistNamed("meine Playlist Night Drive"))
+        assertEquals("road trip", playlistNamed("die Wiedergabeliste road trip"))
+        assertEquals("Night Drive", playlistNamed("meiner Playlist Night Drive"))
         // Not a playlist said: nothing to take from it, a name with the word inside it included.
         assertNull(playlistNamed("Night Drive"))
         assertNull(playlistNamed("Setlists"))
