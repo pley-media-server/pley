@@ -171,6 +171,9 @@ pley_groups() {
     case $(setting COMPOSE_FILE compose.yaml) in
         *compose.rockchip.extra.yaml*) printf '%s ' "$(setting PLEY_ROCKCHIP_EXTRA_GID '')" ;;
     esac
+    case $(setting COMPOSE_FILE compose.yaml) in
+        *compose.mali.yaml*) printf '%s ' "$(setting PLEY_MALI_GID "$(setting PLEY_ROCKCHIP_GID '')")" ;;
+    esac
 }
 
 # Rockchip's devices Pley may not open with the groups it has, what that
