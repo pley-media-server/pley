@@ -9,6 +9,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A Live TV guide that stops before its end, as some providers' guides do
+  when their server fails partway, no longer replaces the guide a source
+  had, and neither does one that lists channels with no programs. The
+  source says the guide broke off, and Pley reads it again within half an
+  hour. Before, all but its first few channels lost their programs while
+  the source looked read.
+
 ## [0.1.22] - 2026-12-04
 
 ### Added

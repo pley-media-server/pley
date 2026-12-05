@@ -3002,6 +3002,15 @@ async fn read_guide_file<T: Send + 'static>(
         })
         .context("the guide isn't XMLTV")?;
         let found = found.context("the guide lists no channels")?;
+        // Either would replace the programs the guide had with none, or with
+        // those of its first channels only, and look like a good read.
+        anyhow::ensure!(
+            guide.ended,
+            "the guide broke off before its end (channels: {}, programs: {})",
+            guide.channels.len(),
+            guide.listed_programs
+        );
+        anyhow::ensure!(guide.channels.is_empty() || guide.listed_programs > 0, "the guide lists no programs");
         Ok((guide, found))
     })
     .await

@@ -47,11 +47,17 @@ pub struct Program {
 pub struct Guide {
     pub channels: Vec<GuideChannel>,
     pub programs: Vec<Program>,
+    /// Every `<programme>` in it, kept or not.
+    pub listed_programs: usize,
+    /// Its `</tv>` was read. A guide without it broke off: a provider whose
+    /// answer stopped early, or that wrote an error in place of the rest.
+    pub ended: bool,
 }
 
 /// The guide in `input`. Once its channels are read (they come first),
 /// `wanted` says which of them to keep programs of; programs ending
 /// before `from` or starting after `to` (unix seconds) are left out.
+/// Reading stops at `</tv>`: what a provider writes after it isn't the guide.
 pub fn read<R: BufRead>(
     input: R,
     from: i64,
@@ -80,7 +86,13 @@ pub fn read<R: BufRead>(
             }
             // A channel saying nothing of itself.
             Event::Empty(e) if e.name().as_ref() == b"channel" => {}
+            // A guide of nothing.
+            Event::Empty(e) if e.name().as_ref() == b"tv" => {
+                guide.ended = true;
+                break;
+            }
             Event::Start(e) if e.name().as_ref() == b"programme" => {
+                guide.listed_programs += 1;
                 if let Some(wanted) = wanted_fn.take() {
                     keep = wanted(&guide.channels);
                 }
@@ -159,6 +171,10 @@ pub fn read<R: BufRead>(
                 if text_of.is_some() {
                     text.push_str(&String::from_utf8_lossy(&t));
                 }
+            }
+            Event::End(e) if e.name().as_ref() == b"tv" => {
+                guide.ended = true;
+                break;
             }
             Event::End(e) => {
                 let name = e.name().as_ref().to_vec();
@@ -355,6 +371,42 @@ line two</desc></programme></tv>"#;
         // HTML's entities aren't XML's: left out, the rest kept.
         assert_eq!(guide.programs[0].title, "Tom & JerryShow");
         assert_eq!(guide.programs[0].description.as_deref(), Some("Line one\nline two"));
+    }
+
+    #[test]
+    fn a_guide_that_breaks_off_says_so() {
+        let from = parse_time("20261029000000").unwrap();
+        let all = |channels: &[GuideChannel]| channels.iter().map(|c| c.id.clone()).collect();
+        let whole = read(GUIDE.as_bytes(), from, from + 14 * 86_400, all).unwrap();
+        assert!(whole.ended);
+        assert_eq!(whole.listed_programs, 4);
+        // Cut between two programmes, as a provider's answer that stopped
+        // early is: what came is read, without an error.
+        let cut = GUIDE.find("<programme start=\"20261029210000").unwrap();
+        let guide = read(&GUIDE.as_bytes()[..cut], from, from + 14 * 86_400, all).unwrap();
+        assert!(!guide.ended);
+        assert_eq!((guide.channels.len(), guide.listed_programs, guide.programs.len()), (2, 1, 1));
+        // A provider's error written in place of the programmes.
+        let channels = &GUIDE[..GUIDE.find("<programme").unwrap()];
+        let errored = format!(r#"{channels}{{"error":"There is an Database Error","status":false}}"#);
+        let guide = read(errored.as_bytes(), from, from + 14 * 86_400, all).unwrap();
+        assert!(!guide.ended);
+        assert_eq!((guide.channels.len(), guide.listed_programs), (2, 0));
+    }
+
+    #[test]
+    fn what_comes_after_the_guide_is_left_alone() {
+        let from = parse_time("20261029000000").unwrap();
+        let all = |channels: &[GuideChannel]| channels.iter().map(|c| c.id.clone()).collect();
+        let trailed = format!(
+            "{GUIDE}
+<b>Warning</b>: something & more <unclosed>"
+        );
+        let guide = read(trailed.as_bytes(), from, from + 14 * 86_400, all).unwrap();
+        assert!(guide.ended);
+        assert_eq!(guide.programs.len(), 3);
+        let empty = read("<?xml version=\"1.0\"?><tv/>".as_bytes(), from, from + 86_400, all).unwrap();
+        assert!(empty.ended && empty.channels.is_empty());
     }
 
     #[test]

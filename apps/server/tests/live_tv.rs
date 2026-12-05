@@ -101,6 +101,21 @@ fn own_guide(name: &str) -> axum::response::Response {
             at(-300),
             at(3000)
         ),
+        // A provider's answer that ends, as a whole answer does, after its
+        // channels and a program, with an error in place of the rest.
+        "cut.xml" => format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<tv><channel id="one.test"><display-name>One</display-name></channel>
+  <channel id="two.test"><display-name>Two HD</display-name></channel>
+  <programme channel="one.test" start="{}" stop="{}"><title>Cut Short</title></programme>
+  {{"error":"There is an Database Error","status":false}}"#,
+            at(-300),
+            at(3000)
+        ),
+        // Its channels, and not one program.
+        "empty.xml" => r#"<?xml version="1.0" encoding="UTF-8"?>
+<tv><channel id="one.test"><display-name>One</display-name></channel></tv>"#
+            .to_owned(),
         // Its beginning, then, once that's on its way, the connection breaks.
         "broken.xml" => {
             let start = futures::stream::once(async {
@@ -1348,6 +1363,45 @@ async fn a_source_whose_guide_fails_still_reads_its_channels_own() {
     assert_eq!(on_now(&app, &admin, one).await["title"], "The News", "the programs it had stay");
     let source = app.get("/api/live/sources", &admin).await.body[0].clone();
     assert!(failed(&source), "{source}");
+}
+
+/// A guide that ends before its `</tv>`, or lists channels and no programs,
+/// says so in its source, and the programs it had stay: either would
+/// otherwise leave all but a few channels without a guide, as a good read.
+#[tokio::test]
+async fn a_guide_that_ends_early_keeps_the_programs_it_had() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input =
+        |guide: &str| json!({"name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": guide});
+    let added = app.post("/api/live/sources", &admin, input("")).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let source_id = added.body["id"].as_i64().unwrap();
+    let read = wait_until_read(&app, &admin).await;
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let one = channels.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap()["id"].as_i64().unwrap();
+    assert_eq!(on_now(&app, &admin, one).await["title"], "The News");
+
+    for (guide, said) in [
+        ("cut.xml", "the guide broke off before its end (channels: 2, programs: 1)"),
+        ("empty.xml", "the guide lists no programs"),
+    ] {
+        let changed =
+            app.put(&format!("/api/live/sources/{source_id}"), &admin, input(&format!("{base}/own/{guide}"))).await;
+        assert_eq!(changed.status, StatusCode::OK, "{:?}", changed.body);
+        let mut source = Value::Null;
+        for _ in 0..100 {
+            source = app.get("/api/live/sources", &admin).await.body[0].clone();
+            if source["guide_error"] == said {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert_eq!(source["guide_error"], said, "{source}");
+        assert_eq!(source["guide_at"], read["guide_at"], "a guide that failed isn't a read: {source}");
+        assert_eq!(on_now(&app, &admin, one).await["title"], "The News", "{guide}: the programs it had stay");
+    }
 }
 
 /// A guide whose download breaks off leaves no part of it behind.
