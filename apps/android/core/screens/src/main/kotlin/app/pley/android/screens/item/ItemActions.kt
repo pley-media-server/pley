@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.pley.android.common.AppLanguage
+import app.pley.android.data.AdminAccess
 import app.pley.android.data.DataGraph
 import app.pley.android.data.Loadable
 import app.pley.android.model.ItemDetail
@@ -24,9 +25,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -38,7 +41,9 @@ import kotlinx.coroutines.launch
  * part): playing, watched marks, leaving Continue Watching, My List,
  * playlists, and going to its show or season. Editing, refreshing and analyzing are the web's, for
  * administrators: never offered here, whatever the server says of the
- * profile.
+ * profile. Deleting a title through Radarr or Sonarr is the phone's alone,
+ * outside these actions ([ItemActionsUiState.Ready.deletable]): it needs
+ * the `server` scope, which a TV's code never gets.
  */
 enum class ItemAction {
     Play,
@@ -130,6 +135,12 @@ sealed interface ItemActionsUiState {
         /** "S2 · E5 · Office Olympics", "2019", "3 seasons". */
         val subtitle: String,
         val actions: List<ItemAction>,
+        /**
+         * Delete… is offered: a title the server says this sign-in may
+         * delete, on a phone whose administrator manages the server. Never
+         * on a TV, which has no [ServerAdmin][app.pley.android.data.ServerAdmin].
+         */
+        val deletable: Boolean = false,
     ) : ItemActionsUiState
 }
 
@@ -138,7 +149,8 @@ sealed interface ItemActionsUiState {
  * on its card or the page's More. Play, the watched marks, Continue
  * Watching and My List are done here; the rest open a page ([destination]).
  * Opened from a Continue Watching tile ([continueWatching]), it offers to
- * take the item out of that row.
+ * take the item out of that row. On an administrator's phone it deletes
+ * the title through Radarr or Sonarr ([delete]).
  */
 class ItemActionsViewModel(
     private val data: DataGraph,
@@ -154,18 +166,30 @@ class ItemActionsViewModel(
     /** Failures and "nothing to play", told once. */
     val events: Flow<ItemEvent> = eventChannel.receiveAsFlow()
 
+    private val deletedChannel = Channel<ItemSummary>(Channel.BUFFERED)
+
+    /** The title [delete] deleted, told once: the sheet closes and leaves its page. */
+    val deleted: Flow<ItemSummary> = deletedChannel.receiveAsFlow()
+
+    private val deletingNow = MutableStateFlow(false)
+
+    /** A delete is on its way: Delete… waits, so it isn't sent twice. */
+    val deleting: StateFlow<Boolean> = deletingNow.asStateFlow()
+
     /** The sheet, made again when the language shown changes: its subtitle is written in it. */
-    val state: StateFlow<ItemActionsUiState> = combine(data.items.detail(itemId), data.servers.active, AppLanguage.shown) { load, origin, _ ->
-        when (load) {
-            Loadable.Loading -> ItemActionsUiState.Loading
-            is Loadable.Failed -> load.stale?.let { ready(it, origin.orEmpty()) } ?: ItemActionsUiState.Failed(load.error)
-            is Loadable.Ready -> ready(load.value, origin.orEmpty())
+    val state: StateFlow<ItemActionsUiState> =
+        combine(data.items.detail(itemId), data.servers.active, data.admin.access, AppLanguage.shown) { load, origin, access, _ ->
+            val manages = access == AdminAccess.Manages
+            when (load) {
+                Loadable.Loading -> ItemActionsUiState.Loading
+                is Loadable.Failed -> load.stale?.let { ready(it, origin.orEmpty(), manages) } ?: ItemActionsUiState.Failed(load.error)
+                is Loadable.Ready -> ready(load.value, origin.orEmpty(), manages)
+            }
         }
-    }
         .flowOn(compute)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(ItemViewModel.STOP_MS), ItemActionsUiState.Loading)
 
-    private fun ready(detail: ItemDetail, origin: String): ItemActionsUiState.Ready {
+    private fun ready(detail: ItemDetail, origin: String, manages: Boolean): ItemActionsUiState.Ready {
         val item = detail.toSummary()
         val episode = item.kind == ItemKind.Episode
         val words = AppLanguage.formatWords()
@@ -180,6 +204,7 @@ class ItemActionsViewModel(
                 cardSubtitle(item, words)
             },
             actions = itemActions(item, detail.inWatchlist, continueWatching),
+            deletable = manages && detail.deletable && item.kind in DELETABLE_KINDS,
         )
     }
 
@@ -201,6 +226,42 @@ class ItemActionsViewModel(
             else -> return false
         }
         return true
+    }
+
+    /**
+     * Deletes the title, files included, through Radarr or Sonarr (asked
+     * first), when [ItemActionsUiState.Ready.deletable]: [deleted] tells
+     * once the server took it, [events] why it refused (in its own words).
+     * It runs past the sheet, as the server deletes it anyway.
+     */
+    fun delete() {
+        val ready = state.value as? ItemActionsUiState.Ready ?: return
+        if (!ready.deletable || deletingNow.value) return
+        deletingNow.value = true
+        work.launch {
+            try {
+                data.admin.api().call("DELETE", listOf("api", "items", ready.item.id))
+                deletedChannel.trySend(ready.item)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The sign-in no longer manages the server (the role or the scope gone): Delete… goes once that's known.
+                if ((e as? ApiException)?.status == 403) recheck()
+                eventChannel.trySend(ItemEvent.Failed(e))
+            } finally {
+                deletingNow.value = false
+            }
+        }
+    }
+
+    private suspend fun recheck() {
+        try {
+            data.admin.recheck()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Me reads it again as it shows.
+        }
     }
 
     /** Runs [block] past the sheet; a change the data side undid is told. */
@@ -233,6 +294,9 @@ class ItemActionsViewModel(
  * to the sheet.
  */
 internal val OutlivingWork: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+/** The kinds Radarr (movies) and Sonarr (seasons, episodes) delete. */
+private val DELETABLE_KINDS = setOf(ItemKind.Movie, ItemKind.Season, ItemKind.Episode)
 
 /** A 404: the item or person isn't there for this profile. */
 internal fun Throwable.isNotFound(): Boolean = (this as? ApiException)?.status == 404

@@ -17,6 +17,7 @@ import app.pley.android.data.PlayTarget
 import app.pley.android.data.PlaylistsRepository
 import app.pley.android.data.RequestsRepository
 import app.pley.android.data.SearchRepository
+import app.pley.android.data.ServerAdmin
 import app.pley.android.data.ServersRepository
 import app.pley.android.data.SessionRepository
 import app.pley.android.data.SnapshotStore
@@ -181,6 +182,9 @@ class FakeData : DataGraph {
 
     /** Off unless a test says otherwise; set it before the page's model is made. */
     override var requests: RequestsRepository = RequestsRepository.None
+
+    /** No server to manage unless a test says otherwise (a phone's administrator); set it before the model is made. */
+    override var admin: ServerAdmin = ServerAdmin.None
 
     private fun unused(): Nothing = error("item pages don't use this")
 }
