@@ -4782,7 +4782,7 @@ interface LiveLineupChannel {          // a channel as administrators see it
   guide_id: string;                    // the guide channel it uses
   hidden: boolean; has_guide: boolean;
   source_number: string | null; source_guide_id: string; // as the source has them
-  matched_guide_id: string | null;     // when the guide lacks source_guide_id: the same id written otherwise (case, dots, dashes), else the guide's channel of its name
+  matched_guide_id: string | null;     // when the guide has no programs under source_guide_id: the same id written otherwise (case, dots, dashes), else the guide channel of its name (its region kept; quality words such as HD or 1080p, bracketed tags and accents left out), one with programs first
   custom_name: string | null; custom_number: string | null; custom_guide_id: string | null; // as set
   offline: boolean; offline_since: number | null;
 }

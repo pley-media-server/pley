@@ -1555,8 +1555,8 @@ impl LiveTv {
             Some(Err(err)) => (Vec::new(), None, Some(err)),
             Some(Ok(path)) => {
                 let channels_for_match = channels.clone();
-                let read = read_guide_file(path.clone(), from, to, move |guide_channels| {
-                    let index = GuideIndex::new(guide_channels);
+                let read = read_guide_file(path.clone(), from, to, move |guide_channels, scheduled| {
+                    let index = GuideIndex::new(guide_channels, scheduled);
                     let mut wanted = HashSet::new();
                     let mut matches: HashMap<i64, String> = HashMap::new();
                     for c in &channels_for_match {
@@ -1761,12 +1761,14 @@ impl LiveTv {
                 (c.named.clone(), channels.collect::<Vec<_>>())
             })
             .collect::<Vec<_>>();
-        let read = read_guide_file(path.clone(), from, to, move |guide_channels| {
-            let index = GuideIndex::new(guide_channels);
+        let read = read_guide_file(path.clone(), from, to, move |guide_channels, scheduled| {
+            let index = GuideIndex::new(guide_channels, scheduled);
             let find = |id: &str, name: &str| match guide_channels {
                 [only] => Some(only.id.clone()),
-                _ if index.ids.contains(id) => Some(id.to_owned()),
-                _ => index.matching(id, name).map(str::to_owned),
+                _ => index
+                    .matching(id, name)
+                    .map(str::to_owned)
+                    .or_else(|| index.ids.contains(id).then(|| id.to_owned())),
             };
             // `Err`: the channels given the address find different ones.
             let chosen: Vec<Result<Option<String>, ()>> = wanted
@@ -2776,15 +2778,18 @@ fn is_divider(name: &str) -> bool {
 /// A guide's channels, as a source's channels are looked up in them.
 struct GuideIndex<'a> {
     ids: HashSet<&'a str>,
+    /// Those with programs in the window read.
+    scheduled: &'a HashSet<String>,
     /// By [`loose_id`].
     loose: HashMap<String, &'a str>,
-    /// By [`normalize`]d name.
+    /// By [`normalize`]d name, of those with programs only: a channel found
+    /// by its name has nothing to gain from one the guide has empty.
     by_name: HashMap<String, &'a str>,
 }
 
 impl<'a> GuideIndex<'a> {
-    fn new(channels: &'a [xmltv::GuideChannel]) -> Self {
-        let mut index = GuideIndex { ids: HashSet::new(), loose: HashMap::new(), by_name: HashMap::new() };
+    fn new(channels: &'a [xmltv::GuideChannel], scheduled: &'a HashSet<String>) -> Self {
+        let mut index = GuideIndex { ids: HashSet::new(), scheduled, loose: HashMap::new(), by_name: HashMap::new() };
         let mut ambiguous = HashSet::new();
         for c in channels {
             index.ids.insert(&c.id);
@@ -2800,8 +2805,10 @@ impl<'a> GuideIndex<'a> {
                     }
                 }
             }
-            for name in &c.names {
-                index.by_name.entry(normalize(name)).or_insert(&c.id);
+            if scheduled.contains(&c.id) {
+                for name in c.names.iter().map(|n| normalize(n)).filter(|n| !n.is_empty()) {
+                    index.by_name.entry(name).or_insert(&c.id);
+                }
             }
         }
         // Two guide channels written alike would be a guess between them.
@@ -2812,16 +2819,24 @@ impl<'a> GuideIndex<'a> {
     }
 
     /// The guide's channel for one whose source gives it `id` and `name`,
-    /// when the guide doesn't have `id` as it is: `id` written otherwise
-    /// (`Kika.de` for `KIKA.de`, `ARD-alpha.de` for `ARD.alpha.de`), else the
-    /// channel of its name.
+    /// when the guide has no programs under `id` as it is: `id` written
+    /// otherwise (`Kika.de` for `KIKA.de`, `ARD-alpha.de` for
+    /// `ARD.alpha.de`), else the channel of its name. One with programs is
+    /// taken first: providers list many channels they have none for, under
+    /// the ids their streams give.
     fn matching(&self, id: &str, name: &str) -> Option<&'a str> {
-        if self.ids.contains(id) {
+        if self.scheduled.contains(id) {
             return None;
         }
         let loose = loose_id(id);
-        let by_id = if loose.is_empty() { None } else { self.loose.get(&loose) };
-        by_id.or_else(|| self.by_name.get(&normalize(name))).copied()
+        let by_id = if loose.is_empty() { None } else { self.loose.get(&loose).copied() };
+        let by_name = || self.by_name.get(&normalize(name)).copied();
+        let found = match by_id {
+            Some(found) if self.scheduled.contains(found) => Some(found),
+            Some(found) => by_name().or(Some(found)),
+            None => by_name(),
+        };
+        found.filter(|found| *found != id)
     }
 }
 
@@ -2842,10 +2857,44 @@ fn loose_id(id: &str) -> String {
     loose
 }
 
-/// A channel name as compared with the guide's: lower case, letters and
-/// digits only, and a trailing quality said or not (`HD`, `FHD`, `4K`).
+/// Words saying a stream's quality, not which channel it is: left out of a
+/// name wherever they are (`ES| MTV HD`, `Sky Sports F1 1080p 50fps`).
+const QUALITY_WORDS: &[&str] = &[
+    "uhd", "fhd", "hd", "sd", "4k", "8k", "3840p", "2160p", "1080p", "1080i", "720p", "576p", "h264", "h265", "hevc",
+    "50fps", "60fps", "raw", "lq", "hq",
+];
+
+/// A channel name as compared with the guide's: accents and compatibility
+/// letters folded (`ᴴᴰ` is `HD`), lower case, bracketed tags (`[LIVE]`,
+/// `(backup)`) and [`QUALITY_WORDS`] left out, then letters and digits only,
+/// and a trailing quality said or not (`BBCOneHD`). A region before the name
+/// (`ES|`, `UK:`) stays, so that a name never finds another country's
+/// channel. A name of nothing but tags and quality words stays as it is.
 fn normalize(name: &str) -> String {
-    let mut s: String = name.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect();
+    use unicode_normalization::UnicodeNormalization;
+    use unicode_normalization::char::is_combining_mark;
+    let folded: String = name.nfkd().filter(|c| !is_combining_mark(*c)).flat_map(char::to_lowercase).collect();
+    let words = |text: &str| -> Vec<String> {
+        text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_owned).collect()
+    };
+    let named = words(&without_brackets(&folded));
+    let mut s = String::new();
+    let mut i = 0;
+    while i < named.len() {
+        // Written as two: `Full HD`, `H.265`.
+        let pair = named.get(i + 1).map(|next| format!("{}{next}", named[i]));
+        if matches!(pair.as_deref(), Some("fullhd" | "h264" | "h265")) {
+            i += 2;
+            continue;
+        }
+        if !QUALITY_WORDS.contains(&named[i].as_str()) {
+            s.push_str(&named[i]);
+        }
+        i += 1;
+    }
+    if s.is_empty() {
+        s = words(&folded).concat();
+    }
     for suffix in ["uhd", "fhd", "hd", "sd", "4k"] {
         if s.len() > suffix.len() + 1 && s.ends_with(suffix) {
             s.truncate(s.len() - suffix.len());
@@ -2853,6 +2902,29 @@ fn normalize(name: &str) -> String {
         }
     }
     s
+}
+
+/// `text` without what is between `[` and `]` or `(` and `)`; a bracket
+/// that isn't closed stays.
+fn without_brackets(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(['[', '(']) {
+        let close = if rest[at..].starts_with('[') { ']' } else { ')' };
+        out.push_str(&rest[..at]);
+        match rest[at..].find(close) {
+            Some(end) => {
+                out.push(' ');
+                rest = &rest[at + end + 1..];
+            }
+            None => {
+                out.push_str(&rest[at..]);
+                rest = "";
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// A guide channels were given by its address: read once, however many
@@ -2978,40 +3050,48 @@ pub(crate) fn is_guide_address(value: &str) -> bool {
     web && url::Url::parse(value).is_ok_and(|u| u.host_str().is_some())
 }
 
-/// Reads the XMLTV guide in the file at `path` (gzipped or not), keeping the
-/// programs of the channels `pick` wants, with what else `pick` found.
+/// Reads the XMLTV guide in the file at `path` (gzipped or not) twice: its
+/// channels, for `pick` to say which of them to keep programs of (given those
+/// with programs in the window), then their programs; with what else `pick`
+/// found.
 async fn read_guide_file<T: Send + 'static>(
     path: PathBuf,
     from: i64,
     to: i64,
-    pick: impl FnOnce(&[xmltv::GuideChannel]) -> (HashSet<String>, T) + Send + 'static,
+    pick: impl FnOnce(&[xmltv::GuideChannel], &HashSet<String>) -> (HashSet<String>, T) + Send + 'static,
 ) -> anyhow::Result<(xmltv::Guide, T)> {
     crate::util::blocking(move || {
-        let file = std::fs::File::open(&path)?;
-        let mut reader = std::io::BufReader::with_capacity(1 << 20, file);
-        let gzipped = std::io::BufRead::fill_buf(&mut reader)?.starts_with(&[0x1f, 0x8b]);
-        let input: Box<dyn std::io::BufRead> = if gzipped {
-            Box::new(std::io::BufReader::new(flate2::bufread::MultiGzDecoder::new(reader)))
-        } else {
-            Box::new(reader)
+        let open = || -> std::io::Result<Box<dyn std::io::BufRead>> {
+            let file = std::fs::File::open(&path)?;
+            let mut reader = std::io::BufReader::with_capacity(1 << 20, file);
+            let gzipped = std::io::BufRead::fill_buf(&mut reader)?.starts_with(&[0x1f, 0x8b]);
+            Ok(if gzipped {
+                Box::new(std::io::BufReader::new(flate2::bufread::MultiGzDecoder::new(reader)))
+            } else {
+                Box::new(reader)
+            })
         };
-        let mut found = None;
-        let guide = xmltv::read(input, from, to, |channels| {
-            let (wanted, other) = pick(channels);
-            found = Some(other);
-            wanted
-        })
-        .context("the guide isn't XMLTV")?;
-        let found = found.context("the guide lists no channels")?;
+        let listing = xmltv::list(open()?, from, to).context("the guide isn't XMLTV")?;
         // Either would replace the programs the guide had with none, or with
         // those of its first channels only, and look like a good read.
         anyhow::ensure!(
-            guide.ended,
+            listing.ended,
             "the guide broke off before its end (channels: {}, programs: {})",
-            guide.channels.len(),
-            guide.listed_programs
+            listing.channels.len(),
+            listing.listed_programs
         );
-        anyhow::ensure!(guide.channels.is_empty() || guide.listed_programs > 0, "the guide lists no programs");
+        anyhow::ensure!(listing.channels.is_empty() || listing.listed_programs > 0, "the guide lists no programs");
+        let (wanted, found) = pick(&listing.channels, &listing.scheduled);
+        let programs = match wanted.is_empty() {
+            true => Vec::new(),
+            false => xmltv::programs(open()?, from, to, &wanted).context("the guide isn't XMLTV")?,
+        };
+        let guide = xmltv::Guide {
+            channels: listing.channels,
+            programs,
+            listed_programs: listing.listed_programs,
+            ended: listing.ended,
+        };
         Ok((guide, found))
     })
     .await
@@ -3119,7 +3199,8 @@ mod tests {
             |id: &str, name: &str| xmltv::GuideChannel { id: id.into(), names: vec![name.into()], icon: None };
         let channels =
             [channel("KIKA.de", "KiKA"), channel("ARD.alpha.de", "ARD alpha"), channel("WDR.de", "WDR Fernsehen")];
-        let index = GuideIndex::new(&channels);
+        let scheduled = channels.iter().map(|c| c.id.clone()).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
         // The guide has the id: nothing to match.
         assert_eq!(index.matching("KIKA.de", "Anything"), None);
         assert_eq!(index.matching("Kika.de", "Anything"), Some("KIKA.de"));
@@ -3133,11 +3214,42 @@ mod tests {
         // loose form match neither.
         let channels =
             [channel("2.11", "Two"), channel("SPORT.de", "S1"), channel("Sport.de", "S2"), channel("5-1", "Five")];
-        let index = GuideIndex::new(&channels);
+        let scheduled = channels.iter().map(|c| c.id.clone()).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
         assert_eq!(index.matching("21.1", "Anything"), None);
         assert_eq!(index.matching("2-11", "Anything"), Some("2.11"));
         assert_eq!(index.matching("5.1", "Anything"), Some("5-1"));
         assert_eq!(index.matching("sport.de", "Anything"), None);
+    }
+
+    #[test]
+    fn a_guide_channel_with_programs_is_matched_before_one_without() {
+        let channel =
+            |id: &str, name: &str| xmltv::GuideChannel { id: id.into(), names: vec![name.into()], icon: None };
+        // As a provider lists them: a channel per stream, named as the
+        // stream, with programs for some of them only.
+        let channels = [
+            channel("MTVEsp.sp", "ES| MTV SD"),
+            channel("MTV.es", "ES| MTV HD"),
+            channel("Discovery.pl", "PL| DISCOVERY HD"),
+            channel("Empty.es", "ES| CUATRO"),
+            channel("Cuatro.es", "ES| CUATRO [LIVEEVENT]"),
+            channel("Loose.es", "ES| LOOSE"),
+        ];
+        let scheduled: HashSet<String> = ["MTV.es", "Discovery.pl", "Cuatro.es"].into_iter().map(Into::into).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
+        // Listed with nothing to show: the name finds the one with programs.
+        assert_eq!(index.matching("MTVEsp.sp", "ES| MTV ᴴᴰ"), Some("MTV.es"));
+        assert_eq!(index.matching("Empty.es", "ES| CUATRO"), Some("Cuatro.es"));
+        // With programs: taken as it is.
+        assert_eq!(index.matching("MTV.es", "ES| MTV FHD"), None);
+        // A name finds no channel of another country's.
+        assert_eq!(index.matching("", "PT| DISCOVERY HD"), None);
+        assert_eq!(index.matching("", "PL| Discovery HEVC"), Some("Discovery.pl"));
+        // Neither the id written otherwise nor a name has programs: the id
+        // written otherwise, as before.
+        assert_eq!(index.matching("loose.es", "Nothing like it"), Some("Loose.es"));
+        assert_eq!(index.matching("Loose.es", "Nothing like it"), None);
     }
 
     #[test]
@@ -3270,6 +3382,19 @@ mod tests {
         assert_eq!(normalize("BBC One HD"), normalize("bbc one"));
         assert_eq!(normalize("Sky Sports F1 FHD"), "skysportsf1");
         assert_eq!(normalize("HD"), "hd");
+        // Quality words and tags wherever they are, and letters folded; the
+        // region stays.
+        assert_eq!(normalize("UK: BBC One 1080p 50fps"), "ukbbcone");
+        assert_eq!(normalize("ES| M.DEPORTES 3 SD [LIVEEVENT]"), "esmdeportes3");
+        assert_eq!(normalize("STC| BLIPPI AND FRIENDS ʰᵉᵛᶜ"), "stcblippiandfriends");
+        assert_eq!(normalize("NL| Discovery Full HD (backup)"), "nldiscovery");
+        assert_eq!(normalize("Sky Cinema H.265"), "skycinema");
+        assert_eq!(normalize("Télé Sud"), "telesud");
+        assert_ne!(normalize("PT| DISCOVERY HD"), normalize("PL| DISCOVERY HD"));
+        assert_ne!(normalize("ESPN Plus"), normalize("ESPN"));
+        // A bracket left open stays; one of nothing else too.
+        assert_eq!(normalize("Sport (live"), "sportlive");
+        assert_eq!(normalize("[HD]"), "hd");
         assert_eq!(redact("http://x/live/me/secret/1.ts", "secret"), "http://x/live/me/••••/1.ts");
     }
 

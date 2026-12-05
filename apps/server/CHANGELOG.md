@@ -9,6 +9,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- More Live TV channels get their guide: a channel whose guide id has no
+  programs takes the guide channel of its name, and names are compared
+  without quality words (HD, 1080p, HEVC), bracketed tags or accents, while
+  a region before the name (ES|, UK:) still has to agree. A guide that lists
+  its channels among its programs, rather than before them, is read whole.
+
 ### Fixed
 
 - A Live TV guide that stops before its end, as some providers' guides do

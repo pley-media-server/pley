@@ -1,6 +1,6 @@
-//! XMLTV guides, read as they stream (they run to hundreds of megabytes):
-//! the channels, then only the programs of the channels wanted, within a
-//! window of time.
+//! XMLTV guides, read as they stream (they run to hundreds of megabytes),
+//! twice: the channels first, wherever the guide lists them, then only the
+//! programs of the channels wanted, within a window of time.
 //!
 //! ```xml
 //! <tv>
@@ -54,22 +54,65 @@ pub struct Guide {
     pub ended: bool,
 }
 
-/// The guide in `input`. Once its channels are read (they come first),
-/// `wanted` says which of them to keep programs of; programs ending
-/// before `from` or starting after `to` (unix seconds) are left out.
-/// Reading stops at `</tv>`: what a provider writes after it isn't the guide.
-pub fn read<R: BufRead>(
+/// What a first read of a guide finds, before its programs are read.
+#[derive(Debug, Default)]
+pub struct Listing {
+    /// Its channels, wherever the guide lists them among its programmes.
+    pub channels: Vec<GuideChannel>,
+    /// The channels with programs within the window read: those a channel
+    /// matched by name is better given than a channel the guide has empty.
+    pub scheduled: HashSet<String>,
+    /// Every `<programme>` in it.
+    pub listed_programs: usize,
+    /// Its `</tv>` was read (see [`Guide::ended`]).
+    pub ended: bool,
+}
+
+/// The channels of the guide in `input`, and which of them have programs
+/// ending after `from` and starting before `to` (unix seconds). Reading
+/// stops at `</tv>`: what a provider writes after it isn't the guide.
+pub fn list<R: BufRead>(input: R, from: i64, to: i64) -> Result<Listing, quick_xml::Error> {
+    let mut listing = Listing::default();
+    walk(input, from, to, None, &mut listing, &mut Vec::new())?;
+    Ok(listing)
+}
+
+/// The programs of the channels in `keep` in the guide in `input`, those
+/// ending before `from` or starting after `to` left out.
+pub fn programs<R: BufRead>(
     input: R,
     from: i64,
     to: i64,
-    wanted: impl FnOnce(&[GuideChannel]) -> HashSet<String>,
-) -> Result<Guide, quick_xml::Error> {
+    keep: &HashSet<String>,
+) -> Result<Vec<Program>, quick_xml::Error> {
+    let mut programs = Vec::new();
+    walk(input, from, to, Some(keep), &mut Listing::default(), &mut programs)?;
+    Ok(programs)
+}
+
+/// When a program runs, if it ends after `from` and starts before `to`.
+fn span(start: Option<i64>, stop: Option<i64>, from: i64, to: i64) -> Option<(i64, i64)> {
+    match (start, stop) {
+        (Some(start), Some(stop)) if stop > from && start < to && stop > start => Some((start, stop)),
+        // A program without its end lasts until the next one: an hour said.
+        (Some(start), None) if start + 3600 > from && start < to => Some((start, start + 3600)),
+        _ => None,
+    }
+}
+
+/// One read of a guide: its channels into `listing` (when `keep` is
+/// `None`), or the programs of the channels in `keep` into `programs`.
+fn walk<R: BufRead>(
+    input: R,
+    from: i64,
+    to: i64,
+    keep: Option<&HashSet<String>>,
+    listing: &mut Listing,
+    programs: &mut Vec<Program>,
+) -> Result<(), quick_xml::Error> {
     // Text is trimmed once its element ends: `&amp;` and the like come as
     // events of their own, so the spaces around them are part of it.
     let mut reader = Reader::from_reader(input);
-    let mut guide = Guide::default();
-    let mut wanted_fn = Some(wanted);
-    let mut keep: HashSet<String> = HashSet::new();
     let mut buf = Vec::new();
     // Where we are: the element whose text is read, and what is being built.
     let mut channel: Option<GuideChannel> = None;
@@ -82,32 +125,33 @@ pub fn read<R: BufRead>(
         match event {
             Event::Eof => break,
             Event::Start(e) if e.name().as_ref() == b"channel" => {
-                channel = Some(GuideChannel { id: attribute(&e, b"id").unwrap_or_default(), ..Default::default() });
+                if keep.is_some() {
+                    reader.read_to_end_into(e.name(), &mut Vec::new())?;
+                } else {
+                    channel = Some(GuideChannel { id: attribute(&e, b"id").unwrap_or_default(), ..Default::default() });
+                }
             }
             // A channel saying nothing of itself.
             Event::Empty(e) if e.name().as_ref() == b"channel" => {}
             // A guide of nothing.
             Event::Empty(e) if e.name().as_ref() == b"tv" => {
-                guide.ended = true;
+                listing.ended = true;
                 break;
             }
             Event::Start(e) if e.name().as_ref() == b"programme" => {
-                guide.listed_programs += 1;
-                if let Some(wanted) = wanted_fn.take() {
-                    keep = wanted(&guide.channels);
-                }
+                listing.listed_programs += 1;
                 let id = attribute(&e, b"channel").unwrap_or_default();
                 let start = attribute(&e, b"start").as_deref().and_then(parse_time);
                 let stop = attribute(&e, b"stop").as_deref().and_then(parse_time);
-                program = match (start, stop) {
-                    (Some(start), Some(stop)) if keep.contains(&id) && stop > from && start < to && stop > start => {
+                let span = span(start, stop, from, to);
+                program = match (keep, span) {
+                    (Some(keep), Some((start, stop))) if keep.contains(&id) => {
                         Some(Program { channel: id, start, stop, ..Default::default() })
                     }
-                    // A program without its end lasts until the next one: an hour said.
-                    (Some(start), None) if keep.contains(&id) && start + 3600 > from && start < to => {
-                        Some(Program { channel: id, start, stop: start + 3600, ..Default::default() })
-                    }
                     _ => {
+                        if keep.is_none() && span.is_some() && !id.is_empty() {
+                            listing.scheduled.insert(id);
+                        }
                         reader.read_to_end_into(e.name(), &mut Vec::new())?;
                         None
                     }
@@ -173,18 +217,18 @@ pub fn read<R: BufRead>(
                 }
             }
             Event::End(e) if e.name().as_ref() == b"tv" => {
-                guide.ended = true;
+                listing.ended = true;
                 break;
             }
             Event::End(e) => {
                 let name = e.name().as_ref().to_vec();
                 if name == b"channel" {
                     if let Some(c) = channel.take().filter(|c| !c.id.is_empty()) {
-                        guide.channels.push(c);
+                        listing.channels.push(c);
                     }
                 } else if name == b"programme" {
                     if let Some(p) = program.take().filter(|p| !p.title.is_empty()) {
-                        guide.programs.push(p);
+                        programs.push(p);
                     }
                 } else if text_of.as_deref() == Some(name.as_slice()) {
                     let value = std::mem::take(&mut text).trim().to_owned();
@@ -220,10 +264,7 @@ pub fn read<R: BufRead>(
         }
         buf.clear();
     }
-    if let Some(wanted) = wanted_fn.take() {
-        let _ = wanted(&guide.channels);
-    }
-    Ok(guide)
+    Ok(())
 }
 
 fn attribute(e: &BytesStart, name: &[u8]) -> Option<String> {
@@ -303,6 +344,15 @@ fn onscreen(text: &str) -> (Option<i64>, Option<i64>) {
 mod tests {
     use super::*;
 
+    /// Both reads of a guide, as the server makes them: its channels, then
+    /// the programs of those `wanted` picks.
+    fn read(input: &[u8], from: i64, to: i64, wanted: impl FnOnce(&Listing) -> HashSet<String>) -> Guide {
+        let listing = list(input, from, to).unwrap();
+        let keep = wanted(&listing);
+        let programs = programs(input, from, to, &keep).unwrap();
+        Guide { channels: listing.channels, programs, listed_programs: listing.listed_programs, ended: listing.ended }
+    }
+
     const GUIDE: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE tv SYSTEM "xmltv.dtd">
 <tv generator-info-name="test">
@@ -329,11 +379,10 @@ mod tests {
         let from = parse_time("20261029000000").unwrap();
         let to = from + 14 * 86_400;
         let mut seen = Vec::new();
-        let guide = read(GUIDE.as_bytes(), from, to, |channels| {
-            seen = channels.to_vec();
+        let guide = read(GUIDE.as_bytes(), from, to, |listing| {
+            seen = listing.channels.clone();
             ["bbc1.uk".to_owned()].into()
-        })
-        .unwrap();
+        });
         assert_eq!(seen.len(), 2);
         assert_eq!(seen[0].names, ["BBC One", "BBC1"]);
         assert_eq!(seen[0].icon.as_deref(), Some("https://l/bbc1.png"));
@@ -361,11 +410,10 @@ mod tests {
 line two</desc></programme></tv>"#;
         let from = parse_time("20261029000000").unwrap();
         let mut names = Vec::new();
-        let guide = read(guide.as_bytes(), from, from + 86_400, |channels| {
-            names = channels.iter().flat_map(|c| c.names.clone()).collect();
-            channels.iter().map(|c| c.id.clone()).collect()
-        })
-        .unwrap();
+        let guide = read(guide.as_bytes(), from, from + 86_400, |listing| {
+            names = listing.channels.iter().flat_map(|c| c.names.clone()).collect();
+            listing.channels.iter().map(|c| c.id.clone()).collect()
+        });
         assert_eq!(names, ["Café <TV>"]);
         assert_eq!(guide.programs[0].channel, "a&b");
         // HTML's entities aren't XML's: left out, the rest kept.
@@ -374,22 +422,41 @@ line two</desc></programme></tv>"#;
     }
 
     #[test]
+    fn channels_are_read_wherever_the_guide_lists_them() {
+        // Each channel before its own programmes, as some providers write them.
+        let guide = r#"<tv><channel id="a"><display-name>A</display-name></channel>
+  <programme start="20261029200000" stop="20261029210000" channel="a"><title>On A</title></programme>
+  <channel id="b"><display-name>B</display-name></channel>
+  <programme start="20261029200000" stop="20261029210000" channel="b"><title>On B</title></programme>
+  <channel id="c"><display-name>C</display-name></channel>
+  <programme start="20200101000000" stop="20200101010000" channel="c"><title>Long gone</title></programme></tv>"#;
+        let from = parse_time("20261029000000").unwrap();
+        let listing = list(guide.as_bytes(), from, from + 86_400).unwrap();
+        let ids: Vec<&str> = listing.channels.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(ids, ["a", "b", "c"]);
+        assert_eq!(listing.scheduled, ["a".to_owned(), "b".to_owned()].into(), "c's program ended long before");
+        let read = read(guide.as_bytes(), from, from + 86_400, |l| l.channels.iter().map(|c| c.id.clone()).collect());
+        let titles: Vec<&str> = read.programs.iter().map(|p| p.title.as_str()).collect();
+        assert_eq!(titles, ["On A", "On B"]);
+    }
+
+    #[test]
     fn a_guide_that_breaks_off_says_so() {
         let from = parse_time("20261029000000").unwrap();
-        let all = |channels: &[GuideChannel]| channels.iter().map(|c| c.id.clone()).collect();
-        let whole = read(GUIDE.as_bytes(), from, from + 14 * 86_400, all).unwrap();
+        let all = |listing: &Listing| listing.channels.iter().map(|c| c.id.clone()).collect();
+        let whole = read(GUIDE.as_bytes(), from, from + 14 * 86_400, all);
         assert!(whole.ended);
         assert_eq!(whole.listed_programs, 4);
         // Cut between two programmes, as a provider's answer that stopped
         // early is: what came is read, without an error.
         let cut = GUIDE.find("<programme start=\"20261029210000").unwrap();
-        let guide = read(&GUIDE.as_bytes()[..cut], from, from + 14 * 86_400, all).unwrap();
+        let guide = read(&GUIDE.as_bytes()[..cut], from, from + 14 * 86_400, all);
         assert!(!guide.ended);
         assert_eq!((guide.channels.len(), guide.listed_programs, guide.programs.len()), (2, 1, 1));
         // A provider's error written in place of the programmes.
         let channels = &GUIDE[..GUIDE.find("<programme").unwrap()];
         let errored = format!(r#"{channels}{{"error":"There is an Database Error","status":false}}"#);
-        let guide = read(errored.as_bytes(), from, from + 14 * 86_400, all).unwrap();
+        let guide = read(errored.as_bytes(), from, from + 14 * 86_400, all);
         assert!(!guide.ended);
         assert_eq!((guide.channels.len(), guide.listed_programs), (2, 0));
     }
@@ -397,15 +464,15 @@ line two</desc></programme></tv>"#;
     #[test]
     fn what_comes_after_the_guide_is_left_alone() {
         let from = parse_time("20261029000000").unwrap();
-        let all = |channels: &[GuideChannel]| channels.iter().map(|c| c.id.clone()).collect();
+        let all = |listing: &Listing| listing.channels.iter().map(|c| c.id.clone()).collect();
         let trailed = format!(
             "{GUIDE}
 <b>Warning</b>: something & more <unclosed>"
         );
-        let guide = read(trailed.as_bytes(), from, from + 14 * 86_400, all).unwrap();
+        let guide = read(trailed.as_bytes(), from, from + 14 * 86_400, all);
         assert!(guide.ended);
         assert_eq!(guide.programs.len(), 3);
-        let empty = read("<?xml version=\"1.0\"?><tv/>".as_bytes(), from, from + 86_400, all).unwrap();
+        let empty = read("<?xml version=\"1.0\"?><tv/>".as_bytes(), from, from + 86_400, all);
         assert!(empty.ended && empty.channels.is_empty());
     }
 
