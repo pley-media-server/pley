@@ -93,8 +93,8 @@ pub fn rockchip_chip_hidden() -> Option<ChipHidden> {
 
 /// Rockchip's devices that are here but that Pley may not open, checked
 /// without opening them: MPP's, without which nothing is decoded or encoded
-/// on the chip, and RGA's, without which nothing is decoded on it (every
-/// frame from its decoder goes through RGA) while MPP still encodes.
+/// on the chip, and RGA's, without which nothing is decoded on it (jobs send
+/// every frame from its decoder through RGA) while MPP still encodes.
 pub fn rockchip_devices_closed() -> Vec<&'static str> {
     if !cfg!(target_os = "linux") {
         return Vec::new();

@@ -90,8 +90,8 @@ if [ "$os" = linux ] && [ -c /dev/mpp_service ]; then
     fi
 fi
 
-# What else Pley opens there: RGA's device, which every frame from MPP's
-# decoder goes through (without it, the CPU decodes while MPP still
+# What else Pley opens there: RGA's device, which Pley sends every frame
+# from MPP's decoder through (without it, the CPU decodes while MPP still
 # encodes). It may have a group of its own, or one only root may open, as a
 # host may have it.
 nl='

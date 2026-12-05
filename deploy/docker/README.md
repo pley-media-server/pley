@@ -149,8 +149,8 @@ later runs points out one Pley doesn't use yet.
 - Other arm64 boards, and Rockchip without Rockchip's kernel, transcode on
   the CPU.
 - On Rockchip, Pley's user must be able to read and write MPP's device
-  (`/dev/mpp_service`) and RGA's (`/dev/rga`). Every frame MPP decodes
-  goes through RGA: without RGA's device, the CPU decodes while the chip
+  (`/dev/mpp_service`) and RGA's (`/dev/rga`). Pley sends every frame MPP
+  decodes through RGA: without RGA's device, the CPU decodes while the chip
   still encodes. `setup.sh` checks both. At its first run it adds
   `compose.rockchip.extra.yaml` with `PLEY_ROCKCHIP_EXTRA_GID` where RGA's
   device has a group other than MPP's, and on every run it says which
