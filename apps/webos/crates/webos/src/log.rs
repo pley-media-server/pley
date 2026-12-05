@@ -27,6 +27,17 @@ pub fn start(dir: &Path) -> io::Result<PathBuf> {
     imp::start(dir)
 }
 
+/// Hands what is still on its way to the log file before the app leaves, waiting
+/// for it at most [`FINISH_WAIT`]: the process's exit doesn't wait for the
+/// writer, so the last lines, which say why the app stops, would be lost.
+/// Whatever is printed after it goes nowhere. Off the TV it does nothing.
+pub fn finish() {
+    imp::finish();
+}
+
+/// The longest [`finish`] waits for the writer.
+pub const FINISH_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
+
 /// Writes one line to the log (stderr, which [`start`] captures).
 pub fn line(text: &str) {
     eprintln!("{text}");
@@ -102,9 +113,14 @@ mod imp {
     use std::os::fd::{FromRawFd, OwnedFd};
     use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
     use std::path::{Path, PathBuf};
-    use std::time::Instant;
+    use std::sync::Mutex;
+    use std::thread::JoinHandle;
+    use std::time::{Duration, Instant};
 
-    use super::{MAX_FILE_BYTES, now_line, scrub};
+    use super::{FINISH_WAIT, MAX_FILE_BYTES, now_line, scrub};
+
+    /// The writer, once started, for [`finish`] to wait on.
+    static WRITER: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
 
     pub fn start(dir: &Path) -> io::Result<PathBuf> {
         own_dir(dir)?;
@@ -122,7 +138,7 @@ mod imp {
         let (read, write) = unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) };
         let started = Instant::now();
         let target = path.clone();
-        std::thread::Builder::new().name("pley-log".into()).spawn(move || {
+        let writer = std::thread::Builder::new().name("pley-log".into()).spawn(move || {
             let mut writer = Writer { path: target, file, written: 0 };
             let reader = BufReader::new(File::from(read));
             for line in reader.split(b'\n') {
@@ -137,7 +153,34 @@ mod imp {
         if unsafe { libc::dup2(std::os::fd::AsRawFd::as_raw_fd(&write), libc::STDERR_FILENO) } < 0 {
             return Err(io::Error::last_os_error());
         }
+        *WRITER.lock().unwrap_or_else(|e| e.into_inner()) = Some(writer);
         Ok(path)
+    }
+
+    pub fn finish() {
+        let Some(writer) = WRITER.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+        // Pointing stderr elsewhere closes the pipe's last writing end: the writer
+        // reads what is left in it, then its end, and stops.
+        // SAFETY: a path of our own; dup2 replaces fd 2 in one step, so a line
+        // printed meanwhile goes to the pipe or to /dev/null, never to a closed fd.
+        unsafe {
+            let null = libc::open(c"/dev/null".as_ptr(), libc::O_WRONLY | libc::O_CLOEXEC);
+            if null < 0 {
+                return;
+            }
+            let moved = libc::dup2(null, libc::STDERR_FILENO);
+            libc::close(null);
+            if moved < 0 {
+                return;
+            }
+        }
+        let deadline = Instant::now() + FINISH_WAIT;
+        while !writer.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if writer.is_finished() {
+            let _ = writer.join();
+        }
     }
 
     struct Writer {
@@ -208,6 +251,10 @@ mod imp {
         // The simulator's stderr is the terminal; there is no file to keep.
         let _ = super::now_line;
         Err(io::Error::new(io::ErrorKind::Unsupported, "the TV's log runs only on the TV"))
+    }
+
+    pub fn finish() {
+        let _ = super::FINISH_WAIT;
     }
 }
 

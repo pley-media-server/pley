@@ -208,21 +208,27 @@ pub struct WebosPlatform {
     video: ExportedWindow,
 }
 
+/// Puts [`HINTS`] in the environment, where LG's SDL reads them too.
+///
+/// # Safety
+///
+/// Call it first in `main`, before any other thread starts: setting the
+/// environment is only sound while no other thread reads it.
+pub unsafe fn set_hints() {
+    for (name, value) in HINTS {
+        // SAFETY: the caller promises no other thread runs yet.
+        unsafe { std::env::set_var(name, value) };
+    }
+}
+
 impl WebosPlatform {
     /// Opens the firmware's SDL, makes the window and its GL context, and reads
-    /// the panel's resolution.
-    ///
-    /// # Safety
-    ///
-    /// Call it first in `main`, before any other thread starts: it sets
-    /// environment variables LG's SDL reads, which is only sound while no other
-    /// thread reads the environment.
-    pub unsafe fn new() -> Result<WebosPlatform, SdlError> {
+    /// the panel's resolution. [`set_hints`] comes first, so that LG's SDL finds
+    /// the hints in the environment as well.
+    pub fn new() -> Result<WebosPlatform, SdlError> {
         let sdl = sdl().ok_or_else(|| SdlError("the TV's SDL (libSDL2-2.0.so.0) isn't there".into()))?;
         let api = &sdl.api;
         for (name, value) in HINTS {
-            // SAFETY: the caller promises no other thread runs yet.
-            unsafe { std::env::set_var(name, value) };
             let (n, v) = (CString::new(name).expect("a hint name"), CString::new(value).expect("a hint value"));
             // SAFETY: NUL-terminated strings SDL copies.
             unsafe { (api.SDL_SetHintWithPriority)(n.as_ptr(), v.as_ptr(), HINT_OVERRIDE) };
@@ -520,8 +526,7 @@ mod tests {
     #[test]
     fn off_the_tv_there_is_no_window() {
         if sdl().is_none() {
-            // SAFETY: nothing is set when SDL can't be opened.
-            assert!(unsafe { WebosPlatform::new() }.is_err());
+            assert!(WebosPlatform::new().is_err());
             assert!(!request_minimize());
             assert_eq!(panel_resolution(), None);
         }

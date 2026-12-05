@@ -32,27 +32,54 @@ pub struct App {
 pub fn main(app: App) {
     // The app's clock starts here: the time to the first frame counts from it.
     let started = pley_base::time::now();
-    let args = match args::parse(std::env::args().skip(1)) {
-        Ok(Some(args)) => args,
+    #[cfg_attr(not(feature = "tv"), allow(unused_variables))]
+    let (args, ignored): (args::Args, Option<String>) = match args::parse(std::env::args().skip(1)) {
+        Ok(Some(args)) => (args, None),
         Ok(None) => {
             println!("{}", args::USAGE);
             return;
         }
+        // The TV starts the app with what its application manager passes, which nothing may stop:
+        // what isn't an option is said in the log, and the app starts.
+        #[cfg(feature = "tv")]
+        Err(e) => (args::Args::default(), Some(e)),
+        #[cfg(not(feature = "tv"))]
         Err(e) => {
             eprintln!("{e}");
             std::process::exit(2);
         }
     };
     #[cfg(feature = "tv")]
-    let result = tv::main(&app, &args, started);
+    finish_tv(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        tv::main(&app, &args, ignored.as_deref(), started)
+    })));
     #[cfg(all(feature = "desktop", not(feature = "tv")))]
     let result = desktop::main(&app, &args, started);
     #[cfg(not(any(feature = "tv", feature = "desktop")))]
     let result: Result<(), String> = Err(format!("built without a platform ({} {args:?}, {started})", app.version));
+    #[cfg(not(feature = "tv"))]
     if let Err(e) = result {
         log::error!("{e}");
         eprintln!("{e}");
         std::process::exit(1);
+    }
+}
+
+/// Ends the app on the TV as its run ended: an error is logged, and a panic (whose message the
+/// panic hook has printed) goes on, each once the log has its last lines.
+#[cfg(feature = "tv")]
+fn finish_tv(run: std::thread::Result<Result<(), String>>) {
+    match run {
+        Ok(Ok(())) => tv::finish(),
+        Ok(Err(e)) => {
+            log::error!("{e}");
+            tv::finish();
+            std::process::exit(1);
+        }
+        Err(panic) => {
+            tv::finish();
+            std::panic::resume_unwind(panic);
+        }
     }
 }
 
