@@ -59,7 +59,7 @@ pub struct Guide {
 pub struct Listing {
     /// Its channels, wherever the guide lists them among its programmes.
     pub channels: Vec<GuideChannel>,
-    /// The channels with programs within the window read: those a channel
+    /// The channels with titled programs within the window read: those a channel
     /// matched by name is better given than a channel the guide has empty.
     pub scheduled: HashSet<String>,
     /// Every `<programme>` in it.
@@ -144,14 +144,15 @@ fn walk<R: BufRead>(
                 let start = attribute(&e, b"start").as_deref().and_then(parse_time);
                 let stop = attribute(&e, b"stop").as_deref().and_then(parse_time);
                 let span = span(start, stop, from, to);
-                program = match (keep, span) {
-                    (Some(keep), Some((start, stop))) if keep.contains(&id) => {
-                        Some(Program { channel: id, start, stop, ..Default::default() })
-                    }
+                // Read to its end when kept, or when listing, to see that it
+                // has a title (an untitled one is never shown).
+                let wanted = match keep {
+                    Some(keep) => keep.contains(&id),
+                    None => !id.is_empty(),
+                };
+                program = match span {
+                    Some((start, stop)) if wanted => Some(Program { channel: id, start, stop, ..Default::default() }),
                     _ => {
-                        if keep.is_none() && span.is_some() && !id.is_empty() {
-                            listing.scheduled.insert(id);
-                        }
                         reader.read_to_end_into(e.name(), &mut Vec::new())?;
                         None
                     }
@@ -228,7 +229,12 @@ fn walk<R: BufRead>(
                     }
                 } else if name == b"programme" {
                     if let Some(p) = program.take().filter(|p| !p.title.is_empty()) {
-                        programs.push(p);
+                        match keep {
+                            Some(_) => programs.push(p),
+                            None => {
+                                listing.scheduled.insert(p.channel);
+                            }
+                        }
                     }
                 } else if text_of.as_deref() == Some(name.as_slice()) {
                     let value = std::mem::take(&mut text).trim().to_owned();
@@ -435,6 +441,9 @@ line two</desc></programme></tv>"#;
         let ids: Vec<&str> = listing.channels.iter().map(|c| c.id.as_str()).collect();
         assert_eq!(ids, ["a", "b", "c"]);
         assert_eq!(listing.scheduled, ["a".to_owned(), "b".to_owned()].into(), "c's program ended long before");
+        // A channel whose programs have no title has nothing to show.
+        let untitled = r#"<tv><channel id="a"/><programme start="20261029200000" stop="20261029210000" channel="a"><title> </title></programme></tv>"#;
+        assert!(list(untitled.as_bytes(), from, from + 86_400).unwrap().scheduled.is_empty());
         let read = read(guide.as_bytes(), from, from + 86_400, |l| l.channels.iter().map(|c| c.id.clone()).collect());
         let titles: Vec<&str> = read.programs.iter().map(|p| p.title.as_str()).collect();
         assert_eq!(titles, ["On A", "On B"]);

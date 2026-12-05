@@ -2860,13 +2860,22 @@ fn loose_id(id: &str) -> String {
 /// Words saying a stream's quality, not which channel it is: left out of a
 /// name wherever they are (`ES| MTV HD`, `Sky Sports F1 1080p 50fps`).
 const QUALITY_WORDS: &[&str] = &[
-    "uhd", "fhd", "hd", "sd", "4k", "8k", "3840p", "2160p", "1080p", "1080i", "720p", "576p", "h264", "h265", "hevc",
-    "50fps", "60fps", "raw", "lq", "hq",
+    "uhd", "fhd", "hd", "4k", "8k", "3840p", "2160p", "1080p", "1080i", "720p", "576p", "h264", "h265", "hevc",
+    "50fps", "60fps",
 ];
+
+/// Quality words that are words too (`Raw TV`, `SD Live`): left out only at
+/// the end of a name, once the others are.
+const LAST_QUALITY_WORDS: &[&str] = &["sd", "raw", "lq", "hq"];
+
+/// Bracketed words that say which feed of a channel it is, not a tag:
+/// kept, as numbers and `+` are (`HBO (East)`, `Channel 4 (+1)`).
+const FEED_WORDS: &[&str] = &["east", "west", "pacific", "mountain", "central", "atlantic", "north", "south"];
 
 /// A channel name as compared with the guide's: accents and compatibility
 /// letters folded (`ᴴᴰ` is `HD`), lower case, bracketed tags (`[LIVE]`,
-/// `(backup)`) and [`QUALITY_WORDS`] left out, then letters and digits only,
+/// `(backup)`, but not a feed: `(East)`, `(+1)`) and [`QUALITY_WORDS`] left
+/// out, then [`LAST_QUALITY_WORDS`] at the end, then letters and digits only,
 /// and a trailing quality said or not (`BBCOneHD`). A region before the name
 /// (`ES|`, `UK:`) stays, so that a name never finds another country's
 /// channel. A name of nothing but tags and quality words stays as it is.
@@ -2877,8 +2886,8 @@ fn normalize(name: &str) -> String {
     let words = |text: &str| -> Vec<String> {
         text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_owned).collect()
     };
-    let named = words(&without_brackets(&folded));
-    let mut s = String::new();
+    let named = words(&without_tags(&folded));
+    let mut kept: Vec<&str> = Vec::new();
     let mut i = 0;
     while i < named.len() {
         // Written as two: `Full HD`, `H.265`.
@@ -2888,10 +2897,14 @@ fn normalize(name: &str) -> String {
             continue;
         }
         if !QUALITY_WORDS.contains(&named[i].as_str()) {
-            s.push_str(&named[i]);
+            kept.push(&named[i]);
         }
         i += 1;
     }
+    while kept.last().is_some_and(|w| LAST_QUALITY_WORDS.contains(w)) {
+        kept.pop();
+    }
+    let mut s = kept.concat();
     if s.is_empty() {
         s = words(&folded).concat();
     }
@@ -2904,9 +2917,10 @@ fn normalize(name: &str) -> String {
     s
 }
 
-/// `text` without what is between `[` and `]` or `(` and `)`; a bracket
-/// that isn't closed stays.
-fn without_brackets(text: &str) -> String {
+/// `text` without what is between `[` and `]` or `(` and `)`, unless it
+/// names a feed (a number, `+`, one of [`FEED_WORDS`]); a bracket that isn't
+/// closed stays.
+fn without_tags(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find(['[', '(']) {
@@ -2914,7 +2928,14 @@ fn without_brackets(text: &str) -> String {
         out.push_str(&rest[..at]);
         match rest[at..].find(close) {
             Some(end) => {
+                let inside = &rest[at + 1..at + end];
+                let feed = inside.contains(|c: char| c == '+' || c.is_ascii_digit())
+                    || inside.split(|c: char| !c.is_alphanumeric()).any(|w| FEED_WORDS.contains(&w));
                 out.push(' ');
+                if feed {
+                    out.push_str(inside);
+                    out.push(' ');
+                }
                 rest = &rest[at + end + 1..];
             }
             None => {
@@ -3071,7 +3092,7 @@ async fn read_guide_file<T: Send + 'static>(
                 Box::new(reader)
             })
         };
-        let listing = xmltv::list(open()?, from, to).context("the guide isn't XMLTV")?;
+        let listing = xmltv::list(open()?, from, to).map_err(unreadable_guide)?;
         // Either would replace the programs the guide had with none, or with
         // those of its first channels only, and look like a good read.
         anyhow::ensure!(
@@ -3084,7 +3105,7 @@ async fn read_guide_file<T: Send + 'static>(
         let (wanted, found) = pick(&listing.channels, &listing.scheduled);
         let programs = match wanted.is_empty() {
             true => Vec::new(),
-            false => xmltv::programs(open()?, from, to, &wanted).context("the guide isn't XMLTV")?,
+            false => xmltv::programs(open()?, from, to, &wanted).map_err(unreadable_guide)?,
         };
         let guide = xmltv::Guide {
             channels: listing.channels,
@@ -3095,6 +3116,19 @@ async fn read_guide_file<T: Send + 'static>(
         Ok((guide, found))
     })
     .await
+}
+
+/// Why a guide couldn't be read: one whose file ends within an element, or
+/// whose gzip stream stops short, broke off like one without its `</tv>`.
+fn unreadable_guide(error: quick_xml::Error) -> anyhow::Error {
+    let broke_off = match &error {
+        quick_xml::Error::Io(io) => io.kind() == std::io::ErrorKind::UnexpectedEof,
+        // Each says the guide ended within something it had begun.
+        quick_xml::Error::Syntax(_) => true,
+        _ => false,
+    };
+    let reason = if broke_off { "the guide broke off before its end" } else { "the guide isn't XMLTV" };
+    anyhow::Error::new(error).context(reason)
 }
 
 /// The file a guide's address names, when it names one (`/…`, `file://…`)
@@ -3395,7 +3429,32 @@ mod tests {
         // A bracket left open stays; one of nothing else too.
         assert_eq!(normalize("Sport (live"), "sportlive");
         assert_eq!(normalize("[HD]"), "hd");
+        // A feed in brackets stays: another channel's programs.
+        assert_ne!(normalize("HBO (East)"), normalize("HBO (West)"));
+        assert_ne!(normalize("Channel 4 (+1)"), normalize("Channel 4 HD"));
+        assert_eq!(normalize("US| ABC [2] HD"), "usabc2");
+        // Quality words that are words too, only at the end.
+        assert_eq!(normalize("Raw TV"), "rawtv");
+        assert_eq!(normalize("SD Live HD"), "sdlive");
+        assert_eq!(normalize("ES| MTV SD RAW"), "esmtv");
         assert_eq!(redact("http://x/live/me/secret/1.ts", "secret"), "http://x/live/me/••••/1.ts");
+    }
+
+    #[test]
+    fn a_guide_cut_within_its_file_broke_off() {
+        let broke_off = |input: &[u8]| unreadable_guide(xmltv::list(input, 0, 1).unwrap_err()).to_string();
+        assert_eq!(broke_off(br#"<tv><channel id="a"/><programme start="2026"#), "the guide broke off before its end");
+        assert_eq!(broke_off(b"<tv><!-- the rest"), "the guide broke off before its end");
+        assert_eq!(broke_off(b"<tv></channel>"), "the guide isn't XMLTV");
+        // A gzipped guide whose stream stops short.
+        let channels: String =
+            (0..200).map(|i| format!(r#"<channel id="c{i}"><display-name>{i}</display-name></channel>"#)).collect();
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut gz, format!("<tv>{channels}</tv>").as_bytes()).unwrap();
+        let gz = gz.finish().unwrap();
+        let cut = std::io::BufReader::new(flate2::bufread::MultiGzDecoder::new(&gz[..gz.len() / 2]));
+        let error = unreadable_guide(xmltv::list(cut, 0, 1).unwrap_err());
+        assert_eq!(error.to_string(), "the guide broke off before its end", "{error:#}");
     }
 
     #[test]
