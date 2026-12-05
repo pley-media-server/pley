@@ -17,6 +17,7 @@ use std::io::BufRead;
 
 use quick_xml::escape::resolve_predefined_entity;
 use quick_xml::events::{BytesStart, Event};
+use quick_xml::name::QName;
 use quick_xml::{Reader, XmlVersion};
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -68,8 +69,8 @@ pub struct Listing {
     pub ended: bool,
 }
 
-/// The channels of the guide in `input`, and which of them have programs
-/// ending after `from` and starting before `to` (unix seconds). Reading
+/// The channels of the guide in `input`, and which of them have titled
+/// programs ending after `from` and starting before `to` (unix seconds). Reading
 /// stops at `</tv>`: what a provider writes after it isn't the guide.
 pub fn list<R: BufRead>(input: R, from: i64, to: i64) -> Result<Listing, quick_xml::Error> {
     let mut listing = Listing::default();
@@ -144,8 +145,8 @@ fn walk<R: BufRead>(
                 let start = attribute(&e, b"start").as_deref().and_then(parse_time);
                 let stop = attribute(&e, b"stop").as_deref().and_then(parse_time);
                 let span = span(start, stop, from, to);
-                // Read to its end when kept, or when listing, to see that it
-                // has a title (an untitled one is never shown).
+                // Read when kept, or when listing, to its title: an
+                // untitled one is never shown.
                 let wanted = match keep {
                     Some(keep) => keep.contains(&id),
                     None => !id.is_empty(),
@@ -228,13 +229,9 @@ fn walk<R: BufRead>(
                         listing.channels.push(c);
                     }
                 } else if name == b"programme" {
-                    if let Some(p) = program.take().filter(|p| !p.title.is_empty()) {
-                        match keep {
-                            Some(_) => programs.push(p),
-                            None => {
-                                listing.scheduled.insert(p.channel);
-                            }
-                        }
+                    // Listing, one that comes to its end had no title.
+                    if let Some(p) = program.take().filter(|p| !p.title.is_empty() && keep.is_some()) {
+                        programs.push(p);
                     }
                 } else if text_of.as_deref() == Some(name.as_slice()) {
                     let value = std::mem::take(&mut text).trim().to_owned();
@@ -244,6 +241,12 @@ fn walk<R: BufRead>(
                     } else if let Some(c) = channel.as_mut() {
                         if name == b"display-name" {
                             c.names.push(value);
+                        }
+                    } else if keep.is_none() && name == b"title" {
+                        // Listing, its title is all there is to know of it.
+                        if let Some(p) = program.take() {
+                            listing.scheduled.insert(p.channel);
+                            reader.read_to_end_into(QName(b"programme"), &mut Vec::new())?;
                         }
                     } else if let Some(p) = program.as_mut() {
                         match name.as_slice() {
@@ -444,6 +447,11 @@ line two</desc></programme></tv>"#;
         // A channel whose programs have no title has nothing to show.
         let untitled = r#"<tv><channel id="a"/><programme start="20261029200000" stop="20261029210000" channel="a"><title> </title></programme></tv>"#;
         assert!(list(untitled.as_bytes(), from, from + 86_400).unwrap().scheduled.is_empty());
+        // Listing stops at a title, and goes on after its program.
+        let titled = r#"<tv><programme start="20261029200000" stop="20261029210000" channel="a"><title>T</title><desc>D</desc><title>U</title></programme><channel id="z"/><programme start="20261029200000" stop="20261029210000" channel="b"><title/></programme></tv>"#;
+        let listing = list(titled.as_bytes(), from, from + 86_400).unwrap();
+        assert_eq!(listing.scheduled, ["a".to_owned()].into());
+        assert_eq!((listing.listed_programs, listing.ended), (2, true));
         let read = read(guide.as_bytes(), from, from + 86_400, |l| l.channels.iter().map(|c| c.id.clone()).collect());
         let titles: Vec<&str> = read.programs.iter().map(|p| p.title.as_str()).collect();
         assert_eq!(titles, ["On A", "On B"]);

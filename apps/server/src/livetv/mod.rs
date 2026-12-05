@@ -2782,8 +2782,8 @@ struct GuideIndex<'a> {
     scheduled: &'a HashSet<String>,
     /// By [`loose_id`].
     loose: HashMap<String, &'a str>,
-    /// By [`normalize`]d name, of those with programs only: a channel found
-    /// by its name has nothing to gain from one the guide has empty.
+    /// By [`normalize`]d name, one with programs first: a channel found by
+    /// its name has nothing to gain from one the guide has empty.
     by_name: HashMap<String, &'a str>,
 }
 
@@ -2805,10 +2805,11 @@ impl<'a> GuideIndex<'a> {
                     }
                 }
             }
-            if scheduled.contains(&c.id) {
-                for name in c.names.iter().map(|n| normalize(n)).filter(|n| !n.is_empty()) {
-                    index.by_name.entry(name).or_insert(&c.id);
-                }
+        }
+        let (with, without): (Vec<_>, Vec<_>) = channels.iter().partition(|c| scheduled.contains(&c.id));
+        for c in with.into_iter().chain(without) {
+            for name in c.names.iter().map(|n| normalize(n)).filter(|n| !n.is_empty()) {
+                index.by_name.entry(name).or_insert(&c.id);
             }
         }
         // Two guide channels written alike would be a guess between them.
@@ -3092,7 +3093,13 @@ async fn read_guide_file<T: Send + 'static>(
                 Box::new(reader)
             })
         };
-        let listing = xmltv::list(open()?, from, to).map_err(unreadable_guide)?;
+        // Channels with programs now or ahead, as a channel has a guide.
+        let listing = xmltv::list(open()?, now(), to).map_err(unreadable_guide)?;
+        // A provider's error, or nothing, in place of a guide.
+        anyhow::ensure!(
+            listing.ended || !listing.channels.is_empty() || listing.listed_programs > 0,
+            "the guide isn't XMLTV"
+        );
         // Either would replace the programs the guide had with none, or with
         // those of its first channels only, and look like a good read.
         anyhow::ensure!(
@@ -3123,7 +3130,9 @@ async fn read_guide_file<T: Send + 'static>(
 fn unreadable_guide(error: quick_xml::Error) -> anyhow::Error {
     let broke_off = match &error {
         quick_xml::Error::Io(io) => io.kind() == std::io::ErrorKind::UnexpectedEof,
-        // Each says the guide ended within something it had begun.
+        // Each says the guide ended within something it had begun; a `<!`
+        // followed by nothing it knows may be another thing.
+        quick_xml::Error::Syntax(quick_xml::errors::SyntaxError::InvalidBangMarkup) => false,
         quick_xml::Error::Syntax(_) => true,
         _ => false,
     };
@@ -3284,6 +3293,9 @@ mod tests {
         // written otherwise, as before.
         assert_eq!(index.matching("loose.es", "Nothing like it"), Some("Loose.es"));
         assert_eq!(index.matching("Loose.es", "Nothing like it"), None);
+        // With nothing else, a name finds one without programs, as a
+        // channel's own guide is told it has none now.
+        assert_eq!(index.matching("", "ES| Loose"), Some("Loose.es"));
     }
 
     #[test]
@@ -3446,6 +3458,7 @@ mod tests {
         assert_eq!(broke_off(br#"<tv><channel id="a"/><programme start="2026"#), "the guide broke off before its end");
         assert_eq!(broke_off(b"<tv><!-- the rest"), "the guide broke off before its end");
         assert_eq!(broke_off(b"<tv></channel>"), "the guide isn't XMLTV");
+        assert_eq!(broke_off(b"<tv><!x>"), "the guide isn't XMLTV");
         // A gzipped guide whose stream stops short.
         let channels: String =
             (0..200).map(|i| format!(r#"<channel id="c{i}"><display-name>{i}</display-name></channel>"#)).collect();

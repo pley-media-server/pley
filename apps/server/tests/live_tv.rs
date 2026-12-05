@@ -112,6 +112,8 @@ fn own_guide(name: &str) -> axum::response::Response {
             at(-300),
             at(3000)
         ),
+        // A provider's error in place of its guide, as for a login it refuses.
+        "refused.xml" => r#"{"user_info":{"auth":0}}"#.to_owned(),
         // Its channels, and not one program.
         "empty.xml" => r#"<?xml version="1.0" encoding="UTF-8"?>
 <tv><channel id="one.test"><display-name>One</display-name></channel></tv>"#
@@ -1392,6 +1394,7 @@ async fn a_guide_that_ends_early_keeps_the_programs_it_had() {
     for (guide, said) in [
         ("cut.xml", "the guide broke off before its end (channels: 2, programs: 1)"),
         ("empty.xml", "the guide lists no programs"),
+        ("refused.xml", "the guide isn't XMLTV"),
     ] {
         let changed =
             app.put(&format!("/api/live/sources/{source_id}"), &admin, input(&format!("{base}/own/{guide}"))).await;
