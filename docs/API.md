@@ -4760,7 +4760,8 @@ interface LiveSource extends Omit<LiveSourceInput, "password"> {
   account: { status: string;           // Xtream: "Active", "Expired", "Banned", "Disabled"
              expires_at: number | null; max_connections: number | null;
              active_connections: number | null; trial: boolean } | null;
-  channel_count: number; hidden_count: number; guided_count: number;
+  channel_count: number; hidden_count: number; // every channel it lists, hidden ones too, and those hidden
+  guided_count: number;                // its channels not hidden with programs now or ahead
   connections_in_use: number; refreshing: boolean;
 }
 interface LiveSettings {                // defaults in /* */
@@ -4781,7 +4782,7 @@ interface LiveLineupChannel {          // a channel as administrators see it
   guide_id: string;                    // the guide channel it uses
   hidden: boolean; has_guide: boolean;
   source_number: string | null; source_guide_id: string; // as the source has them
-  matched_guide_id: string | null;     // when the guide lacks source_guide_id: the same id written otherwise (case, dots, dashes), else the guide's channel of its name
+  matched_guide_id: string | null;     // when the guide has no programs under source_guide_id: the same id written otherwise (case, dots, dashes), else the guide channel of its name (its region kept, before the name or in brackets such as (UK); quality words such as HD or 1080p, bracketed tags other than a feed such as (East) or (+1), and accents left out), one with programs first
   custom_name: string | null; custom_number: string | null; custom_guide_id: string | null; // as set
   offline: boolean; offline_since: number | null;
 }
