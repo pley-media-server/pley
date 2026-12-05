@@ -65,6 +65,8 @@ pub struct Listing {
     pub scheduled: HashSet<String>,
     /// Every `<programme>` in it.
     pub listed_programs: usize,
+    /// Its `<tv>` was read: a guide began, whether or not it ended.
+    pub began: bool,
     /// Its `</tv>` was read (see [`Guide::ended`]).
     pub ended: bool,
 }
@@ -128,6 +130,7 @@ fn walk<R: BufRead>(
         let event = reader.read_event_into(&mut buf)?;
         match event {
             Event::Eof => break,
+            Event::Start(e) if e.name().as_ref() == b"tv" => listing.began = true,
             Event::Start(e) if e.name().as_ref() == b"channel" => {
                 if keep.is_some() {
                     reader.read_to_end_into(e.name(), &mut Vec::new())?;
@@ -139,6 +142,7 @@ fn walk<R: BufRead>(
             Event::Empty(e) if e.name().as_ref() == b"channel" => {}
             // A guide of nothing.
             Event::Empty(e) if e.name().as_ref() == b"tv" => {
+                listing.began = true;
                 listing.ended = true;
                 break;
             }

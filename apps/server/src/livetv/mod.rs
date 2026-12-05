@@ -3168,9 +3168,10 @@ async fn read_guide_file<T: Send + 'static>(
         };
         // Channels with programs now or ahead, as a channel has a guide.
         let listing = xmltv::list(open()?, now(), to).map_err(unreadable_guide)?;
-        // A provider's error, or nothing, in place of a guide.
+        // A provider's error, or nothing, in place of a guide. One whose
+        // `<tv>` came began, and broke off if nothing more did.
         anyhow::ensure!(
-            listing.ended || !listing.channels.is_empty() || listing.listed_programs > 0,
+            listing.began || !listing.channels.is_empty() || listing.listed_programs > 0,
             "the guide isn't XMLTV"
         );
         // Either would replace the programs the guide had with none, or with
@@ -3742,17 +3743,28 @@ mod tests {
         let whole = read_file(xml.as_bytes(), from, to).await.unwrap();
         assert_eq!((whole.channels.len(), whole.listed_programs, whole.programs.len()), (3, 9, 6));
         let end = xml.find("</tv>").unwrap() + "</tv>".len();
+        let began = xml.find("<tv>").unwrap() + "<tv>".len();
         for cut in 0..end {
             let Err(error) = read_file(&xml.as_bytes()[..cut], from, to).await else {
                 panic!("cut at {cut} of {end} read as a whole guide")
             };
-            // Wherever it was cut: within a tag, a comment, text, or a
-            // program skipped as long over.
+            // Wherever it was cut once its `<tv>` came: within a tag, a
+            // comment, text, or a program skipped as long over.
             let said = error.to_string();
-            assert!(
-                said.starts_with("the guide broke off before its end") || said == "the guide isn't XMLTV",
-                "cut at {cut}: {error:#}"
-            );
+            if cut >= began {
+                // Only a `<!` cut short isn't told from markup the reader
+                // doesn't know: the reader's own error, not a guide of nothing.
+                let unknown_markup = said == "the guide isn't XMLTV" && error.source().is_some();
+                assert!(
+                    said.starts_with("the guide broke off before its end") || unknown_markup,
+                    "cut at {cut}: {error:#}"
+                );
+            } else {
+                assert!(
+                    said.starts_with("the guide broke off before its end") || said == "the guide isn't XMLTV",
+                    "cut at {cut}: {error:#}"
+                );
+            }
         }
         // What follows its end doesn't matter.
         for cut in end..=xml.len() {
@@ -3816,6 +3828,8 @@ mod tests {
         // One that began and stopped: it broke off, even before its first channel.
         let began = said(read_file(b"<?xml version=\"1.0\"?><tv><chan", from, to).await);
         assert_eq!(began, "the guide broke off before its end");
+        let opened = said(read_file(b"<?xml version=\"1.0\"?>\n<tv generator-info-name=\"x\">\n", from, to).await);
+        assert!(opened.starts_with("the guide broke off before its end"), "{opened}");
     }
 
     #[test]
