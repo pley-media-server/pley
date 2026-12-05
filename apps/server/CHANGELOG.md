@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
+  turned on where `/dev/mali0` has the same group as Rockchip's devices.
+
 ## [0.1.22] - 2026-12-04
 
 ### Added
