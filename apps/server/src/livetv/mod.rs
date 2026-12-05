@@ -2785,11 +2785,21 @@ struct GuideIndex<'a> {
     /// By [`normalize`]d name, one with programs first: a channel found by
     /// its name has nothing to gain from one the guide has empty.
     by_name: HashMap<String, &'a str>,
+    /// By name as written (case aside), of those with programs: providers
+    /// list a channel for each stream, named as the stream is, and two
+    /// alike once compared may carry different programs.
+    as_written: HashMap<String, &'a str>,
 }
 
 impl<'a> GuideIndex<'a> {
     fn new(channels: &'a [xmltv::GuideChannel], scheduled: &'a HashSet<String>) -> Self {
-        let mut index = GuideIndex { ids: HashSet::new(), scheduled, loose: HashMap::new(), by_name: HashMap::new() };
+        let mut index = GuideIndex {
+            ids: HashSet::new(),
+            scheduled,
+            loose: HashMap::new(),
+            by_name: HashMap::new(),
+            as_written: HashMap::new(),
+        };
         let mut ambiguous = HashSet::new();
         for c in channels {
             index.ids.insert(&c.id);
@@ -2811,6 +2821,12 @@ impl<'a> GuideIndex<'a> {
             for name in c.names.iter().map(|n| normalize(n)).filter(|n| !n.is_empty()) {
                 index.by_name.entry(name).or_insert(&c.id);
             }
+            if scheduled.contains(&c.id) {
+                // A name of nothing (`###`, an empty one) finds no channel.
+                for name in c.names.iter().filter(|n| !normalize(n).is_empty()) {
+                    index.as_written.entry(name.trim().to_lowercase()).or_insert(&c.id);
+                }
+            }
         }
         // Two guide channels written alike would be a guess between them.
         for loose in ambiguous {
@@ -2831,7 +2847,10 @@ impl<'a> GuideIndex<'a> {
         }
         let loose = loose_id(id);
         let by_id = if loose.is_empty() { None } else { self.loose.get(&loose).copied() };
-        let by_name = || self.by_name.get(&normalize(name)).copied();
+        let by_name = || {
+            let written = self.as_written.get(&name.trim().to_lowercase());
+            written.or_else(|| self.by_name.get(&normalize(name))).copied()
+        };
         let found = match by_id {
             Some(found) if self.scheduled.contains(found) => Some(found),
             Some(found) => by_name().or(Some(found)),
@@ -2877,17 +2896,36 @@ const FEED_WORDS: &[&str] = &["east", "west", "pacific", "mountain", "central", 
 /// letters folded (`ᴴᴰ` is `HD`), lower case, bracketed tags (`[LIVE]`,
 /// `(backup)`, but not a feed: `(East)`, `(+1)`) and [`QUALITY_WORDS`] left
 /// out, then [`LAST_QUALITY_WORDS`] at the end, then letters and digits only,
-/// and a trailing quality said or not (`BBCOneHD`). A region before the name
+/// and a trailing quality said or not (`BBCOneHD`). A `+` against a number is
+/// the feed that much later (`+1` is `plus1`, never the channel numbered 1),
+/// and one ending the name is the word (`AMC+` isn't `AMC`). A region before the name
 /// (`ES|`, `UK:`) stays, so that a name never finds another country's
 /// channel. A name of nothing but tags and quality words stays as it is.
 fn normalize(name: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
     use unicode_normalization::char::is_combining_mark;
-    let folded: String = name.nfkd().filter(|c| !is_combining_mark(*c)).flat_map(char::to_lowercase).collect();
+    // Greek's sigma is written otherwise at a word's end, in small letters only.
+    let folded: String = name
+        .nfkd()
+        .filter(|c| !is_combining_mark(*c))
+        .flat_map(char::to_lowercase)
+        .map(|c| if c == 'ς' { 'σ' } else { c })
+        .collect();
+    // A `+` is a word of its own, and with the number it is written against,
+    // the channel that much later (`+1`, `+24`).
+    let mut spaced = String::with_capacity(folded.len() + 8);
+    let mut chars = folded.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '+' if chars.peek().is_some_and(char::is_ascii_digit) => spaced.push_str(" plus"),
+            '+' => spaced.push_str(" + "),
+            c => spaced.push(c),
+        }
+    }
     let words = |text: &str| -> Vec<String> {
-        text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_owned).collect()
+        text.split(|c: char| !c.is_alphanumeric() && c != '+').filter(|w| !w.is_empty()).map(str::to_owned).collect()
     };
-    let named = words(&without_tags(&folded));
+    let named = words(&without_tags(&spaced));
     let mut kept: Vec<&str> = Vec::new();
     let mut i = 0;
     while i < named.len() {
@@ -2899,15 +2937,30 @@ fn normalize(name: &str) -> String {
         }
         if !QUALITY_WORDS.contains(&named[i].as_str()) {
             kept.push(&named[i]);
+        } else if named.get(i + 1).is_some_and(|next| next == "+") {
+            // `4K+`: the quality's own.
+            i += 1;
         }
         i += 1;
     }
     while kept.last().is_some_and(|w| LAST_QUALITY_WORDS.contains(w)) {
+        // `WWE Raw` is a name.
+        if kept.ends_with(&["wwe", "raw"]) {
+            break;
+        }
         kept.pop();
+    }
+    // A `+` that ends the name is part of it (`AMC+` isn't `AMC`), as the
+    // word is (`Sport1+`, `Sport 1 Plus`); within it, it only joins words
+    // (`M+ Acción`, `Crime+Investigation`).
+    let ends_with_plus = kept.len() > 1 && kept.last() == Some(&"+");
+    kept.retain(|w| *w != "+");
+    if ends_with_plus {
+        kept.push("plus");
     }
     let mut s = kept.concat();
     if s.is_empty() {
-        s = words(&folded).concat();
+        s = words(&folded).concat().replace('+', "");
     }
     for suffix in ["uhd", "fhd", "hd", "sd", "4k"] {
         if s.len() > suffix.len() + 1 && s.ends_with(suffix) {
@@ -2919,8 +2972,8 @@ fn normalize(name: &str) -> String {
 }
 
 /// `text` without what is between `[` and `]` or `(` and `)`, unless it
-/// names a feed (a number, `+`, one of [`FEED_WORDS`]); a bracket that isn't
-/// closed stays.
+/// names a feed (a number alone, a shift such as `+1`, one of [`FEED_WORDS`]);
+/// a bracket that isn't closed stays.
 fn without_tags(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -2930,7 +2983,12 @@ fn without_tags(text: &str) -> String {
         match rest[at..].find(close) {
             Some(end) => {
                 let inside = &rest[at + 1..at + end];
-                let feed = inside.contains(|c: char| c == '+' || c.is_ascii_digit())
+                // A number alone (`[2]`), a shift (`(+1)`, by now `plus1`) or a
+                // feed word; any other digit is a tag's (`(Backup 1)`, a date).
+                let inner = inside.trim();
+                let number = |text: &str| !text.is_empty() && text.chars().all(|c| c.is_ascii_digit());
+                let feed = number(inner)
+                    || inner.strip_prefix("plus").is_some_and(number)
                     || inside.split(|c: char| !c.is_alphanumeric()).any(|w| FEED_WORDS.contains(&w));
                 out.push(' ');
                 if feed {
@@ -3134,6 +3192,9 @@ fn unreadable_guide(error: quick_xml::Error) -> anyhow::Error {
         // followed by nothing it knows may be another thing.
         quick_xml::Error::Syntax(quick_xml::errors::SyntaxError::InvalidBangMarkup) => false,
         quick_xml::Error::Syntax(_) => true,
+        // A program skipped to its end (long over, or not wanted), whose
+        // end never came.
+        quick_xml::Error::IllFormed(quick_xml::errors::IllFormedError::MissingEndTag(_)) => true,
         _ => false,
     };
     let reason = if broke_off { "the guide broke off before its end" } else { "the guide isn't XMLTV" };
@@ -3728,6 +3789,98 @@ mod tests {
         // One that began and stopped: it broke off, even before its first channel.
         let began = said(read_file(b"<?xml version=\"1.0\"?><tv><chan", from, to).await);
         assert_eq!(began, "the guide broke off before its end");
+    }
+
+    #[test]
+    fn a_shift_said_with_a_plus_is_not_a_number() {
+        // `+1` is the channel an hour later, not the channel numbered 1.
+        assert_ne!(normalize("UK| ITV +1 GRANADA"), normalize("UK| ITV 1 Granada FHD"));
+        assert_ne!(normalize("Channel 4 +1"), normalize("Channel 41"));
+        assert_ne!(normalize("ITV (+1)"), normalize("ITV1 HD"));
+        // Said in brackets or not, it is one feed.
+        assert_eq!(normalize("Channel 4 (+1)"), normalize("Channel 4 +1 HD"));
+        // A number after a + set apart from it is the channel's number.
+        assert_eq!(normalize("FR| LIGUE 1+ 1 HD"), normalize("FR| LIGUE1 + 1"));
+    }
+
+    #[test]
+    fn a_plus_ending_a_name_is_part_of_it() {
+        assert_ne!(normalize("US| AMC +"), normalize("US| AMC HD"));
+        assert_ne!(normalize("US| BET+"), normalize("US| BET HD"));
+        assert_ne!(normalize("US| MGM+ HD"), normalize("US| MGM HD"));
+        // Said as a word, it is the same channel.
+        assert_eq!(normalize("DE| SPORT 1 PLUS HD"), normalize("DE| SPORT1+ FHD"));
+        // Within a name it only joins its words.
+        assert_eq!(normalize("ES| M+ ACCIÓN FHD"), normalize("ES| M.ACCION HD"));
+        assert_eq!(normalize("BE| CRIME+INVESTIGATION"), normalize("BE| CRIME INVESTIGATION"));
+    }
+
+    #[test]
+    fn greek_names_are_compared_whatever_their_case() {
+        // A capital sigma is a small one wherever it stands in its word.
+        assert_eq!(normalize("ΕΛΛΗΝΙΚΟΣ FM"), normalize("Ελληνικός FM"));
+    }
+
+    #[tokio::test]
+    async fn a_guide_cut_within_a_program_left_out_broke_off() {
+        let from = xmltv::parse_time("20261029000000").unwrap();
+        // The program is long over, so skipped to its end: which never comes.
+        let cut = "<tv><channel id=\"a\"><display-name>A</display-name></channel>\
+                   <programme start=\"20200101000000\" stop=\"20200101010000\" channel=\"a\"><title>Long gone</title>";
+        let error = read_file(cut.as_bytes(), from, from + 86_400).await.unwrap_err();
+        assert!(error.to_string().starts_with("the guide broke off before its end"), "{error:#}");
+        // One with programs ahead is left at its title when listed: cut in
+        // what follows, where most of a guide's bytes are.
+        let ahead = "<tv><channel id=\"a\"><display-name>A</display-name></channel>\
+                     <programme start=\"20991231000000\" stop=\"20991231010000\" channel=\"a\"><title>To come</title><desc>About";
+        let error = read_file(ahead.as_bytes(), from, i64::MAX / 2).await.unwrap_err();
+        assert!(error.to_string().starts_with("the guide broke off before its end"), "{error:#}");
+    }
+
+    #[test]
+    fn a_name_as_the_guide_writes_it_comes_before_one_only_alike() {
+        let channel =
+            |id: &str, name: &str| xmltv::GuideChannel { id: id.into(), names: vec![name.into()], icon: None };
+        // As a provider lists them: a channel for each stream, named as the
+        // stream is, each with programs of its own.
+        let channels = [
+            channel("cuatro.es", "ES| CUATRO"),
+            channel("cuatro-event.es", "ES| CUATRO [LIVEEVENT]"),
+            channel("kids-4k.fr", "FR| CANAL+ KIDS 4K"),
+            channel("kids.fr", "FR| CANAL+ KIDS FHD"),
+        ];
+        let scheduled = channels.iter().map(|c| c.id.clone()).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
+        assert_eq!(index.matching("", "ES| CUATRO"), Some("cuatro.es"));
+        assert_eq!(index.matching("", "ES| CUATRO [LIVEEVENT]"), Some("cuatro-event.es"));
+        assert_eq!(index.matching("", "es| cuatro [liveevent] "), Some("cuatro-event.es"));
+        assert_eq!(index.matching("", "FR| CANAL+ KIDS FHD"), Some("kids.fr"));
+        // Only alike: the first listed, as before.
+        assert_eq!(index.matching("", "ES| CUATRO HD"), Some("cuatro.es"));
+        assert_eq!(index.matching("", "FR| CANAL+ KIDS HD"), Some("kids-4k.fr"));
+    }
+
+    #[test]
+    fn raw_after_wwe_is_its_name() {
+        assert_ne!(normalize("US| WWE Raw"), normalize("US| WWE HD"));
+        assert_eq!(normalize("US| WWE RAW FHD"), normalize("US| WWE Raw"));
+        // Anywhere else at a name's end it is the stream's quality.
+        assert_eq!(normalize("PL-VIP| AXN RAW"), normalize("PL-VIP| AXN HD"));
+        assert_eq!(normalize("ES| MTV HD ᴿᴬᵂ"), "esmtv");
+    }
+
+    #[test]
+    fn a_bracket_holding_a_digit_is_a_tag_unless_a_number_or_a_shift() {
+        assert_eq!(normalize("GR| NOVASPORTS 1 (B1)"), normalize("GR| NOVASPORTS 1 HD"));
+        assert_eq!(normalize("Sky Sport (Backup 1)"), "skysport");
+        assert_eq!(normalize("Sky Sport [VIP 24/7]"), "skysport");
+        assert_eq!(normalize("Sky Sport (2026-12-12 11:55:00)"), "skysport");
+        assert_eq!(normalize("US (ESPN+ 289) | Football"), "usfootball");
+        // A number alone, a shift and a feed stay.
+        assert_eq!(normalize("US| ABC [2] HD"), "usabc2");
+        assert_ne!(normalize("Channel 4 (+1)"), normalize("Channel 4"));
+        assert_ne!(normalize("Sky Cinema (+24)"), normalize("Sky Cinema"));
+        assert_ne!(normalize("HBO (West)"), normalize("HBO"));
     }
 
     #[test]

@@ -114,6 +114,9 @@ fn walk<R: BufRead>(
     // Text is trimmed once its element ends: `&amp;` and the like come as
     // events of their own, so the spaces around them are part of it.
     let mut reader = Reader::from_reader(input);
+    // Providers write `A&E` and `Law & Order` as they are: read as written,
+    // rather than the whole guide refused for it.
+    reader.config_mut().allow_dangling_amp = true;
     let mut buf = Vec::new();
     // Where we are: the element whose text is read, and what is being built.
     let mut channel: Option<GuideChannel> = None;
@@ -732,5 +735,18 @@ line two</desc></programme></tv>"#;
         ] {
             assert!(list(guide.as_bytes(), from, from + 86_400).is_err(), "{guide}");
         }
+    }
+
+    #[test]
+    fn an_ampersand_written_as_it_is_doesnt_stop_the_guide() {
+        // As providers write a channel named A&E, or a title.
+        let from = parse_time("20261029000000").unwrap();
+        let guide = r#"<tv><channel id="ae"><display-name>A&E HD</display-name></channel>
+  <programme start="20261029200000" stop="20261029210000" channel="ae"><title>Law & Order</title><desc>More &amp; more</desc></programme></tv>"#;
+        let read = read(guide.as_bytes(), from, from + 86_400, |l| l.channels.iter().map(|c| c.id.clone()).collect());
+        assert!(read.ended);
+        assert_eq!(read.channels[0].names, ["A&E HD"]);
+        assert_eq!(read.programs[0].title, "Law & Order");
+        assert_eq!(read.programs[0].description.as_deref(), Some("More & more"));
     }
 }
