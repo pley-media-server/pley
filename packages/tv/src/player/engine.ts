@@ -174,4 +174,10 @@ export interface PlayerEngine {
   /** Dropped and total frames so far, when the engine counts them. */
   frameCounts(): { dropped: number; total: number } | null;
   stats(): EngineStats | null;
+  /**
+   * Whether the source has a picture, as the player lists its streams:
+   * false only when it lists sound and no video, `null` while it can't
+   * say. A picture's size isn't asked: a player may not give it.
+   */
+  hasVideo?(): boolean | null;
 }

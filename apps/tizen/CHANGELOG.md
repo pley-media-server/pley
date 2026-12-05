@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Live TV no longer covers a channel's picture with the radio card when
+  the TV's player doesn't say how big the picture is.
+
 ## [0.1.20] - 2026-12-04
 
 ### Added
