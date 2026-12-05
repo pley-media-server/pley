@@ -23,6 +23,8 @@ describes how they are made.
   or DMA heaps where it isn't MPP's, so video decodes on the chip rather
   than the CPU, and says which of Rockchip's devices Pley may not open and
   how to fix it.
+- Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
+  turned on where `/dev/mali0` has the same group as Rockchip's devices.
 
 ## [0.1.22] - 2026-12-04
 
