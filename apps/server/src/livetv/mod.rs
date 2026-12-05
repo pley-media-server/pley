@@ -1557,13 +1557,16 @@ impl LiveTv {
                 let channels_for_match = channels.clone();
                 // A provider with no guide lists its channels and no programs:
                 // read as it is, rather than again every half hour for good.
-                let keeping: bool =
-                    sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM live_programs WHERE source_id = ? AND stop > ?)")
-                        .bind(id)
-                        .bind(now())
-                        .fetch_one(&self.db.read)
-                        .await
-                        .unwrap_or(true);
+                // Only the source's guide's programs count: its channels' own
+                // guides', kept under their addresses, aren't this guide's to lose.
+                let keeping = sqlx::query_scalar::<_, String>(
+                    "SELECT DISTINCT guide_id FROM live_programs WHERE source_id = ? AND stop > ?",
+                )
+                .bind(id)
+                .bind(now())
+                .fetch_all(&self.db.read)
+                .await
+                .map_or(true, |ids| ids.iter().any(|g| !is_guide_address(g)));
                 let read = read_guide_file(path.clone(), from, to, keeping, move |guide_channels, scheduled| {
                     let index = GuideIndex::new(guide_channels, scheduled);
                     let mut wanted = HashSet::new();

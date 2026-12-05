@@ -1438,6 +1438,46 @@ async fn a_guide_that_ends_early_keeps_the_programs_it_had() {
     }
 }
 
+/// A provider with no guide lists its channels and no programs: read as it
+/// is, though a channel of it has a guide of its own with programs.
+#[tokio::test]
+async fn a_guide_of_channels_alone_is_read_beside_a_channels_own_guide() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input = json!({
+        "name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": format!("{base}/own/empty.xml")
+    });
+    let added = app.post("/api/live/sources", &admin, input).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let source_id = added.body["id"].as_i64().unwrap();
+    let read = wait_until_read(&app, &admin).await;
+    assert_eq!(read["guide_error"], Value::Null, "{read}");
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let ten = channels.as_array().unwrap().iter().find(|c| c["name"] == "Ten").unwrap()["id"].as_i64().unwrap();
+    let set =
+        app.patch("/api/live/lineup", &admin, json!({"ids": [ten], "guide_id": format!("{base}/own/one.xml")})).await;
+    assert_eq!(set.status, StatusCode::NO_CONTENT);
+    assert_eq!(on_now(&app, &admin, ten).await["title"], "Ten's Own Show");
+
+    // Read again, a second on, as a read's time is in seconds: the channel's
+    // own programs aren't the source's guide's to lose.
+    tokio::time::sleep(Duration::from_millis(1_100)).await;
+    let refresh = app.post(&format!("/api/live/sources/{source_id}/refresh"), &admin, json!({})).await;
+    assert_eq!(refresh.status, StatusCode::ACCEPTED);
+    let mut source = Value::Null;
+    for _ in 0..100 {
+        source = app.get("/api/live/sources", &admin).await.body[0].clone();
+        if source["guide_at"] != read["guide_at"] && source["refreshing"] == false {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_ne!(source["guide_at"], read["guide_at"], "read again: {source}");
+    assert_eq!(source["guide_error"], Value::Null, "{source}");
+    assert_eq!(on_now(&app, &admin, ten).await["title"], "Ten's Own Show");
+}
+
 /// A gzipped guide whose answer stops short is told as one that broke off,
 /// and the programs it had stay. A guide that is whole and stale is a read:
 /// the error goes, and its channels have nothing on.
