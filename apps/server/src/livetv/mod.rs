@@ -1555,7 +1555,16 @@ impl LiveTv {
             Some(Err(err)) => (Vec::new(), None, Some(err)),
             Some(Ok(path)) => {
                 let channels_for_match = channels.clone();
-                let read = read_guide_file(path.clone(), from, to, move |guide_channels, scheduled| {
+                // A provider with no guide lists its channels and no programs:
+                // read as it is, rather than again every half hour for good.
+                let keeping: bool =
+                    sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM live_programs WHERE source_id = ? AND stop > ?)")
+                        .bind(id)
+                        .bind(now())
+                        .fetch_one(&self.db.read)
+                        .await
+                        .unwrap_or(true);
+                let read = read_guide_file(path.clone(), from, to, keeping, move |guide_channels, scheduled| {
                     let index = GuideIndex::new(guide_channels, scheduled);
                     let mut wanted = HashSet::new();
                     let mut matches: HashMap<i64, String> = HashMap::new();
@@ -1761,7 +1770,8 @@ impl LiveTv {
                 (c.named.clone(), channels.collect::<Vec<_>>())
             })
             .collect::<Vec<_>>();
-        let read = read_guide_file(path.clone(), from, to, move |guide_channels, scheduled| {
+        // A channel's own guide of nothing clears its programs, as before.
+        let read = read_guide_file(path.clone(), from, to, false, move |guide_channels, scheduled| {
             let index = GuideIndex::new(guide_channels, scheduled);
             let find = |id: &str, name: &str| match guide_channels {
                 [only] => Some(only.id.clone()),
@@ -3133,11 +3143,13 @@ pub(crate) fn is_guide_address(value: &str) -> bool {
 /// Reads the XMLTV guide in the file at `path` (gzipped or not) twice: its
 /// channels, for `pick` to say which of them to keep programs of (given those
 /// with programs in the window), then their programs; with what else `pick`
-/// found.
+/// found. With `keeping`, programs it would replace, one that lists channels
+/// and no programs is refused; else it is read as a guide of nothing.
 async fn read_guide_file<T: Send + 'static>(
     path: PathBuf,
     from: i64,
     to: i64,
+    keeping: bool,
     pick: impl FnOnce(&[xmltv::GuideChannel], &HashSet<String>) -> (HashSet<String>, T) + Send + 'static,
 ) -> anyhow::Result<(xmltv::Guide, T)> {
     crate::util::blocking(move || {
@@ -3166,7 +3178,10 @@ async fn read_guide_file<T: Send + 'static>(
             listing.channels.len(),
             listing.listed_programs
         );
-        anyhow::ensure!(listing.channels.is_empty() || listing.listed_programs > 0, "the guide lists no programs");
+        anyhow::ensure!(
+            !keeping || listing.channels.is_empty() || listing.listed_programs > 0,
+            "the guide lists no programs"
+        );
         let (wanted, found) = pick(&listing.channels, &listing.scheduled);
         let programs = match wanted.is_empty() {
             true => Vec::new(),
@@ -3682,10 +3697,16 @@ mod tests {
 
     /// A guide's file as [`read_guide_file`] reads it, every channel kept.
     async fn read_file(bytes: &[u8], from: i64, to: i64) -> anyhow::Result<xmltv::Guide> {
+        read_file_keeping(bytes, from, to, true).await
+    }
+
+    async fn read_file_keeping(bytes: &[u8], from: i64, to: i64, keeping: bool) -> anyhow::Result<xmltv::Guide> {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("guide.xml");
         std::fs::write(&path, bytes).unwrap();
-        let read = read_guide_file(path, from, to, |channels, _| (channels.iter().map(|c| c.id.clone()).collect(), ()));
+        let read = read_guide_file(path, from, to, keeping, |channels, _| {
+            (channels.iter().map(|c| c.id.clone()).collect(), ())
+        });
         read.await.map(|(guide, ())| guide)
     }
 
@@ -3771,6 +3792,9 @@ mod tests {
         // Channels and not one program: refused, whole as it is.
         let channels = "<tv><channel id=\"a\"><display-name>A</display-name></channel></tv>";
         assert_eq!(said(read_file(channels.as_bytes(), from, to).await), "the guide lists no programs");
+        // With no programs to keep, as a provider with no guide: read.
+        let read = read_file_keeping(channels.as_bytes(), from, to, false).await.unwrap();
+        assert_eq!((read.channels.len(), read.listed_programs, read.programs.len()), (1, 0, 0));
         // Programs, none of them within the days read: a guide gone stale is
         // read, and has nothing to show.
         let stale = "<tv><channel id=\"a\"><display-name>A</display-name></channel>\
