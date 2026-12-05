@@ -35,6 +35,8 @@ const KEYS = [
   "strm_files",
   "strm_probe",
   "detect_markers",
+  "introdb",
+  "introdb_api_key",
   "seek_previews",
   "previews_in_background",
   "library_work",
@@ -281,6 +283,27 @@ ${form.opensubtitles_password ?? ""}`}
                   label={t("server.scanning.markers")}
                 />
                 {noChromaprint ? <Note>{t("server.scanning.noChromaprint")}</Note> : null}
+              </Row>
+              {/* Detection is what asks it, so turned off there is nothing for it to fill. */}
+              <Row label={t("server.scanning.introdb")} hint={t("server.scanning.introdbHint")}>
+                <Toggle
+                  checked={form.introdb}
+                  disabled={!form.detect_markers}
+                  onChange={(v) => set("introdb", v)}
+                  label={t("server.scanning.introdb")}
+                />
+              </Row>
+              <Row
+                label={t("server.scanning.introdbKey")}
+                htmlFor="introdb-key"
+                hint={t("server.scanning.introdbKeyHint")}
+              >
+                <SecretInput
+                  id="introdb-key"
+                  what="key"
+                  value={form.introdb_api_key ?? ""}
+                  onChange={(v) => set("introdb_api_key", v)}
+                />
               </Row>
               <Row label={t("server.scanning.seekPreviews")} hint={t("server.scanning.seekPreviewsHint")}>
                 <Toggle checked={form.seek_previews} onChange={(v) => set("seek_previews", v)} label={t("server.scanning.seekPreviews")} />
