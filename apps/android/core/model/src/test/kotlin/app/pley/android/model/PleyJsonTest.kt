@@ -36,6 +36,17 @@ class PleyJsonTest {
 
         val detail = PleyJson.decodeFromString(ItemDetail.serializer(), """{"id":1,"library_id":2,"kind":"show","title":"Severance"}""")
         assertTrue(detail.files.isEmpty() && detail.cast.isEmpty() && detail.lockedFields.isEmpty())
+        // An older server's detail says nothing of deleting: not offered.
+        assertFalse(detail.deletable)
+    }
+
+    @Test
+    fun aDeletableTitleSaysSo() {
+        val detail = PleyJson.decodeFromString(
+            ItemDetail.serializer(),
+            """{"id":1,"library_id":2,"kind":"movie","title":"Arrival","deletable":true}""",
+        )
+        assertTrue(detail.deletable)
     }
 
     @Test

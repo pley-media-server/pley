@@ -1177,6 +1177,15 @@ the administrator switches to their profile on the phone itself, which
 takes their PIN, or signs in to it again. TVs don't manage the server:
 they sign in with a code, and the server never gives the scope to a code.
 
+With the same scope, a movie's, a season's or an episode's More menu has
+Delete… where the server says the title may be deleted (`deletable`: an
+administrator's, with Radarr or Sonarr set up). After a confirmation,
+Radarr or Sonarr deletes its files ([API.md](API.md#deleting-titles)),
+and the page closes; the title leaves the libraries once the server's scan
+finds its files gone. When the service can't (it doesn't have the title,
+or one of its files isn't the service's), the server's reason shows and
+nothing is deleted.
+
 - **Dashboard**: what plays, where, and what plays it (a Pley app, an app
   through the Plex or Jellyfin API, Google Cast or AirPlay), whether it
   plays, is paused or is buffering, its time moving on while it plays, and
@@ -2036,7 +2045,8 @@ base64 -w0 pley-release.keystore   # the ANDROID_KEYSTORE_BASE64 secret
 - Downloads are on phones and tablets only; TVs stream everything.
 - Managing the server is on phones and tablets only, and leaves the
   server's settings, network, transcoder, requests and Live TV to the web
-  app.
+  app. So is deleting titles: a TV signs in with a code, which never gets
+  the `server` permission.
 - No Watch Next row on phones or Fire TV.
 - Android Auto's videos are in the sideloaded build only. Its Artists tab
   lists the first 500 artists of a library by name and its Books tab the
