@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-04
+
 ### Added
 
 - Themes: Appearance, in your profile's menu and in the add-on's settings
@@ -28,16 +30,14 @@ describes how they are made.
   on "Who's watching?", with its initial.
 - Home opens on its rows, as on Android TV. Settings → Screens → Home
   banner puts a banner of featured titles over them: the newest movies and
-  shows you haven't watched, with a top rated one every third, each saying
-  why it is there. It turns to the next title every 9 seconds, with a dash
-  for each at the top right that Up reaches and Left and Right turn.
+  shows you haven't watched, with a top rated one every third.
 - The hero puts a movie or a show on My List, as on the other TV apps,
   where it offered Mark as watched.
 
 ### Fixed
 
 - A track sent to Kodi from another device with a place to start at
-  starts there, where it started from its beginning.
+  starts there.
 
 ## [0.1.14] - 2026-11-28
 
@@ -340,7 +340,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-28...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
 [0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24

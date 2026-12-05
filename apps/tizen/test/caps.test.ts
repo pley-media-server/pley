@@ -146,8 +146,9 @@ describe("Samsung's Diagnostics lines", () => {
 
 describe("AVPlay", () => {
   it("reads its errors as the recovery ladder does", () => {
-    expect(avplayError("PLAYER_ERROR_NOT_SUPPORTED_FILE", null, null)).toMatchObject({ kind: "unsupported", container: true });
-    expect(avplayError("PLAYER_ERROR_NOT_SUPPORTED_FORMAT", null, null)).toMatchObject({ kind: "unsupported", container: false });
+    expect(avplayError("PLAYER_ERROR_NOT_SUPPORTED_FILE", null, null)).toMatchObject({ kind: "unsupported", container: true, vague: true });
+    expect(avplayError("PLAYER_ERROR_NOT_SUPPORTED_FORMAT", null, null)).toMatchObject({ kind: "unsupported", audio: false, container: false, vague: true });
+    expect(avplayError("PLAYER_ERROR_NOT_SUPPORTED_FORMAT audio", null, null)).toMatchObject({ kind: "unsupported", audio: true, vague: true });
     expect(avplayError("PLAYER_ERROR_CONNECTION_FAILED", null, null)).toMatchObject({ kind: "network" });
     expect(avplayError("PLAYER_ERROR_CONNECTION_FAILED", null, 410)).toMatchObject({ kind: "stopped" });
     expect(avplayError("PLAYER_ERROR_CONNECTION_FAILED", null, 404)).toMatchObject({ kind: "http", status: 404 });
