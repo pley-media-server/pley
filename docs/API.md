@@ -4760,7 +4760,8 @@ interface LiveSource extends Omit<LiveSourceInput, "password"> {
   account: { status: string;           // Xtream: "Active", "Expired", "Banned", "Disabled"
              expires_at: number | null; max_connections: number | null;
              active_connections: number | null; trial: boolean } | null;
-  channel_count: number; hidden_count: number; guided_count: number;
+  channel_count: number; hidden_count: number; // every channel it lists, hidden ones too, and those hidden
+  guided_count: number;                // its channels not hidden with programs now or ahead
   connections_in_use: number; refreshing: boolean;
 }
 interface LiveSettings {                // defaults in /* */

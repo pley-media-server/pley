@@ -348,6 +348,12 @@ async fn channels_guide_favourites_and_connections() {
     let lineup = app.get("/api/live/lineup", &admin).await.body;
     assert_eq!(lineup.as_array().unwrap().len(), 3);
     assert!(app.get("/api/live/tuners", &admin).await.body.as_array().unwrap().is_empty(), "hiding it stopped it");
+    let counted = app.get("/api/live/sources", &admin).await.body[0].clone();
+    assert_eq!(
+        (&counted["channel_count"], &counted["hidden_count"], &counted["guided_count"]),
+        (&json!(3), &json!(1), &json!(1)),
+        "only the channels people see count as in the guide: {counted}"
+    );
 
     // Renamed and renumbered, kept across a refresh.
     let renamed =

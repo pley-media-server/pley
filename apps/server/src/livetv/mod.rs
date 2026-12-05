@@ -1090,11 +1090,12 @@ impl LiveTv {
             .collect())
     }
 
-    /// Channels with programs now or ahead, by source.
+    /// Channels with programs now or ahead, by source: those people see, as
+    /// hiding the many a provider has with no guide leaves the rest to count.
     async fn guided_counts(&self) -> Result<HashMap<i64, i64>, AppError> {
         let lineup = self.lineup().await?;
         let mut out = HashMap::new();
-        for c in lineup.rows.iter().filter(|c| lineup.has_guide(c)) {
+        for c in lineup.rows.iter().filter(|c| !c.hidden && lineup.has_guide(c)) {
             *out.entry(c.source_id).or_insert(0) += 1;
         }
         Ok(out)

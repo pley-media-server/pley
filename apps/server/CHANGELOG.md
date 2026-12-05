@@ -17,6 +17,9 @@ describes how they are made.
   source says the guide broke off, and Pley reads it again within half an
   hour. Before, all but its first few channels lost their programs while
   the source looked read.
+- A Live TV source's In the guide, in Settings, counts the channels people
+  see, not the hidden ones, and says how many of them have a guide, such as
+  47 of 2,765 channels.
 
 ## [0.1.22] - 2026-12-04
 
