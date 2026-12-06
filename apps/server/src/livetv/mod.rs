@@ -2847,7 +2847,7 @@ impl<'a> GuideIndex<'a> {
                 let found = named.entry(name).or_default();
                 // Those without programs only where none has them.
                 if found.first().is_none_or(|(id, _)| scheduled.contains(*id) == scheduled.contains(&c.id)) {
-                    found.push((&c.id, normalize_tagged(&without_stream_tags(raw))));
+                    found.push((&c.id, compared_name(raw, Brackets::Weigh)));
                 }
             }
             if scheduled.contains(&c.id) {
@@ -2968,17 +2968,31 @@ const REGION_CODES: &[&str] = &[
 /// goes before it, so that a name never finds another country's channel. A
 /// name of nothing but tags and quality words stays as it is.
 fn normalize(name: &str) -> String {
-    compared_name(name, false)
+    compared_name(name, Brackets::Drop)
 }
 
 /// A channel name as [`normalize`] compares it, but with every bracketed word
-/// kept where it is, a region's aside: `BBC One (Scotland)` is `BBC One
-/// Scotland`, and only `BBC One` once compared without its tags.
+/// kept where it is: `BBC One (Scotland)` is `BBC One Scotland`, and only
+/// `BBC One` once compared without its tags.
 fn normalize_tagged(name: &str) -> String {
-    compared_name(name, true)
+    compared_name(name, Brackets::Keep)
 }
 
-fn compared_name(name: &str, keep_tags: bool) -> String {
+/// What a compared name keeps of the words in its brackets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Brackets {
+    /// A feed's, a shift's and Plus, as [`normalize`] compares a name; a
+    /// region goes before the name.
+    Drop,
+    /// Every one, where it is, as [`normalize_tagged`] compares a name.
+    Keep,
+    /// Every one but those of [`STREAM_WORDS`] alone (`[Backup 2]`), a
+    /// region before the name: as two guide channels named alike once their
+    /// brackets are left out are weighed as one channel or two.
+    Weigh,
+}
+
+fn compared_name(name: &str, brackets: Brackets) -> String {
     use unicode_normalization::UnicodeNormalization;
     use unicode_normalization::char::is_combining_mark;
     // Greek's sigma is written otherwise at a word's end, in small letters only.
@@ -3002,7 +3016,7 @@ fn compared_name(name: &str, keep_tags: bool) -> String {
     let words = |text: &str| -> Vec<String> {
         text.split(|c: char| !c.is_alphanumeric() && c != '+').filter(|w| !w.is_empty()).map(str::to_owned).collect()
     };
-    let (untagged, region) = without_tags(&spaced, keep_tags);
+    let (untagged, region) = without_tags(&spaced, brackets);
     let named = words(&untagged);
     let mut kept: Vec<&str> = Vec::new();
     let mut i = 0;
@@ -3057,9 +3071,9 @@ fn compared_name(name: &str, keep_tags: bool) -> String {
 /// `text` without what is between `[` and `]` or `(` and `)`, unless it
 /// names a feed (a number alone, a shift such as `+1`, one of [`FEED_WORDS`]);
 /// a bracket that isn't closed stays. With the first region in brackets, one
-/// of [`REGION_CODES`], taken out of its place. With `keep`, every other
-/// bracket's words stay where they are.
-fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
+/// of [`REGION_CODES`], taken out of its place. [`Brackets`] says which
+/// brackets' words stay where they are instead.
+fn without_tags(text: &str, brackets: Brackets) -> (String, Option<&str>) {
     let mut region = None;
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -3096,20 +3110,24 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
                     .map(|(_, w)| *w)
                     .collect();
                 let plus = matches!(said.as_slice(), ["plus" | "+"]);
-                if keep && out.trim_end().ends_with('+') {
+                if brackets != Brackets::Drop && out.trim_end().ends_with('+') {
                     // A `+` ending the name before its bracket is still the word
                     // (`AMC+ (US)` isn't `AMC (US)`).
                     out.truncate(out.trim_end().len() - 1);
                     out.push_str("plus");
                 }
+                // Words of a provider's stream alone, and a number with them.
+                let stream = inner.chars().any(char::is_alphabetic)
+                    && words.iter().all(|w| number(w) || STREAM_WORDS.contains(w));
                 out.push(' ');
                 if feed {
                     out.push_str(inside);
                     out.push(' ');
-                } else if region.is_none() && REGION_CODES.contains(&inner) {
-                    // Before the name, its words kept or not.
+                } else if brackets != Brackets::Keep && region.is_none() && REGION_CODES.contains(&inner) {
                     region = Some(inner);
-                } else if keep {
+                } else if brackets == Brackets::Weigh && stream {
+                    // Left out: a stream of the channel, as its quality is.
+                } else if brackets != Brackets::Drop {
                     out.push_str(inside);
                     out.push(' ');
                 } else if let Some(hours) = hours {
@@ -3130,30 +3148,6 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
     }
     out.push_str(rest);
     (out, region)
-}
-
-/// `name` without the brackets that hold only [`STREAM_WORDS`] (and numbers:
-/// `[Backup 2]`).
-fn without_stream_tags(name: &str) -> String {
-    let mut out = String::with_capacity(name.len());
-    let mut rest = name;
-    while let Some(at) = rest.find(['[', '(']) {
-        let close = if rest[at..].starts_with('[') { ']' } else { ')' };
-        let Some(end) = rest[at..].find(close) else { break };
-        let inside = &rest[at + 1..at + end];
-        let mut words = inside.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).peekable();
-        let stream = words.peek().is_some()
-            && inside.chars().any(char::is_alphabetic)
-            && words
-                .all(|w| w.chars().all(|c| c.is_ascii_digit()) || STREAM_WORDS.contains(&w.to_lowercase().as_str()));
-        out.push_str(&rest[..at]);
-        if !stream {
-            out.push_str(&rest[at..=at + end]);
-        }
-        rest = &rest[at + end + 1..];
-    }
-    out.push_str(rest);
-    out
 }
 
 /// A guide channels were given by its address: read once, however many
@@ -4163,6 +4157,15 @@ mod tests {
         assert_eq!(index.matching("", "UK| Sky Sports Main Event HD"), Some("main.vip"));
         // A live event isn't a stream of the channel; a backup is.
         assert_eq!(index.matching("", "ES| CUATRO HD"), Some("cuatro.es"));
+
+        // A country after the name, in brackets or not, finds the one written the other way.
+        let channels = [channel("ss.uk", "Sky Sports UK"), channel("disc.uk", "Discovery (UK)")];
+        let scheduled = channels.iter().map(|c| c.id.clone()).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
+        assert_eq!(index.matching("", "Sky Sports (UK)"), Some("ss.uk"));
+        assert_eq!(index.matching("", "Discovery UK"), Some("disc.uk"));
+        // A stream's words in brackets written wide are a stream's too.
+        assert_eq!(compared_name("BBC One ［Backup］", Brackets::Weigh), compared_name("BBC One", Brackets::Weigh));
     }
 
     #[test]
