@@ -917,6 +917,17 @@ def user_agent() -> str:
     return "pleyKodi/{} (Kodi {}; {})".format(version, kodi_version(), platform())
 
 
+def region(name: str) -> str:
+    """One of Kodi's Regional formats (getRegion: "dateshort", "datelong",
+    "time", "meridiem"), as strftime writes it; "" when Kodi doesn't say.
+    Asked each time: the person can change them while Kodi runs."""
+    found = getattr(xbmc, "getRegion", None)
+    try:
+        return (found(name) if found else "") or ""
+    except (RuntimeError, TypeError):
+        return ""
+
+
 def setting_value(name: str):
     """One of Kodi's own settings, through JSON-RPC (None when it has no
     such setting)."""

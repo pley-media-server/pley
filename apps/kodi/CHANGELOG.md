@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Times follow Kodi's Regional settings (12 or 24 hours) in every
+  language, and English dates take their order from Kodi's long date
+  format.
+
 ## [0.1.15] - 2026-12-04
 
 ### Added

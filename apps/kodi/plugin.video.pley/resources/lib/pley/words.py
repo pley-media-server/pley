@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import datetime
 
-from . import kodi
+from . import dates, kodi
 
 MINUTE_MS = 60_000
 DAY = 86400
@@ -330,15 +330,35 @@ def month(number: int) -> str:
     return kodi.text_of(kodi.MONTHS[number - 1])
 
 
+def weekday(number: int) -> str:
+    """A day of the week, short, in the language shown: 0 (Monday) → "Mon"."""
+    return kodi.text_of(kodi.WEEKDAYS[number])
+
+
+# Each form of a date as the language writes it, English aside.
+TEMPLATES = {"full": "date", "short": "day_of_year", "weekday": "day_in_guide"}
+
+
+def written(found: datetime.date, form: str) -> str:
+    """A date in a form: "full" with the year ("Dec 5, 2026", "5 mars
+    2026"), "short" without it ("Dec 5"), "weekday" with the day of the
+    week ("Sat, Dec 5"). English in the order of Kodi's long date format
+    (dates.py), the other languages their own way."""
+    if kodi.language() == "en":
+        order = dates.order_of(kodi.region("datelong"))
+        return dates.write_date(order, found.year, found.month, found.day, found.weekday(), form, month, weekday)
+    return kodi.text(TEMPLATES[form]).format(
+        month=month(found.month), day=found.day, year=found.year, weekday=weekday(found.weekday())
+    )
+
+
 def date(text) -> str:
     """"2024-03-05" → "Mar 5, 2024" (an episode's air date); as given when
     it isn't a date."""
     try:
         year, number, day = (int(part) for part in (text or "").split("-"))
-        if not 1 <= number <= 12:
-            raise ValueError(text)
-        return kodi.text("date").format(month=month(number), day=day, year=year)
-    except (ValueError, IndexError):
+        return written(datetime.date(year, number, day), "full")
+    except (ValueError, TypeError):
         return text or ""
 
 
@@ -376,16 +396,12 @@ def day(value, now) -> str:
     try:
         if isinstance(value, str):
             year, number, day_ = (int(part) for part in value.split("-"))
+            found = datetime.date(year, number, day_)
         else:
             found = datetime.date.fromtimestamp(value)
-            year, number, day_ = found.year, found.month, found.day
-        if not 1 <= number <= 12:
-            raise ValueError(value)
-        name = month(number)
-    except (ValueError, IndexError, TypeError, OverflowError, OSError):
+    except (ValueError, TypeError, OverflowError, OSError):
         return value if isinstance(value, str) else ""
-    pattern = "day_of_year" if year == datetime.date.fromtimestamp(now).year else "date"
-    return kodi.text(pattern).format(month=name, day=day_, year=year)
+    return written(found, "short" if found.year == datetime.date.fromtimestamp(now).year else "full")
 
 
 def seasons_label(numbers) -> str:
