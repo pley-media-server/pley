@@ -560,7 +560,9 @@ same answers.
   Interface → Regional), where Kodi's users already set them: the add-on
   has no Date format or Time format of its own, as the other apps do
   ([Dates and times](TV_PLATFORMS.md#dates-and-times) has the rule and
-  the fixture every app's tests check). Times (the Live TV guide's) take
+  the fixture every app's tests check). Kodi's settings always name a
+  format, so the server's default formats, which the other apps' Automatic
+  takes, don't apply here. Times (the Live TV guide's) take
   Kodi's time format in every language: 24-hour ("21:05") or 12-hour
   ("9:05 PM", with the AM and PM of Kodi's region). Dates always name
   the month: Kodi offers none of the numeric styles (05.12.2026,

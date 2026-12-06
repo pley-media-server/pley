@@ -358,6 +358,8 @@ class LanguageTest(Shown):
         self.show()
         self.assertEqual(kodi.count("movies", 0), "0 movies")
         self.assertEqual(words.date("2024-03-05"), "Mar 5, 2024")
+        # A metadata source's nonsense is shown as it came, not raised.
+        self.assertEqual(words.date("99999999999-01-01"), "99999999999-01-01")
         self.assertEqual(words.stars(1), "½ star")
 
     def test_polish_counts_with_its_four_forms(self):

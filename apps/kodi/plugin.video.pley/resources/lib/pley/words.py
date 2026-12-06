@@ -358,7 +358,7 @@ def date(text) -> str:
     try:
         year, number, day = (int(part) for part in (text or "").split("-"))
         return written(datetime.date(year, number, day), "full")
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
         return text or ""
 
 
