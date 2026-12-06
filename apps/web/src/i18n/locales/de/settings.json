@@ -782,7 +782,7 @@
       "produced_other": "{{count, number}} erzeugt",
       "dataServed": "Ausgelieferte Daten",
       "onDisk": "{{size}} auf der Festplatte",
-      "probes": "Probes",
+      "probes": "Analysen",
       "average": "Ø {{ms}} ms",
       "failures": "Fehler",
       "thumbsAndSubs": "Vorschaubilder: {{thumbs}} · Untertitel: {{subs}}"
