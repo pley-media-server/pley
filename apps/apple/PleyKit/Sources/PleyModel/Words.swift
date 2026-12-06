@@ -257,7 +257,7 @@ public enum Words {
               found.lowercased() != code, found.lowercased() != base
         else { return english }
         // French, Spanish and Polish write languages in lower case ("allemand", "niemiecki"); a name on its
-        // own starts with a capital.
+        // own starts with a capital, as German's always do.
         return found.prefix(1).uppercased(with: locale) + found.dropFirst()
     }
 

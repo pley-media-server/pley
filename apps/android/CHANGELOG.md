@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Choose German (Deutsch) as the app's language, for your account or on
+  this device.
+
 ## [0.1.24] - 2026-12-04
 
 ### Added

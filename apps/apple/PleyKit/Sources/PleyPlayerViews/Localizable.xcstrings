@@ -4,6 +4,12 @@
     "%@ fps" : {
       "comment" : "A live channel's details: its video's frame rate.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fps"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
     "%@ · burned into the video" : {
       "comment" : "Details: the subtitles shown, burned into the picture.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · ins Bild eingebrannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74,6 +86,12 @@
     "%@: %@" : {
       "comment" : "The Mac player's Details menu: a line's title and text.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,6 +127,12 @@
     "%lld-bit" : {
       "comment" : "A live channel's details: its video's bit depth, after the codec (\"HEVC 10-bit\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Bit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +168,12 @@
     "AirPlay" : {
       "comment" : "The AirPlay button's spoken label.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,6 +209,12 @@
     "Audio" : {
       "comment" : "The player's Audio menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +250,12 @@
     "Bitrate" : {
       "comment" : "A live channel's details: what the provider sends, then a transcode's video bitrate.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitrate"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -249,6 +291,12 @@
     "Cancel" : {
       "comment" : "Up Next's Cancel, in the Apple TV player.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284,6 +332,12 @@
     "Chapters" : {
       "comment" : "The player's Chapters menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapitel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -319,6 +373,12 @@
     "Details" : {
       "comment" : "The player's Details menu: how it plays.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -354,6 +414,12 @@
     "Earlier" : {
       "comment" : "The subtitle sync: show the subtitles 0.1 s earlier.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Früher"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -389,6 +455,12 @@
     "Earlier (%@)" : {
       "comment" : "The Mac subtitle sync: show them earlier by \"−0.1 s\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Früher (%@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -424,6 +496,12 @@
     "Encoder" : {
       "comment" : "A live channel's details: the encoder transcoding its video (\"NVIDIA NVENC\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encoder"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -459,6 +537,12 @@
     "Find Subtitles…" : {
       "comment" : "The Subtitles menu: searches the server's subtitle sources.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel suchen…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -494,6 +578,12 @@
     "Later" : {
       "comment" : "The subtitle sync: show the subtitles 0.1 s later.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -529,6 +619,12 @@
     "Later (%@)" : {
       "comment" : "The Mac subtitle sync: show them later by \"+0.1 s\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später (%@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -564,6 +660,12 @@
     "Lowered" : {
       "comment" : "Details: why Automatic plays lower.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesenkt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -599,6 +701,12 @@
     "Offset: %@" : {
       "comment" : "The Mac subtitle sync: the offset now, \"Offset: +0.5 s\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versatz: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -634,6 +742,12 @@
     "Options" : {
       "comment" : "The player's Options button (spoken).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optionen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -669,6 +783,12 @@
     "Player" : {
       "comment" : "The Mac player's action menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -704,6 +824,12 @@
     "Playing" : {
       "comment" : "Details: how it plays (\"Direct play\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -739,6 +865,12 @@
     "Quality" : {
       "comment" : "The player's Quality menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -774,6 +906,12 @@
     "Reset" : {
       "comment" : "The subtitle sync: back to no offset.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -809,6 +947,12 @@
     "Speed" : {
       "comment" : "The player's Speed menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -844,6 +988,12 @@
     "Starting…" : {
       "comment" : "Details: how it plays, before the server answered.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gestartet…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -879,6 +1029,12 @@
     "Subtitle Style" : {
       "comment" : "The Mac player's Subtitle Style menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitelstil"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -914,6 +1070,12 @@
     "Subtitle Sync" : {
       "comment" : "The Mac player's Subtitle Sync menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel-Synchronisierung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -949,6 +1111,12 @@
     "Subtitle style" : {
       "comment" : "The player's Subtitle style menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitelstil"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -984,6 +1152,12 @@
     "Subtitle sync" : {
       "comment" : "The player's Subtitle sync menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel-Synchronisierung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1019,6 +1193,12 @@
     "Subtitles" : {
       "comment" : "The player's Subtitles menu, and Details' line.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1054,6 +1234,12 @@
     "Video" : {
       "comment" : "Details: what the screen gets of HDR video.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1089,6 +1275,12 @@
     "Video out" : {
       "comment" : "Details: what the server's conversion makes of the video.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video-Ausgabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1124,6 +1316,12 @@
     "Why" : {
       "comment" : "Details: why the server doesn't play the file as it is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grund"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1159,6 +1357,12 @@
     "interlaced" : {
       "comment" : "A live channel's details: its video is interlaced, after the frame rate.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilensprung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1194,6 +1398,12 @@
     "selected" : {
       "comment" : "Spoken after a menu choice in use.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ausgewählt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

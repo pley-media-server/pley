@@ -229,7 +229,7 @@ interface User {
   audio_language: string | null;    // ISO 639 code ("eng", "fr"); null = the file's default track
   subtitle_language: string | null; // null = the audio language
   subtitle_mode: "off" | "forced" | "foreign" | "always";
-  language: "en" | "fr" | "es" | "zh-CN" | "zh-TW" | "pl" | null; // the language Pley is in for the account; null = automatic (see Language)
+  language: "en" | "fr" | "es" | "de" | "pl" | "zh-CN" | "zh-TW" | null; // the language Pley is in for the account; null = automatic (see Language)
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
@@ -693,7 +693,7 @@ it of every account with a password (`require_two_step` in the
 |---|---|---|---|
 | PATCH | `/api/me` | `user` | `{ display_name?, avatar_color?, audio_language?, subtitle_language?, subtitle_mode?, language? }` (`null` clears) → `User` |
 | PUT | `/api/me/track-defaults` | `play` | `{ audio_language?, subtitle_language?, subtitle_mode? }` → the profile as [`GET /api/auth/me`](#auth) shows it |
-| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"zh-CN"`, `"zh-TW"`, `"pl"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
+| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"de"`, `"pl"`, `"zh-CN"`, `"zh-TW"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
 | PUT | `/api/me/pin` | `user` | `{ pin: string \| null, password }` → `204`. 4–8 digits; `null` removes it; `403` for a wrong password, and for a managed profile (an administrator sets its PIN) |
 | PUT | `/api/me/avatar` | `user` | raw image bytes (JPEG, PNG, WebP, GIF, BMP; ≤ 10 MB) → `User`. Stored as a 256 px square JPEG |
 | DELETE | `/api/me/avatar` | `user` | `204` |
@@ -728,10 +728,10 @@ as forced when flagged so, or when their title says so ("forced", or
 ## Language
 
 The server, its web app and the desktop app are in English, French, Spanish,
-Chinese and Polish (`en`, `fr`, `es`, `zh-CN`, `zh-TW`, `pl`). Simplified
-and Traditional Chinese are separate languages: `zh-Hans` or plain `zh`
-picks `zh-CN`, while `zh-Hant`, `zh-TW` or a region that writes traditional
-characters picks `zh-TW`. The language an account sees is, in order:
+German, Polish and Chinese (`en`, `fr`, `es`, `de`, `pl`, `zh-CN`,
+`zh-TW`). Simplified and Traditional Chinese are separate languages: `zh-Hans`
+or plain `zh` picks `zh-CN`, while `zh-Hant`, `zh-TW` or a region that
+writes traditional characters picks `zh-TW`. The language an account sees is, in order:
 
 1. its own, `User.language` (`PATCH /api/me` with `{ "language": "fr" }`,
    or `PUT /api/me/language` from an app; `null`, Automatic, goes back to
@@ -743,7 +743,7 @@ characters picks `zh-TW`. The language an account sees is, in order:
    Settings → General; English until there is one), which
    `GET /api/server` shows as `language`.
 
-An account's language is one of those six codes; any other is `400`. The server writes its own words in that language:
+An account's language is one of those seven codes; any other is `400`. The server writes its own words in that language:
 Home's and the libraries' hub titles (`Hub.title`), and on requests why one
 couldn't be sent (`MediaRequest.reason` of a failed one, `request_failed`'s
 `reason`, an approval option's `error`) and `MediaRequest.note`. What
@@ -5103,7 +5103,7 @@ interface Network {
 
 interface Settings {
   server_name: string;
-  language: "" | "en" | "fr" | "es" | "zh-CN" | "zh-TW" | "pl"; // the server language (see Language); "" = not chosen, English
+  language: "" | "en" | "fr" | "es" | "de" | "pl" | "zh-CN" | "zh-TW"; // the server language (see Language); "" = not chosen, English
   tmdb_api_key: string;             // "" = movies only from file names and local artwork
   metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English)
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems

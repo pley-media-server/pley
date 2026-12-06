@@ -158,5 +158,8 @@ class LiveDetailsTest {
         assertEquals("Obraz z przeplotem jest zamieniany na progresywny.", why("pl", NotAsSent.Interlaced))
         assertEquals("To urządzenie nie odtwarza wideo HEVC 10 bit.", why("pl", NotAsSent.Video))
         assertEquals("To urządzenie nie odtwarza dźwięku EAC3.", why("pl", NotAsSent.Audio))
+        assertEquals("Interlaced-Video wird in Vollbilder umgewandelt.", why("de", NotAsSent.Interlaced))
+        assertEquals("Dieses Gerät spielt kein Video im Format HEVC 10 Bit ab.", why("de", NotAsSent.Video))
+        assertEquals("Dieses Gerät spielt kein Audio im Format EAC3 ab.", why("de", NotAsSent.Audio))
     }
 }

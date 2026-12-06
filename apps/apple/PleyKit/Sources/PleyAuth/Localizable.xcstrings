@@ -4,6 +4,12 @@
     "a PIN is 4 to 8 digits" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine PIN hat 4 bis 8 Ziffern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
     "that isn't a server address" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das ist keine Serveradresse"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74,6 +86,12 @@
     "the Keychain can't be read until this device is unlocked (error %@)" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Schlüsselbund kann erst gelesen werden, wenn dieses Gerät entsperrt ist (Fehler %@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,6 +127,12 @@
     "the answer came from another server than the one you signed in to: try again" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Antwort kam von einem anderen Server als dem, bei dem du dich anmeldest: Versuch es noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +168,12 @@
     "the answer wasn't for this sign-in: try again" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Antwort gehörte nicht zu dieser Anmeldung: Versuch es noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,6 +209,12 @@
     "the code ran out: get a new one" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Code ist abgelaufen: Hol dir einen neuen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +250,12 @@
     "the server allowed more than this app asks for: signed out" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server hat mehr erlaubt, als diese App anfragt: abgemeldet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -249,6 +291,12 @@
     "the server couldn't answer (HTTP %@)" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server konnte nicht antworten (HTTP %@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284,6 +332,12 @@
     "the server refused: %@" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server hat abgelehnt: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -319,6 +373,12 @@
     "the server refused: try again" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server hat abgelehnt: Versuch es noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -354,6 +414,12 @@
     "the server sent no code: try again" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server hat keinen Code geschickt: Versuch es noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -389,6 +455,12 @@
     "the server's answer can't be read: try again" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Antwort des Servers ist nicht lesbar: Versuch es noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -424,6 +496,12 @@
     "the sign-in page couldn't be opened" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Anmeldeseite ließ sich nicht öffnen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -459,6 +537,12 @@
     "the sign-in took too long: try again" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Anmeldung hat zu lange gedauert: Versuch es noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -494,6 +578,12 @@
     "the sign-in was canceled" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Anmeldung wurde abgebrochen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -529,6 +619,12 @@
     "this build of Pley can't use the Keychain: it isn't signed (error %@)" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Build von Pley kann den Schlüsselbund nicht nutzen, weil er nicht signiert ist (Fehler %@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -564,6 +660,12 @@
     "this code doesn't work anymore: get a new one" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Code funktioniert nicht mehr: Hol dir einen neuen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -599,6 +701,12 @@
     "this device's Keychain can't be used (error %@)" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Schlüsselbund dieses Geräts kann nicht genutzt werden (Fehler %@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -634,6 +742,12 @@
     "this profile needs its password: sign in again to use it" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieses Profil braucht sein Passwort: Melde dich erneut an, um es zu nutzen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -669,6 +783,12 @@
     "this profile needs its password: sign in again with a code and choose it there" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieses Profil braucht sein Passwort: Melde dich erneut mit einem Code an und wähle es dort aus"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -704,6 +824,12 @@
     "this profile's PIN is locked after too many wrong tries. Its owner or an administrator can reset it" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die PIN dieses Profils ist nach zu vielen falschen Versuchen gesperrt. Der Inhaber des Profils oder ein Administrator kann sie zurücksetzen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -739,6 +865,12 @@
     "this server answered from an address that isn't on your network, without encryption: you were signed out to keep your sign-in safe" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Server hat von einer Adresse außerhalb deines Netzwerks geantwortet, ohne Verschlüsselung: Du wurdest abgemeldet, um deine Anmeldung zu schützen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -774,6 +906,12 @@
     "this server calls itself %@: open it by that address, or check the proxy in front of it passes Host" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Server nennt sich %@: Öffne ihn unter dieser Adresse oder prüfe, ob der Proxy davor den Host-Header weitergibt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -809,6 +947,12 @@
     "this server can't check PINs" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Server kann keine PINs prüfen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -844,6 +988,12 @@
     "this server can't sign in with a code yet: update it, or sign in with your browser" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Server unterstützt die Anmeldung mit Code noch nicht: Aktualisiere ihn oder melde dich im Browser an"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -879,6 +1029,12 @@
     "this server sends apps to another address to sign in: Pley doesn't" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Server schickt Apps zum Anmelden an eine andere Adresse: Das unterstützt Pley nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -914,6 +1070,12 @@
     "this server sends you to another address to allow the app: Pley doesn't" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Server schickt dich an eine andere Adresse, um die App zu erlauben: Das unterstützt Pley nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -949,6 +1111,12 @@
     "this sign-in can't switch profiles: sign in again to allow it" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diese Anmeldung kann keine Profile wechseln: Melde dich erneut an, um es zu erlauben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -984,6 +1152,12 @@
     "too many wrong PINs: try again in a few minutes" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zu viele falsche PINs: Versuch es in ein paar Minuten noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1019,6 +1193,12 @@
     "wrong PIN" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "falsche PIN"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1054,6 +1234,12 @@
     "you can't switch to this profile" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "du kannst nicht zu diesem Profil wechseln"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1089,6 +1275,12 @@
     "you didn't allow the app" : {
       "comment" : "A sign-in or profile error, shown after \"Couldn't sign in:\" or on its own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "du hast die App nicht erlaubt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

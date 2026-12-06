@@ -2521,6 +2521,11 @@ msgctxt "#30606"
 msgid "Polski"
 msgstr "Polski"
 
+#. Named in itself, the same in every language
+msgctxt "#30667"
+msgid "Deutsch"
+msgstr "Deutsch"
+
 #. Pley's settings page of themes and accents
 msgctxt "#30800"
 msgid "Appearance"

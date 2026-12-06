@@ -773,7 +773,7 @@ mod tests {
         let labels: Vec<&str> = p.choices.iter().map(|c| c.label.as_str()).collect();
         assert_eq!(
             labels,
-            ["Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski"]
+            ["Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "简体中文", "繁體中文"]
         );
         assert_eq!(p.current, 3);
         assert_eq!(panel(Picking::Language, &f, &[]).current, 0);

@@ -9,6 +9,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- German (`de`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
+
 ### Changed
 
 - More Live TV channels get their guide, found by their name when their
@@ -30,6 +36,8 @@ describes how they are made.
   show it can, testing with 720p video.
 - Rockchip's start-up tests run again once Pley is given the chip's
   devices, and a test that fails by chance is retried.
+- Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
+  turned on where `/dev/mali0` has the same group as Rockchip's devices.
 
 ## [0.1.22] - 2026-12-04
 

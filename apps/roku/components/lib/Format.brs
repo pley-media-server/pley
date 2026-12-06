@@ -107,7 +107,7 @@ function fmtCountOf(shown as dynamic, total as dynamic, kind as string) as strin
     return t("format.counts." + noun + "Of", { count: Int(httpNumber(total, 0)), shown: Int(httpNumber(shown, 0)) })
 end function
 
-' 7.5, 8 (no ".0"); "7,5" in French, Spanish and Polish.
+' 7.5, 8 (no ".0"); "7,5" in French, Spanish, German and Polish.
 function fmtOneDecimal(value as dynamic) as string
     tenths = Int(value * 10 + 0.5)
     if tenths mod 10 = 0 then return i18nNumber(Int(tenths / 10))
@@ -115,7 +115,7 @@ function fmtOneDecimal(value as dynamic) as string
 end function
 
 ' 23.976, 29.97, 50: up to three decimals, trailing zeros left out, as a
-' frame rate is written ("23,976" in French, Spanish and Polish).
+' frame rate is written ("23,976" in French, Spanish, German and Polish).
 function fmtThreeDecimals(value as dynamic) as string
     thousandths = Int(value * 1000 + 0.5)
     decimals = 0
@@ -178,7 +178,9 @@ end function
 ' French's "Hébreu" before "Hindi"). Ñ stays a letter of its own, as in
 ' Spanish. Polish letters sort with the one they are made from, as near
 ' as the names need ("Słowacki" before "Szwedzki", "Węgierski" before
-' "Wietnamski"). Capitals are mapped too, as LCase may leave them.
+' "Wietnamski"). German's umlauts sort with their vowel and ß as "ss", as
+' German dictionaries have them ("Dänisch" before "Deutsch"). Capitals are
+' mapped too, as LCase may leave them.
 function fmtSortKey(name as string) as string
     plain = {
         "á": "a", "à": "a", "â": "a", "ä": "a", "Á": "a", "À": "a", "Â": "a",
@@ -188,7 +190,8 @@ function fmtSortKey(name as string) as string
         "ú": "u", "ù": "u", "û": "u", "ü": "u", "Ú": "u",
         "ç": "c", "Ç": "c",
         "ą": "a", "ć": "c", "ę": "e", "ł": "l", "ń": "n", "ś": "s", "ź": "z", "ż": "z",
-        "Ą": "a", "Ć": "c", "Ę": "e", "Ł": "l", "Ń": "n", "Ś": "s", "Ź": "z", "Ż": "z"
+        "Ą": "a", "Ć": "c", "Ę": "e", "Ł": "l", "Ń": "n", "Ś": "s", "Ź": "z", "Ż": "z",
+        "Ä": "a", "Ö": "o", "Ü": "u", "ß": "ss"
     }
     key = ""
     for each letter in LCase(name).Split("")
@@ -321,7 +324,7 @@ function fmtTimeOfDay(at as dynamic, zone as integer) as string
 end function
 
 ' A time of day: "9:05 PM" on a 12-hour clock, else "21:05" ("9:05" in
-' Spanish, as CLDR writes it; "21:05" in Chinese and Polish).
+' Spanish, as CLDR writes it; "21:05" in German, Polish and Chinese).
 function fmtClockText(hours as integer, minutes as integer, twelve as boolean) as string
     if not twelve
         if i18nLanguage() = "es" then return hours.ToStr() + ":" + fmtTwo(minutes)
@@ -335,8 +338,8 @@ function fmtClockText(hours as integer, minutes as integer, twelve as boolean) a
 end function
 
 ' Whether times show on a 12-hour clock: in English, as the Roku's clock
-' is set (Settings → System → Time); French, Spanish, Chinese and Polish
-' write 24 hours.
+' is set (Settings → System → Time); French, Spanish, German, Polish and
+' Chinese write 24 hours.
 function fmtTwelveHour() as boolean
     if i18nLanguage() <> "en" then return false
     g = GetGlobalAA()

@@ -477,7 +477,8 @@ public sealed class RequestText
 
     /// <summary>
     /// A day, "Nov 4" ("Nov 4, 2027" in another year), with the time within 24 hours: "today, 9:00 PM".
-    /// In French and Spanish the day comes first, "4 nov.", and the time is the culture's, "21:00".
+    /// In the other languages the day comes first, "4 nov.", and the time is the culture's, "21:00";
+    /// German writes the day with a period, "4. Nov.".
     /// </summary>
     public string DayOf(long ts)
     {
@@ -492,7 +493,8 @@ public sealed class RequestText
         }
         var thisYear = at.Year == LocalDate(now()).Year;
         if (english) return at.ToString(thisYear ? "MMM d" : "MMM d, yyyy", culture);
-        return at.ToString(thisYear ? "d MMM" : "d MMM yyyy", culture);
+        var day = culture.TwoLetterISOLanguageName == "de" ? "d. MMM" : "d MMM";
+        return at.ToString(thisYear ? day : day + " yyyy", culture);
     }
 
     DateTime Local(long ts) => TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(ts), zone).DateTime;

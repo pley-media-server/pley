@@ -643,6 +643,11 @@ jobs:
             jq -c '.services.pley.group_add | map(tostring)')
           test "$groups" = '["44","990","991"]' || { echo "::error::Rockchip's groups are $groups"; exit 1; }
           PLEY_GID=44 docker compose -f compose.yaml -f compose.rockchip.yaml config --quiet
+          # Without PLEY_MALI_GID, the Mali add-on adds Pley's own group, not
+          # Rockchip's again.
+          groups=$(docker compose -f compose.yaml -f compose.rockchip.yaml -f compose.mali.yaml config --format json |
+            jq -c '.services.pley.group_add | map(tostring)')
+          test "$groups" = '["44","1000"]' || { echo "::error::Rockchip's and Mali's groups are $groups"; exit 1; }
       # The documented setup, with the image just built.
       - name: Start Pley with setup.sh
         env:

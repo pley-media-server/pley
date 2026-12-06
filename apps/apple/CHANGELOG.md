@@ -21,8 +21,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The remote offers Skip Intro and Skip Credits while what a device plays
   is in an intro or the credits, and its back button goes 30 seconds, as far
   as forward.
-- Pley in French, Spanish, Simplified and Traditional Chinese and Polish,
-  as well as English: your account's language from Settings → Language,
+- Pley in French, Spanish, German, Polish, and Simplified and Traditional
+  Chinese, as well as English: your account's language from Settings → Language,
   else the one picked with the globe before you sign in, else your
   device's, else your server's. Every screen on iPhone, iPad, Mac and Apple
   TV is in it, and so are dates, times, counts, the names of audio and
