@@ -676,7 +676,9 @@ An app signs in with a Pley account's name and password
 (`POST /Users/AuthenticateByName` with `Username` and `Pw`). The answer's
 `AccessToken` is a token for other apps (`pley_ct_…`) that may play, from
 anywhere, named after the app and its device as its `Authorization` header
-gives them ("Findroid on Phone"). No session of Pley's is made.
+gives them ("Findroid on Phone"). No session of Pley's is made. Wherever
+the API gives a user, their `Name` is the account's username, the name it
+signs in with, as Jellyfin's is, not its display name.
 
 Signing in goes through the checks of Pley's own sign-in: attempt limits
 per name and address, and disabled accounts (`403`). An account with

@@ -89,6 +89,25 @@ async fn signing_in_gives_a_token_for_this_api_and_no_session() {
 }
 
 #[tokio::test]
+async fn the_users_name_is_the_one_they_sign_in_with() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.user(&admin, "bob", json!({"display_name": "Robert"})).await;
+
+    let signed_in = sign_in(&app, json!({"Username": "bob", "Pw": "test-pass-1"})).await;
+    assert_eq!(signed_in.status, StatusCode::OK, "{}", signed_in.text());
+    assert_eq!(signed_in.body["User"]["Name"], json!("bob"));
+    assert_eq!(signed_in.body["SessionInfo"]["UserName"], json!("bob"));
+
+    let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
+    let id = signed_in.body["User"]["Id"].as_str().unwrap().to_owned();
+    let me = app.jf_json("/Users/Me", &token).await;
+    assert_eq!(me["Name"], json!("bob"), "not the display name");
+    assert_eq!(app.jf_json("/Users", &token).await[0]["Name"], json!("bob"));
+    assert_eq!(app.jf_json(&format!("/Users/{id}"), &token).await["Name"], json!("bob"));
+}
+
+#[tokio::test]
 async fn signing_in_takes_every_check_pleys_sign_in_does() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;

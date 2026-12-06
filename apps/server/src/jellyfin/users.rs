@@ -128,6 +128,8 @@ struct UserPolicy {
 
 /// The user as clients read them. Their rights are what the token allows:
 /// a player's token is a viewer's, an administrator's account included.
+/// `Name` is the username, the name one signs in with, as Jellyfin's is:
+/// tools that import users take it as the username, not the display name.
 pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) -> JfResult<UserDto> {
     let account = crate::accounts::user(&state.db, user.id).await?.ok_or(JfError::Unauthorized)?;
     let seen = iso(crate::util::now());
@@ -138,7 +140,7 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
         crate::streams::SubtitleMode::Always => "Always",
     };
     Ok(UserDto {
-        name: account.name.clone(),
+        name: account.username.clone(),
         server_id: jellyfin.server_id.clone(),
         id: jellyfin.ids.of(Kind::User, user.id),
         primary_image_tag: account.avatar_url.as_deref().map(tag_of),

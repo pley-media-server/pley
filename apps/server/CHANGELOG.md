@@ -27,6 +27,8 @@ describes how they are made.
 
 ### Fixed
 
+- In the Jellyfin-compatible API, a user's `Name` is the username they sign
+  in with, as Jellyfin's is, and Jellyfin apps show it.
 - In the Plex-compatible API, a TV library's Recently Added list holds its
   newest episodes, as Plex's does, and every library's goes back page by
   page past the newest 50. Recently Added across the server lists new
