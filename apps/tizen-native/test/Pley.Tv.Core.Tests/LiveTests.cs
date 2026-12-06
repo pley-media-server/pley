@@ -146,6 +146,10 @@ public class LiveRulesTests
         Assert.Equal("Yesterday", clock.Day(noon - 86_400, noon));
         // Android writes other days in the TV's medium date; the guide reaches two days, so the TV app's short "Fri 31 Oct" serves.
         Assert.Equal("Sat 1 Nov", clock.Day(noon + 2 * 86_400, noon));
+        // German: a comma after the weekday, a period after the day.
+        var german = new LiveClock(CultureInfo.GetCultureInfo("de-DE"), TimeZoneInfo.Utc);
+        Assert.StartsWith(new DateTime(2025, 11, 1).ToString("ddd", CultureInfo.GetCultureInfo("de-DE")) + ", 1. ", german.Day(noon + 2 * 86_400, noon));
+        Assert.EndsWith(" Nov.", german.Day(noon + 2 * 86_400, noon));
         Assert.Equal("Next 12:00 · The News", clock.Next(FakeLive.Program(1, noon, noon + 1, "The News")));
         Assert.True(clock.Midnight(noon + 12 * 3600));
     }

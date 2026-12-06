@@ -523,9 +523,11 @@ public static class ItemFormat
         var c = culture ?? Strings.Culture;
         var month = fullMonth ? "MMMM" : "MMM";
         var dayFirst = c.DateTimeFormat.MonthDayPattern.TrimStart().StartsWith("d", StringComparison.Ordinal);
-        // Spanish joins the day, a month written out and the year with "de": "12 de marzo de 2024".
+        // Spanish joins the day, a month written out and the year with "de": "12 de marzo de 2024";
+        // German writes the day with a period: "12. März 2024".
         var pattern = !dayFirst ? $"{month} d, yyyy"
             : fullMonth && c.TwoLetterISOLanguageName == "es" ? "d 'de' MMMM 'de' yyyy"
+            : c.TwoLetterISOLanguageName == "de" ? $"d. {month} yyyy"
             : $"d {month} yyyy";
         return day.ToString(pattern, c);
     }

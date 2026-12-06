@@ -33,7 +33,7 @@ public sealed class LiveClock
     /// <summary>"20:00 – 21:00".</summary>
     public string Span(LiveProgram program) => $"{Time(program.Start)} – {Time(program.Stop)}";
 
-    /// <summary>"Today", "Tomorrow", "Yesterday", or the date in the culture's words: "Fri 30 Oct", "ven. 30 oct.".</summary>
+    /// <summary>"Today", "Tomorrow", "Yesterday", or the date in the culture's words: "Fri 30 Oct", "ven. 30 oct.", "Do., 30. Okt.".</summary>
     public string Day(long seconds, long now)
     {
         var day = At(seconds).Date;
@@ -41,7 +41,9 @@ public sealed class LiveClock
         if (day == today) return LiveText.Today;
         if (day == today.AddDays(1)) return LiveText.Tomorrow;
         if (day == today.AddDays(-1)) return LiveText.Yesterday;
-        return At(seconds).ToString("ddd d MMM", culture);
+        // German puts a comma after the weekday and a period after the day.
+        var pattern = culture.TwoLetterISOLanguageName == "de" ? "ddd, d. MMM" : "ddd d MMM";
+        return At(seconds).ToString(pattern, culture);
     }
 
     /// <summary>Whether <paramref name="seconds"/> is midnight where the TV is: the guide's time header names the day there.</summary>
