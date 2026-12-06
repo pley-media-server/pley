@@ -1300,7 +1300,7 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
 }
 
 #[tokio::test]
-async fn activity_tokens_list_everyone_by_who_they_are_alone() {
+async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let (bob, bob_id) = app.user(admin, "bob", json!({})).await;
@@ -1314,15 +1314,19 @@ async fn activity_tokens_list_everyone_by_who_they_are_alone() {
     assert_eq!(disabled.status, StatusCode::OK, "{:?}", disabled.body);
     let (mine, bobs) = (app.jf_user(admin).await, app.jf_user(&bob).await);
 
-    // A monitor's token sees every account, as `/accounts` lists them on the
-    // Plex-compatible API.
+    // A monitor's token sees every account but the disabled, as `/accounts`
+    // lists them on the Plex-compatible API.
     let monitor = app.compatibility_token(admin, "activity").await;
     let headers = [("x-emby-token", monitor.as_str())];
     let listed = app.jf_raw(Method::GET, "/Users", &headers, None).await;
     assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
     let users = listed.body.as_array().unwrap();
     let names: HashSet<&str> = users.iter().map(|u| u["Name"].as_str().unwrap()).collect();
-    assert_eq!(names, HashSet::from(["admin", "bob", "carol"]), "{}", listed.text());
+    assert_eq!(names, HashSet::from(["admin", "bob"]), "{}", listed.text());
+    let plex = app.plex_json("/accounts", &monitor).await;
+    let plex_names: HashSet<&str> =
+        plex["Account"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap()).collect();
+    assert_eq!(plex_names, names, "{plex}");
     let of = |id: &str| users.iter().find(|u| u["Id"] == json!(id)).unwrap().clone();
 
     // Its own account, as `/Users/Me` says it.
@@ -1340,12 +1344,13 @@ async fn activity_tokens_list_everyone_by_who_they_are_alone() {
     assert_eq!(theirs["HasPassword"], json!(false));
     assert!(theirs["Configuration"].get("AudioLanguagePreference").is_none(), "{theirs}");
     assert!(theirs.get("LastLoginDate").is_none() && theirs.get("LastActivityDate").is_none(), "{theirs}");
-    let carol = users.iter().find(|u| u["Name"] == json!("carol")).unwrap();
-    assert_eq!(carol["Policy"]["IsDisabled"], json!(true));
 
-    // `/Users/{id}` answers the same for them.
+    // `/Users/{id}` answers the same for them, and not for the disabled.
     let one = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
     assert_eq!((one.status, one.body), (StatusCode::OK, theirs));
+    let carols = app.jf_ids().of(pley::jellyfin::ids::Kind::User, carol_id);
+    let disabled = app.jf_raw(Method::GET, &format!("/Users/{carols}"), &headers, None).await;
+    assert_eq!(disabled.status, StatusCode::NOT_FOUND);
 
     // Other tokens, and bob's own, list their own account alone.
     for token in [app.compatibility_token(admin, "play").await, app.compatibility_token(admin, "manage").await] {

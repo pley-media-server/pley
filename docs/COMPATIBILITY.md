@@ -396,7 +396,7 @@ them.
 
 | Area | Endpoints |
 |---|---|
-| Server | `/`, `/identity`, `/servers`, `/accounts` (listed, never changed), `/myplex/account`, `/system`, `/prefs`, `/:/prefs` (`PUT` answers `403`: no token changes the server's settings), `/media/providers`, `/:/websockets/notifications`; `/clients`, `/devices`, `/activities`, `/butler` and `/updater/status` answer empty containers |
+| Server | `/`, `/identity`, `/servers`, `/accounts` (listed, never changed; to a token with `activity` every account but disabled ones, to others their own), `/myplex/account`, `/system`, `/prefs`, `/:/prefs` (`PUT` answers `403`: no token changes the server's settings), `/media/providers`, `/:/websockets/notifications`; `/clients`, `/devices`, `/activities`, `/butler` and `/updater/status` answer empty containers |
 | Sections | `/library`, `/library/sections` (`allowSync="1"` for a token with `manage`: Kometa takes a section without it for a read-only token), `/library/sections/{id}`, `…/all`, `…/albums`, `…/recentlyAdded` (newest first, by pages: a TV section's episodes, as Plex lists them, and with `type=2` its shows with the newest episodes, dated by them), `…/onDeck`, `…/search`, `…/firstCharacter`, `…/collections`, `…/{genre,year,decade,contentRating,studio,actor,director,writer,producer,label}` (filter choices), `…/prefs` (no settings; `PUT` answers `403`), `…/refresh` and `/library/sections/all/refresh` (`manage`; a section's `?path=` scans only that title's folder, see [Which tools work](#which-tools-work)); `…/emptyTrash` and `…/analyze` are accepted and change nothing |
 | Items | `/library/metadata/{id}` (up to 5,000 comma-separated ids, more than 500 by pages with `X-Plex-Container-Start` and `-Size`; a collection's or playlist's key answers as `/library/collections/{key}` or `/playlists/{key}` does, and `…/children`, its pictures and `…/refresh` reach it too), `…/extras` (trailers and other bonus material as `clip`s with the API's `extraType` and `subtype`), `…/children`, `…/allLeaves`, `…/grandchildren`, `…/related` ("More Like This" hub), `…/similar` (the same items), `…/thumb[/{version}]`, `…/art[/{version}]`, `…/posters` and `…/arts` (the picture shown, a `Photo` named `upload://…` when it was set by hand and `metadata://…` when it is the metadata agent's), `…/file?url=` (the picture a `Photo` names), `…/themes`, `…/clearLogos` and `…/squareArts` (none), `…/refresh` (`manage`) |
 | Lists | `/library/all`, `/library/onDeck`, `/library/recentlyAdded` (newest first: a TV library's new episodes by their seasons, among the other libraries' newest titles, as Plex lists them; a season goes by when it was added, so an episode added to an older season is in its section's list, not here), `/hubs`, `/hubs/sections/{id}`, `/hubs/continueWatching/items`, `/hubs/sections/{id}/continueWatching/items`, `/hubs/sections/{id}/manage` (see [Hubs](#hubs)), `/hubs/home/recentlyAdded` (`type` and `sectionID` pick a kind and a section; a show is there by its newest episode and carries that episode's `addedAt`, as in Plex, so Tautulli's newsletter, which keeps what was added since it last ran, takes in a show with a new episode), `/hubs/search`, `/search`, `PUT /actions/removeFromContinueWatching?ratingKey=` (the movie, or the episode's show, leaves the user's Continue Watching until it is played again, as `DELETE /api/continue-watching/{id}`) |
@@ -704,11 +704,11 @@ administrator's ([Activity monitors](#activity-monitors)). Apps' sign-ins
 never have `activity`, so apps don't offer a dashboard that would fail. A
 token with `manage` changes collections and edits metadata, as
 administrators do in Pley, and `Policy.EnableCollectionManagement` says
-so. `/Users` lists the caller alone, or every account to a token with
-`activity`, as `/accounts` does; `/Users/Public` lists no one, so no names
-are shown before signing in. Another account is listed by its name, id,
-picture and whether it is disabled, and nothing of its preferences, rights,
-password or dates; `/Users/{id}` answers the same for it. Any other user
+so. `/Users` lists the caller alone, or every account but disabled ones to
+a token with `activity`, as `/accounts` does; `/Users/Public` lists no one,
+so no names are shown before signing in. Another account is listed by its
+name, id and picture, and nothing of its preferences, rights, password or
+dates; `/Users/{id}` answers the same for it. Any other user
 id in a path (`/Users/{id}/Items`) must be the caller's (`404` otherwise).
 
 ### Ids, streams and pictures
@@ -978,8 +978,8 @@ monitor Pley's address and the token as its API key.
   (`Policy.IsAdministrator`), because monitors take only an
   administrator's key. That is all it does: the token still can't change
   anything without `manage`, nor administer anything at all.
-- `/Users` lists every account, by name and picture alone, as tools that
-  import users need.
+- `/Users` lists every account but disabled ones, by name and picture
+  alone, as tools that import users need.
 - Monitors don't get players' addresses, so they can't show where someone
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.

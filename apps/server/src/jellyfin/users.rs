@@ -138,9 +138,9 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
 /// `account` as clients read it: the caller's own (`caller`), with its
 /// preferences and what its token allows, or someone else's, as a token that
 /// may see everyone's activity lists it ([`users`]). Someone else's says
-/// who they are (name, id, picture) and whether they are disabled, and none
-/// of their preferences, rights, password or dates: monitors and tools that
-/// import users need no more, and a token's owner can't sign in as them.
+/// who they are (name, id, picture), and none of their preferences, rights,
+/// password or dates: monitors and tools that import users need no more,
+/// and a token's owner can't sign in as them.
 fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Option<&AuthUser>) -> UserDto {
     let own = caller.is_some();
     let allows = |scope| caller.is_some_and(|user| user.compatibility_allows(scope));
@@ -160,8 +160,7 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
         name: account.name.clone(),
         server_id: jellyfin.server_id.clone(),
         id: jellyfin.ids.of(Kind::User, account.id),
-        // A disabled account's picture isn't served (`avatar_of`).
-        primary_image_tag: account.avatar_url.as_deref().filter(|_| own || !account.disabled).map(tag_of),
+        primary_image_tag: account.avatar_url.as_deref().map(tag_of),
         has_password: own && account.has_password,
         has_configured_password: own && account.has_password,
         has_configured_easy_password: false,
@@ -362,7 +361,9 @@ async fn me(
 /// `/Users`: the caller alone, or every account to a token that may see
 /// everyone's activity (`activity`), as `/accounts` lists them on the
 /// Plex-compatible API: activity monitors and tools that import users take
-/// people from it. Others are listed by who they are alone ([`dto_of`]).
+/// people from it. Others are listed by who they are alone ([`dto_of`]),
+/// and a disabled account not at all: it can't sign in or play, and an
+/// administrator may have disabled it to keep it out of sight.
 async fn users(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
@@ -371,7 +372,8 @@ async fn users(
     if !user.compatibility_allows(compatibility::Scope::Activity) {
         return Ok(Json([user_dto(&state, &jellyfin, &user).await?]).into_response());
     }
-    let accounts = crate::accounts::users(&state.db).await?;
+    let accounts: Vec<_> =
+        crate::accounts::users(&state.db).await?.into_iter().filter(|account| !account.disabled).collect();
     if !accounts.iter().any(|account| account.id == user.id) {
         return Err(JfError::Unauthorized);
     }
@@ -400,8 +402,8 @@ async fn user(
     if !user.compatibility_allows(compatibility::Scope::Activity) {
         return Err(JfError::NotFound);
     }
-    let account = crate::accounts::user(&state.db, id).await?.ok_or(JfError::NotFound)?;
-    Ok(Json(dto_of(&jellyfin, &account, None)).into_response())
+    let account = crate::accounts::user(&state.db, id).await?.filter(|account| !account.disabled);
+    Ok(Json(dto_of(&jellyfin, &account.ok_or(JfError::NotFound)?, None)).into_response())
 }
 
 /// A user's picture, by its id: clients load it without a token, and a
