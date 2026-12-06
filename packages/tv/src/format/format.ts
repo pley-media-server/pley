@@ -1,5 +1,6 @@
 import type { DynamicRange, ItemSummary, MediaFile, MediaStream, MediaSummary } from "../api/types";
-import { formatDate, formatNumber, t } from "../i18n";
+import { formatNumber, t } from "../i18n";
+import { writeDate, writeTime } from "../i18n/dates";
 import { catalogs, type Catalog } from "../i18n/catalogs";
 
 /*
@@ -470,13 +471,9 @@ export function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
 
-/** A time of day as the TV is set to show it: "21:05" or "9:05 PM". */
+/** A time of day as Settings' Time format (or the TV) has it: "21:05" or "9:05 PM". */
 export function formatTimeOfDay(date: Date, hours24: boolean): string {
-  const h = date.getHours();
-  const m = pad2(date.getMinutes());
-  if (hours24) return `${pad2(h)}:${m}`;
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${m} ${h < 12 ? "AM" : "PM"}`;
+  return writeTime(date, hours24);
 }
 
 /*
@@ -491,11 +488,11 @@ function daysBetween(now: Date, at: Date): number {
   return Math.round((b - a) / 86_400_000);
 }
 
-/** Unix seconds → "Nov 4" ("4 nov." in French), with the year when it isn't `now`'s (or with `year`). */
+/** Unix seconds → "Nov 4" ("4 nov." in French), with the year when it isn't `now`'s (or with `year`), as the Date format writes it. */
 export function shortDate(seconds: number, now = Date.now(), year = false): string {
   const d = new Date(seconds * 1000);
   const withYear = year || d.getFullYear() !== new Date(now).getFullYear();
-  return formatDate(d, withYear ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" });
+  return writeDate(d, withYear ? "full" : "short");
 }
 
 /** "3 hours ago", "yesterday", "now"; a month on, the date. */

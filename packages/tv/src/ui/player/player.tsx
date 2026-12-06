@@ -507,7 +507,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
           <div class="player-clock">
             <div class="player-clock-row">
               {s.method && <MethodBadge method={s.methodKind} text={s.method} />}
-              <TimeOfDay hours24={app.platform.clock24()} />
+              <TimeOfDay hours24={app.clock24()} />
             </div>
           </div>
         </div>

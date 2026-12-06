@@ -5,6 +5,7 @@ import type { Hub, HouseholdProfile, ItemDetail, Library, LiveChannel, LiveSumma
 import { origin } from "./auth/addresses";
 import { probe } from "./auth/servers";
 import { SignedOutError, Tokens, type KeyValue } from "./auth/tokens";
+import { dateFormatOf, setDateTimeFormats, setRegion, timeFormatOf, uses24Hours, type DateFormat, type TimeFormat } from "./i18n/dates";
 import { deviceLanguage, language, navigatorLanguages, pickLanguage, setDeviceLanguages, setLanguage, supportedLanguage, type Language } from "./i18n";
 import { xhrTransport, type Transport } from "./net/transport";
 import type { Platform, PlayerChoice, Probe } from "./platform";
@@ -34,6 +35,10 @@ export interface Settings {
   passthroughDts: boolean;
   /** Which of the TV's players plays videos: picked for each (`auto`), or always AVPlay. */
   player: PlayerChoice;
+  /** How dates are written, apart from the language: Automatic until one is picked. */
+  dateFormat: DateFormat;
+  /** A 24- or 12-hour clock, apart from the TV's: Automatic (the TV's) until one is picked. */
+  timeFormat: TimeFormat;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -48,6 +53,8 @@ const DEFAULT_SETTINGS: Settings = {
   passthroughTrueHd: false,
   passthroughDts: false,
   player: "auto",
+  dateFormat: "auto",
+  timeFormat: "auto",
 };
 
 const SERVER_KEY = "pley.server";
@@ -319,7 +326,9 @@ export class AppState {
     const kept = readJson<Partial<Settings>>(this.store, SETTINGS_KEY) ?? {};
     // Original was the default before Automatic, and was saved along with any other setting: unless picked, it is Automatic now.
     if (kept.quality === "original" && this.store.get(QUALITY_PICKED_KEY) !== "1") delete kept.quality;
-    this.settings.value = { ...DEFAULT_SETTINGS, ...kept };
+    this.settings.value = { ...DEFAULT_SETTINGS, ...kept, dateFormat: dateFormatOf(kept.dateFormat), timeFormat: timeFormatOf(kept.timeFormat) };
+    setRegion(() => this.platform.region?.());
+    setDateTimeFormats(this.settings.value.dateFormat, this.settings.value.timeFormat);
     const server = this.store.get(SERVER_KEY);
     if (server) {
       // Kept for the server in use before they were kept per server.
@@ -629,6 +638,21 @@ export class AppState {
     this.settings.value = { ...this.settings.value, ...patch };
     this.store.set(SETTINGS_KEY, JSON.stringify(this.settings.value));
     if ("quality" in patch) this.store.set(QUALITY_PICKED_KEY, "1");
+    if ("dateFormat" in patch || "timeFormat" in patch) setDateTimeFormats(this.settings.value.dateFormat, this.settings.value.timeFormat);
+  }
+
+  /** Whether the TV itself tells the time in 24 hours: what Time format's Automatic follows (a TV that can't say doesn't). */
+  deviceClock24(): boolean {
+    try {
+      return this.platform.clock24();
+    } catch {
+      return false;
+    }
+  }
+
+  /** Whether times are written on a 24-hour clock: the Time format picked, else the TV's. */
+  clock24(): boolean {
+    return uses24Hours(this.deviceClock24(), this.settings.value.timeFormat);
   }
 
   // ---- the language

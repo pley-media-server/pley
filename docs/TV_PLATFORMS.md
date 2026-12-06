@@ -494,11 +494,13 @@ apps.
 - **Requests** to the server carry `Accept-Language` with the language
   shown.
 - **Dates and numbers** are written with `Intl` in the language shown,
-  with the TV's region when the TV is in that language, so `en-GB` keeps
-  its day before the month. The TVs' engines have no `Intl.PluralRules`:
-  the plural forms of English, French, Spanish and Polish are written in
-  the app, as CLDR has them (Polish has four: `one`, `few`, `many` and
-  `other`); Chinese has only `other`.
+  with the TV's region when the TV is in that language; English dates take
+  their order from the TV's region, and dates and times follow Settings'
+  Date format and Time format ([Dates and times](#dates-and-times)). The
+  TVs' engines have no `Intl.PluralRules`: the plural forms of English,
+  French, Spanish and Polish are written in the app, as CLDR has them
+  (Polish has four: `one`, `few`, `many` and `other`); Chinese has only
+  `other`.
 - **Letters:** the app packages Roboto's Latin and Latin Extended subsets,
   so Polish's ą, ę, ł, ś and ż are drawn in Roboto like the rest; Chinese
   is drawn in the TV's own fonts.
@@ -507,6 +509,37 @@ apps.
   all six languages in the app's script. A key is typed from the English
   files, so a wrong one fails the type check; English stands in for a word
   missing elsewhere, and the tests check every language has every word.
+
+### Dates and times
+
+Settings → Profile has Date format and Time format right after Language,
+apart from it: an English app on a German TV can write "5 Dec 2026" or
+"05.12.2026" and keep a 24-hour clock. Both are kept on the TV
+(`pley.settings`), not with the account, and every app of Pley offers them
+the same way (the Kodi add-on follows Kodi's own Regional settings
+instead, [KODI.md](KODI.md)).
+
+- **Date format:** Automatic, then 5 Dec 2026, Dec 5, 2026, 05.12.2026,
+  05/12/2026, 12/05/2026 and 2026-12-05, each choice written as today's
+  date. Automatic writes a date as the language shown does, except
+  English, whose order is the region's: the month first in the United
+  States, Canada, the Philippines and the US territories, or when the TV
+  names no region, and the day first everywhere else. The region is the
+  TV's (`tizen.systeminfo`, `LOCALE`'s `country`), else that of its first
+  language.
+- **Time format:** Automatic (the TV's own 12- or 24-hour setting,
+  `tizen.time.getTimeFormat()`), 24-hour ("21:05") or 12-hour
+  ("9:05 PM").
+- **Where they show:** item pages' release dates, requests' days and
+  times, Live TV's guide days and programs' times, and the player's
+  clock. A date has four forms: with the year ("5 Dec 2026"), with the
+  month's whole name ("5 December 2026"), without the year ("5 Dec") and
+  with the weekday ("Sat 5 Dec", "Sat 05.12."). Month and weekday names
+  are the language shown's, as a date says them (Polish "5 grudnia").
+- **One rule for every app:** `packages/tv/test/fixtures/date-format.json`
+  pins the choices, their order and what each writes; the Samsung app's
+  rule is `packages/tv/src/i18n/dates.ts`, and every other app's tests
+  read the same fixture.
 
 ### Appearance
 

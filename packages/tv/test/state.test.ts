@@ -311,3 +311,28 @@ describe("Live TV", () => {
     expect(asked).toBe(1);
   });
 });
+
+describe("date and time formats", () => {
+  const open = (store: KeyValue, clock24: boolean) =>
+    new AppState({ name: "tizen", clientId: "test", storage: store, clock24: () => clock24 } as unknown as Platform, () => Promise.reject(new Error("no network in tests")));
+
+  it("keeps the TV's own clock apart from the Time format picked", () => {
+    const app = open(memoryStore(), true);
+    expect(app.clock24()).toBe(true);
+    app.updateSettings({ timeFormat: "12" });
+    expect(app.clock24()).toBe(false);
+    // Automatic's choice still says what the TV does.
+    expect(app.deviceClock24()).toBe(true);
+    app.updateSettings({ timeFormat: "auto" });
+  });
+
+  it("keeps the formats picked on the TV, Automatic for anything else", () => {
+    const store = memoryStore();
+    open(store, false).updateSettings({ dateFormat: "dmy-dots", timeFormat: "24" });
+    const again = open(store, false);
+    expect([again.settings.value.dateFormat, again.settings.value.timeFormat]).toEqual(["dmy-dots", "24"]);
+    store.set("pley.settings", JSON.stringify({ dateFormat: "d/m/y", timeFormat: 24 }));
+    const odd = open(store, false);
+    expect([odd.settings.value.dateFormat, odd.settings.value.timeFormat]).toEqual(["auto", "auto"]);
+  });
+});

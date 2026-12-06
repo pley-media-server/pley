@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Settings has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05 and
+  more) and a Time format (24 or 12 hours), apart from the language;
+  Automatic writes English dates in the region's order.
+
 ## [0.1.20] - 2026-12-04
 
 ### Added

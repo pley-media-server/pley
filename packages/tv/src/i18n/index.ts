@@ -82,6 +82,11 @@ export function setDeviceLanguages(tags: () => readonly string[]): void {
   deviceTags = tags;
 }
 
+/** The device's languages now, its preferred first. */
+export function deviceTagsNow(): readonly string[] {
+  return deviceTags();
+}
+
 const shown = signal<Language>("en");
 
 /** The language shown, as a signal; {@link setLanguage} changes it. */
