@@ -229,7 +229,7 @@ interface User {
   audio_language: string | null;    // ISO 639 code ("eng", "fr"); null = the file's default track
   subtitle_language: string | null; // null = the audio language
   subtitle_mode: "off" | "forced" | "foreign" | "always";
-  language: "en" | "fr" | "es" | "zh-CN" | "zh-TW" | "pl" | "de" | null; // the language Pley is in for the account; null = automatic (see Language)
+  language: "en" | "fr" | "es" | "de" | "pl" | "zh-CN" | "zh-TW" | null; // the language Pley is in for the account; null = automatic (see Language)
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
@@ -728,8 +728,8 @@ as forced when flagged so, or when their title says so ("forced", or
 ## Language
 
 The server, its web app and the desktop app are in English, French, Spanish,
-Chinese, Polish and German (`en`, `fr`, `es`, `zh-CN`, `zh-TW`, `pl`,
-`de`). Simplified and Traditional Chinese are separate languages: `zh-Hans`
+German, Polish and Chinese (`en`, `fr`, `es`, `de`, `pl`, `zh-CN`,
+`zh-TW`). Simplified and Traditional Chinese are separate languages: `zh-Hans`
 or plain `zh` picks `zh-CN`, while `zh-Hant`, `zh-TW` or a region that
 writes traditional characters picks `zh-TW`. The language an account sees is, in order:
 
@@ -5102,7 +5102,7 @@ interface Network {
 
 interface Settings {
   server_name: string;
-  language: "" | "en" | "fr" | "es" | "zh-CN" | "zh-TW" | "pl" | "de"; // the server language (see Language); "" = not chosen, English
+  language: "" | "en" | "fr" | "es" | "de" | "pl" | "zh-CN" | "zh-TW"; // the server language (see Language); "" = not chosen, English
   tmdb_api_key: string;             // "" = movies only from file names and local artwork
   metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English)
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems

@@ -131,10 +131,10 @@ describe("the globe on Choose your server", () => {
       "English",
       "Français",
       "Español",
+      "Deutsch",
+      "Polski",
       "简体中文",
       "繁體中文",
-      "Polski",
-      "Deutsch",
     ]);
     expect(checked()).toEqual(["Automatic (English)"]);
     expect(focus.current?.textContent).toBe("Automatic (English)");
@@ -160,10 +160,10 @@ describe("the globe on Choose your server", () => {
       "English",
       "Français",
       "Español",
+      "Deutsch",
+      "Polski",
       "简体中文",
       "繁體中文",
-      "Polski",
-      "Deutsch",
     ]);
     expect(checked()).toEqual(["Français"]);
     expect(focus.current?.textContent).toBe("Français");
@@ -211,7 +211,7 @@ describe("the globe in Polish", () => {
     const { focus, page, press, globe, checked } = await show(<ServersScreen />);
     act(() => void focus.focus(globe()));
     press("ok");
-    for (let i = 0; i < 6; i++) press("down");
+    for (let i = 0; i < 5; i++) press("down");
     expect(focus.current?.textContent).toBe("Polski");
     press("ok");
     expect(currentLanguage()).toBe("pl");

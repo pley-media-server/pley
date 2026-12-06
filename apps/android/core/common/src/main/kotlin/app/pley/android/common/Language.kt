@@ -13,10 +13,10 @@ enum class Language(val code: String, @StringRes val autonym: Int, val short: St
     English("en", R.string.language_en, "EN"),
     French("fr", R.string.language_fr, "FR"),
     Spanish("es", R.string.language_es, "ES"),
+    German("de", R.string.language_de, "DE"),
+    Polish("pl", R.string.language_pl, "PL"),
     SimplifiedChinese("zh-CN", R.string.language_zh_hans, "简"),
     TraditionalChinese("zh-TW", R.string.language_zh_hant, "繁"),
-    Polish("pl", R.string.language_pl, "PL"),
-    German("de", R.string.language_de, "DE"),
     ;
 
     companion object {

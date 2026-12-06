@@ -3,23 +3,23 @@ import os
 
 /// The languages Pley is in (docs/API.md, "Language"), English first, the
 /// fallback. The raw value is the tag the app asks for: the two-letter code
-/// for English, French, Spanish, Polish and German, the script code for Chinese,
+/// for English, French, Spanish, German and Polish, the script code for Chinese,
 /// which the server answers as `zh-CN` and `zh-TW`.
 public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {
     case english = "en"
     case french = "fr"
     case spanish = "es"
+    case german = "de"
+    case polish = "pl"
     case simplifiedChinese = "zh-Hans"
     case traditionalChinese = "zh-Hant"
-    case polish = "pl"
-    case german = "de"
 
     public var id: String { rawValue }
 
-    /// "en", "fr", "es", "zh-Hans", "zh-Hant", "pl", "de".
+    /// "en", "fr", "es", "de", "pl", "zh-Hans", "zh-Hant".
     public var code: String { rawValue }
 
-    /// The code the server takes and answers: "en", "fr", "es", "zh-CN", "zh-TW", "pl", "de".
+    /// The code the server takes and answers: "en", "fr", "es", "de", "pl", "zh-CN", "zh-TW".
     public var serverCode: String {
         switch self {
         case .simplifiedChinese: "zh-CN"
@@ -34,23 +34,23 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
         case .english: "English"
         case .french: "Français"
         case .spanish: "Español"
+        case .german: "Deutsch"
+        case .polish: "Polski"
         case .simplifiedChinese: "简体中文"
         case .traditionalChinese: "繁體中文"
-        case .polish: "Polski"
-        case .german: "Deutsch"
         }
     }
 
-    /// The short mark the globe shows: "EN", "FR", "ES", "简", "繁", "PL", "DE".
+    /// The short mark the globe shows: "EN", "FR", "ES", "DE", "PL", "简", "繁".
     public var short: String {
         switch self {
         case .english: "EN"
         case .french: "FR"
         case .spanish: "ES"
+        case .german: "DE"
+        case .polish: "PL"
         case .simplifiedChinese: "简"
         case .traditionalChinese: "繁"
-        case .polish: "PL"
-        case .german: "DE"
         }
     }
 

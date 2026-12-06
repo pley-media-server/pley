@@ -913,7 +913,7 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 
 /**
  * The name in a request that says it is a playlist, as people put it in
- * English, French, Spanish, Polish and German ("my Night Drive playlist",
+ * English, French, Spanish, German and Polish ("my Night Drive playlist",
  * "la playlist Night Drive", "mi lista Night Drive", "moją playlistę Night
  * Drive", "meine Playlist Night Drive"); `null` when [said] doesn't.
  */

@@ -1,7 +1,7 @@
 /**
- * The languages the Samsung app is in: English, French, Spanish, Chinese
- * (Simplified and Traditional, as {@link supportedLanguage} tells them apart),
- * Polish and German.
+ * The languages the Samsung app is in: English, French, Spanish, German,
+ * Polish and Chinese (Simplified and Traditional, as {@link supportedLanguage}
+ * tells them apart).
  *
  * Each language's words are in `locales/<language>/<area>.json`, in the
  * web app's format (nested keys, `{{name}}`, `_one`/`_few`/`_many`/`_other`),
@@ -22,7 +22,7 @@ import { createElement, Fragment, type ComponentChildren, type VNode } from "pre
 import { signal, type ReadonlySignal } from "@preact/signals";
 import { catalogs, type Catalog } from "./catalogs";
 
-export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"] as const;
+export const LANGUAGES = ["en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** The globe's mark for a language: its letters ("FR", "DE"), or for Chinese its script ("简", "繁"). */

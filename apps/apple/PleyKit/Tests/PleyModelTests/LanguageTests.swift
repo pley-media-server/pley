@@ -80,16 +80,16 @@ struct LanguageTests {
         #expect(Language.traditionalChinese.short == "繁")
     }
 
-    /// Polish and German go last in every list of languages, named in themselves, and the server knows
-    /// them as "pl" and "de".
-    @Test func polishAndGermanAreNamedInThemselvesAndComeLast() {
+    /// German and Polish come after Spanish and before Chinese in every list of languages, named in
+    /// themselves, and the server knows them as "de" and "pl".
+    @Test func germanAndPolishAreNamedInThemselvesAndComeBeforeChinese() {
         #expect(Language.polish.autonym == "Polski")
         #expect(Language.polish.short == "PL")
         #expect(Language.polish.serverCode == "pl")
         #expect(Language.german.autonym == "Deutsch")
         #expect(Language.german.short == "DE")
         #expect(Language.german.serverCode == "de")
-        #expect(Array(Language.allCases.suffix(2)) == [.polish, .german])
+        #expect(Language.allCases == [.english, .french, .spanish, .german, .polish, .simplifiedChinese, .traditionalChinese])
     }
 
     /// The device's own locale where it is in the language shown, so its region's ways stay.

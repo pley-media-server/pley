@@ -79,7 +79,7 @@ public interface IMeSource
     /// <summary>PUT /api/me/track-defaults: the profile as the server has it after.</summary>
     Task<User> SaveTrackDefaults(TrackDefaults defaults);
 
-    /// <summary>PUT /api/me/language ("en", "fr", "es", "zh-CN", "zh-TW", "pl", "de", or null for the server's): the profile as the server has it after.</summary>
+    /// <summary>PUT /api/me/language ("en", "fr", "es", "de", "pl", "zh-CN", "zh-TW", or null for the server's): the profile as the server has it after.</summary>
     Task<User> SaveLanguage(string? language);
 
     /// <summary>The server keeps an account's language; false for a Pley from before languages (<see cref="AppState.KeepsLanguage"/>).</summary>

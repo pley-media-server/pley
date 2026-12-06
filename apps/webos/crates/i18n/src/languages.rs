@@ -10,16 +10,16 @@ pub enum Language {
     En,
     Fr,
     Es,
+    De,
+    Pl,
     ZhCn,
     ZhTw,
-    Pl,
-    De,
 }
 
 impl Language {
     /// Every language, English first: the fallback.
     pub const ALL: [Language; 7] =
-        [Language::En, Language::Fr, Language::Es, Language::ZhCn, Language::ZhTw, Language::Pl, Language::De];
+        [Language::En, Language::Fr, Language::Es, Language::De, Language::Pl, Language::ZhCn, Language::ZhTw];
 
     /// Its code, as the server and `Accept-Language` write it: "fr", "zh-CN".
     pub const fn code(self) -> &'static str {
@@ -27,10 +27,10 @@ impl Language {
             Language::En => "en",
             Language::Fr => "fr",
             Language::Es => "es",
+            Language::De => "de",
+            Language::Pl => "pl",
             Language::ZhCn => "zh-CN",
             Language::ZhTw => "zh-TW",
-            Language::Pl => "pl",
-            Language::De => "de",
         }
     }
 
@@ -40,10 +40,10 @@ impl Language {
             Language::En => "English",
             Language::Fr => "Français",
             Language::Es => "Español",
+            Language::De => "Deutsch",
+            Language::Pl => "Polski",
             Language::ZhCn => "简体中文",
             Language::ZhTw => "繁體中文",
-            Language::Pl => "Polski",
-            Language::De => "Deutsch",
         }
     }
 
@@ -53,10 +53,10 @@ impl Language {
             Language::En => "EN",
             Language::Fr => "FR",
             Language::Es => "ES",
+            Language::De => "DE",
+            Language::Pl => "PL",
             Language::ZhCn => "简",
             Language::ZhTw => "繁",
-            Language::Pl => "PL",
-            Language::De => "DE",
         }
     }
 
@@ -68,10 +68,10 @@ impl Language {
         match i {
             1 => Language::Fr,
             2 => Language::Es,
-            3 => Language::ZhCn,
-            4 => Language::ZhTw,
-            5 => Language::Pl,
-            6 => Language::De,
+            3 => Language::De,
+            4 => Language::Pl,
+            5 => Language::ZhCn,
+            6 => Language::ZhTw,
             _ => Language::En,
         }
     }

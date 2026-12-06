@@ -13,10 +13,10 @@ pub enum Language {
     En,
     Fr,
     Es,
+    De,
+    Pl,
     ZhCn,
     ZhTw,
-    Pl,
-    De,
 }
 
 impl Language {
@@ -25,10 +25,10 @@ impl Language {
             Self::En => "en",
             Self::Fr => "fr",
             Self::Es => "es",
+            Self::De => "de",
+            Self::Pl => "pl",
             Self::ZhCn => "zh-CN",
             Self::ZhTw => "zh-TW",
-            Self::Pl => "pl",
-            Self::De => "de",
         }
     }
 
@@ -79,10 +79,10 @@ impl Language {
                 notices(include_str!("../../src/locales/en.json")),
                 notices(include_str!("../../src/locales/fr.json")),
                 notices(include_str!("../../src/locales/es.json")),
+                notices(include_str!("../../src/locales/de.json")),
+                notices(include_str!("../../src/locales/pl.json")),
                 notices(include_str!("../../src/locales/zh-CN.json")),
                 notices(include_str!("../../src/locales/zh-TW.json")),
-                notices(include_str!("../../src/locales/pl.json")),
-                notices(include_str!("../../src/locales/de.json")),
             ]
         });
         &catalogs[self as usize]
@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn each_language_has_its_words_and_english_fills_in() {
         for language in
-            [Language::En, Language::Fr, Language::Es, Language::ZhCn, Language::ZhTw, Language::Pl, Language::De]
+            [Language::En, Language::Fr, Language::Es, Language::De, Language::Pl, Language::ZhCn, Language::ZhTw]
         {
             for key in ["quoted", "andSpecials", "specials", "ready", "specialsReady", "approved", "declined"] {
                 assert!(!language.notices().get(key).and_then(Value::as_str).unwrap_or_default().is_empty(), "{key}");

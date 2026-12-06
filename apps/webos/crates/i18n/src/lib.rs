@@ -244,7 +244,7 @@ pub fn catalog(language: Language) -> &'static HashMap<String, String> {
 /// Runs `f` with `language` shown on this thread, then puts back what was, even when `f` panics.
 /// The app uses it for words in a language other than the one shown (track titles name their
 /// language in English, so the formats look for the English name too); tests, to check words in
-/// French, Spanish, Chinese, Polish or German.
+/// French, Spanish, German, Polish or Chinese.
 pub fn with_language<T>(language: Language, f: impl FnOnce() -> T) -> T {
     struct Restore(Option<Language>);
     impl Drop for Restore {

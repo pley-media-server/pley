@@ -38,7 +38,7 @@ class CatalogTest(unittest.TestCase):
     def test_every_language_has_every_word_with_the_same_values(self):
         english = catalog("en")
         self.assertGreater(len(english), 400)
-        for language_ in ("fr", "es", "zh-CN", "zh-TW", "pl", "de"):
+        for language_ in ("fr", "es", "de", "pl", "zh-CN", "zh-TW"):
             found = catalog(language_)
             self.assertEqual(sorted(found), sorted(english), language_)
             for id_, text in found.items():
@@ -55,7 +55,7 @@ class CatalogTest(unittest.TestCase):
                 return re.findall(r'msgctxt "(#\d+)"\nmsgid "(.*)"', f.read())
 
         english = entries("en")
-        for language_ in ("fr", "es", "zh-CN", "zh-TW", "pl", "de"):
+        for language_ in ("fr", "es", "de", "pl", "zh-CN", "zh-TW"):
             self.assertEqual(entries(language_), english, language_)
         with open(os.path.join(i18n.ROOT, i18n.FOLDERS["en"], "strings.po"), encoding="utf-8") as f:
             self.assertNotRegex(f.read(), r'msgstr "[^"]', "English's words are its msgids")
@@ -500,7 +500,7 @@ class ProfileLanguageTest(Shown):
         self.show(kodi_language="fr")
         self.assertEqual(
             [label for _, label in language.choices()],
-            ["Automatique (Français)", "English", "Français", "Español", "简体中文", "繁體中文", "Polski", "Deutsch"],
+            ["Automatique (Français)", "English", "Français", "Español", "Deutsch", "Polski", "简体中文", "繁體中文"],
         )
 
     def test_a_choice_is_saved_and_shown(self):
@@ -523,26 +523,26 @@ class ProfileLanguageTest(Shown):
 
     def test_the_chinese_choices_can_be_picked(self):
         self.show()
-        self.assertEqual([value for value, _ in language.choices()][4:6], ["zh-CN", "zh-TW"])
+        self.assertEqual([value for value, _ in language.choices()][6:8], ["zh-CN", "zh-TW"])
         client = self.Client()
-        found, asked, _ = self.choose(client, 5)
+        found, asked, _ = self.choose(client, 7)
         self.assertEqual(asked[0][2], 0)
         self.assertEqual(client.puts, [("/api/me/language", {"language": "zh-TW"})])
         self.assertEqual(found["language"], "zh-TW")
         self.assertEqual(kodi.language(), "zh-TW")
 
-    def test_polish_and_german_are_the_last_choices_and_can_be_picked(self):
+    def test_german_and_polish_come_after_spanish_and_can_be_picked(self):
         self.show()
-        self.assertEqual(language.choices()[-2:], [("pl", "Polski"), ("de", "Deutsch")])
+        self.assertEqual(language.choices()[4:6], [("de", "Deutsch"), ("pl", "Polski")])
         client = self.Client()
-        found, _, _ = self.choose(client, 6)
+        found, _, _ = self.choose(client, 5)
         self.assertEqual(client.puts, [("/api/me/language", {"language": "pl"})])
         self.assertEqual(found["language"], "pl")
         self.assertEqual(kodi.language(), "pl")
         self.assertEqual(kodi.text("settings"), "Ustawienia")
         self.assertEqual(self.show(kodi_language="pl", region="PL"), "pl", "Kodi in Polish")
         client = self.Client()
-        found, _, _ = self.choose(client, 7)
+        found, _, _ = self.choose(client, 4)
         self.assertEqual(client.puts, [("/api/me/language", {"language": "de"})])
         self.assertEqual(kodi.language(), "de")
         self.assertEqual(self.show(kodi_language="de", region="AT"), "de", "Kodi in German")

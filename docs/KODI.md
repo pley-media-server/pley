@@ -514,8 +514,8 @@ TMDB API but is not endorsed or certified by TMDB."
 
 ### Language
 
-The add-on is in English, French, Spanish, Simplified and Traditional
-Chinese, Polish and German (`en`, `fr`, `es`, `zh-CN`, `zh-TW`, `pl`, `de`),
+The add-on is in English, French, Spanish, German, Polish, and Simplified
+and Traditional Chinese (`en`, `fr`, `es`, `de`, `pl`, `zh-CN`, `zh-TW`),
 in the language [API.md](API.md#language) describes: the account's own, else
 the one chosen in the add-on's settings, else Kodi's where Pley has it, else
 the server's, else English. `packages/tv/test/fixtures/language.json` pins
@@ -529,13 +529,13 @@ answers.
   CN means Simplified, and a Kodi that names no region defaults to
   Simplified.
 - **This device's choice:** Settings → Screens → Language: Automatic,
-  English, Français, Español, 简体中文, 繁體中文, Polski or Deutsch, each named in
+  English, Français, Español, Deutsch, Polski, 简体中文 or 繁體中文, each named in
   itself. Kodi has no globe as the TVs' sign-in screens do; this setting
   stands for it, and its Automatic is Kodi's language, else the server's.
   Signed in, a profile's own language comes first.
 - **Profile language:** in the profile's menu, and in the add-on's settings
   under Switch profile: "Automatic (Français)", with what that is here, then
-  English, Français, Español, 简体中文, 繁體中文, Polski and Deutsch. A choice is
+  English, Français, Español, Deutsch, Polski, 简体中文 and 繁體中文. A choice is
   the profile's on all its devices (`PUT /api/me/language`), and shows once
   the server has it. A Pley from before languages keeps no account's
   language (its `GET /api/server` names none, and that route answers 404 or
@@ -565,7 +565,7 @@ answers.
   from five digits ("1234"). Times of Live TV's guide take Kodi's region
   format, unless Kodi is in another of Pley's languages than the one
   shown: then they take that language's own clock (24 hours in French,
-  Spanish, Chinese, Polish and German). Counts take each language's plural
+  Spanish, German, Polish and Chinese). Counts take each language's plural
   forms, as CLDR has them: English and German one and other, French and
   Spanish one, many and other, Polish one, few, many and other, Chinese
   only other.
@@ -712,7 +712,7 @@ Kodi's lists and casts. `test_asking.py` covers Discover, search's
 Discover entry, the picker and the requests' lists and actions,
 `test_news.py` the service's summary, refreshes and notices, and
 `test_requests.py` the rules and words; none reaches TMDB. `test_language.py` holds every language to
-English's words with the same values, French, Spanish, Polish and German to
+English's words with the same values, French, Spanish, German and Polish to
 their punctuation, Chinese to one plural form and Western numbers, each
 count to its four forms, the language order to
 `packages/tv/test/fixtures/language.json`, and checks the lookup, counts,

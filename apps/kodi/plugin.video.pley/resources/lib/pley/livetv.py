@@ -50,7 +50,7 @@ PLAY_ROUTE = "live_play"
 QUEUED = 100
 
 # A language's own clock where Kodi is in another: 24 hours in French,
-# Spanish, Chinese, Polish and German, 12 in English.
+# Spanish, German, Polish and Chinese, 12 in English.
 CLOCKS = {"en": "%I:%M %p", "fr": "%H:%M", "es": "%H:%M", "zh-CN": "%H:%M", "zh-TW": "%H:%M", "pl": "%H:%M", "de": "%H:%M"}
 
 

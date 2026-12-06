@@ -294,8 +294,8 @@ behind it.
   - **Language** (first on iPhone and iPad, the General tab on the Mac,
     under the profile on Apple TV): the account's language, Automatic
     ("Automatic (Français)": the language it stands for here, named in
-    itself) or English, Français, Español, 简体中文, 繁體中文, Polski,
-    Deutsch, saved on the server for every device it signs in on
+    itself) or English, Français, Español, Deutsch, Polski, 简体中文,
+    繁體中文, saved on the server for every device it signs in on
     ([Languages](#languages)).
   - **Playback**: Quality ("Quality on Wi-Fi" and "Quality on mobile
     data" on a device with mobile data): Automatic, Original or a quality,
@@ -1891,8 +1891,8 @@ another drops it.
 
 ## Languages
 
-Pley for Apple is in English, French, Spanish, Simplified and Traditional
-Chinese, Polish and German, as the web app and the Android app are, and
+Pley for Apple is in English, French, Spanish, German, Polish, and
+Simplified and Traditional Chinese, as the web app and the Android app are, and
 says a thing the way they do. Apple's catalogs name the two Chineses `zh-Hans`
 and `zh-Hant`; the account's language goes to the server as `zh-CN` and
 `zh-TW`.
@@ -1918,7 +1918,7 @@ is in that language, so en-GB keeps its 24-hour clock, else in the
 language alone.
 
 The globe, before signing in, shows the language by its short mark ("EN",
-"FR", "ES", "简", "繁", "PL", "DE"), small and out of the way: at the top left of
+"FR", "ES", "DE", "PL", "简", "繁"), small and out of the way: at the top left of
 the servers and the sign-in on iPhone and iPad, in the toolbar on the Mac;
 on Apple TV at the bottom right of the servers, on Add a server's line,
 and at the top right of the code screen, on its title's line. Its menu
@@ -1966,7 +1966,7 @@ How it works:
   and a separator, are `Text(verbatim:)`, so they aren't catalog keys.
 - **Top Shelf** reads the language the app saved with its row.
 - **The check**, `scripts/check-strings.py`, fails on a catalog entry
-  without its French, Spanish, Chinese, Polish or German, a missing plural
+  without its French, Spanish, German, Polish or Chinese, a missing plural
   form (the forms each language needs: `one`, `many`, `other` for French
   and Spanish, only `other` for Chinese, `one`, `few`, `many`, `other` for
   Polish, `one` and `other` for German),

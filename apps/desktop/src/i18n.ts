@@ -19,7 +19,7 @@ import pl from "./locales/pl.json";
 import zhCN from "./locales/zh-CN.json";
 import zhTW from "./locales/zh-TW.json";
 
-export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"] as const;
+export const LANGUAGES = ["en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /**
@@ -28,7 +28,7 @@ export type Language = (typeof LANGUAGES)[number];
  * catalogs have only the `_other` form of a counted word; Polish has four
  * (`_one`, `_few`, `_many` and `_other`, for a fraction).
  */
-export const CATALOGS = { en, fr, es, "zh-CN": zhCN, "zh-TW": zhTW, pl, de };
+export const CATALOGS = { en, fr, es, de, pl, "zh-CN": zhCN, "zh-TW": zhTW };
 
 /** The language Pley has for a tag ("fr-CA" → "fr", "de-AT" → "de", "zh-Hant" → "zh-TW"), if any. */
 export function supportedLanguage(tag: string | null | undefined): Language | undefined {

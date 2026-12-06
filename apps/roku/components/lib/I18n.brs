@@ -1,5 +1,5 @@
-' The languages the app is in: English, French, Spanish, Simplified and
-' Traditional Chinese, Polish and German, and the words of each, looked up
+' The languages the app is in: English, French, Spanish, German, Polish,
+' and Simplified and Traditional Chinese, and the words of each, looked up
 ' with t().
 '
 ' The words are in locales/<language>/<area>.json, in the format of the
@@ -17,7 +17,7 @@
 ' for each request, the tests) reads that instead.
 
 function i18nLanguages() as object
-    return ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"]
+    return ["en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"]
 end function
 
 ' The language Pley has for a tag ("fr-CA", "FR_ca", "fr" → "fr",
@@ -155,7 +155,7 @@ function i18nHasCjk(text as dynamic) as boolean
 end function
 
 ' A language's name in itself: "English", "Français", "Español",
-' "简体中文", "繁體中文", "Polski", "Deutsch". The Chinese keys need quotes:
+' "Deutsch", "Polski", "简体中文", "繁體中文". The Chinese keys need quotes:
 ' a hyphen in a BrightScript name would read as a minus.
 function i18nName(language as string) as string
     names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski", de: "Deutsch" }
@@ -222,7 +222,7 @@ end function
 ' "12 345" in French and Polish (a no-break space), "12.345" in Spanish
 ' and German; Spanish and Polish group from five digits ("1234"), German
 ' from four ("1.234"). Decimals, when given, after "." or "," (a "." in
-' Chinese, a "," in Polish and German).
+' Chinese, a "," in German and Polish).
 function i18nNumber(n as dynamic, decimals = 0 as integer) as string
     value = i18nNumeric(n)
     language = i18nLanguage()

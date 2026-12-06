@@ -6,7 +6,7 @@
 //!
 //! OK opens the languages in a side panel, as Settings shows its choices: Automatic, with what
 //! that is on this TV (its own language where Pley has it, else the server's, else English), then
-//! English, Français, Español, 简体中文, 繁體中文, Polski and Deutsch, each named in itself, the choice
+//! English, Français, Español, Deutsch, Polski, 简体中文 and 繁體中文, each named in itself, the choice
 //! in force checked. A choice shows at once and is kept on the TV; Automatic forgets it.
 
 use pley_base::{Icon, Point, TextOpts};

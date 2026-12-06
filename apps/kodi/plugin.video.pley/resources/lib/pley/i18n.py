@@ -1,5 +1,5 @@
-"""The languages Pley is in (English, French, Spanish, Simplified and
-Traditional Chinese, Polish and German), and the add-on's words in each:
+"""The languages Pley is in (English, French, Spanish, German, Polish, and
+Simplified and Traditional Chinese), and the add-on's words in each:
 its strings.po files, read here rather than through Kodi.
 
 Kodi's getLocalizedString gives an add-on's words in Kodi's own language
@@ -24,7 +24,7 @@ import os
 import re
 
 ENGLISH = "en"
-LANGUAGES = (ENGLISH, "fr", "es", "zh-CN", "zh-TW", "pl", "de")
+LANGUAGES = (ENGLISH, "fr", "es", "de", "pl", "zh-CN", "zh-TW")
 # Kodi's folder for each language's strings.po.
 FOLDERS = {
     "en": "resource.language.en_gb",
@@ -121,7 +121,7 @@ def number(n, language: str) -> str:
 
 def decimal(value, digits: int, language: str) -> str:
     """`value` with `digits` decimals, as `language` writes it: "7.4"
-    (English and Chinese), "7,4" (French, Spanish, Polish and German)."""
+    (English and Chinese), "7,4" (French, Spanish, German and Polish)."""
     return ("%.*f" % (digits, value)).replace(".", POINTS.get(language, "."))
 
 

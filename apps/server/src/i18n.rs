@@ -22,7 +22,7 @@ use crate::error::AppError;
 
 /// The languages Pley is in; English first, the fallback. Chinese has a
 /// region in each code so a device asking for `zh-TW` gets traditional words.
-pub const LANGUAGES: [&str; 7] = ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"];
+pub const LANGUAGES: [&str; 7] = ["en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"];
 
 type Catalog = HashMap<String, String>;
 
@@ -31,10 +31,10 @@ static CATALOGS: LazyLock<HashMap<&'static str, Catalog>> = LazyLock::new(|| {
         ("en", include_str!("../locales/en.json")),
         ("fr", include_str!("../locales/fr.json")),
         ("es", include_str!("../locales/es.json")),
+        ("de", include_str!("../locales/de.json")),
+        ("pl", include_str!("../locales/pl.json")),
         ("zh-CN", include_str!("../locales/zh-CN.json")),
         ("zh-TW", include_str!("../locales/zh-TW.json")),
-        ("pl", include_str!("../locales/pl.json")),
-        ("de", include_str!("../locales/de.json")),
     ];
     sources
         .into_iter()
@@ -292,10 +292,10 @@ mod tests {
         assert_eq!(t_count("en", "tray.status.streams", 0, &[]), "0 streams");
         assert_eq!(t_count("fr", "tray.status.streams", 0, &[]), "0 lecture");
         assert_eq!(t_count("es", "tray.status.streams", 3, &[]), "3 reproducciones");
+        assert_eq!(t_with("de", "hubs.recentlyAddedIn", &[("library", "Filme")]), "Zuletzt hinzugefügt in Filme");
+        assert_eq!(t_with("pl", "hubs.recentlyAddedIn", &[("library", "Filmy")]), "Ostatnio dodane: Filmy");
         assert_eq!(t_count("zh-CN", "tray.status.streams", 1, &[]), "1 个播放");
         assert_eq!(t_count("zh-TW", "tray.status.streams", 3, &[]), "3 個播放");
-        assert_eq!(t_with("pl", "hubs.recentlyAddedIn", &[("library", "Filmy")]), "Ostatnio dodane: Filmy");
-        assert_eq!(t_with("de", "hubs.recentlyAddedIn", &[("library", "Filme")]), "Zuletzt hinzugefügt in Filme");
         assert_eq!(t_count("de", "tray.status.streams", 1, &[]), "1 Stream");
         assert_eq!(t_count("de", "tray.status.streams", 0, &[]), "0 Streams");
         assert_eq!(t("it", "hubs.myList"), "My List");

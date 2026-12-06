@@ -1,14 +1,14 @@
 // Checks the app's words (locales/<language>/<area>.json) and the code that
 // names them, as the other apps' tests check theirs: every language has
 // English's areas and keys, every plural form it counts in and the same
-// {{values}}; French, Spanish, Polish and German keep their punctuation;
+// {{values}}; French, Spanish, German and Polish keep their punctuation;
 // every key the code names with t("…") is in English, and every English
 // word is named by the code. scripts/test.mjs runs it before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW", "pl", "de"];
+const LANGUAGES = ["en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"];
 // The plural forms each language counts in, as CLDR has them.
 const FORMS = {
   en: ["one", "other"],
