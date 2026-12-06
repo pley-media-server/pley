@@ -3079,6 +3079,9 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
                     out.push_str("plus");
                     out.push_str(hours);
                     out.push(' ');
+                } else if matches!(inner, "plus" | "+") {
+                    // The word, said in brackets: `AMC (Plus)` is `AMC+`.
+                    out.push_str("plus ");
                 } else if region.is_none() && REGION_CODES.contains(&inner) {
                     region = Some(inner);
                 }
@@ -4011,6 +4014,10 @@ mod tests {
         // Within a name it only joins its words.
         assert_eq!(normalize("ES| M+ ACCIÓN FHD"), normalize("ES| M.ACCION HD"));
         assert_eq!(normalize("BE| CRIME+INVESTIGATION"), normalize("BE| CRIME INVESTIGATION"));
+        // In brackets, it is still the word.
+        assert_eq!(normalize("US| AMC (Plus)"), normalize("US| AMC+"));
+        assert_eq!(normalize("ESPN [+]"), normalize("ESPN Plus"));
+        assert_ne!(normalize("AMC (Plus)"), normalize("AMC"));
     }
 
     #[test]
