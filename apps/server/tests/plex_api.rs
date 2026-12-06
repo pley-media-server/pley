@@ -427,6 +427,11 @@ async fn hubs_and_on_deck() {
     assert_eq!(key(&movie_hubs, "movie.recentlyadded"), json!(format!("/library/sections/{movies}/recentlyAdded")));
     let home = app.plex_json("/hubs", &admin).await;
     assert_eq!(key(&home, "home.television.recent"), json!(format!("/hubs/home/recentlyAdded?type=2&sectionID={tv}")));
+    // A music section's are its albums.
+    let albums = app.plex_json(&format!("/library/sections/{music}/recentlyAdded"), &admin).await;
+    let types: Vec<&Value> = albums["Metadata"].as_array().unwrap().iter().map(|m| &m["type"]).collect();
+    assert!(!types.is_empty() && types.iter().all(|t| **t == json!("album")), "{types:?}");
+    assert_eq!(albums["viewGroup"], json!("album"));
 
     // Home hubs, narrowed to some sections or hubs.
     let home = app.plex_json(&format!("/hubs?contentDirectoryID={music}"), &admin).await;
@@ -573,7 +578,7 @@ async fn a_movie_sections_recently_added_comes_by_pages() {
     sqlx::query(
         "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
          INSERT INTO items (library_id, kind, key, title, sort_title, added_at, updated_at)
-         SELECT ?, 'movie', 'movie:more:' || i, 'More ' || i, 'more ' || i, i, 0 FROM n",
+         SELECT ?, 'movie', 'movie:more:' || i, 'More ' || i, 'more ' || i, 7, 0 FROM n",
     )
     .bind(movies)
     .execute(&app.state.db.write)
@@ -586,7 +591,8 @@ async fn a_movie_sections_recently_added_comes_by_pages() {
         (&newest["size"], &newest["totalSize"], &newest["viewGroup"]),
         (&json!(50), &json!(61), &json!("movie"))
     );
-    // Pages reach the oldest (Film, scanned now, is the newest).
+    // Pages reach the oldest (Film, scanned now, is the newest; the others,
+    // added in one second, go newest scanned first, not by title).
     let last = app.plex_json(&format!("{uri}?X-Plex-Container-Start=58&X-Plex-Container-Size=50"), &admin).await;
     assert_eq!(plex_titles(&last), ["More 3", "More 2", "More 1"]);
 }

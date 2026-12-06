@@ -1032,14 +1032,14 @@ pub async fn section_recently_added(
         // tools page back to the last time they looked; a request without
         // a page gets the newest 50.
         Some(kind) if kind != "show" && kinds_of(&lib).contains(&kind) => {
-            let newest = Params(vec![("sort".into(), "addedAt:desc".into())]);
             let page = Page { size: Some(page.size.unwrap_or(50)), ..page };
-            SectionQuery::new(lib.id, kind, &newest)?.page(&state.db, user.id, &page).await?
+            SectionQuery::new(lib.id, kind, &newest_first())?.page(&state.db, user.id, &page).await?
         }
         _ => page.apply(newest_of(&state, &user, &lib, wanted).await?),
     };
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    let mut mc = list_container(Some(&lib), &info, nodes, total, &page).attr("title2", "Recently Added");
+    let title = crate::i18n::t(crate::i18n::server_language(&state.settings.get().language), "hubs.recentlyAdded");
+    let mut mc = list_container(Some(&lib), &info, nodes, total, &page).attr("title2", title);
     if let Some(kind) = wanted {
         mc = mc.attr("viewGroup", plex_type(kind));
     }
@@ -1063,11 +1063,18 @@ async fn newest_of(
         Some(kind) if !kinds_of(lib).contains(&kind) => Ok(Vec::new()),
         None | Some("show") => recent_rows(state, user, lib, 50).await,
         Some(kind) => {
-            let newest = Params(vec![("sort".into(), "addedAt:desc".into()), ("limit".into(), "50".into())]);
-            let query = SectionQuery::new(lib.id, kind, &newest)?;
+            let Params(mut newest) = newest_first();
+            newest.push(("limit".into(), "50".into()));
+            let query = SectionQuery::new(lib.id, kind, &Params(newest))?;
             Ok(query.page(&state.db, user.id, &Page::default()).await?.0)
         }
     }
+}
+
+/// Newest first; titles added in the same second (a season scanned at once)
+/// newest scanned first, as Recently Added's rows have them.
+fn newest_first() -> Params {
+    Params(vec![("sort".into(), "addedAt:desc,id:desc".into())])
 }
 
 pub(super) fn hub(identifier: String, title: String, hub_type: &str, key: Option<String>, items: Vec<Node>) -> Node {
