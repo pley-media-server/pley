@@ -1303,7 +1303,8 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
 async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let (bob, bob_id) = app.user(admin, "bob", json!({})).await;
+    // An administrator too, whose rights and access aren't the token's to see.
+    let (bob, bob_id) = app.user(admin, "bob", json!({"is_admin": true})).await;
     sqlx::query("UPDATE users SET audio_language = 'fra' WHERE id = ?")
         .bind(bob_id)
         .execute(&app.state.db.write)
@@ -1330,9 +1331,14 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
     let of = |id: &str| users.iter().find(|u| u["Id"] == json!(id)).unwrap().clone();
 
     // Its own account, as `/Users/Me` says it.
-    let own = of(&mine);
+    let mut own = of(&mine);
+    let mut me = app.jf_raw(Method::GET, "/Users/Me", &headers, None).await.body;
     assert_eq!(own["Policy"]["IsAdministrator"], json!(true));
-    assert!(own.get("LastActivityDate").is_some(), "{own}");
+    for dto in [&mut own, &mut me] {
+        let dto = dto.as_object_mut().unwrap();
+        assert!(dto.remove("LastLoginDate").is_some() && dto.remove("LastActivityDate").is_some());
+    }
+    assert_eq!(own, me);
 
     // Someone else's: who they are, and nothing of their preferences,
     // rights, password or dates.

@@ -978,8 +978,8 @@ monitor Pley's address and the token as its API key.
   (`Policy.IsAdministrator`), because monitors take only an
   administrator's key. That is all it does: the token still can't change
   anything without `manage`, nor administer anything at all.
-- `/Users` lists every account but disabled ones, by name and picture
-  alone, as tools that import users need.
+- `/Users` lists every account but disabled ones, as tools that import
+  users need: the token's own in full, others by name and picture alone.
 - Monitors don't get players' addresses, so they can't show where someone
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.

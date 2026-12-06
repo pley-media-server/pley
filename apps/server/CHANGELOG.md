@@ -50,8 +50,8 @@ describes how they are made.
 - Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
   turned on where `/dev/mali0` has the same group as Rockchip's devices.
 - In the Jellyfin-compatible API, a token that may See everyone's activity
-  lists every account at `/Users`, as the Plex-compatible API does, so
-  tools that import users find everyone. Neither lists disabled accounts.
+  lists every account at `/Users`, as the Plex-compatible API does.
+  Neither lists disabled accounts.
 
 ## [0.1.22] - 2026-12-04
 
