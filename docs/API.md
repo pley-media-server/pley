@@ -4736,7 +4736,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | DELETE | `/api/live/sources/{id}` | `admin` | `204`, with its channels |
 | POST | `/api/live/sources/{id}/refresh` | `admin` | `202`: reads its channels and guide again now, or after a read under way |
 | GET | `/api/live/lineup` | `admin` | `?source_id=` → `LiveLineupChannel[]`, hidden ones too |
-| PATCH | `/api/live/lineup` | `admin` | `{ ids?: Id[], groups?: string[], filter?: { source_id?, group?, state?, q? }, hidden?, name?, number?, guide_id? }` → `204`: those channels, every one of `groups` and every one `filter` keeps; `""` gives back the source's own value; 20,000 ids and 5,000 groups at most. `guide_id` is a channel of the source's guide, or the `http(s)` address of an XMLTV guide of the channel's own (at most 2,048 characters), read with the source's, once however many channels name it, 500 a source at most: the channel named after `#` (`…/epg-us.xml.gz#DisneyChannel.us`, percent-encoded or not), else its only channel, else the one of the channel's id or name. Channels given the same address are one channel: when they would find different channels of the guide, none gets its programs, and the source's `guide_error` says to name each after `#`. A guide that can't be read, the source's own too, keeps the programs it had and is named in `guide_error`; the others are read all the same |
+| PATCH | `/api/live/lineup` | `admin` | `{ ids?: Id[], groups?: string[], filter?: { source_id?, group?, state?, q? }, hidden?, name?, number?, guide_id? }` → `204`: those channels, every one of `groups` and every one `filter` keeps; `""` gives back the source's own value; 20,000 ids and 5,000 groups at most. `guide_id` is a channel of the source's guide, or the `http(s)` address of an XMLTV guide of the channel's own (at most 2,048 characters), read with the source's, once however many channels name it, 500 a source at most: the channel named after `#` (`…/epg-us.xml.gz#DisneyChannel.us`, percent-encoded or not), else its only channel, else the one of the channel's id or name. Channels given the same address are one channel: when they would find different channels of the guide, none gets its programs, and the source's `guide_error` says to name each after `#`. A guide that can't be read, the source's own too, keeps the programs it had and is named in `guide_error`; the others are read all the same. |
 | GET | `/api/live/lineup/page` | `admin` | `?source_id=&group=&state=all\|shown\|hidden\|no-guide\|offline&q=&offset=&limit=` → `{ total, hidden, offset, channels: LiveLineupChannel[] }`: a page of the lineup, filtered |
 | GET | `/api/live/lineup/groups` | `admin` | `(LiveGroup & { hidden, offline })[]`: every group, hidden and offline channels counted |
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
@@ -4779,7 +4779,8 @@ interface LiveSource extends Omit<LiveSourceInput, "password"> {
   account: { status: string;           // Xtream: "Active", "Expired", "Banned", "Disabled"
              expires_at: number | null; max_connections: number | null;
              active_connections: number | null; trial: boolean } | null;
-  channel_count: number; hidden_count: number; guided_count: number;
+  channel_count: number; hidden_count: number; // every channel it lists, hidden ones too, and those hidden
+  guided_count: number;                // its channels not hidden with programs now or ahead
   connections_in_use: number; refreshing: boolean;
 }
 interface LiveSettings {                // defaults in /* */
@@ -4800,7 +4801,7 @@ interface LiveLineupChannel {          // a channel as administrators see it
   guide_id: string;                    // the guide channel it uses
   hidden: boolean; has_guide: boolean;
   source_number: string | null; source_guide_id: string; // as the source has them
-  matched_guide_id: string | null;     // when the guide lacks source_guide_id: the same id written otherwise (case, dots, dashes), else the guide's channel of its name
+  matched_guide_id: string | null;     // when the guide has no programs under source_guide_id: the same id written otherwise (case, dots, dashes), else the guide channel of its name (its region kept, before the name or in brackets such as (UK); a name with its bracketed words, such as BBC One (Scotland) for BBC One Scotland, taken before one without them; quality words such as HD or 1080p, bracketed tags other than a feed such as (East) or (+1), and accents left out; guide channels alike only without their bracketed words, such as ITV (London) and ITV (Granada), are a guess, unless one has none but a quality or a stream's [Backup] or (VIP)), one with programs first
   custom_name: string | null; custom_number: string | null; custom_guide_id: string | null; // as set
   offline: boolean; offline_since: number | null;
 }

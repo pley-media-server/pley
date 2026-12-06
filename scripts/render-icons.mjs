@@ -15,7 +15,9 @@
 //   apps/desktop/src-tauri/icons/icon.ico   32 px first: Windows takes the first
 //                                           for the window, the taskbar and Alt-Tab
 //   apps/desktop/src-tauri/icons/icon.icns  on Apple's grid (an 824 plate in 1024,
-//                                           a soft shadow), as macOS draws its apps
+//                                           a soft shadow), as macOS draws its apps;
+//                                           the same as apps/server/assets/pley.icns,
+//                                           PleyServer.app's
 //   apps/apple/Pley/Assets.xcassets/AppIcon.appiconset/
 //                                           iPhone's and iPad's 1024 px, full bleed and
 //                                           opaque (the system rounds it), and the Mac's
@@ -428,22 +430,21 @@ try {
 
   const mac = {};
   for (const size of [16, 32, 64, 128, 256, 512, 1024]) mac[size] = await r.png(MAC, size);
-  writeFileSync(
-    join(icons, "icon.icns"),
-    icns([
-      { type: "icp4", png: mac[16] },
-      { type: "icp5", png: mac[32] },
-      { type: "icp6", png: mac[64] },
-      { type: "ic07", png: mac[128] },
-      { type: "ic08", png: mac[256] },
-      { type: "ic09", png: mac[512] },
-      { type: "ic10", png: mac[1024] },
-      { type: "ic11", png: mac[32] },
-      { type: "ic12", png: mac[64] },
-      { type: "ic13", png: mac[256] },
-      { type: "ic14", png: mac[512] },
-    ]),
-  );
+  const macIcon = icns([
+    { type: "icp4", png: mac[16] },
+    { type: "icp5", png: mac[32] },
+    { type: "icp6", png: mac[64] },
+    { type: "ic07", png: mac[128] },
+    { type: "ic08", png: mac[256] },
+    { type: "ic09", png: mac[512] },
+    { type: "ic10", png: mac[1024] },
+    { type: "ic11", png: mac[32] },
+    { type: "ic12", png: mac[64] },
+    { type: "ic13", png: mac[256] },
+    { type: "ic14", png: mac[512] },
+  ]);
+  writeFileSync(join(icons, "icon.icns"), macIcon);
+  writeFileSync(join(root, "apps/server/assets/pley.icns"), macIcon);
 
   // Apple's: iPhone and iPad round the full-bleed picture themselves, as the web app's apple-touch-icon;
   // the Mac's are icon.icns's, one file for each size and scale the asset catalog names.

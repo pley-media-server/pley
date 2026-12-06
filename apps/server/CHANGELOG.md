@@ -1,7 +1,7 @@
 # Changelog
 
 Notable changes to Pley Media Server: the server, its transcoder and the web app it
-embeds, with the Docker image and the Windows installer, newest first.
+embeds, with the Docker image, the Windows installer and the Mac app, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are tagged `release-<date>`; [docs/RELEASING.md](../../docs/RELEASING.md)
@@ -14,6 +14,8 @@ describes how they are made.
 - German (`de`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
+- Releases have PleyServer, a Mac app in the menu bar, on a disk image
+  (`pley-server-<version>-macos-<arch>.dmg`).
 - Account → Language has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05
   and more) and a Time format (24 or 12 hours), apart from the language;
   Automatic writes English dates in the region's order.
@@ -22,13 +24,20 @@ describes how they are made.
 
 ### Changed
 
+- More Live TV channels get their guide, found by their name when their
+  guide id has none, such as ES| MTV HD finding ES| MTV.
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on
   the Dashboard and in Playback details.
 
 ### Fixed
 
+- A Live TV guide that breaks off partway keeps the programs it had, and
+  its source says the guide broke off.
+- A Live TV source's In the guide, in Settings, counts the channels people
+  see, not the hidden ones, and says how many of them have a guide, such as
+  47 of 2,765 channels.
 - In the Jellyfin-compatible API, a user's `Name` is the username they sign
-  in with, as Jellyfin's is, and Jellyfin apps show it.
+  in with, and Jellyfin apps show it.
 - In the Plex-compatible API, a TV library's Recently Added list holds its
   newest episodes, as Plex's does, and every library's goes back page by
   page past the newest 50. Recently Added across the server lists new

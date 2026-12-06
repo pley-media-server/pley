@@ -30,6 +30,12 @@ pub const EVENT_RECHECK: Duration = Duration::from_secs(30);
 /// (see [`Config::extra_binds`]).
 pub const EXTRA_BIND_RETRY: Duration = Duration::from_secs(30);
 
+/// The program's arguments, without the `-psn_…` one macOS may add when it
+/// opens an app from Finder (PleyServer.app, the first time).
+pub fn args() -> impl Iterator<Item = std::ffi::OsString> {
+    std::env::args_os().filter(|arg| !arg.to_str().is_some_and(|arg| arg.starts_with("-psn_")))
+}
+
 #[derive(Debug, Parser)]
 #[command(name = "pley", version = crate::VERSION_AND_COMMIT, about = "Pley — a fast, self-hosted media server")]
 pub struct Cli {
