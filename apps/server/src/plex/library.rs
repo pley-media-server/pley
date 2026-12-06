@@ -992,7 +992,8 @@ pub async fn recently_added(
     catalog::sort_newest_added(&state.db, &mut rows).await?;
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added").attr("mixedParents", true))
+    let title = recently_added_title(&state);
+    Ok(list_container(None, &info, nodes, total, &page).attr("title1", title).attr("mixedParents", true))
 }
 
 /// `/hubs/home/recentlyAdded?type=4&sectionID=2`: newest items of one type.
@@ -1013,7 +1014,7 @@ pub async fn home_recently_added(
     sort_dating_shows_by_newest_episode(&state, &mut rows).await?;
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added"))
+    Ok(list_container(None, &info, nodes, total, &page).attr("title1", recently_added_title(&state)))
 }
 
 pub async fn section_recently_added(
@@ -1049,8 +1050,7 @@ pub async fn section_recently_added(
         }
     };
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    let title = crate::i18n::t(crate::i18n::server_language(&state.settings.get().language), "hubs.recentlyAdded");
-    let mut mc = list_container(Some(&lib), &info, nodes, total, &page).attr("title2", title);
+    let mut mc = list_container(Some(&lib), &info, nodes, total, &page).attr("title2", recently_added_title(&state));
     if let Some(kind) = wanted {
         mc = mc.attr("viewGroup", plex_type(kind));
     }
@@ -1080,6 +1080,12 @@ async fn newest_of(
             Ok(query.page(&state.db, user.id, &Page::default()).await?.0)
         }
     }
+}
+
+/// "Recently Added" in the server's language, as the Plex-compatible API
+/// gives its words.
+fn recently_added_title(state: &AppState) -> String {
+    crate::i18n::t(crate::i18n::server_language(&state.settings.get().language), "hubs.recentlyAdded")
 }
 
 /// Puts Recently Added's rows newest first, a show dated by its newest
