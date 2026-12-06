@@ -311,6 +311,36 @@ async fn apps_loading_their_home_screen_get_grouping_options_and_no_folders_or_p
     }
 }
 
+/// What tools that offer a choice of libraries ask for (LatestArr): the
+/// account's libraries, sorted by name as Jellyfin sorts them, none hidden,
+/// and no folders on disk. Their ids are the views', for `ParentId`.
+#[tokio::test]
+async fn tools_choosing_libraries_get_the_accounts_media_folders() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let music = app.library(admin, "Albums", "music", "music").await;
+    let media = app.jf_json("/Library/MediaFolders", admin).await;
+    assert_eq!(jf_names(&media), ["Albums", "Movies", "TV"]);
+    assert_eq!((&media["TotalRecordCount"], &media["StartIndex"]), (&json!(3), &json!(0)));
+    let first = &media["Items"][0];
+    assert_eq!((&first["Id"], &first["Type"]), (&json!(app.jf_library(music)), &json!("CollectionFolder")));
+    assert_eq!(first["CollectionType"], json!("music"));
+    for folder in media["Items"].as_array().unwrap() {
+        assert!(folder.get("Path").is_none() && folder.get("Locations").is_none(), "{folder}");
+    }
+    let movies = app.jf_library(w.movies);
+    let listed = app.jf_json(&format!("/Items?ParentId={movies}&Recursive=true&IncludeItemTypes=Movie"), admin).await;
+    let mut films = jf_names(&listed);
+    films.sort();
+    assert_eq!(films, ["Alpha", "Bravo", "Charlie"]);
+
+    assert_eq!(app.jf_json("/library/mediafolders?isHidden=false", admin).await, media);
+    let hidden = app.jf_json("/Library/MediaFolders?IsHidden=true", admin).await;
+    assert_eq!((&hidden["Items"], &hidden["TotalRecordCount"]), (&json!([]), &json!(0)));
+    let unsigned = app.jf(Method::GET, "/Library/MediaFolders", "", None).await;
+    assert_eq!(unsigned.status, StatusCode::UNAUTHORIZED);
+}
+
 #[tokio::test]
 async fn ids_are_this_servers_own_and_cant_be_guessed() {
     let w = world().await;
@@ -1216,9 +1246,12 @@ async fn every_part_of_the_api_is_reached_on_pleys_port() {
         assert!(theirs(&reply), "{path}: {} {}", reply.status, reply.text());
     }
     // Paths the web app has too: with a token only.
-    for path in
-        ["/Search/Hints?SearchTerm=x".to_owned(), format!("/Playlists/{x}/Items"), "/Library/VirtualFolders".to_owned()]
-    {
+    for path in [
+        "/Search/Hints?SearchTerm=x".to_owned(),
+        format!("/Playlists/{x}/Items"),
+        "/Library/VirtualFolders".to_owned(),
+        "/Library/MediaFolders".to_owned(),
+    ] {
         let page = app.call(Method::GET, &path, None, None, &[]).await;
         assert!(!theirs(&page), "{path} without a token is the web app's");
         let reply = app.call(Method::GET, &path, None, None, &[("x-emby-token", token.as_str())]).await;
