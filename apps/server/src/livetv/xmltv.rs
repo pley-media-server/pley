@@ -75,9 +75,16 @@ pub struct Listing {
 /// programs ending after `from` and starting before `to` (unix seconds). Reading
 /// stops at `</tv>`: what a provider writes after it isn't the guide.
 pub fn list<R: BufRead>(input: R, from: i64, to: i64) -> Result<Listing, quick_xml::Error> {
+    let (listing, read) = list_partly(input, from, to);
+    read.map(|()| listing)
+}
+
+/// [`list`], with what came before the error that stopped it: of a guide
+/// cut within an element, the channels and programs before the cut.
+pub fn list_partly<R: BufRead>(input: R, from: i64, to: i64) -> (Listing, Result<(), quick_xml::Error>) {
     let mut listing = Listing::default();
-    walk(input, from, to, None, &mut listing, &mut Vec::new())?;
-    Ok(listing)
+    let read = walk(input, from, to, None, &mut listing, &mut Vec::new());
+    (listing, read)
 }
 
 /// The programs of the channels in `keep` in the guide in `input`, those
@@ -88,9 +95,20 @@ pub fn programs<R: BufRead>(
     to: i64,
     keep: &HashSet<String>,
 ) -> Result<Vec<Program>, quick_xml::Error> {
+    let (programs, read) = programs_partly(input, from, to, keep);
+    read.map(|()| programs)
+}
+
+/// [`programs`], with those that came before the error that stopped it.
+pub fn programs_partly<R: BufRead>(
+    input: R,
+    from: i64,
+    to: i64,
+    keep: &HashSet<String>,
+) -> (Vec<Program>, Result<(), quick_xml::Error>) {
     let mut programs = Vec::new();
-    walk(input, from, to, Some(keep), &mut Listing::default(), &mut programs)?;
-    Ok(programs)
+    let read = walk(input, from, to, Some(keep), &mut Listing::default(), &mut programs);
+    (programs, read)
 }
 
 /// When a program runs, if it ends after `from` and starts before `to`.

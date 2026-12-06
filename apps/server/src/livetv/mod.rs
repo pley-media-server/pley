@@ -1567,7 +1567,8 @@ impl LiveTv {
                 .fetch_all(&self.db.read)
                 .await
                 .map_or(true, |ids| ids.iter().any(|g| !is_guide_address(g)));
-                let read = read_guide_file(path.clone(), from, to, keeping, move |guide_channels, scheduled| {
+                let replaces = if keeping { Replaces::SourcePrograms } else { Replaces::Nothing };
+                let read = read_guide_file(path.clone(), from, to, replaces, move |guide_channels, scheduled| {
                     let index = GuideIndex::new(guide_channels, scheduled);
                     let mut wanted = HashSet::new();
                     let mut matches: HashMap<i64, String> = HashMap::new();
@@ -1589,6 +1590,17 @@ impl LiveTv {
                 .await;
                 let _ = tokio::fs::remove_file(&path).await;
                 match read {
+                    // With nothing to keep, what came before the cut is shown,
+                    // and the guide is read again soon, as one that failed.
+                    Ok((guide, matches)) if !guide.ended => {
+                        let failed = anyhow::anyhow!(
+                            "the guide broke off before its end (channels: {}, programs: {}): the programs \
+                             that came are shown",
+                            guide.channels.len(),
+                            guide.listed_programs
+                        );
+                        (guide.programs, (!guide.channels.is_empty()).then_some(matches), Some(failed))
+                    }
                     Ok((guide, _)) if guide.channels.is_empty() => {
                         (Vec::new(), None, Some(anyhow::anyhow!("the guide lists no channels")))
                     }
@@ -1607,9 +1619,10 @@ impl LiveTv {
             Some(_) if scheduled && own_read_lately => (Vec::new(), Vec::new()),
             _ => (own, left_out),
         };
-        // The source's guide failed and is all there is to read: as it went.
+        // The source's guide failed and is all there is to read, with nothing
+        // of it to show: as it went.
         let main_failed = match main_failed {
-            Some(err) if own.is_empty() => return Err(err),
+            Some(err) if own.is_empty() && programs.is_empty() && matches.is_none() => return Err(err),
             failed => failed,
         };
         // Then each channel's own guide: one that can't be read keeps the
@@ -1774,7 +1787,7 @@ impl LiveTv {
             })
             .collect::<Vec<_>>();
         // A channel's own guide of nothing clears its programs, as before.
-        let read = read_guide_file(path.clone(), from, to, false, move |guide_channels, scheduled| {
+        let read = read_guide_file(path.clone(), from, to, Replaces::OwnPrograms, move |guide_channels, scheduled| {
             let index = GuideIndex::new(guide_channels, scheduled);
             let find = |id: &str, name: &str| match guide_channels {
                 [only] => Some(only.id.clone()),
@@ -3204,16 +3217,32 @@ pub(crate) fn is_guide_address(value: &str) -> bool {
     web && url::Url::parse(value).is_ok_and(|u| u.host_str().is_some())
 }
 
+/// What a read of a guide would replace, as it decides which guides are
+/// refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Replaces {
+    /// The programs a source's guide gave: one that lists channels and no
+    /// programs, or that broke off, is refused, and they stay.
+    SourcePrograms,
+    /// Nothing, as for a source whose guide has given no programs yet, or
+    /// none left: one that broke off is read for what came before the cut
+    /// (see [`xmltv::Guide::ended`]), as a provider whose guide always stops
+    /// short has nothing else to show.
+    Nothing,
+    /// The programs of a channel's own guide: one of nothing clears them, and
+    /// one that broke off is refused.
+    OwnPrograms,
+}
+
 /// Reads the XMLTV guide in the file at `path` (gzipped or not) twice: its
 /// channels, for `pick` to say which of them to keep programs of (given those
 /// with programs in the window), then their programs; with what else `pick`
-/// found. With `keeping`, programs it would replace, one that lists channels
-/// and no programs is refused; else it is read as a guide of nothing.
+/// found. What it [`Replaces`] says which guides are refused.
 async fn read_guide_file<T: Send + 'static>(
     path: PathBuf,
     from: i64,
     to: i64,
-    keeping: bool,
+    replaces: Replaces,
     pick: impl FnOnce(&[xmltv::GuideChannel], &HashSet<String>) -> (HashSet<String>, T) + Send + 'static,
 ) -> anyhow::Result<(xmltv::Guide, T)> {
     crate::util::blocking(move || {
@@ -3228,45 +3257,56 @@ async fn read_guide_file<T: Send + 'static>(
             })
         };
         // Channels with programs now or ahead, as a channel has a guide.
-        let listing = xmltv::list(open()?, now(), to).map_err(unreadable_guide)?;
+        let (listing, read) = xmltv::list_partly(open()?, now(), to);
+        // Cut within an element: an error, unless what came is to be read.
+        let cut = match read {
+            Ok(()) => false,
+            Err(error) if replaces == Replaces::Nothing && broke_off(&error) => true,
+            Err(error) => return Err(unreadable_guide(error)),
+        };
         // A provider's error, or nothing, in place of a guide. One whose
         // `<tv>` came began, and broke off if nothing more did.
-        anyhow::ensure!(
-            listing.began || !listing.channels.is_empty() || listing.listed_programs > 0,
-            "the guide isn't XMLTV"
-        );
+        if !(listing.began || !listing.channels.is_empty() || listing.listed_programs > 0) {
+            match cut {
+                true => bail!("the guide broke off before its end"),
+                false => bail!("the guide isn't XMLTV"),
+            }
+        }
+        let ended = listing.ended && !cut;
         // Either would replace the programs the guide had with none, or with
         // those of its first channels only, and look like a good read.
+        anyhow::ensure!(ended || replaces == Replaces::Nothing, broke_off_early(&listing));
         anyhow::ensure!(
-            listing.ended,
-            "the guide broke off before its end (channels: {}, programs: {})",
-            listing.channels.len(),
-            listing.listed_programs
-        );
-        anyhow::ensure!(
-            !keeping || listing.channels.is_empty() || listing.listed_programs > 0,
+            replaces != Replaces::SourcePrograms || listing.channels.is_empty() || listing.listed_programs > 0,
             "the guide lists no programs"
         );
         let (wanted, found) = pick(&listing.channels, &listing.scheduled);
-        let programs = match wanted.is_empty() {
-            true => Vec::new(),
-            false => xmltv::programs(open()?, from, to, &wanted).map_err(unreadable_guide)?,
+        let programs = match (wanted.is_empty(), ended) {
+            (true, _) => Vec::new(),
+            (false, true) => xmltv::programs(open()?, from, to, &wanted).map_err(unreadable_guide)?,
+            // It stops at the same cut.
+            (false, false) => xmltv::programs_partly(open()?, from, to, &wanted).0,
         };
-        let guide = xmltv::Guide {
-            channels: listing.channels,
-            programs,
-            listed_programs: listing.listed_programs,
-            ended: listing.ended,
-        };
+        let guide =
+            xmltv::Guide { channels: listing.channels, programs, listed_programs: listing.listed_programs, ended };
         Ok((guide, found))
     })
     .await
 }
 
-/// Why a guide couldn't be read: one whose file ends within an element, or
-/// whose gzip stream stops short, broke off like one without its `</tv>`.
-fn unreadable_guide(error: quick_xml::Error) -> anyhow::Error {
-    let broke_off = match &error {
+/// Why a guide that broke off isn't read, with how far it came.
+fn broke_off_early(listing: &xmltv::Listing) -> String {
+    format!(
+        "the guide broke off before its end (channels: {}, programs: {})",
+        listing.channels.len(),
+        listing.listed_programs
+    )
+}
+
+/// Whether the guide `error` stopped broke off: its file ends within an
+/// element, or its gzip stream stops short, like one without its `</tv>`.
+fn broke_off(error: &quick_xml::Error) -> bool {
+    match error {
         quick_xml::Error::Io(io) => io.kind() == std::io::ErrorKind::UnexpectedEof,
         // Each says the guide ended within something it had begun; a `<!`
         // followed by nothing it knows may be another thing.
@@ -3276,8 +3316,19 @@ fn unreadable_guide(error: quick_xml::Error) -> anyhow::Error {
         // end never came.
         quick_xml::Error::IllFormed(quick_xml::errors::IllFormedError::MissingEndTag(_)) => true,
         _ => false,
+    }
+}
+
+/// Why a guide couldn't be read: it broke off ([`broke_off`]), its gzip
+/// stream is damaged, or it isn't XMLTV.
+fn unreadable_guide(error: quick_xml::Error) -> anyhow::Error {
+    let reason = match &error {
+        _ if broke_off(&error) => "the guide broke off before its end",
+        // Damaged on its way (a gzip stream whose data or check is wrong),
+        // not a provider's answer of something else.
+        quick_xml::Error::Io(_) => "the guide can't be read",
+        _ => "the guide isn't XMLTV",
     };
-    let reason = if broke_off { "the guide broke off before its end" } else { "the guide isn't XMLTV" };
     anyhow::Error::new(error).context(reason)
 }
 
@@ -3764,14 +3815,14 @@ mod tests {
 
     /// A guide's file as [`read_guide_file`] reads it, every channel kept.
     async fn read_file(bytes: &[u8], from: i64, to: i64) -> anyhow::Result<xmltv::Guide> {
-        read_file_keeping(bytes, from, to, true).await
+        read_file_replacing(bytes, from, to, Replaces::SourcePrograms).await
     }
 
-    async fn read_file_keeping(bytes: &[u8], from: i64, to: i64, keeping: bool) -> anyhow::Result<xmltv::Guide> {
+    async fn read_file_replacing(bytes: &[u8], from: i64, to: i64, replaces: Replaces) -> anyhow::Result<xmltv::Guide> {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("guide.xml");
         std::fs::write(&path, bytes).unwrap();
-        let read = read_guide_file(path, from, to, keeping, |channels, _| {
+        let read = read_guide_file(path, from, to, replaces, |channels, _| {
             (channels.iter().map(|c| c.id.clone()).collect(), ())
         });
         read.await.map(|(guide, ())| guide)
@@ -3871,7 +3922,7 @@ mod tests {
         let channels = "<tv><channel id=\"a\"><display-name>A</display-name></channel></tv>";
         assert_eq!(said(read_file(channels.as_bytes(), from, to).await), "the guide lists no programs");
         // With no programs to keep, as a provider with no guide: read.
-        let read = read_file_keeping(channels.as_bytes(), from, to, false).await.unwrap();
+        let read = read_file_replacing(channels.as_bytes(), from, to, Replaces::Nothing).await.unwrap();
         assert_eq!((read.channels.len(), read.listed_programs, read.programs.len()), (1, 0, 0));
         // Programs, none of them within the days read: a guide gone stale is
         // read, and has nothing to show.
@@ -3893,6 +3944,49 @@ mod tests {
         assert_eq!(began, "the guide broke off before its end");
         let opened = said(read_file(b"<?xml version=\"1.0\"?>\n<tv generator-info-name=\"x\">\n", from, to).await);
         assert!(opened.starts_with("the guide broke off before its end"), "{opened}");
+    }
+
+    /// With nothing of the source's guide to keep, a guide that broke off is
+    /// read for what came before the cut, wherever it was cut; else refused.
+    #[tokio::test]
+    async fn a_guide_file_cut_short_is_read_for_what_came_when_nothing_is_kept() {
+        let from = xmltv::parse_time("20261029000000").unwrap();
+        let to = from + 86_400;
+        let xml = small_guide();
+        let end = xml.find("</tv>").unwrap();
+        // Within the eighth program's title: the channels, and the five of the
+        // seven programs before it within the day.
+        let cut = xml.find("Show 7").unwrap();
+        let read = read_file_replacing(&xml.as_bytes()[..cut], from, to, Replaces::Nothing).await.unwrap();
+        assert!(!read.ended);
+        assert_eq!((read.channels.len(), read.listed_programs, read.programs.len()), (3, 8, 5));
+        let refused = read_file(&xml.as_bytes()[..cut], from, to).await.unwrap_err().to_string();
+        assert!(refused.starts_with("the guide broke off before its end"), "{refused}");
+        let own = read_file_replacing(&xml.as_bytes()[..cut], from, to, Replaces::OwnPrograms).await;
+        assert!(own.unwrap_err().to_string().starts_with("the guide broke off before its end"));
+        // Cut anywhere, it is never read as whole, nor as more than there is.
+        let began = xml.find("<tv>").unwrap() + "<tv>".len();
+        for cut in began..end {
+            match read_file_replacing(&xml.as_bytes()[..cut], from, to, Replaces::Nothing).await {
+                Ok(read) => {
+                    assert!(!read.ended, "cut at {cut}");
+                    assert!(read.channels.len() <= 3 && read.programs.len() <= 6, "cut at {cut}");
+                }
+                // Only a `<!` cut short isn't told from markup the reader doesn't know.
+                Err(error) => assert_eq!(error.to_string(), "the guide isn't XMLTV", "cut at {cut}: {error:#}"),
+            }
+        }
+        // And gzipped, its stream stopping short.
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut gz, xml.as_bytes()).unwrap();
+        let gz = gz.finish().unwrap();
+        let read = read_file_replacing(&gz[..gz.len() - 20], from, to, Replaces::Nothing).await.unwrap();
+        assert!(!read.ended);
+        assert_eq!(read.channels.len(), 3);
+        // Nothing of a guide came: still not one.
+        for other in ["", "<html><body>Not found</body></html>", "<?xml version=\"1.0\"?><t"] {
+            assert!(read_file_replacing(other.as_bytes(), from, to, Replaces::Nothing).await.is_err(), "{other:?}");
+        }
     }
 
     #[test]

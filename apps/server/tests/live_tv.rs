@@ -1438,6 +1438,38 @@ async fn a_guide_that_ends_early_keeps_the_programs_it_had() {
     }
 }
 
+/// A guide that ends before its `</tv>`, read when the source has no
+/// programs to keep: those that came are shown, and its source says it broke
+/// off, to be read again soon.
+#[tokio::test]
+async fn a_guide_that_ends_early_shows_what_came_when_there_is_nothing_to_keep() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input = json!({
+        "name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": format!("{base}/own/cut.xml")
+    });
+    let added = app.post("/api/live/sources", &admin, input).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let mut source = Value::Null;
+    for _ in 0..100 {
+        source = app.get("/api/live/sources", &admin).await.body[0].clone();
+        if source["guide_error"].is_string() && source["refreshing"] == false {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(
+        source["guide_error"],
+        "the guide broke off before its end (channels: 2, programs: 1): the programs that came are shown",
+        "{source}"
+    );
+    assert!(source["guide_at"].is_null(), "a guide that broke off isn't a read: {source}");
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let one = channels.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap()["id"].as_i64().unwrap();
+    assert_eq!(on_now(&app, &admin, one).await["title"], "Cut Short");
+}
+
 /// A provider with no guide lists its channels and no programs: read as it
 /// is, though a channel of it has a guide of its own with programs.
 #[tokio::test]
