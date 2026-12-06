@@ -9,6 +9,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Skip Intro and Skip Credits now come for episodes Pley can't find them in
+  by itself, such as a season holding one episode, from TheIntroDB's
+  community timestamps. Server settings has the switch.
+
 ### Changed
 
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on

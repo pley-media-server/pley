@@ -134,7 +134,7 @@ export interface Marker {
   kind: MarkerKind;
   start_ms: number;
   end_ms: number;
-  source: "chapter" | "fingerprint" | "frames";
+  source: "chapter" | "fingerprint" | "frames" | "introdb";
 }
 
 export interface Chapter {

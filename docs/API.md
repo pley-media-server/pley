@@ -3206,7 +3206,7 @@ interface DownloadInfo {
 
 ## Intro and credits detection
 
-Markers come from three sources, best first:
+Markers come from four sources, in the order they are asked:
 
 1. **Chapters** (`source: "chapter"`) titled like an intro or credits
    (*Intro*, *Opening*, *OP*, *Opening Credits*, *Ending*, *ED*, *Credits*,
@@ -3216,15 +3216,32 @@ Markers come from three sources, best first:
    *Credits* chapters shorter than 15 s (a logo at the very end) are
    ignored. Chapters named only for more credits right after the credits
    (*Fan Club Credits*, *Dubbing Credits*) are part of them.
-2. **Audio fingerprints** of episodes (`source: "fingerprint"`), from
-   Chromaprint fingerprints of the first half (at most 10 minutes) and the
-   last 35 % (at most 8 minutes) of each episode. An intro is audio of 12 s
-   to 3 minutes near the start that the nearest episodes of the season
-   share (up to eight are compared; for a season with nothing shared, up to
-   six of the show's other seasons). Credits are shared audio near the end.
-   Fingerprints are cached per file version, so a new episode needs only
-   its own.
-3. **Key frames** (`source: "frames"`), for credits no other episode shares:
+2. **TheIntroDB** (`source: "introdb"`), a community database of intro and
+   credits times (<https://theintrodb.org>), asked by the show's TVDB, TMDB
+   or IMDb id and the episode's numbers (`introdb`, on by default; a show
+   without such an id isn't asked). It finds what the chapters don't name,
+   which a season holding one episode or a show whose intro changes every
+   week needs, and it is asked before any fingerprint work: a season it
+   answers for is never fingerprinted. Its times are the episode's rather
+   than the file's, so a different cut's may be a little off, and a segment
+   too short for what it says, or outside the file, is dropped. Credits it
+   gives without an end run to the end of the file. One request a file, and
+   the answer is kept for 30 days (`introdb_lookups`), so analyzing a
+   season again asks nothing; offline, or while TheIntroDB says to wait,
+   the episodes keep what the chapters and the fingerprints find.
+   `introdb_api_key` is optional: reading needs no key, and one raises what
+   may be asked from 30 requests in 10 seconds and 5,000 a day to 120 and
+   100,000, which a large library's first scan needs. A key added while
+   requests wait out a limit starts over at the higher one.
+3. **Audio fingerprints** of episodes (`source: "fingerprint"`), for what
+   neither answered, from Chromaprint fingerprints of the first half (at
+   most 10 minutes) and the last 35 % (at most 8 minutes) of each episode.
+   An intro is audio of 12 s to 3 minutes near the start that the nearest
+   episodes of the season share (up to eight are compared; for a season with
+   nothing shared, up to six of the show's other seasons). Credits are
+   shared audio near the end. Fingerprints are cached per file version, so a
+   new episode needs only its own.
+4. **Key frames** (`source: "frames"`), for credits no other episode shares:
    the last stretch of at least 15 s that is mostly text on black, in the
    last 35 % (at most 8 minutes), ending less than 2 minutes before the end
    of the file.
@@ -3282,7 +3299,8 @@ version analyzes everything again by itself.
 - Nothing is analyzed while something is transcoded (a playback's or a
   download's), not even that season.
 - Skipped when `detect_markers` is off or the transcoder's FFmpeg lacks
-  Chromaprint (chapters are still used).
+  Chromaprint (chapters are still used, and TheIntroDB's times too, which
+  need no fingerprints).
 
 ## Library work
 
@@ -5146,6 +5164,9 @@ interface Settings {
   scan_interval_minutes: number;    // 0 disables periodic scans
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
   detect_markers: boolean;          // find intros and credits in the background (default true)
+  introdb: boolean;                 // ask TheIntroDB, after chapters and before any fingerprint work (default true)
+  introdb_api_key: string;          // optional: reading needs none, and a key raises the requests from 30 in 10 s and
+                                    // 5,000 a day to 120 and 100,000
   seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
   library_work: "auto" | "hours" | "idle"; // when those and intro detection run (see Library work; default "auto")
