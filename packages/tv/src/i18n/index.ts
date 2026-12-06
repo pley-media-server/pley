@@ -123,9 +123,9 @@ export function currentLocale(): string {
 export type PluralForm = "one" | "few" | "many" | "other";
 
 /**
- * The plural form of `n` in `language`, as CLDR has it: English "one" is
- * and German "one" is exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French and
- * Spanish say "many" for a whole number of millions (1 000 000, 2 000 000…).
+ * The plural form of `n` in `language`, as CLDR has it: English and German
+ * "one" is exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French
+ * and Spanish say "many" for a whole number of millions (1 000 000, 2 000 000…).
  * Chinese counts nothing: every number takes "other". Polish "one" is
  * exactly 1, "few" a whole number ending in 2 to 4 but not 12 to 14 (2, 24,
  * 102), "many" every other whole number (0, 5, 12, 25), and "other" one

@@ -29,7 +29,7 @@ public static class Strings
 
     static volatile Catalog current = new Catalog(Languages.English, null);
 
-    /// <summary>The language shown: "en", "fr", "es", "zh-CN", "zh-TW", "pl" or "de".</summary>
+    /// <summary>The language shown: "en", "fr", "es", "de", "pl", "zh-CN" or "zh-TW".</summary>
     public static string Language => current.Language;
 
     /// <summary>What dates and numbers are written in: the language shown's culture (<see cref="Languages.CultureOf"/>).</summary>

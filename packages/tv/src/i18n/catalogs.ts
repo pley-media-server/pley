@@ -162,12 +162,12 @@ const de: Words = {
   shell: deShell,
 };
 
-export const catalogs: { en: Catalog; fr: Words; es: Words; "zh-CN": Words; "zh-TW": Words; pl: Words; de: Words } = {
+export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; "zh-CN": Words; "zh-TW": Words } = {
   en,
   fr,
   es,
+  de,
+  pl,
   "zh-CN": zhCN,
   "zh-TW": zhTW,
-  pl,
-  de,
 };

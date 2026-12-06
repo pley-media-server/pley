@@ -177,10 +177,10 @@ pub fn count(key: &str, count: i64, values: &[(&str, &dyn Display)]) -> String {
 }
 
 /// The plural form `count` takes in `language`, as CLDR has it: "one" for 1 (in French 0 and 1
-/// too; German counts as English does), "many" in French and Spanish for a whole number of millions, "other" for the rest;
-/// Chinese has "other" for every count. Polish has "few" for 2 to 4 past each ten but the teens
-/// (2, 23, 104, not 12 to 14) and "many" for every other count but 1; its "other" is for
-/// fractions, which a count never has.
+/// too; German counts as English does), "many" in French and Spanish for a whole number of
+/// millions, "other" for the rest; Chinese has "other" for every count. Polish has "few" for 2 to
+/// 4 past each ten but the teens (2, 23, 104, not 12 to 14) and "many" for every other count but
+/// 1; its "other" is for fractions, which a count never has.
 pub fn plural(language: Language, count: i64) -> &'static str {
     let n = count.unsigned_abs();
     let millions = n != 0 && n.is_multiple_of(1_000_000);

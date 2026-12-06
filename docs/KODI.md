@@ -523,8 +523,8 @@ that order for the Samsung apps, and the add-on's tests hold it to the same
 answers.
 
 - **Kodi's language:** what Kodi says of its own
-  (`xbmc.getLanguage(xbmc.ISO_639_1, True)`). For French, Spanish, Polish
-  and German a region doesn't count: a Kodi in Canadian French is in French.
+  (`xbmc.getLanguage(xbmc.ISO_639_1, True)`). For French, Spanish, German
+  and Polish a region doesn't count: a Kodi in Canadian French is in French.
   For Chinese it does: a region of TW, HK or MO means Traditional Chinese,
   CN means Simplified, and a Kodi that names no region defaults to
   Simplified.

@@ -1934,8 +1934,8 @@ language.
 How it works:
 
 - **Words** are in String Catalogs (`Localizable.xcstrings`), English the
-  source and the key, with French, Spanish, both Chineses, Polish and
-  German: one for each app target (`Pley/`, `tvOS/`, `TopShelf/`) and one
+  source and the key, with French, Spanish, German, Polish and both
+  Chineses: one for each app target (`Pley/`, `tvOS/`, `TopShelf/`) and one
   for each PleyKit module with words, which `Package.swift` processes and its code
   finds in `Bundle.module`. Counts use the catalogs' plural variations:
   French and Spanish have `one`, `many` and `other`; Chinese has only
