@@ -66,8 +66,8 @@
     "formatAutomatic": "Automatycznie ({{example}})",
     "hours24": "24-godzinny ({{example}})",
     "hours12": "12-godzinny ({{example}})",
-    "formatsHint": "Zapisywane na tym urządzeniu. Automatycznie: wybór serwera, jeśli go ustawiono, a jeśli nie – daty jak w Twoim języku i regionie, godzina jak na urządzeniu.",
-    "serverFormatsHint": "Jak zapisywane są daty i godziny na każdym urządzeniu, na którym Format daty i Format godziny są ustawione na Automatycznie. Każda osoba może nadal wybrać własne na stronie Konto.",
+    "formatsHint": "Format daty i godziny na tym urządzeniu.",
+    "serverFormatsHint": "Ustawia domyślny format daty i godziny na urządzeniach. Można go zmienić na każdym urządzeniu.",
     "formatEachDevice": "Automatycznie (jak na każdym urządzeniu)"
   },
   "format": {

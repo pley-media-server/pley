@@ -9,5 +9,5 @@
     <string name="dates_24_hour">24 Stunden (%1$s)</string>
     <string name="dates_12_hour">12 Stunden (%1$s)</string>
     <!-- Under the two rows on phones. -->
-    <string name="dates_hint">Wie Datum und Uhrzeit auf diesem Gerät geschrieben werden.</string>
+    <string name="dates_hint">Datums- und Zeitformat für dieses Gerät.</string>
 </resources>

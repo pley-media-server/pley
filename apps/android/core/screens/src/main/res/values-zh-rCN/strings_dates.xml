@@ -9,5 +9,5 @@
     <string name="dates_24_hour">24 小时制（%1$s）</string>
     <string name="dates_12_hour">12 小时制（%1$s）</string>
     <!-- Under the two rows on phones. -->
-    <string name="dates_hint">此设备上日期和时间的写法。</string>
+    <string name="dates_hint">此设备的日期和时间格式。</string>
 </resources>

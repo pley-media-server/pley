@@ -66,8 +66,8 @@
     "formatAutomatic": "自动（{{example}}）",
     "hours24": "24 小时制（{{example}}）",
     "hours12": "12 小时制（{{example}}）",
-    "formatsHint": "保存在此设备上。自动：服务器选定了格式时按服务器的，否则日期按你的语言和地区的写法，时间按设备的设置。",
-    "serverFormatsHint": "日期格式和时钟格式设为“自动”的每台设备上日期和时间的写法。每个人仍可在自己的“账户”页面另选。",
+    "formatsHint": "此设备的日期和时间格式。",
+    "serverFormatsHint": "设置设备的默认日期和时间格式。可在每台设备上单独更改。",
     "formatEachDevice": "自动（按各设备）"
   },
   "format": {

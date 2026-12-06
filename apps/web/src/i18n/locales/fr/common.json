@@ -66,8 +66,8 @@
     "formatAutomatic": "Automatique ({{example}})",
     "hours24": "24 heures ({{example}})",
     "hours12": "12 heures ({{example}})",
-    "formatsHint": "Gardés sur cet appareil. Automatique suit le choix du serveur s’il en a un, sinon écrit les dates selon votre langue et votre région, et l’heure selon l’appareil.",
-    "serverFormatsHint": "La façon d’écrire les dates et l’heure sur chaque appareil dont le Format de date et le Format de l’heure sont sur Automatique. Chacun peut toujours choisir les siens sur sa page Compte.",
+    "formatsHint": "Format de la date et de l’heure pour cet appareil.",
+    "serverFormatsHint": "Définit le format de date et d’heure par défaut des appareils. Modifiable sur chaque appareil.",
     "formatEachDevice": "Automatique (celui de chaque appareil)"
   },
   "format": {

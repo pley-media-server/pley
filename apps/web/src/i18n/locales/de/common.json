@@ -66,8 +66,8 @@
     "formatAutomatic": "Automatisch ({{example}})",
     "hours24": "24 Stunden ({{example}})",
     "hours12": "12 Stunden ({{example}})",
-    "formatsHint": "Auf diesem Gerät gespeichert. „Automatisch“ folgt der Wahl des Servers, falls er eine hat, sonst schreibt es Datumsangaben wie deine Sprache und Region und Uhrzeiten wie das Gerät.",
-    "serverFormatsHint": "Wie Datumsangaben und Uhrzeiten auf jedem Gerät geschrieben werden, dessen Datumsformat und Zeitformat auf „Automatisch“ stehen. Jede Person kann auf der Seite „Konto“ trotzdem ihre eigenen wählen.",
+    "formatsHint": "Datums- und Zeitformat für dieses Gerät.",
+    "serverFormatsHint": "Legt das Standardformat für Datum und Uhrzeit der Geräte fest. Lässt sich auf jedem Gerät ändern.",
     "formatEachDevice": "Automatisch (je nach Gerät)"
   },
   "format": {
