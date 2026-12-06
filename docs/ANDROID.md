@@ -139,12 +139,27 @@ app keeps it itself, and remakes its screens when it changes. A player open then
 plays on: on Android 13 and later its words change where they are, below
 the next time it opens.
 
-Dates, times and numbers follow the language shown, in the device's
-region when the device is in that language (en-GB keeps its 24-hour
-clock, a zh-TW device its numbers). The app's requests to its server say
-the language shown
-(`Accept-Language`), in which the server writes the titles of Home's and
-the libraries' rows; they are asked for again when it changes.
+Settings has a **Date format** and a **Time format**, beside Language:
+on phones in their own group under it, on TVs under Profile right after
+it. Date format offers Automatic, then 5 Dec 2026, Dec 5, 2026,
+05.12.2026, 05/12/2026, 12/05/2026 and 2026-12-05, each written with
+today's date; Time format offers Automatic, 24-hour and 12-hour, each with
+the time now. Both are kept on the device, not for the account, and a pick
+shows at once wherever a date or a time is written: item pages, Live TV's
+guide and times, requests, the TV player's clock, the remote and the
+dashboard. Automatic writes a date as the language shown does, except
+English, whose order is the device's region's (the country of its first
+language): month first in the United States and the few regions that
+write it so, day first everywhere else. Automatic's clock is the device's
+12- or 24-hour setting. [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)
+has the rule every app shares, which
+`packages/tv/test/fixtures/date-format.json` holds each app to.
+
+Numbers follow the language shown, in the device's region when the device is
+in that language (a zh-TW device keeps its numbers). The app's requests to
+its server say the language shown (`Accept-Language`), in which the server
+writes the titles of Home's and the libraries' rows; they are asked for
+again when it changes.
 
 An open page follows a change at once: its words, and the runtimes, times
 left, "3 hours ago", episode numbers and track languages it writes. Tiles
@@ -455,13 +470,13 @@ A device's controls, top to bottom:
 - the poster or the channel's logo, and what plays: an episode's show,
   season and number over its title, a track over its artist, a channel's
   number and name over Live TV, a movie over its year;
-- how far it is, estimated each second while it plays from the last
-  report, its age and the time since, by the phone's clock: a slider when
-  its player seeks, a bar otherwise. On Live TV, the program on, a thin
-  bar of how far it is by the phone's clock, from when it started to when
-  it ends (the channel's `now_start` and `now_stop`), its times as the
-  phone writes them ("20:00 – 21:00"), and **Next:** the program after
-  it; no seek bar;
+- how far it is, estimated each second while it plays from the last report,
+  its age and the time since, by the phone's clock: a slider when its player
+  seeks, a bar otherwise. On Live TV, the program on, a thin bar of how far
+  it is by the phone's clock, from when it started to when it ends (the
+  channel's `now_start` and `now_stop`), its times as Settings' Time format
+  writes them ("20:00 – 21:00"), and **Next:** the program after it; no seek
+  bar;
 - **Skip Intro** or **Skip Credits** at the end of the poster's row while
   what plays is in an intro or the credits of its file (the session's
   `markers`), from the start until a second before the end, where its
@@ -1740,6 +1755,13 @@ service's resources, `AppLanguage.formatWords()` where a ViewModel builds
 its state. A ViewModel that keeps what they write combines
 `AppLanguage.shown`, so it builds its state again when the language
 changes.
+
+Dates and times of day are a `DateTimeWriter`'s (`:core:model`'s
+`DateFormats.kt`, the shared rule): `dateTimes()` in Compose,
+`DateTimes.writer()` (`:core:common`) where nothing is drawn. Each date is
+written in one of four forms: `Full` ("5 Dec 2026"), `Long` ("5 December
+2026"), `Short` ("5 Dec") or `Weekday` ("Sat 5 Dec"). A ViewModel that
+keeps dates combines `DateTimes.formats` too.
 
 ### Commands
 
