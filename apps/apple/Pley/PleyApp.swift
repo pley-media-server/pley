@@ -114,8 +114,9 @@ struct RootView: View {
             // it (docs/APPLE.md, "Languages"); the player and its covers stay.
             .id(app.language)
             // And another Date format or Time format, so every date and time
-            // drawn changes with it.
+            // drawn changes with it; the server's default too, which Automatic takes.
             .id(app.dateTimeFormats)
+            .id(app.serverFormats)
         #if os(iOS)
         // Picture in Picture puts the player away and keeps the playback.
         .fullScreenCover(item: Binding(get: { app.playerShown },

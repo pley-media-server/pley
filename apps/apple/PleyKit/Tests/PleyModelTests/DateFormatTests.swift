@@ -47,9 +47,18 @@ struct DateFormatTests {
         var testDescription: String { "\(format) on a \(device24 ? 24 : 12)-hour device at \(time)" }
     }
 
+    private struct ServerDefault: Decodable, CustomTestStringConvertible {
+        var kind: String
+        var device: String
+        var server: String?
+        var out: String
+        var testDescription: String { "\(kind): \(device) on a server with \(server ?? "none")" }
+    }
+
     private struct Fixture: Decodable {
         var dateFormats: [String]
         var timeFormats: [String]
+        var serverDefault: [ServerDefault]
         var regionOf: [Tagged]
         var englishOrder: [Ordered]
         var dates: [Written]
@@ -80,6 +89,23 @@ struct DateFormatTests {
     @Test func theChoicesComeInEveryAppsOrder() {
         #expect(DateFormat.allCases.map(\.rawValue) == Self.fixture.dateFormats)
         #expect(TimeFormat.allCases.map(\.rawValue) == Self.fixture.timeFormats)
+    }
+
+    @Test(arguments: fixture.serverDefault)
+    private func automaticTakesTheServersDefault(_ c: ServerDefault) throws {
+        if c.kind == "date" {
+            let device = try #require(DateFormat(rawValue: c.device))
+            #expect(device.over(.of(c.server)).rawValue == c.out)
+            let server = ServerInfo(name: "x", version: "1", dateFormat: c.server).formats
+            let both = DateTimeFormats(date: device).over(server)
+            #expect(both == DateTimeFormats(date: DateFormat(rawValue: c.out) ?? .ymd))
+        } else {
+            let device = try #require(TimeFormat(rawValue: c.device))
+            #expect(device.over(.of(c.server)).rawValue == c.out)
+            let server = ServerInfo(name: "x", version: "1", timeFormat: c.server).formats
+            let both = DateTimeFormats(time: device).over(server)
+            #expect(both == DateTimeFormats(time: TimeFormat(rawValue: c.out) ?? .hours12))
+        }
     }
 
     @Test(arguments: fixture.regionOf)
@@ -119,7 +145,7 @@ struct DateFormatTests {
 
     @Test func theFixtureIsRead() {
         #expect(Self.fixture.dates.count == 32 && Self.fixture.automaticEnglish.count == 4
-            && Self.fixture.times.count == 8)
+            && Self.fixture.times.count == 8 && Self.fixture.serverDefault.count == 9)
     }
 
     /// Other languages name the month as a date does, without Spanish's "de".

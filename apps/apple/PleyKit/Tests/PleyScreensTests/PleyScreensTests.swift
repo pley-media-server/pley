@@ -46,7 +46,7 @@ func app(_ store: any TokenStore = MemoryTokenStore(), servers: [SavedServer] = 
          shelf: ((@escaping @Sendable (String, Int) async throws -> Data) -> TopShelfWriter?)? = nil,
          deviceLanguages: @escaping () -> [String] = { ["en-US"] },
          applyLanguage: @escaping (Language, Locale) -> Void = { _, _ in },
-         applyFormats: @escaping (DateTimeFormats) -> Void = { _ in })
+         applyFormats: @escaping (DateTimeFormats, DateTimeFormats) -> Void = { _, _ in })
     -> AppModel {
     let transport = HTTPTransport(userAgent: testAgent)
     let repository = ServerRepository(store: MemoryServerListStore(servers))

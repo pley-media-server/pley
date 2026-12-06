@@ -196,7 +196,7 @@ import Testing
         let settings = freshSettings()
         settings.dateTimeFormats = DateTimeFormats(date: .ymd)
         var applied: [DateTimeFormats] = []
-        let app = app(settings: settings, applyFormats: { applied.append($0) })
+        let app = app(settings: settings, applyFormats: { picked, _ in applied.append(picked) })
         #expect(app.dateTimeFormats == DateTimeFormats(date: .ymd))
         #expect(applied == [DateTimeFormats(date: .ymd)])
         let picked = DateTimeFormats(date: .ymd, time: .hours24)
@@ -204,5 +204,43 @@ import Testing
         app.setDateTimeFormats(picked)
         #expect(app.dateTimeFormats == picked && settings.dateTimeFormats == picked)
         #expect(applied == [DateTimeFormats(date: .ymd), picked])
+    }
+
+    /// The server's default formats (`GET /api/server`) go to `DateFormats`
+    /// with this device's own as soon as the server says them, and are kept
+    /// for it; a pick here keeps them beside it.
+    @Test func theServersDefaultFormatsAreShownAndKept() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.setServerFormats(date: "dmy-dots", time: "24")
+        let settings = freshSettings()
+        let store = MemoryTokenStore()
+        try await keepSignIn(server, in: store)
+        var applied: [[DateTimeFormats]] = []
+        let app = app(store, servers: [SavedServer(origin: server.origin, name: "Living Room", lastUsed: Date())],
+                      settings: settings, applyFormats: { applied.append([$0, $1]) })
+        await app.start()
+        let theirs = DateTimeFormats(date: .dmyDots, time: .hours24)
+        #expect(app.serverFormats == theirs && app.dateTimeFormats == DateTimeFormats())
+        #expect(applied == [[DateTimeFormats(), DateTimeFormats()], [DateTimeFormats(), theirs]])
+        #expect(settings.serverDateTimeFormats(origin: server.origin) == theirs)
+        app.setDateTimeFormats(DateTimeFormats(date: .ymd))
+        #expect(applied.last == [DateTimeFormats(date: .ymd), theirs])
+        #expect(settings.serverDateTimeFormats(origin: server.origin) == theirs)
+    }
+
+    /// A Pley from before the default formats names none, and one this Pley doesn't know reads the same: Automatic.
+    @Test func aServerWithoutDefaultFormatsLeavesAutomaticAsItWas() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let settings = freshSettings()
+        // What an earlier answer left goes once the server says otherwise.
+        settings.setServerDateTimeFormats(DateTimeFormats(date: .ymd), origin: server.origin)
+        let before = try await signedIn(server, settings: settings)
+        #expect(before.serverFormats == DateTimeFormats())
+        #expect(settings.serverDateTimeFormats(origin: server.origin) == DateTimeFormats())
+        server.setServerFormats(date: "dd.mm.yyyy", time: "24h")
+        let unknown = try await signedIn(server)
+        #expect(unknown.serverFormats == DateTimeFormats())
     }
 }

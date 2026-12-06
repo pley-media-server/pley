@@ -299,7 +299,8 @@ behind it.
     on the server for every device it signs in on ([Languages](#languages)).
   - **Date format** and **Time format** (right after Language): how dates
     and times are written on this device, apart from the language, each
-    choice written as today's date or the time now ([Languages](#languages)).
+    choice written as today's date or the time now; Automatic takes the
+    server's default when an administrator set one ([Languages](#languages)).
   - **Playback**: Quality ("Quality on Wi-Fi" and "Quality on mobile
     data" on a device with mobile data): Automatic, Original or a quality,
     the one each playback starts with ([Quality](#quality)); and Play the
@@ -1929,7 +1930,15 @@ first elsewhere). Time format is Automatic, 24-hour ("21:05") or 12-hour
 ("9:05 PM"). Automatic is the device's own 12- or 24-hour setting (iOS's
 and macOS's 24-Hour Time included) when the device is in the language
 shown, else the language's own clock: French on an English device set to
-12 hours writes "18:00". They change every item page's and episode's
+12 hours writes "18:00". Where an administrator set the server's default
+formats (`date_format` and `time_format` in `GET /api/server`), Automatic
+takes them instead, each on its own, and its choice shows them
+("Automatic (05.12.2026)"); a server that names none, or one this Pley
+doesn't know, leaves Automatic as above. The app keeps the default the
+server said last, by the server's address
+(`AppSettings.serverDateTimeFormats`), so a start without the server
+writes the same way, and shows a new one as soon as the server answers.
+They change every item page's and episode's
 date, requests' days and times and Live TV's guide at once; on Apple TV
 the focus comes back to the row picked. The player and its covers take
 them the next time they open.

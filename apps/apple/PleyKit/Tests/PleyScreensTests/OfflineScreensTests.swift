@@ -51,6 +51,7 @@ private func snapshotFolder() -> URL {
         let saved = [SavedServer(origin: server.origin, name: "Living Room", lastUsed: Date())]
         let settings = freshSettings()
         let snapshots = SnapshotStore(root: folder)
+        server.setServerFormats(date: "dmy-dots", time: "24")
         let first = app(store, servers: saved, settings: settings, snapshots: snapshots)
         await first.start()
         try #require(first.root == .signedIn && !first.offline)
@@ -72,6 +73,8 @@ private func snapshotFolder() -> URL {
         await again.start()
         #expect(again.root == .signedIn && again.offline)
         #expect(again.user?.name == "Alex" && again.notice == nil)
+        // Automatic keeps the server's default formats, as it last said them.
+        #expect(again.serverFormats == DateTimeFormats(date: .dmyDots, time: .hours24))
         #expect(downloads.scope?.profileId == 2 && downloads.scope?.origin == server.origin)
         let offlineHome = HomeModel(app: again)
         await offlineHome.reload()

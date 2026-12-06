@@ -63,6 +63,21 @@ public final class AppSettings: @unchecked Sendable {
         }
     }
 
+    /// The default Date format and Time format of the server at `origin`
+    /// as it last said them: Automatic takes them before the server
+    /// answers, and when the app starts without it.
+    public func serverDateTimeFormats(origin: String) -> DateTimeFormats {
+        let kept = (defaults.dictionary(forKey: Self.prefix + "serverFormats") as? [String: [String: String]])?[origin]
+        return DateTimeFormats(date: .of(kept?["date"]), time: .of(kept?["time"]))
+    }
+
+    public func setServerDateTimeFormats(_ formats: DateTimeFormats, origin: String) {
+        var all = defaults.dictionary(forKey: Self.prefix + "serverFormats") as? [String: [String: String]] ?? [:]
+        all[origin] = formats == DateTimeFormats() ? nil
+            : ["date": formats.date.rawValue, "time": formats.time.rawValue]
+        defaults.set(all, forKey: Self.prefix + "serverFormats")
+    }
+
     // MARK: Playback
 
     /// Where the quality for a kind of network is kept: the player reads it

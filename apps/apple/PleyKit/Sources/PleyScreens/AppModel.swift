@@ -119,6 +119,10 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// format and Time format). The apps remake their views when it
     /// changes, as for the language, so every date shows the new way.
     @Published public private(set) var dateTimeFormats = DateTimeFormats()
+    /// The open server's default Date format and Time format (`GET
+    /// /api/server`), which this device's Automatic takes; the apps remake
+    /// their views when it changes too.
+    @Published public private(set) var serverFormats = DateTimeFormats()
     /// The server open, by the name it gave.
     @Published public private(set) var server: ServerEntry?
     /// Why the servers or sign-in show by themselves (a sign-in that ended,
@@ -212,8 +216,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// The device's languages, the one it prefers first, and where the language shown goes (`ShownLanguage`).
     private let deviceLanguages: () -> [String]
     private let applyLanguage: (Language, Locale) -> Void
-    /// Where the Date format and Time format go (`DateFormats`).
-    private let applyFormats: (DateTimeFormats) -> Void
+    /// Where the Date format and Time format go, and the server's default with them (`DateFormats`).
+    private let applyFormats: (DateTimeFormats, DateTimeFormats) -> Void
     /// The open server's language, once `GET /api/server` answered (`known`); `code` is `nil` before one was chosen.
     private var serverLanguage: (known: Bool, code: String?) = (false, nil)
     /// The server answered the account's language with `404` or `405`: a
@@ -284,7 +288,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
                 },
                 deviceLanguages: @escaping () -> [String] = { ["en-US"] },
                 applyLanguage: @escaping (Language, Locale) -> Void = { _, _ in },
-                applyFormats: @escaping (DateTimeFormats) -> Void = { _ in }) {
+                applyFormats: @escaping (DateTimeFormats, DateTimeFormats) -> Void = { _, _ in }) {
         self.session = session
         self.deviceLanguages = deviceLanguages
         self.applyLanguage = applyLanguage
@@ -381,7 +385,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         pickedLanguage = settings.pickedLanguage
         showLanguage(settings.lastLanguage ?? settings.pickedLanguage ?? Language.ofDevice(deviceLanguages()) ?? .english)
         dateTimeFormats = settings.dateTimeFormats
-        applyFormats(dateTimeFormats)
+        applyFormats(dateTimeFormats, serverFormats)
     }
 
     /// The app as it runs: the Keychain, the system's sign-in sheet and
@@ -410,7 +414,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
                         downloads: downloads?(settings, transport.gate), snapshots: SnapshotStore(), shelf: shelf,
                         deviceLanguages: { ShownLanguage.deviceLanguages },
                         applyLanguage: { ShownLanguage.show($0, locale: $1) },
-                        applyFormats: { DateFormats.show($0) })
+                        applyFormats: { DateFormats.show($0, server: $1) })
     }
 
     /// At start: opens the server used last when the app is signed in to
@@ -590,9 +594,11 @@ public final class AppModel: ObservableObject, SnapshotCache {
         downloads.forgetServer(entry.origin)
         await snapshots?.clear(origin: entry.origin)
         shelf?.forget(origin: entry.origin)
+        settings.setServerDateTimeFormats(DateTimeFormats(), origin: entry.origin)
         if server?.origin == entry.origin {
             goOnline()
             server = nil
+            showServerFormats(DateTimeFormats())
             user = nil
             requests.reset()
         }
@@ -1409,6 +1415,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         serverLanguage = (info != nil, info?.language)
         if info?.language != nil { languageRouteMissing = false }
         followLanguage()
+        if let server { followServerFormats(info, origin: server.origin) }
         if let server, let name = info?.name {
             self.server = ServerEntry(origin: server.origin, name: BonjourTXT.cleanName(name).isEmpty ? server.name
                                         : BonjourTXT.cleanName(name), id: server.id, saved: server.saved,
@@ -1487,8 +1494,22 @@ public final class AppModel: ObservableObject, SnapshotCache {
     public func setDateTimeFormats(_ formats: DateTimeFormats) {
         settings.dateTimeFormats = formats
         guard formats != dateTimeFormats else { return }
-        applyFormats(formats)
+        applyFormats(formats, serverFormats)
         dateTimeFormats = formats
+    }
+
+    /// The default formats of the server at `origin`, shown at once: the
+    /// ones it just said (`info`), kept for the next start; before it
+    /// answers, the ones it said last.
+    private func followServerFormats(_ info: ServerInfo?, origin: String) {
+        if let info { settings.setServerDateTimeFormats(info.formats, origin: origin) }
+        showServerFormats(info?.formats ?? settings.serverDateTimeFormats(origin: origin))
+    }
+
+    private func showServerFormats(_ formats: DateTimeFormats) {
+        guard formats != serverFormats else { return }
+        applyFormats(dateTimeFormats, formats)
+        serverFormats = formats
     }
 
     /// What the account's Automatic stands for here: this device's language
@@ -1738,6 +1759,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         serverLanguage = (info != nil, info?.language)
         if info?.language != nil { languageRouteMissing = false }
         followLanguage()
+        followServerFormats(info, origin: home)
         let given = info?.name
         let shown = given.map { BonjourTXT.cleanName($0) }.flatMap { $0.isEmpty ? nil : $0 } ?? name
         server = ServerEntry(origin: home, name: shown, id: id, saved: saved, found: found)

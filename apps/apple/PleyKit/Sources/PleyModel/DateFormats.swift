@@ -21,6 +21,18 @@ public enum DateFormat: String, CaseIterable, Hashable, Sendable, Identifiable {
     case ymd
 
     public var id: String { rawValue }
+
+    /// The format a server names (`date_format` in `GET /api/server`);
+    /// Automatic for none and for one this Pley doesn't know.
+    public static func of(_ code: String?) -> DateFormat {
+        code.flatMap(DateFormat.init(rawValue:)) ?? .automatic
+    }
+
+    /// The format written with: this one, the device's, unless it is
+    /// Automatic, which takes the server's default.
+    public func over(_ server: DateFormat) -> DateFormat {
+        self == .automatic ? server : self
+    }
 }
 
 /// A 24- or 12-hour clock, apart from the device's (Settings → Time
@@ -34,6 +46,18 @@ public enum TimeFormat: String, CaseIterable, Hashable, Sendable, Identifiable {
     case hours12 = "12"
 
     public var id: String { rawValue }
+
+    /// The format a server names (`time_format` in `GET /api/server`);
+    /// Automatic for none and for one this Pley doesn't know.
+    public static func of(_ code: String?) -> TimeFormat {
+        code.flatMap(TimeFormat.init(rawValue:)) ?? .automatic
+    }
+
+    /// The format written with: this one, the device's, unless it is
+    /// Automatic, which takes the server's default.
+    public func over(_ server: TimeFormat) -> TimeFormat {
+        self == .automatic ? server : self
+    }
 }
 
 /// How much of a date is written: `full` with the year ("5 Dec 2026"),
@@ -44,7 +68,8 @@ public enum DateForm: Sendable {
     case full, long, short, weekday
 }
 
-/// The Date format and the Time format picked on this device.
+/// A Date format and a Time format: the ones picked on this device, or the
+/// server's default, an administrator's choice for every device.
 public struct DateTimeFormats: Hashable, Sendable {
     public var date: DateFormat
     public var time: TimeFormat
@@ -53,26 +78,47 @@ public struct DateTimeFormats: Hashable, Sendable {
         self.date = date
         self.time = time
     }
+
+    /// The formats written with: each of these, the device's, unless it is
+    /// Automatic, which takes the server's default.
+    public func over(_ server: DateTimeFormats) -> DateTimeFormats {
+        DateTimeFormats(date: date.over(server.date), time: time.over(server.time))
+    }
 }
 
 /// Dates and times as Settings' Date format and Time format write them,
 /// the same way as every app (docs/TV_PLATFORMS.md, "Dates and times"). One
 /// for the whole process, read from any thread, as `ShownLanguage` is.
 ///
-/// Automatic writes a date as the language shown does, except English,
+/// Automatic takes the server's default where an administrator set one.
+/// Else it writes a date as the language shown does, except English,
 /// whose order is the region's: month first in the United States and the
 /// few regions that write it so, day first everywhere else. Its words
 /// (month and weekday names) are always the language shown's.
 public enum DateFormats {
-    private static let state = OSAllocatedUnfairLock(initialState: DateTimeFormats())
+    /// The formats picked on this device, and the open server's default.
+    private struct Formats: Equatable {
+        var picked = DateTimeFormats()
+        var server = DateTimeFormats()
+    }
+
+    private static let state = OSAllocatedUnfairLock(initialState: Formats())
 
     /// The formats picked.
-    public static var shown: DateTimeFormats { state.withLock { $0 } }
+    public static var shown: DateTimeFormats { state.withLock { $0.picked } }
 
-    /// Writes dates and times with `formats` from now on; whether that changed anything.
+    /// The open server's default, which Automatic takes.
+    public static var serverDefault: DateTimeFormats { state.withLock { $0.server } }
+
+    /// The formats written with: the ones picked, the server's default for Automatic.
+    public static var written: DateTimeFormats { state.withLock { $0.picked.over($0.server) } }
+
+    /// Writes dates and times with `formats` from now on, Automatic with
+    /// the `server`'s default; whether that changed anything.
     @discardableResult
-    public static func show(_ formats: DateTimeFormats) -> Bool {
-        state.withLock { state in
+    public static func show(_ formats: DateTimeFormats, server: DateTimeFormats = DateTimeFormats()) -> Bool {
+        let formats = Formats(picked: formats, server: server)
+        return state.withLock { state in
             guard state != formats else { return false }
             state = formats
             return true
@@ -163,12 +209,12 @@ public enum DateFormats {
     /// "2026-12-05").
     public static func date(_ date: Date, _ form: DateForm, locale: Locale = ShownLanguage.locale,
                             zone: TimeZone = .current) -> String {
-        write(date, form, format: shown.date, locale: locale, region: deviceRegion, zone: zone)
+        write(date, form, format: written.date, locale: locale, region: deviceRegion, zone: zone)
     }
 
     /// A time of day as the Time format picked writes it, in the language shown.
     public static func time(_ date: Date, locale: Locale = ShownLanguage.locale, zone: TimeZone = .current) -> String {
-        time(date, hours24: uses24Hours(device24: automatic24(locale), format: shown.time), locale: locale,
+        time(date, hours24: uses24Hours(device24: automatic24(locale), format: written.time), locale: locale,
              zone: zone)
     }
 
@@ -201,16 +247,20 @@ public enum DateFormats {
         return written(style, date, form, words: words, zone: zone)
     }
 
-    /// A choice of the Date format: today's date as it writes it, Automatic with what it writes here.
+    /// A choice of the Date format: today's date as it writes it, Automatic
+    /// with what it writes here (the server's default when it has one).
     public static func label(_ format: DateFormat, today: Date = Date()) -> String {
-        let example = write(today, .full, format: format, locale: ShownLanguage.locale, region: deviceRegion)
+        let example = write(today, .full, format: format.over(serverDefault.date), locale: ShownLanguage.locale,
+                            region: deviceRegion)
         return format == .automatic ? localized("Automatic (\(example))") : example
     }
 
-    /// A choice of the Time format, with the time now as it writes it: "24-hour (21:05)".
+    /// A choice of the Time format, with the time now as it writes it:
+    /// "24-hour (21:05)"; Automatic's is the server's default when it has one.
     public static func label(_ format: TimeFormat, now: Date = Date()) -> String {
         let locale = ShownLanguage.locale
-        let example = time(now, hours24: uses24Hours(device24: automatic24(locale), format: format), locale: locale)
+        let example = time(now, hours24: uses24Hours(device24: automatic24(locale),
+                                                     format: format.over(serverDefault.time)), locale: locale)
         switch format {
         case .automatic: return localized("Automatic (\(example))")
         case .hours24: return localized("24-hour (\(example))")

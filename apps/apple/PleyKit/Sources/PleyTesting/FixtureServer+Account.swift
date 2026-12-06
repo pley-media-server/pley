@@ -24,6 +24,9 @@ extension FixtureServer {
         /// The server language `GET /api/server` says, English as on a Pley
         /// with no other chosen; `nil`: a Pley from before languages, which names none.
         var serverLanguage: String? = "en"
+        /// The default formats `GET /api/server` says (`date_format`,
+        /// `time_format`); `nil`: a Pley from before them, which names none.
+        var serverFormats: (date: String, time: String)?
     }
 
     /// How many plays the fixture's history holds at first.
@@ -65,6 +68,13 @@ extension FixtureServer {
     /// as a Pley from before languages answers.
     public func setServerLanguage(_ language: String?) {
         state.withLock { $0.account.serverLanguage = language }
+    }
+
+    /// The default Date format and Time format `GET /api/server` says from
+    /// now on; none, as a Pley from before them answers, without both.
+    public func setServerFormats(date: String? = nil, time: String? = nil) {
+        let formats = date == nil && time == nil ? nil : (date ?? "auto", time ?? "auto")
+        state.withLock { $0.account.serverFormats = formats }
     }
 
     /// The history's entry ids now, newest first.

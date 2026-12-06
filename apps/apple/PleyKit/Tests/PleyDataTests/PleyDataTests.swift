@@ -491,4 +491,21 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         defaults.set("36", forKey: "pley.settings.timeFormat")
         #expect(settings.dateTimeFormats == DateTimeFormats())
     }
+
+    /// A server's default formats are kept with its address, apart from the device's own.
+    @Test func aServersDefaultIsKeptForIt() {
+        let name = "pley-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        let home = "http://nas.local:7539"
+        #expect(settings.serverDateTimeFormats(origin: home) == DateTimeFormats())
+        settings.setServerDateTimeFormats(DateTimeFormats(date: .dmyDots, time: .hours24), origin: home)
+        let again = AppSettings(defaults: defaults)
+        #expect(again.serverDateTimeFormats(origin: home) == DateTimeFormats(date: .dmyDots, time: .hours24))
+        #expect(again.serverDateTimeFormats(origin: "http://other.local:7539") == DateTimeFormats())
+        #expect(again.dateTimeFormats == DateTimeFormats())
+        settings.setServerDateTimeFormats(DateTimeFormats(), origin: home)
+        #expect(settings.serverDateTimeFormats(origin: home) == DateTimeFormats())
+    }
 }
