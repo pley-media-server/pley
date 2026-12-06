@@ -1,10 +1,13 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useTranslation } from "react-i18next";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ServerStatus, User } from "@/api/types";
 import { i18n, setDeviceLanguage, setLanguage } from "@/i18n";
+import { setDateFormat, setTimeFormat } from "@/i18n/dates";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { LanguageSync } from "@/i18n/LanguageSync";
+import { formatTimestamp } from "@/lib/format";
 import { mockApi, renderWithProviders, testUser } from "@/test/render";
 import { LanguageCard } from "./LanguageCard";
 
@@ -17,6 +20,8 @@ function browserIn(...tags: string[]) {
 
 afterEach(async () => {
   setDeviceLanguage(null);
+  setDateFormat("auto");
+  setTimeFormat("auto");
   delete (navigator as { languages?: unknown }).languages;
   await setLanguage("en");
 });
@@ -70,6 +75,39 @@ describe("LanguageCard", () => {
     mockApi({ "GET /api/server": () => ({ ...server, language: "es" }) });
     renderWithProviders(<LanguageCard />);
     expect(await screen.findByRole("option", { name: "Automatic (Español)" })).toBeInTheDocument();
+  });
+});
+
+describe("LanguageCard's date and time formats", () => {
+  /** A page that writes a date and a time, as the pages do: with the language's words. */
+  function Written() {
+    useTranslation();
+    return <p data-testid="written">{formatTimestamp(new Date(2026, 11, 5, 21, 5).getTime() / 1000)}</p>;
+  }
+
+  it("keeps them in this browser and shows them at once everywhere", async () => {
+    const user = userEvent.setup();
+    browserIn("en-US");
+    const requests = mockApi({ "GET /api/server": () => server });
+    renderWithProviders(
+      <>
+        <LanguageCard />
+        <Written />
+      </>,
+    );
+    expect(screen.getByTestId("written")).toHaveTextContent("Dec 5, 2026, 9:05 PM");
+    // Automatic names what it writes here: an American browser's month first and 12 hours.
+    expect(screen.getByLabelText("Date format")).toHaveValue("auto");
+    expect(screen.getByLabelText("Date format").querySelector("option")?.textContent).toMatch(/^Automatic \([A-Z][a-z]{2} \d{1,2}, \d{4}\)$/);
+    expect(screen.getByLabelText("Time format").querySelector("option")?.textContent).toMatch(/^Automatic \(\d{1,2}:\d{2} [AP]M\)$/);
+
+    await user.selectOptions(screen.getByLabelText("Date format"), "dmy-dots");
+    await user.selectOptions(screen.getByLabelText("Time format"), "24");
+    expect(screen.getByTestId("written")).toHaveTextContent("05.12.2026, 21:05");
+    expect(localStorage.getItem("pley.dateFormat")).toBe("dmy-dots");
+    expect(localStorage.getItem("pley.timeFormat")).toBe("24");
+    // Nothing is saved to the account.
+    expect(requests.filter((r) => r.method !== "GET")).toEqual([]);
   });
 });
 

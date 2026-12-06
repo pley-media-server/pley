@@ -9,6 +9,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Account → Language has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05
+  and more) and a Time format (24 or 12 hours), apart from the language;
+  Automatic writes English dates in the region's order.
+
 ### Changed
 
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on

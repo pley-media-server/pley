@@ -59,7 +59,13 @@
     "serverHint": "El idioma de los textos del propio servidor, y de los dispositivos en un idioma que Pley aún no tiene. Cada persona puede elegir el suyo en su página Cuenta.",
     "automatic": "Automático ({{language}})",
     "serverLabel": "El idioma de Pley",
-    "choose": "Elegir un idioma"
+    "choose": "Elegir un idioma",
+    "dateFormat": "Formato de fecha",
+    "timeFormat": "Formato de hora",
+    "formatAutomatic": "Automático ({{example}})",
+    "hours24": "24 horas ({{example}})",
+    "hours12": "12 horas ({{example}})",
+    "formatsHint": "Se guardan en este dispositivo. Automático escribe las fechas según tu idioma y tu región, y la hora según el dispositivo."
   },
   "format": {
     "never": "nunca",
@@ -119,7 +125,8 @@
       "decode": "decodificación {{decoder}}",
       "size": "tamaño {{n}} de {{total}}",
       "burnIn": "subtítulos incrustados"
-    }
+    },
+    "dateTime": "{{date}}, {{time}}"
   },
   "languages": {
     "und": "Idioma desconocido",

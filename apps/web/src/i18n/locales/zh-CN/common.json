@@ -59,7 +59,13 @@
     "serverHint": "服务器自身文案的语言，以及设备语言尚未被 Pley 支持时所用的语言。每个人都可以在自己的“账户”页面选择语言。",
     "automatic": "自动（{{language}}）",
     "serverLabel": "Pley 的语言",
-    "choose": "选择语言"
+    "choose": "选择语言",
+    "dateFormat": "日期格式",
+    "timeFormat": "时钟格式",
+    "formatAutomatic": "自动（{{example}}）",
+    "hours24": "24 小时制（{{example}}）",
+    "hours12": "12 小时制（{{example}}）",
+    "formatsHint": "保存在此设备上。自动：日期按你的语言和地区的写法，时间按设备的设置。"
   },
   "format": {
     "never": "从不",
@@ -109,7 +115,8 @@
       "decode": "{{decoder}} 解码",
       "size": "大小 {{n}} / {{total}}",
       "burnIn": "内嵌字幕"
-    }
+    },
+    "dateTime": "{{date}} {{time}}"
   },
   "languages": {
     "und": "未知",

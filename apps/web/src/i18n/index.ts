@@ -145,6 +145,13 @@ export async function loadNamespaces(namespaces: readonly LazyNamespace[]): Prom
   await Promise.all([...new Set<Language>(["en", currentLanguage()])].map((language) => load(language, namespaces)));
 }
 
+/**
+ * Told when a Date format or Time format is picked (./dates): every
+ * `useTranslation` draws again for it as for a new language, so the pages
+ * that write dates and times show the new ones at once.
+ */
+export const FORMATS_CHANGED = "formatsChanged";
+
 void i18next.use(initReactI18next).init({
   resources: { en },
   lng: "en",
@@ -156,6 +163,7 @@ void i18next.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   returnNull: false,
   initAsync: false,
+  react: { bindI18n: `languageChanged ${FORMATS_CHANGED}` },
 });
 
 /**

@@ -758,6 +758,20 @@ server on a desktop is in the server language once an administrator has
 chosen one, else the desktop's; its menu takes a new one when Pley starts
 again (on Linux, the next time it opens).
 
+Under the language, the Account page's Language section has Date format
+(5 Dec 2026, Dec 5, 2026, 05.12.2026, 05/12/2026, 12/05/2026 or 2026-12-05)
+and Time format (24-hour or 12-hour), each choice written as today's date
+or the time now. They are kept in the browser (`pley.dateFormat`,
+`pley.timeFormat`), not with the account, and take effect at once on every
+page that writes a date or a time. Automatic writes a date as the language
+shown does, except English, whose order is the region of the browser's
+first language: the month first in the United States and the few regions
+that write it so, or with no region, the day first everywhere else. Its
+clock is the language shown's, in the browser's region when the browser is
+in that language (en-GB keeps 24 hours, en-US 12). The rule and its
+fixture are shared with every app
+([TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)).
+
 ## Compatibility tokens
 
 Tokens for other apps and tools that use the

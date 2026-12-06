@@ -1,5 +1,6 @@
 import type { DynamicRange, ItemSummary, MediaFile, MediaStream, MediaSummary, RangeFilter, Resolution, TranscodeInfo } from "@/api/types";
 import { currentLocale, t } from "@/i18n";
+import { writeDate, writeDateTime } from "@/i18n/dates";
 import { languageName } from "./languages";
 
 /** `make`'s value for the locale shown (see `currentLocale`), made once for each. */
@@ -168,29 +169,24 @@ export function formatRelative(ts: number | null | undefined): string {
   return "";
 }
 
-/** "2023-04-01" → localized date. */
+/** "2023-04-01" → the date, as the Date format writes it ("Apr 1, 2023"). */
 export function formatDate(date: string | null | undefined): string {
   if (!date) return "";
   const d = new Date(`${date}T00:00:00`);
   if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString(currentLocale(), { year: "numeric", month: "short", day: "numeric" });
+  return writeDate(d, "full");
 }
 
-/** Unix seconds → localized date ("Oct 23, 2026"). */
+/** Unix seconds → the day, as the Date format writes it ("Oct 23, 2026"). */
 export function formatDay(ts: number | null | undefined): string {
   if (!ts) return "";
-  return new Date(ts * 1000).toLocaleDateString(currentLocale(), { year: "numeric", month: "short", day: "numeric" });
+  return writeDate(new Date(ts * 1000), "full");
 }
 
+/** Unix seconds → the day and the time, as the Date format and Time format write them ("Oct 23, 2026, 9:05 PM"). */
 export function formatTimestamp(ts: number | null | undefined): string {
   if (!ts) return "";
-  return new Date(ts * 1000).toLocaleString(currentLocale(), {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return writeDateTime(new Date(ts * 1000));
 }
 
 export function formatUptime(secs: number): string {
