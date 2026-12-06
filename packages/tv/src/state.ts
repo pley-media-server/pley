@@ -389,10 +389,9 @@ export class AppState {
     this.api.value = new Api(home, this.tokens, this.http);
     this.signedOut.value = false;
     this.serverLanguage.value = undefined;
-    // The server's default formats as it last said them, until it answers; another server's aren't this one's.
-    const formats = readJson<{ server?: unknown; date?: unknown; time?: unknown }>(this.store, SERVER_FORMATS_KEY);
-    if (formats?.server === home) setServerFormats(formats.date, formats.time);
-    else setServerFormats(null, null);
+    // This server's default formats as it last said them, until it answers.
+    const formats = readJson<{ date?: unknown; time?: unknown }>(this.store, `${SERVER_FORMATS_KEY}.${home}`);
+    setServerFormats(formats?.date ?? null, formats?.time ?? null);
     this.languageMissing.value = false;
     void this.loadServerLanguage();
   }
@@ -557,7 +556,7 @@ export class AppState {
     this.api.value = null;
     this.tokens = null;
     this.serverLanguage.value = undefined;
-    this.store.remove(SERVER_FORMATS_KEY);
+    this.store.remove(`${SERVER_FORMATS_KEY}.${server}`);
     setServerFormats(null, null);
     this.languageMissing.value = false;
   }
@@ -670,7 +669,7 @@ export class AppState {
     return this.platform.languages?.() ?? navigatorLanguages();
   }
 
-  /** The server's language, from `GET /api/server`; asked again when its events reconnect if it didn't answer. */
+  /** The server's language and default formats, from `GET /api/server`; asked again whenever its events reconnect. */
   private async loadServerLanguage(): Promise<void> {
     const server = this.server.value;
     if (!server) return;
@@ -683,7 +682,7 @@ export class AppState {
     if (!info || this.server.value !== server) return;
     this.serverLanguage.value = info.language;
     setServerFormats(info.dateFormat, info.timeFormat);
-    this.store.set(SERVER_FORMATS_KEY, JSON.stringify({ server, date: info.dateFormat, time: info.timeFormat }));
+    this.store.set(`${SERVER_FORMATS_KEY}.${server}`, JSON.stringify({ date: info.dateFormat, time: info.timeFormat }));
     this.followLanguage();
   }
 
@@ -1115,7 +1114,8 @@ export class AppState {
     // The server may have restarted, newer: one without requests is asked again.
     this.requestsMissing = false;
     void this.loadRequests();
-    if (this.serverLanguage.value === undefined) void this.loadServerLanguage();
+    // An administrator may have changed the server's language or default formats while the TV was on.
+    void this.loadServerLanguage();
     if (down) this.requestsChanged(null);
     if (away || Date.now() - this.lastSync > 30_000) {
       this.lastSync = Date.now();

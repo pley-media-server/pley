@@ -337,7 +337,7 @@ describe("date and time formats", () => {
     expect([odd.settings.value.dateFormat, odd.settings.value.timeFormat]).toEqual(["auto", "auto"]);
   });
 
-  it("take the server's defaults while Automatic, kept for the next start with that server alone", async () => {
+  it("take the server's defaults while Automatic, kept for the next start with each server", async () => {
     vi.useRealTimers();
     const store = memoryStore();
     const date = new Date(2026, 11, 5, 12);
@@ -360,6 +360,9 @@ describe("date and time formats", () => {
       again.use("http://b.local:7539");
       expect(again.clock24()).toBe(false);
       expect(writeDate(date, "full")).toBe("Dec 5, 2026");
+      again.use("http://a.local:7539");
+      expect(again.clock24()).toBe(true);
+      expect(writeDate(date, "full")).toBe("05.12.2026");
     } finally {
       setServerFormats(null, null);
     }

@@ -545,9 +545,8 @@ instead, [KODI.md](KODI.md)).
   with the weekday ("Sat 5 Dec", "Sat 05.12."). Month and weekday names
   are the language shown's, as a date says them (Polish "5 grudnia").
 - **One rule for every app:** `packages/tv/test/fixtures/date-format.json`
-  pins the choices, their order, what each writes and what the server's
-  default overrides; the Samsung app's
-  rule is `packages/tv/src/i18n/dates.ts`, and every other app's tests
+  pins the choices, their order, what each writes and when Automatic
+  takes the server's default; the Samsung app's rule is `packages/tv/src/i18n/dates.ts`, and every other app's tests
   read the same fixture.
 
 ### Appearance
