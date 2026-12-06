@@ -2061,12 +2061,15 @@ pub async fn recently_added(
 
 /// Puts rows from several libraries' [`recently_added`] in one order, newest
 /// first. A show counts from its newest episode, as in each library's list,
-/// not from when the show itself was first added.
-pub async fn sort_newest_added(db: &Db, rows: &mut [ItemRow]) -> sqlx::Result<()> {
-    let newest = newest_episodes(db, rows).await?;
-    let added = |r: &ItemRow| newest.get(&r.id).copied().filter(|_| r.kind == "show").unwrap_or(r.added_at);
+/// not from when the show itself was first added; others, seasons too, from
+/// when they were. Gives back when each show's newest episode was added, by
+/// the show's id.
+pub async fn sort_newest_added(db: &Db, rows: &mut [ItemRow]) -> sqlx::Result<HashMap<i64, i64>> {
+    let mut newest = newest_episodes(db, rows).await?;
+    newest.retain(|id, _| rows.iter().any(|r| r.id == *id && r.kind == "show"));
+    let added = |r: &ItemRow| newest.get(&r.id).copied().unwrap_or(r.added_at);
     rows.sort_by_key(|r| std::cmp::Reverse((added(r), r.id)));
-    Ok(())
+    Ok(newest)
 }
 
 /// When the newest episode of each show and season among `rows` was added,
