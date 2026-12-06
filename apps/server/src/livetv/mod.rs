@@ -2858,9 +2858,20 @@ impl<'a> GuideIndex<'a> {
             }
         }
         let (with, without): (Vec<_>, Vec<_>) = channels.iter().partition(|c| scheduled.contains(&c.id));
+        // The channels of each name, those with programs first, with their
+        // names as [`normalize_tagged`] has them.
+        let mut named: HashMap<String, Vec<(&'a str, String)>> = HashMap::new();
         for c in with.into_iter().chain(without) {
-            for name in c.names.iter().map(|n| normalize(n)).filter(|n| !n.is_empty()) {
-                index.by_name.entry(name).or_insert(&c.id);
+            for raw in &c.names {
+                let name = normalize(raw);
+                if name.is_empty() {
+                    continue;
+                }
+                let found = named.entry(name).or_default();
+                // Those without programs only where none has them.
+                if found.first().is_none_or(|(id, _)| scheduled.contains(*id) == scheduled.contains(&c.id)) {
+                    found.push((&c.id, normalize_tagged(raw)));
+                }
             }
             if scheduled.contains(&c.id) {
                 // A name of nothing (`###`, an empty one) finds no channel.
@@ -2872,6 +2883,19 @@ impl<'a> GuideIndex<'a> {
                 }
             }
         }
+        // Named alike only once their brackets are left out (`ITV (London)`,
+        // `ITV (Granada)`), two channels are a guess between them, unless one
+        // is named without them (`BBC One HD`, beside `BBC One [Backup]`). A
+        // stream's quality (`HD`, `SD`) is the same channel.
+        index.by_name = named
+            .into_iter()
+            .filter_map(|(name, found)| {
+                let (first, tagged) = found.first()?;
+                let one = found.iter().all(|(id, t)| id == first || t == tagged);
+                let plain = || found.iter().find(|(_, t)| *t == name).map(|(id, _)| *id);
+                if one { Some((name, *first)) } else { plain().map(|id| (name, id)) }
+            })
+            .collect();
         // Two guide channels written alike would be a guess between them.
         for loose in ambiguous {
             index.loose.remove(&loose);
@@ -3075,6 +3099,10 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
                 });
                 let feed =
                     number(inner) || inside.split(|c: char| !c.is_alphanumeric()).any(|w| FEED_WORDS.contains(&w));
+                // The word alone, a quality aside (`(Plus)`, `[+ HD]`).
+                let mut said = inner.split(|c: char| !c.is_alphanumeric() && c != '+').filter(|w| !w.is_empty());
+                let mut said = said.by_ref().filter(|w| !QUALITY_WORDS.contains(w));
+                let plus = matches!(said.next(), Some("plus" | "+")) && said.next().is_none();
                 if keep && out.trim_end().ends_with('+') {
                     // A `+` ending the name before its bracket is still the word
                     // (`AMC+ (US)` isn't `AMC (US)`).
@@ -3089,7 +3117,7 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
                     out.push_str("plus");
                     out.push_str(hours);
                     out.push(' ');
-                } else if matches!(inner, "plus" | "+") {
+                } else if plus {
                     // The word, said in brackets: `AMC (Plus)` is `AMC+`.
                     out.push_str("plus ");
                 } else if region.is_none() && REGION_CODES.contains(&inner) {
@@ -4031,6 +4059,8 @@ mod tests {
         assert_eq!(normalize("US| AMC (Plus)"), normalize("US| AMC+"));
         assert_eq!(normalize("ESPN [+]"), normalize("ESPN Plus"));
         assert_ne!(normalize("AMC (Plus)"), normalize("AMC"));
+        assert_eq!(normalize("AMC (Plus HD)"), normalize("AMC+"));
+        assert_eq!(normalize("AMC [+ FHD]"), normalize("AMC+"));
     }
 
     #[test]
@@ -4134,6 +4164,33 @@ mod tests {
         let index = GuideIndex::new(&channels, &scheduled);
         assert_eq!(index.matching("", "AMC+ [US] HD"), Some("amcplus.us"));
         assert_eq!(index.matching("", "AMC (US) HD"), Some("amc.us"));
+    }
+
+    #[test]
+    fn channels_named_alike_only_without_their_brackets_are_a_guess() {
+        let channel =
+            |id: &str, name: &str| xmltv::GuideChannel { id: id.into(), names: vec![name.into()], icon: None };
+        let channels = [
+            channel("itv.lon", "ITV (London)"),
+            channel("itv.wales", "ITV (Wales)"),
+            channel("bbc1.hd", "UK| BBC One HD"),
+            channel("bbc1.backup", "UK| BBC One [Backup]"),
+            channel("one.hd", "UK| Sky One HD"),
+            channel("one.sd", "UK| Sky One SD"),
+            channel("empty.lon", "Channel 5 (London)"),
+            channel("c5.wales", "Channel 5 (Wales)"),
+        ];
+        let scheduled = channels.iter().map(|c| c.id.clone()).filter(|id| id != "empty.lon").collect();
+        let index = GuideIndex::new(&channels, &scheduled);
+        // Which region would be a guess; its own name finds it.
+        assert_eq!(index.matching("", "ITV (Granada)"), None);
+        assert_eq!(index.matching("", "ITV HD"), None);
+        assert_eq!(index.matching("", "ITV (Wales) HD"), Some("itv.wales"));
+        // One named without brackets is the channel; a quality is the same one.
+        assert_eq!(index.matching("", "BBC One (UK)"), Some("bbc1.hd"));
+        assert_eq!(index.matching("", "UK| Sky One"), Some("one.hd"));
+        // The only one with programs is no guess.
+        assert_eq!(index.matching("", "Channel 5 (Granada)"), Some("c5.wales"));
     }
 
     #[test]
