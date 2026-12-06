@@ -55,11 +55,11 @@ struct Services {
     refusals: Arc<Mutex<u32>>,
     /// How long Radarr's and Sonarr's queues take to answer.
     queue_delay: Arc<Mutex<Option<Duration>>>,
-    /// The files Radarr and Sonarr keep: `id`, `movieId` or `seriesId` and
-    /// `seasonNumber`, `path` as they see it, `size`, and `real`, where it
-    /// is on this machine, which deleting it deletes.
+    /// The files Sonarr keeps: `id`, `seriesId`, `path` as it sees it and
+    /// `size`.
     files: Arc<Mutex<Vec<Value>>>,
-    /// Sonarr's episodes: `id`, `seriesId`, `seasonNumber`, `episodeFileId`.
+    /// Sonarr's episodes: `id`, `seriesId`, `seasonNumber`, `episodeNumber`,
+    /// `episodeFileId`.
     episodes: Arc<Mutex<Vec<Value>>>,
 }
 
@@ -70,26 +70,6 @@ impl Services {
 
     fn sonarr_calls(&self, method: &str, path: &str) -> Vec<Call> {
         self.sonarr.lock().iter().filter(|c| c.method == method && c.path == path).cloned().collect()
-    }
-
-    /// The files kept of a movie or a show (`of` being `movieId` or `seriesId`).
-    fn files_of(&self, of: &str, id: Option<i64>) -> Vec<Value> {
-        self.files.lock().iter().filter(|f| f[of].as_i64() == id).cloned().collect()
-    }
-
-    /// Deletes one of the files kept, from disk too, as Radarr and Sonarr do.
-    fn delete_file(&self, path: &str, prefix: &str) -> (StatusCode, Value) {
-        let id = path.strip_prefix(prefix).and_then(|id| id.parse::<i64>().ok());
-        let mut files = self.files.lock();
-        let Some(at) = files.iter().position(|f| f["id"].as_i64() == id) else {
-            return (StatusCode::NOT_FOUND, json!({"message": "NotFound"}));
-        };
-        let file = files.remove(at);
-        std::fs::remove_file(file["real"].as_str().unwrap()).unwrap();
-        for episode in self.episodes.lock().iter_mut().filter(|e| e["episodeFileId"].as_i64() == id) {
-            episode["episodeFileId"] = json!(0);
-        }
-        (StatusCode::OK, Value::Null)
     }
 }
 
@@ -216,10 +196,6 @@ fn radarr_answer(s: &Services, call: &Call) -> (StatusCode, Value) {
         }
         ("PUT", path) if path.starts_with("/movie/") => (StatusCode::ACCEPTED, call.body.clone()),
         ("DELETE", path) if path.starts_with("/movie/") => (StatusCode::OK, Value::Null),
-        ("GET", "/moviefile") => {
-            (StatusCode::OK, json!(s.files_of("movieId", param("movieId").and_then(|m| m.parse().ok()))))
-        }
-        ("DELETE", path) if path.starts_with("/moviefile/") => s.delete_file(path, "/moviefile/"),
         ("POST", "/command") => (StatusCode::CREATED, json!({"id": 1, "name": call.body["name"]})),
         ("GET", "/queue") => (
             StatusCode::OK,
@@ -262,22 +238,12 @@ fn sonarr_answer(s: &Services, call: &Call) -> (StatusCode, Value) {
             (StatusCode::CREATED, show)
         }
         ("PUT", path) if path.starts_with("/series/") => (StatusCode::ACCEPTED, call.body.clone()),
-        ("GET", path) if path.starts_with("/series/") => {
-            let id = path.strip_prefix("/series/").and_then(|id| id.parse::<i64>().ok());
-            match s.series.lock().iter().find(|show| show["id"].as_i64() == id) {
-                Some(show) => {
-                    let mut show = show.clone();
-                    show["statistics"] = json!({"episodeFileCount": s.files_of("seriesId", id).len()});
-                    (StatusCode::OK, show)
-                }
-                None => (StatusCode::NOT_FOUND, json!({"message": "NotFound"})),
-            }
-        }
         ("DELETE", path) if path.starts_with("/series/") => (StatusCode::OK, Value::Null),
         ("GET", "/episodefile") => {
-            (StatusCode::OK, json!(s.files_of("seriesId", param("seriesId").and_then(|m| m.parse().ok()))))
+            let id = param("seriesId").and_then(|m| m.parse::<i64>().ok());
+            let files: Vec<Value> = s.files.lock().iter().filter(|f| f["seriesId"].as_i64() == id).cloned().collect();
+            (StatusCode::OK, json!(files))
         }
-        ("DELETE", path) if path.starts_with("/episodefile/") => s.delete_file(path, "/episodefile/"),
         ("GET", "/episode") => {
             let number = |name: &str| param(name).and_then(|n| n.parse::<i64>().ok());
             let found: Vec<Value> = s
@@ -285,7 +251,7 @@ fn sonarr_answer(s: &Services, call: &Call) -> (StatusCode, Value) {
                 .lock()
                 .iter()
                 .filter(|e| e["seriesId"].as_i64() == number("seriesId"))
-                .filter(|e| e["seasonNumber"].as_i64() == number("seasonNumber"))
+                .filter(|e| number("seasonNumber").is_none_or(|n| e["seasonNumber"].as_i64() == Some(n)))
                 .cloned()
                 .collect();
             (StatusCode::OK, json!(found))
@@ -2487,20 +2453,22 @@ async fn item_id(w: &World, kind: &str, title: &str) -> i64 {
 #[tokio::test]
 async fn an_administrator_deletes_a_movie_and_what_goes_with_it() {
     let w = world().await;
-    w.turn_on(json!({})).await;
+    w.turn_on(json!({"allow_deletes": true})).await;
     let folder = "movies/The Matrix (1999)";
     w.app.media_file(&format!("{folder}/The Matrix (1999).en.srt"), 10);
     w.app.media_file(&format!("{folder}/poster.jpg"), 10);
     w.add(w.movies, &[&format!("{folder}/The Matrix (1999).mkv"), "movies/Heat (1995)/Heat (1995).mkv"]).await;
     w.services.movies.lock().push(json!({"id": 11, "tmdbId": 603, "monitored": true, "hasFile": true}));
     let id = item_id(&w, "movie", "The Matrix").await;
-    assert_eq!(w.app.get(&format!("/api/items/{id}"), &w.admin).await.body["deletable"], json!(true));
+    let detail = w.app.get(&format!("/api/items/{id}"), &w.admin).await;
+    assert_eq!(detail.body["deletable"], json!(true));
+    assert_eq!(detail.body["delete_leaves"], json!("radarr"), "Radarr is connected, so the dialog offers it");
 
     let deleted = w.app.delete(&format!("/api/items/{id}"), &w.admin).await;
     assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
     assert!(!std::path::Path::new(&w.app.media_path(folder)).exists(), "the folder, its subtitles and poster");
     assert!(std::path::Path::new(&w.app.media_path("movies/Heat (1995)/Heat (1995).mkv")).exists());
-    assert!(w.services.radarr.lock().iter().all(|c| c.method == "GET"), "Pley deletes it itself, without Radarr");
+    assert!(w.services.radarr.lock().iter().all(|c| c.method == "GET"), "Radarr is left alone unless asked");
 
     w.app.wait_for_scans().await;
     assert_eq!(w.app.get(&format!("/api/items/{id}"), &w.admin).await.status, StatusCode::NOT_FOUND);
@@ -2508,86 +2476,78 @@ async fn an_administrator_deletes_a_movie_and_what_goes_with_it() {
 }
 
 #[tokio::test]
-async fn an_administrator_deletes_a_movie_through_radarr() {
+async fn only_an_administrator_deletes_and_only_once_the_server_allows_it() {
     let w = world().await;
-    w.turn_on(json!({"radarr_deletes": true})).await;
+    w.turn_on(json!({})).await;
     let rel = "movies/The Matrix (1999)/The Matrix (1999).mkv";
     w.add(w.movies, &[rel]).await;
-    w.identify("The Matrix", "tmdb_id = 603").await;
-    w.services.movies.lock().push(json!({"id": 11, "tmdbId": 603, "monitored": true, "hasFile": true}));
-    // Radarr sees the folder elsewhere, as from a container.
-    w.services.files.lock().push(json!({
-        "id": 31, "movieId": 11, "path": "/data/movies/The Matrix (1999)/The Matrix (1999).mkv", "size": 1024,
-        "real": w.app.media_path(rel),
-    }));
     let id = item_id(&w, "movie", "The Matrix").await;
+    let path = format!("/api/items/{id}");
 
-    assert_eq!(w.app.get(&format!("/api/items/{id}"), &w.admin).await.body["deletable"], json!(true));
-    assert_eq!(w.app.get(&format!("/api/items/{id}"), &w.ann).await.body["deletable"], json!(false));
-    let refused = w.app.delete(&format!("/api/items/{id}"), &w.ann).await;
+    let detail = w.app.get(&path, &w.admin).await;
+    assert_eq!(detail.body["deletable"], json!(false), "off by default");
+    assert!(detail.body.get("delete_leaves").is_none());
+    let off = w.app.delete(&path, &w.admin).await;
+    assert_eq!(off.status, StatusCode::FORBIDDEN, "{}", off.text());
+
+    w.turn_on(json!({"allow_deletes": true})).await;
+    assert_eq!(w.app.get(&path, &w.ann).await.body["deletable"], json!(false));
+    let refused = w.app.delete(&format!("{path}?from_arr=true"), &w.ann).await;
     assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.text());
-    assert!(w.services.radarr_calls("DELETE", "/moviefile/31").is_empty());
-
-    let deleted = w.app.delete(&format!("/api/items/{id}"), &w.admin).await;
-    assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.text());
-    assert_eq!(w.services.radarr_calls("DELETE", "/moviefile/31").len(), 1);
-    let kept = w.services.radarr_calls("PUT", "/movie/11");
-    assert_eq!(kept.len(), 1, "kept in Radarr");
-    assert_eq!(kept[0].body["monitored"], json!(false), "unmonitored, so it isn't downloaded again");
-    assert!(w.services.radarr_calls("DELETE", "/movie/11").is_empty(), "not removed");
-    assert!(!std::path::Path::new(&w.app.media_path(rel)).exists());
-
-    w.app.wait_for_scans().await;
-    let gone = w.app.get(&format!("/api/items/{id}"), &w.admin).await;
-    assert_eq!(gone.status, StatusCode::NOT_FOUND, "the scan takes it out of the library");
+    assert!(std::path::Path::new(&w.app.media_path(rel)).exists(), "nothing is deleted");
+    assert!(w.services.radarr.lock().iter().all(|c| c.method == "GET"));
 }
 
 #[tokio::test]
-async fn a_title_with_a_file_radarr_doesnt_keep_is_left_whole() {
+async fn a_movie_deleted_from_radarr_too_is_removed_there() {
     let w = world().await;
-    w.turn_on(json!({"radarr_deletes": true, "radarr_delete_removes": true})).await;
+    w.turn_on(json!({"allow_deletes": true})).await;
     let rel = "movies/The Matrix (1999)/The Matrix (1999).mkv";
     w.add(w.movies, &[rel, "movies/The Matrix Reloaded (2003).mkv"]).await;
     w.identify("The Matrix", "tmdb_id = 603").await;
     let id = item_id(&w, "movie", "The Matrix").await;
-    let path = format!("/api/items/{id}");
-    let delete = || w.app.delete(&path, &w.admin);
+    let path = format!("/api/items/{id}?from_arr=true");
 
-    let reply = delete().await;
+    let reply = w.app.delete(&path, &w.admin).await;
     assert_eq!((reply.status, reply.body["code"].as_str()), (StatusCode::CONFLICT, Some("not_in_arr")));
-    assert_eq!(reply.body["message"], "Radarr doesn't have this title, so Pley can't delete it");
+    assert!(std::path::Path::new(&w.app.media_path(rel)).exists(), "Radarr is asked first: nothing is deleted");
 
     w.services.movies.lock().push(json!({"id": 11, "tmdbId": 603, "monitored": true}));
-    w.services.files.lock().push(json!({
-        "id": 31, "movieId": 11, "path": "/movies/The Matrix (1999)/The Matrix (1999).mkv", "size": 2048,
-        "real": w.app.media_path(rel),
-    }));
-    let reply = delete().await;
-    assert_eq!((reply.status, reply.body["code"].as_str()), (StatusCode::CONFLICT, Some("file_not_in_arr")));
-    assert_eq!(
-        reply.body["message"], "Radarr doesn't manage The Matrix (1999).mkv, so Pley can't delete this title",
-        "another size is another file"
-    );
-    assert!(w.services.radarr_calls("DELETE", "/moviefile/31").is_empty(), "nothing is deleted");
-    assert!(std::path::Path::new(&w.app.media_path(rel)).exists());
-
-    w.services.files.lock()[0]["size"] = json!(1024);
-    let reply = delete().await;
+    let reply = w.app.delete(&path, &w.admin).await;
     assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
+    assert!(!std::path::Path::new(&w.app.media_path(rel)).exists(), "Pley deletes the files");
     let removed = w.services.radarr_calls("DELETE", "/movie/11");
-    assert_eq!(removed.len(), 1, "removed from Radarr, as the settings say");
+    assert_eq!(removed.len(), 1, "removed from Radarr");
     let query: Vec<(&str, &str)> = removed[0].query.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-    assert_eq!(query, [("deleteFiles", "false"), ("addImportExclusion", "false")], "files only through Pley's match");
+    assert_eq!(query, [("deleteFiles", "false"), ("addImportExclusion", "true")], "no file, and no list adds it back");
 
     let reloaded = item_id(&w, "movie", "The Matrix Reloaded").await;
-    let unmatched = w.app.delete(&format!("/api/items/{reloaded}"), &w.admin).await;
+    let unmatched = w.app.delete(&format!("/api/items/{reloaded}?from_arr=true"), &w.admin).await;
     assert_eq!(unmatched.body["code"], json!("not_in_arr"), "Radarr is asked for no movie without a TMDB id");
+    assert!(
+        unmatched.body["message"].as_str().unwrap().starts_with("Pley knows no id to find this title by in Radarr")
+    );
+}
+
+/// Sonarr's show 21, with these seasons, and an episode with a file for
+/// each `(season, episode)`: episodes from 51, files from 41, each named as
+/// Pley's of the same numbers.
+fn sonarr_show(w: &World, episodes: &[(i64, i64)], seasons: &[i64]) {
+    let seasons: Vec<Value> = seasons.iter().map(|n| json!({"seasonNumber": n, "monitored": true})).collect();
+    w.services.series.lock().push(json!({"id": 21, "tvdbId": 81189, "monitored": true, "seasons": seasons}));
+    for (n, (season, episode)) in (0i64..).zip(episodes) {
+        let path = format!(r"T:\Breaking Bad\Season {season:02}\Breaking Bad - S{season:02}E{episode:02}.mkv");
+        w.services.files.lock().push(json!({"id": 41 + n, "seriesId": 21, "path": path, "size": 1024}));
+        w.services.episodes.lock().push(json!({
+            "id": 51 + n, "seriesId": 21, "seasonNumber": season, "episodeNumber": episode, "episodeFileId": 41 + n,
+        }));
+    }
 }
 
 #[tokio::test]
-async fn a_season_is_deleted_through_sonarr_and_unmonitored() {
+async fn a_season_deleted_from_sonarr_too_is_unmonitored_there() {
     let w = world().await;
-    w.turn_on(json!({"sonarr_deletes": true})).await;
+    w.turn_on(json!({"allow_deletes": true})).await;
     let rels = [
         "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E01.mkv",
         "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E02.mkv",
@@ -2595,87 +2555,122 @@ async fn a_season_is_deleted_through_sonarr_and_unmonitored() {
     ];
     w.add(w.shows, &rels).await;
     w.identify("Breaking Bad", "tvdb_id = 81189").await;
-    w.services.series.lock().push(json!({
-        "id": 21, "tvdbId": 81189, "monitored": true,
-        "seasons": [{"seasonNumber": 1, "monitored": true}, {"seasonNumber": 2, "monitored": true}],
-    }));
-    for (n, (rel, season)) in rels.iter().zip([1, 1, 2]).enumerate() {
-        let name = rel.rsplit('/').next().unwrap();
-        w.services.files.lock().push(json!({
-            "id": 41 + n, "seriesId": 21, "seasonNumber": season, "path": format!(r"T:\Breaking Bad\{name}"),
-            "size": 1024, "real": w.app.media_path(rel),
-        }));
-        w.services.episodes.lock().push(json!({
-            "id": 51 + n, "seriesId": 21, "seasonNumber": season, "episodeFileId": 41 + n,
-        }));
-    }
+    sonarr_show(&w, &[(1, 1), (1, 2), (2, 1)], &[1, 2]);
     // An episode of the season Sonarr has no file for.
-    w.services.episodes.lock().push(json!({"id": 59, "seriesId": 21, "seasonNumber": 1, "episodeFileId": 0}));
+    w.services.episodes.lock().push(json!({
+        "id": 59, "seriesId": 21, "seasonNumber": 1, "episodeNumber": 3, "episodeFileId": 0,
+    }));
     let season: i64 = sqlx::query_scalar("SELECT id FROM items WHERE kind = 'season' AND idx = 1")
         .fetch_one(&w.app.state.db.read)
         .await
         .unwrap();
-    assert_eq!(w.app.get(&format!("/api/items/{season}"), &w.admin).await.body["deletable"], json!(true));
+    assert_eq!(w.app.get(&format!("/api/items/{season}"), &w.admin).await.body["delete_leaves"], json!("sonarr"));
 
-    let reply = w.app.delete(&format!("/api/items/{season}"), &w.admin).await;
+    let reply = w.app.delete(&format!("/api/items/{season}?from_arr=true"), &w.admin).await;
     assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
-    let deleted: Vec<String> =
-        w.services.sonarr.lock().iter().filter(|c| c.method == "DELETE").map(|c| c.path.clone()).collect();
-    assert_eq!(deleted, ["/episodefile/41", "/episodefile/42"], "season 2 stays");
+    assert!(!std::path::Path::new(&w.app.media_path("shows/Breaking Bad (2008)/Season 01")).exists());
+    assert!(std::path::Path::new(&w.app.media_path(rels[2])).exists(), "season 2 stays");
     let monitor = w.services.sonarr_calls("PUT", "/episode/monitor");
     assert_eq!(monitor.len(), 1);
     assert_eq!(monitor[0].body, json!({"episodeIds": [51, 52, 59], "monitored": false}), "every episode of the season");
     let series = w.services.sonarr_calls("PUT", "/series/21");
     assert_eq!(
         series[0].body["seasons"],
-        json!([
-            {"seasonNumber": 1, "monitored": false}, {"seasonNumber": 2, "monitored": true}
-        ])
+        json!([{"seasonNumber": 1, "monitored": false}, {"seasonNumber": 2, "monitored": true}])
     );
+    let commands = w.services.sonarr_calls("POST", "/command");
+    assert_eq!(commands.last().unwrap().body, json!({"name": "RescanSeries", "seriesId": 21}), "Sonarr forgets them");
+    assert!(w.services.sonarr_calls("DELETE", "/series/21").is_empty(), "season 2 still has a file");
 
     w.app.wait_for_scans().await;
     assert_eq!(w.app.get(&format!("/api/items/{season}"), &w.admin).await.status, StatusCode::NOT_FOUND);
-    let left: Vec<Option<i64>> =
-        sqlx::query_scalar("SELECT s.idx FROM items e JOIN items s ON s.id = e.parent_id WHERE e.kind = 'episode'")
-            .fetch_all(&w.app.state.db.read)
-            .await
-            .unwrap();
-    assert_eq!(left, [Some(2)], "season 2's episode is left");
 }
 
 #[tokio::test]
-async fn an_episode_is_deleted_through_sonarr_and_unmonitored() {
+async fn a_show_left_with_no_files_is_removed_from_sonarr() {
     let w = world().await;
-    w.turn_on(json!({"sonarr_deletes": true, "sonarr_delete_removes": true})).await;
+    w.turn_on(json!({"allow_deletes": true})).await;
     let rels = [
         "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E01.mkv",
         "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E02.mkv",
     ];
     w.add(w.shows, &rels).await;
     w.identify("Breaking Bad", "tvdb_id = 81189").await;
-    w.services.series.lock().push(json!({
-        "id": 21, "tvdbId": 81189, "monitored": true, "seasons": [{"seasonNumber": 1, "monitored": true}],
-    }));
-    for (n, rel) in rels.iter().enumerate() {
-        w.services.files.lock().push(json!({
-            "id": 41 + n, "seriesId": 21, "seasonNumber": 1, "path": format!("/tv/{rel}"), "size": 1024,
-            "real": w.app.media_path(rel),
-        }));
-        w.services.episodes.lock().push(json!({
-            "id": 51 + n, "seriesId": 21, "seasonNumber": 1, "episodeFileId": 41 + n,
-        }));
+    sonarr_show(&w, &[(1, 1), (1, 2)], &[1]);
+    let episode = async |n: i64| -> i64 {
+        sqlx::query_scalar("SELECT id FROM items WHERE kind = 'episode' AND idx = ?")
+            .bind(n)
+            .fetch_one(&w.app.state.db.read)
+            .await
+            .unwrap()
+    };
+
+    let first = episode(1).await;
+    let reply = w.app.delete(&format!("/api/items/{first}?from_arr=true"), &w.admin).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
+    let monitor = w.services.sonarr_calls("PUT", "/episode/monitor");
+    assert_eq!(monitor[0].body, json!({"episodeIds": [51], "monitored": false}), "the episode alone");
+    assert!(w.services.sonarr_calls("PUT", "/series/21").is_empty(), "the season stays monitored");
+    assert!(w.services.sonarr_calls("DELETE", "/series/21").is_empty(), "the show still has a file");
+
+    // Sonarr has rescanned: the first episode's file is gone from it.
+    w.services.files.lock().retain(|f| f["id"] != json!(41));
+    w.services.episodes.lock()[0]["episodeFileId"] = json!(0);
+    let second = episode(2).await;
+    let reply = w.app.delete(&format!("/api/items/{second}?from_arr=true"), &w.admin).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
+    assert_eq!(w.services.sonarr_calls("DELETE", "/series/21").len(), 1, "its last file gone, the show is removed");
+    assert_eq!(w.services.sonarr_calls("PUT", "/episode/monitor").len(), 1);
+}
+
+#[tokio::test]
+async fn a_show_keeps_a_file_pley_doesnt_have_in_sonarr() {
+    let w = world().await;
+    w.turn_on(json!({"allow_deletes": true})).await;
+    let rels = [
+        "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E01.mkv",
+        "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E02.mkv",
+    ];
+    w.add(w.shows, &rels).await;
+    w.identify("Breaking Bad", "tvdb_id = 81189").await;
+    // Sonarr has a third episode's file, somewhere Pley's library isn't.
+    sonarr_show(&w, &[(1, 1), (1, 2), (1, 3)], &[1]);
+    let season: i64 = sqlx::query_scalar("SELECT id FROM items WHERE kind = 'season' AND idx = 1")
+        .fetch_one(&w.app.state.db.read)
+        .await
+        .unwrap();
+
+    let reply = w.app.delete(&format!("/api/items/{season}?from_arr=true"), &w.admin).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
+    assert!(w.services.sonarr_calls("DELETE", "/series/21").is_empty(), "the third episode's file is still Sonarr's");
+    let monitor = w.services.sonarr_calls("PUT", "/episode/monitor");
+    assert_eq!(monitor[0].body, json!({"episodeIds": [51, 52, 53], "monitored": false}), "the whole season");
+}
+
+#[tokio::test]
+async fn sonarr_episodes_numbered_otherwise_are_found_by_their_files() {
+    let w = world().await;
+    w.turn_on(json!({"allow_deletes": true})).await;
+    let rels = [
+        "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E01.mkv",
+        "shows/Breaking Bad (2008)/Season 01/Breaking Bad - S01E02.mkv",
+    ];
+    w.add(w.shows, &rels).await;
+    w.identify("Breaking Bad", "tvdb_id = 81189").await;
+    sonarr_show(&w, &[(1, 1), (1, 2)], &[1]);
+    // Sonarr's ordering swaps them: its first episode holds Pley's second's file.
+    {
+        let mut episodes = w.services.episodes.lock();
+        episodes[0]["episodeFileId"] = json!(42);
+        episodes[1]["episodeFileId"] = json!(41);
     }
     let episode: i64 = sqlx::query_scalar("SELECT id FROM items WHERE kind = 'episode' AND idx = 1")
         .fetch_one(&w.app.state.db.read)
         .await
         .unwrap();
 
-    let reply = w.app.delete(&format!("/api/items/{episode}"), &w.admin).await;
+    let reply = w.app.delete(&format!("/api/items/{episode}?from_arr=true"), &w.admin).await;
     assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
-    assert_eq!(w.services.sonarr_calls("DELETE", "/episodefile/41").len(), 1);
     let monitor = w.services.sonarr_calls("PUT", "/episode/monitor");
-    assert_eq!(monitor.len(), 1);
-    assert_eq!(monitor[0].body, json!({"episodeIds": [51], "monitored": false}), "the episode its file held");
-    assert!(w.services.sonarr_calls("DELETE", "/series/21").is_empty(), "the show still has a file, so it stays");
-    assert!(w.services.sonarr_calls("PUT", "/series/21").is_empty(), "the season stays monitored");
+    assert_eq!(monitor[0].body, json!({"episodeIds": [52], "monitored": false}), "the episode holding its file");
 }

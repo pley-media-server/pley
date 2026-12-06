@@ -141,7 +141,12 @@
       "season": "Pliki wszystkich odcinków: <name>{{title}}</name>, {{show}}, zostaną usunięte z dysku. Tego nie da się cofnąć.",
       "episode": "Pliki odcinka <name>{{title}}</name> zostaną usunięte z dysku. Tego nie da się cofnąć."
     },
-    "deleted": "Usunięto „{{title}}”"
+    "deleted": "Usunięto „{{title}}”",
+    "deleteFromArr": "Usuń też z aplikacji {{service}}",
+    "deleteFromArrHint": {
+      "radarr": "Usuwa film z aplikacji Radarr, aby nie został pobrany ponownie. Bez zaznaczenia Radarr go zachowa i może pobrać go ponownie.",
+      "sonarr": "Wyłącza monitorowanie tych odcinków w aplikacji Sonarr, aby nie zostały pobrane ponownie, i usuwa serial, gdy nie zostaną mu żadne pliki."
+    }
   },
   "edit": {
     "menu": {

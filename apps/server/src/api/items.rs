@@ -33,8 +33,13 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     detail.locked_fields = crate::overrides::locked_fields(&state.db, id).await?;
     detail.nfo_fields = crate::overrides::nfo_fields(&state.db, id).await?;
     detail.in_watchlist = catalog::in_watchlist(&state.db, user.id, id).await?;
-    detail.deletable =
-        user.administers() && crate::requests::delete::offered(&state.settings.get(), &detail.summary.kind);
+    if user.administers() {
+        let settings = state.settings.get();
+        detail.deletable = crate::requests::delete::offered(&settings, &detail.summary.kind);
+        if detail.deletable {
+            detail.delete_leaves = crate::requests::delete::leaves(&settings, &detail.summary.kind);
+        }
+    }
     if crate::labels::shown_to(&user) {
         detail.labels = Some(crate::labels::for_items(&state.db, &[id]).await?.remove(&id).unwrap_or_default());
     }
@@ -409,31 +414,46 @@ pub async fn refresh(
     Ok(StatusCode::ACCEPTED)
 }
 
-/// Delete a movie, a season or an episode, files included, through Radarr
-/// or Sonarr (see `requests::delete`); the library is then scanned where its
-/// files were, for it to go. Administrators only: their own sign-in, or
-/// Pley's own apps allowed `server`, which a TV's code never is.
+#[derive(Deserialize)]
+pub struct DeleteQuery {
+    /// The title leaves Radarr or Sonarr too (see `requests::delete`).
+    #[serde(default)]
+    from_arr: bool,
+}
+
+/// Delete a movie, a season or an episode, files included (see
+/// `requests::delete`), and with `?from_arr=true`, have it leave Radarr or
+/// Sonarr too; the library is then scanned where its files were, for it to
+/// go. Administrators only: their own sign-in, or Pley's own apps allowed
+/// `server`, which a TV's code never is; and only where the settings let
+/// them, which only an administrator's own sign-in can.
 pub async fn delete(
     State(state): State<AppState>,
     AdminUser(user): AdminUser,
     headers: HeaderMap,
     Path(id): Path<i64>,
+    Query(query): Query<DeleteQuery>,
 ) -> ApiResult<StatusCode> {
+    let settings = state.settings.get();
+    if !settings.allow_deletes {
+        return Err(AppError::forbidden("deleting titles is off: turn it on in Settings → Server"));
+    }
     let row = item_or_404(&state, user.id, id).await?;
     if crate::requests::delete::service_for(&row.kind).is_none() {
         return Err(AppError::bad_request("only movies, seasons and episodes can be deleted"));
     }
-    let settings = state.settings.get();
     let mut deleted = crate::requests::delete::Deleted::default();
-    let result = crate::requests::delete::delete(&state.db, state.requests.arr(), &settings, &row, &mut deleted).await;
+    let result =
+        crate::requests::delete::delete(&state.db, state.requests.arr(), &settings, &row, query.from_arr, &mut deleted)
+            .await;
     if !deleted.paths.is_empty() {
-        let how = match deleted.service {
+        let left = match deleted.service {
             None => String::new(),
-            Some(service) if deleted.removed => format!(" through {}, removed from it", service.name()),
-            Some(service) => format!(" through {}, kept there unmonitored", service.name()),
+            Some(service) if deleted.removed => format!(", removed from {}", service.name()),
+            Some(service) => format!(", unmonitored in {}", service.name()),
         };
         tracing::info!(
-            "account {} deleted {} file(s) of item {id}{how}{}",
+            "account {} deleted {} file(s) of item {id}{left}{}",
             user.id,
             deleted.paths.len(),
             if result.is_ok() { "" } else { ", then it failed" }

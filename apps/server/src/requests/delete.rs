@@ -1,31 +1,28 @@
 //! Deleting a movie, a season or an episode, files included, as an
-//! administrator asks.
+//! administrator asks, where the settings let them (`allow_deletes`).
 //!
 //! Pley deletes the title's files itself: each must be in one of its
 //! library's folders, and is deleted as the file it is, never through a
 //! link to somewhere else. With it go the subtitles, pictures and NFO files
 //! named after it, and a folder left holding nothing but such files, up to
-//! the library's own folder. A movie's bonus material goes with it.
+//! the library's own folder. A movie's bonus material goes with it. Then the
+//! library is scanned where the files were, for the title to leave it.
 //!
-//! Where the settings say so (`radarr_deletes`, `sonarr_deletes`), Radarr or
-//! Sonarr deletes them instead, the service that put them there. Each of the
-//! title's files must then be one the service keeps, found by its name and
-//! size (the service may see the folders at another path, from another
-//! machine or a container): a title with a file it doesn't keep is left
-//! whole, so nothing is deleted halfway or behind its back. Only those files
-//! are deleted, never their folders. Then the title is kept in the service
-//! unmonitored, so it isn't downloaded again, or removed from it where the
-//! settings say so (`radarr_delete_removes`, `sonarr_delete_removes`).
-//!
-//! Either way, the library is scanned where the files were, for the title to
-//! leave it.
+//! Where the administrator also asks, and Radarr or Sonarr is connected, the
+//! title leaves the service that keeps it, so it isn't downloaded again: a
+//! movie is removed from Radarr; a season's or an episode's episodes are
+//! unmonitored in Sonarr (a season's with the season), and a show left with
+//! no files is removed. The service is asked what it has before anything is
+//! deleted, so a title it doesn't have is refused whole.
 
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::arr::{Arr, ArrError, ArrFile, Connection, Service};
+use serde_json::Value;
+
+use super::arr::{Arr, ArrError, Connection, Service};
 use crate::catalog::{FileRow, ItemRow};
 use crate::db::Db;
 use crate::error::AppError;
@@ -36,13 +33,14 @@ use crate::settings::Settings;
 /// Why a title couldn't be deleted.
 #[derive(Debug)]
 pub enum DeleteError {
-    /// The service the title's files are deleted through has no address and
+    /// The title was to leave this service too, which has no address and
     /// key.
     NotSet(Service),
-    /// The service doesn't have the title.
+    /// The title was to leave this service too, which doesn't have it.
     NotThere(Service),
-    /// The service doesn't keep this file of the title (its name).
-    NotTheirs(Service, String),
+    /// The title was to leave this service too, but has no id it is found
+    /// by there (TMDB's for Radarr, TheTVDB's or TMDB's for Sonarr).
+    NoId(Service),
     /// The title has no files to delete.
     NoFiles,
     /// This file of the title isn't in one of its library's folders (its
@@ -51,8 +49,10 @@ pub enum DeleteError {
     /// Pley may not delete files where the title's are: a folder mounted
     /// read-only, or one it hasn't the right to write to.
     NoWrite,
-    /// The service failed, or refused.
+    /// The service failed, or refused, before anything was deleted.
     Arr(ArrError),
+    /// The files were deleted, then the service failed, or refused.
+    ArrAfter(ArrError),
     Io(io::Error),
     Db(sqlx::Error),
 }
@@ -90,24 +90,24 @@ impl DeleteError {
             DeleteError::NotThere(service) => {
                 AppError::ConflictAs("not_in_arr", t("notThere", &[("service", service.name())]))
             }
-            DeleteError::NotTheirs(service, file) => {
-                AppError::ConflictAs("file_not_in_arr", t("notTheirs", &[("service", service.name()), ("file", &file)]))
-            }
+            DeleteError::NoId(service) => AppError::ConflictAs("not_in_arr", t("noId", &[("service", service.name())])),
             DeleteError::NoFiles => AppError::ConflictAs("no_files", t("noFiles", &[])),
             DeleteError::NotInLibrary(file) => {
                 AppError::ConflictAs("not_in_library", t("notInLibrary", &[("file", &file)]))
             }
             DeleteError::NoWrite => AppError::ConflictAs("no_write", t("noWrite", &[])),
             DeleteError::Arr(err) => AppError::ConflictAs("arr_failed", err.words(language)),
+            DeleteError::ArrAfter(err) => {
+                AppError::ConflictAs("arr_failed_after", t("arrAfter", &[("why", &err.words(language))]))
+            }
             DeleteError::Io(err) => AppError::Internal(err.into()),
             DeleteError::Db(err) => AppError::Internal(err.into()),
         }
     }
 }
 
-/// The service a title of this kind is deleted through, where the settings
-/// say so: movies Radarr, seasons and episodes Sonarr; `None` for any other
-/// kind.
+/// The service that keeps a title of this kind: movies Radarr, seasons and
+/// episodes Sonarr; `None` for any other kind, which can't be deleted.
 pub fn service_for(kind: &str) -> Option<Service> {
     match kind {
         "movie" => Some(Service::Radarr),
@@ -116,20 +116,17 @@ pub fn service_for(kind: &str) -> Option<Service> {
     }
 }
 
-/// Whether the settings have `service` delete titles, rather than Pley.
-fn through(settings: &Settings, service: Service) -> bool {
-    match service {
-        Service::Radarr => settings.radarr_deletes,
-        Service::Sonarr => settings.sonarr_deletes,
-    }
+/// Whether a title of this kind may be offered to delete: a movie, a season
+/// or an episode, where the settings let administrators delete titles.
+pub fn offered(settings: &Settings, kind: &str) -> bool {
+    settings.allow_deletes && service_for(kind).is_some()
 }
 
-/// Whether a title of this kind may be offered to delete: a movie, a season
-/// or an episode, and where Radarr or Sonarr deletes it, the service has an
-/// address and a key. Whether the service has the title is known only once
-/// it is asked.
-pub fn offered(settings: &Settings, kind: &str) -> bool {
-    service_for(kind).is_some_and(|service| !through(settings, service) || service.saved(settings).is_some())
+/// The service a title of this kind may also leave when it is deleted,
+/// where it has an address and a key. Whether the service has the title is
+/// known only once it is asked.
+pub fn leaves(settings: &Settings, kind: &str) -> Option<Service> {
+    service_for(kind).filter(|service| service.saved(settings).is_some())
 }
 
 /// What a delete did.
@@ -138,34 +135,54 @@ pub struct Deleted {
     /// Where the files deleted were, as Pley sees them: the library is
     /// scanned there.
     pub paths: Vec<PathBuf>,
-    /// The service that deleted them; `None`: Pley did.
+    /// The service the title left; `None`: it wasn't asked to.
     pub service: Option<Service>,
-    /// The title was removed from the service, rather than kept unmonitored.
+    /// The title was removed from the service, rather than unmonitored.
     pub removed: bool,
 }
 
-/// Deletes `item` (a movie, a season or an episode), by itself or through
-/// Radarr or Sonarr. What was deleted before a failure is in `deleted`
-/// either way, for the library to be scanned there.
+/// How a title leaves Radarr or Sonarr once its files are deleted, as the
+/// service was found to have it.
+enum Leaving {
+    /// The movie is removed from Radarr.
+    Movie { id: i64 },
+    /// The episodes are unmonitored in Sonarr, with these seasons, and
+    /// Sonarr rescans the show; or the show is removed, where those were
+    /// all its files.
+    Episodes { series: Value, series_id: i64, episodes: Vec<i64>, seasons: Vec<i64>, remove: bool },
+}
+
+/// Deletes `item` (a movie, a season or an episode), and where `from_arr`,
+/// has it leave Radarr or Sonarr too. What was deleted before a failure is
+/// in `deleted` either way, for the library to be scanned there.
 pub async fn delete(
     db: &Db,
     arr: &Arr,
     settings: &Settings,
     item: &ItemRow,
+    from_arr: bool,
     deleted: &mut Deleted,
 ) -> Result<(), DeleteError> {
     let Some(service) = service_for(&item.kind) else {
         return Err(DeleteError::NoFiles);
     };
-    if !through(settings, service) {
-        return delete_here(db, item, deleted).await;
-    }
-    let to = service.saved(settings).ok_or(DeleteError::NotSet(service))?;
+    // The service is asked first, so a title it doesn't have is refused
+    // before a file is gone.
+    let leaving = match from_arr {
+        true => {
+            let to = service.saved(settings).ok_or(DeleteError::NotSet(service))?;
+            let leaving = match service {
+                Service::Radarr => movie_leaving(db, arr, &to, item).await?,
+                Service::Sonarr => episodes_leaving(db, arr, &to, item).await?,
+            };
+            Some((to, leaving))
+        }
+        false => None,
+    };
+    delete_here(db, item, deleted).await?;
+    let Some((to, leaving)) = leaving else { return Ok(()) };
     deleted.service = Some(service);
-    match service {
-        Service::Radarr => delete_movie(db, arr, &to, settings.radarr_delete_removes, item, deleted).await,
-        Service::Sonarr => delete_episodes(db, arr, &to, settings.sonarr_delete_removes, item, deleted).await,
-    }
+    leave(arr, &to, leaving, deleted).await.map_err(DeleteError::ArrAfter)
 }
 
 /// The episodes of a season (its own id for an episode).
@@ -184,6 +201,105 @@ async fn files_of(db: &Db, items: &[i64]) -> sqlx::Result<Vec<FileRow>> {
     let mut files: Vec<FileRow> = crate::catalog::files_for_items(db, items).await?.into_values().flatten().collect();
     files.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(files)
+}
+
+/// How a movie leaves Radarr: its movie with the title's TMDB id.
+async fn movie_leaving(db: &Db, arr: &Arr, to: &Connection, item: &ItemRow) -> Result<Leaving, DeleteError> {
+    let tmdb_id: Option<i64> =
+        sqlx::query_scalar("SELECT tmdb_id FROM items WHERE id = ?").bind(item.id).fetch_one(&db.read).await?;
+    let Some(tmdb) = tmdb_id else { return Err(DeleteError::NoId(Service::Radarr)) };
+    let movie = arr.movie(to, tmdb).await?;
+    let id = movie.and_then(|movie| movie["id"].as_i64()).ok_or(DeleteError::NotThere(Service::Radarr))?;
+    Ok(Leaving::Movie { id })
+}
+
+/// How a season or an episode leaves Sonarr: the episodes it has of it (an
+/// episode's own, and those its file holds with it), and whether their files
+/// are all the show has.
+async fn episodes_leaving(db: &Db, arr: &Arr, to: &Connection, item: &ItemRow) -> Result<Leaving, DeleteError> {
+    let not_there = || DeleteError::NotThere(Service::Sonarr);
+    let whole_season = item.kind == "season";
+    let (show_id, season) =
+        if whole_season { (item.parent_id, item.idx) } else { (item.grandparent_id, item.parent_idx) };
+    let (Some(show_id), Some(season)) = (show_id, season) else { return Err(not_there()) };
+    let (tvdb_id, tmdb_id): (Option<i64>, Option<i64>) =
+        sqlx::query_as("SELECT tvdb_id, tmdb_id FROM items WHERE id = ?").bind(show_id).fetch_one(&db.read).await?;
+    if tvdb_id.is_none() && tmdb_id.is_none() {
+        return Err(DeleteError::NoId(Service::Sonarr));
+    }
+    let Some(series) = arr.series(to, tvdb_id, tmdb_id).await? else { return Err(not_there()) };
+    let series_id = series["id"].as_i64().ok_or_else(not_there)?;
+    let all = arr.episodes(to, series_id).await?;
+    let theirs = arr.episode_files(to, series_id).await?;
+    // Sonarr's files of the title: those with the name and size of one of
+    // Pley's, whatever folder Sonarr sees them in, so episodes numbered
+    // otherwise there (another ordering) are still the right ones.
+    let mine = files_of(db, &episodes_of(db, item).await?).await?;
+    let mut files: HashSet<i64> = theirs
+        .iter()
+        .filter(|their| {
+            mine.iter().any(|file| !file.is_strm() && file.size == their.size && name_of(&file.path) == their.name())
+        })
+        .map(|their| their.id)
+        .collect();
+    // Named otherwise there: the files of the episodes Pley deletes, by
+    // number. A file of an episode Pley doesn't have stays.
+    let by_number = files.is_empty();
+    if by_number {
+        let ours: HashSet<i64> = if whole_season {
+            sqlx::query_scalar("SELECT idx FROM items WHERE parent_id = ? AND kind = 'episode' AND idx IS NOT NULL")
+                .bind(item.id)
+                .fetch_all(&db.read)
+                .await?
+                .into_iter()
+                .collect()
+        } else {
+            item.idx.into_iter().collect()
+        };
+        files = all
+            .iter()
+            .filter(|episode| episode.season == season && ours.contains(&episode.episode_number))
+            .filter_map(|episode| episode.file())
+            .collect();
+    }
+    // A whole season's episodes, those without a file too, so none of it
+    // comes back; those the files held (one file may hold several); and by
+    // number, the episode itself.
+    let episodes: Vec<i64> = all
+        .iter()
+        .filter(|episode| {
+            (episode.season == season && (whole_season || (by_number && item.idx == Some(episode.episode_number))))
+                || episode.file().is_some_and(|id| files.contains(&id))
+        })
+        .map(|episode| episode.id)
+        .collect();
+    if episodes.is_empty() {
+        return Err(not_there());
+    }
+    let remove = !files.is_empty() && theirs.iter().all(|their| files.contains(&their.id));
+    let seasons = if whole_season { vec![season] } else { Vec::new() };
+    Ok(Leaving::Episodes { series, series_id, episodes, seasons, remove })
+}
+
+/// Has the title leave Radarr or Sonarr, its files deleted.
+async fn leave(arr: &Arr, to: &Connection, leaving: Leaving, deleted: &mut Deleted) -> Result<(), ArrError> {
+    match leaving {
+        Leaving::Movie { id } => {
+            arr.remove(Service::Radarr, to, id).await?;
+            deleted.removed = true;
+        }
+        Leaving::Episodes { series_id, remove: true, .. } => {
+            arr.remove(Service::Sonarr, to, series_id).await?;
+            deleted.removed = true;
+        }
+        Leaving::Episodes { series, series_id, episodes, seasons, remove: false } => {
+            arr.unmonitor_episodes(to, series, &episodes, &seasons).await?;
+            // For Sonarr to forget the files now, rather than at its next
+            // look at the show's folder.
+            arr.rescan_series(to, series_id).await?;
+        }
+    }
+    Ok(())
 }
 
 /// Pley deletes the title's files itself: a movie's with its bonus
@@ -364,122 +480,6 @@ fn prune(folder: &Path, root: &Path) -> io::Result<()> {
     Ok(())
 }
 
-async fn delete_movie(
-    db: &Db,
-    arr: &Arr,
-    to: &Connection,
-    removes: bool,
-    item: &ItemRow,
-    deleted: &mut Deleted,
-) -> Result<(), DeleteError> {
-    let radarr = Service::Radarr;
-    let ours = crate::catalog::files_for_item(db, item.id).await?;
-    if ours.is_empty() {
-        return Err(DeleteError::NoFiles);
-    }
-    let tmdb_id: Option<i64> =
-        sqlx::query_scalar("SELECT tmdb_id FROM items WHERE id = ?").bind(item.id).fetch_one(&db.read).await?;
-    let movie = match tmdb_id {
-        Some(tmdb) => arr.movie(to, tmdb).await?,
-        None => None,
-    };
-    let Some(movie) = movie else { return Err(DeleteError::NotThere(radarr)) };
-    let movie_id = movie["id"].as_i64().ok_or(DeleteError::NotThere(radarr))?;
-    let theirs = arr.movie_files(to, movie_id).await?;
-    let pairs = matched(&ours, &theirs).map_err(|file| DeleteError::NotTheirs(radarr, name_of(&file.path)))?;
-    delete_files(arr, radarr, to, &pairs, deleted).await?;
-    if removes {
-        arr.remove(radarr, to, movie_id).await?;
-        deleted.removed = true;
-    } else {
-        arr.unmonitor_movie(to, movie).await?;
-    }
-    Ok(())
-}
-
-async fn delete_episodes(
-    db: &Db,
-    arr: &Arr,
-    to: &Connection,
-    removes: bool,
-    item: &ItemRow,
-    deleted: &mut Deleted,
-) -> Result<(), DeleteError> {
-    let sonarr = Service::Sonarr;
-    let whole_season = item.kind == "season";
-    let (show_id, season) =
-        if whole_season { (item.parent_id, item.idx) } else { (item.grandparent_id, item.parent_idx) };
-    // In the season's order, so what a failure leaves is its last episodes.
-    let ours = files_of(db, &episodes_of(db, item).await?).await?;
-    if ours.is_empty() {
-        return Err(DeleteError::NoFiles);
-    }
-    let (Some(show_id), Some(season)) = (show_id, season) else { return Err(DeleteError::NotThere(sonarr)) };
-    let (tvdb_id, tmdb_id): (Option<i64>, Option<i64>) =
-        sqlx::query_as("SELECT tvdb_id, tmdb_id FROM items WHERE id = ?").bind(show_id).fetch_one(&db.read).await?;
-    let Some(series) = arr.series(to, tvdb_id, tmdb_id).await? else { return Err(DeleteError::NotThere(sonarr)) };
-    let series_id = series["id"].as_i64().ok_or(DeleteError::NotThere(sonarr))?;
-    let mut theirs = arr.episode_files(to, series_id).await?;
-    theirs.retain(|file| file.season_number == Some(season));
-    let pairs = matched(&ours, &theirs).map_err(|file| DeleteError::NotTheirs(sonarr, name_of(&file.path)))?;
-    let gone: HashSet<i64> = pairs.iter().map(|(_, file)| file.id).collect();
-    // A whole season's episodes are unmonitored, those without a file too,
-    // and the season itself, so none of it comes back; an episode's, those
-    // its file held (one file may hold several). Sonarr is asked before the
-    // files are deleted: then it no longer says which episodes they held.
-    let unmonitored: Vec<i64> = arr
-        .episodes(to, series_id, season)
-        .await?
-        .into_iter()
-        .filter(|episode| whole_season || episode.episode_file_id.is_some_and(|id| gone.contains(&id)))
-        .map(|episode| episode.id)
-        .collect();
-    delete_files(arr, sonarr, to, &pairs, deleted).await?;
-    if removes && arr.series_file_count(to, series_id).await? == 0 {
-        arr.remove(sonarr, to, series_id).await?;
-        deleted.removed = true;
-        return Ok(());
-    }
-    let seasons = if whole_season { vec![season] } else { Vec::new() };
-    arr.unmonitor_episodes(to, series, &unmonitored, &seasons).await?;
-    Ok(())
-}
-
-/// Has the service delete each of its files paired (once each: a file of
-/// several episodes is paired with each of their copies in Pley), noting
-/// Pley's paths of those deleted.
-async fn delete_files(
-    arr: &Arr,
-    service: Service,
-    to: &Connection,
-    pairs: &[(&FileRow, &ArrFile)],
-    deleted: &mut Deleted,
-) -> Result<(), DeleteError> {
-    let mut done = HashSet::new();
-    for (ours, theirs) in pairs {
-        if done.insert(theirs.id) {
-            arr.delete_file(service, to, theirs.id).await?;
-        }
-        deleted.paths.push(PathBuf::from(&ours.path));
-    }
-    Ok(())
-}
-
-/// Each of Pley's files with the service's file it is: the same name and
-/// size. The first of Pley's that the service doesn't keep is the error. A
-/// `.strm` file, which only names where its media is, is never one.
-fn matched<'a, 'b>(ours: &'a [FileRow], theirs: &'b [ArrFile]) -> Result<Vec<(&'a FileRow, &'b ArrFile)>, &'a FileRow> {
-    ours.iter()
-        .map(|file| {
-            let name = name_of(&file.path);
-            let found = (!file.is_strm())
-                .then(|| theirs.iter().find(|their| their.size == file.size && their.name() == name))
-                .flatten();
-            found.map(|their| (file, their)).ok_or(file)
-        })
-        .collect()
-}
-
 fn name_of(path: &str) -> String {
     Path::new(path).file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
 }
@@ -488,70 +488,30 @@ fn name_of(path: &str) -> String {
 mod tests {
     use super::*;
 
-    fn ours(id: i64, path: &str, size: i64) -> FileRow {
-        FileRow {
-            id,
-            item_id: 1,
-            library_id: 1,
-            path: path.to_owned(),
-            size,
-            mtime: 0,
-            container: None,
-            duration_ms: None,
-            bitrate: None,
-            width: None,
-            height: None,
-            video_codec: None,
-            audio_codec: None,
-            media_info: None,
-            external_subs: "[]".to_owned(),
-            fingerprint: None,
-            added_subs: "[]".to_owned(),
-        }
-    }
-
-    fn theirs(id: i64, path: &str, size: i64) -> ArrFile {
-        ArrFile { id, of: Some(1), path: path.to_owned(), size, season_number: None }
-    }
-
     #[test]
-    fn files_are_paired_by_name_and_size_wherever_the_service_sees_them() {
-        let pley = [ours(1, "/media/movies/Heat (1995)/Heat (1995).mkv", 1000)];
-        let radarr = [
-            theirs(7, "/movies/Heat (1995)/Heat (1995) - Remux.mkv", 1000),
-            theirs(8, r"D:\Movies\Heat (1995)\Heat (1995).mkv", 1000),
-        ];
-        let pairs = matched(&pley, &radarr).unwrap();
-        assert_eq!(pairs.iter().map(|(_, file)| file.id).collect::<Vec<_>>(), [8], "a Windows path, the same name");
-    }
-
-    #[test]
-    fn a_file_the_service_doesnt_keep_leaves_the_title_whole() {
-        let pley = [ours(1, "/media/a.mkv", 1000), ours(2, "/media/b.mkv", 2000)];
-        let radarr = [theirs(7, "/movies/a.mkv", 1000), theirs(8, "/movies/b.mkv", 2001)];
-        assert_eq!(matched(&pley, &radarr).unwrap_err().id, 2, "another size is another file");
-        let strm = [ours(3, "/media/c.strm", 40)];
-        assert!(matched(&strm, &[theirs(9, "/movies/c.strm", 40)]).is_err(), "a .strm file is never one");
-    }
-
-    #[test]
-    fn titles_are_offered_where_pley_or_the_service_can_delete_them() {
+    fn titles_are_offered_only_where_administrators_may_delete_them() {
         assert_eq!(service_for("movie"), Some(Service::Radarr));
         assert_eq!(service_for("season"), Some(Service::Sonarr));
         assert_eq!(service_for("episode"), Some(Service::Sonarr));
         let mut settings = Settings::default();
+        assert!(!offered(&settings, "movie"), "off until turned on");
+        settings.allow_deletes = true;
         for kind in ["show", "extra", "track", "audiobook"] {
             assert_eq!(service_for(kind), None, "{kind}");
             assert!(!offered(&settings, kind), "{kind}");
         }
         assert!(offered(&settings, "movie") && offered(&settings, "episode"), "Pley deletes them itself");
-        settings.radarr_deletes = true;
-        settings.sonarr_deletes = true;
-        assert!(!offered(&settings, "movie"), "Radarr has no address");
+    }
+
+    #[test]
+    fn a_title_may_leave_only_a_connected_service() {
+        let mut settings = Settings::default();
+        assert_eq!(leaves(&settings, "movie"), None, "Radarr has no address");
         settings.radarr_url = "http://localhost:7878".to_owned();
         settings.radarr_api_key = "k3y".to_owned();
-        assert!(offered(&settings, "movie"), "an address and a key are enough, without a profile");
-        assert!(!offered(&settings, "episode"));
+        assert_eq!(leaves(&settings, "movie"), Some(Service::Radarr), "an address and a key, without a profile");
+        assert_eq!(leaves(&settings, "episode"), None, "Sonarr has none");
+        assert_eq!(leaves(&settings, "show"), None);
     }
 
     #[test]
@@ -671,10 +631,11 @@ mod tests {
             for err in [
                 DeleteError::NotSet(Service::Radarr),
                 DeleteError::NotThere(Service::Sonarr),
-                DeleteError::NotTheirs(Service::Radarr, "Heat.mkv".to_owned()),
+                DeleteError::NoId(Service::Radarr),
                 DeleteError::NoFiles,
                 DeleteError::NotInLibrary("Heat.mkv".to_owned()),
                 DeleteError::NoWrite,
+                DeleteError::ArrAfter(ArrError::Unauthorized { service: Service::Radarr }),
             ] {
                 let message = err.into_app_error(language).to_string();
                 assert!(!message.is_empty() && !message.contains("requests.delete"), "{language}: {message}");

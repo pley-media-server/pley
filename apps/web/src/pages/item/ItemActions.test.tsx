@@ -87,6 +87,7 @@ describe("MoreActions", () => {
     expect(screen.getByRole("dialog", { name: "Delete this movie?" })).toHaveTextContent(
       "The files of Alien will be deleted from disk. This can't be undone.",
     );
+    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(requests).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
@@ -95,11 +96,53 @@ describe("MoreActions", () => {
     expect(screen.getByText('Deleted "Alien"')).toBeInTheDocument();
   });
 
+  it("removes it from Radarr too only when ticked", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "DELETE /api/items/5": () => undefined });
+    const item: ItemDetail = { ...movie([file(7)]), deletable: true, delete_leaves: "radarr" };
+    const { unmount } = renderWithProviders(<MoreActions item={item} />, { route: "/item/5" });
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    const box = screen.getByRole("checkbox", { name: "Also remove from Radarr" });
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAccessibleDescription(/^Removes the movie from Radarr/);
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(["DELETE /api/items/5?from_arr=true"]);
+    unmount();
+  });
+
+  it("leaves the page when the files went and Radarr then failed", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "DELETE /api/items/5": () =>
+        apiError(409, "arr_failed_after", "the files were deleted, but the title is still in Radarr or Sonarr: Radarr refused"),
+    });
+    const item: ItemDetail = { ...movie([file(7)]), deletable: true, delete_leaves: "radarr" };
+    renderWithProviders(
+      <>
+        <MoreActions item={item} />
+        <LocationDisplay />
+      </>,
+      { route: "/item/5" },
+    );
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    await user.click(screen.getByRole("checkbox", { name: "Also remove from Radarr" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/library\//));
+    expect(screen.getByText(/^The files were deleted, but the title is still in Radarr or Sonarr/)).toBeInTheDocument();
+  });
+
   it("says why it couldn't be deleted, and stays", async () => {
     const user = userEvent.setup();
     mockApi({
       "DELETE /api/items/5": () =>
-        apiError(409, "no_write", "Pley can't delete files in this library's folders: give it write access to them, or have Radarr and Sonarr delete titles in Settings → Requests"),
+        apiError(409, "no_write", "Pley can't delete files in this library's folders: give it write access to them"),
     });
     renderWithProviders(<MoreActions item={{ ...movie([file(7)]), deletable: true }} />);
 

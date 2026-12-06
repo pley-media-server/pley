@@ -113,21 +113,6 @@ describe("RequestsSettings", () => {
     expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ radarr_quality_profile: 4, radarr_root_folder: "/movies" });
   });
 
-  it("offers to keep or remove a deleted movie only once Radarr deletes it", async () => {
-    const user = userEvent.setup();
-    const requests = serve();
-    renderWithProviders(<RequestsSettings />);
-    const through = await screen.findByRole("switch", { name: "Delete through Radarr" });
-    expect(through).not.toBeChecked();
-    expect(screen.queryByRole("switch", { name: "Radarr: remove when deleted" })).toBeNull();
-
-    await user.click(through);
-    await user.click(screen.getByRole("switch", { name: "Radarr: remove when deleted" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Settings saved")).toBeInTheDocument();
-    expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ radarr_deletes: true, radarr_delete_removes: true });
-  });
-
   it("asks for the key again at a new address, and sends them together", async () => {
     const user = userEvent.setup();
     const requests = serve();

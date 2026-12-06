@@ -759,15 +759,17 @@ export function useRefreshItem() {
 }
 
 /**
- * Deletes a movie, a season or an episode, files included, through Radarr or
- * Sonarr (administrators, where `deletable`). It leaves the library once the
- * scan that follows finds its files gone; its page is forgotten at once.
+ * Deletes a movie, a season or an episode, files included (administrators,
+ * where `deletable`), and with `fromArr`, removes it from Radarr or Sonarr
+ * too (where `delete_leaves` names one). It leaves the library once the scan
+ * that follows finds its files gone; its page is forgotten at once.
  */
 export function useDeleteItem() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: Id) => api.del<void>(`/api/items/${id}`),
-    onSuccess: (_data, id) => {
+    mutationFn: ({ id, fromArr }: { id: Id; fromArr: boolean }) =>
+      api.del<void>(`/api/items/${id}${fromArr ? "?from_arr=true" : ""}`),
+    onSuccess: (_data, { id }) => {
       qc.removeQueries({ queryKey: ["item", id] });
     },
   });

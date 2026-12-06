@@ -128,7 +128,12 @@
       "season": "Les fichiers de chaque épisode de <name>{{title}}</name> de {{show}} seront supprimés du disque. Impossible de revenir en arrière.",
       "episode": "Les fichiers de <name>{{title}}</name> seront supprimés du disque. Impossible de revenir en arrière."
     },
-    "deleted": "Supprimé : « {{title}} »"
+    "deleted": "Supprimé : « {{title}} »",
+    "deleteFromArr": "Retirer aussi de {{service}}",
+    "deleteFromArrHint": {
+      "radarr": "Retire le film de Radarr, pour qu’il ne soit pas téléchargé à nouveau. Non coché, Radarr le garde et peut le télécharger à nouveau.",
+      "sonarr": "Ne surveille plus ces épisodes dans Sonarr, pour qu’ils ne soient pas téléchargés à nouveau, et retire la série quand il ne lui reste aucun fichier."
+    }
   },
   "edit": {
     "menu": {

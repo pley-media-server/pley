@@ -494,11 +494,14 @@ pub struct ItemDetail {
     pub crew: Vec<crate::people::Credit>,
     /// In the user's My List (movies and shows).
     pub in_watchlist: bool,
-    /// Whether this request may delete it, files included, through Radarr
-    /// or Sonarr (a movie, a season or an episode, see
-    /// `requests::delete`): an administrator's, where the service has an
-    /// address and a key.
+    /// Whether this request may delete it, files included (a movie, a
+    /// season or an episode, see `requests::delete`): an administrator's,
+    /// where the settings let administrators delete titles.
     pub deletable: bool,
+    /// Where it is deletable, the service it may leave too: Radarr or
+    /// Sonarr, where it has an address and a key.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delete_leaves: Option<crate::requests::arr::Service>,
     /// Who wrote and reads an audiobook, and its series.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub book: Option<BookDetail>,
@@ -1222,6 +1225,7 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
         crew,
         in_watchlist: false,
         deletable: false,
+        delete_leaves: None,
         book,
     })
 }

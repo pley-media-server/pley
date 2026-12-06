@@ -59,12 +59,13 @@
       "rootFolder": "wybierz folder główny dla aplikacji {{service}} w sekcji Ustawienia → Prośby"
     },
     "delete": {
-      "notSet": "Pley usuwa tytuły przez aplikację {{service}}: dodaj jej adres i klucz API w sekcji Ustawienia → Prośby",
-      "notThere": "{{service}} nie ma tego tytułu, więc Pley nie może go usunąć",
-      "notTheirs": "{{service}} nie zarządza plikiem {{file}}, więc Pley nie może usunąć tego tytułu",
+      "notSet": "Aplikacja {{service}} nie jest połączona: dodaj jej adres i klucz API w sekcji Ustawienia → Prośby albo usuń tytuł tylko z Pley",
+      "notThere": "{{service}} nie ma tego tytułu: nic nie zostało usunięte. Usuń go tylko z Pley, bez usuwania z aplikacji {{service}}",
+      "noId": "Pley nie zna identyfikatora, po którym znajdzie ten tytuł w aplikacji {{service}}: nic nie zostało usunięte. Najpierw go dopasuj albo usuń go tylko z Pley",
       "noFiles": "ten tytuł nie ma plików do usunięcia",
       "notInLibrary": "Plik {{file}} nie znajduje się w żadnym z folderów biblioteki, więc Pley go nie usunie",
-      "noWrite": "Pley nie może usuwać plików w folderach tej biblioteki: nadaj mu prawo zapisu w nich albo zleć usuwanie tytułów aplikacjom Radarr i Sonarr w sekcji Ustawienia → Prośby"
+      "noWrite": "Pley nie może usuwać plików w folderach tej biblioteki: nadaj mu prawo zapisu w nich",
+      "arrAfter": "pliki zostały usunięte, ale tytuł nadal jest w aplikacji Radarr lub Sonarr: {{why}}"
     }
   }
 }

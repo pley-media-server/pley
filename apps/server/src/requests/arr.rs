@@ -167,25 +167,21 @@ impl std::fmt::Display for ArrError {
 
 impl std::error::Error for ArrError {}
 
-/// A file Radarr or Sonarr keeps: a movie's or an episode's.
+/// A file Sonarr keeps of one of its shows.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ArrFile {
+pub struct EpisodeFile {
     pub id: i64,
-    /// Its movie's or show's id.
-    #[serde(alias = "movieId", alias = "seriesId")]
-    pub of: Option<i64>,
-    /// Where it is, as Radarr or Sonarr sees it: another machine's path,
-    /// perhaps, or a container's.
+    series_id: Option<i64>,
+    /// Where it is, as Sonarr sees it: another machine's path, perhaps, or a
+    /// container's.
     #[serde(default)]
     pub path: String,
     #[serde(default)]
     pub size: i64,
-    /// An episode's season (Sonarr's files only).
-    pub season_number: Option<i64>,
 }
 
-impl ArrFile {
+impl EpisodeFile {
     /// Its name, without the folders, whichever separator they have.
     pub fn name(&self) -> &str {
         self.path.rsplit(['/', '\\']).next().unwrap_or_default()
@@ -199,8 +195,16 @@ pub struct ArrEpisode {
     pub id: i64,
     #[serde(rename = "seasonNumber")]
     pub season: i64,
+    pub episode_number: i64,
     /// Its file's id; 0 or none where it has none.
-    pub episode_file_id: Option<i64>,
+    episode_file_id: Option<i64>,
+}
+
+impl ArrEpisode {
+    /// Its file's id, where it has one.
+    pub fn file(&self) -> Option<i64> {
+        self.episode_file_id.filter(|&id| id > 0)
+    }
 }
 
 /// What Radarr or Sonarr offers requests.
@@ -669,13 +673,6 @@ impl Arr {
         Ok(found.into_iter().find(|movie| movie["tmdbId"].as_i64() == Some(tmdb_id) && movie["id"].is_i64()))
     }
 
-    /// The files Radarr keeps of one of its movies.
-    pub async fn movie_files(&self, to: &Connection, movie_id: i64) -> Result<Vec<ArrFile>, ArrError> {
-        let files: Vec<ArrFile> =
-            self.get(Service::Radarr, to, "/moviefile", &[("movieId", movie_id.to_string())]).await?;
-        Ok(files.into_iter().filter(|file| file.of == Some(movie_id)).collect())
-    }
-
     /// Sonarr's show with this TheTVDB id, else this TMDB id (Sonarr 4
     /// keeps both, and lists shows only by the first); `None` where it has
     /// none.
@@ -698,36 +695,15 @@ impl Arr {
     }
 
     /// The files Sonarr keeps of one of its shows.
-    pub async fn episode_files(&self, to: &Connection, series_id: i64) -> Result<Vec<ArrFile>, ArrError> {
-        let files: Vec<ArrFile> =
+    pub async fn episode_files(&self, to: &Connection, series_id: i64) -> Result<Vec<EpisodeFile>, ArrError> {
+        let files: Vec<EpisodeFile> =
             self.get(Service::Sonarr, to, "/episodefile", &[("seriesId", series_id.to_string())]).await?;
-        Ok(files.into_iter().filter(|file| file.of == Some(series_id)).collect())
+        Ok(files.into_iter().filter(|file| file.series_id == Some(series_id)).collect())
     }
 
-    /// The episodes of a season of one of Sonarr's shows.
-    pub async fn episodes(&self, to: &Connection, series_id: i64, season: i64) -> Result<Vec<ArrEpisode>, ArrError> {
-        let query = [("seriesId", series_id.to_string()), ("seasonNumber", season.to_string())];
-        let episodes: Vec<ArrEpisode> = self.get(Service::Sonarr, to, "/episode", &query).await?;
-        Ok(episodes.into_iter().filter(|e| e.season == season).collect())
-    }
-
-    /// Has Radarr or Sonarr delete one of its files, from disk.
-    pub async fn delete_file(&self, service: Service, to: &Connection, file_id: i64) -> Result<(), ArrError> {
-        let path = match service {
-            Service::Radarr => format!("/moviefile/{file_id}"),
-            Service::Sonarr => format!("/episodefile/{file_id}"),
-        };
-        self.call_done(service, to, Method::DELETE, &path, &[], None).await
-    }
-
-    /// Keeps one of Radarr's movies unmonitored, so it isn't downloaded
-    /// again.
-    pub async fn unmonitor_movie(&self, to: &Connection, mut movie: Value) -> Result<(), ArrError> {
-        let radarr = Service::Radarr;
-        let id = id_of(radarr, &movie)?;
-        movie["monitored"] = json!(false);
-        let _: Value = self.call(radarr, to, Method::PUT, &format!("/movie/{id}"), &[], Some(&movie)).await?;
-        Ok(())
+    /// The episodes of one of Sonarr's shows, every season's.
+    pub async fn episodes(&self, to: &Connection, series_id: i64) -> Result<Vec<ArrEpisode>, ArrError> {
+        self.get(Service::Sonarr, to, "/episode", &[("seriesId", series_id.to_string())]).await
     }
 
     /// Unmonitors episodes of one of Sonarr's shows, and the seasons given
@@ -756,23 +732,23 @@ impl Arr {
         Ok(())
     }
 
-    /// How many files Sonarr has of one of its shows.
-    pub async fn series_file_count(&self, to: &Connection, series_id: i64) -> Result<i64, ArrError> {
-        let series: Value = self.get(Service::Sonarr, to, &format!("/series/{series_id}"), &[]).await?;
-        series["statistics"]["episodeFileCount"]
-            .as_i64()
-            .ok_or_else(|| ArrError::Unexpected { service: Service::Sonarr, why: "no episodeFileCount".to_owned() })
+    /// Has Sonarr look at one of its shows' folders again, for the files
+    /// deleted there to leave it.
+    pub async fn rescan_series(&self, to: &Connection, series_id: i64) -> Result<(), ArrError> {
+        let command = json!({"name": "RescanSeries", "seriesId": series_id});
+        let _: Value = self.call(Service::Sonarr, to, Method::POST, "/command", &[], Some(&command)).await?;
+        Ok(())
     }
 
     /// Removes a movie from Radarr or a show from Sonarr, leaving whatever
-    /// files it still has where they are, and without keeping it from
-    /// being added again.
+    /// files it still has where they are, and keeping an import list from
+    /// adding it back.
     pub async fn remove(&self, service: Service, to: &Connection, id: i64) -> Result<(), ArrError> {
         let (path, exclusion) = match service {
             Service::Radarr => (format!("/movie/{id}"), "addImportExclusion"),
             Service::Sonarr => (format!("/series/{id}"), "addImportListExclusion"),
         };
-        let query = [("deleteFiles", "false".to_owned()), (exclusion, "false".to_owned())];
+        let query = [("deleteFiles", "false".to_owned()), (exclusion, "true".to_owned())];
         self.call_done(service, to, Method::DELETE, &path, &query, None).await
     }
 

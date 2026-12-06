@@ -115,7 +115,12 @@
       "season": "The files of every episode in <name>{{title}}</name> of {{show}} will be deleted from disk. This can't be undone.",
       "episode": "The files of <name>{{title}}</name> will be deleted from disk. This can't be undone."
     },
-    "deleted": "Deleted \"{{title}}\""
+    "deleted": "Deleted \"{{title}}\"",
+    "deleteFromArr": "Also remove from {{service}}",
+    "deleteFromArrHint": {
+      "radarr": "Removes the movie from Radarr, so it isn't downloaded again. Left unticked, Radarr keeps it and may download it again.",
+      "sonarr": "Unmonitors these episodes in Sonarr, so they aren't downloaded again, and removes the show once it has no files left."
+    }
   },
   "edit": {
     "menu": {

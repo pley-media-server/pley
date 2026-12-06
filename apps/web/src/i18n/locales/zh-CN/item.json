@@ -102,7 +102,12 @@
       "season": "{{show}}<name>{{title}}</name>每一集的文件将从磁盘上删除。此操作无法撤销。",
       "episode": "<name>{{title}}</name>的文件将从磁盘上删除。此操作无法撤销。"
     },
-    "deleted": "已删除“{{title}}”"
+    "deleted": "已删除“{{title}}”",
+    "deleteFromArr": "同时从 {{service}} 中移除",
+    "deleteFromArrHint": {
+      "radarr": "将电影从 Radarr 中移除，以免再次下载。不勾选时，Radarr 会保留它，并可能再次下载。",
+      "sonarr": "在 Sonarr 中取消监控这些剧集，以免再次下载；剧集没有剩余文件时，将其从 Sonarr 中移除。"
+    }
   },
   "edit": {
     "menu": {

@@ -35,6 +35,7 @@ const KEYS = [
   "read_nfo",
   "scan_interval_minutes",
   "watch_libraries",
+  "allow_deletes",
   "strm_files",
   "strm_probe",
   "detect_markers",
@@ -302,6 +303,11 @@ ${form.opensubtitles_password ?? ""}`}
               <Row label={t("server.scanning.watch")} hint={t("server.scanning.watchHint")}>
                 <Toggle checked={form.watch_libraries} onChange={(v) => set("watch_libraries", v)} label={t("server.scanning.watchToggle")} />
               </Row>
+              {form.allow_deletes !== undefined ? (
+                <Row label={t("server.scanning.deletes")} hint={t("server.scanning.deletesHint")}>
+                  <Toggle checked={form.allow_deletes} onChange={(v) => set("allow_deletes", v)} label={t("server.scanning.deletes")} />
+                </Row>
+              ) : null}
               <Row label={t("server.scanning.markers")} hint={t("server.scanning.markersHint")}>
                 <Toggle
                   checked={form.detect_markers}

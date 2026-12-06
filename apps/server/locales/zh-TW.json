@@ -57,12 +57,13 @@
       "rootFolder": "在 設定 → 請求 中選擇 {{service}} 的根資料夾"
     },
     "delete": {
-      "notSet": "Pley 透過 {{service}} 刪除影片：請在 設定 → 請求 中填寫它的位址和 API 金鑰",
-      "notThere": "{{service}} 中沒有這部影片，因此 Pley 無法刪除它",
-      "notTheirs": "{{service}} 沒有管理 {{file}}，因此 Pley 無法刪除這部影片",
+      "notSet": "{{service}} 未連線：請在 設定 → 請求 中填寫它的位址和 API 金鑰，或僅從 Pley 刪除此影片",
+      "notThere": "{{service}} 中沒有這部影片：未刪除任何內容。請僅從 Pley 刪除它，不從 {{service}} 移除",
+      "noId": "Pley 不知道可在 {{service}} 中尋找此影片的 ID：未刪除任何內容。請先比對它，或僅從 Pley 刪除它",
       "noFiles": "這部影片沒有可刪除的檔案",
       "notInLibrary": "{{file}} 不在媒體庫的任何資料夾中，因此 Pley 不會刪除它",
-      "noWrite": "Pley 無法刪除此媒體庫資料夾中的檔案：請授予它寫入權限，或在 設定 → 請求 中改由 Radarr 和 Sonarr 刪除影片"
+      "noWrite": "Pley 無法刪除此媒體庫資料夾中的檔案：請授予它寫入權限",
+      "arrAfter": "檔案已刪除，但影片仍在 Radarr 或 Sonarr 中：{{why}}"
     }
   }
 }

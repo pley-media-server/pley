@@ -128,7 +128,12 @@
       "season": "Los archivos de cada episodio de <name>{{title}}</name> de {{show}} se eliminarán del disco. No se puede deshacer.",
       "episode": "Los archivos de <name>{{title}}</name> se eliminarán del disco. No se puede deshacer."
     },
-    "deleted": "Se eliminó “{{title}}”"
+    "deleted": "Se eliminó “{{title}}”",
+    "deleteFromArr": "Quitar también de {{service}}",
+    "deleteFromArrHint": {
+      "radarr": "Quita la película de Radarr, para que no se vuelva a descargar. Sin marcar, Radarr la conserva y puede volver a descargarla.",
+      "sonarr": "Deja de supervisar estos episodios en Sonarr, para que no se vuelvan a descargar, y quita la serie cuando ya no le queden archivos."
+    }
   },
   "edit": {
     "menu": {

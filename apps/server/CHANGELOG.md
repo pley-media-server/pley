@@ -22,9 +22,10 @@ describes how they are made.
 - Settings → General has a Date format and a Time format for every device:
   each app's Automatic writes dates and times in them.
 - An administrator can delete a movie, a season or an episode, files
-  included, from its More menu in the web app. Pley deletes the files, which
-  needs write access to the media folders, or Settings → Requests has Radarr
-  or Sonarr delete them, then keep the title unmonitored or remove it.
+  included, from its More menu in the web app, once **Let administrators
+  delete titles** is on in Settings → Server (Pley needs write access to the
+  media folders). Where Radarr or Sonarr is connected, the confirmation can
+  remove the title from it too, so it isn't downloaded again.
 
 ### Changed
 

@@ -124,8 +124,9 @@ In the web and desktop apps only, for now.
 - Approved requests go to Radarr and Sonarr, with download progress and a
   notification once it's ready.
 - Administrators delete a movie, a season or an episode, files included,
-  from the web app or an Android phone: Pley deletes the files, or has
-  Radarr and Sonarr delete them and stop downloading the title.
+  from the web app or an Android phone, once the server's settings allow
+  it, and may remove it from Radarr or Sonarr at the same time, so it isn't
+  downloaded again.
 
 ## Accounts
 

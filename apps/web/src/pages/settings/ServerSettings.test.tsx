@@ -67,6 +67,23 @@ describe("ServerSettings", () => {
     expect(screen.getByRole("switch", { name: "Apps by other publishers" })).toBeChecked();
   });
 
+  it("lets administrators delete titles once turned on, and not before", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/settings": () => ({ ...SETTINGS, allow_deletes: false }),
+      "GET /api/system": () => ({}),
+      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
+    });
+    renderWithProviders(<ServerSettings />);
+    const toggle = await screen.findByRole("switch", { name: "Let administrators delete titles" });
+    expect(toggle).not.toBeChecked();
+
+    await user.click(toggle);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Settings saved")).toBeInTheDocument();
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ allow_deletes: true }));
+  });
+
   it("shows the metadata language's country until one is chosen, and saves the one chosen", async () => {
     const user = userEvent.setup();
     const requests = mockApi({

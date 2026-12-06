@@ -330,6 +330,7 @@ interface ItemDetail extends ItemSummary {
   crew: Credit[];                   // creators, directors, writers, producers
   in_watchlist: boolean;            // in the user's My List (movies and shows)
   deletable: boolean;               // this request may delete it, files included (Deleting titles)
+  delete_leaves?: "radarr" | "sonarr"; // where deletable: the connected service it may leave too
   book?: Book;                      // audiobooks only
 }
 
@@ -1832,7 +1833,7 @@ user's watch state and their access are unchanged.
 | DELETE | `/api/items/{id}/artwork/{kind}` | `admin` | `204`; back to local or downloaded artwork |
 | POST | `/api/items/{id}/refresh` | `admin` | `202`: re-fetch metadata from the item's source |
 | POST | `/api/items/{id}/analyze` | `admin` | `202`: find the intro and credits again |
-| DELETE | `/api/items/{id}` | `admin` | `204`: a movie, a season or an episode, files included, deleted by Pley or through Radarr or Sonarr; `409` with a `code` when it can't be ([Deleting titles](#deleting-titles)) |
+| DELETE | `/api/items/{id}` | `admin` | `?from_arr=true`: removed from Radarr or Sonarr too. `204`: a movie, a season or an episode, files included, deleted by Pley; `403` where `allow_deletes` is off; `409` with a `code` when it can't be ([Deleting titles](#deleting-titles)) |
 | GET | `/api/items/{id}/subtitles/search` | `play` | `{ results: SubtitleResult[] }` ([Added subtitles](#added-subtitles)) |
 | POST | `/api/items/{id}/subtitles` | `play` | `201` `SubtitleTrack` ([Added subtitles](#added-subtitles)) |
 | DELETE | `/api/items/{id}/subtitles/{index}` | `play` | `204`; an added track of the title, by an administrator or whoever added it |
@@ -1927,14 +1928,16 @@ user's watch state and their access are unchanged.
 
 ### Deleting titles
 
-An administrator deletes a movie, a season or an episode, files included.
-`ItemDetail.deletable` says whether the request may (an administrator's,
-for a movie, a season or an episode, and where Radarr or Sonarr deletes it,
-the service has an address and a key); the web app and Android's phones
-offer Delete then. Of apps, only Pley's own allowed `server` may, which a
-TV's code never is.
+An administrator deletes a movie, a season or an episode, files included,
+where the server's `allow_deletes` setting lets administrators (off by
+default; only the web app changes settings). `ItemDetail.deletable` says
+whether the request may (an administrator's, for a movie, a season or an
+episode, where `allow_deletes` is on); the web app and Android's phones
+offer Delete then. Of apps, only Pley's own allowed `server`, on an
+administrator's profile by that administrator, may, which a TV's code never
+is. With `allow_deletes` off, the route is `403` for everyone.
 
-Pley deletes the files itself, by default:
+Pley deletes the files itself:
 
 - Each of the title's files must be in one of its library's folders, its
   folder's links resolved; a file outside them, or a folder, is refused and
@@ -1947,34 +1950,43 @@ Pley deletes the files itself, by default:
 - Pley needs write access to the media folders for this: a folder mounted
   read-only is refused with `no_write`.
 
-Where `radarr_deletes` or `sonarr_deletes` is on, Radarr deletes movies and
-Sonarr seasons and episodes instead, at the address and with the key saved
-in Settings → Requests, and Pley needs no write access:
+The library is then scanned where the files were, and the title leaves it
+as when its files are deleted by hand.
 
-- Each of the title's files must be one the service keeps: the same name
-  and size, whatever folder the service sees it in. A title with a file
-  it doesn't keep (another copy, a `.strm` file) is left whole, and
-  nothing is deleted.
-- The service deletes those files, never their folders. Then it keeps the
-  title unmonitored, so it isn't downloaded again: a movie, a season's
-  episodes and the season, or the episodes an episode's file held.
-  `radarr_delete_removes` removes the movie from Radarr instead, and
-  `sonarr_delete_removes` a show from Sonarr once it has no files left.
-
-When Pley deletes the files, Radarr and Sonarr aren't told: one that still
+With `?from_arr=true`, the title leaves the service that keeps it too, so
+it isn't downloaded again: Radarr for a movie, Sonarr for a season or an
+episode, at the address and with the key saved in Settings → Requests.
+`ItemDetail.delete_leaves` names the service where it has both
+(`"radarr"` or `"sonarr"`), and the apps offer it then, as a box off until
+ticked. Without it, Radarr and Sonarr aren't told, and one that still
 monitors the title may download it again.
 
-Either way, the library is then scanned where the files were, and the title
-leaves it as when its files are deleted by hand.
+- The service is asked first which it has: the movie with the title's TMDB
+  id, the show with its TheTVDB or TMDB id. One that doesn't have it, or a
+  title without the id, is refused with `not_in_arr` before anything is
+  deleted.
+- Sonarr's files of the title are those with the name and size of one of
+  Pley's, whatever folder Sonarr sees them in, so episodes Sonarr numbers
+  otherwise are still the right ones; where none is, the episodes of the
+  same numbers. A file of an episode Pley doesn't have stays Sonarr's.
+- Once the files are deleted, Radarr removes the movie. Sonarr unmonitors
+  the episodes (a season's every episode, and the season; an episode's
+  own, with the others its file held), then rescans the show, for its
+  files to leave Sonarr too; where those were all the show's files, Sonarr
+  removes the show instead.
+- The service deletes no file: a movie or a show is removed with
+  `deleteFiles=false`, and with an import list exclusion, so a list doesn't
+  add it back.
 
 Refusals are `409` with a `message` in the account's language and a
 `code`: `no_files`, `not_in_library` (a file isn't in the library's folders,
 which the message names), `no_write` (Pley may not delete files there), and
-through Radarr or Sonarr `arr_not_set` (the service has no address or key),
-`not_in_arr` (it doesn't have the title), `file_not_in_arr` (it doesn't keep
-one of the files, which the message names) and `arr_failed` (it failed or
-refused, in its words). Files deleted before a failure are scanned for all
-the same. Other kinds are `400`.
+with `from_arr`, `arr_not_set` (the service has no address or key),
+`not_in_arr` (it doesn't have the title), `arr_failed` (it failed or
+refused, before anything was deleted) and `arr_failed_after` (the files
+were deleted, then it failed or refused; the title is still in it). Files
+deleted before a failure are scanned for all the same. Other kinds are
+`400`.
 
 ### Added subtitles
 
@@ -2571,9 +2583,8 @@ one of an audiobook library is refused (`400`).
   fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused"; // asked for again after
                                   // the player's last session failed, or refused a seek: why, for the server's log
                                   // alone. Unknown values are left out
-  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), or
-                                  // how a refused seek failed ("SEEK_NOT_LANDED"), for the log alone: letters,
-                                  // digits and `_`, at most 64; anything else is left out
+  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), for the
+                                  // log alone: letters, digits and `_`, at most 64; anything else is left out
   caps?: {                        // what the client decodes natively (left out: nothing)
     containers: string[];         // ["mp4","m4v","mov","webm","mp3","m4a","flac","ogg","wav"]
     video_codecs: string[];       // ["h264","hevc","vp9","av1"]
@@ -5224,6 +5235,8 @@ interface Settings {
                                     // saved on before, it stays
   scan_interval_minutes: number;    // 0 disables periodic scans
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
+  allow_deletes: boolean;           // administrators may delete titles, files included (Deleting titles);
+                                    // default false
   detect_markers: boolean;          // find intros and credits in the background (default true)
   seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
@@ -5264,10 +5277,6 @@ interface Settings {
   radarr_minimum_availability: "announced" | "in_cinemas" | "released"; // when Radarr may take a release
                                     // (default "released")
   radarr_search: boolean;           // search as soon as a movie is added (default true)
-  radarr_deletes: boolean;          // Radarr deletes a movie an administrator deletes; false (default) = Pley
-                                    // does (Deleting titles)
-  radarr_delete_removes: boolean;   // a movie Radarr deletes is removed from it; false (default) = kept there
-                                    // unmonitored
   sonarr_url: string;               // "http://localhost:8989"; "" = no Sonarr
   sonarr_api_key?: string;          // as radarr_api_key
   sonarr_api_key_set: boolean;
@@ -5278,9 +5287,6 @@ interface Settings {
   sonarr_anime_root_folder: string;
   sonarr_season_folders: boolean;   // a folder for each season (default true)
   sonarr_search: boolean;           // search for the seasons asked for as soon as they're added (default true)
-  sonarr_deletes: boolean;          // as radarr_deletes, for seasons and episodes
-  sonarr_delete_removes: boolean;   // a show left with no files once Sonarr deletes some is removed from it;
-                                    // false (default) = kept there, what was deleted unmonitored
 }
 
 interface ArrOptions {

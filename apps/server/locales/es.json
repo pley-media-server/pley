@@ -57,12 +57,13 @@
       "rootFolder": "elige la carpeta raíz de {{service}} en Ajustes → Solicitudes"
     },
     "delete": {
-      "notSet": "Pley elimina los títulos a través de {{service}}: añade su dirección y su clave de API en Ajustes → Solicitudes",
-      "notThere": "{{service}} no tiene este título, así que Pley no puede eliminarlo",
-      "notTheirs": "{{service}} no gestiona {{file}}, así que Pley no puede eliminar este título",
+      "notSet": "{{service}} no está conectado: añade su dirección y su clave de API en Ajustes → Solicitudes, o elimina el título solo de Pley",
+      "notThere": "{{service}} no tiene este título: no se ha eliminado nada. Elimínalo solo de Pley, sin quitarlo de {{service}}",
+      "noId": "Pley no conoce ningún identificador con el que buscar este título en {{service}}: no se ha eliminado nada. Identifícalo primero, o elimínalo solo de Pley",
       "noFiles": "este título no tiene archivos que eliminar",
       "notInLibrary": "{{file}} no está en ninguna de las carpetas de la biblioteca, así que Pley no lo eliminará",
-      "noWrite": "Pley no puede eliminar archivos en las carpetas de esta biblioteca: dale permiso de escritura en ellas o haz que Radarr y Sonarr eliminen los títulos en Ajustes → Solicitudes"
+      "noWrite": "Pley no puede eliminar archivos en las carpetas de esta biblioteca: dale permiso de escritura en ellas",
+      "arrAfter": "los archivos se han eliminado, pero el título sigue en Radarr o Sonarr: {{why}}"
     }
   }
 }
