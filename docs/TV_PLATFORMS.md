@@ -155,9 +155,9 @@ from then. Both Samsung apps share the rule, pinned by
 
 ### Up Next
 
-Up Next (the next episode, or the next title of a playlist or collection)
-comes as credits that run to the end of the file begin: credits ending
-within 15 s of the end, where only a studio's logo or black follows.
+Up Next (the next episode, or the next title of a playlist, a collection or
+a shuffle) comes as credits that run to the end of the file begin: credits
+ending within 15 s of the end, where only a studio's logo or black follows.
 Seeking back into them doesn't bring it again. Its card, the next title's
 name without a picture, counts down 10 s in Play now, as on Android TV:
 "Play now (7)", with a sweep that fills the button smoothly from its left
@@ -169,6 +169,20 @@ of a show after music every episode shares) bring Skip Credits alone, and
 Up Next comes at the end of the file, as it does for a file without
 credits. `packages/tv/test/fixtures/markers.json` pins which credits bring
 it, for the native app too.
+
+### Shuffle
+
+A show's or a season's page with more than one episode has Shuffle after
+Watched, as on Android TV: its episodes in a random order (a show's without its Specials, as
+the server picks them, `GET /api/items/{id}/episodes?shuffle=true`), played
+as a queue, each once. Up Next, autoplay and Next follow that order, and
+after the last episode the player closes. While an episode of a show plays,
+Shuffle in the control row (after Chapters and Speed) turns it on or off,
+as the web player's does: on, the show's other episodes come after this one
+in a random order; off, the episodes after it in order. Its name says
+"Shuffle on" and its icon takes the accent while it is on. It isn't offered
+for an episode played through a playlist or a collection. Both Samsung apps
+share the rules, pinned by `packages/tv/test/fixtures/shuffle.json`.
 
 ### Live TV
 
@@ -297,8 +311,8 @@ Play would, in place of what plays:
 - a movie or an episode in the player, from the place sent, else where
   Play resumes, with the audio and subtitles sent (`-1`: none) for that
   play, in place of the saved ones, which stay for a track its file
-  doesn't have; a show or a season its next episode. The quality is the
-  TV's own;
+  doesn't have; a show or a season its next episode, or shuffled its
+  episodes as its Shuffle plays them. The quality is the TV's own;
 - an album or an artist as the music's queue, in order or shuffled, with
   Now Playing; a track its album from it, at the place sent;
 - a playlist as its page plays it: music as the queue, video in the
@@ -872,9 +886,10 @@ Tizen's player doesn't say how fast it downloads),
 Chapters opening the chapters' cards, Skip Intro and Skip Credits (on their own for 8 seconds,
 then with the controls over the scrubber, where Up reaches them, as on Android TV and as
 [Skip Intro and Skip Credits](#skip-intro-and-skip-credits) describes), Up
-Next (the next episode, or the next in a playlist or collection, at
-credits that run to the end of the file, else at its end, as
-[Up Next](#up-next) describes),
+Next (the next episode, or the next in a playlist, a collection or a
+shuffle, at credits that run to the end of the file, else at its end, as
+[Up Next](#up-next) describes), Shuffle on a show's or a season's page and
+in the control row ([Shuffle](#shuffle)),
 recovering by itself from stalls and a server out of reach, and Try again
 when it can't play. Back on its first screen asks "Exit Pley?". As on
 Android TV, its music pauses while the app is hidden (a hidden app gives
@@ -1154,7 +1169,9 @@ glow behind them would show its edges where a picture ends.
   its own from entering a segment or from Up Next's card going, then only
   with the controls); `countdown-fill.json` pins how far the sweep across
   Up Next's Play now reaches between the countdown's seconds, and its
-  steps with Reduce motion. Where the Android app is stricter (a
+  steps with Reduce motion; `shuffle.json` pins where Shuffle is offered,
+  what plays after each episode of a shuffle, and the order Shuffle turned
+  on in the player makes. Where the Android app is stricter (a
   token answer without `token_type`, a device code without `expires_in`),
   the native app follows it, and its test says which fixture case it
   answers differently.

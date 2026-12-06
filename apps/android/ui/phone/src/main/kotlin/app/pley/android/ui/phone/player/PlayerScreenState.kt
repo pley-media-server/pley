@@ -78,6 +78,10 @@ class PlayerScreenState(
     /** An episode: Next episode is offered. */
     val episode: Boolean by derivedStateOf { ui.value.subtitle != null }
 
+    /** Shuffle is offered (an episode of a show, not in a playlist or a collection), and whether it is on. */
+    val canShuffle: Boolean by derivedStateOf { ui.value.canShuffle }
+    val shuffled: Boolean by derivedStateOf { ui.value.shuffled }
+
     /**
      * The server has said how the item plays, or it plays from a download
      * or a drive: the bottom row's choices are known (a drive's own tracks

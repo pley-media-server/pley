@@ -1600,6 +1600,88 @@
         }
       }
     },
+    "Shuffle is now off. Episodes will play in order." : {
+      "comment" : "Said over the picture as Shuffle is turned off in the player.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modo aleatorio está desactivado. Los episodios se reproducirán en orden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随机播放已关闭。剧集将按顺序播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨機播放已關閉。集數將依序播放。"
+          }
+        }
+      }
+    },
+    "Shuffle is now on. Episodes will play in a random order." : {
+      "comment" : "Said over the picture as Shuffle is turned on in the player.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随机播放已开启。剧集将以随机顺序播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨機播放已開啟。集數將以隨機順序播放。"
+          }
+        }
+      }
+    },
     "Sign in again to play." : {
       "comment" : "Now Playing: music stopped because nobody is signed in.",
       "localizations" : {
@@ -2211,6 +2293,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此項目沒有可播放的檔案。"
+          }
+        }
+      }
+    },
+    "This show has no other episodes to shuffle." : {
+      "comment" : "Said over the picture when Shuffle is turned on for a show with only the episode playing.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta serie no tiene otros episodios que mezclar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette série n’a pas d’autre épisode à mélanger."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten serial nie ma innych odcinków do odtwarzania losowego."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这部剧没有其他剧集可随机播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這部劇沒有其他集數可隨機播放。"
           }
         }
       }

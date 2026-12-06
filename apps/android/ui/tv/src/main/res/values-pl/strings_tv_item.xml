@@ -6,6 +6,7 @@
     <string name="tv_item_resume_episode">Wznów %1$s</string>
     <string name="tv_item_unavailable">Niedostępne</string>
     <string name="tv_item_from_start">Od początku</string>
+    <string name="tv_item_shuffle">Odtwarzaj losowo</string>
     <string name="tv_item_mark_watched">Oznacz jako obejrzane</string>
     <string name="tv_item_mark_unwatched">Oznacz jako nieobejrzane</string>
     <string name="tv_item_tracks">Dźwięk i napisy</string>

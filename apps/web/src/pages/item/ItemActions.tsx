@@ -10,7 +10,7 @@ import { useAuth } from "@/auth";
 import { useListMenu } from "@/components/lists/ListMenu";
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu";
 import { useToast } from "@/components/Toast";
-import { IconButton } from "@/components/ui";
+import { ActionButton } from "@/components/ui";
 import { downloadName, fileUrl, saveFile } from "@/lib/download";
 import { formatBytes } from "@/lib/format";
 import { appShell } from "@/lib/shell";
@@ -57,17 +57,15 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
       <Menu
         // Opens leftwards: the button sits at the end of the row (near the edge on phones).
         trigger={({ open, toggle }) => (
-          <IconButton
+          <ActionButton
             label={t("actions.more")}
-            size="lg"
+            icon={<Ellipsis className="size-5" />}
+            noTip={open}
+            active={open}
             aria-haspopup="menu"
             aria-expanded={open}
-            active={open}
-            className="bg-surface-3/80 hover:bg-border max-sm:size-11"
             onClick={toggle}
-          >
-            <Ellipsis className="size-5" />
-          </IconButton>
+          />
         )}
       >
         {(close) => (

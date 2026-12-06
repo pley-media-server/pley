@@ -1281,6 +1281,7 @@ html.avplay .engine-host { background: transparent; }
   transition: transform 120ms var(--unfocus-ease);
 }
 .pbtn.big { width: 44px; height: 44px; }
+.pbtn.on { color: var(--accent); }
 .pbtn[data-focused] { background: var(--accent); color: var(--on-accent); transform: scale(1.08); transition: transform 150ms var(--focus-ease); }
 .pbtn[data-pressed] { background: var(--accent-bright); }
 .pbtn-label {

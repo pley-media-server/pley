@@ -162,6 +162,7 @@ fun itemPage(input: PageInput): ItemPage {
         partOf = input.partOf.map { CollectionRef(it.id, it.title) },
         primary = primary,
         fromStart = primary.kind == PrimaryAction.Kind.Resume,
+        shuffle = container && episodeCount(d, input) > 1,
         watched = watched,
         myList = if (kind.listable) d.inWatchlist else null,
         userRating = d.userState.rating?.roundToInt()?.coerceIn(0, 10)?.takeIf { it > 0 },
@@ -178,6 +179,15 @@ fun itemPage(input: PageInput): ItemPage {
         related = if (kind == ItemKind.Movie || kind == ItemKind.Show) input.related.distinctBy { it.id }.filter { it.id != d.id } else emptyList(),
         seasons = seasons(input, onDeck, locale, words),
     )
+}
+
+/**
+ * How many episodes a show or a season has, for Shuffle: a season's own
+ * episodes once they are listed, else the server's count.
+ */
+private fun episodeCount(d: ItemDetail, input: PageInput): Int {
+    val own = input.episodes?.takeIf { d.kind == ItemKind.Season && input.selectedSeason == d.id }
+    return own?.size ?: d.leafCount ?: 0
 }
 
 /** A show's or season's button: its next episode, "Resume S2 · E5" or "Play S1 · E1". */

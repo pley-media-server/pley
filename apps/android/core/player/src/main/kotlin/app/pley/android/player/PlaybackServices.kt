@@ -26,7 +26,7 @@ data class PlayRequest(
      * `null` keeps the remembered or default one.
      */
     val subtitleIndex: Long? = null,
-    /** A playlist or collection to keep playing from, in order. */
+    /** A playlist, a collection or a shuffled show to keep playing from, in its order. */
     val queue: PlayQueue? = null,
     /**
      * A video on a drive plugged into the TV, by its path: it plays as it
@@ -74,6 +74,12 @@ sealed interface PlayQueue {
 
     /** A Home row of several collections of one title, played through in the row's order. */
     data class MergedCollection(val collectionIds: List<Long>) : PlayQueue
+
+    /**
+     * Shuffle: the episodes of a show or a season ([of]) in a random order
+     * ([episodeIds], as the server shuffled them), each played once.
+     */
+    data class Shuffled(val of: Long, val episodeIds: List<Long>) : PlayQueue
 }
 
 /**

@@ -47,6 +47,8 @@ extension FixtureServer {
         var ratingRefusal: Int?
         /// The items read ahead, in order.
         var prefetches: [Int] = []
+        /// `GET /api/items/{id}/episodes?shuffle=true`'s order, by show or season, as a test sets it.
+        var shuffled: [Int: [Int]] = [:]
     }
 
     // MARK: Knobs
@@ -101,6 +103,15 @@ extension FixtureServer {
     /// The rating item `id` has now; `nil` when never rated, `.some(nil)` when taken away.
     public func rating(_ id: Int) -> Double?? {
         state.withLock { $0.browse.ratings[id] }
+    }
+
+    /// The "random" order `GET /api/items/{id}/episodes?shuffle=true`
+    /// answers for show or season `id` from now on. Without one, a show's
+    /// or a season's episodes come in order, and shuffled backwards: the
+    /// fixtures' (Severance, 201, and its season 202), or the episodes
+    /// added with `showId` `id`.
+    public func setShuffledEpisodes(_ id: Int, _ ids: [Int]) {
+        state.withLock { $0.browse.shuffled[id] = ids }
     }
 
     /// The items `POST /api/items/{id}/prefetch` was asked for, in order.
@@ -272,6 +283,17 @@ extension FixtureServer {
                 guard let items = children(id) else { return notFound(request.path) }
                 return json(200, ["items": items.map { patched(s, $0) }])
             }
+        case ("GET", 4, "items") where parts[3] == "episodes":
+            guard let id = Int(parts[2]) else { return nil }
+            return withToken(&s, request, scope: "library") { s, _ in
+                let shuffle = request.query["shuffle"] == "true"
+                if shuffle, let ids = s.browse.shuffled[id] { return json(200, ["ids": ids]) }
+                guard let ids = episodes(s, id) else {
+                    return detailJSON(s, id) == nil && s.playables[id] == nil ? notFound(request.path)
+                        : json(400, ["code": "bad_request", "message": "not a show or a season"])
+                }
+                return json(200, ["ids": shuffle ? Array(ids.reversed()) : ids])
+            }
         case ("GET", 4, "items") where parts[3] == "related":
             guard let id = Int(parts[2]), !playsVideo(s, id) else { return nil }
             return withToken(&s, request, scope: "library") { s, _ in
@@ -418,6 +440,17 @@ extension FixtureServer {
         case 302: tracks
         default: nil
         }
+    }
+
+    /// A show's or a season's episodes in order, without a show's
+    /// Specials: Severance's (201 and its season 202, from the fixtures),
+    /// or the playables of show `id`; `nil` for anything else.
+    private static func episodes(_ s: State, _ id: Int) -> [Int]? {
+        if id == 201 || id == 202 { return (children(202) ?? []).compactMap { $0["id"] as? Int } }
+        let own = s.playables.values.filter { $0.showId == id && ($0.episode?.season ?? 0) > 0 }
+        guard !own.isEmpty else { return nil }
+        return own.sorted { ($0.episode?.season ?? 0, $0.episode?.number ?? 0, $0.itemId)
+            < ($1.episode?.season ?? 0, $1.episode?.number ?? 0, $1.itemId) }.map(\.itemId)
     }
 
     /// The music fixtures beside `items/track_detail.json`: its artist, Nils

@@ -159,7 +159,8 @@ pub fn notice(from: Option<&str>) -> String {
 /// Finds what `cast` plays, as the app's own Play on that page does: a movie or an episode
 /// itself, from `start_ms` when given, else where Play resumes, with the tracks sent (a track its
 /// file doesn't have leaves the saved choices); a show or a season its next episode (On Deck)
-/// where Play resumes it; a track its album from that track; an album, an artist
+/// where Play resumes it, or with `shuffle` its episodes in a random order, as its Shuffle plays
+/// them; a track its album from that track; an album, an artist
 /// (album after album) or an audio playlist its tracks, shuffled from a random one with
 /// `shuffle`; a video playlist its first entry (a random one shuffled), the playlist going on as
 /// its queue; a channel live. `seed` picks the random start. Blocking: it runs on the task pool.
@@ -191,6 +192,11 @@ pub fn resolve(api: &Api, cast: &Cast, seed: f64) -> Result<CastPlay, ApiError> 
             subtitle_index: cast.subtitle_index,
             ..video(id, start_ms)
         }),
+        // As the page's Shuffle: the episodes in the server's random order, each once.
+        ItemKind::Show | ItemKind::Season if cast.shuffle => match PlayQueue::shuffled(id, api.episodes(id, true)?) {
+            Some(request) => CastPlay::Video(request),
+            None => CastPlay::Nothing,
+        },
         // A place named with a show isn't its next episode's: that starts where Play resumes it.
         ItemKind::Show | ItemKind::Season => match api.on_deck(id)? {
             Some(episode) => CastPlay::Video(video(episode.id, None)),

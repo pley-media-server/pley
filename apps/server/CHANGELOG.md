@@ -14,11 +14,37 @@ describes how they are made.
 - German (`de`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
+- Shows and seasons have a Shuffle button, which plays their episodes in a
+  random order, each once; a show's leaves out its Specials. The player's
+  Shuffle does the same from the episode playing, and turned off goes on
+  with the next episodes in order.
+- A show's and a season's page in the web app have Play from the
+  beginning, which plays their first episode from its start, and an
+  episode's page always has it too.
 
 ### Changed
 
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on
   the Dashboard and in Playback details.
+- In the web app, the buttons beside Play, on a title's, a playlist's or a
+  collection's page, are square icons, each named in a tip on hover; a
+  title's come in this order: from the beginning, My List, Watched,
+  Shuffle, then Play on…. Play on… has a Shuffle switch where the page
+  has Shuffle, in place of a Shuffle on… button of its own, as on
+  Android.
+- The web player shows how a video plays at the top right, as the other
+  apps do. Its details color the way as the badge does and add this
+  device's side: the picture, dropped frames and the display.
+- The web player's controls are laid out as YouTube's: Play/Pause, the
+  volume, the time and the chapter playing on the left; Next, Play from
+  the beginning, Shuffle, Chapters, Settings and Fullscreen on the right,
+  each named in a tip. Next plays what comes next, or goes to the next
+  chapter, and is off at the end. Play from the beginning plays, paused
+  or not. While Shuffle is on, Up Next says so.
+- The web player says what changes as it plays (Shuffle, the speed,
+  subtitles, what a remote did, what failed) over the picture, at the
+  top, not in the corner over its controls. Its menus open over Up Next,
+  and the shade behind its controls fades more softly into the picture.
 
 ### Fixed
 
@@ -30,6 +56,8 @@ describes how they are made.
   devices, and a test that fails by chance is retried.
 - Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
   turned on where `/dev/mali0` has the same group as Rockchip's devices.
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.22] - 2026-12-04
 

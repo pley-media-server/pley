@@ -4,6 +4,8 @@
     <string name="tv_player_pause">Pauza</string>
     <string name="tv_player_previous">Poprzedni</string>
     <string name="tv_player_next">Następny</string>
+    <string name="tv_player_shuffle">Odtwarzaj losowo</string>
+    <string name="tv_player_shuffle_off">Wyłącz odtwarzanie losowe</string>
     <string name="tv_player_subtitles">Napisy</string>
     <string name="tv_player_audio">Dźwięk</string>
     <string name="tv_player_quality">Jakość</string>

@@ -248,6 +248,7 @@ class KodiPlayer(Player):
         self.following = None
 
     def find_next(self, reports, moments):
+        self.sought = getattr(self, "sought", 0) + 1
         moments.next_item = self.following
 
     def isPlaying(self):
@@ -407,6 +408,20 @@ class VideoTest(Wiring):
         self.player.heard(command("s1", "next"))
         self.assertEqual((xbmc.asked, xbmc.played), ([("playnext",)], []), "Kodi's queue first")
 
+
+    def test_an_episode_in_kodis_video_queue_has_no_up_next(self):
+        # A show's Shuffle: the queue says what plays next, not the show's order.
+        self.player.following = {"id": 8, "kind": "episode"}
+        queue(xbmc.PLAYLIST_VIDEO, [9, 7], 1)
+        self.start("episode")
+        self.assertEqual(getattr(self.player, "sought", 0), 0)
+        self.assertIsNone(self.player.moments.next_item)
+        self.player.heard(command("s1", "next"))
+        self.assertEqual((xbmc.asked, xbmc.played), ([], []), "the queue's last: nothing after it")
+        # On its own, it has one.
+        xbmc.PlayList.entries.clear()
+        self.start("episode")
+        self.assertEqual(self.player.sought, 1)
 
 class QualityTest(Wiring):
     """The remote's quality: Kodi's Quality setting changes, as picking it
@@ -750,6 +765,7 @@ class RequestsTest(unittest.TestCase):
         self.assertEqual(self.play()["controls"], ["play", "pause", "seek", "skip", "next", "audio", "subtitles", "quality"])
         queue(xbmc.PLAYLIST_VIDEO, [8, 9], 1)
         self.assertEqual(self.play()["controls"], ["play", "pause", "seek", "skip", "audio", "subtitles", "quality"], "the last of the queue")
+        self.assertNotIn("next", self.play(kind="episode")["controls"], "an episode too: the queue says what follows")
         queue(xbmc.PLAYLIST_MUSIC, [9], 0)
         self.assertEqual(self.play()["controls"], ["play", "pause", "seek", "skip", "next", "previous"])
 

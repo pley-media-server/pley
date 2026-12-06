@@ -248,6 +248,13 @@ pub struct MaybeItem {
     pub item: Option<ItemSummary>,
 }
 
+/// `{ ids }`: `GET /api/items/{id}/episodes`, the episodes a show or a season plays, in order or
+/// shuffled.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct EpisodeIds {
+    pub ids: Vec<i64>,
+}
+
 /// A media file of an item (apps/server/src/catalog.rs, `MediaFileDto`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MediaFile {

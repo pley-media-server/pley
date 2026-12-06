@@ -5,6 +5,7 @@ import app.pley.android.model.CollectionList
 import app.pley.android.model.CollectionRef
 import app.pley.android.model.DynamicRange
 import app.pley.android.model.DynamicRangeFilter
+import app.pley.android.model.EpisodeIds
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hub
@@ -120,6 +121,11 @@ internal class BrowseRoutes(private val s: State) {
         route("GET", "/api/items/*/next", LIBRARY) { _, c, v ->
             val item = item(v[0]) ?: return@route Reply.notFound("no such item")
             Reply.json(MaybeItem.serializer(), MaybeItem(next(item)?.let { views.summary(it, c.profile) }))
+        },
+        route("GET", "/api/items/*/episodes", LIBRARY) { call, _, v ->
+            val item = item(v[0]) ?: return@route Reply.notFound("no such item")
+            if (item.kind != ItemKind.Show && item.kind != ItemKind.Season) return@route Reply.badRequest("only a show or a season has episodes")
+            Reply.json(EpisodeIds.serializer(), EpisodeIds(episodes(item, shuffle = call.query("shuffle") == "true")))
         },
         route("GET", "/api/items/*/related", LIBRARY) { call, c, v ->
             val item = item(v[0]) ?: return@route Reply.notFound("no such item")
@@ -318,6 +324,13 @@ internal class BrowseRoutes(private val s: State) {
         val leaves = catalog.leaves(top)
         val at = leaves.indexOf(item.id)
         return leaves.getOrNull(at + 1)?.let(catalog::item)
+    }
+
+    /** A show's or a season's episodes, a show's without its Specials (season 0); [shuffle]d, in a random order. */
+    private fun episodes(item: ItemDetail, shuffle: Boolean): List<Long> {
+        val seasons = if (item.kind == ItemKind.Show) catalog.children[item.id].orEmpty().filter { catalog.item(it)?.index != 0 } else listOf(item.id)
+        val ids = seasons.flatMap(catalog::leaves)
+        return if (shuffle) ids.shuffled() else ids
     }
 
     /** Titles of the same library sharing genres, most shared first, then by rating. */

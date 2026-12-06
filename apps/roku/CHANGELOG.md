@@ -12,6 +12,14 @@ describes how they are made.
 
 - The app is in German too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the German way.
+- Shuffle on a show's page and a season's plays its episodes in a random
+  order, each once; in the player, Shuffle turns it on or off for the show
+  playing, and a show cast here shuffled plays shuffled.
+
+### Fixed
+
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.17] - 2026-12-04
 

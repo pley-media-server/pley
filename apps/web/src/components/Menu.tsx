@@ -55,7 +55,10 @@ export function Menu({
     return () => opened(false);
   }, [open]);
 
-  const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
+  const items = () =>
+    Array.from(
+      menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)') ?? [],
+    );
   useEffect(() => {
     if (open) items()[0]?.focus();
   }, [open]);

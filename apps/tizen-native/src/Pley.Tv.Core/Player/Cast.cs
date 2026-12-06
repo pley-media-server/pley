@@ -47,6 +47,8 @@ public enum ItemPlays
     Video,
     /// <summary>A show's or a season's next episode, as their Play has it.</summary>
     NextEpisode,
+    /// <summary>A show's or a season's episodes in a random order, as their Shuffle has it.</summary>
+    ShuffledEpisodes,
     /// <summary>An album's tracks, as the music's queue.</summary>
     Album,
     /// <summary>An artist's tracks, album by album.</summary>
@@ -129,13 +131,14 @@ public static class Casts
     /// <summary>
     /// What a title of <paramref name="kind"/> plays when cast here, as Play on its page does: a
     /// movie, an episode or an extra in the player (from <paramref name="startMs"/>, else where Play
-    /// resumes); a show or a season its next episode; an album or an artist its tracks as the
-    /// music's queue; a track its album from it.
+    /// resumes); a show or a season its next episode, or <paramref name="shuffle"/>d its episodes
+    /// in a random order; an album or an artist its tracks as the music's queue; a track its album
+    /// from it.
     /// </summary>
     public static ItemPlay Plays(string kind, long? startMs, bool shuffle) => kind switch
     {
         "movie" or "episode" or "extra" => new ItemPlay(ItemPlays.Video, startMs),
-        "show" or "season" => new ItemPlay(ItemPlays.NextEpisode),
+        "show" or "season" => new ItemPlay(shuffle ? ItemPlays.ShuffledEpisodes : ItemPlays.NextEpisode),
         "album" => new ItemPlay(ItemPlays.Album, Shuffle: shuffle),
         "artist" => new ItemPlay(ItemPlays.Artist, Shuffle: shuffle),
         "track" => new ItemPlay(ItemPlays.Track, startMs),
@@ -150,6 +153,9 @@ public interface ICastServer
 
     /// <summary>The episode a show's or season's Play starts; null with none.</summary>
     Task<ItemSummary?> OnDeck(long id);
+
+    /// <summary>A show's or a season's episodes (a show's without its Specials), in order or, <paramref name="shuffle"/>d, in a random order.</summary>
+    Task<IReadOnlyList<long>> Episodes(long id, bool shuffle);
 
     /// <summary>An album's tracks, an artist's albums.</summary>
     Task<IReadOnlyList<ItemSummary>> Children(long id);
@@ -302,6 +308,14 @@ public sealed class CastReceiver
                 if (next == null) return null;
                 return banner => target.Video(new PlayRequest(next.Id, next.UserState.PositionMs, false), banner);
             }
+            case ItemPlays.ShuffledEpisodes:
+            {
+                // As a show's Shuffle (ItemModel.Shuffle): its episodes as a queue, the first from where it was left.
+                var ids = await server.Episodes(detail.Id, true);
+                if (ids.Count == 0) return null;
+                var first = await server.Item(ids[0]);
+                return banner => target.Video(Plays.Shuffled(detail.Id, ids, first), banner);
+            }
             case ItemPlays.Album:
             case ItemPlays.Artist:
             {
@@ -351,6 +365,8 @@ public sealed class AppCastServer : ICastServer
     public Task<ItemDetail> Item(long id) => app.Api.Value == null ? Task.FromException<ItemDetail>(new SignedOutException()) : app.Item(id);
 
     public async Task<ItemSummary?> OnDeck(long id) => (await Api.OnDeck(id).ConfigureAwait(false)).Item;
+
+    public async Task<IReadOnlyList<long>> Episodes(long id, bool shuffle) => (await Api.Episodes(id, shuffle).ConfigureAwait(false)).Ids;
 
     public async Task<IReadOnlyList<ItemSummary>> Children(long id) => (await Api.Children(id).ConfigureAwait(false)).Items;
 

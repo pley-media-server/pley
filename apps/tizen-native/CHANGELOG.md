@@ -12,6 +12,15 @@ describes how they are made.
 
 - Pley is also in German, picked with the globe before signing in or under
   Settings → Profile → Language.
+- Shuffle on a show's or a season's page plays its episodes in a random
+  order, each once, and Shuffle in the player's controls turns it on or
+  off as an episode plays. A show or season sent from your phone with
+  Shuffle plays shuffled too.
+
+### Fixed
+
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.18] - 2026-12-04
 

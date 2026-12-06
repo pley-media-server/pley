@@ -525,6 +525,16 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
                 onSelect={() => openPanel("speed")}
               />
             )}
+            {/* An episode of a show: its other episodes after it in a random order, or in order again. */}
+            {s.canShuffle && (
+              <PlayerButton
+                fid="shuffle"
+                icon="shuffle"
+                label={s.shuffled ? t("player.controls.shuffleOn") : t("browse.actions.shuffle")}
+                on={s.shuffled}
+                onSelect={() => void c.setShuffle(!s.shuffled)}
+              />
+            )}
           </div>
           <div class="row-centre">
             {hasPrevNext && <PlayerButton fid="previous" icon="skip-back" iconSize={24} label={t("player.controls.previous")} bare onSelect={() => media("previous")} />}
@@ -607,11 +617,12 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
  * with a 20 px glyph (Play/Pause 44 and 26; the transport's 24), the glyph
  * alone until focused, its label 8 under it while focused. `bare`, the label
  * is only heard: a star says it all, and so do Previous, Play/Pause and Next.
+ * `on`: a setting it turns on and off is on (Shuffle), its glyph in the accent.
  */
-export function PlayerButton(p: { fid: string; icon: IconName; label: string; big?: boolean; bare?: boolean; iconSize?: number; onSelect: () => void }) {
+export function PlayerButton(p: { fid: string; icon: IconName; label: string; big?: boolean; bare?: boolean; on?: boolean; iconSize?: number; onSelect: () => void }) {
   return (
     <div class={`pbtn-box${p.big ? " big" : ""}`}>
-      <F class={`pbtn${p.big ? " big" : ""}`} fid={p.fid} label={p.label} onSelect={p.onSelect}>
+      <F class={`pbtn${p.big ? " big" : ""}${p.on ? " on" : ""}`} fid={p.fid} label={p.label} onSelect={p.onSelect}>
         <Icon name={p.icon} size={p.big ? 26 : p.iconSize ?? 20} />
       </F>
       {!p.bare && (

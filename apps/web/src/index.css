@@ -753,6 +753,46 @@
   mask-composite: intersect;
 }
 
+/*
+ * The player's shade behind its controls, at the top and the foot: eased
+ * from its darkest at the edge to nothing, over more of the picture, so it
+ * melts into the video with no band where it stops.
+ */
+@utility player-scrim-top {
+  background-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.72),
+    rgb(0 0 0 / 0.53) 19%,
+    rgb(0 0 0 / 0.39) 34%,
+    rgb(0 0 0 / 0.27) 47%,
+    rgb(0 0 0 / 0.2) 56.5%,
+    rgb(0 0 0 / 0.14) 65%,
+    rgb(0 0 0 / 0.09) 73%,
+    rgb(0 0 0 / 0.05) 80%,
+    rgb(0 0 0 / 0.03) 86%,
+    rgb(0 0 0 / 0.015) 91%,
+    rgb(0 0 0 / 0.005) 95%,
+    transparent
+  );
+}
+@utility player-scrim-bottom {
+  background-image: linear-gradient(
+    to top,
+    rgb(0 0 0 / 0.82),
+    rgb(0 0 0 / 0.61) 19%,
+    rgb(0 0 0 / 0.44) 34%,
+    rgb(0 0 0 / 0.31) 47%,
+    rgb(0 0 0 / 0.23) 56.5%,
+    rgb(0 0 0 / 0.16) 65%,
+    rgb(0 0 0 / 0.1) 73%,
+    rgb(0 0 0 / 0.06) 80%,
+    rgb(0 0 0 / 0.035) 86%,
+    rgb(0 0 0 / 0.017) 91%,
+    rgb(0 0 0 / 0.006) 95%,
+    transparent
+  );
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {

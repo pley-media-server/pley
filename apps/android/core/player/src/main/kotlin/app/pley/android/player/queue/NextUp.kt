@@ -14,10 +14,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * What plays after an item, fetched fresh so its watch state is today's
  * (apps/web/src/lib/videoQueue.ts, nextInQueue; fetchNext): the queue's
- * next video when playing through a playlist or collection, else the next
- * episode; movies and extras have none. An episode played from a download
- * goes on to the next one downloaded when the server doesn't answer
- * ([local]).
+ * next video when playing through a playlist or collection, or a shuffled
+ * show's next episode, else the next episode; movies and extras have
+ * none. An episode played from a download goes on to the next one
+ * downloaded when the server doesn't answer ([local]).
  */
 class NextUp(private val api: PleyApi, private val local: LocalMedia = LocalMedia.None) {
     /** Whether [kind] played from [queue] can have something next, before asking. */
@@ -32,6 +32,7 @@ class NextUp(private val api: PleyApi, private val local: LocalMedia = LocalMedi
         is PlayQueue.Playlist -> nextIn(api.playlist(queue.playlistId).entries.map { it.item }, itemId)
         is PlayQueue.Collection -> nextIn(api.collection(queue.collectionId).items, itemId)
         is PlayQueue.MergedCollection -> nextIn(api.mergedCollection(queue.collectionIds).items, itemId)
+        is PlayQueue.Shuffled -> nextOf(queue.episodeIds, itemId)?.let { api.item(it).toSummary() }
         null -> when {
             kind != ItemKind.Episode -> null
             fromDownload -> nextAway(itemId)
@@ -60,6 +61,12 @@ class NextUp(private val api: PleyApi, private val local: LocalMedia = LocalMedi
             val videos = items.filter { isPlayableVideo(it.kind) }
             val at = videos.indexOfFirst { it.id == itemId }
             return if (at < 0) null else videos.getOrNull(at + 1)
+        }
+
+        /** The id after [itemId] in [ids]; `null` when it is the last, or isn't there. */
+        fun nextOf(ids: List<Long>, itemId: Long): Long? {
+            val at = ids.indexOf(itemId)
+            return if (at < 0) null else ids.getOrNull(at + 1)
         }
 
         /** Where [next] starts: from the start when watched, else its resume point. */

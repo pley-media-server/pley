@@ -10,6 +10,8 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.dp
 import app.pley.android.common.TestTags
 import app.pley.android.model.ItemDetail
+import app.pley.android.player.PlayQueue
+import app.pley.android.player.PlayRequest
 import app.pley.android.screens.Navigator
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.item.ItemViewModel
@@ -123,6 +125,21 @@ class ItemPageTest {
         show(movie())
         compose.onNodeWithText("Play").assertExists()
         compose.onNodeWithText("From start").assertDoesNotExist()
+    }
+
+    @Test
+    fun aShowsShufflePlaysItsEpisodesInTheServersRandomOrder() {
+        val data = show(ItemDetail(id = 10, libraryId = 2, kind = ItemKind.Show, title = "Driftline", leafCount = 3))
+        data.shuffled[10] = listOf(33, 31, 32)
+        compose.onNodeWithText("Shuffle").performClick()
+        compose.waitForIdle()
+        assertEquals(PlayRequest(itemId = 33, queue = PlayQueue.Shuffled(10, listOf(33, 31, 32))), data.played.single())
+    }
+
+    @Test
+    fun aMovieHasNoShuffle() {
+        show(movie())
+        compose.onNodeWithText("Shuffle").assertDoesNotExist()
     }
 
     @Test

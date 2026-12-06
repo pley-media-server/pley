@@ -1,15 +1,16 @@
 import { useTranslation } from "react-i18next";
-import { Play } from "lucide-react";
+import { Play, RotateCcw, Shuffle } from "lucide-react";
 import { useChildren, useOnDeck } from "@/api/hooks";
 import type { ItemDetail } from "@/api/types";
 import { CardSkeleton, MediaCard } from "@/components/cards";
 import { PartOfCollections } from "@/components/lists/PartOfCollections";
 import { PlayOn } from "@/components/PlayOn";
 import { StarRating } from "@/components/StarRating";
-import { Button, SectionTitle } from "@/components/ui";
+import { ActionButton, Button, SectionTitle } from "@/components/ui";
 import { episodeLabel } from "@/lib/format";
 import { useElementWidth } from "@/lib/hooks";
 import { usePlayItem } from "@/lib/usePlayItem";
+import { useFromBeginning, useShuffleEpisodes } from "@/lib/videoQueue";
 import { playIntent } from "@/player/preload";
 import { CastRow, CrewRows, hasCrew } from "./Credits";
 import { ExtrasRow } from "./Extras";
@@ -33,6 +34,7 @@ import {
 export function ShowView({ item }: { item: ItemDetail }) {
   const { t } = useTranslation(["item", "common"]);
   const play = usePlayItem();
+  const shuffle = useShuffleEpisodes();
   const seasons = useChildren(item.id);
   const onDeck = useOnDeck(item.id);
   const [gridRef, gridWidth] = useElementWidth<HTMLDivElement>();
@@ -41,6 +43,9 @@ export function ShowView({ item }: { item: ItemDetail }) {
 
   const ep = onDeck.data;
   const resuming = ep && ep.user_state.position_ms > 0 && !ep.user_state.watched;
+  const fromBeginning = useFromBeginning(item, !!item.leaf_count);
+  // Offered when Play would play another episode, or this one part way through.
+  const canRestart = onDeck.isSuccess && fromBeginning.first != null && (ep?.id !== fromBeginning.first || !!resuming);
   const playLabel = ep
     ? t(resuming ? "resumeEpisode" : "playEpisode", { episode: episodeLabel(ep) })
     : t("common:actions.play");
@@ -80,10 +85,19 @@ export function ShowView({ item }: { item: ItemDetail }) {
             >
               {playLabel}
             </Button>
-            {/* The device plays the episode its own Play would. */}
-            {item.leaf_count || ep ? <PlayOn kind="item" cast={() => ({ item_id: item.id })} /> : null}
+            {canRestart ? (
+              <ActionButton label={t("fromBeginning")} icon={<RotateCcw className="size-5" />} onClick={fromBeginning.play} />
+            ) : null}
             <MyListButton item={item} />
             <WatchedButton item={item} />
+            {/* Every episode but the Specials, in a random order. */}
+            {(item.leaf_count ?? 0) > 1 ? (
+              <ActionButton label={t("shuffle")} icon={<Shuffle className="size-5" />} onClick={() => void shuffle(item)} />
+            ) : null}
+            {/* The device plays the episode its own Play would, or with Shuffle, as Shuffle does. */}
+            {item.leaf_count || ep ? (
+              <PlayOn kind="item" iconOnly shuffles={(item.leaf_count ?? 0) > 1} cast={() => ({ item_id: item.id })} />
+            ) : null}
             <MoreActions item={item} />
           </div>
           <ItemRequestLine item={item} />

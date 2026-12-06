@@ -370,6 +370,39 @@ fn the_audio_key_opens_audio_and_back_returns_to_its_button() {
 }
 
 #[test]
+fn shuffle_shows_beside_speed_for_an_episode_and_ok_turns_it_on_and_off() {
+    let mut episode = Fake::episode();
+    episode.state.shuffle = Some(false);
+    let mut pl = Player::new(episode);
+    pl.press(Key::Down);
+    for _ in 0..4 {
+        if pl.focus() == Some(Target::Button(Btn::Shuffle)) {
+            break;
+        }
+        pl.press(Key::Left);
+    }
+    assert_eq!(pl.focus(), Some(Target::Button(Btn::Shuffle)));
+    pl.wait(0.5);
+    assert!(pl.shows("Turn shuffle on"));
+    pl.press(Key::Ok);
+    assert_eq!(pl.p.calls, [Call::Shuffle]);
+    // It stays where it was, now saying what pressing it again does.
+    assert_eq!(pl.focus(), Some(Target::Button(Btn::Shuffle)));
+    pl.wait(0.5);
+    assert!(pl.shows("Turn shuffle off"));
+    pl.press(Key::Left);
+    assert_eq!(pl.focus(), Some(Target::Button(Btn::Speed)));
+
+    // A movie has none.
+    let mut movie = Player::new(Fake::movie());
+    movie.press(Key::Down);
+    for _ in 0..4 {
+        movie.press(Key::Left);
+        assert_ne!(movie.focus(), Some(Target::Button(Btn::Shuffle)));
+    }
+}
+
+#[test]
 fn choosing_a_subtitle_track_closes_the_panel_and_the_look_keeps_it_open() {
     let mut pl = Player::new(Fake::episode());
     pl.open_row_at(Btn::Subtitles);

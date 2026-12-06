@@ -87,7 +87,8 @@ interface CastReceiver {
  * in the player, from `start_ms` when given, else where Play resumes, with
  * the audio and subtitles the remote picked when it says (for this play
  * only: the profile's saved choices stay as they are); a
- * show or a season its next episode; a track, an album or an artist in
+ * show or a season its next episode, or with `shuffle` its episodes in a
+ * random order, each once, as its page's Shuffle; a track, an album or an artist in
  * the music player, shuffled with `shuffle`, else a track from `start_ms`
  * when given; a playlist in order from its
  * first entry (a random one with `shuffle`), video as a queue in the
@@ -203,6 +204,7 @@ internal class ServerCastReceiver(
 
     private suspend fun item(itemId: Long, cast: ServerEvent.Cast, from: CastFrom) {
         val item = itemOf(itemId) ?: return
+        if (cast.shuffle && (item.kind == ItemKind.Show || item.kind == ItemKind.Season)) return shuffled(itemId, from)
         when (val target = data.playItem.resolve(item, fromStart = false)) {
             is PlayTarget.Video -> {
                 // Where the title starts and its tracks, when the remote says: a show's or a season's episode
@@ -234,6 +236,13 @@ internal class ServerCastReceiver(
             }
             PlayTarget.NothingToPlay -> Unit
         }
+    }
+
+    /** A show's or a season's episodes in the random order the server picks, as a queue: nothing when it has none. */
+    private suspend fun shuffled(itemId: Long, from: CastFrom) {
+        val ids = data.items.episodes(itemId, shuffle = true)
+        val first = ids.firstOrNull() ?: return
+        launcher.play(PlayRequest(itemId = first, queue = PlayQueue.Shuffled(itemId, ids), castFrom = from))
     }
 
     private suspend fun playlist(playlistId: Long, cast: ServerEvent.Cast, from: CastFrom) {

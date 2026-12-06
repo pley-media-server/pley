@@ -16,6 +16,9 @@
     <string name="session_up_next_episode">Następne · %1$s</string>
     <string name="session_last_episode">To ostatni odcinek</string>
     <string name="session_last_in_queue">To już ostatnia pozycja</string>
+    <string name="session_shuffle_on">Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności.</string>
+    <string name="session_shuffle_off">Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei.</string>
+    <string name="session_nothing_to_shuffle">Ten serial nie ma innych odcinków do odtwarzania losowego.</string>
 
     <string name="session_subtitles_off">Wyłączone</string>
     <string name="session_subtitles_failed">Nie udało się wczytać tych napisów.</string>

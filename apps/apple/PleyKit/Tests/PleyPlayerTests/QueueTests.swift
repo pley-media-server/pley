@@ -57,6 +57,9 @@ struct PlayQueueTests {
                                                                 position: 1))
         let data = try JSONEncoder().encode(request)
         #expect(try JSONDecoder().decode(PlayRequest.self, from: data) == request)
+        // A show shuffled too.
+        let shuffled = PlayRequest(itemId: 205, queue: PlayQueue(kind: .shuffle, id: 201, itemIds: [205, 203, 204]))
+        #expect(try JSONDecoder().decode(PlayRequest.self, from: JSONEncoder().encode(shuffled)) == shuffled)
         // Requests from before queues still read.
         let old = try JSONDecoder().decode(PlayRequest.self, from: Data(#"{"itemId":5,"fromStart":false}"#.utf8))
         #expect(old.queue == nil && old.itemId == 5)
@@ -134,6 +137,117 @@ struct QueueControllerTests {
         rig.engine.emit(.ended)
         try await until("the card") { rig.controller.state.upNext != nil }
         #expect(rig.controller.state.upNext?.itemId == 53)
+        await rig.controller.close()
+    }
+}
+
+/// Episodes `ids` of show `show`'s season 1, 60 s each, each followed by
+/// the next (`GET /api/items/{id}/next`); the first plays, through `queue`
+/// when given.
+@MainActor
+private func showRig(_ ids: [Int], show: Int, queue: PlayQueue? = nil) async throws -> Rig {
+    let server = FixtureServer()
+    try await server.start()
+    for (n, id) in ids.enumerated() {
+        var episode = FixtureServer.Playable(itemId: id, fileId: id * 10, title: "Episode \(n + 1)", container: "mp4",
+                                             durationMs: 60_000)
+        episode.episode = (show: "Pley Test Show", season: 1, number: n + 1)
+        episode.showId = show
+        episode.next = ids.indices.contains(n + 1) ? ids[n + 1] : nil
+        server.addPlayable(episode)
+    }
+    return try Rig(server: server, request: PlayRequest(itemId: queue?.current ?? ids[0], queue: queue))
+}
+
+@Suite("Shuffle in the player")
+@MainActor
+struct ShuffleControllerTests {
+    @Test func shuffleOnPlaysTheShowsOthersInTheServersOrderEachOnceThenStops() async throws {
+        let rig = try await showRig([61, 62, 63], show: 60)
+        defer { rig.cleanUp() }
+        rig.server.setShuffledEpisodes(60, [63, 61, 62])
+        try await started(rig)
+        #expect(rig.controller.state.canShuffle && !rig.controller.state.shuffled)
+
+        rig.controller.setShuffle(true)
+        try await until("shuffled") { rig.controller.state.shuffled }
+        #expect(rig.server.requests("/api/items/60/episodes").last?.query["shuffle"] == "true")
+        // This episode plays on, first; the others follow in the server's order.
+        #expect(rig.controller.queue == PlayQueue(kind: .shuffle, id: 60, itemIds: [61, 63, 62]))
+        #expect(rig.controller.state.notice == "Shuffle is now on. Episodes will play in a random order.")
+        #expect(rig.engine.loads.count == 1)
+
+        rig.engine.emit(.ended)
+        try await until("the card") { rig.controller.state.upNext != nil }
+        #expect(rig.controller.state.upNext?.itemId == 63)
+        #expect(rig.controller.state.upNext?.heading == "Up next · S1 E3")
+        #expect(rig.server.requests("/api/items/61/next").isEmpty)
+        rig.controller.playNext()
+        try await started(rig, loads: 2)
+        #expect(rig.controller.state.itemId == 63)
+        #expect(rig.controller.state.shuffled && rig.controller.state.canShuffle)
+
+        rig.engine.emit(.ended)
+        try await until("the last one's card") { rig.controller.state.upNext?.itemId == 62 }
+        rig.controller.playNext()
+        try await started(rig, loads: 3)
+        #expect(rig.controller.state.itemId == 62)
+
+        // After the last, nothing follows, as at a queue's end.
+        rig.engine.emit(.ended)
+        try await until("the end") { rig.controller.state.phase == .ended }
+        #expect(rig.controller.state.upNext == nil)
+        rig.controller.playNext()
+        try await until("the notice") { rig.controller.state.notice == "Nothing plays next" }
+        #expect(rig.engine.loads.count == 3)
+        await rig.controller.close()
+    }
+
+    @Test func shuffleOffGoesOnWithTheNextEpisodeInOrder() async throws {
+        let rig = try await showRig([61, 62, 63], show: 60)
+        defer { rig.cleanUp() }
+        rig.server.setShuffledEpisodes(60, [63, 61, 62])
+        try await started(rig)
+        rig.controller.setShuffle(true)
+        try await until("shuffled") { rig.controller.state.shuffled }
+
+        rig.controller.setShuffle(false)
+        #expect(!rig.controller.state.shuffled && rig.controller.queue == nil)
+        #expect(rig.controller.state.notice == "Shuffle is now off. Episodes will play in order.")
+        rig.engine.emit(.ended)
+        try await until("the card") { rig.controller.state.upNext != nil }
+        #expect(rig.controller.state.upNext?.itemId == 62)
+        #expect(!rig.server.requests("/api/items/61/next").isEmpty)
+        await rig.controller.close()
+    }
+
+    @Test func aShowWithNothingElseSaysSo() async throws {
+        let rig = try await showRig([71], show: 70)
+        defer { rig.cleanUp() }
+        try await started(rig)
+        rig.controller.setShuffle(true)
+        try await until("the notice") { rig.controller.state.notice != nil }
+        #expect(rig.controller.state.notice == "This show has no other episodes to shuffle.")
+        #expect(!rig.controller.state.shuffled && rig.controller.queue == nil)
+        await rig.controller.close()
+    }
+
+    @Test func moviesAndAPlaylistsEpisodesHaveNone() async throws {
+        let movies = try await queueRig()
+        defer { movies.cleanUp() }
+        try await started(movies)
+        #expect(!movies.controller.state.canShuffle)
+        await movies.controller.close()
+
+        // An episode played through a playlist goes on through it.
+        let rig = try await showRig([61, 62], show: 60, queue: PlayQueue(kind: .playlist, id: 901, itemIds: [62, 61]))
+        defer { rig.cleanUp() }
+        try await started(rig)
+        #expect(rig.controller.state.itemId == 62 && !rig.controller.state.canShuffle)
+        rig.controller.setShuffle(true)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(rig.server.requests("/api/items/60/episodes").isEmpty)
+        #expect(rig.controller.queue?.kind == .playlist)
         await rig.controller.close()
     }
 }

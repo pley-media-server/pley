@@ -4,6 +4,7 @@
     "chapters": "章节",
     "speed": "速度",
     "speedAt": "速度 {{speed}}",
+    "shuffleOn": "随机播放已开启",
     "previous": "上一个",
     "pause": "暂停",
     "next": "下一个",
@@ -33,7 +34,10 @@
     "subtitlesNotLoaded": "无法加载这些字幕。",
     "qualityLowered": "画质已降至 {{quality}}",
     "lastEpisode": "这是最后一集",
-    "lastInQueue": "这是最后一个"
+    "lastInQueue": "这是最后一个",
+    "shuffleOn": "随机播放已开启。单集将以随机顺序播放。",
+    "shuffleOff": "随机播放已关闭。单集将按顺序播放。",
+    "nothingToShuffle": "这部剧集没有其他单集可随机播放。"
   },
   "upNext": {
     "title": "接下来播放",

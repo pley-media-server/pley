@@ -9,6 +9,14 @@
   },
   "video": {
     "nextEpisode": "Siguiente episodio",
+    "nextChapter": "Capítulo siguiente",
+    "fromBeginning": "Reproducir desde el principio",
+    "shuffle": "Aleatorio",
+    "turnShuffleOn": "Activar el modo aleatorio",
+    "turnShuffleOff": "Desactivar el modo aleatorio",
+    "shuffleNowOn": "El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio.",
+    "shuffleNowOff": "El modo aleatorio está desactivado. Los episodios se reproducirán en orden.",
+    "nothingToShuffle": "Esta serie no tiene otros episodios que mezclar.",
     "fullscreen": "Pantalla completa",
     "exitFullscreen": "Salir de pantalla completa",
     "fullscreenShortcut": "Pantalla completa (f)",
@@ -19,8 +27,6 @@
     "subtitlesDeleted": "Subtítulos eliminados",
     "subtitlesNotDeleted": "No se pudieron eliminar estos subtítulos. {{error}}",
     "subtitlesNotLoaded": "No se pudieron cargar estos subtítulos.",
-    "lastInQueue": "Es el último de la lista",
-    "lastEpisode": "Es el último episodio",
     "qualityLowered": "Calidad reducida a {{quality}}",
     "remotePlaying": "Reproduciendo",
     "remotePaused": "En pausa",
@@ -69,6 +75,7 @@
     "title": "A continuación",
     "episode": "A continuación · {{episode}}",
     "playNow": "Reproducir ahora",
+    "shuffleOn": "Aleatorio activado",
     "cancel": "Cancelar la reproducción automática"
   },
   "chapters": {
@@ -98,7 +105,12 @@
     "burnedIn": "Incrustados",
     "speed": "Velocidad",
     "realTime": "{{speed}}× tiempo real",
-    "ready": "{{seconds}} s de adelanto"
+    "ready": "{{seconds}} s de adelanto",
+    "device": "Este dispositivo",
+    "picture": "Imagen",
+    "display": "Pantalla",
+    "dropped": "Fotogramas perdidos",
+    "droppedOf": "{{dropped}} de {{total}}"
   },
   "settings": {
     "label": "Ajustes de reproducción",

@@ -265,6 +265,42 @@ function playerMayHaveNext(item as dynamic, queue as dynamic, queueAt as integer
     return data <> invalid and httpString(data.kind) = "episode"
 end function
 
+' A show's or a season's episodes in a random order (the ids of GET
+' /api/items/{id}/episodes?shuffle=true, each once, a show's without its
+' Specials) as the player's queue: each entry its id alone, from its
+' start until its details say where Play starts it (the first's are asked
+' for before the player opens, as the other apps resume it; each next
+' one's as the one before plays, for Up Next's words too).
+function playerShuffleQueue(ids as dynamic) as object
+    queue = []
+    for each id in httpArray(ids)
+        if httpNumber(id, 0) > 0 then queue.Push({ itemId: id, startMs: 0 })
+    end for
+    return queue
+end function
+
+' Shuffle turned on in the player: the episode playing (itemId) first, so
+' it plays on, then the others of its show (ids, shuffled) in their
+' order. Empty when the show has no other episode to play.
+function playerShuffleFrom(itemId as dynamic, ids as dynamic) as object
+    queue = [{ itemId: itemId, startMs: 0 }]
+    for each entry in playerShuffleQueue(ids)
+        if entry.itemId <> itemId then queue.Push(entry)
+    end for
+    if queue.Count() < 2 then return []
+    return queue
+end function
+
+' Whether the player offers Shuffle for item: an episode of a show,
+' played on its own (queued false) or in a shuffle of its show or season
+' (shuffled); a playlist or a collection keeps its own order.
+function playerCanShuffle(item as dynamic, queued as boolean, shuffled as boolean) as boolean
+    data = httpObject(item)
+    if data = invalid or httpString(data.kind) <> "episode" then return false
+    if httpNumber(data.grandparent_id, 0) <= 0 then return false
+    return not queued or shuffled
+end function
+
 ' Up Next counts down this many seconds before the next episode plays.
 function playerUpNextSeconds() as integer
     return 10
@@ -306,6 +342,17 @@ end function
 function playerStartOf(positionMs as dynamic, durationMs as dynamic) as integer
     if fmtResumable(positionMs, durationMs) then return Int(httpNumber(positionMs, 0))
     return 0
+end function
+
+' Where Play starts a title from its details (item): its resume point,
+' or its start when it was never played or was watched to its end.
+function playerStartOfItem(item as dynamic) as integer
+    data = httpObject(item)
+    if data = invalid then return 0
+    state = httpObject(data.user_state)
+    position = 0
+    if state <> invalid then position = httpNumber(state.position_ms, 0)
+    return playerStartOf(position, data.duration_ms)
 end function
 
 ' While the server is out of reach, the player keeps its place and asks

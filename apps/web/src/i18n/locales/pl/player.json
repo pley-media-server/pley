@@ -9,6 +9,14 @@
   },
   "video": {
     "nextEpisode": "Następny odcinek",
+    "nextChapter": "Następny rozdział",
+    "fromBeginning": "Odtwórz od początku",
+    "shuffle": "Odtwarzaj losowo",
+    "turnShuffleOn": "Włącz odtwarzanie losowe",
+    "turnShuffleOff": "Wyłącz odtwarzanie losowe",
+    "shuffleNowOn": "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności.",
+    "shuffleNowOff": "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei.",
+    "nothingToShuffle": "Ten serial nie ma innych odcinków do odtwarzania losowego.",
     "fullscreen": "Pełny ekran",
     "exitFullscreen": "Zamknij pełny ekran",
     "fullscreenShortcut": "Pełny ekran (f)",
@@ -19,8 +27,6 @@
     "subtitlesDeleted": "Usunięto napisy",
     "subtitlesNotDeleted": "Nie udało się usunąć tych napisów. {{error}}",
     "subtitlesNotLoaded": "Nie udało się wczytać tych napisów.",
-    "lastInQueue": "To już ostatnia pozycja",
-    "lastEpisode": "To ostatni odcinek",
     "qualityLowered": "Obniżono jakość do {{quality}}",
     "remotePlaying": "Odtwarzanie",
     "remotePaused": "Wstrzymano",
@@ -69,6 +75,7 @@
     "title": "Następne",
     "episode": "Następne · {{episode}}",
     "playNow": "Odtwórz teraz",
+    "shuffleOn": "Odtwarzanie losowe włączone",
     "cancel": "Anuluj autoodtwarzanie"
   },
   "chapters": {
@@ -98,7 +105,12 @@
     "burnedIn": "Wypalone",
     "speed": "Szybkość",
     "realTime": "{{speed}}× czasu rzeczywistego",
-    "ready": "{{seconds}} s w zapasie"
+    "ready": "{{seconds}} s w zapasie",
+    "device": "To urządzenie",
+    "picture": "Obraz",
+    "display": "Ekran",
+    "dropped": "Utracone klatki",
+    "droppedOf": "{{dropped}} z {{total}}"
   },
   "settings": {
     "label": "Ustawienia odtwarzania",

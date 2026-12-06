@@ -130,6 +130,15 @@ class CastReceiverTest {
     }
 
     @Test
+    fun `a show cast shuffled plays its episodes in the server's random order, as a queue`() = runTest {
+        val (data, id) = receiving()
+        cast(data, ServerEvent.Cast(id, itemId = 201, shuffle = true, from = "Kitchen phone"))
+        // items/episodes_shuffled.json: Severance's three episodes, the last one first.
+        val queue = PlayQueue.Shuffled(201, listOf(205, 203, 204))
+        assertEquals(listOf(PlayRequest(itemId = 205, queue = queue, castFrom = CastFrom("Kitchen phone"))), launcher.played)
+    }
+
+    @Test
     fun `a cast for another device does nothing, nor one heard while this one isn't a receiver`() = runTest {
         val (data, id) = receiving()
         cast(data, ServerEvent.Cast("someone-else", itemId = 101))

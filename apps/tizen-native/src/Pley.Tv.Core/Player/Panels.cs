@@ -72,7 +72,8 @@ public sealed record PlayerPanel(PlayerPanelKind Kind, string Title, IReadOnlyLi
 /// <summary>What the control row offers beyond playing and seeking (the Android app's RowOptions).</summary>
 /// <param name="PreviousNext">Previous and Next: an episode, or a file with chapters.</param>
 /// <param name="Speed">Unlike Android's, only when the TV's player plays other speeds with their sound.</param>
-public sealed record RowOptions(bool PreviousNext, bool Subtitles, bool Audio, bool Quality, bool Chapters, bool Speed)
+/// <param name="Shuffle">An episode of a show, as the web player offers it (<see cref="NextUp.CanShuffle"/>).</param>
+public sealed record RowOptions(bool PreviousNext, bool Subtitles, bool Audio, bool Quality, bool Chapters, bool Speed, bool Shuffle = false)
 {
     public static RowOptions Of(PlayerState s) => new RowOptions(
         PreviousNext: s.Subtitle != null || s.Chapters.Count > 1,
@@ -81,7 +82,8 @@ public sealed record RowOptions(bool PreviousNext, bool Subtitles, bool Audio, b
         Audio: s.Audio.Count > 0,
         Quality: s.Qualities.Count > 0,
         Chapters: s.Chapters.Count > 1,
-        Speed: s.Speeds.Count > 0);
+        Speed: s.Speeds.Count > 0,
+        Shuffle: s.CanShuffle);
 }
 
 /// <summary>

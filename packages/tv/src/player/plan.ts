@@ -22,8 +22,15 @@ export interface PlayRequest {
   audioIndex?: number | null;
   /** `-1`: none. */
   subtitleIndex?: number | null;
-  queue?: { kind: "playlist" | "collection"; id: number } | { kind: "merged"; ids: number[] } | null;
+  queue?: PlayQueue | null;
 }
+
+/**
+ * What plays after each title: a playlist's or a collection's next video,
+ * a merged collection's, or a show's or a season's episodes shuffled (`id`
+ * the show or season, `ids` its episodes in the order they play, each once).
+ */
+export type PlayQueue = { kind: "playlist" | "collection"; id: number } | { kind: "merged"; ids: number[] } | { kind: "shuffle"; id: number; ids: number[] };
 
 export function audioStreams(file: MediaFile | null): MediaStream[] {
   return (file?.streams ?? []).filter((s) => s.kind === "audio");

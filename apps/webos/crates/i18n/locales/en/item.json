@@ -6,6 +6,7 @@
     "resumeEpisode": "Resume {{episode}}",
     "unavailable": "Unavailable",
     "fromStart": "From start",
+    "shuffle": "Shuffle",
     "requestMoreSeasons": "Request more seasons",
     "markWatched": "Mark as watched",
     "markUnwatched": "Mark as unwatched",

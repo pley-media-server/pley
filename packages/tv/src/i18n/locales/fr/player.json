@@ -4,6 +4,7 @@
     "chapters": "Chapitres",
     "speed": "Vitesse",
     "speedAt": "Vitesse {{speed}}",
+    "shuffleOn": "Aléatoire activé",
     "previous": "Précédent",
     "pause": "Pause",
     "next": "Suivant",
@@ -33,7 +34,10 @@
     "subtitlesNotLoaded": "Impossible de charger ces sous-titres.",
     "qualityLowered": "Qualité réduite à {{quality}}",
     "lastEpisode": "C’est le dernier épisode",
-    "lastInQueue": "C’est le dernier de la liste"
+    "lastInQueue": "C’est le dernier de la liste",
+    "shuffleOn": "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre.",
+    "shuffleOff": "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre.",
+    "nothingToShuffle": "Cette série n’a pas d’autre épisode à mélanger."
   },
   "upNext": {
     "title": "À suivre",

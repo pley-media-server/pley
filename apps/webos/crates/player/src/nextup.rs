@@ -1,7 +1,7 @@
 //! What plays after an item, and seek previews (packages/tv/src/player/nextup.ts).
 //! The next item is fetched fresh so its watch state is today's: the queue's
-//! next video when playing through a playlist or collection, else the next
-//! episode; movies and extras have none.
+//! next video when playing through a playlist, a collection or a shuffled
+//! show, else the next episode; movies and extras have none.
 
 use pley_core::ApiError;
 use pley_core::format::episode_label;
@@ -29,6 +29,10 @@ pub fn next_after(
         }
         Some(Queue::Collection(id)) => Ok(next_in(&server.collection(id)?.items, item_id)),
         Some(Queue::Collections(ids)) => Ok(next_in(&server.merged_collection(&ids)?.items, item_id)),
+        Some(Queue::Shuffled { ids, .. }) => match next_id(&ids, item_id) {
+            Some(next) => server.item(next).map(|d| Some(d.summary)),
+            None => Ok(None),
+        },
         None if kind == ItemKind::Episode => server.next(item_id),
         None => Ok(None),
     }
@@ -39,6 +43,24 @@ pub fn next_in(items: &[ItemSummary], item_id: i64) -> Option<ItemSummary> {
     let videos: Vec<&ItemSummary> = items.iter().filter(|i| i.kind.playable_video()).collect();
     let at = videos.iter().rposition(|i| i.id == item_id)?;
     videos.get(at + 1).map(|i| (*i).clone())
+}
+
+/// The id after `item_id` in `ids`; none when it is the last, or isn't there.
+pub fn next_id(ids: &[i64], item_id: i64) -> Option<i64> {
+    let at = ids.iter().position(|id| *id == item_id)?;
+    ids.get(at + 1).copied()
+}
+
+/// A shuffled show for episode `episode` (of `show`), from `ids`, the show's episodes in a random
+/// order: `episode` first, as it plays on, then the others in their order, each once. None when
+/// the show has no other episode.
+pub fn shuffled_from(show: i64, episode: i64, ids: &[i64]) -> Option<Queue> {
+    let mut seen = std::collections::HashSet::from([episode]);
+    let others: Vec<i64> = ids.iter().copied().filter(|id| seen.insert(*id)).collect();
+    if others.is_empty() {
+        return None;
+    }
+    Some(Queue::Shuffled { of: show, ids: [vec![episode], others].concat() })
 }
 
 /// Where `next` starts: from the start when watched, else its resume point.
@@ -109,6 +131,21 @@ mod tests {
         assert_eq!(next_in(&items, 1).map(|i| i.id), Some(3));
         assert_eq!(next_in(&items, 3), None);
         assert_eq!(next_in(&items, 9), None);
+    }
+
+    #[test]
+    fn the_next_episode_of_a_shuffled_show() {
+        assert_eq!(next_id(&[5, 2, 9], 5), Some(2));
+        assert_eq!(next_id(&[5, 2, 9], 9), None);
+        assert_eq!(next_id(&[5, 2, 9], 7), None);
+    }
+
+    #[test]
+    fn shuffle_starts_with_the_episode_playing_and_takes_each_other_once() {
+        let queue = shuffled_from(1, 9, &[4, 9, 2, 4]);
+        assert_eq!(queue, Some(Queue::Shuffled { of: 1, ids: vec![9, 4, 2] }));
+        assert_eq!(shuffled_from(1, 9, &[9]), None);
+        assert_eq!(shuffled_from(1, 9, &[]), None);
     }
 
     #[test]

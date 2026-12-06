@@ -282,6 +282,36 @@ private let english = Locale(identifier: "en_US")
         #expect(model.page?.seasons?.selected == 206)
     }
 
+    @Test func aShowsShufflePlaysItsEpisodesInTheServersOrderAsAQueue() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        server.setShuffledEpisodes(201, [205, 203, 204])
+        let show = ItemModel(app: app, itemId: 201)
+        await show.load()
+        #expect(show.canShuffle)
+        let request = try #require(await show.shuffle())
+        #expect(request.itemId == 205)
+        #expect(request.queue == PlayQueue(kind: .shuffle, id: 201, itemIds: [205, 203, 204]))
+        #expect(server.requests("/api/items/201/episodes").last?.query["shuffle"] == "true")
+
+        // A season with nothing to play says so.
+        server.setShuffledEpisodes(202, [])
+        let season = ItemModel(app: app, itemId: 202)
+        await season.load()
+        #expect(season.canShuffle)
+        #expect(await season.shuffle() == nil)
+        #expect(app.shell.toast?.text == "Nothing to play")
+
+        // A movie and an episode have none.
+        let movie = ItemModel(app: app, itemId: 101)
+        await movie.load()
+        #expect(!movie.canShuffle)
+        let episode = ItemModel(app: app, itemId: 203)
+        await episode.load()
+        #expect(!episode.canShuffle)
+    }
+
     @Test func extrasAndTracksSendThePageElsewhere() async throws {
         let server = try await fixture()
         defer { server.stop() }

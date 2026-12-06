@@ -6,6 +6,7 @@ import app.pley.android.model.AppProfile
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.CollectionList
 import app.pley.android.model.DynamicRange
+import app.pley.android.model.EpisodeIds
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
@@ -148,6 +149,10 @@ class EndpointsTest {
         assertEquals(FixtureIds.SHOW_S1E2, app.read("/api/items/${FixtureIds.SHOW}/on-deck", MaybeItem.serializer()).item?.id)
         assertEquals(FixtureIds.SHOW_S2E1, app.read("/api/items/${FixtureIds.SHOW_S1E3}/next", MaybeItem.serializer()).item?.id)
         assertNull(app.read("/api/items/${FixtureIds.SAMPLE_1080P}/on-deck", MaybeItem.serializer()).item)
+        val episodes = app.read("/api/items/${FixtureIds.SHOW}/episodes", EpisodeIds.serializer()).ids
+        assertEquals(listOf(FixtureIds.SHOW_S1E1, FixtureIds.SHOW_S1E2, FixtureIds.SHOW_S1E3, FixtureIds.SHOW_S2E1), episodes.take(4))
+        assertEquals(episodes.toSet(), app.read("/api/items/${FixtureIds.SHOW}/episodes?shuffle=true", EpisodeIds.serializer()).ids.toSet())
+        assertEquals(400, app.get("/api/items/${FixtureIds.SAMPLE_1080P}/episodes").code)
         assertEquals(20, app.read("/api/items/${FixtureIds.SAMPLE_1080P}/related", ItemList.serializer()).items.size)
         assertEquals(60, app.read("/api/items/${FixtureIds.SAMPLE_1080P}/related?limit=100", ItemList.serializer()).items.size)
 

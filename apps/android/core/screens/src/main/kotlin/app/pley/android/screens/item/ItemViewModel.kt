@@ -25,6 +25,7 @@ import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemRequest
 import app.pley.android.model.ItemSummary
 import app.pley.android.network.ApiException
+import app.pley.android.player.PlayQueue
 import app.pley.android.player.PlayRequest
 import app.pley.android.player.session.PlaybackPlan
 import app.pley.android.screens.PlayerLauncher
@@ -393,6 +394,15 @@ class ItemViewModel(
         )
     }
 
+    /**
+     * Shuffle ([ItemPage.shuffle]): the show's or the season's episodes in
+     * a random order, each once ([shuffleEpisodes]).
+     */
+    fun shuffle() {
+        val d = shown ?: return
+        viewModelScope.launch { shuffleEpisodes(data, launcher, d.id)?.let { eventChannel.send(it) } }
+    }
+
     /** Plays [item] (an episode of the list, an extra), from where it was left unless [fromStart]. */
     fun play(item: ItemSummary, fromStart: Boolean = false) {
         if (item.id == shown?.id) return play(fromStart)
@@ -561,4 +571,23 @@ internal suspend fun playItem(data: DataGraph, launcher: PlayerLauncher, item: I
         }
         else -> ItemEvent.NothingToPlay
     }
+}
+
+/**
+ * Plays the episodes of [itemId], a show or a season, in a random order
+ * the server picks (a show's without its Specials), one after the other,
+ * each once ([PlayQueue.Shuffled]): after the last, the player ends as at
+ * the end of any queue. What to tell the person when none plays, or `null`.
+ */
+internal suspend fun shuffleEpisodes(data: DataGraph, launcher: PlayerLauncher, itemId: Long): ItemEvent? {
+    val ids = try {
+        data.items.episodes(itemId, shuffle = true)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        return ItemEvent.Failed(e)
+    }
+    val first = ids.firstOrNull() ?: return ItemEvent.NothingToPlay
+    launcher.play(PlayRequest(itemId = first, queue = PlayQueue.Shuffled(itemId, ids)))
+    return null
 }

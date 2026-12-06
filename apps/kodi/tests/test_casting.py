@@ -55,10 +55,11 @@ class Server:
     """The server through the service's proxy: GETs answered by path, each noted."""
 
     def __init__(self, answers):
-        self.answers, self.asked = answers, []
+        self.answers, self.asked, self.queries = answers, [], []
 
     def get(self, path, **query):
         self.asked.append(path)
+        self.queries.append(query)
         if path not in self.answers:
             raise api.ApiError(404, "not_found", "not found")
         return self.answers[path]
@@ -198,6 +199,42 @@ class PlayTest(Clean):
         self.assertEqual(played(), [route(route="play", id=8, kind="episode", start=600_000)], "where its Play starts it")
         answers["/api/items/3/on-deck"] = {"item": None}
         self.assertEqual(self.play(answers, self.item(3)), casting.NOTHING)
+        self.assertEqual(len(xbmc.played), 1)
+
+    def test_a_show_or_a_season_shuffled_plays_its_episodes_in_the_servers_order(self):
+        def episode(n, season):
+            return {"id": n, "kind": "episode", "title": "Episode %d" % n, "parent_id": season}
+
+        answers = {
+            "/api/items/3": {"id": 3, "kind": "show"},
+            "/api/items/3/episodes": {"ids": [12, 8, 11]},
+            "/api/items/3/children": {"items": [{"id": 4, "kind": "season"}, {"id": 5, "kind": "season"}]},
+            "/api/items/4/children": {"items": [episode(8, 4)]},
+            "/api/items/5/children": {"items": [episode(11, 5), episode(12, 5)]},
+        }
+        self.assertEqual(self.play(answers, self.item(3, shuffle=True)), casting.PLAYED)
+        self.assertEqual(self.server.queries[1], {"shuffle": "true"}, "the server picks the order")
+        episodes = [route(route="play", id=n) for n in (12, 8, 11)]
+        self.assertEqual(played(), [(xbmc.PLAYLIST_VIDEO, episodes, 0)], "each once, in Kodi's video queue")
+        self.assertEqual([li.label for _, li in xbmc.PlayList.entries[xbmc.PLAYLIST_VIDEO]], ["Episode 12", "Episode 8", "Episode 11"])
+        self.assertFalse(xbmc.PlayList.shuffled[xbmc.PLAYLIST_VIDEO], "not shuffled again by Kodi")
+        self.assertNotIn("/api/items/3/on-deck", self.server.asked)
+        # A season: its own episodes.
+        answers.update({
+            "/api/items/5": {"id": 5, "kind": "season"},
+            "/api/items/5/episodes": {"ids": [11, 12]},
+        })
+        del xbmc.played[:]
+        self.play(answers, self.item(5, shuffle=True))
+        self.assertEqual(played(), [(xbmc.PLAYLIST_VIDEO, [route(route="play", id=n) for n in (11, 12)], 0)])
+        # Nothing to play.
+        answers["/api/items/5/episodes"] = {"ids": []}
+        self.assertEqual(self.play(answers, self.item(5, shuffle=True)), casting.NOTHING)
+        self.assertEqual(len(xbmc.played), 1)
+        # Another cast came meanwhile.
+        answers["/api/items/5/episodes"] = {"ids": [11, 12]}
+        asked = iter([True, False])
+        self.assertEqual(self.play(answers, self.item(5, shuffle=True), current=lambda: next(asked)), casting.DROPPED)
         self.assertEqual(len(xbmc.played), 1)
 
     def test_an_album_or_an_artist_as_kodis_music_queue(self):

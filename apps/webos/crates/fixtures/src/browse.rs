@@ -16,6 +16,7 @@ use crate::model::{
     Hub, ItemDetail, ItemSummary, Kind, Library, PersonCredit, PersonDetail, PersonRole, PersonSummary,
 };
 use crate::pictures::{Shape, picture};
+use crate::random::KotlinRandom;
 use crate::server::{
     Answer, Cx, LIBRARY, Need, PLAY, Route, State, bad_request, error, free, json, locked, no_content, not_found,
 };
@@ -169,6 +170,14 @@ pub(crate) fn routes() -> Vec<Route> {
             let profile = state.profile(cx.caller().profile);
             let next = next(catalog, item).map(|n| views::summary(catalog, n, profile, ListOpts::default()));
             Ok(json(200, &json!({ "item": next })))
+        }),
+        locked("GET", "/api/items/*/episodes", Need::Scope(LIBRARY), |cx, _| {
+            let id = cx.id(0)?;
+            let catalog = cx.catalog();
+            let item = catalog.item(id).ok_or_else(|| item_not_found(id))?;
+            let shuffle = matches!(cx.query("shuffle"), Some("true"));
+            let ids = episodes(catalog, item, shuffle).ok_or_else(|| bad_request("not a show or a season"))?;
+            Ok(json(200, &json!({ "ids": ids })))
         }),
         locked("GET", "/api/items/*/related", Need::Scope(LIBRARY), |cx, state| {
             let id = cx.id(0)?;
@@ -685,6 +694,30 @@ fn on_deck<'a>(catalog: &'a Catalog, item: &ItemDetail, profile: &Profile) -> Op
         .or_else(|| episodes.iter().find(|id| !profile.state(**id).watched))
         .or(episodes.first())?;
     catalog.item(*chosen)
+}
+
+/// The episodes a show or a season plays, those with a file: in order, or shuffled, each once. A
+/// show's leave out its Specials (season 0). None for anything else.
+fn episodes(catalog: &Catalog, item: &ItemDetail, shuffle: bool) -> Option<Vec<i64>> {
+    if !matches!(item.kind(), Kind::Show | Kind::Season) {
+        return None;
+    }
+    let show = item.kind() == Kind::Show;
+    let mut ids: Vec<i64> = catalog
+        .leaves(item.id())
+        .into_iter()
+        .filter(|id| {
+            catalog.item(*id).is_some_and(|e| !e.files.is_empty() && !(show && e.base.parent_index == Some(0)))
+        })
+        .collect();
+    if shuffle {
+        // Fisher-Yates, from a seed of its own each time.
+        let mut random = KotlinRandom::new(crate::random::unique_u64() as i32);
+        for i in (1..ids.len()).rev() {
+            ids.swap(i, random.below(i as i32 + 1) as usize);
+        }
+    }
+    Some(ids)
 }
 
 /// The episode after an episode (across seasons), the track after a track

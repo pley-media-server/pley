@@ -17,6 +17,7 @@
     "resumeEpisode": "Resume {{episode}}",
     "audioAndSubtitles": "Audio and subtitles",
     "shuffle": "Shuffle",
+    "shuffleSeason": "Shuffle season",
     "nowPlaying": "Now playing",
     "rename": "Rename",
     "move": "Move",

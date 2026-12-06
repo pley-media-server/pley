@@ -12,6 +12,15 @@ describes how they are made.
 
 - Choose German (Deutsch) as the app's language, for your account or on
   this device.
+- Shuffle on a show's or a season's page plays its episodes in a random
+  order, each once, and Shuffle in the player plays the rest of the show
+  in a random order after the episode playing. Play on… can send a show
+  or a season shuffled, and one sent here shuffled plays shuffled.
+
+### Fixed
+
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.24] - 2026-12-04
 

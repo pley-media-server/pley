@@ -11,6 +11,8 @@ public enum HeroButtonKind
     /// <summary>Resume, Play, "Play S1 · E3", or Unavailable (not pressable).</summary>
     Primary,
     FromStart,
+    /// <summary>A show's or a season's episodes in a random order.</summary>
+    Shuffle,
     Watched,
     /// <summary>Audio and subtitles: the tracks panel.</summary>
     Tracks,
@@ -74,6 +76,7 @@ public static class ItemText
     public static string Resume => Strings.T("item.hero.resume");
     public static string Unavailable => Strings.T("item.hero.unavailable");
     public static string FromStart => Strings.T("item.hero.fromStart");
+    public static string Shuffle => Strings.T("item.hero.shuffle");
     public static string MarkWatched => Strings.T("item.hero.markWatched");
     public static string MarkUnwatched => Strings.T("item.hero.markUnwatched");
     public static string Tracks => Strings.T("item.hero.tracks");
@@ -181,8 +184,9 @@ public static class ItemText
     };
 
     /// <summary>
-    /// The hero's buttons, in order: Resume or Play, From start, Watched, Audio and subtitles, My
-    /// List, Trailer, Add to playlist, More; each only where it applies.
+    /// The hero's buttons, in order: Resume or Play, From start, Watched, Shuffle, Audio and
+    /// subtitles, My List, Trailer, Add to playlist, More; each only where it applies, as on
+    /// Android TV.
     /// </summary>
     public static IReadOnlyList<HeroButton> Buttons(ItemPage page)
     {
@@ -192,6 +196,7 @@ public static class ItemText
         buttons.Add(page.Watched
             ? new HeroButton(HeroButtonKind.Watched, MarkUnwatched, "eye-off")
             : new HeroButton(HeroButtonKind.Watched, MarkWatched, "circle-check"));
+        if (page.Shuffle) buttons.Add(new HeroButton(HeroButtonKind.Shuffle, Shuffle, "shuffle"));
         if (page.Tracks != null) buttons.Add(new HeroButton(HeroButtonKind.Tracks, Tracks, "captions"));
         if (page.MyList is { } inList)
             buttons.Add(inList ? new HeroButton(HeroButtonKind.MyList, InMyList, "bookmark-check") : new HeroButton(HeroButtonKind.MyList, AddToMyList, "bookmark-plus"));

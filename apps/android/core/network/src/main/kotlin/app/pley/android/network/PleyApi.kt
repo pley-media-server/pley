@@ -21,6 +21,7 @@ import app.pley.android.model.RequestSummary
 import app.pley.android.model.TitleKind
 import app.pley.android.model.CollectionList
 import app.pley.android.model.EntryIds
+import app.pley.android.model.EpisodeIds
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
@@ -225,6 +226,13 @@ interface PleyApi {
 
     /** GET /api/items/{id}/next: the episode or track after this one, for autoplay. */
     suspend fun next(id: Long): MaybeItem
+
+    /**
+     * GET /api/items/{id}/episodes: a show's or a season's episodes, in
+     * order or, [shuffle]d, in a random order the server picks (Shuffle);
+     * 400 for other kinds.
+     */
+    suspend fun episodes(id: Long, shuffle: Boolean = false): EpisodeIds
 
     /** GET /api/items/{id}/related: "More Like This" for movies and shows; [limit] at most 60. */
     suspend fun related(id: Long, limit: Int = 20): ItemList

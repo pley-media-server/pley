@@ -1,18 +1,22 @@
 import type { Api } from "../api/client";
 import type { ItemKind, ItemSummary, Trickplay } from "../api/types";
 import { episodeLabel, isPlayableVideo } from "../format/format";
-import type { PlayRequest } from "./plan";
+import type { PlayQueue, PlayRequest } from "./plan";
 
 /**
  * What plays after an item, fetched fresh so its watch state is today's:
- * the queue's next video when playing through a playlist or collection,
- * else the next episode; movies and extras have none.
+ * the queue's next video when playing through a playlist, a collection or
+ * a shuffle, else the next episode; movies and extras have none.
  */
 export function hasNext(kind: ItemKind, queue: PlayRequest["queue"]): boolean {
   return !!queue || kind === "episode";
 }
 
 export async function nextAfter(api: Api, itemId: number, kind: ItemKind, queue: PlayRequest["queue"]): Promise<ItemSummary | null> {
+  if (queue?.kind === "shuffle") {
+    const id = nextIdIn(queue.ids, itemId);
+    return id === null ? null : api.item(id);
+  }
   if (queue?.kind === "playlist") return nextIn((await api.playlist(queue.id)).entries.map((e) => e.item), itemId);
   if (queue?.kind === "collection") return nextIn((await api.collection(queue.id)).items, itemId);
   if (queue?.kind === "merged") return nextIn((await api.mergedCollection(queue.ids)).items, itemId);
@@ -25,6 +29,31 @@ export function nextIn(items: ItemSummary[], itemId: number): ItemSummary | null
   let at = -1;
   for (let i = 0; i < videos.length; i++) if (videos[i]!.id === itemId) at = i;
   return at < 0 ? null : videos[at + 1] ?? null;
+}
+
+/** The id after `itemId` in `ids` (a shuffle's order); `null` when it is the last, or isn't there. */
+export function nextIdIn(ids: number[], itemId: number): number | null {
+  const at = ids.indexOf(itemId);
+  return at < 0 ? null : ids[at + 1] ?? null;
+}
+
+/**
+ * Whether Shuffle is offered while `kind` plays (the web player's): an
+ * episode of a show, on its own or already shuffled, not one played
+ * through a playlist or a collection.
+ */
+export function canShuffle(kind: ItemKind, showId: number | null | undefined, queue: PlayRequest["queue"]): boolean {
+  return kind === "episode" && showId != null && (!queue || queue.kind === "shuffle");
+}
+
+/**
+ * Shuffle turned on as `episodeId` plays: its show's episodes in the
+ * server's random order (`shuffledIds`), this one first so it plays on and
+ * the others after it, each once; `null` when the show has no other.
+ */
+export function shuffleFrom(showId: number, episodeId: number, shuffledIds: number[]): PlayQueue | null {
+  const others = shuffledIds.filter((id) => id !== episodeId);
+  return others.length ? { kind: "shuffle", id: showId, ids: [episodeId].concat(others) } : null;
 }
 
 /** Where `next` starts: from the start when watched, else its resume point. */

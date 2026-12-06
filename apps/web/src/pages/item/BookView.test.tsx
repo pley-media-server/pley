@@ -71,7 +71,7 @@ describe("a book's page", () => {
     expect(await screen.findByRole("button", { name: "Play Chapter 1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Play Chapter 2" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "From start" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Play from the beginning" })).not.toBeInTheDocument();
   });
 
   it("offers to resume a book part way through, and to start over", async () => {
@@ -79,7 +79,7 @@ describe("a book's page", () => {
     serve([part(31, 1, { position_ms: 0, watched: true, play_count: 1 }), left], left);
     show(book());
     expect(await screen.findByRole("button", { name: "Resume" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "From start" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Play from the beginning" })).toBeInTheDocument();
     // An hour, of which a part and ten minutes are heard.
     expect(screen.getByText("20m left")).toBeInTheDocument();
     expect(screen.getByText("Up to Chapter 2")).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe("a book's page", () => {
     // Two thirds heard, said at the top, rounded down.
     expect(screen.getByText("66% listened")).toBeInTheDocument();
     // Books are listened to, not watched.
-    expect(screen.getByRole("button", { name: "Listened" })).toHaveAttribute("title", "Mark as listened");
+    expect(screen.getByRole("button", { name: "Mark as listened" })).toBeInTheDocument();
   });
 
   it("plays the part chosen", async () => {

@@ -178,6 +178,8 @@
   },
   "playOn": {
     "label": "Abspielen auf…",
+    "shuffle": "Zufällig",
+    "shuffleLabel": "Zufällig abspielen auf…",
     "playingOn": "Wird auf {{device}} abgespielt",
     "starting": "Wird auf {{device}} gestartet…",
     "otherProfile": "{{device}} ist im Profil von {{profile}}: Es wechselt zuerst zu deinem.",

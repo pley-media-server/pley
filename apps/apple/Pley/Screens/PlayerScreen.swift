@@ -342,6 +342,9 @@ struct PlaybackCommands: Commands {
                 .disabled(player?.state.skipLabel == nil)
             Button(localized("Play Next")) { player?.playNext() }
                 .disabled(player?.state.upNext == nil)
+            Toggle(localized("Shuffle"), isOn: Binding(get: { player?.state.shuffled ?? false },
+                                                       set: { player?.setShuffle($0) }))
+                .disabled(player?.state.canShuffle != true)
             Divider()
             Menu(localized("Quality")) {
                 ForEach(player?.state.qualities ?? []) { choice in

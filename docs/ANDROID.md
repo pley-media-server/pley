@@ -587,8 +587,8 @@ shows only while one does:
 It opens a chooser of those devices as the remote lists them: an icon for
 the kind, the name, and what each plays now or **Ready to play** (**On
 Sam's profile** for another profile's). An album, an artist or a
-playlist has a Shuffle switch, which makes it **Shuffle on…** and sends
-`shuffle`. Picking a device sends `POST /api/remote/devices/{id}/cast`;
+playlist, and a show or a season of more than one episode, has a Shuffle
+switch, which makes it **Shuffle on…** and sends `shuffle`. Picking a device sends `POST /api/remote/devices/{id}/cast`;
 once it is on its way the chooser closes, and the remote's bar says
 **Starting on** the device, then **Playing on** once what it was sent
 plays there; it opens the device's controls. Music playing on the phone
@@ -674,7 +674,8 @@ the player, from `start_ms` when given, else where Play resumes, with the
 audio and subtitles cast (`audio_index`, `subtitle_index`, `-1` for none)
 in place of the profile's saved choices for that play, not saved, a track
 the file it plays doesn't have leaving the choice to them; a show or a
-season its next episode; a track, an album or an artist in the
+season its next episode, or with `shuffle` its episodes in a random order
+as its page's [Shuffle](#shuffle) plays them; a track, an album or an artist in the
 music player, shuffled with `shuffle`, else a track from `start_ms` when
 given; a playlist from its first entry
 (a random one with `shuffle`), video as a queue in the player and music
@@ -836,12 +837,32 @@ at most 15 s before it, by the file's length as the server lists it, else
 as the player has it; with no length known, they don't. Credits that
 something follows, an after-credits scene or a show's last minutes, offer
 only Skip Credits, so the countdown never skips what comes after them. An
-episode goes on to the next one, and a title played from a playlist or a
-collection to the next title there, the same on phones and TVs. The card
+episode goes on to the next one, a title played from a playlist or a
+collection to the next title there, and a shuffled show's episode to the
+next one in its shuffle, the same on phones and TVs. The card
 holds the next title's name and episode, without a picture, so it covers
 little of the credits; its countdown is in Play now, "Play now (7)" with a
 sweep filling the button smoothly, in steps of a second with reduced
 motion, the same on phones and TVs.
+
+### Shuffle
+
+A show's and a season's page has **Shuffle** beside Watched when it has
+more than one episode. The server shuffles them
+([API.md](API.md#items), `GET /api/items/{id}/episodes?shuffle=true`, a
+show's without its Specials) and they play in that order, each once: Up
+Next, Play the next episode by itself and Next follow it, and after the
+last the player closes, as at the end of a playlist. With none to play,
+the page says there is nothing to play.
+
+While an episode of a show plays, on its own or in its show's shuffle,
+the player has Shuffle too: in the phone's bottom row after Lock, and at
+the TV's left after Speed, in the accent (and on a TV with a dot under it)
+while on. On, the show's other episodes follow this one in a random
+order; off, the episodes after it, in order; the episode plays on either
+way, and the player says which. A show with no other episode says so. An
+episode played from a playlist or a collection keeps to its order, without
+Shuffle, and a car's screen has none.
 
 ### Audio and subtitles
 

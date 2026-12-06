@@ -389,6 +389,78 @@ fn an_episodes_next_from_the_remote_plays_the_next_and_its_last_says_nothing_on_
     assert_eq!(w.fake.requests().last().map(|r| r.item_id), Some(71));
 }
 
+#[test]
+fn shuffle_as_an_episode_plays_takes_its_show_in_a_random_order_and_off_goes_back_in_order() {
+    let mut detail = item(file());
+    detail.summary.kind = ItemKind::Episode;
+    detail.summary.grandparent_id = Some(10);
+    let fake = Fake::new(detail, |req| info(|i| i.session_id = format!("s{}", req.item_id)));
+    let mut w = World::new(fake, |_| ());
+    w.start();
+    w.open();
+    assert_eq!(w.c.state().shuffle, Some(false));
+    let said = |w: &World| w.notices.last().cloned().unwrap_or_default();
+
+    // A show with nothing else to shuffle: it says so, and stays off.
+    w.fake.set_shuffled(&[70]);
+    w.c.toggle_shuffle();
+    w.settle();
+    assert_eq!(w.c.state().shuffle, Some(false));
+    assert_eq!(said(&w), "This show has no other episodes to shuffle.");
+
+    // On: this episode plays on, then the show's others in the server's order, each once.
+    w.fake.set_shuffled(&[72, 70, 71, 72]);
+    w.c.toggle_shuffle();
+    w.settle();
+    assert!(w.fake.questions().iter().any(|q| q == "episodes 10 true"), "{:?}", w.fake.questions());
+    assert_eq!(w.c.state().shuffle, Some(true));
+    assert_eq!(said(&w), "Shuffle is now on. Episodes will play in a random order.");
+    for next in [72, 71] {
+        w.c.play_next();
+        w.settle();
+        assert_eq!(w.fake.requests().last().map(|r| r.item_id), Some(next));
+        assert_eq!(w.c.state().shuffle, Some(true), "shuffle went off with {next}");
+    }
+    assert!(w.fake.questions().iter().all(|q| q != "next"), "the server's next was asked while shuffled");
+    // The last of them: nothing after it.
+    w.c.play_next();
+    w.settle();
+    assert_eq!(said(&w), "This is the last one");
+    assert_eq!(w.fake.requests().len(), 3);
+
+    // Off: the episodes after this one, in order, as the server names them.
+    w.c.toggle_shuffle();
+    w.settle();
+    assert_eq!(w.c.state().shuffle, Some(false));
+    assert_eq!(said(&w), "Shuffle is now off. Episodes will play in order.");
+    w.fake.set_next(Some(ItemSummary { id: 73, kind: ItemKind::Episode, ..ItemSummary::default() }));
+    w.c.play_next();
+    w.settle();
+    assert!(w.fake.questions().iter().any(|q| q == "next"));
+    assert_eq!(w.fake.requests().last().map(|r| r.item_id), Some(73));
+}
+
+#[test]
+fn shuffle_is_offered_only_for_an_episode_of_a_show_played_on_its_own_or_shuffled() {
+    use pley_player::Queue;
+    use pley_player::controller::shuffle_offered;
+
+    let mut episode = item(file());
+    episode.summary.kind = ItemKind::Episode;
+    episode.summary.grandparent_id = Some(10);
+    let shuffled = Queue::Shuffled { of: 10, ids: vec![70, 71] };
+    assert_eq!(shuffle_offered(&episode, None, false), Some(false));
+    assert_eq!(shuffle_offered(&episode, Some(&shuffled), false), Some(true));
+    // Not through a playlist or a collection, nor from a drive.
+    assert_eq!(shuffle_offered(&episode, Some(&Queue::Playlist(3)), false), None);
+    assert_eq!(shuffle_offered(&episode, Some(&Queue::Collection(4)), false), None);
+    assert_eq!(shuffle_offered(&episode, None, true), None);
+    // Not a film, nor an episode without its show.
+    assert_eq!(shuffle_offered(&item(file()), None, false), None);
+    episode.summary.grandparent_id = None;
+    assert_eq!(shuffle_offered(&episode, None, false), None);
+}
+
 fn pick(session: &str, command: Control, stream_index: i64) -> ServerEvent {
     ServerEvent::PlayerCommand {
         session_id: session.into(),

@@ -27,7 +27,7 @@ public abstract record ItemEvent
 /// for that play only.
 /// </summary>
 /// <param name="FileId">The version, when the item has several.</param>
-/// <param name="Queue">A playlist or collection to keep playing from, in its order, when this item ends.</param>
+/// <param name="Queue">A playlist, a collection or a shuffle to keep playing from, in its order, when this item ends.</param>
 public sealed record PlayRequest(long ItemId, long StartMs, bool FromStart, long? FileId = null, int? AudioIndex = null, int? SubtitleIndex = null,
     PlayQueue? Queue = null);
 
@@ -44,6 +44,17 @@ public abstract record PlayQueue
         public bool Equals(MergedCollection? other) => other != null && CollectionIds.SequenceEqual(other.CollectionIds);
 
         public override int GetHashCode() => CollectionIds.Aggregate(17, (h, id) => h * 31 + id.GetHashCode());
+    }
+
+    /// <summary>
+    /// A show's or a season's episodes shuffled (<paramref name="Id"/> the show or season):
+    /// <paramref name="EpisodeIds"/> in the order they play, each once.
+    /// </summary>
+    public sealed record Shuffle(long Id, IReadOnlyList<long> EpisodeIds) : PlayQueue
+    {
+        public bool Equals(Shuffle? other) => other != null && Id == other.Id && EpisodeIds.SequenceEqual(other.EpisodeIds);
+
+        public override int GetHashCode() => EpisodeIds.Aggregate(Id.GetHashCode(), (h, id) => h * 31 + id.GetHashCode());
     }
 }
 
@@ -67,6 +78,9 @@ public interface IItemSource
 
     /// <summary>The episode a show's or season's Play starts; null with none.</summary>
     Task<ItemSummary?> OnDeck(long id);
+
+    /// <summary>The episodes a show or a season plays (a show's without its Specials), in order or, <paramref name="shuffle"/>d, in a random order.</summary>
+    Task<IReadOnlyList<long>> Episodes(long id, bool shuffle);
 
     /// <summary>More Like This.</summary>
     Task<IReadOnlyList<ItemSummary>> Related(long id);
@@ -127,6 +141,8 @@ public sealed class AppItemSource : IItemSource
 
     public async Task<ItemSummary?> OnDeck(long id) => (await Api.OnDeck(id)).Item;
 
+    public async Task<IReadOnlyList<long>> Episodes(long id, bool shuffle) => (await Api.Episodes(id, shuffle)).Ids;
+
     public async Task<IReadOnlyList<ItemSummary>> Related(long id) => (await Api.Related(id)).Items;
 
     public async Task<IReadOnlyList<CollectionRef>> CollectionsOf(long id) => (await Api.ItemCollections(id)).Collections;
@@ -185,6 +201,14 @@ public static class Plays
                 return Task.FromResult<PlayRequest?>(null);
         }
     }
+
+    /// <summary>
+    /// What Shuffle on show or season <paramref name="id"/> plays: its episodes in the server's
+    /// random order (<paramref name="ids"/>) as a queue, each once, the first
+    /// (<paramref name="first"/>) from where it was left unless watched, as each next one starts.
+    /// </summary>
+    public static PlayRequest Shuffled(long id, IReadOnlyList<long> ids, ItemSummary first) =>
+        new PlayRequest(first.Id, NextUp.StartOf(first), false, Queue: new PlayQueue.Shuffle(id, ids));
 
     /// <summary>
     /// <paramref name="task"/>'s value through <paramref name="map"/>, worked out where the task
@@ -331,6 +355,26 @@ public sealed class ItemModel : IDisposable
         {
             if (target == null) Tell(new ItemEvent.NothingToPlay());
             else PlayRequested?.Invoke(target);
+        }, stillShown: false);
+    }
+
+    /// <summary>
+    /// Shuffle on a show's or a season's page: its episodes in a random order (a show's without its
+    /// Specials, as the server picks them), played as a queue, each once; after the last the player
+    /// closes. Says so when there is nothing to play.
+    /// </summary>
+    public void Shuffle()
+    {
+        var d = held.Detail;
+        if (d == null) return;
+        Run(() => source.Episodes(d.Id, true), ids =>
+        {
+            if (ids.Count == 0)
+            {
+                Tell(new ItemEvent.NothingToPlay());
+                return;
+            }
+            Run(() => source.Item(ids[0]), first => PlayRequested?.Invoke(Plays.Shuffled(d.Id, ids, first)), stillShown: false);
         }, stillShown: false);
     }
 

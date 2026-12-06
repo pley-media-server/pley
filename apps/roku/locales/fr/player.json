@@ -40,7 +40,10 @@
     "qualityLowered": "Qualité réduite à {{quality}}",
     "slowServer": "Le serveur n’arrive pas à suivre cette vidéo. Essayez une qualité inférieure : Bas, puis le bouton Qualité.",
     "notSaved": "Impossible d’enregistrer ce choix pour la prochaine fois.",
-    "subtitlesAdded": "Sous-titres ajoutés : {{track}}"
+    "subtitlesAdded": "Sous-titres ajoutés : {{track}}",
+    "shuffleOn": "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre.",
+    "shuffleOff": "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre.",
+    "nothingToShuffle": "Cette série n’a pas d’autre épisode à mélanger."
   },
   "errors": {
     "cantPlay": "Impossible de lire cet élément",
@@ -219,6 +222,8 @@
     "seekForward": "+{{seconds}} s",
     "chapter": "Chapitre {{number}}",
     "chapterNamed": "Chapitre {{number}} · {{name}}",
-    "chapterWord": "Chapitre"
+    "chapterWord": "Chapitre",
+    "turnShuffleOn": "Activer la lecture aléatoire",
+    "turnShuffleOff": "Désactiver la lecture aléatoire"
   }
 }

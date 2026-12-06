@@ -56,6 +56,18 @@ class NextUpTest {
     }
 
     @Test
+    fun aShuffledShowPlaysItsEpisodesInTheShuffledOrderOnce() = runTest {
+        val shuffled = PlayQueue.Shuffled(201, listOf(205, 203, 204))
+        assertEquals(203L, nextUp.after(205, ItemKind.Episode, shuffled)?.id)
+        assertEquals(204L, nextUp.after(203, ItemKind.Episode, shuffled)?.id)
+        // Asked fresh, for its watch state, not the server's next episode.
+        assertEquals(listOf(203L, 204L), api.calls("item").map { it.args.first() })
+        assertEquals(emptyList<FakePleyApi.Call>(), api.calls("next"))
+        assertNull("the last of the shuffle is the last", nextUp.after(204, ItemKind.Episode, shuffled))
+        assertNull("an episode outside the shuffle has nothing after it", nextUp.after(206, ItemKind.Episode, shuffled))
+    }
+
+    @Test
     fun streamedEpisodesAskTheServerOnly() = runTest {
         api.fail("next", IOException("unreachable"))
         val failed = runCatching { nextUp.after(11, ItemKind.Episode, queue = null) }

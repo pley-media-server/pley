@@ -100,6 +100,10 @@ public sealed record PlayerState
     public TrickplaySet? Trickplay { get; init; }
     /// <summary>What plays next, during its card.</summary>
     public UpNextCard? UpNext { get; init; }
+    /// <summary>Shuffle may be turned on or off as this plays (an episode of a show, not in a playlist or collection).</summary>
+    public bool CanShuffle { get; init; }
+    /// <summary>Shuffle is on: the show's other episodes come after this one in a random order.</summary>
+    public bool Shuffled { get; init; }
     /// <summary>How it plays, while the details are asked for (<see cref="PlayerModel.SetDetailsOpen"/>).</summary>
     public PlaybackDetails? Details { get; init; }
     /// <summary>How far the subtitles are moved: positive shows them later.</summary>

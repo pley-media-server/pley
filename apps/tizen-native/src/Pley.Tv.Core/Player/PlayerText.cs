@@ -22,6 +22,8 @@ public static class PlayerText
     public static string Chapters => Strings.T("player.controls.chapters");
     public static string Info => Strings.T("player.controls.info");
     public static string Speed => Strings.T("player.controls.speed");
+    /// <summary>The control row's Shuffle, named for whether it is on.</summary>
+    public static string Shuffle(bool on) => on ? Strings.T("player.controls.shuffleOn") : Strings.T("player.controls.shuffle");
 
     // The scrubber and Up Next.
     public static string Intro => Strings.T("player.markers.intro");

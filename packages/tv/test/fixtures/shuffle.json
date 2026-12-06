@@ -1,0 +1,30 @@
+{
+  "offered": [
+    { "in": { "kind": "show", "leaf_count": 12 }, "out": { "shuffle": true } },
+    { "in": { "kind": "season", "leaf_count": 2 }, "out": { "shuffle": true } },
+    { "in": { "kind": "season", "leaf_count": 1 }, "out": { "shuffle": false } },
+    { "in": { "kind": "show", "leaf_count": null }, "out": { "shuffle": false } },
+    { "in": { "kind": "movie", "leaf_count": null }, "out": { "shuffle": false } },
+    { "in": { "kind": "album", "leaf_count": 10 }, "out": { "shuffle": false } }
+  ],
+  "next": [
+    { "in": { "ids": [14, 3, 9, 21], "item_id": 14 }, "out": { "next": 3 } },
+    { "in": { "ids": [14, 3, 9, 21], "item_id": 9 }, "out": { "next": 21 } },
+    { "in": { "ids": [14, 3, 9, 21], "item_id": 21 }, "out": { "next": null } },
+    { "in": { "ids": [14, 3, 9, 21], "item_id": 5 }, "out": { "next": null } }
+  ],
+  "in_player": [
+    { "in": { "kind": "episode", "show_id": 2, "queue": null }, "out": { "shuffle": true } },
+    { "in": { "kind": "episode", "show_id": 2, "queue": "shuffle" }, "out": { "shuffle": true } },
+    { "in": { "kind": "episode", "show_id": 2, "queue": "playlist" }, "out": { "shuffle": false } },
+    { "in": { "kind": "episode", "show_id": 2, "queue": "collection" }, "out": { "shuffle": false } },
+    { "in": { "kind": "episode", "show_id": null, "queue": null }, "out": { "shuffle": false } },
+    { "in": { "kind": "movie", "show_id": null, "queue": null }, "out": { "shuffle": false } }
+  ],
+  "turned_on": [
+    { "in": { "show_id": 2, "episode_id": 9, "shuffled": [21, 9, 14, 3] }, "out": { "queue": { "id": 2, "ids": [9, 21, 14, 3] } } },
+    { "in": { "show_id": 2, "episode_id": 9, "shuffled": [3, 14] }, "out": { "queue": { "id": 2, "ids": [9, 3, 14] } } },
+    { "in": { "show_id": 2, "episode_id": 9, "shuffled": [9] }, "out": { "queue": null } },
+    { "in": { "show_id": 2, "episode_id": 9, "shuffled": [] }, "out": { "queue": null } }
+  ]
+}

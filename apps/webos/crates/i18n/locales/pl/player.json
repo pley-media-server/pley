@@ -10,6 +10,8 @@
     "audio": "Dźwięk",
     "quality": "Jakość",
     "info": "Informacje",
+    "shuffleOn": "Włącz odtwarzanie losowe",
+    "shuffleOff": "Wyłącz odtwarzanie losowe",
     "intro": "Czołówka",
     "credits": "Napisy końcowe"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "Nie udało się wczytać tych napisów.",
     "qualityLowered": "Obniżono jakość do {{quality}}",
     "lastEpisode": "To ostatni odcinek",
-    "lastInQueue": "To już ostatnia pozycja"
+    "lastInQueue": "To już ostatnia pozycja",
+    "shuffleNowOn": "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności.",
+    "shuffleNowOff": "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei.",
+    "nothingToShuffle": "Ten serial nie ma innych odcinków do odtwarzania losowego."
   },
   "upNext": {
     "title": "Następne",

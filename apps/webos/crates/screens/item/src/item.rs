@@ -2,13 +2,13 @@
 //! `TvEpisodes.kt`, `TvDetails.kt`, `TvMediaInfo.kt`, `TvPanels.kt`; the TV app's `item.tsx`).
 //!
 //! Over the title's backdrop: the hero (x 96, y 52: the title, its line, the metadata, the summary,
-//! the credits, and the buttons Play or Resume, From start, watched, Audio and subtitles, My List,
-//! Trailer, Add to playlist, More), then the season tabs and episodes, the extras, cast and related
-//! rows, and the details with the versions and media info. The page moves so the focused part sits
-//! on its line (tabs at 218, episodes at 272, other rows' headers and the details at 172), and once
-//! focus leaves the hero an info block takes the top. Down past the last thing that takes focus
-//! reads on through the details, 160 dp a step. Side panels choose the version and tracks, rate the
-//! title, go to its show or collections, and act on a tile.
+//! the credits, and the buttons Play or Resume, From start, watched, Shuffle, Audio and subtitles,
+//! My List, Trailer, Add to playlist, More), then the season tabs and episodes, the extras, cast
+//! and related rows, and the details with the versions and media info. The page moves so the
+//! focused part sits on its line (tabs at 218, episodes at 272, other rows' headers and the details
+//! at 172), and once focus leaves the hero an info block takes the top. Down past the last thing
+//! that takes focus reads on through the details, 160 dp a step. Side panels choose the version and
+//! tracks, rate the title, go to its show or collections, and act on a tile.
 
 use std::collections::HashSet;
 
@@ -28,7 +28,7 @@ use pley_kit::{
     ListRow, ListState, MetaLine, ResponseExt, RoundButton, Row, RowColumn, RowState, SCROLL, Section, SidePanel,
     TileKind, backdrop_px, bar_group,
 };
-use pley_shell::{AppCx, AppEvent, Chrome, Load, PlayRequest, Resource, Route, Screen};
+use pley_shell::{AppCx, AppEvent, Chrome, Load, PlayQueue, PlayRequest, Resource, Route, Screen};
 use pley_ui::theme::{self, radius};
 use pley_ui::{Dir, Dirs, Edge, Group, Id, Ui};
 
@@ -117,6 +117,8 @@ struct Model {
     full_summary: String,
     credits: Option<Credits>,
     primary: Primary,
+    /// A show or a season of more than one episode: Shuffle plays them in a random order.
+    shuffle: bool,
     watched: bool,
     my_list: Option<bool>,
     tracks: Option<TrackChoices>,
@@ -187,6 +189,7 @@ enum Entry {
 #[derive(Clone, Debug, PartialEq)]
 enum Intent {
     Play { from_start: bool },
+    Shuffle,
     PlayRequest(PlayRequest),
     ToggleWatched,
     ToggleMyList,
@@ -207,6 +210,9 @@ struct PlayNext {
     /// `freshOr` in `CachedPlayItem`).
     held: Option<i64>,
 }
+
+/// A show's or season's episodes in a random order, asked of the server when Shuffle is pressed.
+type Shuffling = Promise<Result<Vec<i64>, ApiError>>;
 
 /// A change on its way to the server, with what to put back if it is refused.
 struct Pending {
@@ -338,6 +344,8 @@ pub struct ItemScreen {
     redirected: bool,
     /// A show's or season's next episode Play is waiting for (the page's own or a tile's).
     play_next: Option<PlayNext>,
+    /// Shuffle waiting for the server's order, for show or season `.0`.
+    shuffling: Option<(i64, Shuffling)>,
     revisions: Revisions,
     /// The title's request, for a movie or show where requests are on.
     request: TitleRequest,
@@ -362,6 +370,7 @@ impl ItemScreen {
             prefetched: None,
             redirected: false,
             play_next: None,
+            shuffling: None,
             revisions: Revisions::default(),
             request: TitleRequest::new(id),
         }
@@ -394,6 +403,19 @@ impl ItemScreen {
                 None => {}
             }
             self.play_next = None;
+        }
+        if let Some((id, shuffled)) = self.shuffling.as_mut()
+            && (shuffled.ready() || shuffled.failed())
+        {
+            match shuffled.take() {
+                Some(Ok(ids)) => match PlayQueue::shuffled(*id, ids) {
+                    Some(request) => cx.play(request),
+                    None => cx.toast(nothing_to_play()),
+                },
+                Some(Err(e)) => cx.toast_error(e.problem()),
+                None => cx.toast_error(t!("item.states.requestStopped")),
+            }
+            self.shuffling = None;
         }
         let probed = cx.state.caps().is_some();
         if probed != self.probed {
@@ -652,6 +674,7 @@ impl ItemScreen {
                 .join("\n\n"),
             credits: page::credits(d, &crew),
             primary: page::primary(d, on_deck, own_episodes),
+            shuffle: matches!(kind, ItemKind::Show | ItemKind::Season) && d.summary.leaf_count.unwrap_or(0) > 1,
             watched: page::watched(&d.summary),
             my_list: kind.listable().then_some(d.in_watchlist),
             tracks: page::track_choices(d, &playing),
@@ -708,6 +731,16 @@ impl ItemScreen {
                 }
             }
         }
+    }
+
+    /// Shuffle: the show's or season's episodes in a random order, as the server shuffles them
+    /// at the press (a show's without its Specials), played as a queue, each once.
+    fn shuffle(&mut self, cx: &mut AppCx) {
+        let Some(id) = self.shown().map(|d| d.id) else { return };
+        if self.shuffling.as_ref().is_some_and(|(asked, _)| *asked == id) {
+            return;
+        }
+        self.shuffling = Some((id, cx.spawn(move |api| api.episodes(id, true))));
     }
 
     /// Plays show or season `id`'s next episode: at once when this page holds the server's answer
@@ -978,6 +1011,7 @@ impl ItemScreen {
     fn apply(&mut self, intent: Intent, ui: &mut Ui, cx: &mut AppCx, root: Id) {
         match intent {
             Intent::Play { from_start } => self.play(from_start, cx),
+            Intent::Shuffle => self.shuffle(cx),
             Intent::PlayRequest(r) => cx.play(r),
             Intent::ToggleWatched => {
                 if let Some(m) = &self.model {
@@ -1375,6 +1409,10 @@ fn draw_hero(
         };
         if round(ui, "watched", icon, label) {
             out.push(Intent::ToggleWatched);
+        }
+        // After Watched, as on Android TV.
+        if m.shuffle && round(ui, "shuffle", Icon::Shuffle, t!("item.hero.shuffle")) {
+            out.push(Intent::Shuffle);
         }
         if m.tracks.is_some() && round(ui, "tracks", Icon::Captions, t!("item.hero.tracks")) {
             out.push(Intent::Open(Panel::Tracks));

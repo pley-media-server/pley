@@ -42,6 +42,8 @@ const IN_INTRO: PlayerState = {
   chapters: [],
   trickplay: null,
   upNext: null,
+  canShuffle: false,
+  shuffled: false,
   details: null,
   notice: null,
   remoteNotice: null,

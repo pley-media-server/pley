@@ -10,6 +10,8 @@
     "audio": "Audio",
     "quality": "Quality",
     "info": "Info",
+    "shuffleOn": "Turn shuffle on",
+    "shuffleOff": "Turn shuffle off",
     "intro": "Intro",
     "credits": "Credits"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "These subtitles couldn't be loaded.",
     "qualityLowered": "Quality lowered to {{quality}}",
     "lastEpisode": "This is the last episode",
-    "lastInQueue": "This is the last one"
+    "lastInQueue": "This is the last one",
+    "shuffleNowOn": "Shuffle is now on. Episodes will play in a random order.",
+    "shuffleNowOff": "Shuffle is now off. Episodes will play in order.",
+    "nothingToShuffle": "This show has no other episodes to shuffle."
   },
   "upNext": {
     "title": "Up next",

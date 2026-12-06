@@ -7,7 +7,7 @@ use common::TestApp;
 use pley_base::Key;
 use pley_core::model::{DynamicRange, ItemDetail, ItemKind, MediaFile, MediaStream, StreamKind, TitleKind};
 use pley_fixtures::{ids, request_titles};
-use pley_shell::{AppCx, PlayRequest, Requests, Route};
+use pley_shell::{AppCx, PlayQueue, PlayRequest, Requests, Route};
 
 /// The fixture movie in progress for Alex.
 const MOVIE: i64 = ids::PGS_MOVIE;
@@ -276,6 +276,32 @@ fn a_shows_play_plays_its_next_episode() {
     assert!(app.until(|a| played(a).is_some()), "Play opened no player");
     let r = played(&app).unwrap();
     assert_eq!((r.item_id, r.from_start, r.file_id), (ids::SHOW_S1E2, false, None));
+}
+
+#[test]
+fn a_shows_shuffle_plays_its_episodes_in_a_random_order_each_once() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    // Right after Watched, as on Android TV.
+    let watched = app.id(&["buttons", "watched"]);
+    for _ in 0..6 {
+        if app.focused() == Some(watched) {
+            break;
+        }
+        app.press(Key::Right);
+    }
+    assert_eq!(app.focused(), Some(watched));
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(app.id(&["buttons", "shuffle"])));
+    assert!(app.until(|a| a.shows("Shuffle")), "its label shows with focus");
+    app.press(Key::Ok);
+    assert!(app.until(|a| played(a).is_some()), "Shuffle opened no player");
+    let r = played(&app).unwrap();
+    let Some(PlayQueue::Shuffled { of, ids }) = r.queue else { panic!("not shuffled: {r:?}") };
+    let mut sorted = ids.clone();
+    sorted.sort();
+    let in_order = app.state.api().unwrap().episodes(ids::SHOW, false).unwrap();
+    assert_eq!((of, r.item_id, sorted), (ids::SHOW, ids[0], in_order));
 }
 
 #[test]

@@ -83,6 +83,13 @@ interface PlaybackController {
     /** Hides the Up Next card; what plays next doesn't start by itself. */
     fun cancelUpNext()
 
+    /**
+     * Shuffle on: the show's other episodes, in a random order, come after
+     * this one; off: the episodes after this one, in order. It plays on
+     * either way ([PlayerUiState.canShuffle]).
+     */
+    fun toggleShuffle() {}
+
     /** After the player switched to a transcode by itself: the original again. */
     fun playOriginal()
 

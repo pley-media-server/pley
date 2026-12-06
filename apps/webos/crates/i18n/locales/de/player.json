@@ -10,6 +10,8 @@
     "audio": "Audio",
     "quality": "Qualität",
     "info": "Info",
+    "shuffleOn": "Zufallswiedergabe einschalten",
+    "shuffleOff": "Zufallswiedergabe ausschalten",
     "intro": "Intro",
     "credits": "Abspann"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "Diese Untertitel konnten nicht geladen werden.",
     "qualityLowered": "Qualität auf {{quality}} gesenkt",
     "lastEpisode": "Das ist die letzte Folge",
-    "lastInQueue": "Das ist der letzte Titel"
+    "lastInQueue": "Das ist der letzte Titel",
+    "shuffleNowOn": "Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge.",
+    "shuffleNowOff": "Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach.",
+    "nothingToShuffle": "Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe."
   },
   "upNext": {
     "title": "Als Nächstes",

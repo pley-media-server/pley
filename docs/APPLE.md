@@ -114,7 +114,7 @@ Return opens the one with the focus and ⌘↩ plays it.
 | View | Show or Hide Sidebar, and the toolbar's own | ⌃⌘S |
 | Playback | Play "Title": the tile with the focus, or the title page showing, in a player window | ⌘↩ |
 | Playback | Channel Up, Channel Down (the Live TV window that is key) | ⌘↑, ⌘↓ |
-| Playback | Play or Pause, Back and Forward 10 Seconds, Skip Intro, Play Next, Quality, Audio, Subtitles, Find Subtitles…, Subtitle Sync, Subtitle Style, Speed, Chapters (the player window that is key) | |
+| Playback | Play or Pause, Back and Forward 10 Seconds, Skip Intro, Play Next, Shuffle (an episode's), Quality, Audio, Subtitles, Find Subtitles…, Subtitle Sync, Subtitle Style, Speed, Chapters (the player window that is key) | |
 | Playback | Play Music or Pause Music, Next Track, Previous Track (while music has a queue and no player window is key) | ⌘→, ⌘← |
 | Playback | Now Playing (music's window) | |
 | Window | Now Playing | ⌥⌘P |
@@ -338,7 +338,10 @@ behind it.
   and the file's quality badges ("4K", "DV", "Atmos"). Then **Play** or
   **Resume**, with how far it was played and the time left (a show or
   season plays its next episode: "Play S1 · E3"), **From start** when
-  part played, **Play on…** while another of the profile's devices takes
+  part played, **Shuffle** on a show or a season of more than one
+  episode (its episodes in a random order, a show's without its
+  Specials: [Resume, skips, Up Next and chapters](#resume-skips-up-next-and-chapters)),
+  **Play on…** while another of the profile's devices takes
   it (iPhone, iPad and Mac, [Remote control](#remote-control)),
   **Watched**, **My List** (movies and shows), **Trailer** when there is
   one, and **More** with the rest of the title's actions.
@@ -377,8 +380,9 @@ behind it.
     title's column (but one column at the accessibility text sizes), and
     the rows across below.
   - **Apple TV**: the backdrop fills the screen behind the title, its
-    facts, summary and a row of buttons (Play, From start, Watched, My
-    List, Trailer, the rating, the version, Audio and Subtitles, More);
+    facts, summary and a row of buttons (Play, From start, Watched,
+    Shuffle, My List, Trailer, the rating, the version, Audio and
+    Subtitles, More);
     below come the seasons as a row of buttons (and Open Season), the
     episodes as a row of cards, then extras, cast, More Like This, and
     details with Media info. Play/Pause on an episode's card plays it.
@@ -1038,6 +1042,20 @@ fresh from the server (`GET /api/items/{id}`) at the same moment. Its
 card says "Up next" with the title. At the queue's end nothing plays
 next.
 
+**Shuffle** on a show's or a season's page plays its episodes as such a
+queue, in the random order the server gives
+(`GET /api/items/{id}/episodes?shuffle=true`: each once, a show's
+without its Specials): the first, then each next one in that order, as
+Up Next, its countdown and Play Next go; after the last nothing plays.
+With nothing to play it says "Nothing to play". While an episode plays by
+itself or through its show shuffled (not through a collection or a
+playlist), the player's Shuffle turns it on and off as it plays
+([The player on each device](#the-player-on-each-device)): on, the
+show's other episodes follow this one in a random order, each once;
+off, the episodes after this one, in order. It says so over the picture
+("Shuffle is now on. Episodes will play in a random order."), or "This
+show has no other episodes to shuffle." when there are none.
+
 **Chapters** from the file are listed with their start times, the one
 playing marked, and jump there. On Apple TV they are the player's chapter
 markers, each with its picture (`/api/files/{id}/chapters/{n}.jpg`, JPEG,
@@ -1323,7 +1341,7 @@ are drawn by the app in the player's content overlay, under the controls
   and while paused) has Quality, Audio (when there are several tracks),
   Subtitles and Subtitle sync (Earlier, Later and Reset, the menu staying
   open while it moves on iOS 16.4 and later), Subtitle style, Find
-  Subtitles…, Speed, Chapters and Details: how
+  Subtitles…, Speed, Shuffle (an episode's), Chapters and Details: how
   the file plays (Direct play, Direct stream or Transcoding, and whether
   the audio is converted), why, the video, and the subtitles shown.
   Skip Intro, Skip Credits and the Up Next card show at the bottom right.
@@ -1332,7 +1350,8 @@ are drawn by the app in the player's content overlay, under the controls
   Picture in Picture is the system's button.
 - **Apple TV**: full screen, with Quality, Subtitles, Speed
   and Audio in the transport bar (Subtitles holding Subtitle sync, which
-  stays open while it moves, Subtitle style and Find Subtitles…) and a Details tab in the info panel (swipe down). Apple TV's
+  stays open while it moves, Subtitle style and Find Subtitles…), and
+  Shuffle there for an episode, and a Details tab in the info panel (swipe down). Apple TV's
   player doesn't say where the video shows: the subtitles go on the
   picture's size fitted to the screen. Skip Intro, Skip
   Credits and Up Next ("Play Next (8)", Cancel) are the player's own
@@ -1352,13 +1371,14 @@ are drawn by the app in the player's content overlay, under the controls
   closing the window ends the session, and starting another playback
   closes it. The controls float over the picture, with Quality, Audio,
   Subtitles (Find Subtitles… last), Subtitle Sync, Subtitle Style, Speed,
-  Chapters and Details in their menu, and Picture in Picture; Skip
+  Shuffle (an episode's), Chapters and Details in their menu, and
+  Picture in Picture; Skip
   Intro, Skip Credits and the Up Next card at the bottom right (after its
   8 seconds, Skip shows with the floating controls: while the pointer is
   over the picture, for 3 seconds after it last moved, or as long as it
   stays there while paused), and a
   Playback menu in the menu bar (Play or Pause, Back and Forward 10
-  Seconds, Skip, Play Next, Quality, Audio, Subtitles, Find Subtitles…,
+  Seconds, Skip, Play Next, Shuffle, Quality, Audio, Subtitles, Find Subtitles…,
   Subtitle Sync, Subtitle Style, Speed, Chapters) acts on the window in
   front. The keys are the web player's:
   Space or K plays and pauses, ← or J and → or L go back and forward 10
@@ -1507,8 +1527,8 @@ channel's menu in the guide and the cards, beside a program's Watch
 now, and in the live player's overlay). It shows while another device's
 app takes that (`casts`: `item` for titles, music and playlists, `live`
 for channels), and lists those devices as the remote does, with what each
-plays now. An album's, an artist's and a playlist's has **Shuffle on…**
-in it. Choosing a device sends `POST /api/remote/devices/{id}/cast` with
+plays now. An album's, an artist's, a playlist's and a show's or a
+season's with Shuffle has **Shuffle on…** in it. Choosing a device sends `POST /api/remote/devices/{id}/cast` with
 the title (a movie or an episode from where its Play starts it here, its
 resume point, with the tracks the page's pickers show for the version
 shown: `audio_index` when an audio track was picked rather than
@@ -1565,7 +1585,8 @@ episode from the remote's `start_ms` (else its resume point), with the
 cast's `audio_index` and `subtitle_index` in place of the profile's saved
 choices for that play only (nothing is saved; a track its file doesn't
 have, of another version, leaves the saved choice), a show or a season
-its next episode (On Deck), a track its album from it, an album, an
+its next episode (On Deck), or with `shuffle` its episodes as its
+Shuffle plays them, a track its album from it, an album, an
 artist or a playlist what it holds, in order or shuffled, and a channel
 live: the live player opens on it, or, when it is open already, tunes it
 as its Channels list does. What played is replaced. "Playing from

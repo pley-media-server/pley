@@ -61,6 +61,8 @@ class FakePleyApiTest {
         assertTrue(api.children(202).items.isNotEmpty())
         assertNotNull(api.onDeck(201).item)
         assertEquals(null, api.next(203).item)
+        assertEquals(listOf(203L, 204L, 205L), api.episodes(201).ids)
+        assertEquals(listOf(205L, 203L, 204L), api.episodes(201, shuffle = true).ids)
         assertTrue(api.related(101, limit = 1).items.size <= 1)
         api.itemCollections(101)
         assertEquals(706L, api.person(706).id)

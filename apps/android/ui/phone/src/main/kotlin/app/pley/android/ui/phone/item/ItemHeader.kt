@@ -314,9 +314,10 @@ internal fun primaryLabel(primary: PrimaryAction): String {
 }
 
 /**
- * The actions under Play (design spec §3.3): From start, Watched, My List,
- * Playlist, Download (a movie or an episode, where downloads are) and
- * Trailer, sharing the width (no more than a quarter each), as in the mockup,
+ * The actions under Play (design spec §3.3): From start, Watched, Shuffle
+ * (a show's or a season's episodes in a random order), My List, Playlist,
+ * Download (a movie or an episode, where downloads are) and Trailer,
+ * sharing the width (no more than a quarter each), as in the mockup,
  * their labels one size ([rememberActionFit]).
  */
 @Composable
@@ -334,6 +335,7 @@ private fun ActionRow(page: ItemPage, actions: PageActions) {
                 state = watchedLabel,
             ) { actions.toggleWatched() },
         )
+        if (page.shuffle) add(HeaderAction(PleyIcons.Shuffle, stringResource(R.string.item_shuffle)) { actions.shuffle() })
         page.myList?.let { inList ->
             add(
                 HeaderAction(

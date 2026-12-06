@@ -9,6 +9,14 @@
   },
   "video": {
     "nextEpisode": "Nächste Folge",
+    "nextChapter": "Nächstes Kapitel",
+    "fromBeginning": "Von vorn abspielen",
+    "shuffle": "Zufällig",
+    "turnShuffleOn": "Zufallswiedergabe einschalten",
+    "turnShuffleOff": "Zufallswiedergabe ausschalten",
+    "shuffleNowOn": "Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge.",
+    "shuffleNowOff": "Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach.",
+    "nothingToShuffle": "Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe.",
     "fullscreen": "Vollbild",
     "exitFullscreen": "Vollbild beenden",
     "fullscreenShortcut": "Vollbild (f)",
@@ -19,8 +27,6 @@
     "subtitlesDeleted": "Untertitel gelöscht",
     "subtitlesNotDeleted": "Diese Untertitel konnten nicht gelöscht werden. {{error}}",
     "subtitlesNotLoaded": "Diese Untertitel konnten nicht geladen werden.",
-    "lastInQueue": "Das ist der letzte Eintrag",
-    "lastEpisode": "Das ist die letzte Folge",
     "qualityLowered": "Qualität auf {{quality}} gesenkt",
     "remotePlaying": "Wird abgespielt",
     "remotePaused": "Pausiert",
@@ -69,6 +75,7 @@
     "title": "Als Nächstes",
     "episode": "Als Nächstes · {{episode}}",
     "playNow": "Jetzt abspielen",
+    "shuffleOn": "Zufallswiedergabe an",
     "cancel": "Autoplay abbrechen"
   },
   "chapters": {
@@ -98,7 +105,12 @@
     "burnedIn": "Eingebrannt",
     "speed": "Geschwindigkeit",
     "realTime": "{{speed}}× Echtzeit",
-    "ready": "{{seconds}} s bereit"
+    "ready": "{{seconds}} s bereit",
+    "device": "Dieses Gerät",
+    "picture": "Bild",
+    "display": "Anzeige",
+    "dropped": "Ausgelassene Frames",
+    "droppedOf": "{{dropped}} von {{total}}"
   },
   "settings": {
     "label": "Wiedergabeeinstellungen",

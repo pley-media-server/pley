@@ -19,7 +19,7 @@ import { CardSkeleton, MediaCard } from "@/components/cards";
 import { moved, useDragReorder } from "@/components/lists/reorder";
 import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { Badge, Button, EmptyState, IconButton, SectionTitle, Skeleton } from "@/components/ui";
+import { ActionButton, Badge, Button, EmptyState, IconButton, SectionTitle, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { describeSmartFilter } from "@/lib/smartFilter";
 import { useDocumentTitle, useElementWidth } from "@/lib/hooks";
@@ -139,32 +139,21 @@ function CollectionView({ collection: c }: { collection: CollectionDetail }) {
               >
                 {t("common:actions.play")}
               </Button>
-              <Button size="lg" icon={<Shuffle className="size-4" />} onClick={() => onPlay(true)} disabled={c.items.length < 2}>
-                {t("shuffle")}
-              </Button>
+              <ActionButton label={t("shuffle")} icon={<Shuffle className="size-5" />} onClick={() => onPlay(true)} disabled={c.items.length < 2} />
               {user.is_admin ? (
                 <>
-                  <IconButton label={t("collection.edit")} size="lg" className="bg-surface-3/80 hover:bg-border" onClick={() => setEditing(true)}>
-                    <Pencil className="size-5" />
-                  </IconButton>
-                  <IconButton label={t("collectionPoster.title")} size="lg" className="bg-surface-3/80 hover:bg-border" onClick={() => setChoosingPoster(true)}>
-                    <ImageUp className="size-5" />
-                  </IconButton>
+                  <ActionButton label={t("collection.edit")} icon={<Pencil className="size-5" />} onClick={() => setEditing(true)} />
+                  <ActionButton label={t("collectionPoster.title")} icon={<ImageUp className="size-5" />} onClick={() => setChoosingPoster(true)} />
                   {c.smart_filter ? null : (
-                    <IconButton
+                    <ActionButton
                       label={managing ? t("collection.doneManaging") : t("collection.manage")}
-                      size="lg"
+                      icon={<ArrowUpDown className="size-5" />}
                       active={managing}
-                      className="bg-surface-3/80 hover:bg-border"
                       onClick={() => setManaging((m) => !m)}
                       disabled={!c.items.length}
-                    >
-                      <ArrowUpDown className="size-5" />
-                    </IconButton>
+                    />
                   )}
-                  <IconButton label={t("collection.delete")} size="lg" className="bg-surface-3/80 hover:bg-border hover:text-danger!" onClick={() => setDeleting(true)}>
-                    <Trash2 className="size-5" />
-                  </IconButton>
+                  <ActionButton label={t("collection.delete")} icon={<Trash2 className="size-5" />} className="hover:text-danger" onClick={() => setDeleting(true)} />
                 </>
               ) : null}
             </div>

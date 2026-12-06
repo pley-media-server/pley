@@ -5,8 +5,8 @@
   "pauseTitle": "暂停 {{title}}",
   "playEpisode": "播放 {{episode}}",
   "resumeEpisode": "继续播放 {{episode}}",
+  "fromBeginning": "从头播放",
   "shuffle": "随机播放",
-  "shuffleOn": "随机播放到…",
   "smart": "智能",
   "moveUp": "上移",
   "moveDown": "下移",
@@ -37,19 +37,15 @@
   },
   "watched": {
     "markWatched": "标记为已观看",
-    "markUnwatched": "标记为未观看",
-    "watched": "已观看",
-    "unwatched": "未观看"
+    "markUnwatched": "标记为未观看"
   },
   "myList": {
     "add": "添加到我的片单",
-    "remove": "从我的片单中移除",
-    "inList": "已在我的片单中"
+    "remove": "从我的片单中移除"
   },
   "video": {
     "episodeNumber": "第 {{number}} 集",
     "unavailable": "不可用",
-    "fromStart": "从头开始",
     "version": "版本",
     "audio": "音频",
     "subtitles": "字幕",
@@ -387,15 +383,12 @@
     "pause": "暂停",
     "resume": "继续",
     "listenAgain": "重新收听",
-    "fromStart": "从头开始",
     "upTo": "至 {{part}}",
     "parts": "分段",
     "chapters": "章节",
     "heard": "已完成",
     "markListened": "标记为已收听",
     "markUnlistened": "标记为未收听",
-    "listened": "已收听",
-    "unlistened": "未收听",
     "percentListened": "已收听 {{percent}}"
   },
   "categories": {

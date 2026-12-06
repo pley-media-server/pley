@@ -240,6 +240,8 @@ pub struct Fake {
     subtitle_asks: Mutex<Vec<String>>,
     on_add: Mutex<Option<AddAnswer>>,
     next_item: Mutex<Option<ItemSummary>>,
+    /// What `GET /api/items/{id}/episodes?shuffle=true` answers.
+    shuffled: Mutex<Vec<i64>>,
     /// What `GET /api/playback/network` answers; none: 404, an older server.
     network_answer: Mutex<Option<NetworkAnswer>>,
     told: Mutex<Vec<NetworkReport>>,
@@ -288,6 +290,7 @@ impl Fake {
             subtitle_asks: Mutex::default(),
             on_add: Mutex::default(),
             next_item: Mutex::default(),
+            shuffled: Mutex::default(),
             network_answer: Mutex::default(),
             told: Mutex::default(),
             speed: Mutex::default(),
@@ -399,6 +402,11 @@ impl Fake {
         *self.next_item.lock().unwrap() = next;
     }
 
+    /// What `GET /api/items/{id}/episodes?shuffle=true` answers.
+    pub fn set_shuffled(&self, ids: &[i64]) {
+        *self.shuffled.lock().unwrap() = ids.to_vec();
+    }
+
     /// Plays as a video on a drive does: as it is, nothing converted.
     pub fn set_local(&self) {
         self.local.store(true, Ordering::SeqCst);
@@ -460,6 +468,11 @@ impl PlayerServer for Fake {
     fn next(&self, _id: i64) -> Result<Option<ItemSummary>, ApiError> {
         self.question("next");
         Ok(self.next_item.lock().unwrap().clone())
+    }
+
+    fn episodes(&self, id: i64, shuffle: bool) -> Result<Vec<i64>, ApiError> {
+        self.question(&format!("episodes {id} {shuffle}"));
+        self.answered(|| Ok(self.shuffled.lock().unwrap().clone()))
     }
 
     fn playlist(&self, _id: i64) -> Result<PlaylistDetail, ApiError> {

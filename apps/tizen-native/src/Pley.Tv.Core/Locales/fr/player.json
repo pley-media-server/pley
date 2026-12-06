@@ -9,7 +9,9 @@
     "quality": "Qualité",
     "chapters": "Chapitres",
     "info": "Infos",
-    "speed": "Vitesse"
+    "speed": "Vitesse",
+    "shuffle": "Aléatoire",
+    "shuffleOn": "Aléatoire activé"
   },
   "status": {
     "loading": "Chargement",
@@ -30,6 +32,11 @@
     "nextIn": "Suivant dans {{seconds}}",
     "lastEpisode": "C’est le dernier épisode",
     "lastInQueue": "C’est le dernier de la liste"
+  },
+  "shuffle": {
+    "nowOn": "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre.",
+    "nowOff": "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre.",
+    "nothing": "Cette série n’a pas d’autre épisode à mélanger."
   },
   "subtitles": {
     "off": "Désactivés",

@@ -189,6 +189,8 @@ internal class CachedItems(private val cache: ResourceCache) : ItemRepository {
 
     override suspend fun next(itemId: Long): ItemSummary? = cache.api(cache.profile()).next(itemId).item
 
+    override suspend fun episodes(itemId: Long, shuffle: Boolean): List<Long> = cache.api(cache.profile()).episodes(itemId, shuffle).ids
+
     override suspend fun warmChildren(itemId: Long) {
         val resource = childrenOf(itemId)
         if (cache.peek(resource) == null) cache.refreshQuietly(resource)

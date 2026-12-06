@@ -53,6 +53,31 @@ export async function playItem(app: AppState, ui: Ui, item: ItemSummary, opts: {
   ui.nav.open(pageOf(item));
 }
 
+/** Whether a page offers Shuffle: a show's or a season's, with more than one episode. */
+export function offersShuffle(item: Pick<ItemSummary, "kind" | "leaf_count">): boolean {
+  return (item.kind === "show" || item.kind === "season") && (item.leaf_count ?? 0) > 1;
+}
+
+/**
+ * Shuffle on a show's or a season's page: its episodes in a random order
+ * (a show's without its Specials, as the server picks them), played as a
+ * queue, each once; after the last the player closes. Says so when there
+ * is nothing to play.
+ */
+export async function shuffleEpisodes(app: AppState, ui: Ui, item: ItemSummary): Promise<void> {
+  try {
+    const { ids } = await app.api.value!.episodes(item.id, true);
+    const first = ids[0];
+    if (first === undefined) {
+      ui.toast(t("browse.actions.nothingToPlay"));
+      return;
+    }
+    openPlayer(ui, { itemId: first, queue: { kind: "shuffle", id: item.id, ids } });
+  } catch (e) {
+    ui.toast(sentence(errorMessage(e)), true);
+  }
+}
+
 let prefetching: { id: number; at: number } | null = null;
 let prefetchBusy = false;
 

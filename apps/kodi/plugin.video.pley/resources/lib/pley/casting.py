@@ -15,11 +15,13 @@ saying where it came from. The rule is the one every app follows:
   (its resume point), with the audio and subtitles the remote picked on
   its page in place of the account's choice for that play, where the file
   it plays (its first, as Play plays) has them; a show or a season its
-  next episode, as its Play does; an album or an artist its tracks as
-  Kodi's music queue, shuffled with `shuffle`; a track its album from it,
-  as the album's page plays it; an audiobook its parts, from where the
-  profile is in it (or `start_ms` into the part it goes on in), and a
-  part the book from it, as the book's page plays them;
+  next episode, as its Play does, or with `shuffle` its episodes in a
+  random order as Kodi's video queue, as its Shuffle plays them; an album
+  or an artist its tracks as Kodi's music queue, shuffled with `shuffle`;
+  a track its album from it, as the album's page plays it; an audiobook
+  its parts, from where the profile is in it (or `start_ms` into the part
+  it goes on in), and a part the book from it, as the book's page plays
+  them;
   a playlist what it holds, music as Kodi's music queue and titles as its
   video queue; a channel live, the channels around it in Kodi's queue of
   channels, as Live TV plays one;
@@ -124,9 +126,9 @@ def banner(device) -> str:
 def plays(kind) -> str:
     """What a title cast here plays, by its kind, as its page's Play does:
     "video" (a movie, an episode, an extra), "next_episode" (a show, a
-    season), "album", "artist", "track" (its album from it), "book" (an
-    audiobook, or one of its parts: the book from it), or "nothing" (a kind
-    a newer server knows)."""
+    season; shuffled, its Shuffle), "album", "artist", "track" (its album
+    from it), "book" (an audiobook, or one of its parts: the book from it),
+    or "nothing" (a kind a newer server knows)."""
     if kind in ("movie", "episode", "extra"):
         return "video"
     if kind in ("show", "season"):
@@ -165,6 +167,15 @@ def play(client, base: str, cast: dict, player, current=lambda: True) -> str:
     # The tracks picked on the remote's page, those of the file Play plays.
     given = tracks.given_tracks(tracks.file_of(detail), cast.get("audio_index"), cast.get("subtitle_index"))
     more = {name: value for name, value in given.items() if value is not None}
+    if what == "next_episode" and cast["shuffle"]:
+        found = playback.shuffled_episodes(client, detail["id"])
+        if not current():
+            return DROPPED
+        if not found:
+            return NOTHING
+        queue, at = playback.queue(base, found, music=False)
+        player.play(queue, startpos=at)
+        return PLAYED
     if what == "next_episode":
         detail = (client.get("/api/items/%d/on-deck" % detail["id"]) or {}).get("item")
         if not current():

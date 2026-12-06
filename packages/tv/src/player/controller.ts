@@ -28,7 +28,7 @@ import { clampOffset, type OffsetStore } from "../subs/sync";
 import { automaticAt, automaticNow, buildDetails, fallbackText, loweredText, methodText, stoppedText, upNextHeading, type PlaybackDetails } from "./details";
 import type { EngineSource, EngineStatus, PlayerEngine } from "./engine";
 import { activeMarker, CreditsGate, markersOf, skipLabel, skipTarget, SkipWindow } from "./markers";
-import { hasNext, labelOf, nextAfter, startOf, TRICKPLAY_GIVE_UP_MS, TRICKPLAY_RETRY_MS } from "./nextup";
+import { canShuffle, hasNext, labelOf, nextAfter, shuffleFrom, startOf, TRICKPLAY_GIVE_UP_MS, TRICKPLAY_RETRY_MS } from "./nextup";
 import {
   audioListed,
   audioPlaysHere,
@@ -133,6 +133,9 @@ export interface PlayerState {
   chapters: ChapterMark[];
   trickplay: { fileId: number; info: Trickplay } | null;
   upNext: UpNextCard | null;
+  /** Shuffle may be turned on or off as this plays (an episode of a show, not in a playlist or collection), and whether it is on. */
+  canShuffle: boolean;
+  shuffled: boolean;
   details: PlaybackDetails | null;
   notice: string | null;
   /**
@@ -192,6 +195,8 @@ const initial = (): PlayerState => ({
   chapters: [],
   trickplay: null,
   upNext: null,
+  canShuffle: false,
+  shuffled: false,
   details: null,
   notice: null,
   remoteNotice: null,
@@ -547,6 +552,8 @@ export class PlaybackController {
       })),
       trickplay: null,
       subtitleOffsetMs: this.offset,
+      canShuffle: canShuffle(detail.kind, detail.grandparent_id, req.queue),
+      shuffled: req.queue?.kind === "shuffle",
     });
     this.setClock({ durationMs: chosen?.duration_ms ?? detail.duration_ms ?? 0 });
     this.publishChoices();
@@ -1767,6 +1774,48 @@ export class PlaybackController {
     this.lookUpNext((found) => {
       if (found) this.switchTo(found);
       else if (!quiet) this.notice(this.current.queue ? t("player.toasts.lastInQueue") : t("player.toasts.lastEpisode"));
+    });
+  }
+
+  /**
+   * Shuffle turned on or off as an episode plays (the web player's): on,
+   * its show's other episodes in a random order come after it, each once;
+   * off, the episodes after it in order. Up Next, when it shows, follows.
+   */
+  async setShuffle(on: boolean): Promise<void> {
+    const detail = this.item;
+    if (this.closed || !detail || !this.state.value.canShuffle || on === this.state.value.shuffled) return;
+    let queue: PlayRequest["queue"] = null;
+    if (on) {
+      const show = detail.grandparent_id!;
+      try {
+        queue = shuffleFrom(show, detail.id, (await this.env.api.episodes(show, true)).ids);
+      } catch (e) {
+        if (!this.closed && this.item === detail) this.notice(errorMessage(e));
+        return;
+      }
+      if (this.closed || this.item !== detail) return;
+      if (!queue) {
+        this.notice(t("player.toasts.nothingToShuffle"));
+        return;
+      }
+    }
+    this.current = { ...this.current, queue };
+    this.update({ shuffled: on });
+    this.notice(on ? t("player.toasts.shuffleOn") : t("player.toasts.shuffleOff"));
+    // What came next before is no longer: looked up again, and Up Next shows the new one.
+    this.next = null;
+    this.nextDetail = null;
+    const card = this.state.value.upNext;
+    if (!card) {
+      this.nextLookup++;
+      return;
+    }
+    const counting = card.secondsLeft !== null;
+    this.hideUpNext();
+    this.lookUpNext((found) => {
+      if (found) this.showUpNext(found, counting);
+      else if (this.ended) this.phase({ kind: "ended" });
     });
   }
 

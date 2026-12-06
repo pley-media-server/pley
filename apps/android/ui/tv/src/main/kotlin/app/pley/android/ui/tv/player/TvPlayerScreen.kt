@@ -126,6 +126,8 @@ internal fun TvPlayerScreen(
                 audio = s.audio.isNotEmpty(),
                 quality = s.qualities.isNotEmpty(),
                 chapters = s.chapters.size > 1,
+                shuffle = s.canShuffle,
+                shuffled = s.shuffled,
             )
         }
     }
@@ -550,6 +552,7 @@ internal fun TvPlayerScreen(
                 onPrevious = ::previous,
                 onNext = ::next,
                 onChapters = { openChapters(PlayerFocus.Chapters) },
+                onShuffle = controller::toggleShuffle,
             )
         }
         if (detailsShown) TvPlaybackDetails(state, engineState)

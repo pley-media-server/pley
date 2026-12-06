@@ -48,6 +48,9 @@ class FakeData : DataGraph {
     val details = HashMap<Long, MutableStateFlow<Loadable<ItemDetail>>>()
     val children = HashMap<Long, MutableStateFlow<Loadable<List<ItemSummary>>>>()
     val onDecks = HashMap<Long, MutableStateFlow<Loadable<ItemSummary?>>>()
+
+    /** What GET /api/items/{id}/episodes?shuffle=true answers: a show's or a season's episodes, as the server shuffled them. */
+    val shuffled = HashMap<Long, List<Long>>()
     val persons = HashMap<Long, MutableStateFlow<Loadable<PersonDetail>>>()
 
     fun setPerson(id: Long, load: Loadable<PersonDetail>) {
@@ -91,6 +94,7 @@ class FakeData : DataGraph {
         override fun related(itemId: Long): Flow<Loadable<List<ItemSummary>>> = flowOf(Loadable.Ready(emptyList(), true))
         override fun collectionsOf(itemId: Long): Flow<Loadable<List<CollectionSummary>>> = flowOf(Loadable.Ready(emptyList(), true))
         override suspend fun next(itemId: Long): ItemSummary? = null
+        override suspend fun episodes(itemId: Long, shuffle: Boolean): List<Long> = shuffled[itemId].orEmpty()
         override fun prefetch(itemId: Long) = Unit
         override suspend fun warmChildren(itemId: Long) {
             warmed += itemId
