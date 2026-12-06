@@ -2870,7 +2870,7 @@ impl<'a> GuideIndex<'a> {
                 let found = named.entry(name).or_default();
                 // Those without programs only where none has them.
                 if found.first().is_none_or(|(id, _)| scheduled.contains(*id) == scheduled.contains(&c.id)) {
-                    found.push((&c.id, normalize_tagged(raw)));
+                    found.push((&c.id, normalize_tagged(&without_stream_tags(raw))));
                 }
             }
             if scheduled.contains(&c.id) {
@@ -2885,8 +2885,9 @@ impl<'a> GuideIndex<'a> {
         }
         // Named alike only once their brackets are left out (`ITV (London)`,
         // `ITV (Granada)`), two channels are a guess between them, unless one
-        // is named without them (`BBC One HD`, beside `BBC One [Backup]`). A
-        // stream's quality (`HD`, `SD`) is the same channel.
+        // is named without them (`BBC One HD`, beside `BBC One (Scotland)`).
+        // A stream's quality (`HD`, `SD`) or [`STREAM_WORDS`] (`[Backup]`) are
+        // the same channel.
         index.by_name = named
             .into_iter()
             .filter_map(|(name, found)| {
@@ -2961,6 +2962,11 @@ const LAST_QUALITY_WORDS: &[&str] = &["sd", "raw", "lq", "hq"];
 /// kept, as numbers and `+` are (`HBO (East)`, `Channel 4 (+1)`).
 const FEED_WORDS: &[&str] = &["east", "west", "pacific", "mountain", "central", "atlantic", "north", "south"];
 
+/// Bracketed words saying which of a provider's streams of a channel it is,
+/// not which channel: two guide channels named alike but for them
+/// (`[Backup]`, `(VIP)`) are one when a name is matched.
+const STREAM_WORDS: &[&str] = &["backup", "vip", "alt", "multi"];
+
 /// Countries and regions as providers write them in brackets (`Sky Sports
 /// (UK)`): taken as the region written before a name (`UK| Sky Sports`), so a
 /// name in brackets never finds another country's channel either. A closed
@@ -2989,8 +2995,8 @@ fn normalize(name: &str) -> String {
 }
 
 /// A channel name as [`normalize`] compares it, but with every bracketed word
-/// kept where it is: `BBC One (Scotland)` is `BBC One Scotland`, and only
-/// `BBC One` once compared without its tags.
+/// kept where it is, a region's aside: `BBC One (Scotland)` is `BBC One
+/// Scotland`, and only `BBC One` once compared without its tags.
 fn normalize_tagged(name: &str) -> String {
     compared_name(name, true)
 }
@@ -3074,8 +3080,8 @@ fn compared_name(name: &str, keep_tags: bool) -> String {
 /// `text` without what is between `[` and `]` or `(` and `)`, unless it
 /// names a feed (a number alone, a shift such as `+1`, one of [`FEED_WORDS`]);
 /// a bracket that isn't closed stays. With the first region in brackets, one
-/// of [`REGION_CODES`], taken out of its place. With `keep`, every bracket's
-/// words stay where they are.
+/// of [`REGION_CODES`], taken out of its place. With `keep`, every other
+/// bracket's words stay where they are.
 fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
     let mut region = None;
     let mut out = String::with_capacity(text.len());
@@ -3099,10 +3105,20 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
                 });
                 let feed =
                     number(inner) || inside.split(|c: char| !c.is_alphanumeric()).any(|w| FEED_WORDS.contains(&w));
-                // The word alone, a quality aside (`(Plus)`, `[+ HD]`).
-                let mut said = inner.split(|c: char| !c.is_alphanumeric() && c != '+').filter(|w| !w.is_empty());
-                let mut said = said.by_ref().filter(|w| !QUALITY_WORDS.contains(w));
-                let plus = matches!(said.next(), Some("plus" | "+")) && said.next().is_none();
+                // The word alone, a quality aside (`(Plus)`, `[+ HD]`), but not
+                // a quality's own (`(HD+)`, `[4K+]`).
+                let words: Vec<&str> =
+                    inner.split(|c: char| !c.is_alphanumeric() && c != '+').filter(|w| !w.is_empty()).collect();
+                let said: Vec<&str> = words
+                    .iter()
+                    .enumerate()
+                    .filter(|&(i, w)| {
+                        let after_quality = i > 0 && QUALITY_WORDS.contains(&words[i - 1]);
+                        !QUALITY_WORDS.contains(w) && !(*w == "+" && after_quality)
+                    })
+                    .map(|(_, w)| *w)
+                    .collect();
+                let plus = matches!(said.as_slice(), ["plus" | "+"]);
                 if keep && out.trim_end().ends_with('+') {
                     // A `+` ending the name before its bracket is still the word
                     // (`AMC+ (US)` isn't `AMC (US)`).
@@ -3110,7 +3126,13 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
                     out.push_str("plus");
                 }
                 out.push(' ');
-                if feed || keep {
+                if feed {
+                    out.push_str(inside);
+                    out.push(' ');
+                } else if region.is_none() && REGION_CODES.contains(&inner) {
+                    // Before the name, its words kept or not.
+                    region = Some(inner);
+                } else if keep {
                     out.push_str(inside);
                     out.push(' ');
                 } else if let Some(hours) = hours {
@@ -3120,8 +3142,6 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
                 } else if plus {
                     // The word, said in brackets: `AMC (Plus)` is `AMC+`.
                     out.push_str("plus ");
-                } else if region.is_none() && REGION_CODES.contains(&inner) {
-                    region = Some(inner);
                 }
                 rest = &rest[at + end + 1..];
             }
@@ -3133,6 +3153,30 @@ fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
     }
     out.push_str(rest);
     (out, region)
+}
+
+/// `name` without the brackets that hold only [`STREAM_WORDS`] (and numbers:
+/// `[Backup 2]`).
+fn without_stream_tags(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut rest = name;
+    while let Some(at) = rest.find(['[', '(']) {
+        let close = if rest[at..].starts_with('[') { ']' } else { ')' };
+        let Some(end) = rest[at..].find(close) else { break };
+        let inside = &rest[at + 1..at + end];
+        let mut words = inside.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).peekable();
+        let stream = words.peek().is_some()
+            && inside.chars().any(char::is_alphabetic)
+            && words
+                .all(|w| w.chars().all(|c| c.is_ascii_digit()) || STREAM_WORDS.contains(&w.to_lowercase().as_str()));
+        out.push_str(&rest[..at]);
+        if !stream {
+            out.push_str(&rest[at..=at + end]);
+        }
+        rest = &rest[at + end + 1..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// A guide channels were given by its address: read once, however many
@@ -4061,6 +4105,9 @@ mod tests {
         assert_ne!(normalize("AMC (Plus)"), normalize("AMC"));
         assert_eq!(normalize("AMC (Plus HD)"), normalize("AMC+"));
         assert_eq!(normalize("AMC [+ FHD]"), normalize("AMC+"));
+        // A quality's own plus is the quality's.
+        assert_eq!(normalize("DE| RTL (HD+)"), normalize("DE| RTL HD"));
+        assert_eq!(normalize("Sky Sports [4K+]"), "skysports");
     }
 
     #[test]
@@ -4191,6 +4238,27 @@ mod tests {
         assert_eq!(index.matching("", "UK| Sky One"), Some("one.hd"));
         // The only one with programs is no guess.
         assert_eq!(index.matching("", "Channel 5 (Granada)"), Some("c5.wales"));
+        // A name its brackets don't find reaches the rule: a quality is the same channel.
+        assert_eq!(index.tagged.get("ukskyonebackup"), None);
+        assert_eq!(index.matching("", "UK| Sky One [Backup]"), Some("one.hd"));
+
+        let channels = [
+            channel("bbc1.uk", "BBC One (UK)"),
+            channel("bbc1.uk-backup", "BBC One (UK) [Backup]"),
+            channel("bbc1.scot", "UK| BBC One (Scotland)"),
+            channel("main.vip", "UK| Sky Sports Main Event [VIP]"),
+            channel("main.backup", "UK| Sky Sports Main Event [Backup 2]"),
+            channel("cuatro.es", "ES| CUATRO [Backup]"),
+            channel("cuatro-event.es", "ES| CUATRO [LIVEEVENT]"),
+        ];
+        let scheduled = channels.iter().map(|c| c.id.clone()).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
+        // A region in brackets is no tag: the one named with it alone is the channel.
+        assert_eq!(index.matching("", "UK| BBC One FHD"), Some("bbc1.uk"));
+        // A provider's streams of a channel are one channel.
+        assert_eq!(index.matching("", "UK| Sky Sports Main Event HD"), Some("main.vip"));
+        // A live event isn't a stream of the channel; a backup is.
+        assert_eq!(index.matching("", "ES| CUATRO HD"), Some("cuatro.es"));
     }
 
     #[test]
