@@ -167,7 +167,7 @@ export class SelectingEngine implements PlayerEngine {
       },
       error: (e) => mine() && this.onError(name, e),
       tracks: () => mine() && this.listener?.tracks(),
-      seekFailed: (t, slow) => mine() && this.listener?.seekFailed?.(t, slow),
+      seekFailed: (t, slow, how) => mine() && this.listener?.seekFailed?.(t, slow, how),
     });
     if (this.areaSet) engine.setArea?.(this.area);
     return engine;
@@ -192,7 +192,7 @@ export class SelectingEngine implements PlayerEngine {
       this.failedOnElement.push(kindOf(source));
       if (this.forSeek) {
         this.forSeek = false;
-        this.listener?.seekFailed?.(this.askedMs);
+        this.listener?.seekFailed?.(this.askedMs, false, "VIDEO_NOT_OPENED");
         return;
       }
       console.info("[engine] chosen", { engine: "avplay", reason: "video failed" });

@@ -1,4 +1,4 @@
-import type { EngineListener, EngineSource, EngineStats, EngineStatus, EngineTrack, PlayerEngine } from "pley-tv/player/engine";
+import { seekError, type EngineListener, type EngineSource, type EngineStats, type EngineStatus, type EngineTrack, type PlayerEngine, type SeekFailure } from "pley-tv/player/engine";
 import type { EngineError } from "pley-tv/player/recovery";
 
 /** AVPlay's error names as the session's recovery reads them. */
@@ -100,8 +100,9 @@ export class AvplayEngine implements PlayerEngine {
    * A seek AVPlay said it made, to be checked once it plays (`LAND_CHECK_MS`)
    * or at `LAND_CAP_MS`: `played` while it played since (`since`: playing
    * now, from then). Paused, it doesn't move, and isn't judged until it plays.
+   * `unanswered`: AVPlay never answered it, and it was taken as made.
    */
-  private landing: { target: number; origin: number; played: number; since: number | null } | null = null;
+  private landing: { target: number; origin: number; played: number; since: number | null; unanswered: boolean } | null = null;
   /** Bumped by each seek asked for, as it is asked: a seek's outcome once a newer one was asked is moot. */
   private requested = 0;
   /** Whether the source playing is prepared: before, a seek moves where it starts. */
@@ -219,9 +220,9 @@ export class AvplayEngine implements PlayerEngine {
     }
   }
 
-  private expectLanding(target: number, origin: number): void {
+  private expectLanding(target: number, origin: number, unanswered = false): void {
     this.clearLanding();
-    this.landing = { target, origin, played: 0, since: null };
+    this.landing = { target, origin, played: 0, since: null, unanswered };
     this.armCap();
     if (this.state === "ready") this.landingRuns();
   }
@@ -296,15 +297,15 @@ export class AvplayEngine implements PlayerEngine {
       if (t > 0) this.lastTime = t;
       return;
     }
-    console.info(slow ? "[avplay] seek still loading" : "[avplay] seek didn't land", l.target, t);
-    this.refused(l.target, t, slow);
+    console.info(slow ? "[avplay] seek still loading" : l.unanswered ? "[avplay] seek unanswered, didn't land" : "[avplay] seek didn't land", l.target, t);
+    this.refused(l.target, t, slow ? "SEEK_STILL_LOADING" : l.unanswered ? "SEEK_UNANSWERED" : "SEEK_NOT_LANDED", slow);
   }
 
-  /** A seek that didn't get to `target`: the position is where AVPlay is, and the session hears of it. */
-  private refused(target: number, at: number | null, slow = false): void {
+  /** A seek that didn't get to `target` (`how`): the position is where AVPlay is, and the session hears of it. */
+  private refused(target: number, at: number | null, how: SeekFailure, slow = false): void {
     this.hold = null;
     this.lastTime = at !== null && at >= 0 ? at : this.lastTime;
-    this.listener?.seekFailed?.(target, slow);
+    this.listener?.seekFailed?.(target, slow, how);
   }
 
   private seekDone(): void {
@@ -414,10 +415,10 @@ export class AvplayEngine implements PlayerEngine {
           const asked = this.requested;
           // A source opens at its start.
           this.hold = { target, origin: 0, until: Date.now() + LAND_CAP_MS };
-          const made = (judged = true) => {
+          const made = (judged = true, unanswered = false) => {
             if (mine !== this.generation) return;
             start();
-            if (judged && asked === this.requested) this.expectLanding(target, 0);
+            if (judged && asked === this.requested) this.expectLanding(target, 0, unanswered);
           };
           this.seekPlayer(target, () => made(), (name) => {
             if (mine !== this.generation) return;
@@ -426,8 +427,8 @@ export class AvplayEngine implements PlayerEngine {
             start();
             if (asked !== this.requested) return;
             const at = this.currentTime();
-            this.refused(target, at !== null && at > 0 ? at : 0);
-          }, () => made(!source.hls));
+            this.refused(target, at !== null && at > 0 ? at : 0, seekError(name));
+          }, () => made(!source.hls, true));
         } else start();
       },
       (e) => mine === this.generation && this.listener?.error(avplayError(String((e as { name?: string })?.name ?? e), source, this.httpStatus)),
@@ -502,12 +503,12 @@ export class AvplayEngine implements PlayerEngine {
       // Making the seek before saying it waits: the session takes the wait for the seek's, not a stall.
       this.seeking = true;
       this.set("buffering");
-      const made = (judged = true) => {
+      const made = (judged = true, unanswered = false) => {
         if (mine !== this.requested) return;
         // Tizen 5's player can be left paused by a seek in a stream: it plays on when meant to.
         if (this.wantPlay) this.resume();
         if (this.state === "buffering") this.set("ready");
-        if (judged) this.expectLanding(target, from);
+        if (judged) this.expectLanding(target, from, unanswered);
       };
       const hls = this.source?.hls === true;
       // A seek AVPlay refuses leaves it playing where it was: it doesn't stay waiting.
@@ -515,8 +516,8 @@ export class AvplayEngine implements PlayerEngine {
         if (mine !== this.requested) return;
         console.info("[avplay] seek refused", target, name);
         if (this.state === "buffering") this.set(before === "buffering" || before === "idle" ? "ready" : before);
-        this.refused(target, this.currentTime());
-      }, () => made(!hls));
+        this.refused(target, this.currentTime(), seekError(name));
+      }, () => made(!hls, true));
     });
   }
 

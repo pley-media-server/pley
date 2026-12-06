@@ -792,10 +792,12 @@ describe("a seek the TV's player didn't make", () => {
     // It plays from the start instead.
     w.engine.pos = 2_000;
     shown(w);
-    w.engine.listener?.seekFailed?.(600_000);
+    w.engine.listener?.seekFailed?.(600_000, false, "SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED");
     await settle();
     expect(w.requests.map((r) => r.start_ms)).toEqual([600_000, 600_000]);
     expect(w.requests.map((r) => r.fallback_reason)).toEqual([undefined, "seek_refused"]);
+    // How the TV's player failed it, for the server's log.
+    expect(w.requests.map((r) => r.player_error)).toEqual([undefined, "SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED"]);
     // The resume point stays where it was.
     expect(w.calls.slice(0, 4)).toEqual(["start auto", "progress stopped 600000", "delete s1", "start remux"]);
     c.close();
@@ -2525,6 +2527,8 @@ describe("files this TV's player can't seek in, as it plays them", () => {
       [600_000, "auto"],
       [3_000_000, "remux"],
     ]);
+    // The server's log says the TV didn't try: such files refuse seeks on it.
+    expect(w.requests.at(-1)).toMatchObject({ fallback_reason: "seek_refused", player_error: "SEEK_REMEMBERED" });
     expect(c.clock.value.positionMs).toBe(3_000_000);
     c.close();
   });

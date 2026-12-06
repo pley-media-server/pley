@@ -108,7 +108,7 @@ function setup(preference: () => PlayerPreference = () => "auto") {
     firstFrame: () => heard.push("firstFrame"),
     error: (e) => heard.push(`error ${e.kind}`),
     tracks: () => heard.push("tracks"),
-    seekFailed: (t) => heard.push(`seekFailed ${t}`),
+    seekFailed: (t, _slow, how) => heard.push(how ? `seekFailed ${t} ${how}` : `seekFailed ${t}`),
     restarted: () => {
       heard.push("restarted");
       log.push("restarted");
@@ -341,7 +341,7 @@ describe("a seek AVPlay refused in a file played as it is", () => {
     engine.switchForSeek(1_200_000);
     heard.length = 0;
     video().listener!.error(unsupported);
-    expect(heard).toEqual(["seekFailed 1200000"]);
+    expect(heard).toEqual(["seekFailed 1200000 VIDEO_NOT_OPENED"]);
     expect(made.avplay.length).toBe(1);
     // And that kind stays on AVPlay: the remux the session starts plays there.
     engine.prepare(uhd(), true);

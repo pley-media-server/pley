@@ -13,6 +13,11 @@ describes how they are made.
 - Pley is also in German, picked with the globe or under Settings →
   Profile → Language.
 
+### Changed
+
+- When a seek in a video played as it is starts a new session instead,
+  the server's log says how the TV's player failed it.
+
 ## [0.1.20] - 2026-12-04
 
 ### Added

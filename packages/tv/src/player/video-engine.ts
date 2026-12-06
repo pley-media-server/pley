@@ -207,7 +207,7 @@ export class VideoEngine implements PlayerEngine {
     const short = Math.abs(l.target - l.origin) < SEEK_JUDGED_MS;
     if (fromTarget <= SEEK_LAND_NEAR_MS || (short ? fromOrigin > SEEK_STAYED_MS : fromTarget < fromOrigin)) return;
     console.info("[video] seek didn't land", l.target, at);
-    this.listener?.seekFailed?.(l.target);
+    this.listener?.seekFailed?.(l.target, false, "SEEK_NOT_LANDED");
   }
 
   private clearLanding(): void {
