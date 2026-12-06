@@ -276,24 +276,6 @@
     "reason": "Motif (facultatif)",
     "done": "Terminé"
   },
-  "dates": {
-    "day": "{{day}} {{month}}",
-    "dayYear": "{{day}} {{month}} {{year}}"
-  },
-  "months": {
-    "jan": "janv.",
-    "feb": "févr.",
-    "mar": "mars",
-    "apr": "avr.",
-    "may": "mai",
-    "jun": "juin",
-    "jul": "juil.",
-    "aug": "août",
-    "sep": "sept.",
-    "oct": "oct.",
-    "nov": "nov.",
-    "dec": "déc."
-  },
   "time": {
     "justNow": "à l’instant",
     "minutesAgo": "il y a {{minutes}} min",

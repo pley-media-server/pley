@@ -204,8 +204,24 @@ server writes itself (Home's rows, its refusals) comes in it. Dates,
 times, numbers and counts follow the language shown (`pley_i18n::number`
 and `decimal`; counts by CLDR's plural forms, one and other in English,
 one, many and other in French and Spanish, only other in Chinese, one,
-few, many and other in Polish), times of day in the TV's 12- or 24-hour
-clock.
+few, many and other in Polish), dates and times of day as Date format and
+Time format write them.
+
+Settings → Profile has Date format and Time format right after Language,
+apart from it, each kept on the TV (`pley.settings`) and Automatic until
+one is picked. Date format offers 5 Dec 2026, Dec 5, 2026, 05.12.2026,
+05/12/2026, 12/05/2026 and 2026-12-05, each choice written as today's
+date; its Automatic writes a date as the language shown does, except
+English, whose order follows the region of the TV's menus' language
+(`localeInfo`'s `en-GB` writes the day first, `en-US` or none the month
+first). Time format offers 24-hour ("21:05") and 12-hour ("9:05 PM"); its
+Automatic is the TV's own clock setting (`localeInfo.clock`, else its
+region's custom). A pick draws the pages again in it at once: item pages'
+release dates, requests' days and times, Live TV's guide days and
+programs' times, and the player's clock. The rule, in `pley_i18n::date`
+and `time_of_day`, is the one every app shares
+([TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)), and its tests read
+`packages/tv/test/fixtures/date-format.json`.
 
 ### Appearance
 

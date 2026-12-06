@@ -1455,6 +1455,7 @@ dependencies = [
  "pley-host",
  "pley-i18n",
  "pley-kit",
+ "pley-live",
  "pley-player",
  "pley-shell",
  "pley-ui",

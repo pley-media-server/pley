@@ -12,11 +12,13 @@
 //!
 //! The language shown is the app's ([`set_language`] on the interface's thread, which
 //! [`share_from_this_thread`] names), read from any thread. A thread that sets one without being
-//! the interface's, such as a test's, shows it on that thread alone.
+//! the interface's, such as a test's, shows it on that thread alone. Dates are written in the
+//! language shown as Settings' Date format has them ([`date`], [`set_dates`]), likewise.
 
 // t! names this crate by its path, which then works inside it too.
 extern crate self as pley_i18n;
 
+mod dates;
 mod languages;
 mod numbers;
 #[cfg(test)]
@@ -29,6 +31,10 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::thread::ThreadId;
 
+pub use dates::{
+    DateForm, DateFormat, TimeFormat, date, date_format, date_in, english_order, region_of, set_dates, time_of_day,
+    with_dates,
+};
 pub use languages::{Language, of_device, of_system, pick, supported};
 pub use numbers::{decimal, number};
 pub use pley_i18n_macros::t;
@@ -53,16 +59,22 @@ pub fn language() -> Language {
 /// ([`share_from_this_thread`]).
 pub fn set_language(language: Language) {
     OWN.with(|own| own.set(Some(language)));
-    if UI_THREAD.get() == Some(&std::thread::current().id()) {
+    if on_ui_thread() {
         SHOWN.store(language.index(), Ordering::Relaxed);
     }
 }
 
-/// Makes this thread the interface's: the language it sets is the app's. The app calls it once,
-/// from its main loop, before the first frame.
+/// Makes this thread the interface's: the language and date format it sets are the app's. The app
+/// calls it once, from its main loop, before the first frame.
 pub fn share_from_this_thread() {
     let _ = UI_THREAD.set(std::thread::current().id());
     SHOWN.store(language().index(), Ordering::Relaxed);
+    dates::share_from_this_thread();
+}
+
+/// Whether this is the interface's thread, whose settings are the app's.
+fn on_ui_thread() -> bool {
+    UI_THREAD.get() == Some(&std::thread::current().id())
 }
 
 /// `language`'s words by their whole key, read from its catalogs the first time.

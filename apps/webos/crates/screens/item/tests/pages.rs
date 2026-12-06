@@ -246,7 +246,7 @@ fn a_show_goes_down_to_its_next_episode_and_up_to_the_seasons() {
     assert_eq!(app.focused(), Some(next), "Down didn't land on the next episode");
     // Once focus rests on it, the info block tells of it, and still does over the tabs.
     app.advance(0.5);
-    let told = "Season 1 · Episode 2 · 20s · Aired 10 October 2025";
+    let told = "Season 1 · Episode 2 · 20s · Aired October 10, 2025";
     assert!(app.shows(told));
     app.press(Key::Up);
     let season1 = app.id(&["tabs"]).with(ids::SHOW_SEASON_1 as u64);

@@ -289,24 +289,6 @@
     "reason": "Powód (opcjonalnie)",
     "done": "Gotowe"
   },
-  "dates": {
-    "day": "{{day}} {{month}}",
-    "dayYear": "{{day}} {{month}} {{year}}"
-  },
-  "months": {
-    "jan": "sty",
-    "feb": "lut",
-    "mar": "mar",
-    "apr": "kwi",
-    "may": "maj",
-    "jun": "cze",
-    "jul": "lip",
-    "aug": "sie",
-    "sep": "wrz",
-    "oct": "paź",
-    "nov": "lis",
-    "dec": "gru"
-  },
   "time": {
     "justNow": "teraz",
     "minutesAgo": "{{minutes}} min temu",

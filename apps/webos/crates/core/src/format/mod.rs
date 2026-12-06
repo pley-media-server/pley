@@ -827,13 +827,10 @@ pub fn format_clock(ms: Option<i64>) -> String {
     if h > 0 { format!("{h}:{m:02}:{sec:02}") } else { format!("{m}:{sec:02}") }
 }
 
-/// A time of day as the TV is set to show it: "21:05" or "9:05 PM" ("9:05 p. m." in Spanish).
+/// A time of day on a 24- or 12-hour clock: "21:05" or "9:05 PM" ("9:05 p. m." in Spanish).
+/// `hours24` is Settings' Time format applied to the TV's own (`AppCx::clock_24h`).
 pub fn format_time_of_day(hours: u32, minutes: u32, hours24: bool) -> String {
-    if hours24 {
-        return format!("{hours:02}:{minutes:02}");
-    }
-    let h12 = if hours.is_multiple_of(12) { 12 } else { hours % 12 };
-    format!("{h12}:{minutes:02} {}", if hours < 12 { t!("format.clock.am") } else { t!("format.clock.pm") })
+    pley_i18n::time_of_day(hours, minutes, hours24)
 }
 
 /// 1536 → "1.5 KB", 150 MiB → "150 MB": three significant digits, in units of 1024 ("1,5 Ko" in

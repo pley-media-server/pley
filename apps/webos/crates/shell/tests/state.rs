@@ -290,3 +290,28 @@ fn signed_out_the_globe_s_choice_comes_before_the_tv_and_the_server() {
     assert_eq!(app.state.language(), Language::Es);
     assert_eq!(store.device_language(), None);
 }
+
+#[test]
+fn english_dates_follow_the_tvs_region_and_the_formats_picked_draw_the_pages_again() {
+    use pley_i18n::{DateForm, DateFormat, TimeFormat};
+    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
+    let device = device();
+    device.set_languages(&["en-GB"]);
+    device.set_clock_24h(true);
+    let (store, http) = (store(&device), http());
+    let mut app = TestApp::new(device.clone(), store.clone(), http, registry(&heard, &[]));
+    // Automatic: English in a British TV's order, the TV's clock.
+    assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "5 Dec");
+    assert!(app.state.clock_24h());
+    app.state.update_settings(|s| {
+        s.date_format = DateFormat::Ymd;
+        s.time_format = TimeFormat::Hours12;
+    });
+    assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "12-05");
+    assert!(!app.state.clock_24h());
+    let now = app.state.now();
+    assert!(app.state.update(now).contains(&AppEvent::Language), "the pages aren't drawn again");
+    // Kept on the TV.
+    let kept = pley_core::store::Settings::load(&store);
+    assert_eq!((kept.date_format, kept.time_format), (DateFormat::Ymd, TimeFormat::Hours12));
+}

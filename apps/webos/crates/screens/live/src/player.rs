@@ -692,7 +692,7 @@ impl Screen for LivePlayerScreen {
         if self.overlay == Overlay::Controls && self.focus_controls.is_some() {
             self.poked_at = now;
         }
-        let hours24 = *self.hours24.get_or_insert_with(|| cx.device().clock_24h());
+        let hours24 = *self.hours24.get_or_insert_with(|| cx.clock_24h());
         let clock = Clock::read(hours24);
         self.start(cx);
         if let Some(s) = self.session.as_mut() {

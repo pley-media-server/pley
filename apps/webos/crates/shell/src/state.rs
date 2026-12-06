@@ -65,6 +65,11 @@ pub fn offline_text() -> &'static str {
     t!("shell.offline")
 }
 
+/// The TV's region, which English's Automatic dates follow: its menus' language's ("en-GB" → GB).
+fn region(tv_languages: &[String]) -> Option<String> {
+    pley_i18n::region_of(tv_languages.first().map(String::as_str))
+}
+
 /// Why a sign-in or a switch can't be asked for: a few words, as `AuthError::Failed` holds them.
 fn no_server() -> AuthError {
     AuthError::Failed(t!("shell.errors.noServer").into())
@@ -247,6 +252,7 @@ impl AppState {
             .shown_language()
             .unwrap_or_else(|| pley_i18n::pick(None, language_choice.map(Language::code), None, &tv_languages));
         pley_i18n::set_language(language);
+        pley_i18n::set_dates(settings.date_format, region(&tv_languages).as_deref());
         let mut state = AppState {
             device,
             store,
@@ -374,14 +380,26 @@ impl AppState {
         &self.settings
     }
 
-    /// Changes the settings and keeps them. Changing passthrough forgets the capability probe.
+    /// Whether times of day are written on a 24-hour clock: Settings' Time format, else the TV's
+    /// own setting. Every time the app writes goes by it.
+    pub fn clock_24h(&self) -> bool {
+        self.settings.time_format.hours24(self.device.clock_24h())
+    }
+
+    /// Changes the settings and keeps them. Changing passthrough forgets the capability probe;
+    /// changing the date or time format draws the pages again in it.
     pub fn update_settings(&mut self, f: impl FnOnce(&mut Settings)) {
         let passthrough = self.settings.passthrough.clone();
+        let formats = (self.settings.date_format, self.settings.time_format);
         f(&mut self.settings);
         self.players.quality.set(&self.settings.quality);
         if self.settings.passthrough != passthrough {
             self.caps = None;
             self.caps_task = None;
+        }
+        if (self.settings.date_format, self.settings.time_format) != formats {
+            pley_i18n::set_dates(self.settings.date_format, region(&self.tv_languages).as_deref());
+            self.out.push(AppEvent::Language);
         }
         if let Err(e) = self.settings.save(&self.store) {
             log::warn!("settings not saved: {e}");
@@ -1509,8 +1527,21 @@ impl AppState {
     /// Shows the language wanted now, once what decides it has been heard.
     fn follow_language(&mut self) {
         if self.tv_languages.is_empty() {
-            // The TV says its language a moment after the app starts.
+            // The TV says its language a moment after the app starts, and with it the region
+            // English's dates follow.
             self.tv_languages = self.device.languages();
+            if !self.tv_languages.is_empty() {
+                let region = region(&self.tv_languages);
+                pley_i18n::set_dates(self.settings.date_format, region.as_deref());
+                // Without a region English wrote the month first: pages drawn so are drawn again.
+                let reordered = pley_i18n::english_order(region.as_deref()) != pley_i18n::english_order(None);
+                if reordered
+                    && self.language == Language::En
+                    && self.settings.date_format == pley_i18n::DateFormat::Auto
+                {
+                    self.out.push(AppEvent::Language);
+                }
+            }
         }
         let account = if !self.keeps_language() {
             // A server that keeps none: nothing of the account to wait for.

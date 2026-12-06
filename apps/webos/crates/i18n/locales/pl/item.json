@@ -149,39 +149,5 @@
     "notFound": "Nie znaleziono osoby",
     "notFoundBody": "W twoich bibliotekach nie ma nic z udziałem tej osoby.",
     "failed": "Nie udało się wczytać informacji o tej osobie"
-  },
-  "dates": {
-    "medium": "{{day}} {{month}} {{year}}",
-    "long": "{{day}} {{month}} {{year}}"
-  },
-  "months": {
-    "short": {
-      "jan": "sty",
-      "feb": "lut",
-      "mar": "mar",
-      "apr": "kwi",
-      "may": "maj",
-      "jun": "cze",
-      "jul": "lip",
-      "aug": "sie",
-      "sep": "wrz",
-      "oct": "paź",
-      "nov": "lis",
-      "dec": "gru"
-    },
-    "long": {
-      "january": "stycznia",
-      "february": "lutego",
-      "march": "marca",
-      "april": "kwietnia",
-      "may": "maja",
-      "june": "czerwca",
-      "july": "lipca",
-      "august": "sierpnia",
-      "september": "września",
-      "october": "października",
-      "november": "listopada",
-      "december": "grudnia"
-    }
   }
 }

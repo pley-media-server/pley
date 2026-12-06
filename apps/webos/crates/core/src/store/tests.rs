@@ -135,7 +135,13 @@ fn automatics_memory_lasts_30_minutes() {
 fn settings_keep_only_what_differs_from_the_defaults() {
     let s = store("store-settings");
     assert_eq!(Settings::load(&s), Settings::default());
-    let mut settings = Settings { quality: "8m".into(), subtitle_size: SubtitleSize::Huge, ..Settings::default() };
+    let mut settings = Settings {
+        quality: "8m".into(),
+        subtitle_size: SubtitleSize::Huge,
+        date_format: pley_i18n::DateFormat::DmyDots,
+        time_format: pley_i18n::TimeFormat::Hours12,
+        ..Settings::default()
+    };
     settings.passthrough.set(PassthroughFormat::TrueHd, PassthroughChoice::On);
     settings.set_always_start_as("http://nas:7539", Some(4));
     settings.save(&s).unwrap();
@@ -146,6 +152,8 @@ fn settings_keep_only_what_differs_from_the_defaults() {
             "quality": "8m",
             "passthrough": {"truehd": "on"},
             "subtitle_size": "huge",
+            "date_format": "dmy-dots",
+            "time_format": "12",
             "always_start_as": {"http://nas:7539": 4}
         })
     );
@@ -161,7 +169,9 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
         "autoplay_next": "yes",
         "subtitle_font": "comic",
         "reduce_motion": true,
-        "passthrough": {"dts": "sometimes", "ac3": "off"}
+        "passthrough": {"dts": "sometimes", "ac3": "off"},
+        "date_format": "dd-mm",
+        "time_format": "24"
     });
     let s = Settings::from_json(&v);
     assert_eq!(s.quality, "auto");
@@ -170,6 +180,8 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
     assert!(s.reduce_motion);
     assert_eq!(s.passthrough.get(PassthroughFormat::Dts), PassthroughChoice::Auto);
     assert_eq!(s.passthrough.get(PassthroughFormat::Ac3), PassthroughChoice::Off);
+    assert_eq!(s.date_format, pley_i18n::DateFormat::Auto);
+    assert_eq!(s.time_format, pley_i18n::TimeFormat::Hours24);
 }
 
 /// Each profile's theme is kept apart, by server and profile, by the ids of the theme and accent.
