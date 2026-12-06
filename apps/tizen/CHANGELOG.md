@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- When a seek in a video played as it is starts a new session instead,
+  the server's log says how the TV's player failed it.
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
