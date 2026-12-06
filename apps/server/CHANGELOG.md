@@ -25,8 +25,8 @@ describes how they are made.
 ### Fixed
 
 - A Live TV guide that breaks off partway keeps the programs it had, unless
-  the programs that came are as many, and its source says the guide broke
-  off.
+  what came has programs for as many channels, and its source says the
+  guide broke off.
 - A Live TV source's In the guide, in Settings, counts the channels people
   see, not the hidden ones, and says how many of them have a guide, such as
   47 of 2,765 channels.

@@ -1555,26 +1555,20 @@ impl LiveTv {
             Some(Err(err)) => (Vec::new(), None, Some(err), None),
             Some(Ok(path)) => {
                 let channels_for_match = channels.clone();
-                // The programs this guide would replace: only the source's
-                // guide's count, as its channels' own guides', kept under their
-                // addresses, aren't this guide's to lose. All of them when they
-                // can't be counted.
-                let kept = sqlx::query_as::<_, (String, i64)>(
-                    "SELECT guide_id, COUNT(*) FROM live_programs WHERE source_id = ? AND stop > ? AND start < ? \
-                     GROUP BY guide_id",
+                // The guide channels this guide gave programs now or ahead: only
+                // the source's guide's count, as its channels' own guides', kept
+                // under their addresses, aren't this guide's to lose. `None`
+                // when they can't be told, as though it had all of them.
+                let kept: Option<HashSet<String>> = sqlx::query_scalar::<_, String>(
+                    "SELECT DISTINCT guide_id FROM live_programs WHERE source_id = ? AND stop > ?",
                 )
                 .bind(id)
-                .bind(from)
-                .bind(to)
+                .bind(now())
                 .fetch_all(&self.db.read)
                 .await
-                .map_or(usize::MAX, |ids| {
-                    ids.iter()
-                        .filter(|(g, _)| !is_guide_address(g))
-                        .map(|(_, n)| usize::try_from(*n).unwrap_or(0))
-                        .sum()
-                });
-                let replaces = Replaces::SourcePrograms(kept);
+                .ok()
+                .map(|ids| ids.into_iter().filter(|g| !is_guide_address(g)).collect());
+                let replaces = Replaces::SourcePrograms(kept.as_ref().map_or(usize::MAX, HashSet::len));
                 let read = read_guide_file(path.clone(), from, to, replaces, move |guide_channels, scheduled| {
                     let index = GuideIndex::new(guide_channels, scheduled);
                     let mut wanted = HashSet::new();
@@ -1592,29 +1586,24 @@ impl LiveTv {
                             wanted.insert(id.to_owned());
                         }
                     }
-                    (wanted, matches)
+                    (wanted.clone(), (wanted, matches))
                 })
                 .await;
                 let _ = tokio::fs::remove_file(&path).await;
                 match read {
-                    // A guide that broke off replaces the programs the source
-                    // has only with as many or more: a provider whose guide
-                    // always stops short shows what comes, read as any guide
-                    // is, while one that stopped short once leaves a whole
-                    // guide's programs as they were, to be read again soon.
-                    Ok((guide, matches)) if !guide.ended => {
+                    Ok((guide, (wanted, matches))) if !guide.ended => {
                         let broke_off = broke_off_early(guide.channels.len(), guide.listed_programs);
-                        if guide.programs.is_empty() || guide.programs.len() < kept {
-                            (Vec::new(), None, Some(anyhow::anyhow!(broke_off)), None)
-                        } else {
+                        if covers(&guide.programs, kept.as_ref(), &wanted) {
                             let shown = format!("{broke_off}: the programs that came are shown");
                             (guide.programs, Some(matches), None, Some(shown))
+                        } else {
+                            (Vec::new(), None, Some(anyhow::anyhow!(broke_off)), None)
                         }
                     }
                     Ok((guide, _)) if guide.channels.is_empty() => {
                         (Vec::new(), None, Some(anyhow::anyhow!("the guide lists no channels")), None)
                     }
-                    Ok((guide, matches)) => (guide.programs, Some(matches), None, None),
+                    Ok((guide, (_, matches))) => (guide.programs, Some(matches), None, None),
                     Err(err) => (Vec::new(), None, Some(err), None),
                 }
             }
@@ -3380,6 +3369,23 @@ async fn read_guide_file<T: Send + 'static>(
     .await
 }
 
+/// Whether the `programs` of a guide that broke off take the place of the
+/// source's: they give programs now or ahead to as many of the guide channels
+/// `kept` has them for, of those still `wanted`, or nearly (a twentieth fewer,
+/// as a provider whose guide always stops short stops at about the same
+/// channel). A provider whose guide always stops short then shows what comes,
+/// read as any guide is; one whose guide stopped short once, its channels
+/// after the cut left out, keeps them as they were, to be read again soon.
+/// Channels are compared rather than programs, as those kept have fewer days
+/// left to them than a guide read now.
+fn covers(programs: &[xmltv::Program], kept: Option<&HashSet<String>>, wanted: &HashSet<String>) -> bool {
+    let Some(kept) = kept else { return false };
+    let now = now();
+    let came: HashSet<&str> = programs.iter().filter(|p| p.stop > now).map(|p| p.channel.as_str()).collect();
+    let had = kept.iter().filter(|g| wanted.contains(*g)).count();
+    !came.is_empty() && came.len() >= had - had / 20
+}
+
 /// That a guide broke off, with how far it came.
 fn broke_off_early(channels: usize, programs: usize) -> String {
     format!("the guide broke off before its end (channels: {channels}, programs: {programs})")
@@ -4259,6 +4265,37 @@ mod tests {
         assert_eq!(index.matching("", "UK| Sky Sports Main Event HD"), Some("main.vip"));
         // A live event isn't a stream of the channel; a backup is.
         assert_eq!(index.matching("", "ES| CUATRO HD"), Some("cuatro.es"));
+    }
+
+    #[test]
+    fn a_guide_cut_short_takes_the_place_of_one_with_as_many_channels() {
+        let program = |channel: &str| xmltv::Program {
+            channel: channel.into(),
+            start: now() - 60,
+            stop: now() + 3600,
+            ..Default::default()
+        };
+        let set = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<HashSet<String>>();
+        let wanted = set(&["a", "b", "c", "d"]);
+        let came = [program("a"), program("a"), program("b")];
+        // As many channels, or more: the programs that came take their place.
+        assert!(covers(&came, Some(&set(&[])), &wanted));
+        assert!(covers(&came, Some(&set(&["a", "b"])), &wanted));
+        assert!(covers(&came, Some(&set(&["a", "x"])), &wanted), "x isn't wanted any more");
+        // Fewer, as when a whole guide stops short once: they stay.
+        assert!(!covers(&came, Some(&set(&["a", "b", "c"])), &wanted));
+        assert!(!covers(&came, None, &wanted), "what is kept can't be told");
+        assert!(!covers(&[], Some(&set(&[])), &wanted), "nothing came");
+        // Programs over by now count for nothing.
+        let over = xmltv::Program { stop: now() - 1, ..program("c") };
+        assert!(!covers(&[over], Some(&set(&[])), &wanted));
+        // Nearly as many, a twentieth fewer, as a guide stopping short at about
+        // the same channel each time.
+        let many: Vec<String> = (0..40).map(|i| format!("c{i}")).collect();
+        let wanted: HashSet<String> = many.iter().cloned().collect();
+        let came: Vec<xmltv::Program> = many[..38].iter().map(|c| program(c)).collect();
+        assert!(covers(&came, Some(&wanted), &wanted));
+        assert!(!covers(&came[..37], Some(&wanted), &wanted));
     }
 
     #[test]
