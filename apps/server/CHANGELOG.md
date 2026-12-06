@@ -11,53 +11,36 @@ describes how they are made.
 
 ### Added
 
-- German (`de`) for the server's own words and the web app: hub titles, why
-  a request couldn't be sent, and every page. Pick it on your Account page or
-  in Settings → General, or let Pley follow your device's language.
-- Releases have PleyServer, a Mac app in the menu bar, on a disk image
+- German, for the web app and the server's own words.
+- PleyServer, a Mac menu bar app, on a disk image
   (`pley-server-<version>-macos-<arch>.dmg`).
-- Account → Language has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05
-  and more) and a Time format (24 or 12 hours), apart from the language;
-  Automatic writes English dates in the region's order.
-- Settings → General has a Date format and a Time format for every device:
-  each app's Automatic writes dates and times in them.
+- A Date format and a Time format, apart from the language: yours under
+  Account → Language, a default for every device under Settings → General.
 
 ### Changed
 
-- More Live TV channels get their guide, found by their name when their
-  guide id has none, such as ES| MTV HD finding ES| MTV.
-- A transcode that Rockchip's chip encodes and the CPU decodes says why on
-  the Dashboard and in Playback details.
+- More Live TV channels find their guide by name, such as ES| MTV HD
+  finding ES| MTV.
+- The Dashboard and Playback details say why the CPU decodes a Rockchip
+  transcode.
 
 ### Fixed
 
-- A Live TV guide that breaks off partway keeps the programs it had, and
-  its source says the guide broke off.
-- A Live TV source's In the guide, in Settings, counts the channels people
-  see, not the hidden ones, and says how many of them have a guide, such as
-  47 of 2,765 channels.
-- In the Jellyfin-compatible API, a user's `Name` is the username they sign
-  in with, and Jellyfin apps show it.
-- In the Plex-compatible API, a TV library's Recently Added list holds its
-  newest episodes, as Plex's does, and every library's goes back page by
-  page past the newest 50. Recently Added across the server lists new
-  episodes by their seasons, and Tautulli's newsletter takes in shows that
-  got a new episode since it last ran.
-- On Rockchip boards whose RGA device has a group of its own, Docker's
-  `setup.sh` gives Pley that group, so video decodes on the chip.
-- Rockchip boards decode video on the chip whenever their start-up tests
-  show it can, testing with 720p video.
-- Rockchip's start-up tests run again once Pley is given the chip's
-  devices, and a test that fails by chance is retried.
-- Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
-  turned on where `/dev/mali0` has the same group as Rockchip's devices.
-- In the Jellyfin-compatible API, `/Library/MediaFolders` lists the
-  libraries the token's account may open, and LatestArr's library picker
-  shows them.
-- In the Jellyfin-compatible API, a token that may See everyone's activity
-  lists every account at `/Users`, as the Plex-compatible API does.
-  Neither lists disabled accounts. Making such a token says the tool sees
-  every account and profile by name and picture, and what each one watches.
+- A Live TV guide that breaks off keeps the programs it had, and its
+  source says so.
+- A Live TV source's In the guide counts only the channels people see,
+  and says how many of them have a guide.
+- In the Plex-compatible API, Recently Added lists a TV library's newest
+  episodes, as Plex does, and goes back past the newest 50; Tautulli's
+  newsletter takes in shows that got a new episode.
+- In the Jellyfin-compatible API, a user's name is the username they sign
+  in with, LatestArr lists the libraries its account may open, and a token
+  that may See everyone's activity lists every account at `/Users`. Neither
+  it nor the Plex-compatible API lists disabled accounts.
+- Rockchip boards decode video on the chip whenever they can.
+- Docker's `setup.sh` gives Pley the group of Rockchip's RGA device, and
+  Docker Compose starts Pley with the Mali GPU turned on where
+  `/dev/mali0` has the same group as Rockchip's devices.
 
 ## [0.1.22] - 2026-12-04
 

@@ -10,15 +10,11 @@ describes how they are made.
 
 ### Added
 
-- The add-on is in German too, in your profile's language or the one chosen
-  in Screens → Language, with dates, numbers and counts written the German
-  way.
+- German, with dates, numbers and counts written the German way.
 
 ### Changed
 
-- Times follow Kodi's Regional settings (12 or 24 hours) in every
-  language, and English dates take their order from Kodi's long date
-  format.
+- Times and English dates follow Kodi's Regional settings.
 
 ## [0.1.15] - 2026-12-04
 

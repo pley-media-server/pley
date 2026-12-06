@@ -10,8 +10,7 @@ describes how they are made.
 
 ### Added
 
-- German for the server picker, the downloads and the request
-  notifications, in the language of the computer or the server's pages.
+- German, for the server picker, downloads and notifications.
 
 ## [0.1.13] - 2026-12-04
 
