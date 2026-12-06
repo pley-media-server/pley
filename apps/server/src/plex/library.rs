@@ -980,12 +980,17 @@ pub async fn recently_added(
     let libraries = visible_libraries(&state, &user).await?;
     let mut rows = Vec::new();
     for lib in &libraries {
-        rows.extend(recent_rows(&state, &user, lib, 50).await?);
+        // Plex lists a TV library's new episodes here by their seasons, each
+        // with its own addedAt, among the movies and albums.
+        rows.extend(match lib.kind() {
+            LibraryKind::Shows => catalog::recently_added_seasons(&state.db, user.id, lib.id, 50).await?,
+            _ => recent_rows(&state, &user, lib, 50).await?,
+        });
     }
     catalog::sort_newest_added(&state.db, &mut rows).await?;
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added"))
+    Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added").attr("mixedParents", true))
 }
 
 /// `/hubs/home/recentlyAdded?type=4&sectionID=2`: newest items of one type.
@@ -1003,7 +1008,15 @@ pub async fn home_recently_added(
     for lib in libraries.iter().filter(|l| section.is_none_or(|s| s == l.id)) {
         rows.extend(newest_of(&state, &user, lib, wanted).await?);
     }
-    catalog::sort_newest_added(&state.db, &mut rows).await?;
+    let newest = catalog::sort_newest_added(&state.db, &mut rows).await?;
+    // Plex gives a show here the addedAt of its newest episode, and tools
+    // that keep what was added since they last looked (Tautulli's
+    // newsletter) go by it; elsewhere a show keeps its own.
+    for row in rows.iter_mut().filter(|r| r.kind == "show") {
+        if let Some(&at) = newest.get(&row.id) {
+            row.added_at = at;
+        }
+    }
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
     Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added"))

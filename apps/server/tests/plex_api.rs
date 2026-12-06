@@ -468,25 +468,59 @@ async fn sidecar_subtitles_are_served_as_they_are() {
 }
 
 #[tokio::test]
-async fn recently_added_counts_a_show_from_its_newest_episode() {
+async fn recently_added_counts_a_season_or_show_from_its_newest_episode() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     app.media_file("movies/Alien (1979)/Alien (1979).mkv", 1024);
     app.media_file("tv/Show (2010)/Season 01/Show - S01E01 - Pilot.mkv", 1024);
     app.media_file("tv/Show (2010)/Season 01/Show - S01E02 - Second.mkv", 1024);
+    app.media_file("tv/Show (2010)/Season 02/Show - S02E01 - Return.mkv", 1024);
     app.library(&admin, "Movies", "movies", "movies").await;
-    app.library(&admin, "TV", "shows", "tv").await;
-    // The show came first, the film after it, then the show's second
-    // episode, the newest of all.
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    // The show came first, the film after it, then its second season, then
+    // the first season's second episode, the newest of all.
     let db = &app.state.db.write;
     sqlx::query("UPDATE items SET added_at = CASE WHEN kind = 'movie' THEN 2000 ELSE 1000 END")
         .execute(db)
         .await
         .unwrap();
+    sqlx::query("UPDATE items SET added_at = 2500 WHERE title = 'Return' OR (kind = 'season' AND idx = 2)")
+        .execute(db)
+        .await
+        .unwrap();
     sqlx::query("UPDATE items SET added_at = 3000 WHERE title = 'Second'").execute(db).await.unwrap();
-    for uri in ["/library/recentlyAdded", "/hubs/home/recentlyAdded"] {
-        assert_eq!(plex_titles(&app.plex_json(uri, &admin).await), ["Show", "Alien"], "{uri}");
+    let show = app.ids(tv, &admin).await["Show"];
+
+    // Everything new on the server has a TV library's new episodes by their
+    // seasons, each with its own addedAt, as Plex has them.
+    let recent = app.plex_json("/library/recentlyAdded", &admin).await;
+    let rows = recent["Metadata"].as_array().unwrap();
+    let seen: Vec<_> =
+        rows.iter().map(|m| (m["type"].clone(), m["parentTitle"].clone(), m["addedAt"].clone())).collect();
+    assert_eq!(
+        seen,
+        [
+            (json!("season"), json!("Show"), json!(1000)),
+            (json!("season"), json!("Show"), json!(2500)),
+            (json!("movie"), Value::Null, json!(2000)),
+        ]
+    );
+    assert_eq!(rows[0]["index"], json!(1));
+    assert_eq!(rows[0]["parentRatingKey"], json!(show.to_string()));
+    let season = rows[0]["ratingKey"].as_str().unwrap();
+    assert_eq!(rows[0]["key"], json!(format!("/library/metadata/{season}/children")));
+    assert_eq!(recent["mixedParents"], json!(true));
+
+    // The home hub has shows, which carry their newest episode's addedAt
+    // there, as Plex's do; the show itself keeps its own.
+    for uri in ["/hubs/home/recentlyAdded".to_owned(), format!("/hubs/home/recentlyAdded?type=2&sectionID={tv}")] {
+        let hub = app.plex_json(&uri, &admin).await;
+        let first = &hub["Metadata"][0];
+        assert_eq!((&first["title"], &first["addedAt"]), (&json!("Show"), &json!(3000)), "{uri}");
     }
+    assert_eq!(plex_titles(&app.plex_json("/hubs/home/recentlyAdded", &admin).await), ["Show", "Alien"]);
+    let own = app.plex_json(&format!("/library/metadata/{show}"), &admin).await;
+    assert_eq!(own["Metadata"][0]["addedAt"], json!(1000));
 }
 
 #[tokio::test]

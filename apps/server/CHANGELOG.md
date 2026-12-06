@@ -24,7 +24,9 @@ describes how they are made.
 
 - In the Plex-compatible API, a TV library's Recently Added list holds its
   newest episodes, as Plex's does, and every library's goes back page by
-  page past the newest 50.
+  page past the newest 50. Recently Added across the server lists new
+  episodes by their seasons, and Tautulli's newsletter takes in shows that
+  got a new episode since it last ran.
 - On Rockchip boards whose RGA device has a group of its own, Docker's
   `setup.sh` gives Pley that group, so video decodes on the chip.
 - Rockchip boards decode video on the chip whenever their start-up tests
