@@ -1,7 +1,7 @@
 # Changelog
 
 Notable changes to Pley Media Server: the server, its transcoder and the web app it
-embeds, with the Docker image and the Windows installer, newest first.
+embeds, with the Docker image, the Windows installer and the Mac app, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are tagged `release-<date>`; [docs/RELEASING.md](../../docs/RELEASING.md)
@@ -14,6 +14,8 @@ describes how they are made.
 - German (`de`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
+- Releases have PleyServer, a Mac app in the menu bar, on a disk image
+  (`pley-server-<version>-macos-<arch>.dmg`).
 - Account → Language has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05
   and more) and a Time format (24 or 12 hours), apart from the language;
   Automatic writes English dates in the region's order.

@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 # Release build: web UI + both binaries + licensing files.
 #   ./scripts/build.sh [--skip-web] [--target <rust target triple>] [--archive]
-# Output: dist/pley-server-<version>-<os>-<arch>/ (plus a .tar.gz with --archive)
+# Output: dist/pley-server-<version>-<os>-<arch>/ (plus a .tar.gz with --archive,
+# and on macOS PleyServer.app on a .dmg, from scripts/build-app.sh)
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/apps/server/Cargo.toml" | head -n1)
@@ -69,5 +70,8 @@ esac
 if [ "$archive" = 1 ]; then
     tar -C "$root/dist" -czf "$root/dist/$name.tar.gz" "$name"
     echo "wrote dist/$name.tar.gz"
+    if [ "$os" = macos ]; then
+        "$root/scripts/build-app.sh" "$out" "$root/dist"
+    fi
 fi
 echo "release ready in $out"

@@ -95,7 +95,9 @@ tray-icon = { version = "0.26", default-features = false, optional = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6", optional = true }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication"], optional = true }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSThread"], optional = true }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSError", "NSString", "NSThread"], optional = true }
+# Start at login as a login item of PleyServer.app's own (macOS 13 and later).
+objc2-service-management = { version = "0.3", default-features = false, features = ["std", "SMAppService", "objc2", "objc2-foundation"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # StatusNotifierItem over D-Bus in pure Rust: no GTK, so headless builds stay lean.
@@ -146,7 +148,16 @@ embed-resource = "3"
 [features]
 default = ["tray"]
 # Tray icon while running in an interactive desktop session.
-tray = ["dep:open", "dep:sys-locale", "dep:tray-icon", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:ksni"]
+tray = [
+    "dep:open",
+    "dep:sys-locale",
+    "dep:tray-icon",
+    "dep:objc2",
+    "dep:objc2-app-kit",
+    "dep:objc2-foundation",
+    "dep:objc2-service-management",
+    "dep:ksni",
+]
 
 [dev-dependencies]
 # Certificates of a fake Cast device's own making, as real ones have

@@ -3,7 +3,8 @@ name: Server
 # The server, its transcoder and the web app it embeds: one release unit
 # (docs/RELEASING.md). Runs when they, or what they are built from, change.
 # The Release workflow calls it with `release: true`, which adds the
-# release's files: the archives, the Windows installers and the Docker image.
+# release's files: the archives, the Windows installers, the macOS app and
+# the Docker image.
 on:
   push:
     branches: [master]
@@ -31,11 +32,13 @@ on:
       - deploy/windows/**
       - deploy/systemd/**
       - deploy/launchd/**
+      - deploy/macos/**
       - deploy/synology/**
       - scripts/build.sh
       - scripts/build.ps1
       - scripts/build-installer.ps1
       - scripts/build-spk.sh
+      - scripts/build-app.sh
       - scripts/check-licenses.ps1
       - scripts/test-watchdog.ps1
       - scripts/pley-ffmpeg.ps1
@@ -69,11 +72,13 @@ on:
       - deploy/windows/**
       - deploy/systemd/**
       - deploy/launchd/**
+      - deploy/macos/**
       - deploy/synology/**
       - scripts/build.sh
       - scripts/build.ps1
       - scripts/build-installer.ps1
       - scripts/build-spk.sh
+      - scripts/build-app.sh
       - scripts/check-licenses.ps1
       - scripts/test-watchdog.ps1
       - scripts/pley-ffmpeg.ps1
@@ -411,6 +416,52 @@ jobs:
           grep -q '^version="0.0.0"$' <(tar -xOf "$spk" INFO)
       - name: Check the scripts
         run: shellcheck --shell=sh deploy/synology/scripts/* scripts/build-spk.sh
+
+  macos-app:
+    name: macOS app
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The app and its disk image assemble, are signed and are well formed;
+      # releases build them around the real programs (deploy/README.md, macOS).
+      - name: Build the app
+        run: |
+          release=dist/pley-server-0.0.0-macos-arm64
+          mkdir -p "$release"
+          # Programs of macOS's own, to sign as the real ones are.
+          cp /usr/bin/true "$release/pley"
+          cp /usr/bin/true "$release/pley-transcoder"
+          cp LICENSE "$release/LICENSE.txt"
+          cp LICENSING.md README.md pley.example.toml "$release/"
+          ./scripts/build-app.sh "$release"
+      - name: Check the app
+        run: |
+          dmg=dist/pley-server-0.0.0-macos-arm64.dmg
+          mounted=$(mktemp -d)
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mounted" "$dmg"
+          app="$mounted/PleyServer.app"
+          [ -L "$mounted/Applications" ] || { echo "::error::$dmg has no link to Applications"; exit 1; }
+          for f in MacOS/pley MacOS/pley-transcoder Info.plist PkgInfo Resources/pley.icns Resources/LICENSE.txt; do
+            [ -e "$app/Contents/$f" ] || { echo "::error::PleyServer.app lacks $f"; exit 1; }
+          done
+          plist="$app/Contents/Info.plist"
+          [ "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.0.0 ]
+          [ "$(plutil -extract CFBundleIdentifier raw "$plist")" = app.pley.server ]
+          [ "$(plutil -extract LSUIElement raw "$plist")" = true ]
+          # Every language the app names has the words macOS shows.
+          for l in $(plutil -extract CFBundleLocalizations json -o - "$plist" | tr -d '[]"' | tr ',' ' '); do
+            plutil -extract NSLocalNetworkUsageDescription raw "$app/Contents/Resources/$l.lproj/InfoPlist.strings" > /dev/null ||
+              { echo "::error::PleyServer.app has no $l words"; exit 1; }
+          done
+          codesign --verify --strict --deep --verbose=2 "$app"
+          hdiutil detach -quiet "$mounted"
+      - name: Check the script
+        run: |
+          brew install shellcheck
+          shellcheck --shell=sh scripts/build-app.sh
 
   licenses:
     name: License boundary
@@ -828,6 +879,7 @@ jobs:
           path: |
             dist/*.zip
             dist/*.tar.gz
+            dist/*.dmg
           if-no-files-found: error
 
   # The installers, built around the Windows archives on one runner for both

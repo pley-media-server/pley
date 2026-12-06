@@ -11,6 +11,8 @@ pub mod autostart;
 #[cfg(all(feature = "tray", target_os = "linux"))]
 mod linux;
 #[cfg(all(feature = "tray", target_os = "macos"))]
+mod login_item;
+#[cfg(all(feature = "tray", target_os = "macos"))]
 pub mod macos;
 #[cfg(all(feature = "tray", windows))]
 mod windows;
