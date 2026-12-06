@@ -94,6 +94,9 @@
     <string name="item_delete_season_body">Les fichiers de chaque épisode de %1$s de %2$s seront supprimés du disque. Impossible de revenir en arrière.</string>
     <string name="item_delete_episode_body">Les fichiers de %1$s seront supprimés du disque. Impossible de revenir en arrière.</string>
     <string name="item_delete_confirm">Supprimer</string>
+    <string name="item_delete_from_arr">Retirer aussi de %1$s</string>
+    <string name="item_delete_from_radarr_hint">Retire le film de Radarr, pour qu’il ne soit pas téléchargé à nouveau. Non coché, Radarr le garde et peut le télécharger à nouveau.</string>
+    <string name="item_delete_from_sonarr_hint">Ne surveille plus ces épisodes dans Sonarr, pour qu’ils ne soient pas téléchargés à nouveau, et retire la série quand il ne lui reste aucun fichier.</string>
     <string name="item_deleted">Supprimé : « %1$s »</string>
 
     <string name="person_movies">Films</string>

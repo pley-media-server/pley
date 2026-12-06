@@ -44,9 +44,10 @@ class PleyJsonTest {
     fun aDeletableTitleSaysSo() {
         val detail = PleyJson.decodeFromString(
             ItemDetail.serializer(),
-            """{"id":1,"library_id":2,"kind":"movie","title":"Arrival","deletable":true}""",
+            """{"id":1,"library_id":2,"kind":"movie","title":"Arrival","deletable":true,"delete_leaves":"radarr"}""",
         )
         assertTrue(detail.deletable)
+        assertEquals("radarr", detail.deleteLeaves)
     }
 
     @Test

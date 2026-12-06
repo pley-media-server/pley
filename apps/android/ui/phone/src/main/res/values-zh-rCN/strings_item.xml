@@ -88,7 +88,7 @@
     <string name="item_action_go_to_season">前往季</string>
     <string name="item_action_open">打开</string>
 
-    <!-- Deleting a title through Radarr or Sonarr (an administrator's phone). -->
+    <!-- Deleting a title (an administrator's phone). -->
     <string name="item_action_delete">删除…</string>
     <string name="item_deleting">正在删除…</string>
     <string name="item_delete_movie_title">删除这部电影？</string>
@@ -98,6 +98,9 @@
     <string name="item_delete_season_body">%2$s%1$s每一集的文件将从磁盘上删除。此操作无法撤销。</string>
     <string name="item_delete_episode_body">%1$s的文件将从磁盘上删除。此操作无法撤销。</string>
     <string name="item_delete_confirm">删除</string>
+    <string name="item_delete_from_arr">同时从 %1$s 中移除</string>
+    <string name="item_delete_from_radarr_hint">将电影从 Radarr 中移除，以免再次下载。不勾选时，Radarr 会保留它，并可能再次下载。</string>
+    <string name="item_delete_from_sonarr_hint">在 Sonarr 中取消监控这些剧集，以免再次下载；剧集没有剩余文件时，将其从 Sonarr 中移除。</string>
     <string name="item_deleted">已删除“%1$s”</string>
 
     <!-- Person pages (PersonPage.tsx). -->

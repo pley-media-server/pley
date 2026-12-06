@@ -1179,10 +1179,12 @@ they sign in with a code, and the server never gives the scope to a code.
 
 With the same scope, a movie's, a season's or an episode's More menu has
 Delete… where the server says the title may be deleted (`deletable`: an
-administrator's). After a confirmation, the server deletes its files, by
-itself or through Radarr or Sonarr ([API.md](API.md#deleting-titles)),
-and the page closes; the title leaves the libraries once the server's scan
-finds its files gone. When it can't (Pley may not write to the folder, or
+administrator's, where the server's settings let administrators delete).
+The confirmation has **Also remove from Radarr** (or Sonarr) where the
+server says one is connected (`delete_leaves`), off until ticked. Then
+the server deletes the files ([API.md](API.md#deleting-titles)), and the
+page closes; the title leaves the libraries once the server's scan finds
+its files gone. When it can't (Pley may not write to the folder, or
 Radarr doesn't have the title), the server's reason shows and nothing is
 deleted.
 

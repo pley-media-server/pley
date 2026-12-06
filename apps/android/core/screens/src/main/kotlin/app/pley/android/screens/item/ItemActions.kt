@@ -141,6 +141,12 @@ sealed interface ItemActionsUiState {
          * on a TV, which has no [ServerAdmin][app.pley.android.data.ServerAdmin].
          */
         val deletable: Boolean = false,
+        /**
+         * Where [deletable], the service the title may be removed from too,
+         * as the confirmation offers: `"radarr"` or `"sonarr"`; `null`
+         * where neither is connected.
+         */
+        val deleteLeaves: String? = null,
     ) : ItemActionsUiState
 }
 
@@ -205,6 +211,7 @@ class ItemActionsViewModel(
             },
             actions = itemActions(item, detail.inWatchlist, continueWatching),
             deletable = manages && detail.deletable && item.kind in DELETABLE_KINDS,
+            deleteLeaves = detail.deleteLeaves?.takeIf { it in ARR_SERVICES },
         )
     }
 
@@ -230,17 +237,19 @@ class ItemActionsViewModel(
 
     /**
      * Deletes the title, files included (asked first), when
-     * [ItemActionsUiState.Ready.deletable]: [deleted] tells once the server
-     * took it, [events] why it refused (in its own words). It runs past the
-     * sheet, as the server deletes it anyway.
+     * [ItemActionsUiState.Ready.deletable], and with [fromArr], removes it
+     * from [ItemActionsUiState.Ready.deleteLeaves] too: [deleted] tells once
+     * the server took it, [events] why it refused (in its own words). It
+     * runs past the sheet, as the server deletes it anyway.
      */
-    fun delete() {
+    fun delete(fromArr: Boolean = false) {
         val ready = state.value as? ItemActionsUiState.Ready ?: return
         if (!ready.deletable || deletingNow.value) return
         deletingNow.value = true
+        val query = if (fromArr && ready.deleteLeaves != null) listOf("from_arr" to "true") else emptyList()
         work.launch {
             try {
-                data.admin.api().call("DELETE", listOf("api", "items", ready.item.id))
+                data.admin.api().call("DELETE", listOf("api", "items", ready.item.id), query = query)
                 deletedChannel.trySend(ready.item)
             } catch (e: CancellationException) {
                 throw e
@@ -248,6 +257,8 @@ class ItemActionsViewModel(
                 // The sign-in no longer manages the server (the role or the scope gone): Delete… goes once that's known.
                 if ((e as? ApiException)?.status == 403) recheck()
                 eventChannel.trySend(ItemEvent.Failed(e))
+                // The files went, then Radarr or Sonarr failed: the title is gone all the same.
+                if ((e as? ApiException)?.code == "arr_failed_after") deletedChannel.trySend(ready.item)
             } finally {
                 deletingNow.value = false
             }
@@ -297,6 +308,9 @@ internal val OutlivingWork: CoroutineScope = CoroutineScope(SupervisorJob() + Di
 
 /** The kinds the server deletes. */
 private val DELETABLE_KINDS = setOf(ItemKind.Movie, ItemKind.Season, ItemKind.Episode)
+
+/** The services a title may be removed from too, as the server names them. */
+private val ARR_SERVICES = setOf("radarr", "sonarr")
 
 /** A 404: the item or person isn't there for this profile. */
 internal fun Throwable.isNotFound(): Boolean = (this as? ApiException)?.status == 404

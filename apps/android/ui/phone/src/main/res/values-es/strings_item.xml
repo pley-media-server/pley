@@ -94,6 +94,9 @@
     <string name="item_delete_season_body">Los archivos de cada episodio de %1$s de %2$s se eliminarán del disco. No se puede deshacer.</string>
     <string name="item_delete_episode_body">Los archivos de %1$s se eliminarán del disco. No se puede deshacer.</string>
     <string name="item_delete_confirm">Eliminar</string>
+    <string name="item_delete_from_arr">Quitar también de %1$s</string>
+    <string name="item_delete_from_radarr_hint">Quita la película de Radarr, para que no se vuelva a descargar. Sin marcar, Radarr la conserva y puede volver a descargarla.</string>
+    <string name="item_delete_from_sonarr_hint">Deja de supervisar estos episodios en Sonarr, para que no se vuelvan a descargar, y quita la serie cuando ya no le queden archivos.</string>
     <string name="item_deleted">Se eliminó “%1$s”</string>
 
     <string name="person_movies">Películas</string>

@@ -91,6 +91,9 @@
     <string name="item_delete_season_body">Pliki wszystkich odcinków: %1$s, %2$s, zostaną usunięte z dysku. Tego nie da się cofnąć.</string>
     <string name="item_delete_episode_body">Pliki odcinka %1$s zostaną usunięte z dysku. Tego nie da się cofnąć.</string>
     <string name="item_delete_confirm">Usuń</string>
+    <string name="item_delete_from_arr">Usuń też z aplikacji %1$s</string>
+    <string name="item_delete_from_radarr_hint">Usuwa film z aplikacji Radarr, aby nie został pobrany ponownie. Bez zaznaczenia Radarr go zachowa i może pobrać go ponownie.</string>
+    <string name="item_delete_from_sonarr_hint">Wyłącza monitorowanie tych odcinków w aplikacji Sonarr, aby nie zostały pobrane ponownie, i usuwa serial, gdy nie zostaną mu żadne pliki.</string>
     <string name="item_deleted">Usunięto „%1$s”</string>
 
     <string name="person_movies">Filmy</string>

@@ -90,7 +90,7 @@
     <string name="item_action_go_to_season">Go to season</string>
     <string name="item_action_open">Open</string>
 
-    <!-- Deleting a title through Radarr or Sonarr (an administrator's phone). -->
+    <!-- Deleting a title (an administrator's phone). -->
     <string name="item_action_delete">Delete…</string>
     <string name="item_deleting">Deleting…</string>
     <string name="item_delete_movie_title">Delete this movie?</string>
@@ -100,6 +100,9 @@
     <string name="item_delete_season_body">The files of every episode in %1$s of %2$s will be deleted from disk. This can\'t be undone.</string>
     <string name="item_delete_episode_body">The files of %1$s will be deleted from disk. This can\'t be undone.</string>
     <string name="item_delete_confirm">Delete</string>
+    <string name="item_delete_from_arr">Also remove from %1$s</string>
+    <string name="item_delete_from_radarr_hint">Removes the movie from Radarr, so it isn\'t downloaded again. Left unticked, Radarr keeps it and may download it again.</string>
+    <string name="item_delete_from_sonarr_hint">Unmonitors these episodes in Sonarr, so they aren\'t downloaded again, and removes the show once it has no files left.</string>
     <string name="item_deleted">Deleted “%1$s”</string>
 
     <!-- Person pages (PersonPage.tsx). -->

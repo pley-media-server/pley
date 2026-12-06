@@ -17,7 +17,8 @@ describes how they are made.
   Automatic writes English dates in the region's order, and follows the
   server's default date and time formats when it has them.
 - An administrator can delete a movie, a season or an episode, files
-  included, from its More menu on a phone or tablet.
+  included, from its More menu on a phone or tablet, where the server
+  allows it, and remove it from Radarr or Sonarr at the same time.
 
 ## [0.1.24] - 2026-12-04
 

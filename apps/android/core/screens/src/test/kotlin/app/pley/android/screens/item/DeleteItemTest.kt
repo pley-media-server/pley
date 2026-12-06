@@ -96,8 +96,53 @@ class DeleteItemTest {
         model.delete()
 
         assertEquals(listOf("DELETE /api/items/1"), server.calls.map { it.route })
+        assertTrue("Radarr is left alone unless asked", server.calls.single().query.isEmpty())
         assertEquals(listOf(1L to "Saltwind"), deleted.map { it.id to it.title })
         assertFalse(model.deleting.value)
+    }
+
+    @Test
+    fun `ticked, the title is removed from the service the server names too`() = runTest(dispatcher) {
+        val server = FakeServerAdmin(AdminAccess.Manages).apply { answer("DELETE /api/items/1", null) }
+        data.admin = server
+        data.set(movie().copy(deletable = true, deleteLeaves = "radarr"))
+        val model = actions(1)
+        assertEquals("radarr", model.ready.deleteLeaves)
+
+        model.delete(fromArr = true)
+
+        assertEquals(listOf("from_arr" to "true"), server.callsTo("DELETE /api/items/1").single().query)
+    }
+
+    @Test
+    fun `files deleted before Radarr failed still leave the page`() = runTest(dispatcher) {
+        val failure = ApiException(409, "arr_failed_after", "the files were deleted, but the title is still in Radarr or Sonarr")
+        val server = FakeServerAdmin(AdminAccess.Manages).apply { fail("DELETE /api/items/1", failure) }
+        data.admin = server
+        data.set(movie().copy(deletable = true, deleteLeaves = "radarr"))
+        val model = actions(1)
+        val events = mutableListOf<ItemEvent>()
+        val deleted = mutableListOf<ItemSummary>()
+        backgroundScope.launch(dispatcher) { model.events.collect { events += it } }
+        backgroundScope.launch(dispatcher) { model.deleted.collect { deleted += it } }
+
+        model.delete(fromArr = true)
+
+        assertSame(failure, (events.single() as ItemEvent.Failed).error)
+        assertEquals(listOf(1L), deleted.map { it.id })
+    }
+
+    @Test
+    fun `no service is asked of where the server names none it knows`() = runTest(dispatcher) {
+        val server = FakeServerAdmin(AdminAccess.Manages).apply { answer("DELETE /api/items/1", null) }
+        data.admin = server
+        data.set(movie().copy(deletable = true, deleteLeaves = "lidarr"))
+        val model = actions(1)
+        assertEquals(null, model.ready.deleteLeaves)
+
+        model.delete(fromArr = true)
+
+        assertTrue(server.callsTo("DELETE /api/items/1").single().query.isEmpty())
     }
 
     @Test

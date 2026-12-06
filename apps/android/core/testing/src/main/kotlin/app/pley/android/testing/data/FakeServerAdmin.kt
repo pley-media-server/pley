@@ -63,8 +63,8 @@ class FakeServerAdmin(access: AdminAccess = AdminAccess.Manages) : ServerAdmin {
         override suspend fun <T> send(method: String, answer: DeserializationStrategy<T>, path: List<Any>, body: JsonElement?): T =
             PleyJson.decodeFromJsonElement(answer, reply(method, path, body) ?: JsonObject(emptyMap()))
 
-        override suspend fun call(method: String, path: List<Any>, body: JsonElement?) {
-            reply(method, path, body)
+        override suspend fun call(method: String, path: List<Any>, body: JsonElement?, query: List<Pair<String, String?>>) {
+            reply(method, path, body, query)
         }
     }
 

@@ -2,11 +2,20 @@ package app.pley.android.ui.phone.item
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,8 +47,8 @@ import app.pley.android.screens.item.ItemActionsViewModel
 import app.pley.android.screens.item.ItemEvent
 import app.pley.android.screens.item.destination
 import app.pley.android.ui.phone.R
-import app.pley.android.ui.phone.kit.ConfirmDialog
 import app.pley.android.ui.phone.kit.DelayedSpinner
+import app.pley.android.ui.phone.kit.PleyAlertDialog
 import app.pley.android.ui.phone.kit.SheetAction
 import app.pley.android.ui.phone.remote.CastTarget
 import app.pley.android.ui.phone.remote.LocalPlayOn
@@ -54,8 +64,9 @@ import app.pley.android.ui.phone.shell.PhoneNavigation
  * that row), My List, Add to playlist, and Go to show or season. Choosing
  * one closes the sheet; the action carries on after it. Last, for an
  * administrator who manages the server, Delete… deletes a movie, a season
- * or an episode, files included: asked first, the sheet stays
- * while the server works, then closes and leaves the title's page.
+ * or an episode, files included: asked first, with a box to remove it from
+ * Radarr or Sonarr too where one is connected, the sheet stays while the
+ * server works, then closes and leaves the title's page.
  */
 @Composable
 internal fun ItemActionsSheet(itemId: Long, continueWatching: Boolean = false) {
@@ -160,9 +171,10 @@ internal fun ItemActionsSheet(itemId: Long, continueWatching: Boolean = false) {
                 if (confirmingDelete && s.deletable) {
                     DeleteDialog(
                         s.item,
-                        onConfirm = {
+                        leaves = s.deleteLeaves,
+                        onConfirm = { fromArr ->
                             confirmingDelete = false
-                            model.delete()
+                            model.delete(fromArr)
                         },
                         onDismiss = { confirmingDelete = false },
                     )
@@ -172,22 +184,69 @@ internal fun ItemActionsSheet(itemId: Long, continueWatching: Boolean = false) {
     }
 }
 
-/** Asks before deleting [item], a movie, a season or an episode, in the web's words. */
+/**
+ * Asks before deleting [item], a movie, a season or an episode, in the
+ * web's words. Where [leaves] names a connected service (`"radarr"` or
+ * `"sonarr"`), a box, off until ticked, removes it from there too.
+ */
 @Composable
-private fun DeleteDialog(item: ItemSummary, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun DeleteDialog(item: ItemSummary, leaves: String?, onConfirm: (fromArr: Boolean) -> Unit, onDismiss: () -> Unit) {
     val (title, body) = when (item.kind) {
         ItemKind.Movie -> stringResource(R.string.item_delete_movie_title) to stringResource(R.string.item_delete_movie_body, item.title)
         ItemKind.Season -> stringResource(R.string.item_delete_season_title) to
             stringResource(R.string.item_delete_season_body, item.title, item.parentTitle.orEmpty())
         else -> stringResource(R.string.item_delete_episode_title) to stringResource(R.string.item_delete_episode_body, item.title)
     }
-    ConfirmDialog(
-        title = title,
-        body = body,
-        confirmLabel = stringResource(R.string.item_delete_confirm),
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-        destructive = true,
+    var fromArr by rememberSaveable { mutableStateOf(false) }
+    PleyAlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(leaves != null && fromArr) },
+                colors = ButtonDefaults.textButtonColors(contentColor = PleyColors.DangerText),
+                modifier = Modifier.testTag(ITEM_DELETE_CONFIRM),
+            ) { Text(stringResource(R.string.item_delete_confirm), style = MaterialTheme.typography.labelLarge) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = PleyColors.Fg)) {
+                Text(stringResource(R.string.kit_cancel), style = MaterialTheme.typography.labelLarge)
+            }
+        },
+        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column {
+                Text(body, style = MaterialTheme.typography.bodyMedium)
+                if (leaves != null) {
+                    val (name, hint) = when (leaves) {
+                        "radarr" -> "Radarr" to stringResource(R.string.item_delete_from_radarr_hint)
+                        else -> "Sonarr" to stringResource(R.string.item_delete_from_sonarr_hint)
+                    }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                            .heightIn(min = 48.dp)
+                            .toggleable(value = fromArr, role = Role.Checkbox) { fromArr = it }
+                            .testTag(ITEM_DELETE_FROM_ARR),
+                    ) {
+                        Checkbox(
+                            checked = fromArr,
+                            onCheckedChange = null,
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = PleyColors.Accent,
+                                uncheckedColor = PleyColors.Control,
+                                checkmarkColor = PleyColors.OnAccent,
+                            ),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.padding(top = 12.dp)) {
+                            Text(stringResource(R.string.item_delete_from_arr, name), style = MaterialTheme.typography.bodyLarge, color = PleyColors.Fg)
+                            Text(hint, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Muted)
+                        }
+                    }
+                }
+            }
+        },
     )
 }
 
@@ -217,3 +276,5 @@ private val PLAY_ACTIONS = setOf(ItemAction.Play, ItemAction.Resume, ItemAction.
 internal const val ITEM_ACTIONS = "pley.item.actions"
 internal const val ITEM_ACTIONS_PLAY_ON = "pley.item.actions.play_on"
 internal const val ITEM_ACTIONS_DELETE = "pley.item.actions.delete"
+internal const val ITEM_DELETE_CONFIRM = "pley.item.delete.confirm"
+internal const val ITEM_DELETE_FROM_ARR = "pley.item.delete.from_arr"

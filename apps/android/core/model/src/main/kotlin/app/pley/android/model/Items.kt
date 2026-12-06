@@ -222,9 +222,14 @@ data class ItemDetail(
     /**
      * This request may delete the title, files included: movies, seasons
      * and episodes, for an administrator's sign-in that the server allows
-     * `server`.
+     * `server`, where the server's settings let administrators delete.
      */
     val deletable: Boolean = false,
+    /**
+     * Where [deletable], the connected service it may be removed from too:
+     * `"radarr"` or `"sonarr"`; `null` where neither is connected.
+     */
+    val deleteLeaves: String? = null,
     /** Audiobooks only: who wrote and reads it, its series. */
     val book: Book? = null,
 ) {
