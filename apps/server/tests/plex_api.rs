@@ -468,7 +468,7 @@ async fn sidecar_subtitles_are_served_as_they_are() {
 }
 
 #[tokio::test]
-async fn recently_added_counts_a_season_or_show_from_its_newest_episode() {
+async fn recently_added_dates_seasons_by_their_own_and_shows_by_their_newest_episode() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     app.media_file("movies/Alien (1979)/Alien (1979).mkv", 1024);
@@ -492,7 +492,8 @@ async fn recently_added_counts_a_season_or_show_from_its_newest_episode() {
     let show = app.ids(tv, &admin).await["Show"];
 
     // Everything new on the server has a TV library's new episodes by their
-    // seasons, each with its own addedAt, as Plex has them.
+    // seasons, newest first by when each season was added, as Plex has them:
+    // the first season's new episode doesn't bring it back up.
     let recent = app.plex_json("/library/recentlyAdded", &admin).await;
     let rows = recent["Metadata"].as_array().unwrap();
     let seen: Vec<_> =
@@ -500,16 +501,20 @@ async fn recently_added_counts_a_season_or_show_from_its_newest_episode() {
     assert_eq!(
         seen,
         [
-            (json!("season"), json!("Show"), json!(1000)),
             (json!("season"), json!("Show"), json!(2500)),
             (json!("movie"), Value::Null, json!(2000)),
+            (json!("season"), json!("Show"), json!(1000)),
         ]
     );
-    assert_eq!(rows[0]["index"], json!(1));
+    assert_eq!(rows[0]["index"], json!(2));
     assert_eq!(rows[0]["parentRatingKey"], json!(show.to_string()));
     let season = rows[0]["ratingKey"].as_str().unwrap();
     assert_eq!(rows[0]["key"], json!(format!("/library/metadata/{season}/children")));
     assert_eq!(recent["mixedParents"], json!(true));
+    // The hub's seasons go by their own dates too.
+    let seasons = app.plex_json(&format!("/hubs/home/recentlyAdded?type=3&sectionID={tv}"), &admin).await;
+    let dates: Vec<&Value> = seasons["Metadata"].as_array().unwrap().iter().map(|m| &m["addedAt"]).collect();
+    assert_eq!(dates, [&json!(2500), &json!(1000)]);
 
     // The home hub has shows, which carry their newest episode's addedAt
     // there, as Plex's do; the show itself keeps its own.
@@ -590,6 +595,9 @@ async fn a_tv_sections_recently_added_lists_its_newest_episodes() {
     let shows = app.plex_json(&format!("/library/sections/{tv}/recentlyAdded?type=2"), &admin).await;
     assert_eq!(plex_titles(&shows), ["Old", "New"]);
     assert_eq!(shows["viewGroup"], json!("show"));
+    // Dated by those episodes, as the hub dates them.
+    let dates: Vec<&Value> = shows["Metadata"].as_array().unwrap().iter().map(|m| &m["addedAt"]).collect();
+    assert_eq!(dates, [&json!(9000), &json!(5003)]);
     // A kind the section doesn't hold has nothing.
     let films = app.plex_json(&format!("/library/sections/{tv}/recentlyAdded?type=1"), &admin).await;
     assert_eq!(films["size"], json!(0));

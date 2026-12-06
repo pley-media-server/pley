@@ -980,10 +980,12 @@ pub async fn recently_added(
     let libraries = visible_libraries(&state, &user).await?;
     let mut rows = Vec::new();
     for lib in &libraries {
-        // Plex lists a TV library's new episodes here by their seasons, each
-        // with its own addedAt, among the movies and albums.
+        // Plex lists a TV library's new episodes here by their seasons, among
+        // the movies and albums, each by when the season was added: an
+        // episode added to an older season doesn't bring it back up (the
+        // section's own list has the episode).
         rows.extend(match lib.kind() {
-            LibraryKind::Shows => catalog::recently_added_seasons(&state.db, user.id, lib.id, 50).await?,
+            LibraryKind::Shows => newest_of(&state, &user, lib, Some("season")).await?,
             _ => recent_rows(&state, &user, lib, 50).await?,
         });
     }
@@ -1008,15 +1010,7 @@ pub async fn home_recently_added(
     for lib in libraries.iter().filter(|l| section.is_none_or(|s| s == l.id)) {
         rows.extend(newest_of(&state, &user, lib, wanted).await?);
     }
-    let newest = catalog::sort_newest_added(&state.db, &mut rows).await?;
-    // Plex gives a show here the addedAt of its newest episode, and tools
-    // that keep what was added since they last looked (Tautulli's
-    // newsletter) go by it; elsewhere a show keeps its own.
-    for row in rows.iter_mut().filter(|r| r.kind == "show") {
-        if let Some(&at) = newest.get(&row.id) {
-            row.added_at = at;
-        }
-    }
+    sort_dating_shows_by_newest_episode(&state, &mut rows).await?;
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
     Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added"))
@@ -1048,7 +1042,11 @@ pub async fn section_recently_added(
             let page = Page { size: Some(page.size.unwrap_or(50)), ..page };
             SectionQuery::new(lib.id, kind, &newest_first())?.page(&state.db, user.id, &page).await?
         }
-        _ => page.apply(newest_of(&state, &user, &lib, wanted).await?),
+        _ => {
+            let mut rows = newest_of(&state, &user, &lib, wanted).await?;
+            sort_dating_shows_by_newest_episode(&state, &mut rows).await?;
+            page.apply(rows)
+        }
     };
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
     let title = crate::i18n::t(crate::i18n::server_language(&state.settings.get().language), "hubs.recentlyAdded");
@@ -1082,6 +1080,20 @@ async fn newest_of(
             Ok(query.page(&state.db, user.id, &Page::default()).await?.0)
         }
     }
+}
+
+/// Puts Recently Added's rows newest first, a show dated by its newest
+/// episode, as Plex's hub dates it: tools that keep what was added since
+/// they last looked (Tautulli's newsletter) go by that date, and the list
+/// stays in the order of the dates it gives. Elsewhere a show keeps its own.
+async fn sort_dating_shows_by_newest_episode(state: &AppState, rows: &mut [ItemRow]) -> PlexResult<()> {
+    let newest = catalog::sort_newest_added(&state.db, rows).await?;
+    for row in rows.iter_mut() {
+        if let Some(&at) = newest.get(&row.id) {
+            row.added_at = at;
+        }
+    }
+    Ok(())
 }
 
 /// Newest first; titles added in the same second (a season scanned at once)

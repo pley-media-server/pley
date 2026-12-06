@@ -2019,7 +2019,27 @@ pub async fn recently_added(
     limit: i64,
 ) -> sqlx::Result<Vec<ItemRow>> {
     match library_kind {
-        "shows" => with_newest_episodes(db, user_id, library_id, "grandparent_id", limit).await,
+        "shows" => {
+            // Newest episodes first (an index), down to enough shows: a
+            // show's first sighting is its newest episode.
+            let mut episodes = sqlx::query_scalar::<_, i64>(
+                "SELECT grandparent_id FROM items
+                 WHERE library_id = ? AND kind = 'episode' AND grandparent_id IS NOT NULL ORDER BY added_at DESC",
+            )
+            .bind(library_id)
+            .fetch(&db.read);
+            let mut ids: Vec<i64> = Vec::new();
+            while let Some(show) = episodes.try_next().await? {
+                if !ids.contains(&show) {
+                    ids.push(show);
+                    if ids.len() as i64 >= limit {
+                        break;
+                    }
+                }
+            }
+            drop(episodes);
+            items_by_ids(db, user_id, &ids).await
+        }
         kind => {
             let item_kind = match kind {
                 "music" => "album",
@@ -2039,48 +2059,14 @@ pub async fn recently_added(
     }
 }
 
-/// The seasons of a TV library with the newest episodes, newest first: how
-/// Plex lists a TV library's new episodes among everything new on a server.
-pub async fn recently_added_seasons(db: &Db, user_id: i64, library_id: i64, limit: i64) -> sqlx::Result<Vec<ItemRow>> {
-    with_newest_episodes(db, user_id, library_id, "parent_id", limit).await
-}
-
-/// The shows (`grandparent_id`) or seasons (`parent_id`) of a TV library
-/// with the newest episodes, newest first.
-async fn with_newest_episodes(
-    db: &Db,
-    user_id: i64,
-    library_id: i64,
-    parent: &'static str,
-    limit: i64,
-) -> sqlx::Result<Vec<ItemRow>> {
-    // Newest episodes first (an index), down to enough parents: a parent's
-    // first sighting is its newest episode.
-    let sql = format!(
-        "SELECT {parent} FROM items
-         WHERE library_id = ? AND kind = 'episode' AND {parent} IS NOT NULL ORDER BY added_at DESC"
-    );
-    let mut episodes = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql.as_str())).bind(library_id).fetch(&db.read);
-    let mut ids: Vec<i64> = Vec::new();
-    while let Some(id) = episodes.try_next().await? {
-        if !ids.contains(&id) {
-            ids.push(id);
-            if ids.len() as i64 >= limit {
-                break;
-            }
-        }
-    }
-    drop(episodes);
-    items_by_ids(db, user_id, &ids).await
-}
-
-/// Puts rows from several libraries' [`recently_added`] (or
-/// [`recently_added_seasons`]) in one order, newest first. A show or a season
-/// counts from its newest episode, as in each library's list, not from when
-/// it was first added. Gives back when those newest episodes were added, by
-/// the show's or season's id.
+/// Puts rows from several libraries' [`recently_added`] in one order, newest
+/// first. A show counts from its newest episode, as in each library's list,
+/// not from when the show itself was first added; others, seasons too, from
+/// when they were. Gives back when each show's newest episode was added, by
+/// the show's id.
 pub async fn sort_newest_added(db: &Db, rows: &mut [ItemRow]) -> sqlx::Result<HashMap<i64, i64>> {
-    let newest = newest_episodes(db, rows).await?;
+    let mut newest = newest_episodes(db, rows).await?;
+    newest.retain(|id, _| rows.iter().any(|r| r.id == *id && r.kind == "show"));
     let added = |r: &ItemRow| newest.get(&r.id).copied().unwrap_or(r.added_at);
     rows.sort_by_key(|r| std::cmp::Reverse((added(r), r.id)));
     Ok(newest)
