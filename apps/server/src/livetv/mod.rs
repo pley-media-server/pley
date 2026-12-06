@@ -2796,7 +2796,9 @@ struct GuideIndex<'a> {
     /// By [`loose_id`].
     loose: HashMap<String, &'a str>,
     /// By [`normalize`]d name, one with programs first: a channel found by
-    /// its name has nothing to gain from one the guide has empty.
+    /// its name has nothing to gain from one the guide has empty. Channels
+    /// named alike only without their brackets (`ITV (London)`, `ITV
+    /// (Granada)`) are a guess, and their name finds none.
     by_name: HashMap<String, &'a str>,
     /// By name as written (case aside), of those with programs: providers
     /// list a channel for each stream, named as the stream is, and two
@@ -2836,7 +2838,7 @@ impl<'a> GuideIndex<'a> {
         }
         let (with, without): (Vec<_>, Vec<_>) = channels.iter().partition(|c| scheduled.contains(&c.id));
         // The channels of each name, those with programs first, with their
-        // names as [`normalize_tagged`] has them.
+        // names as [`Brackets::Weigh`] has them.
         let mut named: HashMap<String, Vec<(&'a str, String)>> = HashMap::new();
         for c in with.into_iter().chain(without) {
             for raw in &c.names {
@@ -2943,6 +2945,10 @@ const FEED_WORDS: &[&str] = &["east", "west", "pacific", "mountain", "central", 
 /// not which channel: two guide channels named alike but for them
 /// (`[Backup]`, `(VIP)`) are one when a name is matched.
 const STREAM_WORDS: &[&str] = &["backup", "vip", "alt", "multi"];
+
+/// Words that say more of a stream beside [`STREAM_WORDS`] (`[Multi Audio]`,
+/// `(Multi-Sub)`), never alone.
+const STREAM_DETAILS: &[&str] = &["audio", "sub", "subs"];
 
 /// Countries and regions as providers write them in brackets (`Sky Sports
 /// (UK)`): taken as the region written before a name (`UK| Sky Sports`), so a
@@ -3105,7 +3111,9 @@ fn without_tags(text: &str, brackets: Brackets) -> (String, Option<&str>) {
                     .enumerate()
                     .filter(|&(i, w)| {
                         let after_quality = i > 0 && QUALITY_WORDS.contains(&words[i - 1]);
-                        !QUALITY_WORDS.contains(w) && !(*w == "+" && after_quality)
+                        // `Full HD`, written as two.
+                        let full_hd = *w == "full" && words.get(i + 1) == Some(&"hd");
+                        !QUALITY_WORDS.contains(w) && !(*w == "+" && after_quality) && !full_hd
                     })
                     .map(|(_, w)| *w)
                     .collect();
@@ -3116,9 +3124,10 @@ fn without_tags(text: &str, brackets: Brackets) -> (String, Option<&str>) {
                     out.truncate(out.trim_end().len() - 1);
                     out.push_str("plus");
                 }
-                // Words of a provider's stream alone, and a number with them.
-                let stream = inner.chars().any(char::is_alphabetic)
-                    && words.iter().all(|w| number(w) || STREAM_WORDS.contains(w));
+                // Words of a provider's stream alone, and a number or what
+                // more they say of it with them.
+                let stream = words.iter().any(|w| STREAM_WORDS.contains(w))
+                    && words.iter().all(|w| number(w) || STREAM_WORDS.contains(w) || STREAM_DETAILS.contains(w));
                 out.push(' ');
                 if feed {
                     out.push_str(inside);
@@ -3127,12 +3136,13 @@ fn without_tags(text: &str, brackets: Brackets) -> (String, Option<&str>) {
                     region = Some(inner);
                 } else if brackets == Brackets::Weigh && stream {
                     // Left out: a stream of the channel, as its quality is.
-                } else if brackets != Brackets::Drop {
-                    out.push_str(inside);
-                    out.push(' ');
                 } else if let Some(hours) = hours {
+                    // The shift alone, however it's said (`(+1 hour)`).
                     out.push_str("plus");
                     out.push_str(hours);
+                    out.push(' ');
+                } else if brackets != Brackets::Drop {
+                    out.push_str(inside);
                     out.push(' ');
                 } else if plus {
                     // The word, said in brackets: `AMC (Plus)` is `AMC+`.
@@ -3689,6 +3699,12 @@ mod tests {
         let cut = std::io::BufReader::new(flate2::bufread::MultiGzDecoder::new(&gz[..gz.len() / 2]));
         let error = unreadable_guide(xmltv::list(cut, 0, 1).unwrap_err());
         assert_eq!(error.to_string(), "the guide broke off before its end", "{error:#}");
+        // One whose first block is of no kind deflate has.
+        let mut damaged = gz.clone();
+        damaged[10] = 0x07;
+        let damaged = std::io::BufReader::new(flate2::bufread::MultiGzDecoder::new(&damaged[..]));
+        let error = unreadable_guide(xmltv::list(damaged, 0, 1).unwrap_err());
+        assert_eq!(error.to_string(), "the guide can't be read", "{error:#}");
     }
 
     #[test]
@@ -4003,6 +4019,7 @@ mod tests {
         assert_ne!(normalize("AMC (Plus)"), normalize("AMC"));
         assert_eq!(normalize("AMC (Plus HD)"), normalize("AMC+"));
         assert_eq!(normalize("AMC [+ FHD]"), normalize("AMC+"));
+        assert_eq!(normalize("AMC (Plus Full HD)"), normalize("AMC+"));
         // A quality's own plus is the quality's.
         assert_eq!(normalize("DE| RTL (HD+)"), normalize("DE| RTL HD"));
         assert_eq!(normalize("Sky Sports [4K+]"), "skysports");
@@ -4157,6 +4174,25 @@ mod tests {
         assert_eq!(index.matching("", "UK| Sky Sports Main Event HD"), Some("main.vip"));
         // A live event isn't a stream of the channel; a backup is.
         assert_eq!(index.matching("", "ES| CUATRO HD"), Some("cuatro.es"));
+
+        // The one named without brackets is the channel, wherever it's listed.
+        let channels = [
+            channel("bbc1.scot", "UK| BBC One (Scotland)"),
+            channel("bbc1.hd", "UK| BBC One HD"),
+            channel("espn.audio", "US| ESPN [Multi Audio]"),
+            channel("espn.subs", "US| ESPN (Multi-Sub)"),
+            channel("espn.ny", "US| ESPN (New York)"),
+            channel("c4.shift", "Channel 4 (+1 hour)"),
+            channel("c4.shift-lon", "Channel 4 (+1) (London)"),
+        ];
+        let scheduled = channels.iter().map(|c| c.id.clone()).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
+        assert_eq!(index.tagged.get("bbconeuk"), None);
+        assert_eq!(index.matching("", "BBC One (UK)"), Some("bbc1.hd"));
+        // Streams with more to say of them are streams still.
+        assert_eq!(index.matching("", "US| ESPN HD"), Some("espn.audio"));
+        // A shift said with more words is the shift alone.
+        assert_eq!(index.matching("", "Channel 4 +1"), Some("c4.shift"));
 
         // A country after the name, in brackets or not, finds the one written the other way.
         let channels = [channel("ss.uk", "Sky Sports UK"), channel("disc.uk", "Discovery (UK)")];
