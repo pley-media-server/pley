@@ -239,9 +239,19 @@ export function writeDate(date: Date, form: DateForm, format: DateFormat = dateF
   const english = currentLanguage() === "en";
   const written = inherited(format, serverDate);
   const style = written === "auto" && english ? englishOrder(deviceRegion()) : written;
+  if (style === "auto" && form === "weekday" && currentLanguage() === "de") return germanWeekday(date);
   // The browser's own locale when it is in the language shown: "fr-CA" keeps its ways.
   if (style === "auto") return intl(AUTOMATIC[form]).format(date);
   return dateIn(style, date, form, english ? ENGLISH : localWords);
+}
+
+/**
+ * German's weekday and date as every app writes them, "Sa., 5. Dez.": ICU
+ * versions disagree on the comma written together, not on the parts.
+ */
+function germanWeekday(date: Date): string {
+  const weekday = intl({ weekday: "short" }).format(date).replace(/\.$/, "");
+  return `${weekday}., ${intl({ day: "numeric", month: "short" }).format(date)}`;
 }
 
 /** A date and its time of day: "Dec 5, 2026, 9:05 PM". */

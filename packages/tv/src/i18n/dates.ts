@@ -117,8 +117,18 @@ export function writeDate(date: Date, form: DateForm, format: DateFormat = dateF
   const lang = currentLanguage();
   const written = inherited(format, serverDate.value);
   const style = written === "auto" && lang === "en" ? englishOrder(regionNow()) : written;
+  if (style === "auto" && form === "weekday" && lang === "de") return germanWeekday(date);
   if (style === "auto") return formatDate(date, AUTOMATIC[form]);
   return dateIn(style, date, form, lang === "en" ? ENGLISH : localWords);
+}
+
+/**
+ * German's weekday and date as every app writes them, "Sa., 5. Dez.": ICU
+ * versions disagree on the comma written together, not on the parts.
+ */
+function germanWeekday(date: Date): string {
+  const weekday = formatDate(date, { weekday: "short" }).replace(/\.$/, "");
+  return `${weekday}., ${formatDate(date, { day: "numeric", month: "short" })}`;
 }
 
 /** The words a date is written with: the month's name (short or whole) and the weekday's short name. */
