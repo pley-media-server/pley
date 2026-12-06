@@ -1097,9 +1097,25 @@ row is this TV's, as the globe picks it, with Automatic the TV's own
 language, and a choice shows at once and is kept in the TV's preferences
 (`pley.deviceLanguage`), as the Android app has it. Requests carry
 `Accept-Language` with the language shown, so what the
-server writes itself (Home's rows) comes in it. Dates and numbers follow
-the language, in the TV's region format when the TV is in that language
-(en-GB keeps its 24-hour clock).
+server writes itself (Home's rows) comes in it. Numbers follow the
+language, in the TV's region format when the TV is in that language.
+
+Settings → Profile has Date format and Time format right after Language,
+kept in the TV's preferences (`pley.settings`) rather than with the account.
+Each opens a side panel of its choices, each written as today's date or the
+time now: Automatic, 5 Dec 2026, Dec 5, 2026, 05.12.2026, 05/12/2026,
+12/05/2026 and 2026-12-05; Automatic, 24-hour and 12-hour. Automatic writes a
+date as the language shown does, except English, whose order is the TV's
+region's (`SystemSettings.LocaleCountry`, else the region of its language),
+and keeps the TV's own 12- or 24-hour clock
+(`SystemSettings.LocaleTimeFormat24HourEnabled`, else the language's).
+Chinese writes the month first in every form ("11月 4", "周六 11月 1"), as
+item pages do. A choice shows at once, the pages drawn again as for another
+language, and so does a change to the TV's region or clock. Item pages'
+release dates, requests' days and times, Live TV's guide days and times and
+the player's clock follow them. The rule is Core's `DateFormats`, and its
+tests read the fixture every app shares
+([Dates and times](#dates-and-times)).
 
 The words are in `src/Pley.Tv.Core/Locales/<language>/<area>.json`, a file
 per area of the app, in the format of the server's and the web app's

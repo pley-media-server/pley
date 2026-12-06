@@ -260,11 +260,12 @@ public class ItemPagesTests
     }
 
     [Fact]
-    public void Dates_follow_the_order_of_the_language()
+    public void Dates_are_written_as_the_Date_format_writes_them()
     {
         Assert.Equal("Apr 1, 2023", ItemFormat.Date("2023-04-01", Us));
         Assert.Equal("March 12, 2024", ItemFormat.LongDate("2024-03-12", Us));
-        Assert.Equal("12 March 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("en-GB")));
+        // English's order is the TV's region's, not its culture's: with none, the month comes first (DateFormatInUseTests has a region's).
+        Assert.Equal("March 12, 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("en-GB")));
         Assert.Equal("soon", ItemFormat.Date("soon", Us));
     }
 

@@ -94,11 +94,18 @@ public sealed record Settings
     public GridDensity GridDensity { get; init; } = GridDensity.Medium;
     /// <summary>Move less, whatever the TV says.</summary>
     public bool ReduceMotion { get; init; }
+    /// <summary>How dates are written, apart from the language: one of <see cref="DateFormats.Dates"/>, Automatic until one is picked.</summary>
+    public string DateFormat { get; init; } = DateFormats.Automatic;
+    /// <summary>A 24- or 12-hour clock, apart from the TV's: one of <see cref="DateFormats.Times"/>, Automatic (the TV's) until one is picked.</summary>
+    public string TimeFormat { get; init; } = DateFormats.Automatic;
 
     /// <summary>The passthrough choice for <paramref name="format"/> ("eac3"…).</summary>
     public PassthroughMode PassthroughOf(string format) => Passthrough.TryGetValue(format, out var mode) ? mode : PassthroughMode.Auto;
 
-    /// <summary>These settings as they may be: a size or a raise not offered is the nearest one offered, a format not offered goes.</summary>
+    /// <summary>
+    /// These settings as they may be: a size or a raise not offered is the nearest one offered, a
+    /// sound format not offered goes, a date or time format not offered is Automatic.
+    /// </summary>
     public Settings Allowed() => this with
     {
         Quality = string.IsNullOrWhiteSpace(Quality) ? Automatic : Quality,
@@ -107,6 +114,8 @@ public sealed record Settings
             .ToDictionary(p => p.Key, p => p.Value),
         SubtitleSize = SubtitleSizes.OrderBy(s => Math.Abs(s - SubtitleSize)).First(),
         SubtitleRaise = SubtitleRaises.OrderBy(s => Math.Abs(s - SubtitleRaise)).First(),
+        DateFormat = DateFormats.DateOf(DateFormat),
+        TimeFormat = DateFormats.TimeOf(TimeFormat),
     };
 }
 

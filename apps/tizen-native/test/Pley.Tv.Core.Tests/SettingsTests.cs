@@ -211,7 +211,7 @@ public class SettingsModelTests
     public void Profile_has_switching_the_track_defaults_and_the_ways_to_the_rest()
     {
         var m = Model();
-        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-language", "row-history", "row-sort-libraries", "row-web" },
+        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-language", "row-date-format", "row-time-format", "row-history", "row-sort-libraries", "row-web" },
             Keys(m.Items(SettingsCategory.Profile)));
         Assert.Equal("row-switch", m.FirstRow(SettingsCategory.Profile));
         Assert.Equal("English", Row(m, SettingsCategory.Profile, "row-audio").Value);
@@ -221,7 +221,7 @@ public class SettingsModelTests
         // Subtitles in a language to read add their language; a household adds Always start as.
         account.Profiles.AddRange(new[] { new HouseholdProfile { Id = 7, Name = "Ann" }, new HouseholdProfile { Id = 8, Name = "Bo" } });
         m = Model(mode: "foreign");
-        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-subtitle-language", "row-language", "row-history", "row-sort-libraries", "row-start-as", "row-web" },
+        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-subtitle-language", "row-language", "row-date-format", "row-time-format", "row-history", "row-sort-libraries", "row-start-as", "row-web" },
             Keys(m.Items(SettingsCategory.Profile)));
         Assert.Equal("Same as the audio language", Row(m, SettingsCategory.Profile, "row-subtitle-language").Value);
         Assert.Equal("Profile used last", Row(m, SettingsCategory.Profile, "row-start-as").Value);

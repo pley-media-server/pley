@@ -3,6 +3,16 @@
     "label": "Język",
     "automatic": "Automatycznie ({{language}})"
   },
+  "dateFormat": {
+    "label": "Format daty",
+    "automatic": "Automatycznie ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Format godziny",
+    "automatic": "Automatycznie ({{example}})",
+    "hours24": "24-godzinny ({{example}})",
+    "hours12": "12-godzinny ({{example}})"
+  },
   "title": "Ustawienia",
   "categories": {
     "profile": "Profil",
