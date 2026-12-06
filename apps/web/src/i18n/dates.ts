@@ -49,20 +49,27 @@ let dateFormat: DateFormat = dateFormatOf(kept(DATE_KEY));
 let timeFormat: TimeFormat = timeFormatOf(kept(TIME_KEY));
 let serverDate: DateFormat = "auto";
 let serverTime: TimeFormat = "auto";
-try {
-  const server = JSON.parse(kept(SERVER_KEY) ?? "null") as { date?: unknown; time?: unknown } | null;
-  serverDate = dateFormatOf(server?.date);
-  serverTime = timeFormatOf(server?.time);
-} catch {
-  // Damaged: Automatic's own until the server says.
-}
 
-// A pick in another tab of this browser shows here too.
+function keptServerFormats(): void {
+  try {
+    const server = JSON.parse(kept(SERVER_KEY) ?? "null") as { date?: unknown; time?: unknown } | null;
+    serverDate = dateFormatOf(server?.date);
+    serverTime = timeFormatOf(server?.time);
+  } catch {
+    // Damaged: Automatic's own until the server says.
+    serverDate = "auto";
+    serverTime = "auto";
+  }
+}
+keptServerFormats();
+
+// A pick in another tab of this browser shows here too, and so does the server's default another tab heard.
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key !== null && e.key !== DATE_KEY && e.key !== TIME_KEY) return;
+    if (e.key !== null && e.key !== DATE_KEY && e.key !== TIME_KEY && e.key !== SERVER_KEY) return;
     dateFormat = dateFormatOf(kept(DATE_KEY));
     timeFormat = timeFormatOf(kept(TIME_KEY));
+    keptServerFormats();
     i18n.emit(FORMATS_CHANGED);
   });
 }
