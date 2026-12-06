@@ -71,6 +71,7 @@ fn forgetting_a_server_forgets_only_what_is_its() {
         s.remember_server(server, "x", None, 1).unwrap();
         s.set(&keys::tokens(server), "secret").unwrap();
         s.set_last_profile(server, 2).unwrap();
+        s.set_server_formats(server, (pley_i18n::DateFormat::DmyDots, pley_i18n::TimeFormat::Hours24)).unwrap();
         s.set(&keys::library_view(server, 2, 7), &crate::model::LibraryQuery::default()).unwrap();
         s.remember_search(server, 2, "matrix").unwrap();
     }
@@ -91,6 +92,21 @@ fn households_and_profiles_are_kept_per_server() {
     s.set_household(server, std::slice::from_ref(&kid)).unwrap();
     assert_eq!(s.household(server), [kid]);
     assert!(s.household("http://other:7539").is_empty());
+}
+
+#[test]
+fn a_servers_default_formats_are_kept_per_server() {
+    use pley_i18n::{DateFormat, TimeFormat};
+    let s = store("store-formats");
+    let server = "http://nas:7539";
+    assert_eq!(s.server_formats(server), (DateFormat::Auto, TimeFormat::Auto));
+    s.set_server_formats(server, (DateFormat::DmyDots, TimeFormat::Hours24)).unwrap();
+    assert_eq!(s.server_formats(server), (DateFormat::DmyDots, TimeFormat::Hours24));
+    assert_eq!(s.get::<serde_json::Value>(&keys::formats(server)), Some(serde_json::json!(["dmy-dots", "24"])));
+    assert_eq!(s.server_formats("http://other:7539"), (DateFormat::Auto, TimeFormat::Auto));
+    // Ids a later version kept, which this one doesn't know: Automatic.
+    s.set(&keys::formats(server), &("dd.mm.yyyy", "24h")).unwrap();
+    assert_eq!(s.server_formats(server), (DateFormat::Auto, TimeFormat::Auto));
 }
 
 #[test]

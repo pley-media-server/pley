@@ -174,8 +174,12 @@ pub struct Facts {
     /// The TV's time now, to the minute, as unix seconds in its own zone: the date and time the
     /// Date format's and Time format's choices write.
     pub local_now: i64,
-    /// The TV's own clock is set to 24 hours: what the Time format's Automatic writes.
+    /// The TV's own clock is set to 24 hours: what the Time format's Automatic writes where the
+    /// server has no default.
     pub device_24h: bool,
+    /// The server's default date and time formats, which Automatic takes where an administrator
+    /// set one.
+    pub server_formats: (DateFormat, TimeFormat),
 }
 
 /// Who the Profile category's header shows.
@@ -194,10 +198,10 @@ impl Facts {
     }
 
     /// Today's date as `format` writes it ("Dec 5, 2026"), Automatic with what it writes on this
-    /// TV: the Date format's row and choices.
+    /// TV (the server's default where it has one): the Date format's row and choices.
     pub fn date_label(&self, format: DateFormat) -> String {
         let (y, m, d) = pley_player::live::data::civil_from_days(self.local_now.div_euclid(86_400));
-        let example = pley_i18n::date_in(format, y, m, d, DateForm::Full);
+        let example = pley_i18n::date_in(format.or_servers(self.server_formats.0), y, m, d, DateForm::Full);
         match format {
             DateFormat::Auto => t!("settings.dateFormat.automatic", example = example),
             _ => example,
@@ -209,7 +213,7 @@ impl Facts {
     pub fn time_label(&self, format: TimeFormat) -> String {
         let of_day = self.local_now.rem_euclid(86_400);
         let (h, m) = ((of_day / 3600) as u32, ((of_day % 3600) / 60) as u32);
-        let example = pley_i18n::time_of_day(h, m, format.hours24(self.device_24h));
+        let example = pley_i18n::time_of_day(h, m, format.or_servers(self.server_formats.1).hours24(self.device_24h));
         match format {
             TimeFormat::Auto => t!("settings.timeFormat.automatic", example = example),
             TimeFormat::Hours24 => t!("settings.timeFormat.hours24", example = example),
@@ -815,6 +819,15 @@ mod tests {
             assert_eq!(labels(Picking::TimeFormat, &f)[0], "Automatycznie (21:05)");
             assert_eq!(labels(Picking::DateFormat, &f)[1], "5 gru 2026");
         });
+        // Automatic writes the server's default where an administrator set one; a pick still wins.
+        let served = Facts { server_formats: (DateFormat::DmyDots, TimeFormat::Hours12), ..f.clone() };
+        assert_eq!(labels(Picking::DateFormat, &served)[0], "Automatic (05.12.2026)");
+        assert_eq!(labels(Picking::DateFormat, &served)[2], "Dec 5, 2026");
+        assert_eq!(
+            labels(Picking::TimeFormat, &served),
+            ["Automatic (9:05 PM)", "24-hour (21:05)", "12-hour (9:05 PM)"]
+        );
+        assert_eq!(panel(Picking::DateFormat, &served, &[]).current, 0);
     }
 
     #[test]

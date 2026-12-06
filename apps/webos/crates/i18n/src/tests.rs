@@ -327,6 +327,23 @@ fn the_formats_are_offered_in_the_shared_order() {
 }
 
 #[test]
+fn automatic_takes_the_servers_default_by_the_shared_rule() {
+    use crate::{DateFormat, TimeFormat};
+    let fixture: Value = serde_json::from_str(DATES).unwrap();
+    let cases = fixture["serverDefault"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let (device, server, out) = (c["device"].as_str().unwrap(), c["server"].as_str(), c["out"].as_str().unwrap());
+        let used = match c["kind"].as_str().unwrap() {
+            "date" => DateFormat::from_id(device).unwrap().or_servers(DateFormat::of_server(server)).id(),
+            "time" => TimeFormat::from_id(device).unwrap().or_servers(TimeFormat::of_server(server)).id(),
+            kind => panic!("a kind the test doesn't know: {kind}"),
+        };
+        assert_eq!(used, out, "{c}");
+    }
+}
+
+#[test]
 fn regions_and_englishs_order_follow_the_shared_rule() {
     let fixture: Value = serde_json::from_str(DATES).unwrap();
     for c in fixture["regionOf"].as_array().unwrap() {

@@ -40,6 +40,10 @@ pub(crate) fn routes() -> Vec<Route> {
             if let Some(language) = &state.server_language {
                 body["language"] = json!(language);
             }
+            if let Some((date, time)) = &state.server_formats {
+                body["date_format"] = json!(date);
+                body["time_format"] = json!(time);
+            }
             let Some((proof, address)) = proof else { return Ok(json(200, &body)) };
             body["proof"] = json!(proof);
             body["address"] = json!(address);

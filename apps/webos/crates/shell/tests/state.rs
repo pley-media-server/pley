@@ -315,3 +315,58 @@ fn english_dates_follow_the_tvs_region_and_the_formats_picked_draw_the_pages_aga
     let kept = pley_core::store::Settings::load(&store);
     assert_eq!((kept.date_format, kept.time_format), (DateFormat::Ymd, TimeFormat::Hours12));
 }
+
+#[test]
+fn automatic_takes_the_servers_default_formats_and_keeps_them_for_the_next_start() {
+    use pley_i18n::{DateForm, DateFormat, TimeFormat};
+    let server = fixtures();
+    server.set_server_formats("dmy-dots", "24");
+    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
+    let device = device();
+    device.set_languages(&["en-US"]);
+    device.set_clock_24h(false);
+    let (store, http) = (store(&device), http());
+    store.set_active_server(Some(server.url())).unwrap();
+    let made = Rc::new(RefCell::new(Vec::new()));
+    let mut app = TestApp::new(device.clone(), store.clone(), http.clone(), counting(&heard, &made));
+    // Until the server answers, Automatic is the TV's.
+    assert_eq!(app.state.server_formats(), (DateFormat::Auto, TimeFormat::Auto));
+    assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "Dec 5");
+    let pages = made.borrow().len();
+    // Its answer shows at once: the pages are made again, in its formats.
+    assert!(
+        app.until(|app| app.state.server_formats() == (DateFormat::DmyDots, TimeFormat::Hours24)),
+        "the server's formats never came"
+    );
+    app.settle();
+    assert!(made.borrow().len() > pages, "the pages aren't made again");
+    assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "05.12.");
+    assert!(app.state.clock_24h());
+    // A pick on this TV comes first, and Automatic goes back to the server's.
+    app.state.update_settings(|s| {
+        s.date_format = DateFormat::Ymd;
+        s.time_format = TimeFormat::Hours12;
+    });
+    assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "12-05");
+    assert!(!app.state.clock_24h());
+    app.state.update_settings(|s| {
+        s.date_format = DateFormat::Auto;
+        s.time_format = TimeFormat::Auto;
+    });
+    assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "05.12.");
+    assert!(app.state.clock_24h());
+    // The next start writes in them before the server answers.
+    assert_eq!(store.server_formats(server.url()), (DateFormat::DmyDots, TimeFormat::Hours24));
+    drop(app);
+    let mut state =
+        pley_shell::AppState::new(device, store.clone(), http, pley_core::Tasks::new(pley_base::Waker::noop()));
+    assert_eq!(state.server_formats(), (DateFormat::DmyDots, TimeFormat::Hours24));
+    assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "05.12.");
+    assert!(state.clock_24h());
+    // Another server's are its own: none until it names them.
+    state.forget_server(server.url());
+    assert_eq!(state.server_formats(), (DateFormat::Auto, TimeFormat::Auto));
+    assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "Dec 5");
+    assert!(!state.clock_24h());
+    assert_eq!(store.server_formats(server.url()), (DateFormat::Auto, TimeFormat::Auto));
+}

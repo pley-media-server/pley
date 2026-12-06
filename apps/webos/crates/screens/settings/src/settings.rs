@@ -269,6 +269,7 @@ impl SettingsScreen {
             device_24h = state.device().clock_24h();
         }
         stale |= self.facts.local_now != local_now || self.facts.device_24h != device_24h;
+        stale |= self.facts.server_formats != state.server_formats();
         if !stale {
             return;
         }
@@ -306,6 +307,7 @@ impl SettingsScreen {
             language_on_device: on_device,
             local_now,
             device_24h,
+            server_formats: state.server_formats(),
         });
         self.revision += 1;
     }

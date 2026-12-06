@@ -8,6 +8,10 @@
 //! that write it so, day first everywhere else. The month's and weekday's names are always the
 //! language shown's.
 //!
+//! While the TV's own choice is Automatic it takes the server's, the default an administrator set
+//! for every device (`GET /api/server`'s `date_format` and `time_format`), and only where that is
+//! Automatic too, or one this version doesn't know, the rule above ([`DateFormat::or_servers`]).
+//!
 //! The date format in use is the app's ([`set_dates`] on the interface's thread), read from any
 //! thread, as the language shown is.
 
@@ -66,6 +70,20 @@ impl DateFormat {
         DateFormat::ALL.into_iter().find(|f| f.id() == id)
     }
 
+    /// The server's default as `GET /api/server` names it: Automatic when it names none (a Pley
+    /// from before the setting) or one this version doesn't know.
+    pub fn of_server(id: Option<&str>) -> DateFormat {
+        id.and_then(DateFormat::from_id).unwrap_or_default()
+    }
+
+    /// The format a TV writes with: its own pick, else the server's default, else Automatic.
+    pub const fn or_servers(self, server: DateFormat) -> DateFormat {
+        match self {
+            DateFormat::Auto => server,
+            picked => picked,
+        }
+    }
+
     const fn index(self) -> u8 {
         self as u8
     }
@@ -103,6 +121,20 @@ impl TimeFormat {
     /// The format of an id; none for one this version doesn't know.
     pub fn from_id(id: &str) -> Option<TimeFormat> {
         TimeFormat::ALL.into_iter().find(|f| f.id() == id)
+    }
+
+    /// The server's default as `GET /api/server` names it: Automatic when it names none (a Pley
+    /// from before the setting) or one this version doesn't know.
+    pub fn of_server(id: Option<&str>) -> TimeFormat {
+        id.and_then(TimeFormat::from_id).unwrap_or_default()
+    }
+
+    /// The format a TV writes with: its own pick, else the server's default, else Automatic.
+    pub const fn or_servers(self, server: TimeFormat) -> TimeFormat {
+        match self {
+            TimeFormat::Auto => server,
+            picked => picked,
+        }
     }
 
     /// Whether times are written on a 24-hour clock: this format's, else the TV's (`device`).

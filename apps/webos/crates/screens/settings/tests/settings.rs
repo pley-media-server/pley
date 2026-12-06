@@ -357,6 +357,22 @@ fn a_later_pley_in_a_language_the_tv_hasnt_keeps_the_accounts() {
 }
 
 #[test]
+fn automatic_shows_the_servers_default_date_and_time_formats() {
+    use pley_i18n::{DateForm, DateFormat};
+    let mut app =
+        TestApp::start_with(ids::ALEX, None, Route::Settings { section: None }, |s| s.set_server_formats("ymd", "12"));
+    assert!(app.until(|a| a.state.server_formats().0 == DateFormat::Ymd), "the server's formats never came");
+    app.settle();
+    let now = pley_player::live::data::now_seconds();
+    let today = (now + pley_live::utc_offset(now)).div_euclid(86_400);
+    let (y, m, d) = pley_player::live::data::civil_from_days(today);
+    let date = pley_i18n::date_in(DateFormat::Ymd, y, m, d, DateForm::Full);
+    assert!(app.shows(&format!("Automatic ({date})")));
+    assert!(!app.state.clock_24h());
+    assert_eq!(app.state.settings().date_format, DateFormat::Auto);
+}
+
+#[test]
 fn sign_out_asks_first_and_not_signing_out_comes_back_to_the_category() {
     let mut app = TestApp::open_on(settings(SettingsSection::SignOut));
     assert!(app.shows_start("Sign this TV out of 127.0.0.1:"));

@@ -12,7 +12,8 @@ describes how they are made.
 
 - Settings has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05 and more)
   and a Time format (24 or 12 hours), apart from the language; Automatic
-  writes English dates in the region's order.
+  writes English dates in the region's order, and follows the server's
+  default date and time formats when it has them.
 
 ## [0.1.19] - 2026-12-04
 

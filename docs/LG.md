@@ -216,10 +216,16 @@ English, whose order follows the region of the TV's menus' language
 (`localeInfo`'s `en-GB` writes the day first, `en-US` or none the month
 first). Time format offers 24-hour ("21:05") and 12-hour ("9:05 PM"); its
 Automatic is the TV's own clock setting (`localeInfo.clock`, else its
-region's custom). A pick draws the pages again in it at once: item pages'
-release dates, requests' days and times, Live TV's guide days and
-programs' times, and the player's clock. The rule, in `pley_i18n::date`
-and `time_of_day`, is the one every app shares
+region's custom). Where an administrator set a default date or time
+format for the server, Automatic takes it instead, and its example shows
+it: `GET /api/server` names them (`date_format`, `time_format`), asked at
+each start, when the app shows again and when the server's events
+reconnect, and the TV keeps the last answer per server
+(`pley.formats.<server>`), so a start writes in them before the server
+answers. A pick, or a new default, draws the pages again in it at once:
+item pages' release dates, requests' days and times, Live TV's guide days
+and programs' times, and the player's clock. The rule, in
+`pley_i18n::date` and `time_of_day`, is the one every app shares
 ([TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)), and its tests read
 `packages/tv/test/fixtures/date-format.json`.
 
