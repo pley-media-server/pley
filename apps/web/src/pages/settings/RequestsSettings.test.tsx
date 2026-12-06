@@ -9,6 +9,8 @@ import { RequestsSettings } from "./RequestsSettings";
 const SETTINGS = {
   server_name: "Den",
   language: "",
+  date_format: "",
+  time_format: "",
   tmdb_api_key: "t0k",
   metadata_language: "en-US",
   country: "",

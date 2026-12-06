@@ -519,6 +519,13 @@ apart from it: an English app on a German TV can write "5 Dec 2026" or
 the same way (the Kodi add-on follows Kodi's own Regional settings
 instead, [KODI.md](KODI.md)).
 
+- **The server's default:** an administrator can choose a Date format
+  and a Time format for every device in the server's Settings → General.
+  The apps read them from `GET /api/server` (`date_format`,
+  `time_format`) with the server language, keep them for the next start,
+  and Automatic writes in them; a format picked on the device still wins.
+  A server before them, or a format an app doesn't know, leaves Automatic
+  as below.
 - **Date format:** Automatic, then 5 Dec 2026, Dec 5, 2026, 05.12.2026,
   05/12/2026, 12/05/2026 and 2026-12-05, each choice written as today's
   date. Automatic writes a date as the language shown does, except
@@ -537,7 +544,8 @@ instead, [KODI.md](KODI.md)).
   with the weekday ("Sat 5 Dec", "Sat 05.12."). Month and weekday names
   are the language shown's, as a date says them (Polish "5 grudnia").
 - **One rule for every app:** `packages/tv/test/fixtures/date-format.json`
-  pins the choices, their order and what each writes; the Samsung app's
+  pins the choices, their order, what each writes and what the server's
+  default overrides; the Samsung app's
   rule is `packages/tv/src/i18n/dates.ts`, and every other app's tests
   read the same fixture.
 
@@ -1104,16 +1112,21 @@ Settings → Profile has Date format and Time format right after Language,
 kept in the TV's preferences (`pley.settings`) rather than with the account.
 Each opens a side panel of its choices, each written as today's date or the
 time now: Automatic, 5 Dec 2026, Dec 5, 2026, 05.12.2026, 05/12/2026,
-12/05/2026 and 2026-12-05; Automatic, 24-hour and 12-hour. Automatic writes a
-date as the language shown does, except English, whose order is the TV's
-region's (`SystemSettings.LocaleCountry`, else the region of its language),
-and keeps the TV's own 12- or 24-hour clock
+12/05/2026 and 2026-12-05; Automatic, 24-hour and 12-hour. Automatic takes
+the server's Date format and Time format when an administrator set them
+(`GET /api/server`'s `date_format` and `time_format`), and its example in the
+panel is written in them; the app keeps them per server in the TV's
+preferences (`pley.serverDateFormat`, `pley.serverTimeFormat`), so a start
+before the server answers writes the same way. Where the server has none,
+Automatic writes a date as the language shown does, except English, whose
+order is the TV's region's (`SystemSettings.LocaleCountry`, else the region
+of its language), and keeps the TV's own 12- or 24-hour clock
 (`SystemSettings.LocaleTimeFormat24HourEnabled`, else the language's).
 Chinese writes the month first in every form ("11月 4", "周六 11月 1"), as
 item pages do. A choice shows at once, the pages drawn again as for another
-language, and so does a change to the TV's region or clock. Item pages'
-release dates, requests' days and times, Live TV's guide days and times and
-the player's clock follow them. The rule is Core's `DateFormats`, and its
+language, and so does a change to the server's formats or the TV's region
+or clock. Item pages' release dates, requests' days and times, Live TV's
+guide days and times and the player's clock follow them. The rule is Core's `DateFormats`, and its
 tests read the fixture every app shares
 ([Dates and times](#dates-and-times)).
 

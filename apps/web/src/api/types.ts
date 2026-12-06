@@ -129,6 +129,9 @@ export interface ServerStatus {
   name: string;
   /** The server language, for devices in a language Pley doesn't have. Absent from servers before it. */
   language?: string | null;
+  /** How devices write dates and times while theirs are Automatic ("dmy-dots", "24"; "auto": each its own). Absent from servers before them. */
+  date_format?: string;
+  time_format?: string;
   version: string;
   /** The server build's short commit hash; "unknown" without the repository. */
   commit?: string;
@@ -1051,6 +1054,10 @@ export interface Settings {
   server_name: string;
   /** The server language; `""`: not chosen, which reads as English. */
   language: string;
+  /** Every device's date format while its own is Automatic (`dmy-dots`); `""`: not chosen, each device's. */
+  date_format: string;
+  /** Every device's clock while its own is Automatic (`24` or `12`); `""`: not chosen, each device's. */
+  time_format: string;
   tmdb_api_key: string;
   metadata_language: string;
   /** Whose ratings are read ("NZ"); `""`: the metadata language's country. */

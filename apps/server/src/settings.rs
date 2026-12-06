@@ -51,6 +51,13 @@ pub struct Settings {
     /// the server's own words, and devices in a language Pley doesn't have
     /// (see [`crate::i18n`]). Empty: not chosen, which reads as English.
     pub language: String,
+    /// How every device writes a date while its own Date format is
+    /// Automatic: one of [`DATE_FORMATS`] ("05.12.2026" for `dmy-dots`).
+    /// Empty: not chosen, each device writes its language's and region's.
+    pub date_format: String,
+    /// A 24- or 12-hour clock on every device while its own Time format is
+    /// Automatic: one of [`TIME_FORMATS`]. Empty: each device's own clock.
+    pub time_format: String,
     pub tmdb_api_key: String,
     pub metadata_language: String,
     /// The country whose ratings Pley reads (ISO 3166-1 alpha-2, "NZ"):
@@ -233,6 +240,8 @@ impl Default for Settings {
         Self {
             server_name: if host.is_empty() { "Pley".into() } else { host },
             language: String::new(),
+            date_format: String::new(),
+            time_format: String::new(),
             tmdb_api_key: String::new(),
             metadata_language: "en-US".into(),
             country: String::new(),
@@ -651,11 +660,37 @@ pub fn fit_to_accel(before: &Settings, patch: &mut SettingsPatch) -> Result<(), 
     Ok(())
 }
 
+/// The date formats an administrator can make every device's default, as
+/// the apps name them (packages/tv/test/fixtures/date-format.json, less
+/// `auto`): "5 Dec 2026", "Dec 5, 2026", "05.12.2026", "05/12/2026",
+/// "12/05/2026" and "2026-12-05".
+pub const DATE_FORMATS: [&str; 6] = ["dmy", "mdy", "dmy-dots", "dmy-slashes", "mdy-slashes", "ymd"];
+
+/// The clocks an administrator can make every device's default.
+pub const TIME_FORMATS: [&str; 2] = ["24", "12"];
+
+/// A format from a patch: one of `formats`, or empty for Automatic (which
+/// `auto`, the apps' own word for it, also means).
+fn one_of(name: &str, value: &str, formats: &[&str]) -> Result<String, AppError> {
+    match value.trim() {
+        "" | "auto" => Ok(String::new()),
+        value => formats
+            .iter()
+            .find(|format| **format == value)
+            .map(|format| (*format).to_owned())
+            .ok_or_else(|| AppError::bad_request(format!("{name} is auto or one of {}", formats.join(", ")))),
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 pub struct SettingsPatch {
     pub server_name: Option<String>,
     /// Empty: not chosen (English).
     pub language: Option<String>,
+    /// Empty or `auto`: not chosen.
+    pub date_format: Option<String>,
+    /// Empty or `auto`: not chosen.
+    pub time_format: Option<String>,
     pub tmdb_api_key: Option<String>,
     pub metadata_language: Option<String>,
     /// Empty: the metadata language's.
@@ -762,6 +797,12 @@ impl SettingsStore {
                     })?
                     .to_owned(),
             };
+        }
+        if let Some(v) = patch.date_format {
+            next.date_format = one_of("date_format", &v, &DATE_FORMATS)?;
+        }
+        if let Some(v) = patch.time_format {
+            next.time_format = one_of("time_format", &v, &TIME_FORMATS)?;
         }
         if let Some(v) = patch.tmdb_api_key {
             next.tmdb_api_key = v.trim().to_owned();
@@ -1102,6 +1143,8 @@ mod tests {
         assert!(bad(serde_json::json!({"country": "N1"})).await);
         assert!(bad(serde_json::json!({"language": "de"})).await);
         assert!(bad(serde_json::json!({"language": "fr-FR"})).await);
+        assert!(bad(serde_json::json!({"date_format": "dd.mm.yyyy"})).await);
+        assert!(bad(serde_json::json!({"time_format": "24h"})).await);
         assert!(bad(serde_json::json!({"max_transcodes": 0})).await);
         assert!(bad(serde_json::json!({"max_transcodes": 65})).await);
         assert!(bad(serde_json::json!({"max_video_transcodes": 0})).await);
@@ -1117,6 +1160,8 @@ mod tests {
                 patch(serde_json::json!({
                     "server_name": "  Den  ",
                     "language": " fr ",
+                    "date_format": " dmy-dots ",
+                    "time_format": "24",
                     "tmdb_api_key": "  abc  ",
                     "metadata_language": " fr-FR ",
                     "country": " nz ",
@@ -1132,6 +1177,7 @@ mod tests {
             .unwrap();
         assert_eq!(s.server_name, "Den");
         assert_eq!(s.language, "fr");
+        assert_eq!((s.date_format.as_str(), s.time_format.as_str()), ("dmy-dots", "24"));
         assert_eq!(s.tmdb_api_key, "abc");
         assert_eq!(s.metadata_language, "fr-FR");
         assert_eq!((s.country.as_str(), crate::ratings::region_in(&s).as_str()), ("NZ", "NZ"));

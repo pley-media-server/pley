@@ -1,5 +1,5 @@
 {
-  "_about": "Settings' Date format and Time format, apart from the language: every app offers these choices in this order and writes these dates and times (docs/TV_PLATFORMS.md#dates-and-times).",
+  "_about": "Settings' Date format and Time format, apart from the language: every app offers these choices in this order and writes these dates and times (docs/TV_PLATFORMS.md#dates-and-times); while a device's own choice is Automatic it takes the server's (GET /api/server's date_format and time_format), and only where that is Automatic too, or unknown, the rule below.",
   "dateFormats": [
     "auto",
     "dmy",
@@ -13,6 +13,62 @@
     "auto",
     "24",
     "12"
+  ],
+  "serverDefault": [
+    {
+      "kind": "date",
+      "device": "auto",
+      "server": "auto",
+      "out": "auto"
+    },
+    {
+      "kind": "date",
+      "device": "auto",
+      "server": "dmy-dots",
+      "out": "dmy-dots"
+    },
+    {
+      "kind": "date",
+      "device": "ymd",
+      "server": "dmy-dots",
+      "out": "ymd"
+    },
+    {
+      "kind": "date",
+      "device": "auto",
+      "server": null,
+      "out": "auto"
+    },
+    {
+      "kind": "date",
+      "device": "auto",
+      "server": "dd.mm.yyyy",
+      "out": "auto"
+    },
+    {
+      "kind": "time",
+      "device": "auto",
+      "server": "24",
+      "out": "24"
+    },
+    {
+      "kind": "time",
+      "device": "12",
+      "server": "24",
+      "out": "12"
+    },
+    {
+      "kind": "time",
+      "device": "auto",
+      "server": "auto",
+      "out": "auto"
+    },
+    {
+      "kind": "time",
+      "device": "auto",
+      "server": "24h",
+      "out": "auto"
+    }
   ],
   "regionOf": [
     {

@@ -9,6 +9,8 @@ import { TestButton } from "./SettingsForm";
 const SETTINGS = {
   server_name: "Den",
   language: "",
+  date_format: "",
+  time_format: "",
   tmdb_api_key: "",
   metadata_language: "en-US",
   country: "",

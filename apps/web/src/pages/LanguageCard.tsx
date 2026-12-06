@@ -14,10 +14,12 @@ import {
   onFormats,
   pickedDateFormat,
   pickedTimeFormat,
+  serverFormats,
   setDateFormat,
   setTimeFormat,
   TIME_FORMATS,
   timeFormatOf,
+  uses24Hours,
   writeDate,
   writeTime,
 } from "@/i18n/dates";
@@ -64,6 +66,8 @@ function DateTimeFormats() {
   const timeFormat = useSyncExternalStore(onFormats, pickedTimeFormat);
   const now = new Date(useNow(60_000) * 1000);
   const device24 = deviceClock24();
+  // Automatic's examples are the server's default where it has one.
+  useSyncExternalStore(onFormats, serverFormats);
 
   return (
     <div className="mt-6">
@@ -83,7 +87,7 @@ function DateTimeFormats() {
         <Field label={t("language.timeFormat")} htmlFor="time-format">
           <Select id="time-format" className="w-full" value={timeFormat} onChange={(e) => setTimeFormat(timeFormatOf(e.target.value))}>
             {TIME_FORMATS.map((format) => {
-              const example = writeTime(now, format === "auto" ? device24 : format === "24");
+              const example = writeTime(now, uses24Hours(device24, format));
               const key = format === "auto" ? "formatAutomatic" : format === "24" ? "hours24" : "hours12";
               return (
                 <option key={format} value={format}>

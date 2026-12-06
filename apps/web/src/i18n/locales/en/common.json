@@ -65,7 +65,9 @@
     "formatAutomatic": "Automatic ({{example}})",
     "hours24": "24-hour ({{example}})",
     "hours12": "12-hour ({{example}})",
-    "formatsHint": "Kept on this device. Automatic writes dates as your language and region do, and times as the device does."
+    "formatsHint": "Kept on this device. Automatic follows the server's choice if it has one, else writes dates as your language and region do, and times as the device does.",
+    "serverFormatsHint": "How dates and times are written on every device whose own Date format and Time format are Automatic. Each person can still choose their own on their Account page.",
+    "formatEachDevice": "Automatic (each device's own)"
   },
   "format": {
     "never": "never",

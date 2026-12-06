@@ -8,9 +8,11 @@ import {
   deviceClock24,
   deviceRegion,
   englishOrder,
+  inherited,
   pickedDateFormat,
   regionOf,
   setDateFormat,
+  setServerFormats,
   setTimeFormat,
   TIME_FORMATS,
   timeFormatOf,
@@ -32,6 +34,7 @@ interface Fixture {
   dates: ({ language: string; date: string; format: string } & Partial<Record<DateForm, string>>)[];
   automaticEnglish: ({ region: string | null; date: string } & Record<DateForm, string>)[];
   times: { format: string; device24: boolean; time: string; out: string }[];
+  serverDefault: { kind: "date" | "time"; device: string; server: string | null; out: string }[];
 }
 const fixture = JSON.parse(raw) as Fixture;
 
@@ -97,6 +100,46 @@ describe("date and time formats, as the shared fixture has them", () => {
       const got = writeTime(at, uses24Hours(c.device24, c.format as TimeFormat));
       expect([c.format, c.device24, c.time, got]).toEqual([c.format, c.device24, c.time, c.out]);
     }
+  });
+});
+
+describe("the server's default formats", () => {
+  afterEach(() => setServerFormats(null, null));
+
+  it("are taken while the browser's are Automatic, and only those this app knows", () => {
+    for (const c of fixture.serverDefault) {
+      const out =
+        c.kind === "date" ? inherited(dateFormatOf(c.device), dateFormatOf(c.server)) : inherited(timeFormatOf(c.device), timeFormatOf(c.server));
+      expect(out, JSON.stringify(c)).toBe(c.out);
+    }
+  });
+
+  it("write Automatic's dates and times, are kept for the next visit, and tell the pages", () => {
+    let told = 0;
+    const hear = () => told++;
+    i18n.on(FORMATS_CHANGED, hear);
+    try {
+      setServerFormats("dmy-dots", "24");
+      expect(told).toBe(1);
+      expect(writeDate(day("2026-12-05"), "full")).toBe("05.12.2026");
+      expect(uses24Hours(false)).toBe(true);
+      expect(JSON.parse(localStorage.getItem("pley.serverFormats")!)).toEqual({ date: "dmy-dots", time: "24" });
+      // The same again tells no one.
+      setServerFormats("dmy-dots", "24");
+      expect(told).toBe(1);
+      // What the browser picks still wins.
+      setDateFormat("ymd");
+      setTimeFormat("12");
+      expect(writeDate(day("2026-12-05"), "full")).toBe("2026-12-05");
+      expect(uses24Hours(true)).toBe(false);
+    } finally {
+      i18n.off(FORMATS_CHANGED, hear);
+      setDateFormat("auto");
+      setTimeFormat("auto");
+    }
+    // One this app doesn't know is Automatic's own rule.
+    setServerFormats("dd.mm.yyyy", "24h");
+    expect(uses24Hours(false)).toBe(false);
   });
 });
 

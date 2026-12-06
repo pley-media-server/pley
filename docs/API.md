@@ -553,14 +553,16 @@ information page shows only what lists carry (Kodi).
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/health` | `public` | `{ "status": "ok" }` |
-| GET | `/api/server` | `public` | `{ id, name, language, version, commit, source, setup_required, setup_code_required, two_step_required, proof? }` |
+| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, proof? }` |
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
 
 - `/api/server`: `id` is the one [discovery](#discovery) answers with.
   `language` is the server [language](#language), for devices in a
-  language Pley doesn't have.
+  language Pley doesn't have. `date_format` and `time_format` are the
+  formats every device writes dates and times in while its own are
+  Automatic (`"auto"` when an administrator chose none).
   With `?challenge=…&proof_id=…` it also answers `proof`, for an app
   making sure this is its server ([Telling servers
   apart](#telling-servers-apart)). `commit` is the build's short hash,
@@ -763,7 +765,10 @@ Under the language, the Account page's Language section has Date format
 and Time format (24-hour or 12-hour), each choice written as today's date
 or the time now. They are kept in the browser (`pley.dateFormat`,
 `pley.timeFormat`), not with the account, and take effect at once on every
-page that writes a date or a time. Automatic writes a date as the language
+page that writes a date or a time, in every tab. Automatic takes the
+server's default when an administrator chose one in Settings → General
+(Date format and Time format, under Pley's language), which every app's
+Automatic follows too. Without one, it writes a date as the language
 shown does, except English, whose order is the region of the browser's
 first language: the month first in the United States and the few regions
 that write it so, or with no region, the day first everywhere else. Its
@@ -5117,6 +5122,9 @@ interface Network {
 interface Settings {
   server_name: string;
   language: "" | "en" | "fr" | "es" | "zh-CN" | "zh-TW" | "pl"; // the server language (see Language); "" = not chosen, English
+  date_format: "" | "dmy" | "mdy" | "dmy-dots" | "dmy-slashes" | "mdy-slashes" | "ymd"; // every device's while its own
+                                    // is Automatic (GET /api/server's date_format); "" (or "auto") = each device's own
+  time_format: "" | "24" | "12";    // the same for the clock
   tmdb_api_key: string;             // "" = movies only from file names and local artwork
   metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English)
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems

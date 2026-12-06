@@ -6,7 +6,9 @@
  * docs/TV_PLATFORMS.md#dates-and-times).
  *
  * Both are kept in this browser, each Automatic until one is picked.
- * Automatic writes a date as the language shown does, except English,
+ * Automatic takes the server's default where an administrator chose one
+ * (`GET /api/server`'s `date_format` and `time_format`). Else it writes a
+ * date as the language shown does, except English,
  * whose order is the region's: month first in the United States and the
  * few regions that write it so, day first everywhere else. Automatic's
  * clock is the browser's: the hour cycle of its first language. Month and
@@ -32,6 +34,8 @@ const MONTH_FIRST = ["US", "CA", "PH", "PR", "GU", "VI", "AS", "MP", "UM", "FM",
 
 const DATE_KEY = "pley.dateFormat";
 const TIME_KEY = "pley.timeFormat";
+/** The server's default formats as it last said them: the next visit writes in them before it answers. */
+const SERVER_KEY = "pley.serverFormats";
 
 function kept(key: string): string | null {
   try {
@@ -43,6 +47,25 @@ function kept(key: string): string | null {
 
 let dateFormat: DateFormat = dateFormatOf(kept(DATE_KEY));
 let timeFormat: TimeFormat = timeFormatOf(kept(TIME_KEY));
+let serverDate: DateFormat = "auto";
+let serverTime: TimeFormat = "auto";
+try {
+  const server = JSON.parse(kept(SERVER_KEY) ?? "null") as { date?: unknown; time?: unknown } | null;
+  serverDate = dateFormatOf(server?.date);
+  serverTime = timeFormatOf(server?.time);
+} catch {
+  // Damaged: Automatic's own until the server says.
+}
+
+// A pick in another tab of this browser shows here too.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== null && e.key !== DATE_KEY && e.key !== TIME_KEY) return;
+    dateFormat = dateFormatOf(kept(DATE_KEY));
+    timeFormat = timeFormatOf(kept(TIME_KEY));
+    i18n.emit(FORMATS_CHANGED);
+  });
+}
 
 /** A date format from what was kept; Automatic for anything else. */
 export function dateFormatOf(value: unknown): DateFormat {
@@ -86,6 +109,37 @@ export function setTimeFormat(format: TimeFormat): void {
   keep(TIME_KEY, format);
 }
 
+/**
+ * The server's default formats, as `GET /api/server` names them, which
+ * Automatic takes (Automatic for one this app doesn't know, or none, from
+ * a server before them); everything that writes a date draws again.
+ */
+export function setServerFormats(date: unknown, time: unknown): void {
+  const [nextDate, nextTime] = [dateFormatOf(date), timeFormatOf(time)];
+  if (nextDate === serverDate && nextTime === serverTime) return;
+  serverDate = nextDate;
+  serverTime = nextTime;
+  try {
+    localStorage.setItem(SERVER_KEY, JSON.stringify({ date: nextDate, time: nextTime }));
+  } catch {
+    // Private windows may refuse: the next visit waits for the server.
+  }
+  i18n.emit(FORMATS_CHANGED);
+}
+
+/**
+ * The format written with: the one picked in this browser, else the
+ * server's default, Automatic's own rule ("auto") when it has none either.
+ */
+export function inherited<F extends DateFormat | TimeFormat>(picked: F, server: F): F {
+  return picked === "auto" ? server : picked;
+}
+
+/** The server's default formats, as one value (for `useSyncExternalStore`). */
+export function serverFormats(): string {
+  return `${serverDate} ${serverTime}`;
+}
+
 /** Hears a format picked (for `useSyncExternalStore`). */
 export function onFormats(listener: () => void): () => void {
   i18n.on(FORMATS_CHANGED, listener);
@@ -126,9 +180,10 @@ export function deviceClock24(): boolean {
   }
 }
 
-/** Whether times are written on a 24-hour clock: the format picked, else the browser's (`device24`). */
-export function uses24Hours(device24 = deviceClock24(), format: TimeFormat = timeFormat): boolean {
-  return format === "auto" ? device24 : format === "24";
+/** Whether times are written on a 24-hour clock: the format picked, else the server's, else the browser's (`device24`). */
+export function uses24Hours(device24?: boolean, format: TimeFormat = timeFormat): boolean {
+  const written = inherited(format, serverTime);
+  return written === "auto" ? (device24 ?? deviceClock24()) : written === "24";
 }
 
 /** The Intl formats made so far, by locale and options: the guide writes thousands of times. */
@@ -172,10 +227,11 @@ const AUTOMATIC: Record<DateForm, Intl.DateTimeFormatOptions> = {
   weekday: { weekday: "short", day: "numeric", month: "short" },
 };
 
-/** `date` as the date format picked writes it, in the language shown. */
+/** `date` as the date format picked (else the server's) writes it, in the language shown. */
 export function writeDate(date: Date, form: DateForm, format: DateFormat = dateFormat): string {
   const english = currentLanguage() === "en";
-  const style = format === "auto" && english ? englishOrder(deviceRegion()) : format;
+  const written = inherited(format, serverDate);
+  const style = written === "auto" && english ? englishOrder(deviceRegion()) : written;
   // The browser's own locale when it is in the language shown: "fr-CA" keeps its ways.
   if (style === "auto") return intl(AUTOMATIC[form]).format(date);
   return dateIn(style, date, form, english ? ENGLISH : localWords);

@@ -96,3 +96,31 @@ async fn home_is_in_the_accounts_then_the_devices_then_the_servers_language() {
     let status = app.get_from("127.0.0.1:50000", "/api/server", &[]).await;
     assert_eq!(status.body["language"], json!("en"));
 }
+
+#[tokio::test]
+async fn devices_learn_the_servers_date_and_time_formats_before_signing_in() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+
+    // Not chosen: each device writes dates and times its own way.
+    let status = app.get_from("127.0.0.1:50000", "/api/server", &[]).await;
+    assert_eq!((&status.body["date_format"], &status.body["time_format"]), (&json!("auto"), &json!("auto")));
+
+    let saved = app.put("/api/settings", &admin, json!({"date_format": "dmy-dots", "time_format": "24"})).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
+    let status = app.get_from("127.0.0.1:50000", "/api/server", &[]).await;
+    assert_eq!((&status.body["date_format"], &status.body["time_format"]), (&json!("dmy-dots"), &json!("24")));
+
+    // Only an administrator chooses them, and only from the apps' formats.
+    let refused = app.put("/api/settings", &bob, json!({"date_format": "ymd"})).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    for wrong in [json!({"date_format": "dd.mm.yyyy"}), json!({"time_format": "24h"})] {
+        assert_eq!(app.put("/api/settings", &admin, wrong).await.status, StatusCode::BAD_REQUEST);
+    }
+
+    // Automatic again, by the apps' word for it.
+    app.put("/api/settings", &admin, json!({"date_format": "auto", "time_format": ""})).await;
+    let status = app.get_from("127.0.0.1:50000", "/api/server", &[]).await;
+    assert_eq!((&status.body["date_format"], &status.body["time_format"]), (&json!("auto"), &json!("auto")));
+}
