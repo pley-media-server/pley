@@ -2802,6 +2802,10 @@ struct GuideIndex<'a> {
     /// list a channel for each stream, named as the stream is, and two
     /// alike once compared may carry different programs.
     as_written: HashMap<String, &'a str>,
+    /// By [`normalize_tagged`] name, of those with programs: a name whose
+    /// bracketed words say which channel it is (`BBC One (Scotland)`) finds
+    /// the one named with them (`BBC One Scotland`) before the one without.
+    tagged: HashMap<String, &'a str>,
 }
 
 impl<'a> GuideIndex<'a> {
@@ -2812,6 +2816,7 @@ impl<'a> GuideIndex<'a> {
             loose: HashMap::new(),
             by_name: HashMap::new(),
             as_written: HashMap::new(),
+            tagged: HashMap::new(),
         };
         let mut ambiguous = HashSet::new();
         for c in channels {
@@ -2839,6 +2844,9 @@ impl<'a> GuideIndex<'a> {
                 for name in c.names.iter().filter(|n| !normalize(n).is_empty()) {
                     index.as_written.entry(name.trim().to_lowercase()).or_insert(&c.id);
                 }
+                for name in c.names.iter().map(|n| normalize_tagged(n)).filter(|n| !n.is_empty()) {
+                    index.tagged.entry(name).or_insert(&c.id);
+                }
             }
         }
         // Two guide channels written alike would be a guess between them.
@@ -2862,7 +2870,8 @@ impl<'a> GuideIndex<'a> {
         let by_id = if loose.is_empty() { None } else { self.loose.get(&loose).copied() };
         let by_name = || {
             let written = self.as_written.get(&name.trim().to_lowercase());
-            written.or_else(|| self.by_name.get(&normalize(name))).copied()
+            let tagged = || self.tagged.get(&normalize_tagged(name));
+            written.or_else(tagged).or_else(|| self.by_name.get(&normalize(name))).copied()
         };
         let found = match by_id {
             Some(found) if self.scheduled.contains(found) => Some(found),
@@ -2929,6 +2938,17 @@ const REGION_CODES: &[&str] = &[
 /// goes before it, so that a name never finds another country's channel. A
 /// name of nothing but tags and quality words stays as it is.
 fn normalize(name: &str) -> String {
+    compared_name(name, false)
+}
+
+/// A channel name as [`normalize`] compares it, but with every bracketed word
+/// kept where it is: `BBC One (Scotland)` is `BBC One Scotland`, and only
+/// `BBC One` once compared without its tags.
+fn normalize_tagged(name: &str) -> String {
+    compared_name(name, true)
+}
+
+fn compared_name(name: &str, keep_tags: bool) -> String {
     use unicode_normalization::UnicodeNormalization;
     use unicode_normalization::char::is_combining_mark;
     // Greek's sigma is written otherwise at a word's end, in small letters only.
@@ -2952,7 +2972,7 @@ fn normalize(name: &str) -> String {
     let words = |text: &str| -> Vec<String> {
         text.split(|c: char| !c.is_alphanumeric() && c != '+').filter(|w| !w.is_empty()).map(str::to_owned).collect()
     };
-    let (untagged, region) = without_tags(&spaced);
+    let (untagged, region) = without_tags(&spaced, keep_tags);
     let named = words(&untagged);
     let mut kept: Vec<&str> = Vec::new();
     let mut i = 0;
@@ -3007,8 +3027,9 @@ fn normalize(name: &str) -> String {
 /// `text` without what is between `[` and `]` or `(` and `)`, unless it
 /// names a feed (a number alone, a shift such as `+1`, one of [`FEED_WORDS`]);
 /// a bracket that isn't closed stays. With the first region in brackets, one
-/// of [`REGION_CODES`], taken out of its place.
-fn without_tags(text: &str) -> (String, Option<&str>) {
+/// of [`REGION_CODES`], taken out of its place. With `keep`, every bracket's
+/// words stay where they are.
+fn without_tags(text: &str, keep: bool) -> (String, Option<&str>) {
     let mut region = None;
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -3022,12 +3043,28 @@ fn without_tags(text: &str) -> (String, Option<&str>) {
                 // feed word; any other digit is a tag's (`(Backup 1)`, a date).
                 let inner = inside.trim();
                 let number = |text: &str| !text.is_empty() && text.chars().all(|c| c.is_ascii_digit());
-                let feed = number(inner)
-                    || inner.strip_prefix("plus").is_some_and(number)
-                    || inside.split(|c: char| !c.is_alphanumeric()).any(|w| FEED_WORDS.contains(&w));
+                // A shift said with more words (`(+1 hour)`, `(Plus 1)`) is the
+                // shift; `(+4K)` isn't one.
+                let hours = inner.strip_prefix("plus").map(str::trim_start).and_then(|after| {
+                    let digits = after.find(|c: char| !c.is_ascii_digit()).unwrap_or(after.len());
+                    let whole = !after[digits..].starts_with(char::is_alphanumeric);
+                    (digits > 0 && whole).then(|| &after[..digits])
+                });
+                let feed =
+                    number(inner) || inside.split(|c: char| !c.is_alphanumeric()).any(|w| FEED_WORDS.contains(&w));
+                if keep && out.trim_end().ends_with('+') {
+                    // A `+` ending the name before its bracket is still the word
+                    // (`AMC+ (US)` isn't `AMC (US)`).
+                    out.truncate(out.trim_end().len() - 1);
+                    out.push_str("plus");
+                }
                 out.push(' ');
-                if feed {
+                if feed || keep {
                     out.push_str(inside);
+                    out.push(' ');
+                } else if let Some(hours) = hours {
+                    out.push_str("plus");
+                    out.push_str(hours);
                     out.push(' ');
                 } else if region.is_none() && REGION_CODES.contains(&inner) {
                     region = Some(inner);
@@ -3951,6 +3988,38 @@ mod tests {
         // Anywhere else at a name's end it is the stream's quality.
         assert_eq!(normalize("PL-VIP| AXN RAW"), normalize("PL-VIP| AXN HD"));
         assert_eq!(normalize("ES| MTV HD ᴿᴬᵂ"), "esmtv");
+    }
+
+    #[test]
+    fn a_name_with_its_bracketed_words_finds_the_channel_named_with_them() {
+        let channel =
+            |id: &str, name: &str| xmltv::GuideChannel { id: id.into(), names: vec![name.into()], icon: None };
+        let channels = [
+            channel("bbc1.lon", "BBC One"),
+            channel("bbc1.scot", "BBC One Scotland"),
+            channel("c5.uk", "Channel 5"),
+            channel("c5plus1.uk", "Channel 5 +1"),
+        ];
+        let scheduled = channels.iter().map(|c| c.id.clone()).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
+        assert_eq!(index.matching("", "BBC One (Scotland)"), Some("bbc1.scot"));
+        assert_eq!(index.matching("", "BBC One [Scotland] HD"), Some("bbc1.scot"));
+        assert_eq!(index.matching("", "BBC One HD (backup)"), Some("bbc1.lon"));
+        // A shift said with more words is the shift.
+        assert_eq!(index.matching("", "Channel 5 (+1 hour)"), Some("c5plus1.uk"));
+        assert_eq!(index.matching("", "Channel 5 (Plus 1)"), Some("c5plus1.uk"));
+        assert_eq!(index.matching("", "Channel 5 (backup)"), Some("c5.uk"));
+        assert_eq!(normalize("Channel 5 (+1 hour)"), normalize("Channel 5 +1"));
+        assert_eq!(normalize_tagged("BBC One (Scotland)"), normalize("BBC One Scotland"));
+        // A feed with the shift keeps both; a quality isn't a shift.
+        assert_eq!(normalize("ITV (+1 North)"), normalize("ITV +1 North"));
+        assert_eq!(normalize("Sky Cinema (+4K)"), "skycinema");
+        // A plus ending the name before its bracket is still the word.
+        let channels = [channel("amc.us", "AMC (US)"), channel("amcplus.us", "AMC+ (US)")];
+        let scheduled = channels.iter().map(|c| c.id.clone()).collect();
+        let index = GuideIndex::new(&channels, &scheduled);
+        assert_eq!(index.matching("", "AMC+ [US] HD"), Some("amcplus.us"));
+        assert_eq!(index.matching("", "AMC (US) HD"), Some("amc.us"));
     }
 
     #[test]
