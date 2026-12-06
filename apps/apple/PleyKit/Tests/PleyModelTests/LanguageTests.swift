@@ -90,13 +90,7 @@ struct LanguageTests {
         #expect(Language.locale(of: .french, device: ["fr-CA"]).identifier == "fr-CA")
         #expect(Language.locale(of: .spanish, device: ["de-DE"]).identifier == "es")
         #expect(Language.locale(of: .polish, device: ["pl-PL"]).identifier == "pl-PL")
-        // en-GB's 24-hour clock, en-US's 12.
-        let evening = Date(timeIntervalSince1970: 1_700_000_000 + 4 * 3600)
-        let gb = evening.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: .gmt)
-            .locale(Language.locale(of: .english, device: ["en-GB"])))
-        let us = evening.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: .gmt)
-            .locale(Language.locale(of: .english, device: ["en-US"])))
-        #expect(!gb.contains("AM") && gb.hasSuffix(":13") && us.hasSuffix("AM"))
+        // Times follow the Time format instead (DateFormatTests).
     }
 
     /// The module's catalog, read in each language whatever the system's is.

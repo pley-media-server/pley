@@ -5,7 +5,8 @@ import SwiftUI
 
 /// Settings on Apple TV, which holds what Me holds on the other devices:
 /// the profile signed in and its server, Switch profile, History, Servers
-/// and Sign out, the profile's language and its audio and subtitle defaults; then this
+/// and Sign out, the profile's language, this device's Date format and Time
+/// format, the profile's audio and subtitle defaults; then this
 /// device's settings (Playback, Subtitles, Browsing, Always start as),
 /// Diagnostics and About. Each row opens its choices; a change is kept at
 /// once.
@@ -14,6 +15,7 @@ struct SettingsView: View {
     @StateObject private var me: MeModel
     @StateObject private var settings: SettingsModel
     @State private var confirmSignOut = false
+    @FocusState private var focusedRow: String?
 
     init(app: AppModel) {
         self.app = app
@@ -67,6 +69,12 @@ struct SettingsView: View {
             await me.load()
             await settings.load()
         }
+        .task {
+            // Made again by a pick of its own: the focus goes back to that row, which the column scrolls to.
+            guard let row = RemadeFrom.row else { return }
+            RemadeFrom.row = nil
+            focusedRow = row
+        }
         .alert("Sign out of \(app.server?.name ?? localized("this server"))?", isPresented: $confirmSignOut) {
             Button("Sign out", role: .destructive) { Task { await me.signOut() } }
             Button("Cancel", role: .cancel) {}
@@ -94,6 +102,9 @@ struct SettingsView: View {
     /// The account's language: Automatic (each device's), or one of its own,
     /// for every device it signs in on, saved on the server at once; on a
     /// Pley from before languages, this device's, as the globe picks it.
+    /// Right after it, this device's Date format and Time format, apart
+    /// from the language: each choice is today's date or the time now as it
+    /// writes them, Automatic with what it writes here.
     private var language: some View {
         let chosen = app.languageRowChoice
         let choices = AppModel.languageChoices(automatic: app.languageRowAutomatic)
@@ -103,10 +114,33 @@ struct SettingsView: View {
                 Automatic follows each device's language.
                 """)
             : localized("What Pley is in on this device.")
-        return SettingsGroup(title: localized("Language"), note: note) {
+        let formats = app.dateTimeFormats
+        return SettingsGroup(title: localized("Language"), note: nil) {
             SettingRow(title: localized("Language"),
                        value: choices.first { $0.value == chosen }?.label ?? "", id: "settings.language",
-                       choices: choices, selected: chosen) { choice in Task { await app.setAccountLanguage(choice) } }
+                       choices: choices, selected: chosen, focus: $focusedRow) { choice in
+                RemadeFrom.row = "settings.language"
+                Task {
+                    let before = app.language
+                    await app.setAccountLanguage(choice)
+                    // The same language, or a refusal: nothing was made again.
+                    if app.language == before { RemadeFrom.row = nil }
+                }
+            }
+            // The note is the language's, so it goes under its row, before the device's own two.
+            Text(note).font(.caption).foregroundStyle(.secondary)
+            SettingRow(title: localized("Date format"), value: DateFormats.label(formats.date),
+                       id: "settings.dateFormat", choices: SettingsModel.dateFormats, selected: formats.date,
+                       focus: $focusedRow) {
+                if $0 != formats.date { RemadeFrom.row = "settings.dateFormat" }
+                settings.setDateFormat($0)
+            }
+            SettingRow(title: localized("Time format"), value: DateFormats.label(formats.time),
+                       id: "settings.timeFormat", choices: SettingsModel.timeFormats, selected: formats.time,
+                       focus: $focusedRow) {
+                if $0 != formats.time { RemadeFrom.row = "settings.timeFormat" }
+                settings.setTimeFormat($0)
+            }
         }
     }
 
@@ -216,6 +250,14 @@ private struct SettingsGroup<Content: View>: View {
     }
 }
 
+/// The row a pick of Language, Date format or Time format came from. The
+/// pick makes the app's views again (RootView's `.id`), Settings with them,
+/// and the Settings made again puts the focus back on that row.
+@MainActor
+private enum RemadeFrom {
+    static var row: String?
+}
+
 /// A setting as a wide button saying its value; Select opens its choices
 /// in the system's list, the current one ticked.
 private struct SettingRow<Value: Hashable & Sendable>: View {
@@ -224,6 +266,8 @@ private struct SettingRow<Value: Hashable & Sendable>: View {
     let id: String
     let choices: [SettingChoice<Value>]
     let selected: Value
+    /// Settings' focus, naming the row by its `id`, for a row whose pick makes Settings again.
+    var focus: FocusState<String?>.Binding?
     let pick: (Value) -> Void
     @State private var open = false
 
@@ -238,6 +282,7 @@ private struct SettingRow<Value: Hashable & Sendable>: View {
             }
             .frame(maxWidth: .infinity)
         }
+        .modifier(RowFocus(focus: focus, id: id))
         .accessibilityLabel(title)
         .accessibilityValue(value)
         .accessibilityIdentifier(id)
@@ -245,6 +290,20 @@ private struct SettingRow<Value: Hashable & Sendable>: View {
             ForEach(choices) { choice in
                 Button(choice.value == selected ? "\(choice.label) ✓" : choice.label) { pick(choice.value) }
             }
+        }
+    }
+}
+
+/// A row's button in Settings' focus, where it has one.
+private struct RowFocus: ViewModifier {
+    let focus: FocusState<String?>.Binding?
+    let id: String
+
+    func body(content: Content) -> some View {
+        if let focus {
+            content.focused(focus, equals: id)
+        } else {
+            content
         }
     }
 }

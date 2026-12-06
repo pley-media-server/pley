@@ -48,6 +48,21 @@ public final class AppSettings: @unchecked Sendable {
         set { set(newValue?.code, for: "lastLanguage") }
     }
 
+    /// How dates and times are written on this device, apart from the
+    /// language: Automatic until one is picked, and for anything else kept.
+    public var dateTimeFormats: DateTimeFormats {
+        get {
+            DateTimeFormats(date: DateFormat(rawValue: defaults.string(forKey: Self.prefix + "dateFormat") ?? "")
+                                ?? .automatic,
+                            time: TimeFormat(rawValue: defaults.string(forKey: Self.prefix + "timeFormat") ?? "")
+                                ?? .automatic)
+        }
+        set {
+            set(newValue.date == .automatic ? nil : newValue.date.rawValue, for: "dateFormat")
+            set(newValue.time == .automatic ? nil : newValue.time.rawValue, for: "timeFormat")
+        }
+    }
+
     // MARK: Playback
 
     /// Where the quality for a kind of network is kept: the player reads it

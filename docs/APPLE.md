@@ -288,14 +288,18 @@ behind it.
   toast when the server refuses.
 - **Settings**: this device's settings, kept on it (`UserDefaults`), the
   same for every server and profile. On iPhone and iPad a page from Me;
-  on the Mac the Settings window with General, Playback, Subtitles,
-  Browsing and Downloads tabs; on Apple TV under the profile's in the
-  Settings tab, each row opening its choices.
+  on the Mac the Settings window with General (Language, Date format and
+  Time format), Playback, Subtitles, Browsing and Downloads tabs; on Apple
+  TV under the profile's in the Settings tab, each row opening its
+  choices.
   - **Language** (first on iPhone and iPad, the General tab on the Mac,
     under the profile on Apple TV): the account's language, Automatic
     ("Automatic (Français)": the language it stands for here, named in
     itself) or English, Français, Español, 简体中文, 繁體中文, Polski, saved
     on the server for every device it signs in on ([Languages](#languages)).
+  - **Date format** and **Time format** (right after Language): how dates
+    and times are written on this device, apart from the language, each
+    choice written as today's date or the time now ([Languages](#languages)).
   - **Playback**: Quality ("Quality on Wi-Fi" and "Quality on mobile
     data" on a device with mobile data): Automatic, Original or a quality,
     the one each playback starts with ([Quality](#quality)); and Play the
@@ -1911,10 +1915,27 @@ said anything, and changes once it knows the account's; it changes at
 once, without starting again, when a language is chosen. Every request
 carries `Accept-Language` with the language shown (`zh-Hans` or `zh-Hant`
 for Chinese), so Home's and the libraries' row titles, which the server
-writes, come back in it, and they are read again when it changes. Dates,
-times and numbers are written in the device's own locale where the device
-is in that language, so en-GB keeps its 24-hour clock, else in the
-language alone.
+writes, come back in it, and they are read again when it changes. Dates
+and numbers are written in the device's own locale where the device is in
+that language, so fr-CA keeps its dates, else in the language alone.
+
+Settings' Date format and Time format write dates and times apart from the
+language, kept on the device (`AppSettings.dateTimeFormats`), not with the
+account. Date format is Automatic, 5 Dec 2026, Dec 5, 2026, 05.12.2026,
+05/12/2026, 12/05/2026 or 2026-12-05; Automatic writes a date as the
+language shown does, except English, whose order is the device's region's
+(the month first in the United States and a few other regions, the day
+first elsewhere). Time format is Automatic, 24-hour ("21:05") or 12-hour
+("9:05 PM"). Automatic is the device's own 12- or 24-hour setting (iOS's
+and macOS's 24-Hour Time included) when the device is in the language
+shown, else the language's own clock: French on an English device set to
+12 hours writes "18:00". They change every item page's and episode's
+date, requests' days and times and Live TV's guide at once; on Apple TV
+the focus comes back to the row picked. The player and its covers take
+them the next time they open.
+`DateFormats` (PleyModel) holds the rule, the same as every app's
+([docs/TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)), tested against
+`packages/tv/test/fixtures/date-format.json`.
 
 The globe, before signing in, shows the language by its short mark ("EN",
 "FR", "ES", "简", "繁", "PL"), small and out of the way: at the top left of

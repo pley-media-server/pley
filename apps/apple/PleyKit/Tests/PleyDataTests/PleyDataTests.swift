@@ -470,3 +470,25 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(GridDensity.small.stepped(by: -1) == nil)
     }
 }
+
+/// This device's Date format and Time format, kept in `UserDefaults`.
+@Suite struct DateTimeFormatSettingsTests {
+    @Test func theyAreKeptAndAutomaticKeepsNothing() {
+        let name = "pley-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.dateTimeFormats == DateTimeFormats())
+        settings.dateTimeFormats = DateTimeFormats(date: .dmyDots, time: .hours12)
+        #expect(AppSettings(defaults: defaults).dateTimeFormats == DateTimeFormats(date: .dmyDots, time: .hours12))
+        #expect(defaults.string(forKey: "pley.settings.dateFormat") == "dmy-dots")
+        #expect(defaults.string(forKey: "pley.settings.timeFormat") == "12")
+        settings.dateTimeFormats = DateTimeFormats()
+        #expect(defaults.object(forKey: "pley.settings.dateFormat") == nil)
+        #expect(defaults.object(forKey: "pley.settings.timeFormat") == nil)
+        // A value this Pley doesn't know reads as Automatic.
+        defaults.set("dd-mm", forKey: "pley.settings.dateFormat")
+        defaults.set("36", forKey: "pley.settings.timeFormat")
+        #expect(settings.dateTimeFormats == DateTimeFormats())
+    }
+}

@@ -109,12 +109,16 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// views when it changes.
     @Published public private(set) var language: Language = .english
     /// The locale the language is shown in: the device's own where the
-    /// device is in that language (en-GB keeps its 24-hour clock), else
+    /// device is in that language (fr-CA keeps its dates), else
     /// the language alone.
     @Published public private(set) var locale = Locale(identifier: "en")
     /// The language picked on this device with the globe before signing
     /// in; `nil`: Automatic, the device's own.
     @Published public private(set) var pickedLanguage: Language?
+    /// How dates and times are written on this device (Settings' Date
+    /// format and Time format). The apps remake their views when it
+    /// changes, as for the language, so every date shows the new way.
+    @Published public private(set) var dateTimeFormats = DateTimeFormats()
     /// The server open, by the name it gave.
     @Published public private(set) var server: ServerEntry?
     /// Why the servers or sign-in show by themselves (a sign-in that ended,
@@ -208,6 +212,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// The device's languages, the one it prefers first, and where the language shown goes (`ShownLanguage`).
     private let deviceLanguages: () -> [String]
     private let applyLanguage: (Language, Locale) -> Void
+    /// Where the Date format and Time format go (`DateFormats`).
+    private let applyFormats: (DateTimeFormats) -> Void
     /// The open server's language, once `GET /api/server` answered (`known`); `code` is `nil` before one was chosen.
     private var serverLanguage: (known: Bool, code: String?) = (false, nil)
     /// The server answered the account's language with `404` or `405`: a
@@ -277,10 +283,12 @@ public final class AppModel: ObservableObject, SnapshotCache {
                     EventStream(api: $0, receiver: $1).signals()
                 },
                 deviceLanguages: @escaping () -> [String] = { ["en-US"] },
-                applyLanguage: @escaping (Language, Locale) -> Void = { _, _ in }) {
+                applyLanguage: @escaping (Language, Locale) -> Void = { _, _ in },
+                applyFormats: @escaping (DateTimeFormats) -> Void = { _ in }) {
         self.session = session
         self.deviceLanguages = deviceLanguages
         self.applyLanguage = applyLanguage
+        self.applyFormats = applyFormats
         self.downloads = downloads ?? NoDownloads()
         self.snapshots = snapshots
         // The shelf reads the open server's pictures as they are.
@@ -372,6 +380,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
         // The language shown last, before the server says which: nothing shows in another first.
         pickedLanguage = settings.pickedLanguage
         showLanguage(settings.lastLanguage ?? settings.pickedLanguage ?? Language.ofDevice(deviceLanguages()) ?? .english)
+        dateTimeFormats = settings.dateTimeFormats
+        applyFormats(dateTimeFormats)
     }
 
     /// The app as it runs: the Keychain, the system's sign-in sheet and
@@ -399,7 +409,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
                         discover: { discovery.browse() }, settings: settings,
                         downloads: downloads?(settings, transport.gate), snapshots: SnapshotStore(), shelf: shelf,
                         deviceLanguages: { ShownLanguage.deviceLanguages },
-                        applyLanguage: { ShownLanguage.show($0, locale: $1) })
+                        applyLanguage: { ShownLanguage.show($0, locale: $1) },
+                        applyFormats: { DateFormats.show($0) })
     }
 
     /// At start: opens the server used last when the app is signed in to
@@ -1470,6 +1481,14 @@ public final class AppModel: ObservableObject, SnapshotCache {
         self.locale = locale
         // The server writes Home's and the libraries' row titles in the language asked for.
         if user != nil { homeVersion += 1 }
+    }
+
+    /// Settings' Date format and Time format, kept on this device and shown at once.
+    public func setDateTimeFormats(_ formats: DateTimeFormats) {
+        settings.dateTimeFormats = formats
+        guard formats != dateTimeFormats else { return }
+        applyFormats(formats)
+        dateTimeFormats = formats
     }
 
     /// What the account's Automatic stands for here: this device's language

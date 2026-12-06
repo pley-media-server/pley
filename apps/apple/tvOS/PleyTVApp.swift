@@ -36,6 +36,9 @@ struct RootView: View {
             // Another language too, so the words made in code change with
             // it (docs/APPLE.md, "Languages"); the player and its covers stay.
             .id(app.language)
+            // And another Date format or Time format, so every date and time
+            // drawn changes with it.
+            .id(app.dateTimeFormats)
         #if DEBUG
             .overlay(alignment: .bottomTrailing) { ShelfLinksForTests(app: app) }
         #endif

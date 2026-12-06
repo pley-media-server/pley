@@ -45,7 +45,8 @@ func app(_ store: any TokenStore = MemoryTokenStore(), servers: [SavedServer] = 
          downloads: (any DownloadsService)? = nil, snapshots: SnapshotStore? = nil,
          shelf: ((@escaping @Sendable (String, Int) async throws -> Data) -> TopShelfWriter?)? = nil,
          deviceLanguages: @escaping () -> [String] = { ["en-US"] },
-         applyLanguage: @escaping (Language, Locale) -> Void = { _, _ in })
+         applyLanguage: @escaping (Language, Locale) -> Void = { _, _ in },
+         applyFormats: @escaping (DateTimeFormats) -> Void = { _ in })
     -> AppModel {
     let transport = HTTPTransport(userAgent: testAgent)
     let repository = ServerRepository(store: MemoryServerListStore(servers))
@@ -60,7 +61,7 @@ func app(_ store: any TokenStore = MemoryTokenStore(), servers: [SavedServer] = 
                                        liveEngines: { QuietLiveEngine() }, musicOutputs: music,
                                        nowPlaying: nowPlaying, deviceName: { "Living room" }),
                     settings: settings, tv: tv, downloads: downloads, snapshots: snapshots, shelf: shelf,
-                    deviceLanguages: deviceLanguages, applyLanguage: applyLanguage)
+                    deviceLanguages: deviceLanguages, applyLanguage: applyLanguage, applyFormats: applyFormats)
 }
 
 /// Settings of their own, gone with the test.

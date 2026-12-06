@@ -28,6 +28,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   TV is in it, and so are dates, times, counts, the names of audio and
   subtitle languages, and errors. It changes at once, without starting
   again.
+- Settings has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05 and more)
+  and a Time format (24 or 12 hours), apart from the language; Automatic
+  writes English dates in the region's order.
 - Finds Pley servers on your network, keeps the ones you opened, and adds
   one by its address.
 - Sign in with your browser on iPhone, iPad and Mac, or with a code and its

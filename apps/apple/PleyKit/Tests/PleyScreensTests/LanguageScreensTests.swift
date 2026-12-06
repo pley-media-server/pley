@@ -189,4 +189,20 @@ import Testing
         let me = server.requests("/api/auth/me")
         #expect(!me.isEmpty && me.allSatisfy { $0.headers["accept-language"] == code })
     }
+
+    /// Settings' Date format and Time format: the kept ones at start, then
+    /// each real change kept and handed to `DateFormats` once.
+    @Test func theDateAndTimeFormatsAreKeptAndShownOnce() {
+        let settings = freshSettings()
+        settings.dateTimeFormats = DateTimeFormats(date: .ymd)
+        var applied: [DateTimeFormats] = []
+        let app = app(settings: settings, applyFormats: { applied.append($0) })
+        #expect(app.dateTimeFormats == DateTimeFormats(date: .ymd))
+        #expect(applied == [DateTimeFormats(date: .ymd)])
+        let picked = DateTimeFormats(date: .ymd, time: .hours24)
+        app.setDateTimeFormats(picked)
+        app.setDateTimeFormats(picked)
+        #expect(app.dateTimeFormats == picked && settings.dateTimeFormats == picked)
+        #expect(applied == [DateTimeFormats(date: .ymd), picked])
+    }
 }

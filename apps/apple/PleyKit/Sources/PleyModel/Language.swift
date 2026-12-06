@@ -89,8 +89,9 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
     }
 
     /// The locale `language` is shown in: the device's own where the
-    /// device is in that language, so its region's ways stay (en-GB's
-    /// 24-hour clock, fr-CA's dates), else the language alone.
+    /// device is in that language, so its region's ways stay (fr-CA's
+    /// dates and numbers), else the language alone. Times follow the Time
+    /// format instead (`DateFormats`).
     public static func locale(of language: Language, device: [String]) -> Locale {
         if let tag = device.first(where: { of($0) == language }) { return Locale(identifier: tag) }
         return Locale(identifier: language.code)

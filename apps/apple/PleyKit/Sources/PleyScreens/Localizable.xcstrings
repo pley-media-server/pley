@@ -177,7 +177,7 @@
       }
     },
     "%@, %@" : {
-      "comment" : "Live TV: a program's day and times: \"Saturday, 6:00 PM – 6:30 PM\".",
+      "comment" : "Live TV: a program's day as the Date format writes it, and its times: \"Sat 5 Dec, 6:00 PM – 6:30 PM\".",
       "localizations" : {
         "es" : {
           "stringUnit" : {

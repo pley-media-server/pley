@@ -4156,6 +4156,76 @@
         }
       }
     },
+    "12-hour (%@)" : {
+      "comment" : "Settings → Time format: the 12-hour clock, with the time now as it writes it: \"12-hour (9:05 PM)\".",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 horas (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 heures (%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12-godzinny (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 小时制（%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 小時制（%@）"
+          }
+        }
+      }
+    },
+    "24-hour (%@)" : {
+      "comment" : "Settings → Time format: the 24-hour clock, with the time now as it writes it: \"24-hour (21:05)\".",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 horas (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 heures (%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24-godzinny (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小时制（%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小時制（%@）"
+          }
+        }
+      }
+    },
     "Actor" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
@@ -4857,7 +4927,7 @@
       }
     },
     "Automatic (%@)" : {
-      "comment" : "The Language row and the globe: Automatic, and the language it stands for, named in itself.",
+      "comment" : "Automatic, and what it stands for here: the Language row and the globe, the language named in itself; the Date format and Time format, today's date or the time now as it writes them.",
       "localizations" : {
         "es" : {
           "stringUnit" : {

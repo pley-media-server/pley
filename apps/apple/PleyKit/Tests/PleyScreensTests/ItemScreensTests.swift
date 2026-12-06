@@ -98,9 +98,12 @@ private let english = Locale(identifier: "en_US")
         let onDeck = try PleyJSON.decoder.decode(MaybeItem.self, from: Fixtures.data("items/on_deck.json")).item
         let season = ItemPage.defaultSeason(seasons, onDeck: onDeck)
         #expect(season == 202)
-        let page = ItemPage(PageInput(detail: severance, onDeck: onDeck, onDeckKnown: true, seasons: seasons,
-                                      selectedSeason: season, episodes: try list("items/children_episodes.json"),
-                                      locale: english))
+        // English writes its dates in the region's order: a US device's here.
+        let page = try DateFormats.$device.withValue(.init(region: "US", hours24: false)) {
+            ItemPage(PageInput(detail: severance, onDeck: onDeck, onDeckKnown: true, seasons: seasons,
+                               selectedSeason: season, episodes: try list("items/children_episodes.json"),
+                               locale: english))
+        }
         #expect(page.meta == [.text("2 seasons"), .text("2022-2025"), .contentRating("TV-MA"), .rating("8.4")])
         #expect(page.primary.kind == .resume)
         #expect(page.primary.label == "Resume S1 · E2")
