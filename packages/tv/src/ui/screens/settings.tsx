@@ -5,7 +5,7 @@ import { errorMessage, isApiError } from "../../api/client";
 import type { HistoryEntry, SubtitleMode } from "../../api/types";
 import { displayAddress } from "../../auth/addresses";
 import { episodeLabel, languageName, relativeTime } from "../../format/format";
-import { DATE_FORMATS, TIME_FORMATS, writeDate, writeTime, type DateFormat, type TimeFormat } from "../../i18n/dates";
+import { DATE_FORMATS, TIME_FORMATS, uses24Hours, writeDate, writeTime, type DateFormat, type TimeFormat } from "../../i18n/dates";
 import { currentLanguage, LANGUAGES as APP_LANGUAGES, pickLanguage, supportedLanguage, t, type Language } from "../../i18n";
 import type { PlayerChoice, Probe } from "../../platform";
 import { AUTO, ORIGINAL, PRESETS, presetById } from "../../player/quality";
@@ -162,12 +162,12 @@ export function SettingsScreen(p: { entry: Entry }) {
   };
 
   // Date format and Time format, apart from the language and kept on this TV: each choice is today's date or the
-  // time now as it writes them, Automatic with what it writes here.
+  // time now as it writes them, Automatic with what it writes here (the server's default where it has one).
   const today = new Date();
   const dateLabel = (f: DateFormat) => (f === "auto" ? t("settings.dateFormat.automatic", { example: writeDate(today, "full", f) }) : writeDate(today, "full", f));
   const dateChoices: Choice<DateFormat>[] = DATE_FORMATS.map((f) => ({ value: f, label: dateLabel(f) }));
   const timeLabel = (f: TimeFormat) => {
-    const example = writeTime(today, f === "auto" ? app.deviceClock24() : f === "24");
+    const example = writeTime(today, uses24Hours(app.deviceClock24(), f));
     return f === "auto" ? t("settings.timeFormat.automatic", { example }) : f === "24" ? t("settings.timeFormat.hours24", { example }) : t("settings.timeFormat.hours12", { example });
   };
   const timeChoices: Choice<TimeFormat>[] = TIME_FORMATS.map((f) => ({ value: f, label: timeLabel(f) }));

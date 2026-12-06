@@ -4,9 +4,11 @@ import {
   DATE_FORMATS,
   dateFormatOf,
   englishOrder,
+  inherited,
   regionOf,
   setDateTimeFormats,
   setRegion,
+  setServerFormats,
   TIME_FORMATS,
   timeFormatOf,
   uses24Hours,
@@ -31,6 +33,35 @@ afterEach(() => {
   setLanguage("en");
   setRegion(() => null);
   setDateTimeFormats("auto", "auto");
+  setServerFormats(null, null);
+});
+
+describe("the server's default formats, as the shared fixture has them", () => {
+  it("are taken while the TV's are Automatic, and only those this app knows", () => {
+    for (const c of fixture.serverDefault) {
+      const out =
+        c.kind === "date" ? inherited(dateFormatOf(c.device), dateFormatOf(c.server)) : inherited(timeFormatOf(c.device), timeFormatOf(c.server));
+      expect(out, JSON.stringify(c)).toBe(c.out);
+    }
+  });
+
+  it("write the dates and times of Automatic", () => {
+    const date = day("2026-12-05");
+    const evening = new Date(2026, 11, 5, 21, 5);
+    setServerFormats("dmy-dots", "24");
+    expect(writeDate(date, "full")).toBe("05.12.2026");
+    expect(uses24Hours(false)).toBe(true);
+    expect(writeTime(evening, uses24Hours(false))).toBe("21:05");
+    // What the TV picks still wins.
+    setDateTimeFormats("ymd", "12");
+    expect(writeDate(date, "full")).toBe("2026-12-05");
+    expect(uses24Hours(true)).toBe(false);
+    // A format this app doesn't know is Automatic's own rule.
+    setDateTimeFormats("auto", "auto");
+    setServerFormats("dd.mm.yyyy", "24h");
+    expect(writeDate(date, "full")).toBe("Dec 5, 2026");
+    expect(uses24Hours(false)).toBe(false);
+  });
 });
 
 describe("date and time formats, as the shared fixture has them", () => {

@@ -5,7 +5,7 @@ import type { Hub, HouseholdProfile, ItemDetail, Library, LiveChannel, LiveSumma
 import { origin } from "./auth/addresses";
 import { probe } from "./auth/servers";
 import { SignedOutError, Tokens, type KeyValue } from "./auth/tokens";
-import { dateFormatOf, setDateTimeFormats, setRegion, timeFormatOf, uses24Hours, type DateFormat, type TimeFormat } from "./i18n/dates";
+import { dateFormatOf, setDateTimeFormats, setRegion, setServerFormats, timeFormatOf, uses24Hours, type DateFormat, type TimeFormat } from "./i18n/dates";
 import { deviceLanguage, language, navigatorLanguages, pickLanguage, setDeviceLanguages, setLanguage, supportedLanguage, type Language } from "./i18n";
 import { xhrTransport, type Transport } from "./net/transport";
 import type { Platform, PlayerChoice, Probe } from "./platform";
@@ -96,6 +96,8 @@ const NOTICES_KEPT = 3;
 const LANGUAGE_KEY = "pley.language";
 /** The language picked on this TV with the globe, as the web app keeps its own. */
 const DEVICE_LANGUAGE_KEY = "pley.deviceLanguage";
+/** The server's default date and time formats, as it last said them, with its address: the next start writes in them before it answers. */
+const SERVER_FORMATS_KEY = "pley.serverFormats";
 
 /** News of requests popped up over the pages: on TVs, only what is ready to watch. */
 export interface RequestNotice {
@@ -387,6 +389,10 @@ export class AppState {
     this.api.value = new Api(home, this.tokens, this.http);
     this.signedOut.value = false;
     this.serverLanguage.value = undefined;
+    // The server's default formats as it last said them, until it answers; another server's aren't this one's.
+    const formats = readJson<{ server?: unknown; date?: unknown; time?: unknown }>(this.store, SERVER_FORMATS_KEY);
+    if (formats?.server === home) setServerFormats(formats.date, formats.time);
+    else setServerFormats(null, null);
     this.languageMissing.value = false;
     void this.loadServerLanguage();
   }
@@ -551,6 +557,8 @@ export class AppState {
     this.api.value = null;
     this.tokens = null;
     this.serverLanguage.value = undefined;
+    this.store.remove(SERVER_FORMATS_KEY);
+    setServerFormats(null, null);
     this.languageMissing.value = false;
   }
 
@@ -674,6 +682,8 @@ export class AppState {
     }
     if (!info || this.server.value !== server) return;
     this.serverLanguage.value = info.language;
+    setServerFormats(info.dateFormat, info.timeFormat);
+    this.store.set(SERVER_FORMATS_KEY, JSON.stringify({ server, date: info.dateFormat, time: info.timeFormat }));
     this.followLanguage();
   }
 

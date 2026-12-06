@@ -4,10 +4,12 @@
  * 24-hour clock on a TV set to 12 hours. Every app writes them the same
  * way (packages/tv/test/fixtures/date-format.json).
  *
- * Automatic writes a date as the language shown does, except English,
- * whose order is the region's: month first in the United States and the
- * few regions that write it so, day first everywhere else. Its words
- * (month and weekday names) are always the language shown's.
+ * Automatic takes the server's default where an administrator chose one
+ * (`GET /api/server`'s `date_format` and `time_format`). Else it writes a
+ * date as the language shown does, except English, whose order is the
+ * region's: month first in the United States and the few regions that
+ * write it so, day first everywhere else. Its words (month and weekday
+ * names) are always the language shown's.
  */
 import { signal } from "@preact/signals";
 import { currentLanguage, deviceTagsNow, formatDate } from "./index";
@@ -30,12 +32,32 @@ const MONTH_FIRST = ["US", "CA", "PH", "PR", "GU", "VI", "AS", "MP", "UM", "FM",
 
 const dateFormat = signal<DateFormat>("auto");
 const timeFormat = signal<TimeFormat>("auto");
+const serverDate = signal<DateFormat>("auto");
+const serverTime = signal<TimeFormat>("auto");
 let regionNow: () => string | null = () => null;
 
 /** The date and time formats picked in Settings (Automatic until one is); components that write dates draw again. */
 export function setDateTimeFormats(date: DateFormat, time: TimeFormat): void {
   dateFormat.value = date;
   timeFormat.value = time;
+}
+
+/**
+ * The server's default formats, as `GET /api/server` names them, which
+ * Automatic takes (Automatic for one this app doesn't know, or none, from
+ * a server before them); components that write dates draw again.
+ */
+export function setServerFormats(date: unknown, time: unknown): void {
+  serverDate.value = dateFormatOf(date);
+  serverTime.value = timeFormatOf(time);
+}
+
+/**
+ * The format written with: the one picked on this device, else the
+ * server's default, Automatic's own rule ("auto") when it has none either.
+ */
+export function inherited<F extends DateFormat | TimeFormat>(picked: F, server: F): F {
+  return picked === "auto" ? server : picked;
 }
 
 /** Where the device's region comes from (the platform's own, else the region of its first language). */
@@ -68,9 +90,10 @@ export function englishOrder(region: string | null | undefined): "dmy" | "mdy" {
   return !region || MONTH_FIRST.indexOf(region.toUpperCase()) >= 0 ? "mdy" : "dmy";
 }
 
-/** Whether times are written on a 24-hour clock: the format picked, else the device's (`device24`). */
+/** Whether times are written on a 24-hour clock: the format picked, else the server's, else the device's (`device24`). */
 export function uses24Hours(device24: boolean, format: TimeFormat = timeFormat.value): boolean {
-  return format === "auto" ? device24 : format === "24";
+  const written = inherited(format, serverTime.value);
+  return written === "auto" ? device24 : written === "24";
 }
 
 /** A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one. */
@@ -89,10 +112,11 @@ const AUTOMATIC: Record<DateForm, Intl.DateTimeFormatOptions> = {
   weekday: { weekday: "short", day: "numeric", month: "short" },
 };
 
-/** `date` as the date format picked writes it, in the language shown. */
+/** `date` as the date format picked (else the server's) writes it, in the language shown. */
 export function writeDate(date: Date, form: DateForm, format: DateFormat = dateFormat.value): string {
   const lang = currentLanguage();
-  const style = format === "auto" && lang === "en" ? englishOrder(regionNow()) : format;
+  const written = inherited(format, serverDate.value);
+  const style = written === "auto" && lang === "en" ? englishOrder(regionNow()) : written;
   if (style === "auto") return formatDate(date, AUTOMATIC[form]);
   return dateIn(style, date, form, lang === "en" ? ENGLISH : localWords);
 }
