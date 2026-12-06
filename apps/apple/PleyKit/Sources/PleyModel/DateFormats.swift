@@ -269,6 +269,7 @@ public enum DateFormats {
     }
 
     /// The language's own way, the month by its name: German's "5. Dez. 2026", where its medium style is all numbers.
+    /// German's weekday is written as every app writes it, "Sa., 5. Dez.", where its template has no comma.
     private static func automatic(_ date: Date, _ form: DateForm, locale: Locale, zone: TimeZone) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
@@ -277,6 +278,7 @@ public enum DateFormats {
         case .full: formatter.setLocalizedDateFormatFromTemplate("yMMMd")
         case .long: formatter.dateStyle = .long
         case .short: formatter.setLocalizedDateFormatFromTemplate("MMMd")
+        case .weekday where locale.language.languageCode == .german: formatter.dateFormat = "EEE, d. MMM"
         case .weekday: formatter.setLocalizedDateFormatFromTemplate("EEEMMMd")
         }
         return formatter.string(from: date)

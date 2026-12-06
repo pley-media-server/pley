@@ -182,7 +182,7 @@ struct DateFormatTests {
         #expect(german(.full) == "5. Dez. 2026")
         #expect(german(.long) == "5. Dezember 2026")
         #expect(german(.short) == "5. Dez.")
-        #expect(german(.weekday).hasPrefix("Sa.") && german(.weekday).hasSuffix("5. Dez."))
+        #expect(german(.weekday) == "Sa., 5. Dez.")
         #expect(german(.full, .dmy) == "5 Dez. 2026")
         #expect(german(.full, .mdy) == "Dez. 5, 2026")
         #expect(DateFormats.time(Self.moment("2026-12-05", "21:05"), hours24: true, locale: Locale(identifier: "de"),
