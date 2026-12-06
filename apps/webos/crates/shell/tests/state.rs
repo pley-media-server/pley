@@ -320,7 +320,6 @@ fn english_dates_follow_the_tvs_region_and_the_formats_picked_draw_the_pages_aga
 fn automatic_takes_the_servers_default_formats_and_keeps_them_for_the_next_start() {
     use pley_i18n::{DateForm, DateFormat, TimeFormat};
     let server = fixtures();
-    server.set_server_formats("dmy-dots", "24");
     let heard: Heard = Rc::new(RefCell::new(Vec::new()));
     let device = device();
     device.set_languages(&["en-US"]);
@@ -329,11 +328,16 @@ fn automatic_takes_the_servers_default_formats_and_keeps_them_for_the_next_start
     store.set_active_server(Some(server.url())).unwrap();
     let made = Rc::new(RefCell::new(Vec::new()));
     let mut app = TestApp::new(device.clone(), store.clone(), http.clone(), counting(&heard, &made));
-    // Until the server answers, Automatic is the TV's.
+    // A server that names no formats leaves Automatic the TV's.
+    app.settle();
     assert_eq!(app.state.server_formats(), (DateFormat::Auto, TimeFormat::Auto));
     assert_eq!(pley_i18n::date(2026, 12, 5, DateForm::Short), "Dec 5");
     let pages = made.borrow().len();
-    // Its answer shows at once: the pages are made again, in its formats.
+    // An administrator picks them meanwhile: the TV asks again when it shows again, and the answer
+    // shows at once, the pages made again in its formats.
+    server.set_server_formats("dmy-dots", "24");
+    app.state.set_visible(false);
+    app.state.set_visible(true);
     assert!(
         app.until(|app| app.state.server_formats() == (DateFormat::DmyDots, TimeFormat::Hours24)),
         "the server's formats never came"
