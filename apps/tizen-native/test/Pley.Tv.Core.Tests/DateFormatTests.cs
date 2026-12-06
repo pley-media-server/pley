@@ -38,6 +38,20 @@ public class DateFormatFixtureTests
     }
 
     [Fact]
+    public void Takes_the_servers_format_while_the_TVs_is_Automatic()
+    {
+        foreach (var c in Fixture.GetProperty("serverDefault").EnumerateArray())
+        {
+            var kind = Text(c, "kind");
+            var device = Text(c, "device");
+            // Null from a server that names none.
+            var server = Text(c, "server");
+            var got = kind == "date" ? DateFormats.DateWith(device, server) : DateFormats.TimeWith(device, server);
+            Assert.Equal((kind, device, server, Text(c, "out")), (kind, device, server, got));
+        }
+    }
+
+    [Fact]
     public void Finds_a_tags_region()
     {
         foreach (var c in Fixture.GetProperty("regionOf").EnumerateArray())
@@ -188,6 +202,36 @@ public sealed class DateFormatInUseTests : IDisposable
         // The Time format picked, whatever the TV's.
         DateFormats.Use(DateFormats.Automatic, "12");
         Assert.Equal("12:00 PM", clock.Time(Noon));
+    }
+
+    [Fact]
+    public void Automatic_writes_in_the_servers_formats_a_pick_in_its_own()
+    {
+        Strings.Use("en");
+        DateFormats.UseDevice("US", false);
+        DateFormats.UseServer("dmy-dots", "24");
+        var day = new DateTime(2026, 12, 5, 21, 5, 0);
+        Assert.Equal(("dmy-dots", "24"), (DateFormats.DateInForce, DateFormats.TimeInForce));
+        Assert.Equal("05.12.2026", DateFormats.Date(day, DateForm.Full));
+        Assert.Equal("12.03.2024", ItemFormat.LongDate("2024-03-12"));
+        Assert.Equal("21:05", DateFormats.Time(day));
+        // Settings' Automatic says what it writes: the server's, not the TV's.
+        Assert.Equal("Automatic (05.12.2026)", SettingsText.DateFormatLabel("auto", day));
+        Assert.Equal("Automatic (21:05)", SettingsText.TimeFormatLabel("auto", day));
+        Assert.Equal("Dec 5, 2026", SettingsText.DateFormatLabel("mdy", day));
+        Assert.Equal("12-hour (9:05 PM)", SettingsText.TimeFormatLabel("12", day));
+        // This TV's own pick comes first; the choices stay the TV's.
+        DateFormats.Use("ymd", "12");
+        Assert.Equal(("ymd", "12"), (DateFormats.DateInForce, DateFormats.TimeInForce));
+        Assert.Equal(("ymd", "12"), (DateFormats.DateFormat, DateFormats.TimeFormat));
+        Assert.Equal("2026-12-05", DateFormats.Date(day, DateForm.Full));
+        Assert.Equal("9:05 PM", DateFormats.Time(day));
+        // A format this app doesn't have, or none, is Automatic: the TV's region and clock again.
+        DateFormats.Use(null, null);
+        DateFormats.UseServer("dd.mm.yyyy", null);
+        Assert.Equal((DateFormats.Automatic, DateFormats.Automatic), (DateFormats.ServerDateFormat, DateFormats.ServerTimeFormat));
+        Assert.Equal("Dec 5, 2026", DateFormats.Date(day, DateForm.Full));
+        Assert.Equal("9:05 PM", DateFormats.Time(day));
     }
 
     [Fact]

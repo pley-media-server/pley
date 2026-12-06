@@ -525,6 +525,49 @@ public class AppLanguageTests
     }
 
     [Fact]
+    public async Task Keeps_the_servers_date_and_time_formats_for_the_next_start_each_servers_own()
+    {
+        const string other = "https://other.example.com";
+        var store = new MemoryKeyValue();
+        var server = new FakeServer();
+        server.On("GET", Home + "/api/server", 200, @"{""name"":""Home"",""version"":""0.1.0"",""date_format"":""dmy-dots"",""time_format"":""24""}");
+        var state = State(store, server, new FakeScheduler(), "en-US");
+        var heard = new List<ServerFormats>();
+        state.ServerDefaults.Changed += heard.Add;
+        state.Use(Home);
+        // Until the server says, Automatic is the TV's own.
+        Assert.Equal(ServerFormats.None, state.ServerDefaults.Value);
+        await state.LoadServer();
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), state.ServerDefaults.Value);
+        Assert.Equal(new[] { new ServerFormats("dmy-dots", "24") }, heard);
+
+        // The next start, before the server answers or without it.
+        var next = State(store, new FakeServer(), new FakeScheduler(), "en-US");
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), next.ServerDefaults.Value);
+        await next.LoadServer();
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), next.ServerDefaults.Value);
+
+        // A server being looked at isn't the one in use until it is chosen; then its own formats, as heard.
+        next.HeardServer(new ServerInfo(other, "Other", "0.1.0", DateFormat: "ymd"));
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), next.ServerDefaults.Value);
+        next.Use(other);
+        Assert.Equal(new ServerFormats("ymd", "auto"), next.ServerDefaults.Value);
+        // No server: the TV's own again. The first one's are still its own.
+        next.ForgetServer();
+        Assert.Equal(ServerFormats.None, next.ServerDefaults.Value);
+        next.Use(Home);
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), next.ServerDefaults.Value);
+
+        // The administrator took them back, or the server is one from before them: nothing is kept.
+        next.HeardServer(new ServerInfo(Home, "Home", "0.1.0"));
+        Assert.Equal(ServerFormats.None, next.ServerDefaults.Value);
+        Assert.DoesNotContain(store.Values.Keys, k => k.StartsWith("pley.serverDateFormat." + Home) || k.StartsWith("pley.serverTimeFormat." + Home));
+        // A server forgotten takes its formats with it.
+        await next.Forget(other);
+        Assert.DoesNotContain(store.Values.Keys, k => k.StartsWith("pley.serverDateFormat") || k.StartsWith("pley.serverTimeFormat"));
+    }
+
+    [Fact]
     public async Task Requests_ask_for_answers_in_the_language_shown()
     {
         var server = new FakeServer();

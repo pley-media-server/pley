@@ -67,18 +67,22 @@ public static class SettingsText
 
     /// <summary>
     /// A Date format's name: <paramref name="today"/> as it writes it ("5 Dec 2026", "05.12.2026"),
-    /// Automatic with what it writes on this TV ("Automatic (Dec 5, 2026)").
+    /// Automatic with what it writes on this TV ("Automatic (Dec 5, 2026)"): the server's format
+    /// when it has one.
     /// </summary>
     public static string DateFormatLabel(string format, DateTime today)
     {
-        var example = DateFormats.Date(today, DateForm.Full, format: format);
+        var example = DateFormats.Date(today, DateForm.Full, format: DateFormats.DateWith(format, DateFormats.ServerDateFormat));
         return format == DateFormats.Automatic ? Strings.T("settings.dateFormat.automatic", ("example", example)) : example;
     }
 
-    /// <summary>A Time format's name with the time <paramref name="now"/> on its clock: "Automatic (21:05)", "24-hour (21:05)", "12-hour (9:05 PM)".</summary>
+    /// <summary>
+    /// A Time format's name with the time <paramref name="now"/> on its clock: "Automatic (21:05)",
+    /// "24-hour (21:05)", "12-hour (9:05 PM)"; Automatic's is the server's clock when it has one, else the TV's.
+    /// </summary>
     public static string TimeFormatLabel(string format, DateTime now)
     {
-        var example = DateFormats.Time(now, DateFormats.Uses24Hours(DateFormats.DeviceClock24(), format));
+        var example = DateFormats.Time(now, DateFormats.Uses24Hours(DateFormats.DeviceClock24(), DateFormats.TimeWith(format, DateFormats.ServerTimeFormat)));
         return format switch
         {
             "24" => Strings.T("settings.timeFormat.hours24", ("example", example)),

@@ -49,8 +49,9 @@ class App : NUIApplication
     /// <summary>The theme and accent what shows was drawn in: another pick redraws it (<see cref="Redraw"/>).</summary>
     ThemePick? drawnTheme;
     /// <summary>
-    /// The Date format and Time format what shows was drawn in, with the TV's region and clock their
-    /// Automatic follows: another pick, or the TV set otherwise, redraws it (<see cref="Redraw"/>).
+    /// The Date format and Time format what shows was drawn in, with the server's and the TV's region
+    /// and clock their Automatic follows: another pick, a server with other formats, or the TV set
+    /// otherwise, redraws it (<see cref="Redraw"/>).
     /// </summary>
     string? drawnDates;
     /// <summary>The TV's 12- or 24-hour setting is followed as it changes: on a TV that tells.</summary>
@@ -102,6 +103,14 @@ class App : NUIApplication
         {
             if (settings.DateFormat == DateFormats.DateFormat && settings.TimeFormat == DateFormats.TimeFormat) return;
             DateFormats.Use(settings.DateFormat, settings.TimeFormat);
+            ui.Post(Redraw);
+        };
+        // The server's own formats, which Automatic takes: as last heard until it answers, and
+        // another's when the server in use changes.
+        DateFormats.UseServer(state.ServerDefaults.Value.Date, state.ServerDefaults.Value.Time);
+        state.ServerDefaults.Changed += formats =>
+        {
+            DateFormats.UseServer(formats.Date, formats.Time);
             ui.Post(Redraw);
         };
         // The TV set to 12 or 24 hours while the app shows (its settings can open over it): Automatic follows.
@@ -292,8 +301,9 @@ class App : NUIApplication
         }
     }
 
-    /// <summary>The Date format and Time format in force, and the TV's region and clock, as <see cref="drawnDates"/> keeps them.</summary>
-    static string DatesDrawn => $"{DateFormats.DateFormat} {DateFormats.TimeFormat} {DateFormats.DeviceRegion} {DateFormats.Device24}";
+    /// <summary>The Date format and Time format picked, the server's, and the TV's region and clock, as <see cref="drawnDates"/> keeps them.</summary>
+    static string DatesDrawn =>
+        $"{DateFormats.DateFormat} {DateFormats.TimeFormat} {DateFormats.ServerDateFormat} {DateFormats.ServerTimeFormat} {DateFormats.DeviceRegion} {DateFormats.Device24}";
 
     /// <summary>A screen of its own shows (not the pages), drawn in the language shown now.</summary>
     void Showing(PageKey key)

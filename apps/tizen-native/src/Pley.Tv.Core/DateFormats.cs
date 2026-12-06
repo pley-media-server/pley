@@ -28,9 +28,13 @@ public enum DateForm
 /// everywhere else. Its words (month and weekday names) are always the language shown's.
 /// Automatic's clock is the TV's 12- or 24-hour setting.
 ///
-/// The formats picked and the TV's region and clock are the app's, set from any thread
-/// (<see cref="Use"/>, <see cref="UseDevice"/>); until then, Automatic, no region, and the clock
-/// of the culture dates are written in.
+/// A server has a Date format and a Time format of its own for the TVs left on Automatic (an
+/// administrator's, GET /api/server): while this TV's choice is Automatic it takes the server's,
+/// and only where that is Automatic too, the rule above (<see cref="DateWith"/>, <see cref="TimeWith"/>).
+///
+/// The formats picked, the server's and the TV's region and clock are the app's, set from any
+/// thread (<see cref="Use"/>, <see cref="UseServer"/>, <see cref="UseDevice"/>); until then,
+/// Automatic, no region, and the clock of the culture dates are written in.
 /// </summary>
 public static class DateFormats
 {
@@ -51,6 +55,7 @@ public static class DateFormats
     static readonly string[] EnglishDays = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
 
     static volatile string dateFormat = Automatic, timeFormat = Automatic;
+    static volatile string serverDateFormat = Automatic, serverTimeFormat = Automatic;
     static volatile string? deviceRegion;
     /// <summary>The TV's 24-hour setting: 1 on, 0 off, -1 not known.</summary>
     static volatile int device24 = -1;
@@ -60,6 +65,18 @@ public static class DateFormats
 
     /// <summary>The Time format picked: one of <see cref="Times"/>.</summary>
     public static string TimeFormat => timeFormat;
+
+    /// <summary>The Date format of the server in use, for a TV on Automatic: one of <see cref="Dates"/>, Automatic when it has none.</summary>
+    public static string ServerDateFormat => serverDateFormat;
+
+    /// <summary>The Time format of the server in use, for a TV on Automatic: one of <see cref="Times"/>, Automatic when it has none.</summary>
+    public static string ServerTimeFormat => serverTimeFormat;
+
+    /// <summary>The Date format dates are written in now: the one picked, else the server's (<see cref="DateWith"/>).</summary>
+    public static string DateInForce => DateWith(dateFormat, serverDateFormat);
+
+    /// <summary>The Time format times are written in now: the one picked, else the server's (<see cref="TimeWith"/>).</summary>
+    public static string TimeInForce => TimeWith(timeFormat, serverTimeFormat);
 
     /// <summary>The TV's region, as the app last said it (<see cref="UseDevice"/>); null for none.</summary>
     public static string? DeviceRegion => deviceRegion;
@@ -72,6 +89,13 @@ public static class DateFormats
     {
         dateFormat = DateOf(date);
         timeFormat = TimeOf(time);
+    }
+
+    /// <summary>The formats of the server in use, from now on (none: Automatic); what isn't one of the choices is Automatic.</summary>
+    public static void UseServer(string? date, string? time)
+    {
+        serverDateFormat = DateOf(date);
+        serverTimeFormat = TimeOf(time);
     }
 
     /// <summary>
@@ -89,6 +113,8 @@ public static class DateFormats
     {
         dateFormat = Automatic;
         timeFormat = Automatic;
+        serverDateFormat = Automatic;
+        serverTimeFormat = Automatic;
         deviceRegion = null;
         device24 = -1;
     }
@@ -98,6 +124,24 @@ public static class DateFormats
 
     /// <summary>A Time format from what was kept; Automatic for anything else.</summary>
     public static string TimeOf(string? kept) => kept != null && Times.Contains(kept) ? kept : Automatic;
+
+    /// <summary>
+    /// The Date format a TV writes with: the one <paramref name="picked"/> on it, unless that is
+    /// Automatic; then the <paramref name="server"/>'s, which is Automatic when it names none or
+    /// one this app doesn't have.
+    /// </summary>
+    public static string DateWith(string? picked, string? server)
+    {
+        var own = DateOf(picked);
+        return own != Automatic ? own : DateOf(server);
+    }
+
+    /// <summary>The Time format a TV writes with: the one <paramref name="picked"/> on it, unless that is Automatic; then the <paramref name="server"/>'s.</summary>
+    public static string TimeWith(string? picked, string? server)
+    {
+        var own = TimeOf(picked);
+        return own != Automatic ? own : TimeOf(server);
+    }
 
     /// <summary>The region of a language tag ("de-DE", "en_GB", "zh-Hant-TW", "fr_FR.UTF-8" → "DE", "GB", "TW", "FR"), if it has one.</summary>
     public static string? RegionOf(string? tag)
@@ -121,10 +165,13 @@ public static class DateFormats
 
     // ---- times
 
-    /// <summary>Whether times are written on a 24-hour clock: <paramref name="format"/> (the one picked without), else <paramref name="device24"/>.</summary>
+    /// <summary>
+    /// Whether times are written on a 24-hour clock: <paramref name="format"/> (without, the one
+    /// picked, else the server's: <see cref="TimeInForce"/>), else <paramref name="device24"/>.
+    /// </summary>
     public static bool Uses24Hours(bool device24, string? format = null)
     {
-        var f = format ?? timeFormat;
+        var f = format ?? TimeInForce;
         return f == Automatic ? device24 : f == "24";
     }
 
@@ -135,7 +182,7 @@ public static class DateFormats
     public static bool DeviceClock24(CultureInfo? culture = null) =>
         device24 switch { 1 => true, 0 => false, _ => (culture ?? Strings.Culture).DateTimeFormat.ShortTimePattern.IndexOf('H') >= 0 };
 
-    /// <summary>Whether times are written on a 24-hour clock now: the Time format picked, else the TV's (<see cref="DeviceClock24"/>).</summary>
+    /// <summary>Whether times are written on a 24-hour clock now: the Time format picked, else the server's, else the TV's (<see cref="DeviceClock24"/>).</summary>
     public static bool Clock24(CultureInfo? culture = null) => Uses24Hours(DeviceClock24(culture));
 
     /// <summary>A time of day on the clock in force (<see cref="Clock24"/>): "21:05" or "9:05 PM".</summary>
@@ -163,8 +210,8 @@ public static class DateFormats
     // ---- dates
 
     /// <summary>
-    /// <paramref name="day"/> as <paramref name="format"/> (the one picked without) writes it, in the
-    /// words of <paramref name="culture"/> (the language shown's without).
+    /// <paramref name="day"/> as <paramref name="format"/> (without, the one picked, else the
+    /// server's: <see cref="DateInForce"/>) writes it, in the words of <paramref name="culture"/> (the language shown's without).
     /// </summary>
     public static string Date(DateTime day, DateForm form, CultureInfo? culture = null, string? format = null) =>
         Date(day, form, culture, format, deviceRegion);
@@ -174,7 +221,7 @@ public static class DateFormats
     {
         var c = culture ?? Strings.Culture;
         var english = culture == null ? Strings.Language == Languages.English : IsEnglish(culture);
-        var picked = DateOf(format ?? dateFormat);
+        var picked = format != null ? DateOf(format) : DateInForce;
         var style = picked == Automatic && english ? EnglishOrder(region) : picked;
         return style == Automatic ? AutomaticIn(day, form, c) : In(style, day, form, english, c);
     }

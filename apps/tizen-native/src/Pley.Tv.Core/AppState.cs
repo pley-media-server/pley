@@ -119,6 +119,15 @@ public sealed record Settings
     };
 }
 
+/// <summary>
+/// A server's Date format and Time format, for the TVs whose own is Automatic: each one of
+/// <see cref="DateFormats.Dates"/> and <see cref="DateFormats.Times"/>, Automatic when the server has none.
+/// </summary>
+public sealed record ServerFormats(string Date, string Time)
+{
+    public static readonly ServerFormats None = new ServerFormats(DateFormats.Automatic, DateFormats.Automatic);
+}
+
 /// <summary>A server this TV signed in to or chose, newest first on the server list.</summary>
 /// <param name="Id">The server's own id, when it was found by broadcast: the same server at a new address.</param>
 public sealed record SavedServer(string Url, string Name, long LastUsed, string? Id = null);
@@ -196,6 +205,13 @@ public sealed class AppState
     /// <summary>Each profile's theme and accent on this TV, under the web apps' keys with its server and id.</summary>
     const string ThemeKey = "pley.theme";
     const string AccentKey = "pley.accent";
+
+    /// <summary>
+    /// The server's Date format and Time format, as last heard and when it has them; kept per
+    /// server, for the next start to write in before the server answers.
+    /// </summary>
+    const string ServerDateFormatKey = "pley.serverDateFormat";
+    const string ServerTimeFormatKey = "pley.serverTimeFormat";
 
     static readonly JsonSerializerOptions Camel = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     static readonly JsonSerializerOptions SettingsJson = new JsonSerializerOptions
@@ -296,6 +312,38 @@ public sealed class AppState
         if (Server.Value is { } server) noLanguageRoute.Add(server);
     }
 
+    /// <summary>
+    /// The Date format and Time format of the server in use, for a TV whose own is Automatic
+    /// (<see cref="DateFormats.DateWith"/>): as it last said (GET /api/server), kept from one start
+    /// to the next. Automatic when it has none, and with no server.
+    /// </summary>
+    public Signal<ServerFormats> ServerDefaults { get; } = new Signal<ServerFormats>(ServerFormats.None);
+
+    /// <summary>
+    /// A server answered GET /api/server: the app shows its language when the account has none,
+    /// and writes dates and times in its formats while this TV's are Automatic.
+    /// </summary>
+    public void HeardServer(ServerInfo info)
+    {
+        var home = Addresses.Origin(info.Url);
+        if (home == null) return;
+        Keep($"{ServerDateFormatKey}.{home}", DateFormats.DateOf(info.DateFormat));
+        Keep($"{ServerTimeFormatKey}.{home}", DateFormats.TimeOf(info.TimeFormat));
+        if (home == Server.Value) ShowServerFormats(home);
+        HeardServer(home, info.Language);
+    }
+
+    /// <summary>A server's format as last heard; Automatic, which a server from before them has too, keeps nothing.</summary>
+    void Keep(string key, string format)
+    {
+        if (format != DateFormats.Automatic) store.Set(key, format);
+        else store.Remove(key);
+    }
+
+    /// <summary>The formats kept from <paramref name="home"/>, the server in use, are the ones Automatic writes in.</summary>
+    void ShowServerFormats(string home) =>
+        ServerDefaults.Value = new ServerFormats(DateFormats.DateOf(store.Get($"{ServerDateFormatKey}.{home}")), DateFormats.TimeOf(store.Get($"{ServerTimeFormatKey}.{home}")));
+
     /// <summary><paramref name="url"/>'s server said what its language is (GET /api/server): the app shows it when the account has none.</summary>
     public void HeardServer(string url, string? language)
     {
@@ -305,14 +353,17 @@ public sealed class AppState
         ChooseLanguage();
     }
 
-    /// <summary>Asks the server in use for its language (GET /api/server, no token); out of reach, the language shown stays.</summary>
+    /// <summary>
+    /// Asks the server in use for its language and its date and time formats (GET /api/server, no
+    /// token); out of reach, the language shown and the formats last heard stay.
+    /// </summary>
     public async Task LoadServer()
     {
         var server = Server.Value;
         if (server == null) return;
         try
         {
-            if (await Servers.Probe(http, server) is { } info) HeardServer(server, info.Language);
+            if (await Servers.Probe(http, server) is { } info) HeardServer(info);
         }
         catch (Exception)
         {
@@ -508,7 +559,8 @@ public sealed class AppState
         SignedOut.Value = false;
         profile = long.TryParse(store.Get($"{ProfileKey}.{home}"), out var id) ? id : null;
         ShowSaved();
-        // Another server: its own language, or its account's, as far as they are known.
+        // Another server: its own language, or its account's, as far as they are known, and its formats as last heard.
+        ShowServerFormats(home);
         ChooseLanguage();
     }
 
@@ -713,6 +765,8 @@ public sealed class AppState
         ForgetSaved(home);
         store.Remove($"{HouseholdKey}.{home}");
         store.Remove($"{ProfilesKey}.{home}");
+        store.Remove($"{ServerDateFormatKey}.{home}");
+        store.Remove($"{ServerTimeFormatKey}.{home}");
         try
         {
             await those.SignOut();
@@ -735,6 +789,8 @@ public sealed class AppState
         Api.Value = null;
         tokens = null;
         profile = null;
+        // No server: Automatic is the TV's own again.
+        ServerDefaults.Value = ServerFormats.None;
     }
 
     /// <summary>What was shown from the server in use goes: another one comes, or none.</summary>
