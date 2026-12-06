@@ -3499,7 +3499,7 @@ pub(crate) fn parse_list_line(line: &str) -> Option<u32> {
 fn describe(created: &JobCreated) -> String {
     let video = created.video.as_ref().map(|v| {
         format!(
-            "video {} {}→{} {}x{}→{}x{}{}{}{}{}",
+            "video {} {}→{} {}x{}→{}x{}{}{}{}{}{}{}",
             if v.mode == VideoMode::Copy { "copy" } else { "transcode" },
             v.codec_in,
             v.codec_out,
@@ -3507,6 +3507,14 @@ fn describe(created: &JobCreated) -> String {
             v.height_in.unwrap_or(0),
             v.width_out.unwrap_or(0),
             v.height_out.unwrap_or(0),
+            // The source's HDR as Pley names it, and what decodes it: what
+            // keeps a hardware encoder's job busy on the CPU.
+            if v.dynamic_range_in.is_hdr() { format!(" {}", v.range_in_label()) } else { String::new() },
+            v.decoder
+                .as_deref()
+                .filter(|_| v.mode != VideoMode::Copy)
+                .map(|d| format!(" decoder {d}"))
+                .unwrap_or_default(),
             v.encoder.as_deref().map(|e| format!(" via {e}")).unwrap_or_default(),
             // The tone mapper by the filter that runs, as the command names it.
             match (v.dynamic_range_out.filter(|r| r.is_hdr()), v.tonemapper_name()) {
@@ -3528,7 +3536,8 @@ fn describe(created: &JobCreated) -> String {
         .as_ref()
         .map(|a| format!("audio {}→{} {}ch", a.codec_in, a.codec_out, a.channels_out.unwrap_or(0)));
     let format = if created.segment_format == SegmentFormat::Fmp4 { " fMP4" } else { "" };
-    [video, audio, Some(format!("{}{format} segments", created.segment_count))]
+    let warnings = (!created.warnings.is_empty()).then(|| format!("[{}]", created.warnings.join("; ")));
+    [video, audio, Some(format!("{}{format} segments", created.segment_count)), warnings]
         .into_iter()
         .flatten()
         .collect::<Vec<_>>()
@@ -5266,6 +5275,7 @@ mod tests {
                 gpu_pipelines: vec![GpuPipeline {
                     accel: HwAccel::Rkmpp,
                     codecs: vec!["h264".into()],
+                    to_memory: vec!["h264".into()],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -5355,6 +5365,7 @@ mod tests {
                     accel: HwAccel::Rkmpp,
                     codecs: vec!["hevc10".into()],
                     p010: vec!["hevc10".into()],
+                    to_memory: vec!["hevc10".into()],
                     ..Default::default()
                 }],
                 tonemappers: vec![Tonemapper::Opencl, Tonemapper::Zscale],

@@ -9,8 +9,8 @@
 # setup.sh points it out but never turns it on; by hand, add this file
 # after Rockchip's to COMPOSE_FILE in .env, set PLEY_MALI_LIBRARY where
 # libmali.so.1 is elsewhere (any copy on the host: it is mounted
-# read-only), and PLEY_MALI_GID where /dev/mali0's group is neither
-# PLEY_GID nor PLEY_ROCKCHIP_GID.
+# read-only), and PLEY_MALI_GID where /dev/mali0's group is none of
+# PLEY_GID, PLEY_ROCKCHIP_GID and PLEY_ROCKCHIP_EXTRA_GID.
 # Without it, this adds Pley's own group, which changes nothing: Compose
 # before 5.5.1 refuses a group another file adds too.
 services:

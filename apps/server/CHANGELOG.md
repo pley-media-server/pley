@@ -9,8 +9,19 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- A transcode that Rockchip's chip encodes and the CPU decodes says why on
+  the Dashboard and in Playback details.
+
 ### Fixed
 
+- On Rockchip boards whose RGA device has a group of its own, Docker's
+  `setup.sh` gives Pley that group, so video decodes on the chip.
+- Rockchip boards decode video on the chip whenever their start-up tests
+  show it can, testing with 720p video.
+- Rockchip's start-up tests run again once Pley is given the chip's
+  devices, and a test that fails by chance is retried.
 - Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
   turned on where `/dev/mali0` has the same group as Rockchip's devices.
 
