@@ -273,7 +273,7 @@ fn signed_out_the_globe_s_choice_comes_before_the_tv_and_the_server() {
     server.set_server_language("es");
     let heard: Heard = Rc::new(RefCell::new(Vec::new()));
     let device = device();
-    device.set_languages(&["de-DE"]);
+    device.set_languages(&["it-IT"]);
     let (store, http) = (store(&device), http());
     store.set_active_server(Some(server.url())).unwrap();
     let mut app = TestApp::new(device.clone(), store.clone(), http, registry(&heard, &[]));

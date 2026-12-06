@@ -16,7 +16,7 @@ namespace Pley.Tv.Core.Auth;
 /// </param>
 /// <param name="Language">
 /// The server's language, for accounts without their own, as it names it ("fr"; a later Pley may
-/// name one this app doesn't have, "de"); null from servers before languages, which name none.
+/// name one this app doesn't have, "it"); null from servers before languages, which name none.
 /// </param>
 /// <param name="DateFormat">
 /// The server's Date format, for the TVs whose own is Automatic: one of <see cref="DateFormats.Dates"/>.

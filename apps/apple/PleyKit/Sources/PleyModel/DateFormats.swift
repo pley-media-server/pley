@@ -268,13 +268,13 @@ public enum DateFormats {
         }
     }
 
-    /// The language's own way (French, Spanish, Polish and Chinese as they have always been written).
+    /// The language's own way, the month by its name: German's "5. Dez. 2026", where its medium style is all numbers.
     private static func automatic(_ date: Date, _ form: DateForm, locale: Locale, zone: TimeZone) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.timeZone = zone
         switch form {
-        case .full: formatter.dateStyle = .medium
+        case .full: formatter.setLocalizedDateFormatFromTemplate("yMMMd")
         case .long: formatter.dateStyle = .long
         case .short: formatter.setLocalizedDateFormatFromTemplate("MMMd")
         case .weekday: formatter.setLocalizedDateFormatFromTemplate("EEEMMMd")

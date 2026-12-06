@@ -295,7 +295,7 @@ fn every_letter_the_latin_catalogs_write_is_in_the_bundled_roboto() {
     // Chinese is drawn by the TV's own faces, and so are arrows and shapes (→, ▲) in every
     // language. Every other character comes from Roboto's Latin and Latin Extended files, each from
     // the file that has it: Polish's ó and „quotes” from the first, its ą, ę, ł, ś and ż from the
-    // second.
+    // second; German's ä, ö, ü and ß from the first.
     let symbol = |c: char| ('\u{2190}'..='\u{21FF}').contains(&c) || ('\u{25A0}'..='\u{25FF}').contains(&c);
     let mut letters = std::collections::BTreeSet::new();
     for language in Language::ALL.into_iter().filter(|l| !matches!(l, Language::ZhCn | Language::ZhTw)) {
@@ -303,6 +303,7 @@ fn every_letter_the_latin_catalogs_write_is_in_the_bundled_roboto() {
         letters.extend(words.filter(|&c| !c.is_whitespace() && !symbol(c)));
     }
     assert!(['ą', 'ł', 'ż', '„'].iter().all(|c| letters.contains(c)), "the Polish catalogs are read");
+    assert!(['ä', 'ö', 'ü', 'ß', '“'].iter().all(|c| letters.contains(c)), "and the German ones");
     let fonts = engine().fonts();
     for weight in [Weight::Regular, Weight::Medium, Weight::Bold] {
         let style = body().with_weight(weight);

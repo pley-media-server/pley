@@ -514,37 +514,37 @@ TMDB API but is not endorsed or certified by TMDB."
 
 ### Language
 
-The add-on is in English, French, Spanish, Simplified and Traditional
-Chinese, and Polish (`en`, `fr`, `es`, `zh-CN`, `zh-TW`, `pl`), in the
-language [API.md](API.md#language) describes: the account's own, else the
-one chosen in the add-on's settings, else Kodi's where Pley has it, else
+The add-on is in English, French, Spanish, German, Polish, and Simplified
+and Traditional Chinese (`en`, `fr`, `es`, `de`, `pl`, `zh-CN`, `zh-TW`),
+in the language [API.md](API.md#language) describes: the account's own, else
+the one chosen in the add-on's settings, else Kodi's where Pley has it, else
 the server's, else English. `packages/tv/test/fixtures/language.json` pins
-that order for the Samsung apps, and the add-on's tests hold it to the
-same answers.
+that order for the Samsung apps, and the add-on's tests hold it to the same
+answers.
 
 - **Kodi's language:** what Kodi says of its own
-  (`xbmc.getLanguage(xbmc.ISO_639_1, True)`). For French, Spanish and
-  Polish a region doesn't count: a Kodi in Canadian French is in French.
+  (`xbmc.getLanguage(xbmc.ISO_639_1, True)`). For French, Spanish, German
+  and Polish a region doesn't count: a Kodi in Canadian French is in French.
   For Chinese it does: a region of TW, HK or MO means Traditional Chinese,
   CN means Simplified, and a Kodi that names no region defaults to
   Simplified.
 - **This device's choice:** Settings → Screens → Language: Automatic,
-  English, Français, Español, 简体中文, 繁體中文 or Polski, each named in
+  English, Français, Español, Deutsch, Polski, 简体中文 or 繁體中文, each named in
   itself. Kodi has no globe as the TVs' sign-in screens do; this setting
   stands for it, and its Automatic is Kodi's language, else the server's.
   Signed in, a profile's own language comes first.
-- **Profile language:** in the profile's menu, and in the add-on's
-  settings under Switch profile: "Automatic (Français)", with what that is
-  here, then English, Français, Español, 简体中文, 繁體中文 and Polski. A
-  choice is the profile's on all its devices (`PUT /api/me/language`), and
-  shows once the server has it. A Pley from before languages keeps no
-  account's language (its `GET /api/server` names none, and that route
-  answers 404 or 405): there Profile language is this device's choice, as
-  the Language setting is, whose Automatic is Kodi's language; a choice
-  shows at once and stays on this device, with no error. So does a choice a
-  server answers with 404 or 405 though it names a language, until another
-  server, or this one updated, is the one in use. A 403 (no permission) is
-  said, as other refusals are.
+- **Profile language:** in the profile's menu, and in the add-on's settings
+  under Switch profile: "Automatic (Français)", with what that is here, then
+  English, Français, Español, Deutsch, Polski, 简体中文 and 繁體中文. A choice is
+  the profile's on all its devices (`PUT /api/me/language`), and shows once
+  the server has it. A Pley from before languages keeps no account's
+  language (its `GET /api/server` names none, and that route answers 404 or
+  405): there Profile language is this device's choice, as the Language
+  setting is, whose Automatic is Kodi's language; a choice shows at once and
+  stays on this device, with no error. So does a choice a server answers
+  with 404 or 405 though it names a language, until another server, or this
+  one updated, is the one in use. A 403 (no permission) is said, as other
+  refusals are.
 - **When it changes:** the account's language is heard as the service's
   event stream opens (as Kodi starts, on another sign-in or profile, when
   the server is back), on signing in, and in the profile's menu; the
@@ -570,14 +570,15 @@ same answers.
   English takes its order from Kodi's long date format, day first ("5 Dec
   2026", "Wed 9 Dec") when it puts the day before the month, else month
   first ("Dec 5, 2026", "Wed, Dec 9"). The other languages write a date
-  their own way: "5 mars 2024", "5 mar 2024" or "5 marca 2024" (a Chinese
+  their own way: "5 mars 2024", "5 mar 2024", "5 marca 2024" or "5. März
+  2024" (a Chinese
   date puts the year first; a Polish one names the month in the genitive,
   as Polish dates do).
 - **Numbers** are written in the language shown: "12,345", "12 345"
-  (French and Polish) or "12.345", with Chinese using the same commas and
+  (French and Polish) or "12.345" (Spanish and German), with Chinese using the same commas and
   decimal point as English ("12,345", "7.4"), and Spanish and Polish
   grouping only from five digits ("1234"). Counts take each language's
-  plural forms, as CLDR has them: English one and other, French and
+  plural forms, as CLDR has them: English and German one and other, French and
   Spanish one, many and other, Polish one, few, many and other, Chinese
   only other.
 - **What Kodi draws itself** stays in Kodi's language: the add-on's
@@ -679,14 +680,15 @@ window.
   whole picture. `test_themes.py` holds every theme under every accent to
   the file, and the avatars to `packages/tv/test/fixtures/avatar.json`.
 - **The words** are in `resources/language/resource.language.<code>/strings.po`
-  (`en_gb`, `fr_fr`, `es_es`, `zh_cn`, `zh_tw`, `pl_pl`), in Kodi's layout,
+  (`en_gb`, `fr_fr`, `es_es`, `zh_cn`, `zh_tw`, `pl_pl`,
+  `de_de`), in Kodi's layout,
   each by its id. Kodi's `getLocalizedString` would give them in Kodi's
   language only, so the add-on reads the files itself (`i18n.py`) in the
   language shown: `kodi.text("name")` by the names in `kodi.TEXT`,
   `kodi.count("name", n)` for a count, whose four ids in a row are its
   forms one, few, many and other (`kodi.COUNTS`). A language writes a form
-  it doesn't have as it writes other: English few and many, French and
-  Spanish few, Chinese all four. Values are `%s` and `%d`,
+  it doesn't have as it writes other: English and German few and many,
+  French and Spanish few, Chinese all four. Values are `%s` and `%d`,
   or `{name}` where languages order them differently (dates). A word a
   language lacks shows in English. The windows' XML draws its words from
   Home window properties (`pley.word.<id>`, the ids in `layout.WORDS`)
@@ -722,9 +724,9 @@ Kodi's lists and casts. `test_asking.py` covers Discover, search's
 Discover entry, the picker and the requests' lists and actions,
 `test_news.py` the service's summary, refreshes and notices, and
 `test_requests.py` the rules and words; none reaches TMDB. `test_language.py` holds every language to
-English's words with the same values, French, Spanish and Polish to their
-punctuation, Chinese to one plural form and Western numbers, each count to
-its four forms, the language order to
+English's words with the same values, French, Spanish, German and Polish to
+their punctuation, Chinese to one plural form and Western numbers, each
+count to its four forms, the language order to
 `packages/tv/test/fixtures/language.json`, and checks the lookup, counts,
 dates and Profile language. `test_dates.py` holds English's dates and
 the times to `packages/tv/test/fixtures/date-format.json`, Kodi's long

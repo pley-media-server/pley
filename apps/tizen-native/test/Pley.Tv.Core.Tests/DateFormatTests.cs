@@ -133,6 +133,12 @@ public class DateFormatTests
     {
         Assert.Matches("^5 déc\\.? 2026$", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, CultureInfo.GetCultureInfo("fr"), DateFormats.Automatic));
         Assert.Equal("5 de diciembre de 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, CultureInfo.GetCultureInfo("es"), DateFormats.Automatic));
+        // German: a period after the day, a comma after the weekday.
+        var german = CultureInfo.GetCultureInfo("de");
+        Assert.Equal("5. Dezember 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, german, DateFormats.Automatic));
+        Assert.Matches("^5\\. Dez\\.? 2026$", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, german, DateFormats.Automatic));
+        Assert.Matches("^5\\. Dez\\.?$", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, german, DateFormats.Automatic));
+        Assert.Matches("^Sa\\.?, 5\\. Dez\\.?$", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, german, DateFormats.Automatic));
     }
 
     [Fact]

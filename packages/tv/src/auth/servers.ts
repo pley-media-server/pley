@@ -14,7 +14,7 @@ export interface ServerInfo {
   twoStepRequired: boolean;
   /**
    * The server's language for accounts without their own, as it names it ("fr"; a later Pley may name one this app
-   * doesn't have, "de"); `null` from servers before languages, which name none.
+   * doesn't have, "it"); `null` from servers before languages, which name none.
    */
   language: string | null;
   /** How devices write dates and times while theirs are Automatic, as the server names them ("dmy-dots", "24"); `null` from servers before them. */

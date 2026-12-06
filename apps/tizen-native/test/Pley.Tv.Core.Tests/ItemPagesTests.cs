@@ -266,6 +266,8 @@ public class ItemPagesTests
         Assert.Equal("March 12, 2024", ItemFormat.LongDate("2024-03-12", Us));
         // English's order is the TV's region's, not its culture's: with none, the month comes first (DateFormatInUseTests has a region's).
         Assert.Equal("March 12, 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("en-GB")));
+        Assert.Equal("12. März 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("de-DE")));
+        Assert.Equal("1. Apr. 2023", ItemFormat.Date("2023-04-01", new CultureInfo("de-DE")));
         Assert.Equal("soon", ItemFormat.Date("soon", Us));
     }
 

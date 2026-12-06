@@ -155,7 +155,7 @@ as the TV's menus do.
 
 ### Language
 
-The app is in English, French, Spanish, Chinese and Polish, in the language
+The app is in English, French, Spanish, German, Polish and Chinese, in the language
 [API.md](API.md#language) describes, as the Samsung apps choose it: the
 account's, else the one picked on this TV, else the TV's own when Pley has
 it (the language of its menus, `localeInfo` in webOS's system settings;
@@ -174,7 +174,7 @@ names the language shown by its two letters ("FR"), or one character for
 Chinese ("简"); Down or Up reaches it, Left and Right never do. OK opens a
 side panel: "Automatic (English)" (the TV's language where Pley has it,
 else the server's, else English), then English, Français, Español,
-简体中文, 繁體中文 and Polski, the choice in force checked. A choice
+Deutsch, Polski, 简体中文 and 繁體中文, the choice in force checked. A choice
 shows at once, the screen drawn again in it with the globe focused (an
 address being typed and the code are kept), and is kept on the TV
 (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's own
@@ -191,7 +191,7 @@ next check.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français, Español, 简体中文, 繁體中文 and Polski, each in itself. Choosing
+Français, Español, Deutsch, Polski, 简体中文 and 繁體中文, each in itself. Choosing
 one sends `PUT /api/me/language`, and the app shows it once the server
 has it. A Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -202,8 +202,8 @@ and Samsung apps have it.
 Requests carry `Accept-Language` with the language shown, so what the
 server writes itself (Home's rows, its refusals) comes in it. Dates,
 times, numbers and counts follow the language shown (`pley_i18n::number`
-and `decimal`; counts by CLDR's plural forms, one and other in English,
-one, many and other in French and Spanish, only other in Chinese, one,
+and `decimal`; counts by CLDR's plural forms, one and other in English
+and German, one, many and other in French and Spanish, only other in Chinese, one,
 few, many and other in Polish), dates and times of day as Date format and
 Time format write them.
 
@@ -937,7 +937,7 @@ but keeps time, seeks, changes speed, waits and ends as the TV's does.
 | `--keys "<script>"` | Keys to press once the first page shows: `up down left right ok back menu info play pause playpause stop ff rew next prev chup chdown red green yellow blue`, digits, `hold:<key>:<ms>` (held, repeating as the remote does), `wait:<ms>`, `text:<chars>`, `point:<x>,<y>` (dp), `click`, and `drive:out` and `drive:in` (the drive pulled out and plugged in again) |
 | `--screenshot <file>` | After the keys (and a `wait:` at their end), once the frames go quiet, write the frame as PNG and leave |
 | `--screenshot-after <ms>` | Take the screenshot this long after the keys instead: a playing video never goes quiet, and otherwise the shot comes 15 s after the last key |
-| `--locale <tag>` | The language of the TV's menus (`en-US` by default): `fr-FR`, `es-MX`, `zh-CN`, `zh-TW`, `pl-PL`… |
+| `--locale <tag>` | The language of the TV's menus (`en-US` by default): `fr-FR`, `es-MX`, `de-DE`, `pl-PL`, `zh-CN`, `zh-TW`… |
 | `--tier low\|mid\|high` | Act as a TV of that tier |
 | `--reduced-motion` | As Settings' Reduce motion |
 | `--stats` | Print the time to the first frame and the frame times on leaving |

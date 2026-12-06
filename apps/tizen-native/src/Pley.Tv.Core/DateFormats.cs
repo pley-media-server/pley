@@ -230,13 +230,25 @@ public static class DateFormats
     /// A day as the language writes it, in the order its culture puts the day and the month, as
     /// Java's medium and long styles do for the languages people use: .NET has no medium style of
     /// its own. Spanish joins a day, a month written out and the year with "de": "12 de marzo de 2024".
+    /// German writes the day with a period, and a comma after the weekday: "12. März 2024", "Sa., 1. Nov.".
     /// </summary>
     static string AutomaticIn(DateTime day, DateForm form, CultureInfo c)
     {
         var dayFirst = c.DateTimeFormat.MonthDayPattern.TrimStart().StartsWith("d", StringComparison.Ordinal);
+        var language = c.TwoLetterISOLanguageName;
+        if (language == "de")
+        {
+            return day.ToString(form switch
+            {
+                DateForm.Long => "d. MMMM yyyy",
+                DateForm.Short => "d. MMM",
+                DateForm.Weekday => "ddd, d. MMM",
+                _ => "d. MMM yyyy",
+            }, c);
+        }
         var pattern = form switch
         {
-            DateForm.Long => !dayFirst ? "MMMM d, yyyy" : c.TwoLetterISOLanguageName == "es" ? "d 'de' MMMM 'de' yyyy" : "d MMMM yyyy",
+            DateForm.Long => !dayFirst ? "MMMM d, yyyy" : language == "es" ? "d 'de' MMMM 'de' yyyy" : "d MMMM yyyy",
             DateForm.Short => dayFirst ? "d MMM" : "MMM d",
             DateForm.Weekday => dayFirst ? "ddd d MMM" : "ddd MMM d",
             _ => dayFirst ? "d MMM yyyy" : "MMM d, yyyy",

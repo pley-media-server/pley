@@ -450,7 +450,7 @@ also what waits for them, in red while some failed.
 
 ### Language
 
-The app is in English, French, Spanish, Chinese and Polish
+The app is in English, French, Spanish, German, Polish and Chinese
 ([API.md](API.md#language)): the account's language, else the one picked on
 this TV, else the TV's, else the server's, else English. Simplified and
 Traditional Chinese are separate languages: a `zh-Hans` or plain `zh` tag
@@ -463,8 +463,8 @@ apps.
   has it at the top right, on the logo's line. It names the language shown
   by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it, Left and Right don't. OK opens a side panel:
   Automatic, with what that is on this TV (its language, else the
-  server's, else English), then English, Français, Español, 简体中文,
-  繁體中文 and Polski, the choice in force checked. A choice shows at once and is kept on the TV
+  server's, else English), then English, Français, Español, Deutsch,
+  Polski, 简体中文 and 繁體中文, the choice in force checked. A choice shows at once and is kept on the TV
   (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's
   own language comes first, and its Automatic is this choice.
 - **The TV's language:** what Tizen's system information says
@@ -485,7 +485,7 @@ apps.
 - **Settings → Profile → Language:** Automatic, with what that is on
   this TV: the one picked with the globe, else its language, or the
   server's on a TV in a language Pley doesn't have; then English, Français,
-  Español, 简体中文, 繁體中文 and Polski, each named in itself. A choice is the profile's on all its
+  Español, Deutsch, Polski, 简体中文 and 繁體中文, each named in itself. A choice is the profile's on all its
   devices (`PUT /api/me/language`). A Pley from before languages keeps no
   account's language (its `GET /api/server` names none, and the route
   answers 404 or 405): there the row is this TV's, as the globe picks it,
@@ -498,15 +498,16 @@ apps.
   their order from the TV's region, and dates and times follow Settings'
   Date format and Time format ([Dates and times](#dates-and-times)). The
   TVs' engines have no `Intl.PluralRules`: the plural forms of English,
-  French, Spanish and Polish are written in the app, as CLDR has them
-  (Polish has four: `one`, `few`, `many` and `other`); Chinese has only
+  French, Spanish, German and Polish are written in the app, as CLDR has
+  them (Polish has four: `one`, `few`, `many` and `other`; German counts as
+  English does); Chinese has only
   `other`.
 - **Letters:** the app packages Roboto's Latin and Latin Extended subsets,
   so Polish's ą, ę, ł, ś and ż are drawn in Roboto like the rest; Chinese
   is drawn in the TV's own fonts.
 - **The words** are in `packages/tv/src/i18n/locales/<language>/<area>.json`,
   in the web app's format (`{{name}}`, `_one`, `_few`, `_many`, `_other`),
-  all six languages in the app's script. A key is typed from the English
+  all seven languages in the app's script. A key is typed from the English
   files, so a wrong one fails the type check; English stands in for a word
   missing elsewhere, and the tests check every language has every word.
 
@@ -643,7 +644,7 @@ its packages into the SDK by hand and it runs on WHPX.
 |---|---|
 | `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)) |
 | `state.ts`, `platform.ts` | What the TV keeps (servers, sign-ins, settings, a per-install id, what requests are for the profile, the language shown last); what the app's shell provides |
-| `i18n/` | The words in English, French, Spanish, Chinese and Polish, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
+| `i18n/` | The words in English, French, Spanish, German, Polish and Chinese, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
 | `requests.ts` | Requests' words and rules: badges, a title's one main action, the season picker, stages, what may be done to a request, the server's answers |
 | `ui/focus.ts`, `ui/input.ts`, `ui/keys.ts` | Focus, remote keys, a pointer and its wheel |
 | `ui/themes.ts`, `ui/theme.css` | The themes and accents from `packages/themes/themes.json`, as the app's colors; the styles that draw in them |
@@ -1064,7 +1065,7 @@ and the music's reports share one queue, which the switch waits up to
 
 ### Language
 
-The native app is in English, French, Spanish, Chinese and Polish, in the language
+The native app is in English, French, Spanish, German, Polish and Chinese, in the language
 [API.md](API.md#language) describes: the account's, else the one picked on
 this TV, else the TV's own when Pley has it, else the server's, else
 English (`packages/tv/test/fixtures/language.json` pins the order for both
@@ -1081,8 +1082,8 @@ right, the sign-in code at the top right on the logo's line, as the web
 Samsung app has it (`ButtonKind.Small`: 32 tall, no fill until focused),
 naming the language shown by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it. OK opens a side
 panel: "Automatic (English)" (the TV's language where Pley has it, else
-the server's, else English), then English, Français, Español, 简体中文,
-繁體中文 and Polski, the choice in force checked. A choice shows at once, the screen drawn again in
+the server's, else English), then English, Français, Español, Deutsch,
+Polski, 简体中文 and 繁體中文, the choice in force checked. A choice shows at once, the screen drawn again in
 it with the globe focused and an address being typed kept, and is kept in
 the TV's preferences (`pley.deviceLanguage`); Automatic forgets it. Signed
 in, an account's own language comes first, and its Automatic is this
@@ -1097,7 +1098,7 @@ the next page, which the profile brings its own language to.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français, Español, 简体中文, 繁體中文 and Polski, each in itself. Choosing
+Français, Español, Deutsch, Polski, 简体中文 and 繁體中文, each in itself. Choosing
 one sends `PUT /api/me/language`, and the app shows it once the server has
 it. A Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -1141,7 +1142,7 @@ rules, which resx has no form for (Chinese has only `other`; Polish has
 `one`, `few`, `many` and `other`), and no satellite assemblies to package.
 A word a language lacks shows in English. The Core's tests hold every
 language to English's keys, its own plural forms and the same values,
-French, Spanish and Polish to their punctuation.
+French, Spanish, German and Polish to their punctuation.
 
 ### Appearance
 

@@ -195,6 +195,13 @@ describe("dates in the other languages", () => {
     expect(writeDate(day("2026-12-05"), "full", "auto")).toMatch(/^5 déc\.? 2026$/);
   });
 
+  it("writes German's Automatic as German does, with a period after the day", async () => {
+    await setLanguage("de");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("5. Dez. 2026");
+    expect(writeDate(day("2026-12-05"), "long", "auto")).toBe("5. Dezember 2026");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("Sa., 5. Dez.");
+  });
+
   it("names the month as a date says it", async () => {
     await setLanguage("fr");
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 décembre 2026");

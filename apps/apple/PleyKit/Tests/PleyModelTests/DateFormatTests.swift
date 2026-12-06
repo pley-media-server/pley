@@ -172,6 +172,23 @@ struct DateFormatTests {
             == "5 décembre 2026")
     }
 
+    /// German's Automatic names the month and ends the day with a period; its picks are the shared ones.
+    @Test func automaticWritesGermanTheGermanWay() {
+        let day = Self.moment("2026-12-05")
+        func german(_ form: DateForm, _ format: DateFormat = .automatic) -> String {
+            DateFormats.write(day, form, format: format, locale: Locale(identifier: "de"), region: "DE",
+                              zone: Self.utc)
+        }
+        #expect(german(.full) == "5. Dez. 2026")
+        #expect(german(.long) == "5. Dezember 2026")
+        #expect(german(.short) == "5. Dez.")
+        #expect(german(.weekday).hasPrefix("Sa.") && german(.weekday).hasSuffix("5. Dez."))
+        #expect(german(.full, .dmy) == "5 Dez. 2026")
+        #expect(german(.full, .mdy) == "Dez. 5, 2026")
+        #expect(DateFormats.time(Self.moment("2026-12-05", "21:05"), hours24: true, locale: Locale(identifier: "de"),
+                                 zone: Self.utc) == "21:05")
+    }
+
     /// Another language's 12-hour clock keeps its own words; the 24-hour one is the same everywhere.
     @Test func otherLanguagesTellTheTimeInTheirWords() {
         let evening = Self.moment("2026-12-05", "21:05")

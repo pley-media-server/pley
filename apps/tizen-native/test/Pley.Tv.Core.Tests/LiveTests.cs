@@ -147,6 +147,10 @@ public class LiveRulesTests
         // Other days with their weekday, as the Date format writes them; English's order is the TV's
         // region's, and with none the month comes first (DateFormatInUseTests has a region's).
         Assert.Equal("Sat, Nov 1", clock.Day(noon + 2 * 86_400, noon));
+        // German: a comma after the weekday, a period after the day.
+        var german = new LiveClock(CultureInfo.GetCultureInfo("de-DE"), TimeZoneInfo.Utc);
+        Assert.StartsWith(new DateTime(2025, 11, 1).ToString("ddd", CultureInfo.GetCultureInfo("de-DE")) + ", 1. ", german.Day(noon + 2 * 86_400, noon));
+        Assert.EndsWith(" Nov.", german.Day(noon + 2 * 86_400, noon));
         Assert.Equal("Next 12:00 · The News", clock.Next(FakeLive.Program(1, noon, noon + 1, "The News")));
         Assert.True(clock.Midnight(noon + 12 * 3600));
     }

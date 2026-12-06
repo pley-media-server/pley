@@ -30,6 +30,9 @@
     <summary lang="pl_PL">Filmy, seriale, muzyka i audiobooki z twojego serwera Pley</summary>
     <description lang="pl_PL">Przeglądaj i odtwarzaj to, co jest na twoim serwerze Pley: sekcje Oglądaj dalej i Moja lista, każdą bibliotekę, wyszukiwanie i playlisty, a także proś o filmy i seriale, których serwer jeszcze nie ma. Pley odtwarza pliki bez zmian zawsze, gdy Kodi to potrafi, a resztę konwertuje na serwerze. Zaloguj się kodem wyświetlonym na ekranie, wpisując go na stronie łączenia urządzeń na swoim serwerze.[CR][CR]Ten produkt korzysta z API TMDB, ale nie jest przez TMDB zatwierdzony ani certyfikowany.</description>
     <disclaimer lang="pl_PL">Projekt Pley nie jest powiązany z firmą Plex Inc. ani z Team Kodi.</disclaimer>
+    <summary lang="de_DE">Filme, Serien, Musik und Hörbücher von deinem Pley-Server</summary>
+    <description lang="de_DE">Stöbere in allem, was auf deinem Pley-Server ist, und spiel es ab: Weiterschauen, Meine Liste, jede Mediathek, Suche und Playlists. Filme und Serien, die er noch nicht hat, kannst du anfragen. Pley spielt Dateien unverändert ab, wann immer Kodi es kann, und wandelt den Rest auf dem Server um. Melde dich mit einem Code an, der auf dem Bildschirm erscheint und den du auf der Verbindungsseite deines Servers eingibst.[CR][CR]Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.</description>
+    <disclaimer lang="de_DE">Pley ist weder mit Plex Inc. noch mit Team Kodi verbunden.</disclaimer>
     <platform>all</platform>
     <license>GPL-2.0-or-later AND ISC AND MIT</license>
     <source>https://github.com/pley-media-server/pley</source>

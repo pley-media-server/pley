@@ -4,6 +4,12 @@
     "%@ (level %@)" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Level %@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
     "%@ no" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nein"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74,6 +86,12 @@
     "%@ yes" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ja"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,6 +127,12 @@
     "%@-bit" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Bit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +168,12 @@
     "%@: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,6 +209,12 @@
     "Audio decoders: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio-Decoder: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +250,24 @@
     "Audio output: %@, %lld channels" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Audioausgabe: %@, %lld Kanal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Audioausgabe: %@, %lld Kanäle"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -339,6 +393,24 @@
     "Audio output: %@, %lld channels, spatial audio" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Audioausgabe: %@, %lld Kanal, 3D-Audio"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Audioausgabe: %@, %lld Kanäle, 3D-Audio"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -464,6 +536,12 @@
     "Device: %@, %@ (simulator), tier %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät: %@, %@ (Simulator), Stufe %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -499,6 +577,12 @@
     "Device: %@, %@, tier %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät: %@, %@, Stufe %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -534,6 +618,12 @@
     "Dolby Vision profiles: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby-Vision-Profile: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -569,6 +659,12 @@
     "HDR played as it is: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR unverändert abgespielt: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -604,6 +700,12 @@
     "HDR: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -639,6 +741,12 @@
     "Hardware decoding: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardware-Decodierung: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -674,6 +782,12 @@
     "No video decoder" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Video-Decoder"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -709,6 +823,12 @@
     "Screen: %@, %@ Hz" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm: %@, %@ Hz"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -744,6 +864,12 @@
     "Screen: %@, %@ Hz, Match Content on" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm: %@, %@ Hz, „Inhalt anpassen“ an"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -779,6 +905,12 @@
     "Screen: unknown" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm: unbekannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -814,6 +946,12 @@
     "any profile" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jedes Profil"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -849,6 +987,12 @@
     "eligible" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geeignet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -884,6 +1028,12 @@
     "headroom %@×" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helligkeitsreserve %@×"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -919,6 +1069,12 @@
     "level %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -954,6 +1110,12 @@
     "modes %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modi %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -989,6 +1151,12 @@
     "none" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1024,6 +1192,12 @@
     "none said" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht angegeben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1059,6 +1233,12 @@
     "not eligible" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht geeignet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1094,6 +1274,12 @@
     "unknown" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unbekannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1129,6 +1315,12 @@
     "up to %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bis %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1164,6 +1356,12 @@
     "up to %@ at %@ fps" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bis %@ bei %@ fps"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

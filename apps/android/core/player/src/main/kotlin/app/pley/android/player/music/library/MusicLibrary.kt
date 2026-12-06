@@ -913,9 +913,9 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 
 /**
  * The name in a request that says it is a playlist, as people put it in
- * English, French, Spanish and Polish ("my Night Drive playlist", "la
- * playlist Night Drive", "mi lista Night Drive", "moją playlistę Night
- * Drive"); `null` when [said] doesn't.
+ * English, French, Spanish, German and Polish ("my Night Drive playlist",
+ * "la playlist Night Drive", "mi lista Night Drive", "moją playlistę Night
+ * Drive", "meine Playlist Night Drive"); `null` when [said] doesn't.
  */
 internal fun playlistNamed(said: String): String? {
     val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return null
@@ -929,8 +929,8 @@ internal fun playlistNamed(said: String): String? {
  */
 private const val PLAYLIST_WORDS =
     "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista odtwarzania|listę odtwarzania|" +
-        "listy odtwarzania|playlistę|playlista|playlisty|lista|listę|listy"
-private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej"
+        "listy odtwarzania|wiedergabeliste|playlistę|playlista|playlisty|lista|listę|listy"
+private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die"
 private val PLAYLIST_SAID = Regex(
     "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?) (?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),

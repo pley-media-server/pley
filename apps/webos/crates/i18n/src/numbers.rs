@@ -2,7 +2,8 @@
 //! with a comma and write a decimal point ("12,345.5"); French groups with a no-break space and
 //! writes a decimal comma ("12 345,5"); Spanish groups with a point from five digits on and writes
 //! a decimal comma ("1234,5", "12.345,5"); Polish groups with a no-break space from five digits on
-//! and writes a decimal comma ("1234,5", "12 345,5").
+//! and writes a decimal comma ("1234,5", "12 345,5"); German groups with a point and writes a
+//! decimal comma ("1.234,5").
 
 use crate::{Language, language};
 
@@ -24,6 +25,7 @@ pub(crate) fn group(language: Language, n: i64) -> String {
         // Spanish and Polish leave four digits whole: "1234", "12.345", "12 345".
         Language::Es => ('.', 5),
         Language::Pl => (NO_BREAK_SPACE, 5),
+        Language::De => ('.', 4),
     };
     let mut out = String::with_capacity(digits.len() + 4);
     if n < 0 {

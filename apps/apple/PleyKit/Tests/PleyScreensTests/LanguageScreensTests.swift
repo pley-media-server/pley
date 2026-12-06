@@ -44,7 +44,7 @@ import Testing
     @Test func withoutAnAccountTheDevicesLanguageShowsAndTheGlobePicksAnother() async {
         let shown = Shown()
         let settings = freshSettings()
-        let app = app(settings: settings, deviceLanguages: { ["de-DE", "fr-CA"] },
+        let app = app(settings: settings, deviceLanguages: { ["it-IT", "fr-CA"] },
                       applyLanguage: { shown.languages.append($0); shown.locales.append($1) })
         await app.start()
         #expect(app.root == .servers)
@@ -77,11 +77,21 @@ import Testing
     /// A device in Polish shows Polish, in the device's own locale.
     @Test func aPolishDeviceLanguageShowsPolish() async {
         let shown = Shown()
-        let app = app(settings: freshSettings(), deviceLanguages: { ["de-DE", "pl-PL", "en-US"] },
+        let app = app(settings: freshSettings(), deviceLanguages: { ["it-IT", "pl-PL", "en-US"] },
                       applyLanguage: { shown.languages.append($0); shown.locales.append($1) })
         await app.start()
         #expect(app.language == .polish && app.locale.identifier == "pl-PL")
         #expect(shown.languages == [.polish])
+    }
+
+    /// A device in German shows German, in the device's own locale.
+    @Test func aGermanDeviceLanguageShowsGerman() async {
+        let shown = Shown()
+        let app = app(settings: freshSettings(), deviceLanguages: { ["it-IT", "de-CH", "en-US"] },
+                      applyLanguage: { shown.languages.append($0); shown.locales.append($1) })
+        await app.start()
+        #expect(app.language == .german && app.locale.identifier == "de-CH")
+        #expect(shown.languages == [.german])
     }
 
     @Test func theAccountsLanguageComesFirst() async throws {
@@ -99,9 +109,9 @@ import Testing
         server.setServerLanguage("fr")
         let onSpanish = try await signedIn(server, device: ["es-MX"])
         #expect(onSpanish.language == .spanish)
-        let onGerman = try await signedIn(server, device: ["de-DE"])
-        #expect(onGerman.language == .french)
-        #expect(onGerman.automaticLanguage == .french)
+        let onItalian = try await signedIn(server, device: ["it-IT"])
+        #expect(onItalian.language == .french)
+        #expect(onItalian.automaticLanguage == .french)
     }
 
     @Test func choosingALanguageShowsItAtOnceAndKeepsItOnTheServer() async throws {
@@ -139,6 +149,15 @@ import Testing
         try await app.chooseLanguage(.polish)
         #expect(app.language == .polish && app.user?.language == "pl")
         #expect(server.language(profile: 2) == "pl")
+    }
+
+    @Test func germanGoesToTheServerAsDe() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        try await app.chooseLanguage(.german)
+        #expect(app.language == .german && app.user?.language == "de")
+        #expect(server.language(profile: 2) == "de")
     }
 
     @Test func aRefusedChoiceIsPutBack() async throws {

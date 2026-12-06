@@ -39,8 +39,8 @@ fn the_language_is_picked_in_the_shared_order() {
 #[test]
 fn automatic_is_the_tvs_language_else_the_servers_else_english() {
     assert_eq!(of_system(Some("es"), &["fr-CA".into()]), Language::Fr);
-    assert_eq!(of_system(Some("es"), &["de-DE".into()]), Language::Es);
-    assert_eq!(of_system(None, &["de-DE".into()]), Language::En);
+    assert_eq!(of_system(Some("es"), &["it-IT".into()]), Language::Es);
+    assert_eq!(of_system(None, &["it-IT".into()]), Language::En);
     assert_eq!(of_system(Some("pt"), &[]), Language::En);
 }
 
@@ -65,6 +65,15 @@ fn polish_tags_pick_polish() {
     }
     assert_eq!(of_system(Some("en"), &["pl-PL".into()]), Language::Pl);
     assert_eq!((Language::Pl.code(), Language::Pl.name(), Language::Pl.letters()), ("pl", "Polski", "PL"));
+}
+
+#[test]
+fn german_tags_pick_german() {
+    for tag in ["de", "de-DE", "de_AT", "DE", "de_CH.UTF-8"] {
+        assert_eq!(supported(Some(tag)), Some(Language::De), "{tag}");
+    }
+    assert_eq!(of_system(Some("en"), &["de-DE".into()]), Language::De);
+    assert_eq!((Language::De.code(), Language::De.name(), Language::De.letters()), ("de", "Deutsch", "DE"));
 }
 
 /// Every catalog's words by their whole key.
@@ -143,8 +152,8 @@ fn every_language_has_every_word_with_the_same_values() {
 }
 
 #[test]
-fn french_spanish_and_polish_are_punctuated_as_they_write() {
-    for language in ["fr", "es", "pl"] {
+fn french_spanish_polish_and_german_are_punctuated_as_they_write() {
+    for language in ["fr", "es", "pl", "de"] {
         for (key, text) in &words_of(language) {
             assert!(!text.contains('\''), "{language} {key} uses a straight apostrophe: {text}");
             assert!(!text.contains("..."), "{language} {key} writes three points rather than …: {text}");
@@ -163,6 +172,14 @@ fn french_spanish_and_polish_are_punctuated_as_they_write() {
         assert_eq!(text.matches('„').count(), text.matches('”').count(), "pl {key}: {text}");
         for mark in [" ?", " !", " :", " ;"] {
             assert!(!text.contains(mark), "pl {key}: a space before \"{}\": {text}", mark.trim());
+        }
+    }
+    // German quotes „so“ and sets no space before its double punctuation either.
+    for (key, text) in &words_of("de") {
+        assert!(!text.contains(['"', '”']), "de {key} quotes as English or Polish does: {text}");
+        assert_eq!(text.matches('„').count(), text.matches('“').count(), "de {key}: {text}");
+        for mark in [" ?", " !", " :", " ;"] {
+            assert!(!text.contains(mark), "de {key}: a space before \"{}\": {text}", mark.trim());
         }
     }
 }
@@ -214,6 +231,11 @@ fn plural_forms_follow_cldr() {
         assert_eq!(plural(Language::Pl, n), form, "{n}");
     }
     assert_eq!(plural_forms(Language::Pl), &["one", "few", "many", "other"]);
+    // German counts as English does.
+    for (n, form) in [(0, "other"), (1, "one"), (2, "other"), (1_000_000, "other"), (-1, "one")] {
+        assert_eq!(plural(Language::De, n), form, "{n}");
+    }
+    assert_eq!(plural_forms(Language::De), &["one", "other"]);
 }
 
 #[test]
@@ -241,6 +263,12 @@ fn numbers_are_grouped_as_each_language_writes_them() {
     assert_eq!(group(Language::Pl, -1234567), "-1\u{A0}234\u{A0}567");
     assert_eq!(write_decimal(Language::Pl, 7.4, 1), "7,4");
     assert_eq!(write_decimal(Language::Pl, 12345.5, 1), "12\u{A0}345,5");
+    // German groups from four digits on, with a point, and writes a decimal comma.
+    assert_eq!(group(Language::De, 999), "999");
+    assert_eq!(group(Language::De, 1234), "1.234");
+    assert_eq!(group(Language::De, -1234567), "-1.234.567");
+    assert_eq!(write_decimal(Language::De, 7.4, 1), "7,4");
+    assert_eq!(write_decimal(Language::De, 12345.5, 1), "12.345,5");
 }
 
 #[test]
@@ -410,12 +438,18 @@ fn other_languages_write_their_own_names_in_the_named_formats() {
     assert_eq!(at(Language::ZhCn, DateFormat::Dmy, DateForm::Long), "5 12月 2026");
     assert_eq!(at(Language::Fr, DateFormat::Dmy, DateForm::Weekday), "sam. 5 déc.");
     assert_eq!(at(Language::Fr, DateFormat::DmyDots, DateForm::Weekday), "sam. 05.12.");
+    assert_eq!(at(Language::De, DateFormat::Dmy, DateForm::Full), "5 Dez. 2026");
+    assert_eq!(at(Language::De, DateFormat::Mdy, DateForm::Full), "Dez. 5, 2026");
     // Automatic is each language's own way.
     assert_eq!(at(Language::Fr, DateFormat::Auto, DateForm::Full), "5 déc. 2026");
     assert_eq!(at(Language::Es, DateFormat::Auto, DateForm::Long), "5 de diciembre de 2026");
     assert_eq!(at(Language::ZhTw, DateFormat::Auto, DateForm::Full), "2026年12月5日");
     assert_eq!(at(Language::ZhCn, DateFormat::Auto, DateForm::Weekday), "12月5日 周六");
     assert_eq!(at(Language::Pl, DateFormat::Auto, DateForm::Weekday), "sob., 5 gru");
+    assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Full), "5. Dez. 2026");
+    assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Long), "5. Dezember 2026");
+    assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Short), "5. Dez.");
+    assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Weekday), "Sa., 5. Dez.");
     // And English's region doesn't change theirs.
     let french = with_language(Language::Fr, || {
         crate::with_dates(DateFormat::Auto, Some("US"), || crate::date(2026, 12, 5, DateForm::Short))

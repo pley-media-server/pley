@@ -58,7 +58,7 @@ describe("LanguageCard", () => {
   });
 
   it("keeps the language of the last visit until the server has answered, where the browser's isn't Pley's", async () => {
-    browserIn("de-DE");
+    browserIn("it-IT");
     await setLanguage("fr");
     let answer: (status: ServerStatus) => void = () => {};
     mockApi({ "GET /api/server": () => new Promise<ServerStatus>((resolve) => (answer = resolve)) });
@@ -71,7 +71,7 @@ describe("LanguageCard", () => {
   });
 
   it("names the server language as Automatic where the browser's isn't Pley's", async () => {
-    browserIn("de-DE");
+    browserIn("it-IT");
     mockApi({ "GET /api/server": () => ({ ...server, language: "es" }) });
     renderWithProviders(<LanguageCard />);
     expect(await screen.findByRole("option", { name: "Automatic (Español)" })).toBeInTheDocument();

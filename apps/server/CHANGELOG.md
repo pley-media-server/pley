@@ -11,6 +11,9 @@ describes how they are made.
 
 ### Added
 
+- German (`de`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
 - Account → Language has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05
   and more) and a Time format (24 or 12 hours), apart from the language;
   Automatic writes English dates in the region's order.

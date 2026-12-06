@@ -75,15 +75,16 @@ the device; until the TV has heard it for that profile, the start asks
 
 ### Language
 
-Pley is in English, French, Spanish, Simplified Chinese, Traditional
-Chinese and Polish. The app shows the language of the account, else this device's
+Pley is in English, French, Spanish, German, Polish, Simplified Chinese
+and Traditional Chinese. The app shows the language of the account, else this device's
 (one picked with the globe, below, else the first of the device's
 languages that Pley has), else the server language, else English
 ([API.md](API.md#language)): `language` of `GET /api/auth/me` and of
 `GET /api/server`, which the app asks while signed in. Without an account
 (no server chosen, or signed out of the one chosen), it shows this
 device's. A code Pley doesn't have counts as none, and a region doesn't
-count but in Chinese (`fr-CA` is French, `pl-PL` and `pl_PL` Polish).
+count but in Chinese (`fr-CA` is French, `pl-PL` and `pl_PL` Polish,
+`de-AT` German).
 Chinese is the one pair a tag's region or script chooses: `zh-CN`,
 `zh-Hans` and plain `zh` are Simplified, `zh-TW`, `zh-Hant`, `zh-HK` and
 `zh-MO` Traditional.
@@ -98,8 +99,8 @@ bottom right of "Choose your server", on the forget hint's line, and at
 the top right of the code screen, on the logo's line: Down from the
 buttons, or Up from Change server, reaches it, and Left or Right never
 does. It opens **Automatic (English)** (the device's language where Pley
-has it, else English), then English, Français, Español, 简体中文,
-繁體中文 and Polski, each named in itself,
+has it, else English), then English, Français, Español, Deutsch,
+Polski, 简体中文 and 繁體中文, each named in itself,
 the current choice checked: in a sheet on phones, in a side panel on TVs,
 as Settings' choices open. A pick shows at once and is this device's
 language, kept on the device and read before the first screen; Automatic
@@ -109,8 +110,8 @@ Automatic means this one.
 Settings has a **Language** row, on phones at the top and on TVs under
 Profile: **Automatic**, naming what that is on this device ("Automatic
 (Français)": this device's language, or the server's on a device in a
-language Pley doesn't have), then English, Français, Español, 简体中文,
-繁體中文 and Polski, each named in itself. A choice is the account's, on every
+language Pley doesn't have), then English, Français, Español, Deutsch,
+Polski, 简体中文 and 繁體中文, each named in itself. A choice is the account's, on every
 device it signs in on (`PUT /api/me/language`); it shows at once, and is
 put back, with a word, if the server refuses. A Pley from before languages
 keeps no account's language (its `GET /api/server` names none, and the route
@@ -1444,7 +1445,7 @@ last half minute of each track.
 
 "Hey Google, play … on Pley" plays the music playlist named so (by the
 name the Assistant heard, or said with a word for a playlist, as in "my
-Night Drive playlist", in English, French, Spanish and Polish), else the closest
+Night Drive playlist", in English, French, Spanish, German and Polish), else the closest
 artist (shuffled), album, track or book (where the profile is in it).
 Asked for as an artist, an album or a song ("play the album Night Drive
 by …"), as the Assistant tells apps, it plays the closest of that kind,
@@ -1735,10 +1736,10 @@ Rules the build keeps:
 
 Each module keeps the words people read in
 `src/main/res/values/strings_<area>.xml`, with the same file in
-`values-fr/`, `values-es/`, `values-zh-rCN/`, `values-zh-rTW/` and
-`values-pl/`; a count is a `<plurals>` (English one and other, French and
-Spanish one, many and other, Chinese only `other`, Polish one, few, many
-and other). Lint fails on a word, or a
+`values-fr/`, `values-es/`, `values-zh-rCN/`, `values-zh-rTW/`,
+`values-pl/` and `values-de/`; a count is a `<plurals>` (English and
+German one and other, French and Spanish one, many and other, Chinese only
+`other`, Polish one, few, many and other). Lint fails on a word, or a
 count's form, missing in one of them (`MissingTranslation`,
 `MissingQuantity`, set in `build-logic`).
 
