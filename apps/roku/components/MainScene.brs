@@ -354,8 +354,9 @@ end sub
 sub onStreamLive()
     m.top.eventsLive = m.events.live
     if m.events.live then askRequestSummary("live")
-    ' The server didn't say its language before: asked again.
-    if m.events.live and not m.global.session.serverHeard then uiRequest({ op: "serverInfo" }, "")
+    ' The server's language and default formats are asked again: an
+    ' administrator may have changed them while this Roku was on.
+    if m.events.live then uiRequest({ op: "serverInfo" }, "")
     pollRequests()
     pokeRequests({ requestId: 0, kind: "", tmdbId: 0 })
 end sub

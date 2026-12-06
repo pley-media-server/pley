@@ -1002,7 +1002,7 @@ tests run against it.
   while it waits, which would flash. Signed in, it changes once the
   account has been heard (`GET /api/auth/me`); on a Roku in a language
   Pley doesn't have with none picked, once the server has said its own,
-  asked again when the event stream comes up if it didn't answer.
+  asked again each time the event stream comes up.
 - **A change** (another profile, signing out, Settings, the globe) draws
   the sign-in screens, "Who's watching?" and Settings again in place, the
   focus where it was. Any other screen is made again, the one on top at
@@ -1036,7 +1036,9 @@ tests run against it.
   administrator set one in the server's Settings (`GET /api/server`'s
   `date_format` and `time_format`): the app writes with it, its
   Automatic choice shows it, and the registry keeps it under the
-  server's address for a start before the server answers. A server's 24
+  server's address for a start before the server answers. It is asked
+  again each time the event stream comes up, so an administrator's change
+  reaches a Roku that stays on. A server's 24
   or 12 hours go for every language; a format picked on the Roku goes
   before the server's. A choice shows at once: every screen under
   Settings is made again as it shows, and the screen on top when the

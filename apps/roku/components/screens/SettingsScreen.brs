@@ -146,6 +146,12 @@ sub onFocusChain()
 end sub
 
 sub onActive()
+    ' The server's default formats are Automatic's examples: one that
+    ' changes while Settings shows is shown at once.
+    for each field in ["serverDateFormat", "serverTimeFormat"]
+        m.global.session.unobserveFieldScoped(field)
+        if m.top.active then m.global.session.observeFieldScoped(field, "showPane")
+    end for
     if not m.top.active then return
     if not m.placed then placeCategory()
     showPane()

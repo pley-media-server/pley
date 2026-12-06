@@ -207,7 +207,7 @@ sub apiAccept(request as dynamic)
     else if op = "liveGuide"
         apiLiveGuide(request, spec, spec.channels)
     else if op = "serverInfo"
-        if not m.session.serverHeard then apiAskServerInfo()
+        apiAskServerInfo()
         apiAnswer(request, apiOk(invalid))
     else
         apiCall(request, spec)
@@ -695,8 +695,8 @@ end sub
 ' The server in use's default formats ({ date, time }), for the screens
 ' and this thread.
 sub apiSetServerFormats(formats as object)
-    m.session.serverDateFormat = formats.date
-    m.session.serverTimeFormat = formats.time
+    ' Both at once: the scene makes its screen again once for the two.
+    m.session.setFields({ serverDateFormat: formats.date, serverTimeFormat: formats.time })
     apiUseFormats()
 end sub
 
@@ -920,8 +920,7 @@ end sub
 ' doesn't have shows, and whether the server keeps an account's (a Pley
 ' from before languages names none); and its default date and time
 ' formats, which Settings' Automatic writes. Anyone may ask, so it goes without the
-' token; the scene asks again as the event stream comes up when it got no
-' answer.
+' token; the scene asks again each time the event stream comes up.
 sub apiAskServerInfo()
     if m.server = "" then return
     job = apiJob("serverInfo", "GET", m.server + "/api/server")
