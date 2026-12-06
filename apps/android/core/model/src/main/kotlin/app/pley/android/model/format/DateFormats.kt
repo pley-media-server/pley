@@ -17,6 +17,8 @@ import java.util.Locale
  * 24-hour clock on a phone set to 12 hours. Every app writes them the same
  * way (packages/tv/test/fixtures/date-format.json, docs/TV_PLATFORMS.md).
  *
+ * While a device's own pick is Automatic it writes with the server's
+ * default, when an administrator set one ([DateStyle.or]). Otherwise
  * Automatic writes a date as the language shown does, except English,
  * whose order is the region's: month first in the United States and the
  * few regions that write it so, day first everywhere else. Its words
@@ -47,8 +49,16 @@ enum class DateStyle(val code: String) {
     Ymd("ymd"),
     ;
 
+    /**
+     * The style a device writes with when this is its own pick: the pick,
+     * and only while that is Automatic the server's default ([server],
+     * GET /api/server's `date_format`), itself Automatic when the
+     * administrator chose none.
+     */
+    fun or(server: DateStyle): DateStyle = if (this == Auto) server else this
+
     companion object {
-        /** The style kept as [code]; Automatic for anything else. */
+        /** The style kept, or sent by the server, as [code]; Automatic for anything else. */
         fun of(code: String?): DateStyle = entries.firstOrNull { it.code == code } ?: Auto
     }
 }
@@ -65,8 +75,11 @@ enum class TimeStyle(val code: String) {
     Hours12("12"),
     ;
 
+    /** The style a device writes with when this is its own pick: the pick, else the server's default ([server]), as [DateStyle.or]. */
+    fun or(server: TimeStyle): TimeStyle = if (this == Auto) server else this
+
     companion object {
-        /** The style kept as [code]; Automatic for anything else. */
+        /** The style kept, or sent by the server, as [code]; Automatic for anything else. */
         fun of(code: String?): TimeStyle = entries.firstOrNull { it.code == code } ?: Auto
     }
 }

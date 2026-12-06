@@ -151,7 +151,11 @@ dashboard. Automatic writes a date as the language shown does, except
 English, whose order is the device's region's (the country of its first
 language): month first in the United States and the few regions that
 write it so, day first everywhere else. Automatic's clock is the device's
-12- or 24-hour setting. [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)
+12- or 24-hour setting, followed as it changes. When an administrator set
+the server's own Date format or Time format (`GET /api/server`'s
+`date_format` and `time_format`), Automatic writes with that instead, and
+its choice shows it; the app keeps the last the server said, for a start
+offline, and another server's are its own. [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)
 has the rule every app shares, which
 `packages/tv/test/fixtures/date-format.json` holds each app to.
 

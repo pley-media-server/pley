@@ -141,6 +141,10 @@ class PleyApplication : Application(), PleyGraphOwner, PlayerGraphOwner, Downloa
                     .distinctUntilChanged()
                     .collect { DateTimes.set(it) }
             }
+            // The server's own Date format and Time format, which a device's Automatic writes with; another server's go with it.
+            launch { graph.data.serverFormats.collect { DateTimes.server(it.server, it.formats) } }
+            // Automatic's clock: Android tells when the device's 12- or 24-hour setting changes.
+            launch { DateTimes.followClock(this@PleyApplication) }
             // The theme kept for the profile signed in on this device, once it is known. Signed in
             // while who is watching isn't known yet, or signed out: Midnight, and no profile to keep
             // a pick for. While the session is still read at start, the first frame's stays.

@@ -15,14 +15,16 @@ import java.util.Locale
  * The words of Settings' Date format and Time format choices, on phones
  * and TVs: each is today's date, or the time [now], as it writes them
  * ("05.12.2026", "24-hour (21:05)"); Automatic says what it writes on this
- * device, with [context]'s region and clock ("Automatic (Dec 5, 2026)"),
- * read once. Words from [res], dates in [locale]: the language shown. Made
- * as a choice opens, so [now] is the time it opened.
+ * device ("Automatic (Dec 5, 2026)"): the [server]'s default when its
+ * administrator set one, else with [context]'s region and clock, read
+ * once. Words from [res], dates in [locale]: the language shown. Made as a
+ * choice opens, so [now] is the time it opened.
  */
 class DateTimeLabels(
     private val res: Resources,
     context: Context,
     private val locale: Locale,
+    private val server: DateTimeFormats = DateTimes.serverFormats.value,
     private val now: LocalDateTime = LocalDateTime.now(),
 ) {
     private val clock = DateTimes.clock(context, context.resources.configuration)
@@ -48,5 +50,6 @@ class DateTimeLabels(
         return res.getString(words, written)
     }
 
-    private fun writer(formats: DateTimeFormats) = DateTimes.writer(locale, formats, region = clock.region, device24 = clock.hours24)
+    private fun writer(formats: DateTimeFormats) =
+        DateTimes.writer(locale, formats.or(server), region = clock.region, device24 = clock.hours24)
 }

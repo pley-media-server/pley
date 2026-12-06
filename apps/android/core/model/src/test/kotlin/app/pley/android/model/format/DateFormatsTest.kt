@@ -18,7 +18,8 @@ import org.junit.Test
  * Holds Settings' Date format and Time format to
  * packages/tv/test/fixtures/date-format.json, which every app writes its
  * dates and times by: the choices and their order, English's order in each
- * region, every date in every style and form, and the clock.
+ * region, every date in every style and form, the clock, and the server's
+ * default where a device's own choice is Automatic.
  */
 class DateFormatsTest {
     private val spec: JsonObject by lazy {
@@ -42,6 +43,20 @@ class DateFormatsTest {
         assertEquals(spec.getValue("timeFormats").jsonArray.map { it.jsonPrimitive.content }, TimeStyle.entries.map { it.code })
         assertEquals(DateStyle.Auto, DateStyle.of("something else"))
         assertEquals(TimeStyle.Auto, TimeStyle.of(null))
+    }
+
+    @Test
+    fun automaticTakesTheServersDefault() {
+        for (case in cases("serverDefault")) {
+            // The server's value as its answer has it: none from a server before it, or one this app doesn't know.
+            val (device, server) = case.string("device") to case.string("server")
+            val out = when (case.string("kind")) {
+                "date" -> DateStyle.of(device).or(DateStyle.of(server)).code
+                "time" -> TimeStyle.of(device).or(TimeStyle.of(server)).code
+                else -> error("unknown kind in $case")
+            }
+            assertEquals("${case.string("kind")} $device on a server with $server", case.string("out"), out)
+        }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package app.pley.android.common
 
 import android.content.Context
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import app.pley.android.model.format.DateForm
 import app.pley.android.model.format.DateStyle
@@ -9,18 +10,28 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
 import java.util.TimeZone
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** What DateTimes keeps and reads: ICU's formats made once, the region and clock once per configuration, the formats for the next start. */
+/**
+ * What DateTimes keeps and reads: ICU's formats made once, the region and
+ * clock once per configuration and change of the device's clock setting,
+ * the formats picked and the server's defaults for the next start.
+ */
 @RunWith(RobolectricTestRunner::class)
 class DateTimesTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val day = LocalDate.of(2026, 12, 5)
+
+    /** DateTimes is one object for every test: each leaves it as it found it. */
+    @After
+    fun forget() = DateTimes.forget()
 
     @Test
     fun icuWritesTheSameEachTimeWhateverTheTimeZone() {
@@ -42,25 +53,64 @@ class DateTimesTest {
     }
 
     @Test
-    fun theRegionAndClockAreReadOnceForEachConfiguration() {
+    fun theRegionAndClockAreReadOnceForEachConfigurationAndClockSetting() {
         val configuration = context.resources.configuration
-        assertSame(DateTimes.clock(context, configuration), DateTimes.clock(context, configuration))
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, "12")
+        DateTimes.clockChanged(context)
+        val read = DateTimes.clock(context, configuration)
+        assertFalse(read.hours24)
+        assertSame(read, DateTimes.clock(context, configuration))
+        // Told of a change that isn't one: nothing is read or drawn again.
+        val changes = DateTimes.writing.value.clockChanges
+        DateTimes.clockChanged(context)
+        assertSame(read, DateTimes.clock(context, configuration))
+        assertEquals(changes, DateTimes.writing.value.clockChanges)
+        // The device's 12- or 24-hour setting changes in the same configuration: read again, and what is drawn told.
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, "24")
+        DateTimes.clockChanged(context)
+        assertTrue(DateTimes.clock(context, configuration).hours24)
+        assertEquals(changes + 1, DateTimes.writing.value.clockChanges)
     }
 
     @Test
     fun theFormatsPickedAreKeptForTheNextStart() {
         DateTimes.started(context)
         val picked = DateTimeFormats(DateStyle.DmyDots, TimeStyle.Hours24)
-        try {
-            DateTimes.set(picked)
-            // Heard from the settings: what was kept before no longer counts.
-            DateTimes.readKept(context)
-            assertEquals(picked, DateTimes.formats.value)
-            val kept = context.getSharedPreferences("date_time", Context.MODE_PRIVATE)
-            assertEquals("dmy-dots", kept.getString("date", null))
-            assertEquals("24", kept.getString("time", null))
-        } finally {
-            DateTimes.set(DateTimeFormats())
-        }
+        DateTimes.set(picked)
+        // Heard from the settings: what was kept before no longer counts.
+        DateTimes.readKept(context)
+        assertEquals(picked, DateTimes.formats.value)
+        val kept = context.getSharedPreferences("date_time", Context.MODE_PRIVATE)
+        assertEquals("dmy-dots", kept.getString("date", null))
+        assertEquals("24", kept.getString("time", null))
+    }
+
+    @Test
+    fun automaticTakesTheServersDefaultsKeptForTheNextStart() {
+        val nas = "http://nas:7539"
+        val defaults = DateTimeFormats(DateStyle.DmyDots, TimeStyle.Hours24)
+        DateTimes.started(context)
+        DateTimes.server(nas, defaults)
+        assertEquals(defaults, DateTimes.formats.value)
+        assertEquals(defaults, DateTimes.writing.value.formats)
+        // The device's own pick comes first, the date and the time each by itself.
+        DateTimes.set(DateTimeFormats(date = DateStyle.Ymd))
+        assertEquals(DateTimeFormats(DateStyle.Ymd, TimeStyle.Hours24), DateTimes.formats.value)
+
+        // The next start, before the server answers, or offline: what was kept from it.
+        DateTimes.forget()
+        DateTimes.started(context)
+        DateTimes.readKept(context)
+        DateTimes.server(nas, null)
+        assertEquals(defaults, DateTimes.serverFormats.value)
+        assertEquals(DateTimeFormats(DateStyle.Ymd, TimeStyle.Hours24), DateTimes.formats.value)
+
+        // Another server's defaults are its own: none until it says, and the first server's are kept no longer.
+        DateTimes.server("http://other:7539", null)
+        assertEquals(DateTimeFormats(), DateTimes.serverFormats.value)
+        assertEquals(DateTimeFormats(date = DateStyle.Ymd), DateTimes.formats.value)
+        DateTimes.forget()
+        DateTimes.readKept(context)
+        assertEquals(DateTimeFormats(), DateTimes.serverFormats.value)
     }
 }

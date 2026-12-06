@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaLibraryInfo
 import androidx.media3.common.util.UnstableApi
+import app.pley.android.common.DateTimes
 import app.pley.android.common.Language
 import app.pley.android.data.FrameRateMatching
 import app.pley.android.data.GridDensity
@@ -437,13 +439,18 @@ private fun SettingsSheet(
     }
 }
 
-/** The Date and Time format choices' words, with today's date and the time now; made again as [open] or the language shown changes. */
+/**
+ * The Date and Time format choices' words, with today's date and the time now; made again as [open], the language
+ * shown, the server's default formats (Automatic's) or the device's clock setting changes.
+ */
 @Composable
 private fun rememberDateTimeLabels(open: Sheet?): DateTimeLabels {
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = shownLocale()
-    return remember(context, resources, locale, open) { DateTimeLabels(resources, context, locale) }
+    val server by DateTimes.serverFormats.collectAsState()
+    val clock = DateTimes.writing.collectAsState().value.clockChanges
+    return remember(context, resources, locale, open, server, clock) { DateTimeLabels(resources, context, locale, server) }
 }
 
 /** "Original", "Automatic", "8 Mbps 1080p", as the player's menu says them. */

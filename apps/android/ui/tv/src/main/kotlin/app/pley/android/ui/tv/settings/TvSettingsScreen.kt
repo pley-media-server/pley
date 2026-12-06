@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaLibraryInfo
 import androidx.media3.common.util.UnstableApi
 import app.pley.android.auth.Needs
+import app.pley.android.common.DateTimes
 import app.pley.android.common.UiText
 import app.pley.android.common.errorSentence
 import app.pley.android.common.perf.FrameRate
@@ -731,13 +733,18 @@ private fun DeviceFacts() {
     }
 }
 
-/** The Date and Time format choices' words, with today's date and the time now; made again as [open] or the language shown changes. */
+/**
+ * The Date and Time format choices' words, with today's date and the time now; made again as [open], the language
+ * shown, the server's default formats (Automatic's) or the device's clock setting changes.
+ */
 @Composable
 private fun rememberDateTimeLabels(open: Picking?): DateTimeLabels {
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = shownLocale()
-    return remember(context, resources, locale, open) { DateTimeLabels(resources, context, locale) }
+    val server by DateTimes.serverFormats.collectAsState()
+    val clock = DateTimes.writing.collectAsState().value.clockChanges
+    return remember(context, resources, locale, open, server, clock) { DateTimeLabels(resources, context, locale, server) }
 }
 
 /** The side panels of the choices; [shown] stays drawn while the panel slides away. */
