@@ -64,16 +64,7 @@
   "time": {
     "tomorrow": "Jutro",
     "yesterday": "Wczoraj",
-    "days": {
-      "sunday": "Niedziela",
-      "monday": "Poniedziałek",
-      "tuesday": "Wtorek",
-      "wednesday": "Środa",
-      "thursday": "Czwartek",
-      "friday": "Piątek",
-      "saturday": "Sobota"
-    },
-    "dayAndTime": "{{day}}, {{time}}",
+    "dayAndTime": "{{day}} · {{time}}",
     "minutesLeft_one": "{{count}} min do końca",
     "minutesLeft_few": "{{count}} min do końca",
     "minutesLeft_many": "{{count}} min do końca",

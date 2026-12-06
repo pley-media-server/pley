@@ -1229,7 +1229,7 @@ function reqWaitingText(request as object, now as integer, zone as integer) as s
     if httpString(request.kind) = "movie" then return t("requests.stage.out", { day: fmtDay(at, now, zone) })
     if at > now and at - now < 86400
         clock = fmtTimeOfDay(at, zone)
-        if fmtMonthDay(at, zone, true) = fmtMonthDay(now, zone, true) then return t("requests.stage.airsAt", { time: clock })
+        if fmtDateAt(at, zone, "full") = fmtDateAt(now, zone, "full") then return t("requests.stage.airsAt", { time: clock })
         return t("requests.stage.airsTomorrow", { time: clock })
     end if
     return t("requests.stage.airs", { day: fmtDay(at, now, zone) })

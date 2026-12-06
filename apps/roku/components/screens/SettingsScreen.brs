@@ -16,7 +16,9 @@
 ' household has more than one profile. Language is the account's on a
 ' server that keeps one (PUT /api/me/language), else this Roku's, as the
 ' globe picks it (I18n.brs's i18nRow); a new one draws the screen again in
-' it, the focus on its row.
+' it, the focus on its row. Date format and Time format, right after it,
+' are this Roku's (Format.brs), kept in its registry; each choice is named
+' by today's date or the time now as it writes them.
 
 sub init()
     m.c = uiColors()
@@ -290,6 +292,8 @@ sub fillPane(category as string)
             rows.Push(settingRow(row.kind, row.label, row.value, icon))
         end for
         rows.Push(settingRow("language", t("settings.language.title"), languageShown(), "globe"))
+        rows.Push(settingRow("dateFormat", t("settings.dateFormat.title"), dateFormatLabel(fmtDateFormat()), "calendar-days"))
+        rows.Push(settingRow("timeFormat", t("settings.timeFormat.title"), timeFormatLabel(fmtTimeFormat()), "clock"))
         rows.Push(settingRow("history", t("settings.rows.history"), "", "history"))
         rows.Push(settingRow("sortLibraries", t("settings.rows.sortLibraries"), "", "arrow-up-down"))
         if m.household.Count() > 1
@@ -379,6 +383,10 @@ sub onRow(event as object)
     end if
     if chosen = "language"
         openLanguages()
+        return
+    end if
+    if chosen = "dateFormat" or chosen = "timeFormat"
+        openFormats(chosen)
         return
     end if
     if chosen = "history"
@@ -557,6 +565,10 @@ sub onChoice(event as object)
         chooseLanguage(m.choice.values[at])
         return
     end if
+    if m.choiceKind = "dateFormat" or m.choiceKind = "timeFormat"
+        chooseFormat(m.choiceKind, m.choice.values[at])
+        return
+    end if
     saveDefaults(tracksWith(m.defaults, m.choiceKind, m.choice.values[at]))
 end sub
 
@@ -673,6 +685,62 @@ sub onLanguageSaved(event as object)
         return
     end if
     if not uiFailed(answer) then sayText(answer.message)
+end sub
+
+' --- Date format and Time format ---
+
+' A date format's name: today's date as it writes it ("5 Dec 2026",
+' "05.12.2026"), "Automatic (Dec 5, 2026)" for Automatic.
+function dateFormatLabel(format as string) as string
+    example = fmtToday("full", format)
+    if format = "auto" then return t("settings.dateFormat.automatic", { example: example })
+    return example
+end function
+
+' A time format's name, with the time now as it writes it: "Automatic
+' (21:05)", "24-hour (21:05)", "12-hour (9:05 PM)".
+function timeFormatLabel(format as string) as string
+    now = CreateObject("roDateTime")
+    now.ToLocalTime()
+    example = fmtClockText(now.GetHours(), now.GetMinutes(), not fmtUses24Hours(fmtAutomatic24(), format))
+    if format = "24" then return t("settings.timeFormat.hours24", { example: example })
+    if format = "12" then return t("settings.timeFormat.hours12", { example: example })
+    return t("settings.timeFormat.automatic", { example: example })
+end function
+
+' The choices of Date format or Time format, the one picked checked.
+sub openFormats(kind as string)
+    say("")
+    formats = fmtDateFormats()
+    current = fmtDateFormat()
+    if kind = "timeFormat"
+        formats = fmtTimeFormats()
+        current = fmtTimeFormat()
+    end if
+    choice = { title: t("settings." + kind + ".title"), labels: [], values: [], hints: [], current: 0 }
+    for each format in formats
+        if format = current then choice.current = choice.values.Count()
+        label = dateFormatLabel(format)
+        if kind = "timeFormat" then label = timeFormatLabel(format)
+        choice.labels.Push(label)
+        choice.values.Push(format)
+    end for
+    showChoices(kind, choice)
+end sub
+
+' A format picked: kept on this Roku and shown at once, here and on every
+' screen as it shows again (MainScene.brs's stale).
+sub chooseFormat(kind as string, format as string)
+    section = CreateObject("roRegistrySection", "dates")
+    if kind = "dateFormat"
+        section.Write("date", format)
+        m.global.dateFormat = format
+    else
+        section.Write("time", format)
+        m.global.timeFormat = format
+    end if
+    section.Flush()
+    showPane()
 end sub
 
 ' The category and row the screen was made on (its params'), the row in

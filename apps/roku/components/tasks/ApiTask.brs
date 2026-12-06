@@ -76,6 +76,12 @@ sub apiRun()
     ' (Accept-Language), in the language the scene shows.
     i18nUse(m.global.language)
     m.global.observeField("language", m.port)
+    ' Its dates and times (requests' days, Live TV's next programs) as
+    ' Settings' Date format and Time format write them, read here once and
+    ' as they change: this thread has its own m.
+    fmtUse(m.global.dateFormat, m.global.timeFormat)
+    m.global.observeField("dateFormat", m.port)
+    m.global.observeField("timeFormat", m.port)
     m.top.ready = true
     while true
         msg = wait(apiWaitMs(), m.port)
@@ -88,6 +94,7 @@ sub apiRun()
                 ' episodes' codes, New): it is fetched again in this one.
                 m.liveGuide = { key: "", programs: {}, upto: {} }
             end if
+            if msg.getField() = "dateFormat" or msg.getField() = "timeFormat" then fmtUse(m.global.dateFormat, m.global.timeFormat)
         else if kind = "roUrlEvent"
             apiFinished(msg)
         else if kind = "roDeviceInfoEvent"
@@ -670,9 +677,10 @@ sub apiBuild(job as object, answer as object)
     end if
 end sub
 
-' Whether this Roku shows times on a 12-hour clock.
+' Whether times show on a 12-hour clock: Settings' Time format, else the
+' Roku's clock (Format.brs).
 function apiTwelveHour() as boolean
-    return CreateObject("roDeviceInfo").GetClockFormat() <> "24h"
+    return fmtTwelveHour()
 end function
 
 ' --- Tokens ---
