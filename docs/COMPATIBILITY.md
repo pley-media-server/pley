@@ -704,9 +704,12 @@ administrator's ([Activity monitors](#activity-monitors)). Apps' sign-ins
 never have `activity`, so apps don't offer a dashboard that would fail. A
 token with `manage` changes collections and edits metadata, as
 administrators do in Pley, and `Policy.EnableCollectionManagement` says
-so. `/Users` lists the caller alone and `/Users/Public` no one, so no
-names are shown before signing in; a user id in a path
-(`/Users/{id}/Items`) must be the caller's (`404` otherwise).
+so. `/Users` lists the caller alone, or every account to a token with
+`activity`, as `/accounts` does; `/Users/Public` lists no one, so no names
+are shown before signing in. Another account is listed by its name, id,
+picture and whether it is disabled, and nothing of its preferences, rights,
+password or dates; `/Users/{id}` answers the same for it. Any other user
+id in a path (`/Users/{id}/Items`) must be the caller's (`404` otherwise).
 
 ### Ids, streams and pictures
 
@@ -975,8 +978,8 @@ monitor Pley's address and the token as its API key.
   (`Policy.IsAdministrator`), because monitors take only an
   administrator's key. That is all it does: the token still can't change
   anything without `manage`, nor administer anything at all.
-- `/Users` lists the token's own account; monitors add other people when
-  they start playing.
+- `/Users` lists every account, by name and picture alone, as tools that
+  import users need.
 - Monitors don't get players' addresses, so they can't show where someone
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.

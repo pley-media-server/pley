@@ -49,6 +49,9 @@ describes how they are made.
   devices, and a test that fails by chance is retried.
 - Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
   turned on where `/dev/mali0` has the same group as Rockchip's devices.
+- In the Jellyfin-compatible API, a token that may See everyone's activity
+  lists every account at `/Users`, as the Plex-compatible API does, so
+  tools that import users find everyone.
 
 ## [0.1.22] - 2026-12-04
 

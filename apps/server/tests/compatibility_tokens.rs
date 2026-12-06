@@ -339,7 +339,7 @@ async fn each_scope_sees_and_changes_what_it_allows() {
     let policy = &app.jf_raw(Method::GET, "/Users/Me", &[("x-emby-token", &activity)], None).await.body["Policy"];
     assert_eq!(policy["IsAdministrator"], json!(true));
     let users = app.jf_raw(Method::GET, "/Users", &[("x-emby-token", &activity)], None).await.body;
-    assert_eq!(users.as_array().map(Vec::len), Some(1), "the caller alone");
+    assert_eq!(users.as_array().map(Vec::len), Some(2), "everyone, as /accounts lists them");
 }
 
 #[tokio::test]

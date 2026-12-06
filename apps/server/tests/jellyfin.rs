@@ -1300,6 +1300,68 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
 }
 
 #[tokio::test]
+async fn activity_tokens_list_everyone_by_who_they_are_alone() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (bob, bob_id) = app.user(admin, "bob", json!({})).await;
+    sqlx::query("UPDATE users SET audio_language = 'fra' WHERE id = ?")
+        .bind(bob_id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let (_, carol_id) = app.user(admin, "carol", json!({})).await;
+    let disabled = app.patch(&format!("/api/users/{carol_id}"), admin, json!({"disabled": true})).await;
+    assert_eq!(disabled.status, StatusCode::OK, "{:?}", disabled.body);
+    let (mine, bobs) = (app.jf_user(admin).await, app.jf_user(&bob).await);
+
+    // A monitor's token sees every account, as `/accounts` lists them on the
+    // Plex-compatible API.
+    let monitor = app.compatibility_token(admin, "activity").await;
+    let headers = [("x-emby-token", monitor.as_str())];
+    let listed = app.jf_raw(Method::GET, "/Users", &headers, None).await;
+    assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
+    let users = listed.body.as_array().unwrap();
+    let names: HashSet<&str> = users.iter().map(|u| u["Name"].as_str().unwrap()).collect();
+    assert_eq!(names, HashSet::from(["admin", "bob", "carol"]), "{}", listed.text());
+    let of = |id: &str| users.iter().find(|u| u["Id"] == json!(id)).unwrap().clone();
+
+    // Its own account, as `/Users/Me` says it.
+    let own = of(&mine);
+    assert_eq!(own["Policy"]["IsAdministrator"], json!(true));
+    assert!(own.get("LastActivityDate").is_some(), "{own}");
+
+    // Someone else's: who they are, and nothing of their preferences,
+    // rights, password or dates.
+    let theirs = of(&bobs);
+    assert_eq!(theirs["Name"], json!("bob"));
+    assert_eq!(theirs["Policy"]["IsAdministrator"], json!(false));
+    assert_eq!(theirs["Policy"]["IsDisabled"], json!(false));
+    assert_eq!(theirs["Policy"]["EnableAllFolders"], json!(false));
+    assert_eq!(theirs["HasPassword"], json!(false));
+    assert!(theirs["Configuration"].get("AudioLanguagePreference").is_none(), "{theirs}");
+    assert!(theirs.get("LastLoginDate").is_none() && theirs.get("LastActivityDate").is_none(), "{theirs}");
+    let carol = users.iter().find(|u| u["Name"] == json!("carol")).unwrap();
+    assert_eq!(carol["Policy"]["IsDisabled"], json!(true));
+
+    // `/Users/{id}` answers the same for them.
+    let one = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
+    assert_eq!((one.status, one.body), (StatusCode::OK, theirs));
+
+    // Other tokens, and bob's own, list their own account alone.
+    for token in [app.compatibility_token(admin, "play").await, app.compatibility_token(admin, "manage").await] {
+        let headers = [("x-emby-token", token.as_str())];
+        let users = app.jf_raw(Method::GET, "/Users", &headers, None).await.body;
+        assert_eq!(users.as_array().map(Vec::len), Some(1));
+        assert_eq!(users[0]["Id"], json!(mine));
+        let other = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
+        assert_eq!(other.status, StatusCode::NOT_FOUND);
+    }
+    let users = app.jf(Method::GET, "/Users", &bob, None).await.body;
+    assert_eq!(users.as_array().map(Vec::len), Some(1));
+    assert_eq!(app.jf(Method::GET, &format!("/Users/{mine}"), &bob, None).await.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn latest_counts_a_show_from_its_newest_episode() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
