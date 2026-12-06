@@ -284,14 +284,18 @@ end function
 ' language, the same way on every app (packages/tv/test/fixtures/
 ' date-format.json, docs/TV_PLATFORMS.md#dates-and-times). Both are this
 ' Roku's, kept in its registry (MainScene.brs) and shown in m.global's
-' dateFormat and timeFormat; a thread that sets its own with fmtUse (the
-' API task, the tests) reads that instead.
+' dateFormat and timeFormat. While one is Automatic it takes the server's,
+' which an administrator sets for everyone (GET /api/server's date_format
+' and time_format, in the session's serverDateFormat and
+' serverTimeFormat), and only where that is Automatic too the rule below.
+' A thread that sets its own with fmtUse (the API task, the tests) writes
+' with those instead.
 '
 ' Automatic writes a date as the language shown does, except English,
 ' whose order is the region's: month first in the United States and the
 ' few regions that write it so, day first everywhere else. Month and
 ' weekday names are always the language shown's. Automatic's time is the
-' Roku's clock (Settings → System → Time), in every language.
+' language's (fmtAutomatic24).
 
 function fmtDateFormats() as object
     return ["auto", "dmy", "mdy", "dmy-dots", "dmy-slashes", "mdy-slashes", "ymd"]
@@ -317,30 +321,97 @@ function fmtTimeFormatOf(value as dynamic) as string
     return "auto"
 end function
 
+' The date format written with: this Roku's (device) unless it is
+' Automatic, else the server's default (server), which reads as Automatic
+' when it is unknown or missing, as a Pley from before it has none.
+function fmtDateFormatWith(device as dynamic, server as dynamic) as string
+    picked = fmtDateFormatOf(device)
+    if picked <> "auto" then return picked
+    return fmtDateFormatOf(server)
+end function
+
+' The time format written with, as fmtDateFormatWith.
+function fmtTimeFormatWith(device as dynamic, server as dynamic) as string
+    picked = fmtTimeFormatOf(device)
+    if picked <> "auto" then return picked
+    return fmtTimeFormatOf(server)
+end function
+
+' A server's default formats, from the answer of its GET /api/server:
+' { date, time }, Automatic for one it doesn't name.
+function fmtServerFormats(data as dynamic) as object
+    if GetInterface(data, "ifAssociativeArray") = invalid then return { date: "auto", time: "auto" }
+    return { date: fmtDateFormatOf(data.date_format), time: fmtTimeFormatOf(data.time_format) }
+end function
+
+' A server's default formats as the registry keeps them ("dmy-dots 24"),
+' so that a start before the server answers writes with them.
+function fmtServerKeep(formats as object) as string
+    return formats.date + " " + formats.time
+end function
+
+' The formats kept (fmtServerKeep's); Automatic for anything else.
+function fmtServerKept(kept as dynamic) as object
+    if GetInterface(kept, "ifString") = invalid then return { date: "auto", time: "auto" }
+    parts = kept.Split(" ")
+    if parts.Count() <> 2 then return { date: "auto", time: "auto" }
+    return { date: fmtDateFormatOf(parts[0]), time: fmtTimeFormatOf(parts[1]) }
+end function
+
+' The server in use's default (the session's field); invalid on a thread
+' without the scene's (the tests).
+function fmtServerDefault(field as string) as dynamic
+    g = GetGlobalAA()
+    if GetInterface(g.global, "ifSGNodeField") = invalid or not g.global.hasField("session") then return invalid
+    return g.global.session.getField(field)
+end function
+
+' The server in use's default date and time formats.
+function fmtServerDateFormat() as string
+    return fmtDateFormatOf(fmtServerDefault("serverDateFormat"))
+end function
+
+function fmtServerTimeFormat() as string
+    return fmtTimeFormatOf(fmtServerDefault("serverTimeFormat"))
+end function
+
 ' This thread writes dates and times with these formats from now on (the
-' API task, as the scene's change; the tests).
+' API task, as the scene's or the server's change; the tests).
 sub fmtUse(dateFormat as string, timeFormat as string)
     GetGlobalAA().fmtFixed = { date: fmtDateFormatOf(dateFormat), time: fmtTimeFormatOf(timeFormat) }
 end sub
 
-' The date format picked: this thread's, else the scene's.
-function fmtDateFormat() as string
+' The date format picked on this Roku, as Settings checks it.
+function fmtDateChoice() as string
     g = GetGlobalAA()
-    if g.fmtFixed <> invalid then return g.fmtFixed.date
     if GetInterface(g.global, "ifSGNodeField") <> invalid and g.global.hasField("dateFormat") then return fmtDateFormatOf(g.global.dateFormat)
     return "auto"
 end function
 
-' The time format picked: this thread's, else the scene's.
-function fmtTimeFormat() as string
+' The time format picked on this Roku, as Settings checks it.
+function fmtTimeChoice() as string
     g = GetGlobalAA()
-    if g.fmtFixed <> invalid then return g.fmtFixed.time
     if GetInterface(g.global, "ifSGNodeField") <> invalid and g.global.hasField("timeFormat") then return fmtTimeFormatOf(g.global.timeFormat)
     return "auto"
 end function
 
-' Both formats in a word, which a screen made with others is made again
-' for (MainScene.brs).
+' The date format written with: this thread's, else the one picked on
+' this Roku or, for Automatic, the server's default.
+function fmtDateFormat() as string
+    g = GetGlobalAA()
+    if g.fmtFixed <> invalid then return g.fmtFixed.date
+    return fmtDateFormatWith(fmtDateChoice(), fmtServerDateFormat())
+end function
+
+' The time format written with, as fmtDateFormat.
+function fmtTimeFormat() as string
+    g = GetGlobalAA()
+    if g.fmtFixed <> invalid then return g.fmtFixed.time
+    return fmtTimeFormatWith(fmtTimeChoice(), fmtServerTimeFormat())
+end function
+
+' Both formats written with in a word, which a screen made with others is
+' made again for (MainScene.brs).
 function fmtFormatsKey() as string
     return fmtDateFormat() + " " + fmtTimeFormat()
 end function
@@ -407,7 +478,7 @@ function fmtUses24Hours(device24 as boolean, format as string) as boolean
 end function
 
 ' Whether times show on a 12-hour clock now: the Time format picked, else
-' as the language tells the time: English on the Roku's clock, the other
+' the server's default, else as the language tells the time: English on the Roku's clock, the other
 ' languages on 24 hours, whatever a Roku set to 12 hours (most are) says.
 function fmtTwelveHour() as boolean
     return not fmtUses24Hours(fmtAutomatic24(), fmtTimeFormat())

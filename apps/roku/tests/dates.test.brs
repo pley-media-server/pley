@@ -91,6 +91,57 @@ sub test_dates_read_back_what_was_kept()
     tkEqual(fmtTimeFormatOf(24), "auto")
 end sub
 
+' While this Roku's format is Automatic it takes the server's default; one
+' the server names that Pley doesn't know, or none, is Automatic.
+sub test_dates_take_the_servers_default_for_automatic()
+    fixture = datesTestFixture()
+    if fixture = invalid then return
+    tkTrue(httpArray(fixture.serverDefault).Count() > 0, "the fixture has the server's cases")
+    for each c in fixture.serverDefault
+        about = c.kind + " " + c.device + " " + datesTestShow(c.server)
+        if c.kind = "date"
+            tkEqual(fmtDateFormatWith(c.device, c.server), c.out, about)
+        else
+            tkEqual(fmtTimeFormatWith(c.device, c.server), c.out, about)
+        end if
+    end for
+end sub
+
+' GET /api/server's date_format and time_format; a Pley from before them
+' names none.
+sub test_dates_read_the_servers_defaults()
+    tkEqual(fmtServerFormats(ParseJson("{""version"":""0.1.0"",""date_format"":""dmy-dots"",""time_format"":""24""}")), { date: "dmy-dots", time: "24" })
+    tkEqual(fmtServerFormats(ParseJson("{""version"":""0.1.0"",""language"":""en""}")), { date: "auto", time: "auto" }, "a server from before them")
+    tkEqual(fmtServerFormats(ParseJson("{""date_format"":""dd.mm.yyyy"",""time_format"":24}")), { date: "auto", time: "auto" }, "nothing Pley knows")
+    tkEqual(fmtServerFormats(ParseJson("{""date_format"":null,""time_format"":""12""}")), { date: "auto", time: "12" })
+    tkEqual(fmtServerFormats(invalid), { date: "auto", time: "auto" })
+end sub
+
+' The registry keeps a server's defaults for a start before it answers.
+sub test_dates_keep_the_servers_defaults()
+    tkEqual(fmtServerKept(fmtServerKeep({ date: "mdy-slashes", time: "12" })), { date: "mdy-slashes", time: "12" })
+    tkEqual(fmtServerKept(fmtServerKeep({ date: "auto", time: "24" })), { date: "auto", time: "24" })
+    tkEqual(fmtServerKept(""), { date: "auto", time: "auto" }, "a server never heard")
+    tkEqual(fmtServerKept(invalid), { date: "auto", time: "auto" })
+    tkEqual(fmtServerKept("d/m/y 24"), { date: "auto", time: "24" })
+end sub
+
+' The server's 24 or 12 hours win over Automatic's own clock, the
+' language's; a format picked on the Roku wins over the server's.
+sub test_dates_servers_clock_wins_over_automatics()
+    fmtUse(fmtDateFormatWith("auto", "ymd"), fmtTimeFormatWith("auto", "24"))
+    tkFalse(fmtTwelveHour(), "English on a 12-hour Roku, the server on 24 hours")
+    tkEqual(fmtWriteDate(2026, 12, 5, "full"), "2026-12-05")
+    i18nUse("fr")
+    fmtUse("auto", fmtTimeFormatWith("auto", "12"))
+    tkTrue(fmtTwelveHour(), "French, the server on 12 hours")
+    fmtUse("auto", fmtTimeFormatWith("24", "12"))
+    tkFalse(fmtTwelveHour(), "24 hours picked on the Roku")
+    fmtUse("auto", fmtTimeFormatWith("auto", "auto"))
+    tkFalse(fmtTwelveHour(), "French's Automatic, the server's too")
+    i18nUse("en")
+end sub
+
 ' The formats picked write every date and time the app writes, the
 ' requests' and Live TV's among them.
 sub test_dates_follow_the_formats_picked()

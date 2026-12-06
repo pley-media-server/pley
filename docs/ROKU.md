@@ -1031,9 +1031,16 @@ the unit tests run against it.
   elsewhere. Time format offers Automatic (in English the Roku's clock,
   Settings → System → Time; 24 hours in the other languages, as most
   Rokus are set to 12), 24-hour and 12-hour, each with the
-  time now. A choice shows at once: every screen under Settings is made
-  again as it shows. The rule, and the fixture the unit tests check it
-  against, are in [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times).
+  time now. Automatic takes the server's default first, when an
+  administrator set one in the server's Settings (`GET /api/server`'s
+  `date_format` and `time_format`): the app writes with it, its
+  Automatic choice shows it, and the registry keeps it under the
+  server's address for a start before the server answers. A server's 24
+  or 12 hours go for every language; a format picked on the Roku goes
+  before the server's. A choice shows at once: every screen under
+  Settings is made again as it shows, and the screen on top when the
+  server's default changes. The rule, and the fixture the unit tests
+  check it against, are in [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times).
 - **Requests** to the server carry `Accept-Language` with the language
   shown. What the server writes in its own words, such as an error's
   message the app has none for, comes in English.

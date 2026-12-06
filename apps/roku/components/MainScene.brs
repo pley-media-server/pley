@@ -26,6 +26,7 @@ sub init()
     ' Settings' Date format and Time format, this Roku's (Format.brs):
     ' Settings keeps them in the registry and sets them here as they are
     ' picked; a screen made with others is made again as it shows (stale).
+    ' Automatic writes the server's default (the session's), below.
     dates = CreateObject("roRegistrySection", "dates")
     m.global.addFields({ dateFormat: fmtDateFormatOf(dates.Read("date")), timeFormat: fmtTimeFormatOf(dates.Read("time")) })
     ' The sign-in screen shown at launch, until another replaces it.
@@ -41,6 +42,8 @@ sub init()
     for each fact in ["accountHeard", "accountLanguage", "serverHeard", "serverLanguage", "server"]
         session.observeField(fact, "onLanguageFacts")
     end for
+    session.observeField("serverDateFormat", "onServerFormats")
+    session.observeField("serverTimeFormat", "onServerFormats")
     m.top.observeField("languageChoice", "onLanguageChoice")
     m.top.observeField("languageRefused", "onLanguageFacts")
     onAgentChanged()
@@ -1218,9 +1221,19 @@ sub onLanguageChoice()
     onLanguageFacts()
 end sub
 
+' The server's default date and time formats changed (another server, or
+' its administrator's pick): where this Roku's are Automatic, the screen
+' on top is made again with them, as for a language, and those under it
+' as they show again.
+sub onServerFormats()
+    if not m.booted then return
+    if m.stack.Count() > 0 and stale(m.stack.Peek()) then renew(m.stack.Count() - 1)
+end sub
+
 ' Whether a screen shows another language than the one shown now, or
-' other date and time formats, and is made again for it. One that draws its words again itself is made again
-' only for another family of type (Chinese's), its fonts being its own.
+' other date and time formats, and is made again for it. One that draws
+' its words again itself is made again only for another family of type
+' (Chinese's), its fonts being its own.
 function stale(screen as object) as boolean
     kind = screen.subtype()
     if kind = "PlayerScreen" or kind = "LivePlayerScreen" then return false

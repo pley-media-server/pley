@@ -18,7 +18,8 @@
 ' globe picks it (I18n.brs's i18nRow); a new one draws the screen again in
 ' it, the focus on its row. Date format and Time format, right after it,
 ' are this Roku's (Format.brs), kept in its registry; each choice is named
-' by today's date or the time now as it writes them.
+' by today's date or the time now as it writes them, Automatic as the
+' server's default does when it has one.
 
 sub init()
     m.c = uiColors()
@@ -292,8 +293,8 @@ sub fillPane(category as string)
             rows.Push(settingRow(row.kind, row.label, row.value, icon))
         end for
         rows.Push(settingRow("language", t("settings.language.title"), languageShown(), "globe"))
-        rows.Push(settingRow("dateFormat", t("settings.dateFormat.title"), dateFormatLabel(fmtDateFormat()), "calendar-days"))
-        rows.Push(settingRow("timeFormat", t("settings.timeFormat.title"), timeFormatLabel(fmtTimeFormat()), "clock"))
+        rows.Push(settingRow("dateFormat", t("settings.dateFormat.title"), dateFormatLabel(fmtDateChoice()), "calendar-days"))
+        rows.Push(settingRow("timeFormat", t("settings.timeFormat.title"), timeFormatLabel(fmtTimeChoice()), "clock"))
         rows.Push(settingRow("history", t("settings.rows.history"), "", "history"))
         rows.Push(settingRow("sortLibraries", t("settings.rows.sortLibraries"), "", "arrow-up-down"))
         if m.household.Count() > 1
@@ -690,19 +691,21 @@ end sub
 ' --- Date format and Time format ---
 
 ' A date format's name: today's date as it writes it ("5 Dec 2026",
-' "05.12.2026"), "Automatic (Dec 5, 2026)" for Automatic.
+' "05.12.2026"), "Automatic (Dec 5, 2026)" for Automatic, which writes
+' the server's default when it has one.
 function dateFormatLabel(format as string) as string
-    example = fmtToday("full", format)
+    example = fmtToday("full", fmtDateFormatWith(format, fmtServerDateFormat()))
     if format = "auto" then return t("settings.dateFormat.automatic", { example: example })
     return example
 end function
 
 ' A time format's name, with the time now as it writes it: "Automatic
-' (21:05)", "24-hour (21:05)", "12-hour (9:05 PM)".
+' (21:05)", "24-hour (21:05)", "12-hour (9:05 PM)"; Automatic's is the
+' server's default when it has one.
 function timeFormatLabel(format as string) as string
     now = CreateObject("roDateTime")
     now.ToLocalTime()
-    example = fmtClockText(now.GetHours(), now.GetMinutes(), not fmtUses24Hours(fmtAutomatic24(), format))
+    example = fmtClockText(now.GetHours(), now.GetMinutes(), not fmtUses24Hours(fmtAutomatic24(), fmtTimeFormatWith(format, fmtServerTimeFormat())))
     if format = "24" then return t("settings.timeFormat.hours24", { example: example })
     if format = "12" then return t("settings.timeFormat.hours12", { example: example })
     return t("settings.timeFormat.automatic", { example: example })
@@ -712,10 +715,10 @@ end function
 sub openFormats(kind as string)
     say("")
     formats = fmtDateFormats()
-    current = fmtDateFormat()
+    current = fmtDateChoice()
     if kind = "timeFormat"
         formats = fmtTimeFormats()
-        current = fmtTimeFormat()
+        current = fmtTimeChoice()
     end if
     choice = { title: t("settings." + kind + ".title"), labels: [], values: [], hints: [], current: 0 }
     for each format in formats
