@@ -17,7 +17,7 @@ use crate::auth::AuthUser;
 use crate::catalog::{self, ItemRow, ME_CTE, VISIBLE, VISIBLE_ITEMS};
 use crate::db::Db;
 use crate::events::ServerEvent;
-use crate::library::LibraryRow;
+use crate::library::{LibraryKind, LibraryRow};
 use crate::listing::{SectionQuery, parse_sort, people_role, sort_rows, sort_values};
 use crate::people;
 use crate::state::AppState;
@@ -999,20 +999,9 @@ pub async fn home_recently_added(
     let libraries = visible_libraries(&state, &user).await?;
     let section = params.parse::<i64>("sectionID");
     let wanted = params.get("type").and_then(kind_for_number);
-    let newest = Params(vec![("sort".into(), "addedAt:desc".into()), ("limit".into(), "50".into())]);
     let mut rows = Vec::new();
     for lib in libraries.iter().filter(|l| section.is_none_or(|s| s == l.id)) {
-        match wanted {
-            // The shows with the newest episodes, as without a type, not the
-            // newest shows.
-            Some("show") if kinds_of(lib).contains(&"show") => rows.extend(recent_rows(&state, &user, lib, 50).await?),
-            Some(kind) if kinds_of(lib).contains(&kind) => {
-                let query = SectionQuery::new(lib.id, kind, &newest)?;
-                rows.extend(query.page(&state.db, user.id, &Page::default()).await?.0);
-            }
-            Some(_) => {}
-            None => rows.extend(recent_rows(&state, &user, lib, 50).await?),
-        }
+        rows.extend(newest_of(&state, &user, lib, wanted).await?);
     }
     catalog::sort_newest_added(&state.db, &mut rows).await?;
     let (rows, total) = page.apply(rows);
@@ -1029,10 +1018,56 @@ pub async fn section_recently_added(
     page: Page,
 ) -> PlexResult<Node> {
     let (lib, libraries) = library_for(&state, &user, &id).await?;
-    let rows = recent_rows(&state, &user, &lib, 50).await?;
-    let (rows, total) = page.apply(rows);
+    // A TV section's are its newest episodes, as Plex lists them, and tools
+    // that tell of new episodes read them here; `type=2` asks for its shows.
+    let default = match lib.kind() {
+        LibraryKind::Movies => Some("movie"),
+        LibraryKind::Shows => Some("episode"),
+        LibraryKind::Music => Some("album"),
+        LibraryKind::Audiobooks => None,
+    };
+    let wanted = params.get("type").and_then(kind_for_number).or(default);
+    let (rows, total) = match wanted {
+        // Titles of one kind go back as far as their pages ask, as those
+        // tools page back to the last time they looked; a request without
+        // a page gets the newest 50.
+        Some(kind) if kind != "show" && kinds_of(&lib).contains(&kind) => {
+            let newest = Params(vec![("sort".into(), "addedAt:desc".into())]);
+            let page = Page { size: Some(page.size.unwrap_or(50)), ..page };
+            SectionQuery::new(lib.id, kind, &newest)?.page(&state.db, user.id, &page).await?
+        }
+        _ => page.apply(newest_of(&state, &user, &lib, wanted).await?),
+    };
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(Some(&lib), &info, nodes, total, &page))
+    let mut mc = list_container(Some(&lib), &info, nodes, total, &page).attr("title2", "Recently Added");
+    if let Some(kind) = wanted {
+        mc = mc.attr("viewGroup", plex_type(kind));
+    }
+    if wanted == Some("episode") {
+        // Episodes of several seasons and shows.
+        mc = mc.attr("mixedParents", true);
+    }
+    Ok(mc)
+}
+
+/// The 50 newest items of `lib` of the kind `wanted`, or its Recently Added
+/// row's without one. Shows are those with the newest episodes, as in the
+/// row, not the newest shows; a kind the library doesn't hold has none.
+async fn newest_of(
+    state: &AppState,
+    user: &AuthUser,
+    lib: &LibraryRow,
+    wanted: Option<&str>,
+) -> PlexResult<Vec<ItemRow>> {
+    match wanted {
+        Some(kind) if !kinds_of(lib).contains(&kind) => Ok(Vec::new()),
+        None | Some("show") => recent_rows(state, user, lib, 50).await,
+        Some(kind) => {
+            let newest = Params(vec![("sort".into(), "addedAt:desc".into()), ("limit".into(), "50".into())]);
+            let query = SectionQuery::new(lib.id, kind, &newest)?;
+            Ok(query.page(&state.db, user.id, &Page::default()).await?.0)
+        }
+    }
 }
 
 pub(super) fn hub(identifier: String, title: String, hub_type: &str, key: Option<String>, items: Vec<Node>) -> Node {

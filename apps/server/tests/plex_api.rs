@@ -416,6 +416,17 @@ async fn hubs_and_on_deck() {
     assert_eq!(identifiers(&app.plex_json(&format!("/hubs/sections/{music}"), &admin).await), ["music.recentlyadded"]);
     let counted = app.plex_json(&format!("/hubs/sections/{movies}?count=2"), &admin).await;
     assert_eq!(counted["Hub"][0]["size"], json!(2));
+    // TV's Recently Added opens its shows, as the hub holds them and Plex's
+    // does; the section's own list is of episodes.
+    let key = |hubs: &Value, identifier: &str| -> Value {
+        hubs["Hub"].as_array().unwrap().iter().find(|h| h["hubIdentifier"] == identifier).unwrap()["key"].clone()
+    };
+    let tv_hubs = app.plex_json(&format!("/hubs/sections/{tv}"), &admin).await;
+    assert_eq!(key(&tv_hubs, "tv.recentlyadded"), json!(format!("/hubs/home/recentlyAdded?type=2&sectionID={tv}")));
+    let movie_hubs = app.plex_json(&format!("/hubs/sections/{movies}"), &admin).await;
+    assert_eq!(key(&movie_hubs, "movie.recentlyadded"), json!(format!("/library/sections/{movies}/recentlyAdded")));
+    let home = app.plex_json("/hubs", &admin).await;
+    assert_eq!(key(&home, "home.television.recent"), json!(format!("/hubs/home/recentlyAdded?type=2&sectionID={tv}")));
 
     // Home hubs, narrowed to some sections or hubs.
     let home = app.plex_json(&format!("/hubs?contentDirectoryID={music}"), &admin).await;
@@ -497,6 +508,87 @@ async fn recently_added_shows_are_those_with_the_newest_episodes() {
     let hub = app.plex_json(&format!("/hubs/home/recentlyAdded?type=2&sectionID={tv}"), &admin).await;
     let titles = plex_titles(&hub);
     assert_eq!((titles.len(), titles.first().map(String::as_str)), (50, Some("Show 00")));
+}
+
+#[tokio::test]
+async fn a_tv_sections_recently_added_lists_its_newest_episodes() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    for n in 1..=3 {
+        app.media_file(&format!("tv/Old (2001)/Season 01/Old - S01E0{n} - Old {n}.mkv"), 1024);
+        app.media_file(&format!("tv/New (2020)/Season 02/New - S02E0{n} - New {n}.mkv"), 1024);
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    // Old's last episode came after all of New's.
+    let db = &app.state.db.write;
+    for (title, added) in [("Old 1", 1001), ("Old 2", 1002), ("New 1", 5001), ("New 2", 5002), ("New 3", 5003)] {
+        sqlx::query("UPDATE items SET added_at = ? WHERE title = ?").bind(added).bind(title).execute(db).await.unwrap();
+    }
+    sqlx::query("UPDATE items SET added_at = 9000 WHERE title = 'Old 3'").execute(db).await.unwrap();
+
+    let recent = app.plex_json(&format!("/library/sections/{tv}/recentlyAdded"), &admin).await;
+    assert_eq!(plex_titles(&recent), ["Old 3", "New 3", "New 2", "New 1", "Old 2", "Old 1"]);
+    assert_eq!((&recent["viewGroup"], &recent["mixedParents"]), (&json!("episode"), &json!(true)));
+    let first = &recent["Metadata"][0];
+    assert_eq!(first["type"], json!("episode"));
+    assert_eq!(
+        (&first["grandparentTitle"], &first["parentIndex"], &first["index"]),
+        (&json!("Old"), &json!(1), &json!(3))
+    );
+
+    // Pages reach past the newest, with how many there are.
+    let page = app
+        .plex_json(
+            &format!("/library/sections/{tv}/recentlyAdded?X-Plex-Container-Start=4&X-Plex-Container-Size=4"),
+            &admin,
+        )
+        .await;
+    assert_eq!(plex_titles(&page), ["Old 2", "Old 1"]);
+    assert_eq!((&page["totalSize"], &page["offset"]), (&json!(6), &json!(4)));
+
+    // Shows are there by asking for them, those with the newest episodes
+    // first, as in Recently Added's hub.
+    let shows = app.plex_json(&format!("/library/sections/{tv}/recentlyAdded?type=2"), &admin).await;
+    assert_eq!(plex_titles(&shows), ["Old", "New"]);
+    assert_eq!(shows["viewGroup"], json!("show"));
+    // A kind the section doesn't hold has nothing.
+    let films = app.plex_json(&format!("/library/sections/{tv}/recentlyAdded?type=1"), &admin).await;
+    assert_eq!(films["size"], json!(0));
+
+    // Episodes of a show above someone's age limit aren't theirs.
+    app.set_rating("Old", Some("R")).await;
+    app.set_rating("New", Some("PG")).await;
+    let (kid, _) = app.user(&admin, "kid", json!({"max_age": 12})).await;
+    let theirs = app.plex_json(&format!("/library/sections/{tv}/recentlyAdded"), &kid).await;
+    assert_eq!(plex_titles(&theirs), ["New 3", "New 2", "New 1"]);
+    assert_eq!(theirs["totalSize"], json!(3));
+}
+
+#[tokio::test]
+async fn a_movie_sections_recently_added_comes_by_pages() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 1024);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    sqlx::query(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+         INSERT INTO items (library_id, kind, key, title, sort_title, added_at, updated_at)
+         SELECT ?, 'movie', 'movie:more:' || i, 'More ' || i, 'more ' || i, i, 0 FROM n",
+    )
+    .bind(movies)
+    .execute(&app.state.db.write)
+    .await
+    .unwrap();
+    let uri = format!("/library/sections/{movies}/recentlyAdded");
+    // Without a page, the newest 50, and how many there are.
+    let newest = app.plex_json(&uri, &admin).await;
+    assert_eq!(
+        (&newest["size"], &newest["totalSize"], &newest["viewGroup"]),
+        (&json!(50), &json!(61), &json!("movie"))
+    );
+    // Pages reach the oldest (Film, scanned now, is the newest).
+    let last = app.plex_json(&format!("{uri}?X-Plex-Container-Start=58&X-Plex-Container-Size=50"), &admin).await;
+    assert_eq!(plex_titles(&last), ["More 3", "More 2", "More 1"]);
 }
 
 #[tokio::test]

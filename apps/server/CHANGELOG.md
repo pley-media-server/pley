@@ -16,6 +16,9 @@ describes how they are made.
 
 ### Fixed
 
+- In the Plex-compatible API, a TV library's Recently Added list holds its
+  newest episodes, as Plex's does, and every library's goes back page by
+  page past the newest 50.
 - On Rockchip boards whose RGA device has a group of its own, Docker's
   `setup.sh` gives Pley that group, so video decodes on the chip.
 - Rockchip boards decode video on the chip whenever their start-up tests
