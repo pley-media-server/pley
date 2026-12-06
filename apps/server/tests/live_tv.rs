@@ -1438,11 +1438,11 @@ async fn a_guide_that_ends_early_keeps_the_programs_it_had() {
     }
 }
 
-/// A guide that ends before its `</tv>`, read when the source has no
-/// programs to keep: those that came are shown, and its source says it broke
-/// off, to be read again soon.
+/// A guide that ends before its `</tv>`, with as many programs as the source
+/// has or more: those that came are shown, as a read whose source says the
+/// guide broke off, and the next read of it, cut alike, replaces them.
 #[tokio::test]
-async fn a_guide_that_ends_early_shows_what_came_when_there_is_nothing_to_keep() {
+async fn a_guide_that_always_ends_early_shows_what_came() {
     let (base, _provider) = provider().await;
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
@@ -1451,22 +1451,29 @@ async fn a_guide_that_ends_early_shows_what_came_when_there_is_nothing_to_keep()
     });
     let added = app.post("/api/live/sources", &admin, input).await;
     assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let source_id = added.body["id"].as_i64().unwrap();
+    let read = wait_until_read(&app, &admin).await;
+    let said = "the guide broke off before its end (channels: 2, programs: 1): the programs that came are shown";
+    assert_eq!(read["guide_error"], said, "{read}");
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let one = channels.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap()["id"].as_i64().unwrap();
+    assert_eq!(on_now(&app, &admin, one).await["title"], "Cut Short");
+
+    // Read again, a second on, as a read's time is in seconds: cut alike, it
+    // has as many programs as the source, and replaces them.
+    tokio::time::sleep(Duration::from_millis(1_100)).await;
+    let refresh = app.post(&format!("/api/live/sources/{source_id}/refresh"), &admin, json!({})).await;
+    assert_eq!(refresh.status, StatusCode::ACCEPTED);
     let mut source = Value::Null;
     for _ in 0..100 {
         source = app.get("/api/live/sources", &admin).await.body[0].clone();
-        if source["guide_error"].is_string() && source["refreshing"] == false {
+        if source["guide_at"] != read["guide_at"] && source["refreshing"] == false {
             break;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    assert_eq!(
-        source["guide_error"],
-        "the guide broke off before its end (channels: 2, programs: 1): the programs that came are shown",
-        "{source}"
-    );
-    assert!(source["guide_at"].is_null(), "a guide that broke off isn't a read: {source}");
-    let channels = app.get("/api/live/channels", &admin).await.body;
-    let one = channels.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap()["id"].as_i64().unwrap();
+    assert_ne!(source["guide_at"], read["guide_at"], "read again: {source}");
+    assert_eq!(source["guide_error"], said, "{source}");
     assert_eq!(on_now(&app, &admin, one).await["title"], "Cut Short");
 }
 
