@@ -886,10 +886,10 @@ which libraries could be grouped (`/UserViews/GroupingOptions`) are given
 the user's movie and TV libraries, as Jellyfin gives them, and Pley's
 views stay as they are. `/Library/MediaFolders`, which tools such as
 LatestArr ask for to offer a choice of libraries, lists the libraries the
-token's account may open, the same as `/UserViews`, sorted by name as
-Jellyfin sorts them. Jellyfin lists every library there to its
-administrators, with keys that are server-wide; a token here is one
-account's. None is hidden, so `IsHidden=true` finds none.
+token's account may open, the same as `/UserViews`, sorted by name.
+Jellyfin lists every library there to its administrators, with keys that
+are server-wide; a token here is one account's. None is hidden, so
+`IsHidden=true` finds none.
 `/Library/VirtualFolders`, the libraries' folders on disk, is Jellyfin's
 for administrators and answers `403` here, as Jellyfin answers everyone
 else. `/Plugins` and `/Packages`, where apps look for a plugin of their

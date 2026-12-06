@@ -312,8 +312,8 @@ async fn apps_loading_their_home_screen_get_grouping_options_and_no_folders_or_p
 }
 
 /// What tools that offer a choice of libraries ask for (LatestArr): the
-/// account's libraries, sorted by name as Jellyfin sorts them, none hidden,
-/// and no folders on disk. Their ids are the views', for `ParentId`.
+/// account's libraries, sorted by name, none hidden, and no folders on
+/// disk. Their ids are the views', for `ParentId`.
 #[tokio::test]
 async fn tools_choosing_libraries_get_the_accounts_media_folders() {
     let w = world().await;

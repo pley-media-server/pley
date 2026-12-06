@@ -41,8 +41,8 @@ describes how they are made.
 - Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
   turned on where `/dev/mali0` has the same group as Rockchip's devices.
 - In the Jellyfin-compatible API, `/Library/MediaFolders` lists the
-  libraries the token's account may open, so tools such as LatestArr can
-  offer a choice of them.
+  libraries the token's account may open, and LatestArr's library picker
+  shows them.
 
 ## [0.1.22] - 2026-12-04
 
