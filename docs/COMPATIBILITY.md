@@ -676,7 +676,9 @@ An app signs in with a Pley account's name and password
 (`POST /Users/AuthenticateByName` with `Username` and `Pw`). The answer's
 `AccessToken` is a token for other apps (`pley_ct_…`) that may play, from
 anywhere, named after the app and its device as its `Authorization` header
-gives them ("Findroid on Phone"). No session of Pley's is made.
+gives them ("Findroid on Phone"). No session of Pley's is made. Wherever
+the API gives a user, their `Name` is the account's username, the name it
+signs in with, as Jellyfin's is, not its display name.
 
 Signing in goes through the checks of Pley's own sign-in: attempt limits
 per name and address, and disabled accounts (`403`). An account with
@@ -887,10 +889,16 @@ closes once it ends.
 Jellyfin's grouping of libraries into views isn't offered: apps asking
 which libraries could be grouped (`/UserViews/GroupingOptions`) are given
 the user's movie and TV libraries, as Jellyfin gives them, and Pley's
-views stay as they are. `/Library/VirtualFolders`, the libraries' folders
-on disk, is Jellyfin's for administrators and answers `403` here, as
-Jellyfin answers everyone else. `/Plugins` and `/Packages`, where apps
-look for a plugin of their own (Infuse's library mode does), list none.
+views stay as they are. `/Library/MediaFolders`, which tools such as
+LatestArr ask for to offer a choice of libraries, lists the libraries the
+token's account may open, the same as `/UserViews`, sorted by name.
+Jellyfin lists every library there to its administrators, with keys that
+are server-wide; a token here is one account's. None is hidden, so
+`IsHidden=true` finds none.
+`/Library/VirtualFolders`, the libraries' folders on disk, is Jellyfin's
+for administrators and answers `403` here, as Jellyfin answers everyone
+else. `/Plugins` and `/Packages`, where apps look for a plugin of their
+own (Infuse's library mode does), list none.
 
 ### Playlists and collections
 
@@ -990,7 +998,7 @@ monitor Pley's address and the token as its API key.
 |---|---|
 | Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
 | Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `/Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
-| Browsing | `GET /UserViews`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
+| Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
 | Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |

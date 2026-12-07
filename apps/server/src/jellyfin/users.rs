@@ -141,6 +141,8 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
 /// who they are (name, id, picture), and none of their preferences, rights,
 /// password or dates: monitors and tools that import users need no more,
 /// and a token's owner can't sign in as them.
+/// `Name` is the username, the name one signs in with, as Jellyfin's is:
+/// tools that import users take it as the username, not the display name.
 fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Option<&AuthUser>) -> UserDto {
     let own = caller.is_some();
     let allows = |scope| caller.is_some_and(|user| user.compatibility_allows(scope));
@@ -157,7 +159,7 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
         false => (None, None),
     };
     UserDto {
-        name: account.name.clone(),
+        name: account.username.clone(),
         server_id: jellyfin.server_id.clone(),
         id: jellyfin.ids.of(Kind::User, account.id),
         primary_image_tag: account.avatar_url.as_deref().map(tag_of),

@@ -36,6 +36,8 @@ describes how they are made.
 - A Live TV source's In the guide, in Settings, counts the channels people
   see, not the hidden ones, and says how many of them have a guide, such as
   47 of 2,765 channels.
+- In the Jellyfin-compatible API, a user's `Name` is the username they sign
+  in with, and Jellyfin apps show it.
 - In the Plex-compatible API, a TV library's Recently Added list holds its
   newest episodes, as Plex's does, and every library's goes back page by
   page past the newest 50. Recently Added across the server lists new
@@ -49,6 +51,9 @@ describes how they are made.
   devices, and a test that fails by chance is retried.
 - Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
   turned on where `/dev/mali0` has the same group as Rockchip's devices.
+- In the Jellyfin-compatible API, `/Library/MediaFolders` lists the
+  libraries the token's account may open, and LatestArr's library picker
+  shows them.
 - In the Jellyfin-compatible API, a token that may See everyone's activity
   lists every account at `/Users`, as the Plex-compatible API does.
   Neither lists disabled accounts.
