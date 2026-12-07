@@ -528,7 +528,7 @@
       "managedText": "Bez hasła: profil dziecka lub gościa, na który przełączasz się ze swojego profilu.",
       "administrator": "Administrator",
       "username": "Nazwa użytkownika",
-      "usernameManagedHint": "W profilach zarządzanych używana tylko wewnętrznie.",
+      "usernameManagedHint": "Profile zarządzane nie logują się za jej pomocą, ale narzędzia takie jak Tautulli mogą ją pokazywać.",
       "displayName": "Wyświetlana nazwa",
       "displayNameHint": "Wyświetlana w przełączniku profili i w menu.",
       "password": "Hasło",

@@ -518,7 +518,7 @@
       "managedText": "Kein Passwort: ein Kind oder Gast, zu dem du von deinem Profil aus wechselst.",
       "administrator": "Administrator",
       "username": "Benutzername",
-      "usernameManagedHint": "Bei verwalteten Profilen nur intern genutzt.",
+      "usernameManagedHint": "Verwaltete Profile melden sich nicht damit an, Tools wie Tautulli können ihn aber anzeigen.",
       "displayName": "Anzeigename",
       "displayNameHint": "Wird im Profilwechsler und in Menüs angezeigt.",
       "password": "Passwort",

@@ -333,10 +333,12 @@ other apps (`pley_ct_…`), never with a session's
   playback) only for an administrator, checked at every request, so a role
   taken away takes them at once. Each is checked by name where it applies:
   no such token is ever an administrator. No scope administers accounts,
-  sign-in or the server's settings, and the Jellyfin-compatible API takes
-  every token for what `play` allows, and one with `manage` for collections and editing
-  metadata: it lists no one but the caller, a user id in a path must be its
-  own, and a playlist is its owner's alone. A picture it is sent to fetch
+  sign-in or the server's settings. The Jellyfin-compatible API takes every
+  token for what `play` allows, one with `manage` for collections and
+  editing metadata, and one with `activity` for everyone's sessions and
+  accounts: it lists other accounts, but not disabled ones, by username,
+  id and picture alone, and only to such a token. Any other user id in a
+  path must be the caller's own, and a playlist is its owner's alone. A picture it is sent to fetch
   must be on one of the hosts Pley takes pictures from, as on the
   Plex-compatible API.
 - A token may be limited to addresses and networks (or the home network).

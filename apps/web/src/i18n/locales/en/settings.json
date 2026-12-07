@@ -518,7 +518,7 @@
       "managedText": "No password: a child or guest you switch to from your profile.",
       "administrator": "Administrator",
       "username": "Username",
-      "usernameManagedHint": "Only used internally for managed profiles.",
+      "usernameManagedHint": "Managed profiles don't sign in with it, but tools such as Tautulli may show it.",
       "displayName": "Display name",
       "displayNameHint": "Shown in the profile switcher and menus.",
       "password": "Password",

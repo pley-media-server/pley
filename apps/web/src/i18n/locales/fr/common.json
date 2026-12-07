@@ -212,7 +212,7 @@
     },
     "activity": {
       "label": "Voir l’activité de tout le monde",
-      "hint": "Pour des outils comme Tautulli."
+      "hint": "Pour des outils comme Tautulli. Ils voient chaque compte et profil, son nom, son image et ce qu’il regarde."
     },
     "manage": {
       "label": "Gérer les bibliothèques",

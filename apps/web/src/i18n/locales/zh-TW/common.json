@@ -200,7 +200,7 @@
     },
     "activity": {
       "label": "檢視所有人的活動",
-      "hint": "供 Tautulli 等工具使用。"
+      "hint": "供 Tautulli 等工具使用。它們能看到每個帳戶和設定檔的名稱、頭像及觀看內容。"
     },
     "manage": {
       "label": "管理媒體庫",

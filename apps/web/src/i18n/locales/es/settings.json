@@ -523,7 +523,7 @@
       "managedText": "Sin contraseña: un niño o un invitado al que cambias desde tu perfil.",
       "administrator": "Administrador",
       "username": "Nombre de usuario",
-      "usernameManagedHint": "Solo se usa internamente en los perfiles gestionados.",
+      "usernameManagedHint": "Los perfiles gestionados no inician sesión con él, pero herramientas como Tautulli pueden mostrarlo.",
       "displayName": "Nombre visible",
       "displayNameHint": "Se muestra en el selector de perfiles y en los menús.",
       "password": "Contraseña",

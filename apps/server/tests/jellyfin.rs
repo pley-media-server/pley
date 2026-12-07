@@ -1355,8 +1355,13 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
 async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    // An administrator too, whose rights and access aren't the token's to see.
-    let (bob, bob_id) = app.user(admin, "bob", json!({"is_admin": true})).await;
+    // A managed profile, made before bob: Pley's own order puts it last.
+    let kid = app.post("/api/users", admin, json!({"username": "kid", "display_name": "Abby", "managed": true})).await;
+    assert_eq!(kid.status, StatusCode::CREATED, "{:?}", kid.body);
+    let kids = app.jf_ids().of(pley::jellyfin::ids::Kind::User, kid.body["id"].as_i64().unwrap());
+    // An administrator too, whose rights and access aren't the token's to see,
+    // with a display name the list doesn't give.
+    let (bob, bob_id) = app.user(admin, "bob", json!({"is_admin": true, "display_name": "Robert"})).await;
     sqlx::query("UPDATE users SET audio_language = 'fra' WHERE id = ?")
         .bind(bob_id)
         .execute(&app.state.db.write)
@@ -1375,7 +1380,10 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
     assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
     let users = listed.body.as_array().unwrap();
     let names: HashSet<&str> = users.iter().map(|u| u["Name"].as_str().unwrap()).collect();
-    assert_eq!(names, HashSet::from(["admin", "bob"]), "{}", listed.text());
+    assert_eq!(names, HashSet::from(["admin", "bob", "kid"]), "usernames, {}", listed.text());
+    // By id, as made, not by display name with managed profiles last.
+    let ids: Vec<&Value> = users.iter().map(|u| &u["Id"]).collect();
+    assert_eq!(ids, [&json!(mine), &json!(kids), &json!(bobs)]);
     let plex = app.plex_json("/accounts", &monitor).await;
     let plex_names: HashSet<&str> =
         plex["Account"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap()).collect();

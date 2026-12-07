@@ -523,7 +523,7 @@
       "managedText": "Sans mot de passe : un enfant ou un invité vers qui vous basculez depuis votre profil.",
       "administrator": "Administrateur",
       "username": "Nom d’utilisateur",
-      "usernameManagedHint": "Utilisé seulement en interne pour les profils gérés.",
+      "usernameManagedHint": "Les profils gérés ne s’en servent pas pour se connecter, mais des outils comme Tautulli peuvent l’afficher.",
       "displayName": "Nom affiché",
       "displayNameHint": "Affiché dans le sélecteur de profil et les menus.",
       "password": "Mot de passe",

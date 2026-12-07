@@ -365,7 +365,10 @@ async fn me(
 /// Plex-compatible API: activity monitors and tools that import users take
 /// people from it. Others are listed by who they are alone ([`dto_of`]),
 /// and a disabled account not at all: it can't sign in or play, and an
-/// administrator may have disabled it to keep it out of sight.
+/// administrator may have disabled it to keep it out of sight. They go by
+/// id, as `/accounts` lists them: Pley's order, managed profiles last and
+/// the rest by display name, would tell which are children's profiles and
+/// hint at names the list doesn't give.
 async fn users(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
@@ -374,8 +377,9 @@ async fn users(
     if !user.compatibility_allows(compatibility::Scope::Activity) {
         return Ok(Json([user_dto(&state, &jellyfin, &user).await?]).into_response());
     }
-    let accounts: Vec<_> =
+    let mut accounts: Vec<_> =
         crate::accounts::users(&state.db).await?.into_iter().filter(|account| !account.disabled).collect();
+    accounts.sort_by_key(|account| account.id);
     if !accounts.iter().any(|account| account.id == user.id) {
         return Err(JfError::Unauthorized);
     }

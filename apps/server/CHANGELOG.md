@@ -56,7 +56,8 @@ describes how they are made.
   shows them.
 - In the Jellyfin-compatible API, a token that may See everyone's activity
   lists every account at `/Users`, as the Plex-compatible API does.
-  Neither lists disabled accounts.
+  Neither lists disabled accounts. Making such a token says the tool sees
+  every account and profile by name and picture, and what each one watches.
 
 ## [0.1.22] - 2026-12-04
 

@@ -513,7 +513,7 @@
       "managedText": "無密碼：從你的設定檔切換過去的兒童或訪客。",
       "administrator": "管理員",
       "username": "使用者名稱",
-      "usernameManagedHint": "僅供受管理的設定檔內部使用。",
+      "usernameManagedHint": "受管理的設定檔不用它登入，但 Tautulli 等工具可能會顯示它。",
       "displayName": "顯示名稱",
       "displayNameHint": "顯示在設定檔切換器和選單中。",
       "password": "密碼",

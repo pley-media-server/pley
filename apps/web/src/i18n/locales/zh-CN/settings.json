@@ -513,7 +513,7 @@
       "managedText": "无密码：从你的配置文件切换过去的儿童或访客。",
       "administrator": "管理员",
       "username": "用户名",
-      "usernameManagedHint": "仅供受管理的配置文件内部使用。",
+      "usernameManagedHint": "受管理的配置文件不用它登录，但 Tautulli 等工具可能会显示它。",
       "displayName": "显示名称",
       "displayNameHint": "显示在配置文件切换器和菜单中。",
       "password": "密码",

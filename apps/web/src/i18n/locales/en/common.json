@@ -206,7 +206,7 @@
     },
     "activity": {
       "label": "See everyone's activity",
-      "hint": "For tools such as Tautulli."
+      "hint": "For tools such as Tautulli. They see every account and profile by name and picture, and what each one watches."
     },
     "manage": {
       "label": "Manage libraries",
