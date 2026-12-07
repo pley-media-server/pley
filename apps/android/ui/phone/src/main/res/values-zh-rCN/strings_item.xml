@@ -92,15 +92,28 @@
     <string name="item_action_delete">删除…</string>
     <string name="item_deleting">正在删除…</string>
     <string name="item_delete_movie_title">删除这部电影？</string>
+    <string name="item_delete_show_title">删除这部剧集？</string>
     <string name="item_delete_season_title">删除这一季？</string>
     <string name="item_delete_episode_title">删除这一集？</string>
-    <string name="item_delete_movie_body">%1$s的文件将从磁盘上删除。此操作无法撤销。</string>
-    <string name="item_delete_season_body">%2$s%1$s每一集的文件将从磁盘上删除。此操作无法撤销。</string>
-    <string name="item_delete_episode_body">%1$s的文件将从磁盘上删除。此操作无法撤销。</string>
+    <plurals name="item_delete_size">
+        <item quantity="other">%1$d 个文件，%2$s</item>
+    </plurals>
+    <string name="item_delete_with">删除文件的方式</string>
+    <string name="item_delete_by_arr_hint">移到它的回收站（如有）</string>
+    <string name="item_delete_by_pley_hint">从磁盘永久删除</string>
+    <string name="item_delete_only_arr">%1$s 将删除这些文件，如有回收站则移到回收站。</string>
+    <string name="item_delete_only_pley">Pley 将从磁盘删除这些文件。此操作无法撤销。</string>
+    <string name="item_delete_no_way">目前两者都无法删除这些文件。</string>
+    <string name="item_delete_in_service">在 %1$s 中</string>
+    <string name="item_delete_unmonitor">取消监控</string>
+    <string name="item_delete_remove">移除</string>
+    <string name="item_delete_keep">保持不变</string>
+    <string name="item_delete_unmonitor_hint">这样 %1$s 不会再次下载它。</string>
+    <string name="item_delete_keep_hint">%1$s 可能会再次下载它。</string>
+    <string name="item_delete_remove_radarr_hint">从 Radarr 移除这部电影，并阻止导入列表再次添加它。</string>
+    <string name="item_delete_remove_sonarr_hint">剧集没有剩余文件时，将其从 Sonarr 移除，并阻止导入列表再次添加它。在此之前，已删除的内容将取消监控。</string>
+    <string name="item_delete_nothing">未删除任何内容：%1$s</string>
     <string name="item_delete_confirm">删除</string>
-    <string name="item_delete_from_arr">同时从 %1$s 中移除</string>
-    <string name="item_delete_from_radarr_hint">将电影从 Radarr 中移除，以免再次下载。不勾选时，Radarr 会保留它，并可能再次下载。</string>
-    <string name="item_delete_from_sonarr_hint">在 Sonarr 中取消监控这些剧集，以免再次下载；剧集没有剩余文件时，将其从 Sonarr 中移除。</string>
     <string name="item_deleted">已删除“%1$s”</string>
 
     <!-- Person pages (PersonPage.tsx). -->

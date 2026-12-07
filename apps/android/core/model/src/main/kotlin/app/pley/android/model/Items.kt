@@ -220,16 +220,11 @@ data class ItemDetail(
     /** In the profile's My List (movies and shows). */
     val inWatchlist: Boolean = false,
     /**
-     * This request may delete the title, files included: movies, seasons
-     * and episodes, for an administrator's sign-in that the server allows
-     * `server`, where the server's settings let administrators delete.
+     * This request may delete the title, files included: movies, shows,
+     * seasons and episodes, for an administrator's sign-in that the server
+     * allows `server`, where the server's settings let someone delete it.
      */
     val deletable: Boolean = false,
-    /**
-     * Where [deletable], the connected service it may be removed from too:
-     * `"radarr"` or `"sonarr"`; `null` where neither is connected.
-     */
-    val deleteLeaves: String? = null,
     /** Audiobooks only: who wrote and reads it, its series. */
     val book: Book? = null,
 ) {
@@ -295,4 +290,32 @@ data class ItemList(
 @Serializable
 data class MaybeItem(
     val item: ItemSummary? = null,
+)
+
+/**
+ * What deleting a title would do (`GET /api/items/{id}/delete`), for the
+ * confirmation that asks first: how many files and bytes go, who may delete
+ * them, and whether Radarr or Sonarr has the title.
+ */
+@Serializable
+data class DeletePlan(
+    val files: Int = 0,
+    val bytes: Long = 0,
+    /** Who the server's settings let delete it, its default first. */
+    val ways: List<DeleteWay> = emptyList(),
+    /** The service that keeps titles of its kind, where it is connected: `"radarr"` or `"sonarr"`. */
+    val service: String? = null,
+    /** That service has the title: it may be unmonitored or removed there. */
+    val inService: Boolean = false,
+    /** Where it doesn't, or couldn't be asked, why, in the server's words. */
+    val serviceWhy: String? = null,
+)
+
+/** Who may delete a title's files (`"arr"` or `"pley"`), and whether they can; where not, why, in the server's words. */
+@Serializable
+data class DeleteWay(
+    val by: String,
+    val able: Boolean = false,
+    val code: String? = null,
+    val why: String? = null,
 )

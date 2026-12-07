@@ -9,6 +9,7 @@ import app.pley.android.common.AppLanguage
 import app.pley.android.data.AdminAccess
 import app.pley.android.data.DataGraph
 import app.pley.android.data.Loadable
+import app.pley.android.model.DeletePlan
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -141,13 +143,23 @@ sealed interface ItemActionsUiState {
          * on a TV, which has no [ServerAdmin][app.pley.android.data.ServerAdmin].
          */
         val deletable: Boolean = false,
-        /**
-         * Where [deletable], the service the title may be removed from too,
-         * as the confirmation offers: `"radarr"` or `"sonarr"`; `null`
-         * where neither is connected.
-         */
-        val deleteLeaves: String? = null,
     ) : ItemActionsUiState
+}
+
+/**
+ * Delete…'s confirmation, while it is open: what deleting would do, asked
+ * of the server as it opens ([plan] `null` while on its way, [failed] if
+ * asking failed), and why the server last refused, nothing deleted
+ * ([refusal]), for the confirmation to say so and let another choice be
+ * made.
+ */
+data class DeleteConfirmation(
+    val plan: DeletePlan? = null,
+    val failed: Throwable? = null,
+    val refusal: String? = null,
+) {
+    /** Who deletes by default: the first who can, the server's default first. */
+    val firstAble: String? get() = plan?.ways?.firstOrNull { it.able }?.by
 }
 
 /**
@@ -182,6 +194,11 @@ class ItemActionsViewModel(
     /** A delete is on its way: Delete… waits, so it isn't sent twice. */
     val deleting: StateFlow<Boolean> = deletingNow.asStateFlow()
 
+    private val confirmationNow = MutableStateFlow<DeleteConfirmation?>(null)
+
+    /** Delete…'s confirmation, while open ([confirmDelete]); `null` when closed. */
+    val confirmation: StateFlow<DeleteConfirmation?> = confirmationNow.asStateFlow()
+
     /** The sheet, made again when the language shown changes: its subtitle is written in it. */
     val state: StateFlow<ItemActionsUiState> =
         combine(data.items.detail(itemId), data.servers.active, data.admin.access, AppLanguage.shown) { load, origin, access, _ ->
@@ -211,7 +228,6 @@ class ItemActionsViewModel(
             },
             actions = itemActions(item, detail.inWatchlist, continueWatching),
             deletable = manages && detail.deletable && item.kind in DELETABLE_KINDS,
-            deleteLeaves = detail.deleteLeaves?.takeIf { it in ARR_SERVICES },
         )
     }
 
@@ -236,29 +252,79 @@ class ItemActionsViewModel(
     }
 
     /**
-     * Deletes the title, files included (asked first), when
-     * [ItemActionsUiState.Ready.deletable], and with [fromArr], removes it
-     * from [ItemActionsUiState.Ready.deleteLeaves] too: [deleted] tells once
-     * the server took it, [events] why it refused (in its own words). It
-     * runs past the sheet, as the server deletes it anyway.
+     * Opens Delete…'s confirmation, when [ItemActionsUiState.Ready.deletable],
+     * and asks the server what deleting would do: how much goes, who may
+     * delete it and whether they can, and whether Radarr or Sonarr has it.
      */
-    fun delete(fromArr: Boolean = false) {
+    fun confirmDelete() {
         val ready = state.value as? ItemActionsUiState.Ready ?: return
-        if (!ready.deletable || deletingNow.value) return
+        if (!ready.deletable) return
+        confirmationNow.value = DeleteConfirmation()
+        askPlan(ready.item.id)
+    }
+
+    /** Closes Delete…'s confirmation. */
+    fun dismissDelete() {
+        confirmationNow.value = null
+    }
+
+    private fun askPlan(id: Long) {
+        viewModelScope.launch {
+            val asked = try {
+                DeleteConfirmation(plan = data.admin.api().get(DeletePlan.serializer(), listOf("api", "items", id, "delete")))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if ((e as? ApiException)?.status == 403) recheck()
+                DeleteConfirmation(failed = e)
+            }
+            confirmationNow.update { open -> open?.let { asked.copy(refusal = it.refusal) } }
+        }
+    }
+
+    /**
+     * Deletes the title, files included, as its confirmation chose: its
+     * files by [by] (`"arr"` or `"pley"`, of the plan's ways), and in the
+     * service that has it, [inArr] (`"unmonitor"`, `"remove"` or `"keep"`).
+     * [deleted] tells once the server took it, and where some files went
+     * before it failed; a refusal that changed nothing stays in the
+     * confirmation, in the server's words, for another choice. It runs past
+     * the sheet, as the server deletes it anyway.
+     */
+    fun delete(by: String, inArr: String = "keep") {
+        val ready = state.value as? ItemActionsUiState.Ready ?: return
+        val plan = confirmationNow.value?.plan
+        if (!ready.deletable || deletingNow.value || plan?.ways?.any { it.by == by && it.able } != true) return
         deletingNow.value = true
-        val query = if (fromArr && ready.deleteLeaves != null) listOf("from_arr" to "true") else emptyList()
+        val query = listOf("by" to by, "arr" to (if (plan.inService) inArr else "keep"))
         work.launch {
             try {
                 data.admin.api().call("DELETE", listOf("api", "items", ready.item.id), query = query)
+                confirmationNow.value = null
                 deletedChannel.trySend(ready.item)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // The sign-in no longer manages the server (the role or the scope gone): Delete… goes once that's known.
-                if ((e as? ApiException)?.status == 403) recheck()
-                eventChannel.trySend(ItemEvent.Failed(e))
-                // The files went, then Radarr or Sonarr failed: the title is gone all the same.
-                if ((e as? ApiException)?.code == "arr_failed_after") deletedChannel.trySend(ready.item)
+                val code = (e as? ApiException)?.code
+                when {
+                    // Nothing changed: the confirmation says why, and asks again what can be done.
+                    code in NOTHING_DELETED -> {
+                        confirmationNow.update { it?.copy(refusal = e.message) }
+                        askPlan(ready.item.id)
+                    }
+                    // Some or all of the files went: the title's page shows one that's gone.
+                    code == "partly_deleted" || code == "arr_failed_after" -> {
+                        confirmationNow.value = null
+                        eventChannel.trySend(ItemEvent.Failed(e))
+                        deletedChannel.trySend(ready.item)
+                    }
+                    else -> {
+                        // The sign-in no longer manages the server (the role or the scope gone): Delete… goes once that's known.
+                        if ((e as? ApiException)?.status == 403) recheck()
+                        confirmationNow.value = null
+                        eventChannel.trySend(ItemEvent.Failed(e))
+                    }
+                }
             } finally {
                 deletingNow.value = false
             }
@@ -307,10 +373,11 @@ class ItemActionsViewModel(
 internal val OutlivingWork: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 /** The kinds the server deletes. */
-private val DELETABLE_KINDS = setOf(ItemKind.Movie, ItemKind.Season, ItemKind.Episode)
+private val DELETABLE_KINDS = setOf(ItemKind.Movie, ItemKind.Show, ItemKind.Season, ItemKind.Episode)
 
-/** The services a title may be removed from too, as the server names them. */
-private val ARR_SERVICES = setOf("radarr", "sonarr")
+/** The codes of a refused delete that changed nothing. */
+private val NOTHING_DELETED =
+    setOf("arr_not_set", "not_in_arr", "file_not_in_arr", "no_files", "not_in_library", "no_write", "deleting", "arr_failed")
 
 /** A 404: the item or person isn't there for this profile. */
 internal fun Throwable.isNotFound(): Boolean = (this as? ApiException)?.status == 404
