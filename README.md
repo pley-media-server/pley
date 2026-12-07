@@ -18,7 +18,7 @@
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06"><img src="https://img.shields.io/badge/Samsung-0.1.19-0284C7" alt="Samsung 0.1.19"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06"><img src="https://img.shields.io/badge/LG-0.1.20-0284C7" alt="LG 0.1.20"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06"><img src="https://img.shields.io/badge/Kodi-0.1.16-0284C7" alt="Kodi 0.1.16"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04"><img src="https://img.shields.io/badge/Roku-0.1.17-0284C7" alt="Roku 0.1.17"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06"><img src="https://img.shields.io/badge/Roku-0.1.18-0284C7" alt="Roku 0.1.18"></a>
 <!-- /latest releases -->
 </p>
 
