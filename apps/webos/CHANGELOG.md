@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A single press of an arrow moves focus one step, rather than sometimes
+  jumping over the next tile or button.
+
 ## [0.1.20] - 2026-12-06
 
 ### Added

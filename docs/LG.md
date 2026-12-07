@@ -92,9 +92,10 @@ on LG:
   opens it, unless a panel is open. A click on the player's bar seeks
   there. The TV hides the pointer after a while; any key goes back to the
   remote's focus.
-- **A held arrow** moves focus by itself once held 180 ms, then every
-  45 ms on the app's own clock, as in the Samsung app: sooner and more
-  evenly than the TV's repeats, which only say the key is still down.
+- **A held arrow** moves focus by itself once held 400 ms, then every
+  45 ms on the app's own clock, as in the Samsung and Android TV apps:
+  more evenly than the TV's repeats, which only say the key is still
+  down, so a slow press, or one the TV repeats early, moves focus once.
   Rows, pages, lists and grids glide evenly under it, each move running
   into the next, and a tile grows and shrinks with focus at the same
   pace, as in the Samsung app; on Low-tier TVs the glide runs too, and a
