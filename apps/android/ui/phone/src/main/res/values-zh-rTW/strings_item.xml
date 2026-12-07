@@ -88,6 +88,34 @@
     <string name="item_action_go_to_season">前往季</string>
     <string name="item_action_open">開啟</string>
 
+    <!-- Deleting a title (an administrator's phone). -->
+    <string name="item_action_delete">刪除…</string>
+    <string name="item_deleting">正在刪除…</string>
+    <string name="item_delete_movie_title">刪除這部電影？</string>
+    <string name="item_delete_show_title">刪除這部影集？</string>
+    <string name="item_delete_season_title">刪除這一季？</string>
+    <string name="item_delete_episode_title">刪除這一集？</string>
+    <plurals name="item_delete_size">
+        <item quantity="other">%1$d 個檔案，%2$s</item>
+    </plurals>
+    <string name="item_delete_with">刪除檔案的方式</string>
+    <string name="item_delete_by_arr_hint">移到它的資源回收筒（如有）</string>
+    <string name="item_delete_by_pley_hint">從磁碟永久刪除</string>
+    <string name="item_delete_only_arr">%1$s 將刪除這些檔案，如有資源回收筒則移到資源回收筒。</string>
+    <string name="item_delete_only_pley">Pley 將從磁碟刪除這些檔案。此動作無法復原。</string>
+    <string name="item_delete_no_way">目前兩者都無法刪除這些檔案。</string>
+    <string name="item_delete_in_service">在 %1$s 中</string>
+    <string name="item_delete_unmonitor">取消監控</string>
+    <string name="item_delete_remove">移除</string>
+    <string name="item_delete_keep">保持不變</string>
+    <string name="item_delete_unmonitor_hint">這樣 %1$s 不會再次下載它。</string>
+    <string name="item_delete_keep_hint">%1$s 可能會再次下載它。</string>
+    <string name="item_delete_remove_radarr_hint">從 Radarr 移除這部電影，並阻止匯入清單再次加入它。</string>
+    <string name="item_delete_remove_sonarr_hint">影集沒有剩餘檔案時，將其從 Sonarr 移除，並阻止匯入清單再次加入它。在此之前，已刪除的內容將取消監控。</string>
+    <string name="item_delete_nothing">未刪除任何內容：%1$s</string>
+    <string name="item_delete_confirm">刪除</string>
+    <string name="item_deleted">已刪除「%1$s」</string>
+
     <!-- Person pages (PersonPage.tsx). -->
     <string name="person_movies">電影</string>
     <string name="person_shows">影集</string>

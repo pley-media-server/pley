@@ -121,7 +121,8 @@ pub fn router(state: AppState) -> Router {
         .route("/playlists/{id}/items", post(playlists::add))
         .route("/playlists/{id}/items/{entry_id}", delete(playlists::remove))
         .route("/playlists/{id}/order", put(playlists::reorder))
-        .route("/items/{id}", get(items::get).patch(editing::edit))
+        .route("/items/{id}", get(items::get).patch(editing::edit).delete(items::delete))
+        .route("/items/{id}/delete", get(items::delete_plan))
         .route("/items/{id}/matches", get(editing::matches))
         .route("/items/{id}/match", post(editing::rematch))
         .route(

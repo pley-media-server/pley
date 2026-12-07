@@ -55,6 +55,19 @@
       "noTvdbId": "TMDB ne connaît aucun identifiant TheTVDB pour cette série, dont Sonarr a besoin : ajoutez-la à Sonarr à la main",
       "qualityProfile": "choisissez le profil de qualité de {{service}} dans Paramètres → Demandes",
       "rootFolder": "choisissez le dossier racine de {{service}} dans Paramètres → Demandes"
+    },
+    "delete": {
+      "notSet": "{{service}} n’est pas connecté : ajoutez son adresse et sa clé API dans Paramètres → Demandes",
+      "notThere": "{{service}} n’a pas ce titre",
+      "noId": "Pley ne connaît aucun identifiant pour trouver ce titre dans {{service}} : identifiez-le d’abord",
+      "fileNotThere": "{{file}} ne fait pas partie des fichiers de {{service}}, donc {{service}} ne peut pas le supprimer",
+      "noFiles": "ce titre n’a aucun fichier à supprimer",
+      "notInLibrary": "{{file}} n’est dans aucun des dossiers de la bibliothèque, Pley ne le supprimera donc pas",
+      "noWrite": "Pley ne peut pas écrire dans les dossiers de cette bibliothèque, ni donc en supprimer les fichiers",
+      "busy": "ce titre est déjà en cours de suppression",
+      "partly_one": "la suppression s’est arrêtée après {{deleted}} fichier sur {{count}} : {{why}}",
+      "partly_other": "la suppression s’est arrêtée après {{deleted}} des {{count}} fichiers : {{why}}",
+      "arrAfter": "les fichiers ont été supprimés, mais Radarr ou Sonarr a ensuite échoué : {{why}}"
     }
   }
 }

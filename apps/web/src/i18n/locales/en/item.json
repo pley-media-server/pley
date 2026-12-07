@@ -103,7 +103,42 @@
       "season": "Looking for intros and credits in this season…",
       "show": "Looking for intros and credits in every season…",
       "item": "Looking for intros and credits in this item…"
-    }
+    },
+    "delete": "Delete…",
+    "deleteTitle": {
+      "movie": "Delete this movie?",
+      "show": "Delete this show?",
+      "season": "Delete this season?",
+      "episode": "Delete this episode?"
+    },
+    "deleteSize_one": "{{count, number}} file, {{size}}",
+    "deleteSize_other": "{{count, number}} files, {{size}}",
+    "deleteWith": "Delete the files with",
+    "deleteByHint": {
+      "arr": "To its recycle bin, if it has one",
+      "pley": "Deleted from disk for good"
+    },
+    "deleteOnly": {
+      "arr": "{{service}} will delete the files, to its recycle bin if it has one.",
+      "pley": "Pley will delete the files from disk. This can't be undone."
+    },
+    "deleteNoWay": "Neither can delete these files right now.",
+    "deleteInService": "In {{service}}",
+    "deleteThen": {
+      "unmonitor": "Unmonitor it",
+      "remove": "Remove it",
+      "keep": "Leave it as it is"
+    },
+    "deleteThenHint": {
+      "unmonitor": "So {{service}} doesn't download it again.",
+      "remove": {
+        "radarr": "Removes the movie from Radarr, and keeps its import lists from adding it back.",
+        "sonarr": "Removes the show from Sonarr once it has no files left, and keeps its import lists from adding it back. Until then, what's deleted is unmonitored."
+      },
+      "keep": "{{service}} may download it again."
+    },
+    "deleteNothing": "Nothing was deleted: <why>{{why}}</why>",
+    "deleted": "Deleted \"{{title}}\""
   },
   "edit": {
     "menu": {

@@ -764,6 +764,9 @@ add-on's changelog.
   player names the part, not the chapter.
 - Picture subtitles picked in Kodi's player during a converted stream don't
   show; the profile's choice is burned in from the start.
+- No deleting titles: it takes the `server` permission, which the server
+  never gives to a code ([API.md](API.md#deleting-titles)), and Kodi signs
+  in with one.
 - Discover and the requests open in Kodi's lists, not Pley's own screens.
   Approve takes what was asked: no choice of profile, folder or seasons.
   With no title page to stop on, a show partly in a library opens there,

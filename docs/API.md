@@ -329,6 +329,7 @@ interface ItemDetail extends ItemSummary {
   cast: Credit[];                   // actors in billing order; episodes: guest stars; seasons: the show's
   crew: Credit[];                   // creators, directors, writers, producers
   in_watchlist: boolean;            // in the user's My List (movies and shows)
+  deletable: boolean;               // this request may delete it, files included (Deleting titles)
   book?: Book;                      // audiobooks only
 }
 
@@ -1379,7 +1380,9 @@ What apps see:
   and its `devices`, `apps` and `two-step`, `/api/invites`, and what an
   age limit and its exceptions are picked from, `/api/ratings/systems` and
   `/api/labels`) and the dashboard (`/api/system`, `/api/system/resources`,
-  `/api/system/storage` and its `clean`, `/api/transcoder`). It sees and
+  `/api/system/storage` and its `clean`, `/api/transcoder`), and deleting
+  a title, files included (`DELETE /api/items/{id}`, which never reaches
+  Radarr's or Sonarr's settings or keys). It sees and
   stops everyone's streams as one allowed `activity` does, with the
   dashboard's library work, everyone's history (`all`, `user_id`, and
   removing anyone's plays) and libraries' folders (`paths`).
@@ -1829,6 +1832,8 @@ user's watch state and their access are unchanged.
 | DELETE | `/api/items/{id}/artwork/{kind}` | `admin` | `204`; back to local or downloaded artwork |
 | POST | `/api/items/{id}/refresh` | `admin` | `202`: re-fetch metadata from the item's source |
 | POST | `/api/items/{id}/analyze` | `admin` | `202`: find the intro and credits again |
+| GET | `/api/items/{id}/delete` | `admin` | `DeletePlan`: what deleting it would do, nothing changed ([Deleting titles](#deleting-titles)) |
+| DELETE | `/api/items/{id}` | `admin` | `?by=arr\|pley&arr=keep\|unmonitor\|remove`. `204`: a movie, a show, a season or an episode, files included, deleted; `403` where `delete_with` is `off`; `409` with a `code` when it can't be ([Deleting titles](#deleting-titles)) |
 | GET | `/api/items/{id}/subtitles/search` | `play` | `{ results: SubtitleResult[] }` ([Added subtitles](#added-subtitles)) |
 | POST | `/api/items/{id}/subtitles` | `play` | `201` `SubtitleTrack` ([Added subtitles](#added-subtitles)) |
 | DELETE | `/api/items/{id}/subtitles/{index}` | `play` | `204`; an added track of the title, by an administrator or whoever added it |
@@ -1920,6 +1925,113 @@ user's watch state and their access are unchanged.
   file names.
 - **`analyze`**: a movie's chapters, or every episode of the season of an
   episode, a season or a show. `400` for other kinds.
+
+### Deleting titles
+
+An administrator deletes a movie, a show, a season or an episode, files
+included, where the server's `delete_with` setting lets someone (only the
+web app changes settings):
+
+| `delete_with` | Who deletes the files |
+|---|---|
+| `off` (the default) | Nobody: the routes are `403` for everyone |
+| `pley` | Pley itself, which needs write access to the media folders |
+| `arr` | Radarr for movies, Sonarr for shows, so Pley's media can stay read-only |
+| `either` | Either, chosen as each title is deleted |
+
+`ItemDetail.deletable` says whether the request may: an administrator's,
+where someone the settings allow can delete titles of its kind (with
+`arr`, where Radarr or Sonarr has an address and a key). The web app and
+Android's phones offer Delete then. Of apps, only Pley's own allowed
+`server`, on an administrator's profile by that administrator, may, which
+a TV's code never is.
+
+`GET /api/items/{id}/delete` says what deleting it would do, for the
+confirmation to ask first, and changes nothing:
+
+```ts
+interface DeletePlan {
+  files: number;                    // the files that go: a movie's with its bonus material's, a show's or season's episodes'
+  bytes: number;
+  ways: {                           // who the settings let delete it, the default first: Radarr or Sonarr, then Pley
+    by: "arr" | "pley";
+    able: boolean;
+    code?: string;                  // where not able, why, as a delete answers it (below)
+    why?: string;                   // and in the account's language
+  }[];
+  service?: "radarr" | "sonarr";    // the service keeping titles of its kind, where it has an address and a key
+  in_service: boolean;              // it has the title: it may be unmonitored or removed there
+  service_why?: string;             // where it doesn't, or couldn't be asked, why
+}
+```
+
+Pley can tell it can't write to a folder (mounted read-only, or without the
+right) by asking the system, which writes nothing; it can't tell of a file
+locked against deleting, nor of some network shares, where deleting
+refuses later with nothing deleted.
+
+`DELETE /api/items/{id}` deletes it: `by` says who deletes the files (where
+the settings let only one, it may be left out), and `arr` what becomes of
+the title in the service that has it: `keep` (the default), `unmonitor`
+(it isn't downloaded again: a movie, the episodes deleted, a season's with
+the season, a show with every season) or `remove` (unmonitored, then once
+its files are gone, a movie or a show is removed with an import list
+exclusion; a season or an episode removes its show only where those were
+all the show's files). The service is asked first, and the title
+unmonitored before any file goes, so a failure in between never leaves a
+title the service would download again.
+
+With `by=pley`:
+
+- Each of the title's files must be in one of its library's folders, its
+  folder's links resolved; a file outside them, or a folder, is refused and
+  nothing is deleted. A link is deleted itself, never what it points at.
+- Every file is first moved to a hidden name next to it
+  (`.pley-deleting-…`), which a scan doesn't take for media; if one can't
+  be, or the service then can't unmonitor the title, they all go back, so
+  a title is never left half deleted. Should Pley stop between moving and
+  deleting, the files stay under those names: nothing more is deleted.
+- The subtitles, pictures and NFO files named after a file go with it
+  (`Heat.en.srt`, `Heat-poster.jpg`), and so does a folder left with
+  nothing but such files, then each folder above it left so (a show's, with
+  its `tvshow.nfo`), up to the library's own folder, which stays.
+- The service is then asked to look at the title's folder again, for the
+  files to leave it.
+
+With `by=arr`:
+
+- Each of Pley's files must be one of the service's files of the title (the
+  movie with its TMDB id, the show with its TheTVDB or TMDB id), by name and
+  size, whatever folder the service sees it in, and like only one of them;
+  a `.strm` file never is. Otherwise nothing is deleted
+  (`file_not_in_arr`): a file Radarr upgraded since the last scan, say.
+- The service deletes them one by one (`DELETE /moviefile/{id}`,
+  `/episodefile/{id}`), to its recycle bin where it has one, and its own
+  subtitles and NFO files with them. A movie's bonus material, which
+  Radarr doesn't keep, stays. A title is never deleted with
+  `deleteFiles=true`, which deletes its whole folder later, files Pley
+  doesn't know of included, and says nothing when it fails.
+
+Sonarr's episodes are found by their files' names and sizes too, so those
+it numbers otherwise are still the right ones; to unmonitor them, never to
+delete, the episodes of the same numbers where none is.
+
+The library is then scanned where the files were, and the title leaves it
+as when its files are deleted by hand.
+
+Refusals are `409` with a `message` in the account's language and a `code`.
+Nothing was deleted with `no_files`, `not_in_library` (a file isn't in the
+library's folders, which the message names), `no_write` (Pley may not
+delete files there), `deleting` (the title is being deleted already),
+`arr_not_set` (the service has no address or key), `not_in_arr` (it doesn't
+have the title, or Pley knows no id to find it by), `file_not_in_arr` (one
+of Pley's files isn't the service's, which the message names) and
+`arr_failed` (it failed or refused). Some or all files went with
+`partly_deleted` (the service stopped partway: the message says how many
+went; the title stays unmonitored) and `arr_failed_after` (the files were
+deleted, then removing it or having it look again failed). Files deleted
+before a failure are scanned for all the same. Other kinds are `400`, and
+so is a `by` the settings don't allow.
 
 ### Added subtitles
 
@@ -5168,6 +5280,9 @@ interface Settings {
                                     // saved on before, it stays
   scan_interval_minutes: number;    // 0 disables periodic scans
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
+  delete_with: "off" | "pley" | "arr" | "either";
+                                    // who deletes a title's files when an administrator deletes it
+                                    // (Deleting titles); default "off"
   detect_markers: boolean;          // find intros and credits in the background (default true)
   seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)

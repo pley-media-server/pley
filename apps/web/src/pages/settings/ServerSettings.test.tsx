@@ -67,6 +67,24 @@ describe("ServerSettings", () => {
     expect(screen.getByRole("switch", { name: "Apps by other publishers" })).toBeChecked();
   });
 
+  it("lets administrators delete titles once someone is chosen to, and not before", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/settings": () => ({ ...SETTINGS, delete_with: "off" }),
+      "GET /api/system": () => ({}),
+      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
+    });
+    renderWithProviders(<ServerSettings />);
+    const who = await screen.findByRole("combobox", { name: "Delete titles" });
+    expect(who).toHaveValue("off");
+    expect(screen.getByRole("option", { name: "Radarr and Sonarr delete the files" })).toBeInTheDocument();
+
+    await user.selectOptions(who, "either");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Settings saved")).toBeInTheDocument();
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ delete_with: "either" }));
+  });
+
   it("shows the metadata language's country until one is chosen, and saves the one chosen", async () => {
     const user = userEvent.setup();
     const requests = mockApi({

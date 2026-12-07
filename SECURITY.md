@@ -37,7 +37,10 @@ protect your server.
 - **Mount media read-only**, run Pley as an unprivileged user, and don't let
   untrusted people write to library folders. The Docker setup does the first
   two and more: a read-only image, no capabilities, the port on 127.0.0.1
-  only ([deploy/docker/README.md](deploy/docker/README.md#security)).
+  only ([deploy/docker/README.md](deploy/docker/README.md#security)). Pley
+  deletes no media unless **Delete titles** is on (**Settings → Server**);
+  set to Radarr and Sonarr, they delete the files and Pley's media stays
+  read-only.
 - **Turn on two-step sign-in** for administrators of a server reachable from
   the internet (**Account → Two-step sign-in**), and keep the recovery codes
   somewhere safe. To have everyone use it, require it
@@ -214,10 +217,12 @@ Apps sign in on Pley's own page with OAuth 2.1.
   such a token can do as much, so whoever controls a Home Assistant an
   administrator signed in can see what everyone plays and stop it, and
   whoever holds an administrator's phone signed in with `server` can change
-  who may sign in and what they see. No app reads or changes what holds the
-  server's keys and passwords: its settings, network and transcoder, Radarr
-  and Sonarr, backups and Live TV's sources stay with the web app, as does
-  Live TV's lineup, and no answer an app can reach carries a key, a
+  who may sign in and what they see, and, where the server's settings let
+  administrators, delete titles, files included, and remove them from Radarr
+  and Sonarr. No app reads or changes what holds the server's keys
+  and passwords: its settings, network and transcoder, Radarr's and
+  Sonarr's settings, backups and Live TV's sources stay with the web app,
+  as does Live TV's lineup, and no answer an app can reach carries a key, a
   password or a provider's address (tests/app_tokens.rs checks every one).
   Such a token can't change the account's own name, password, PIN or
   two-step sign-in, nor see or sign out its devices and apps, nor take the
@@ -658,6 +663,30 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   connection itself. Their answers are read 32 MB at most.
 - Only administrators approve and decline, see everyone's requests, and ask
   Radarr and Sonarr anything; others see their own.
+- Pley deletes no media until an administrator sets **Delete titles**
+  (`delete_with`, off by default) to Pley, to Radarr and Sonarr, or to
+  either, which only the web app's settings change: no app may. Then only
+  administrators delete titles: from their own sign-in, or Pley's own apps
+  allowed `server` on an administrator's profile, by that administrator,
+  which a TV's code never is, so a code passed to an administrator never
+  deletes anything. The server checks the way asked for against the
+  setting, whatever the app offered.
+- Where Pley deletes, it deletes only the files it has of the title, each
+  in one of its library's folders once links are resolved, never through a
+  link and never a folder outside the library's, and nothing at all when
+  one of them is elsewhere. It first moves every file aside, in its own
+  folder, and puts them all back when one can't be moved or Radarr or
+  Sonarr can't be told: a title is deleted whole or not at all. Then the
+  sidecar files named after them go, and folders left with nothing else,
+  never a library's own folder.
+- Where Radarr or Sonarr deletes, they delete only their own files of the
+  title that match Pley's by name and size, one by one, never a whole
+  title's folder (`deleteFiles` is never sent), and nothing when one of
+  Pley's files isn't theirs. Either way, unless the administrator keeps it
+  as it is, the title is unmonitored before any file goes, so it isn't
+  downloaded again, and removed from them only when the administrator
+  asks, its import kept from adding it back. Who deleted what, and how, is
+  logged by account id.
 - Discover shows TMDB's titles whatever their rating, so profiles without a
   password and accounts with an age limit may not ask until an administrator
   allows it. An account that may not ask gets none of TMDB's pictures

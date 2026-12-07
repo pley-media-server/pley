@@ -57,6 +57,21 @@
       "noTvdbId": "TMDB nie zna identyfikatora TheTVDB tego serialu, a Sonarr go wymaga: dodaj serial ręcznie w aplikacji Sonarr",
       "qualityProfile": "wybierz profil jakości dla aplikacji {{service}} w sekcji Ustawienia → Prośby",
       "rootFolder": "wybierz folder główny dla aplikacji {{service}} w sekcji Ustawienia → Prośby"
+    },
+    "delete": {
+      "notSet": "Aplikacja {{service}} nie jest połączona: dodaj jej adres i klucz API w sekcji Ustawienia → Prośby",
+      "notThere": "{{service}} nie ma tego tytułu",
+      "noId": "Pley nie zna identyfikatora, po którym znajdzie ten tytuł w aplikacji {{service}}: najpierw go dopasuj",
+      "fileNotThere": "{{file}} nie należy do plików aplikacji {{service}}, więc {{service}} nie może go usunąć",
+      "noFiles": "ten tytuł nie ma plików do usunięcia",
+      "notInLibrary": "Plik {{file}} nie znajduje się w żadnym z folderów biblioteki, więc Pley go nie usunie",
+      "noWrite": "Pley nie może zapisywać w folderach tej biblioteki, więc nie może usuwać ich plików",
+      "busy": "ten tytuł jest już usuwany",
+      "partly_one": "usuwanie zatrzymało się po {{deleted}} z {{count}} pliku: {{why}}",
+      "partly_few": "usuwanie zatrzymało się po {{deleted}} z {{count}} plików: {{why}}",
+      "partly_many": "usuwanie zatrzymało się po {{deleted}} z {{count}} plików: {{why}}",
+      "partly_other": "usuwanie zatrzymało się po {{deleted}} z {{count}} pliku: {{why}}",
+      "arrAfter": "pliki zostały usunięte, ale potem Radarr lub Sonarr zgłosił błąd: {{why}}"
     }
   }
 }

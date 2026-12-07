@@ -33,6 +33,9 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     detail.locked_fields = crate::overrides::locked_fields(&state.db, id).await?;
     detail.nfo_fields = crate::overrides::nfo_fields(&state.db, id).await?;
     detail.in_watchlist = catalog::in_watchlist(&state.db, user.id, id).await?;
+    if user.administers() {
+        detail.deletable = crate::requests::delete::offered(&state.settings.get(), &detail.summary.kind);
+    }
     if crate::labels::shown_to(&user) {
         detail.labels = Some(crate::labels::for_items(&state.db, &[id]).await?.remove(&id).unwrap_or_default());
     }
@@ -405,6 +408,109 @@ pub async fn refresh(
         }
     });
     Ok(StatusCode::ACCEPTED)
+}
+
+#[derive(Deserialize)]
+pub struct DeleteQuery {
+    /// Who deletes the files (see `requests::delete`); where the settings
+    /// let only one, that one.
+    by: Option<crate::requests::delete::By>,
+    /// What becomes of the title in Radarr or Sonarr: `keep` (the default),
+    /// `unmonitor` or `remove`.
+    #[serde(default)]
+    arr: crate::requests::delete::InArr,
+}
+
+/// What deleting a title would do, for the dialog that asks first: how many
+/// files and bytes go, who may delete them and whether they can, and
+/// whether Radarr or Sonarr has the title. Nothing changes. Administrators
+/// only, where the settings let them delete it, as [`delete`].
+pub async fn delete_plan(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<crate::requests::delete::Plan>> {
+    let settings = state.settings.get();
+    let row = deletable_row(&state, &settings, user.id, id).await?;
+    let language = crate::i18n::for_user(&state.db, user.id, &settings.language, &headers).await?;
+    crate::requests::delete::plan(&state.db, state.requests.arr(), &settings, &row, language)
+        .await
+        .map(Json)
+        .map_err(|err| err.into_app_error(language))
+}
+
+/// The item `id`, where the settings let administrators delete titles of
+/// its kind.
+async fn deletable_row(
+    state: &AppState,
+    settings: &crate::settings::Settings,
+    user_id: i64,
+    id: i64,
+) -> ApiResult<ItemRow> {
+    if settings.delete_with == crate::settings::DeleteWith::Off {
+        return Err(AppError::forbidden("deleting titles is off: turn it on in Settings → Server"));
+    }
+    let row = item_or_404(state, user_id, id).await?;
+    if crate::requests::delete::service_for(&row.kind).is_none() {
+        return Err(AppError::bad_request("only movies, shows, seasons and episodes can be deleted"));
+    }
+    Ok(row)
+}
+
+/// Delete a movie, a show, a season or an episode, files included (see
+/// `requests::delete`), by Pley or Radarr or Sonarr (`?by=pley|arr`), and
+/// keep, unmonitor or remove it in the service (`?arr=keep|unmonitor|remove`);
+/// the library is then scanned where its files were, for it to go.
+/// Administrators only: their own sign-in, or Pley's own apps allowed
+/// `server`, which a TV's code never is; and only where the settings let
+/// them, which only an administrator's own sign-in can.
+pub async fn delete(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+    Query(query): Query<DeleteQuery>,
+) -> ApiResult<StatusCode> {
+    use crate::requests::delete;
+    let settings = state.settings.get();
+    let row = deletable_row(&state, &settings, user.id, id).await?;
+    let ways = delete::ways(&settings, &row.kind);
+    let by = match (query.by, ways.as_slice()) {
+        (Some(by), _) if ways.contains(&by) => by,
+        (None, [only]) => *only,
+        (Some(_), _) => return Err(AppError::bad_request("the settings don't let it delete this title")),
+        (None, _) => return Err(AppError::bad_request("say who deletes the files: ?by=pley or ?by=arr")),
+    };
+    let mut deleted = delete::Deleted::default();
+    let result = delete::delete(&state.db, state.requests.arr(), &settings, &row, by, query.arr, &mut deleted).await;
+    if !deleted.paths.is_empty() || deleted.service.is_some() {
+        let who = match deleted.by {
+            Some(delete::By::Arr) => delete::service_for(&row.kind).map_or("Radarr or Sonarr", |s| s.name()),
+            _ => "Pley",
+        };
+        let then = match deleted.service {
+            None => String::new(),
+            Some(service) if deleted.removed => format!(", removed from {}", service.name()),
+            Some(service) => format!(", unmonitored in {}", service.name()),
+        };
+        tracing::info!(
+            "account {} had {who} delete {} file(s) of item {id}{then}{}",
+            user.id,
+            deleted.paths.len(),
+            if result.is_ok() { "" } else { ", then it failed" }
+        );
+    }
+    if !deleted.paths.is_empty() {
+        state.scanner.enqueue_changes(row.library_id, std::mem::take(&mut deleted.paths));
+    }
+    match result {
+        Ok(()) => Ok(StatusCode::NO_CONTENT),
+        Err(err) => {
+            let language = crate::i18n::for_user(&state.db, user.id, &settings.language, &headers).await?;
+            Err(err.into_app_error(language))
+        }
+    }
 }
 
 /// Find intros and credits again: a movie, or the seasons of an episode,

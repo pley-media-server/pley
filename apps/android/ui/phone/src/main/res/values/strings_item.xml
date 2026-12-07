@@ -90,6 +90,35 @@
     <string name="item_action_go_to_season">Go to season</string>
     <string name="item_action_open">Open</string>
 
+    <!-- Deleting a title (an administrator's phone). -->
+    <string name="item_action_delete">Delete…</string>
+    <string name="item_deleting">Deleting…</string>
+    <string name="item_delete_movie_title">Delete this movie?</string>
+    <string name="item_delete_show_title">Delete this show?</string>
+    <string name="item_delete_season_title">Delete this season?</string>
+    <string name="item_delete_episode_title">Delete this episode?</string>
+    <plurals name="item_delete_size">
+        <item quantity="one">%1$d file, %2$s</item>
+        <item quantity="other">%1$d files, %2$s</item>
+    </plurals>
+    <string name="item_delete_with">Delete the files with</string>
+    <string name="item_delete_by_arr_hint">To its recycle bin, if it has one</string>
+    <string name="item_delete_by_pley_hint">Deleted from disk for good</string>
+    <string name="item_delete_only_arr">%1$s will delete the files, to its recycle bin if it has one.</string>
+    <string name="item_delete_only_pley">Pley will delete the files from disk. This can\'t be undone.</string>
+    <string name="item_delete_no_way">Neither can delete these files right now.</string>
+    <string name="item_delete_in_service">In %1$s</string>
+    <string name="item_delete_unmonitor">Unmonitor it</string>
+    <string name="item_delete_remove">Remove it</string>
+    <string name="item_delete_keep">Leave it as it is</string>
+    <string name="item_delete_unmonitor_hint">So %1$s doesn\'t download it again.</string>
+    <string name="item_delete_keep_hint">%1$s may download it again.</string>
+    <string name="item_delete_remove_radarr_hint">Removes the movie from Radarr, and keeps its import lists from adding it back.</string>
+    <string name="item_delete_remove_sonarr_hint">Removes the show from Sonarr once it has no files left, and keeps its import lists from adding it back. Until then, what\'s deleted is unmonitored.</string>
+    <string name="item_delete_nothing">Nothing was deleted: %1$s</string>
+    <string name="item_delete_confirm">Delete</string>
+    <string name="item_deleted">Deleted “%1$s”</string>
+
     <!-- Person pages (PersonPage.tsx). -->
     <string name="person_movies">Movies</string>
     <string name="person_shows">Shows</string>

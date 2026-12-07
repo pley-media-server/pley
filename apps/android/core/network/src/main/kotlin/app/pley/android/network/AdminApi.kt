@@ -24,8 +24,8 @@ interface AdminApi {
     /** [method] [path] with [body] (`null`: none), read as [answer]. */
     suspend fun <T> send(method: String, answer: DeserializationStrategy<T>, path: List<Any>, body: JsonElement? = null): T
 
-    /** [method] [path] with [body] (`null`: none), when the answer says nothing (`204`). */
-    suspend fun call(method: String, path: List<Any>, body: JsonElement? = null)
+    /** [method] [path] with [body] (`null`: none) and [query], when the answer says nothing (`204`). */
+    suspend fun call(method: String, path: List<Any>, body: JsonElement? = null, query: List<Pair<String, String?>> = emptyList())
 
     /** Where there is no server to manage (tests, fakes): every call fails. */
     object Unavailable : AdminApi {
@@ -35,7 +35,7 @@ interface AdminApi {
         override suspend fun <T> send(method: String, answer: DeserializationStrategy<T>, path: List<Any>, body: JsonElement?): T =
             throw UnsupportedOperationException("no server to manage")
 
-        override suspend fun call(method: String, path: List<Any>, body: JsonElement?) =
+        override suspend fun call(method: String, path: List<Any>, body: JsonElement?, query: List<Pair<String, String?>>) =
             throw UnsupportedOperationException("no server to manage")
     }
 }

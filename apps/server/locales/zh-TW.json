@@ -55,6 +55,19 @@
       "noTvdbId": "TMDB 不知道這部影集的 TheTVDB ID，而 Sonarr 需要它：請手動新增到 Sonarr",
       "qualityProfile": "在 設定 → 請求 中選擇 {{service}} 的品質設定",
       "rootFolder": "在 設定 → 請求 中選擇 {{service}} 的根資料夾"
+    },
+    "delete": {
+      "notSet": "{{service}} 未連線：請在 設定 → 請求 中填寫它的位址和 API 金鑰",
+      "notThere": "{{service}} 中沒有這部影片",
+      "noId": "Pley 不知道可在 {{service}} 中尋找此影片的 ID：請先比對它",
+      "fileNotThere": "{{file}} 不是 {{service}} 的檔案，因此 {{service}} 無法刪除它",
+      "noFiles": "這部影片沒有可刪除的檔案",
+      "notInLibrary": "{{file}} 不在媒體庫的任何資料夾中，因此 Pley 不會刪除它",
+      "noWrite": "Pley 無法寫入此媒體庫的資料夾，因此無法刪除其中的檔案",
+      "busy": "這部影片正在刪除中",
+      "partly_one": "刪除了 {{count}} 個檔案中的 {{deleted}} 個後停止：{{why}}",
+      "partly_other": "刪除了 {{count}} 個檔案中的 {{deleted}} 個後停止：{{why}}",
+      "arrAfter": "檔案已刪除，但隨後 Radarr 或 Sonarr 出錯：{{why}}"
     }
   }
 }

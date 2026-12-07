@@ -2531,9 +2531,9 @@ Delete the folder afterwards.
 - No seek-bar previews.
 - No themes: the apps are drawn in Midnight, whichever theme a profile
   picked in the other apps ([THEMES.md](THEMES.md)).
-- No Manage server on iPhone, iPad or Mac, as Android phones have: the app
-  doesn't ask for the `server` permission, so the server is managed in the
-  web app.
+- No Manage server on iPhone, iPad or Mac, as Android phones have, nor
+  deleting titles: the app doesn't ask for the `server` permission, so the
+  server is managed, and titles deleted, in the web app.
 - Subtitles aren't shown over AirPlay, nor in Picture in Picture: the app
   draws them over its own view of the video, which neither shows.
 - Downloads are on iPhone, iPad and Mac only, as Android's are on phones

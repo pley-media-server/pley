@@ -129,4 +129,7 @@ Unraid starts every container as root. Pley's image doesn't stay root: it
 gives the config folder to PUID:PGID if needed, joins the groups that may
 open the GPU, and runs Pley as that user with every Linux capability
 dropped ([`pley.sh`](../docker/pley.sh)). Your media is mounted read-only,
-so Pley can change nothing there.
+so Pley can change nothing there. For administrators to delete titles,
+set **Delete titles** (**Settings → Server**) to Radarr and Sonarr, which
+delete their own files; for Pley to delete them itself, mount it
+read-write.

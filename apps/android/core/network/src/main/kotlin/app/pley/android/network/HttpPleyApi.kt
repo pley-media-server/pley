@@ -566,8 +566,8 @@ class HttpPleyApi(
         override suspend fun <T> send(method: String, answer: DeserializationStrategy<T>, path: List<Any>, body: JsonElement?): T =
             http().fetch(jsonRequest(address(path)).method(method, jsonBody(method, body)).build()) { it.decode(answer) }
 
-        override suspend fun call(method: String, path: List<Any>, body: JsonElement?) {
-            http().fetch(jsonRequest(address(path)).method(method, jsonBody(method, body)).build()) { it.expectSuccess() }
+        override suspend fun call(method: String, path: List<Any>, body: JsonElement?, query: List<Pair<String, String?>>) {
+            http().fetch(jsonRequest(address(path, query)).method(method, jsonBody(method, body)).build()) { it.expectSuccess() }
         }
     }
 

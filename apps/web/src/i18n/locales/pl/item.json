@@ -129,7 +129,44 @@
       "season": "Wyszukiwanie czołówek i napisów końcowych w tym sezonie…",
       "show": "Wyszukiwanie czołówek i napisów końcowych we wszystkich sezonach…",
       "item": "Wyszukiwanie czołówki i napisów końcowych w tej pozycji…"
-    }
+    },
+    "delete": "Usuń…",
+    "deleteTitle": {
+      "movie": "Usunąć ten film?",
+      "show": "Usunąć ten serial?",
+      "season": "Usunąć ten sezon?",
+      "episode": "Usunąć ten odcinek?"
+    },
+    "deleteSize_one": "{{count, number}} plik, {{size}}",
+    "deleteSize_few": "{{count, number}} pliki, {{size}}",
+    "deleteSize_many": "{{count, number}} plików, {{size}}",
+    "deleteSize_other": "{{count, number}} pliku, {{size}}",
+    "deleteWith": "Usuń pliki za pomocą",
+    "deleteByHint": {
+      "arr": "Do jego kosza, jeśli go ma",
+      "pley": "Usunięte z dysku na dobre"
+    },
+    "deleteOnly": {
+      "arr": "{{service}} usunie pliki, do swojego kosza, jeśli go ma.",
+      "pley": "Pley usunie pliki z dysku. Tego nie można cofnąć."
+    },
+    "deleteNoWay": "Żadne z nich nie może teraz usunąć tych plików.",
+    "deleteInService": "W aplikacji {{service}}",
+    "deleteThen": {
+      "unmonitor": "Przestań monitorować",
+      "remove": "Usuń z aplikacji",
+      "keep": "Zostaw bez zmian"
+    },
+    "deleteThenHint": {
+      "unmonitor": "Aby {{service}} nie pobrał go ponownie.",
+      "remove": {
+        "radarr": "Usuwa film z Radarra i nie pozwala listom importu dodać go ponownie.",
+        "sonarr": "Usuwa serial z Sonarra, gdy nie zostaną mu żadne pliki, i nie pozwala listom importu dodać go ponownie. Do tego czasu usunięte pozycje przestają być monitorowane."
+      },
+      "keep": "{{service}} może pobrać go ponownie."
+    },
+    "deleteNothing": "Nic nie zostało usunięte: <why>{{why}}</why>",
+    "deleted": "Usunięto „{{title}}”"
   },
   "edit": {
     "menu": {

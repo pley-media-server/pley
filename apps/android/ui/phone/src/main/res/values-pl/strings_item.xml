@@ -81,6 +81,37 @@
     <string name="item_action_go_to_show">Przejdź do serialu</string>
     <string name="item_action_go_to_season">Przejdź do sezonu</string>
     <string name="item_action_open">Otwórz</string>
+
+    <string name="item_action_delete">Usuń…</string>
+    <string name="item_deleting">Usuwanie…</string>
+    <string name="item_delete_movie_title">Usunąć ten film?</string>
+    <string name="item_delete_show_title">Usunąć ten serial?</string>
+    <string name="item_delete_season_title">Usunąć ten sezon?</string>
+    <string name="item_delete_episode_title">Usunąć ten odcinek?</string>
+    <plurals name="item_delete_size">
+        <item quantity="one">%1$d plik, %2$s</item>
+        <item quantity="few">%1$d pliki, %2$s</item>
+        <item quantity="many">%1$d plików, %2$s</item>
+        <item quantity="other">%1$d pliku, %2$s</item>
+    </plurals>
+    <string name="item_delete_with">Usuń pliki za pomocą</string>
+    <string name="item_delete_by_arr_hint">Do jego kosza, jeśli go ma</string>
+    <string name="item_delete_by_pley_hint">Usunięte z dysku na dobre</string>
+    <string name="item_delete_only_arr">%1$s usunie pliki, do swojego kosza, jeśli go ma.</string>
+    <string name="item_delete_only_pley">Pley usunie pliki z dysku. Tego nie można cofnąć.</string>
+    <string name="item_delete_no_way">Żadne z nich nie może teraz usunąć tych plików.</string>
+    <string name="item_delete_in_service">W aplikacji %1$s</string>
+    <string name="item_delete_unmonitor">Przestań monitorować</string>
+    <string name="item_delete_remove">Usuń z aplikacji</string>
+    <string name="item_delete_keep">Zostaw bez zmian</string>
+    <string name="item_delete_unmonitor_hint">Aby %1$s nie pobrał go ponownie.</string>
+    <string name="item_delete_keep_hint">%1$s może pobrać go ponownie.</string>
+    <string name="item_delete_remove_radarr_hint">Usuwa film z Radarra i nie pozwala listom importu dodać go ponownie.</string>
+    <string name="item_delete_remove_sonarr_hint">Usuwa serial z Sonarra, gdy nie zostaną mu żadne pliki, i nie pozwala listom importu dodać go ponownie. Do tego czasu usunięte pozycje przestają być monitorowane.</string>
+    <string name="item_delete_nothing">Nic nie zostało usunięte: %1$s</string>
+    <string name="item_delete_confirm">Usuń</string>
+    <string name="item_deleted">Usunięto „%1$s”</string>
+
     <string name="person_movies">Filmy</string>
     <string name="person_shows">Seriale</string>
     <string name="person_in_libraries">%1$s w twoich bibliotekach</string>

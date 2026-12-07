@@ -2,7 +2,7 @@ import { Link as RouterLink } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { appKeys } from "@/api/apps";
 import { keys, useSettings, useSystemInfo, useUsers, useWatchingHours } from "@/api/hooks";
-import type { LibraryWork, Settings, TvMetadata } from "@/api/types";
+import type { DeleteWith, LibraryWork, Settings, TvMetadata } from "@/api/types";
 import { useAuth } from "@/auth";
 import { CountrySelect } from "@/components/CountrySelect";
 import { Select, TextInput, Toggle } from "@/components/ui";
@@ -35,6 +35,7 @@ const KEYS = [
   "read_nfo",
   "scan_interval_minutes",
   "watch_libraries",
+  "delete_with",
   "strm_files",
   "strm_probe",
   "detect_markers",
@@ -302,6 +303,16 @@ ${form.opensubtitles_password ?? ""}`}
               <Row label={t("server.scanning.watch")} hint={t("server.scanning.watchHint")}>
                 <Toggle checked={form.watch_libraries} onChange={(v) => set("watch_libraries", v)} label={t("server.scanning.watchToggle")} />
               </Row>
+              {form.delete_with !== undefined ? (
+                <Row label={t("server.scanning.deletes")} htmlFor="delete-with" hint={t("server.scanning.deletesHint")}>
+                  <Select id="delete-with" value={form.delete_with} onChange={(e) => set("delete_with", e.target.value as DeleteWith)} className="w-full">
+                    <option value="off">{t("server.scanning.deletesOff")}</option>
+                    <option value="pley">{t("server.scanning.deletesPley")}</option>
+                    <option value="arr">{t("server.scanning.deletesArr")}</option>
+                    <option value="either">{t("server.scanning.deletesEither")}</option>
+                  </Select>
+                </Row>
+              ) : null}
               <Row label={t("server.scanning.markers")} hint={t("server.scanning.markersHint")}>
                 <Toggle
                   checked={form.detect_markers}

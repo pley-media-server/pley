@@ -27,6 +27,35 @@ pub enum TvMetadata {
     Tvmaze,
 }
 
+/// Who deletes a title's files when an administrator deletes it (see
+/// [`crate::requests::delete`]).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum DeleteWith {
+    /// Nobody: titles can't be deleted.
+    #[default]
+    Off,
+    /// Pley itself, which needs write access to the library's folders.
+    Pley,
+    /// Radarr for movies and Sonarr for shows, so Pley's access to the
+    /// media can stay read-only.
+    Arr,
+    /// Either, chosen as each title is deleted.
+    Either,
+}
+
+impl DeleteWith {
+    /// Whether Pley may delete files itself.
+    pub fn pley(self) -> bool {
+        matches!(self, DeleteWith::Pley | DeleteWith::Either)
+    }
+
+    /// Whether Radarr and Sonarr may delete files.
+    pub fn arr(self) -> bool {
+        matches!(self, DeleteWith::Arr | DeleteWith::Either)
+    }
+}
+
 /// When library work runs: intro and credits detection, and seek previews
 /// of whole libraries (see [`crate::schedule`]). What plays, titles people
 /// open and analyses asked for don't wait for it.
@@ -114,6 +143,10 @@ pub struct Settings {
     pub transcode_in_memory: bool,
     pub scan_interval_minutes: u32,
     pub watch_libraries: bool,
+    /// Whether administrators may delete a title, files included, and who
+    /// deletes them ([`crate::requests::delete`]). Off by default: no media
+    /// file is deleted until it is set.
+    pub delete_with: DeleteWith,
     /// Find intros and credits (Skip Intro / Skip Credits) in the background.
     pub detect_markers: bool,
     /// Make seek-bar preview thumbnails in the background.
@@ -266,6 +299,7 @@ impl Default for Settings {
             transcode_in_memory: true,
             scan_interval_minutes: 360,
             watch_libraries: true,
+            delete_with: DeleteWith::Off,
             detect_markers: true,
             seek_previews: true,
             previews_in_background: true,
@@ -715,6 +749,7 @@ pub struct SettingsPatch {
     pub transcode_in_memory: Option<bool>,
     pub scan_interval_minutes: Option<u32>,
     pub watch_libraries: Option<bool>,
+    pub delete_with: Option<DeleteWith>,
     pub detect_markers: Option<bool>,
     pub seek_previews: Option<bool>,
     pub previews_in_background: Option<bool>,
@@ -907,6 +942,9 @@ impl SettingsStore {
         }
         if let Some(v) = patch.watch_libraries {
             next.watch_libraries = v;
+        }
+        if let Some(v) = patch.delete_with {
+            next.delete_with = v;
         }
         if let Some(v) = patch.detect_markers {
             next.detect_markers = v;
