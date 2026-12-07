@@ -137,6 +137,8 @@ pub struct Renderer {
     ibo: glow::Buffer,
     atlas: Atlas,
     atlas_texture: glow::Texture,
+    /// The atlas's pixel format ([`Glsl::coverage_format`]).
+    atlas_format: u32,
     raws: HashMap<u64, RawTexture>,
     mesh: Mesh,
     warm: Option<Warm>,
@@ -172,17 +174,17 @@ impl Renderer {
         // SAFETY: the caller made the context current on this thread; every
         // object made here is used only with it.
         unsafe {
-            let embedded = gl.version().is_embedded;
+            let glsl = Glsl::of(&gl);
             // A core desktop profile draws nothing without a vertex array;
             // GLES 2 has none to bind.
-            if !embedded && gl.version().major >= 3 {
+            if glsl == Glsl::Core {
                 let vao = gl.create_vertex_array().map_err(GfxError)?;
                 gl.bind_vertex_array(Some(vao));
             }
             let programs = [
-                program(&gl, embedded, FRAGMENT_ATLAS)?,
-                program(&gl, embedded, FRAGMENT_PICTURE)?,
-                program(&gl, embedded, FRAGMENT_PICTURE_MASKED)?,
+                program(&gl, glsl, FRAGMENT_ATLAS)?,
+                program(&gl, glsl, FRAGMENT_PICTURE)?,
+                program(&gl, glsl, FRAGMENT_PICTURE_MASKED)?,
             ];
             let vbo = gl.create_buffer().map_err(GfxError)?;
             let ibo = gl.create_buffer().map_err(GfxError)?;
@@ -202,14 +204,27 @@ impl Renderer {
             gl.bind_texture(glow::TEXTURE_2D, Some(atlas_texture));
             texture_params(&gl);
             gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
+            let (internal, atlas_format) = glsl.coverage_format();
+            if glsl == Glsl::Core {
+                // A core profile has no alpha-only texture: the coverage is
+                // kept in red and read as alpha, as the shaders expect.
+                for (swizzle, from) in [
+                    (glow::TEXTURE_SWIZZLE_R, glow::ZERO),
+                    (glow::TEXTURE_SWIZZLE_G, glow::ZERO),
+                    (glow::TEXTURE_SWIZZLE_B, glow::ZERO),
+                    (glow::TEXTURE_SWIZZLE_A, glow::RED),
+                ] {
+                    gl.tex_parameter_i32(glow::TEXTURE_2D, swizzle, from as i32);
+                }
+            }
             gl.tex_image_2d(
                 glow::TEXTURE_2D,
                 0,
-                glow::ALPHA as i32,
+                internal as i32,
                 atlas.side() as i32,
                 atlas.side() as i32,
                 0,
-                glow::ALPHA,
+                atlas_format,
                 glow::UNSIGNED_BYTE,
                 glow::PixelUnpackData::Slice(None),
             );
@@ -231,6 +246,7 @@ impl Renderer {
                 ibo,
                 atlas,
                 atlas_texture,
+                atlas_format,
                 raws: HashMap::new(),
                 mesh: Mesh::default(),
                 warm,
@@ -392,7 +408,7 @@ impl Renderer {
                         from as i32,
                         self.atlas.side() as i32,
                         (to - from) as i32,
-                        glow::ALPHA,
+                        self.atlas_format,
                         glow::UNSIGNED_BYTE,
                         glow::PixelUnpackData::Slice(Some(self.atlas.rows(from, to))),
                     );
@@ -624,14 +640,66 @@ unsafe fn set_attributes(gl: &glow::Context, base: usize) {
     }
 }
 
-/// Compiles one program: the shared vertex shader and a fragment body, as
-/// GLSL ES 1.00 on GLES and as GLSL 1.20 (precision words defined away) on
-/// desktop GL.
-unsafe fn program(gl: &glow::Context, embedded: bool, fragment_main: &str) -> Result<Program, GfxError> {
-    let prelude =
-        if embedded { "#version 100\n" } else { "#version 120\n#define lowp\n#define mediump\n#define highp\n" };
-    let vertex = format!("{prelude}{VERTEX_SHADER}");
-    let fragment = format!("{prelude}{FRAGMENT_HEADER}{fragment_main}\n");
+/// The shading language the context runs the shaders in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Glsl {
+    /// GLES 2: GLSL ES 1.00, the TV's.
+    Es,
+    /// Desktop OpenGL 2.1: GLSL 1.20.
+    Legacy,
+    /// A desktop core profile (3.2 and up), all macOS offers: GLSL 1.50.
+    Core,
+}
+
+impl Glsl {
+    fn of(gl: &glow::Context) -> Glsl {
+        let version = gl.version();
+        if version.is_embedded {
+            Glsl::Es
+        } else if (version.major, version.minor) >= (3, 2) {
+            Glsl::Core
+        } else {
+            Glsl::Legacy
+        }
+    }
+
+    /// What goes before the vertex shader and the fragment shader: the
+    /// precision words defined away on desktop GL, and on a core profile
+    /// GLSL ES 1.00's words put as 1.50 has them.
+    fn preludes(self) -> (String, String) {
+        const NO_PRECISION: &str = "#define lowp\n#define mediump\n#define highp\n";
+        match self {
+            Glsl::Es => ("#version 100\n".into(), "#version 100\n".into()),
+            Glsl::Legacy => {
+                let p = format!("#version 120\n{NO_PRECISION}");
+                (p.clone(), p)
+            }
+            Glsl::Core => (
+                format!("#version 150\n{NO_PRECISION}#define attribute in\n#define varying out\n"),
+                format!(
+                    "#version 150\n{NO_PRECISION}#define varying in\n#define texture2D texture\n\
+                     #define gl_FragColor frag_color\nout vec4 frag_color;\n"
+                ),
+            ),
+        }
+    }
+
+    /// The glyph atlas's texture format: alpha alone, or red read as alpha
+    /// where a core profile has no alpha-only texture.
+    fn coverage_format(self) -> (u32, u32) {
+        match self {
+            Glsl::Core => (glow::R8, glow::RED),
+            _ => (glow::ALPHA, glow::ALPHA),
+        }
+    }
+}
+
+/// Compiles one program: the shared vertex shader and a fragment body, in
+/// the context's [`Glsl`].
+unsafe fn program(gl: &glow::Context, glsl: Glsl, fragment_main: &str) -> Result<Program, GfxError> {
+    let (vertex_prelude, fragment_prelude) = glsl.preludes();
+    let vertex = format!("{vertex_prelude}{VERTEX_SHADER}");
+    let fragment = format!("{fragment_prelude}{FRAGMENT_HEADER}{fragment_main}\n");
     // SAFETY: the caller holds the context current.
     unsafe {
         let program = gl.create_program().map_err(GfxError)?;
