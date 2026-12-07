@@ -59,13 +59,19 @@
       "rootFolder": "wybierz folder główny dla aplikacji {{service}} w sekcji Ustawienia → Prośby"
     },
     "delete": {
-      "notSet": "Aplikacja {{service}} nie jest połączona: dodaj jej adres i klucz API w sekcji Ustawienia → Prośby albo usuń tytuł tylko z Pley",
-      "notThere": "{{service}} nie ma tego tytułu: nic nie zostało usunięte. Usuń go tylko z Pley, bez usuwania z aplikacji {{service}}",
-      "noId": "Pley nie zna identyfikatora, po którym znajdzie ten tytuł w aplikacji {{service}}: nic nie zostało usunięte. Najpierw go dopasuj albo usuń go tylko z Pley",
+      "notSet": "Aplikacja {{service}} nie jest połączona: dodaj jej adres i klucz API w sekcji Ustawienia → Prośby",
+      "notThere": "{{service}} nie ma tego tytułu",
+      "noId": "Pley nie zna identyfikatora, po którym znajdzie ten tytuł w aplikacji {{service}}: najpierw go dopasuj",
+      "fileNotThere": "{{file}} nie należy do plików aplikacji {{service}}, więc {{service}} nie może go usunąć",
       "noFiles": "ten tytuł nie ma plików do usunięcia",
       "notInLibrary": "Plik {{file}} nie znajduje się w żadnym z folderów biblioteki, więc Pley go nie usunie",
-      "noWrite": "Pley nie może usuwać plików w folderach tej biblioteki: nadaj mu prawo zapisu w nich",
-      "arrAfter": "pliki zostały usunięte, ale tytuł nadal jest w aplikacji Radarr lub Sonarr: {{why}}"
+      "noWrite": "Pley nie może zapisywać w folderach tej biblioteki, więc nie może usuwać ich plików",
+      "busy": "ten tytuł jest już usuwany",
+      "partly_one": "usuwanie zatrzymało się po {{deleted}} z {{count}} pliku: {{why}}",
+      "partly_few": "usuwanie zatrzymało się po {{deleted}} z {{count}} plików: {{why}}",
+      "partly_many": "usuwanie zatrzymało się po {{deleted}} z {{count}} plików: {{why}}",
+      "partly_other": "usuwanie zatrzymało się po {{deleted}} z {{count}} pliku: {{why}}",
+      "arrAfter": "pliki zostały usunięte, ale potem Radarr lub Sonarr zgłosił błąd: {{why}}"
     }
   }
 }

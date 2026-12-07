@@ -276,9 +276,10 @@ work.
   capability dropped and `no-new-privileges`; the image has no setuid
   programs.
 - **Read-only everywhere but its data.** The image is read-only, `/tmp` can't
-  run programs, and media is read-only, so Pley can't delete titles: mount
-  media without `:ro` and turn on **Let administrators delete titles**
-  (**Settings → Server**) for administrators to. The config folder, the only writable
+  run programs, and media is read-only, so Pley can't delete files itself.
+  For administrators to delete titles, set **Delete titles**
+  (**Settings → Server**) to Radarr and Sonarr, which delete their own
+  files; or mount media without `:ro` for Pley to. The config folder, the only writable
   one, is private (`chmod 700`): it holds the database and the key that
   encrypts two-step sign-in secrets.
 - **Only the GPU, not the machine.** The Intel/AMD add-on hands over one

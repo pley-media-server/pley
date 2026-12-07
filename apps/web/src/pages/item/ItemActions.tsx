@@ -1,18 +1,18 @@
-import { useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
-import { Check, Download, Ellipsis, FastForward, FolderPlus, ListPlus, RefreshCw, Trash2 } from "lucide-react";
+import { CircleAlert, Download, Ellipsis, FastForward, FolderPlus, HardDrive, ListPlus, RefreshCw, Trash2, Undo2 } from "lucide-react";
 import { api, ApiError, errorMessage } from "@/api/client";
-import { useDeleteItem, useRefreshItem } from "@/api/hooks";
+import { useDeleteItem, useDeletePlan, useRefreshItem } from "@/api/hooks";
 import { collectable } from "@/api/lists";
-import type { ItemDetail, MediaFile } from "@/api/types";
+import type { DeleteBy, DeleteInArr, DeletePlan, ItemDetail, MediaFile } from "@/api/types";
 import { useAuth } from "@/auth";
 import { useListMenu } from "@/components/lists/ListMenu";
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu";
-import { ConfirmModal } from "@/components/Modal";
+import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { IconButton } from "@/components/ui";
+import { Button, IconButton, Select, Skeleton } from "@/components/ui";
 import { downloadName, fileUrl, saveFile } from "@/lib/download";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -144,100 +144,193 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
 }
 
 /** The kinds that can be deleted, and so the words of the dialog. */
-type Deletable = "movie" | "season" | "episode";
+type Deletable = "movie" | "show" | "season" | "episode";
 
-/** The services a title may leave as it is deleted, by name. */
+/** The services a title may be deleted by, or kept, unmonitored or removed in, by name. */
 const SERVICE_NAMES = { radarr: "Radarr", sonarr: "Sonarr" } as const;
 
+/** Codes of a refused delete that changed nothing: the dialog stays, to choose otherwise. */
+const NOTHING_DELETED = new Set(["arr_not_set", "not_in_arr", "file_not_in_arr", "no_files", "not_in_library", "no_write", "deleting", "arr_failed"]);
+
+/** The first able way of a plan, the server's default first. */
+function firstAble(plan: DeletePlan | undefined): DeleteBy | null {
+  return plan?.ways.find((way) => way.able)?.by ?? null;
+}
+
 /**
- * Asks before Pley deletes a title's files, offering to remove it from
- * Radarr or Sonarr too where the server says one is connected (off unless
- * ticked), then leaves its page for the one above it: an episode's season,
- * a season's show, a movie's library.
+ * Asks before a title's files are deleted. As it opens it asks the server
+ * what would happen: how many files and how much goes, who may delete them
+ * (Radarr or Sonarr, Pley, or a choice of the two) and whether they can, and
+ * whether the service has the title, to unmonitor (the default), remove or
+ * keep it there. A refusal that changed nothing stays in the dialog; once
+ * the title is gone, or partly, it leaves its page for the one above it: an
+ * episode's season, a season's show, a movie's or a show's library.
  */
 function DeleteDialog({ item, open, onClose }: { item: ItemDetail; open: boolean; onClose: () => void }) {
   const { t } = useTranslation(["item", "common"]);
   const toast = useToast();
   const navigate = useNavigate();
   const remove = useDeleteItem();
-  const [fromArr, setFromArr] = useState(false);
-  const kind: Deletable = item.kind === "movie" || item.kind === "season" ? item.kind : "episode";
-  const above = kind === "movie" || item.parent_id == null ? libraryUrl(item.library_id) : itemUrl(item.parent_id);
-  const service = item.delete_leaves;
+  const plan = useDeletePlan(item.id, open);
+  const [chosen, setChosen] = useState<DeleteBy | null>(null);
+  const [inArr, setInArr] = useState<DeleteInArr>("unmonitor");
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const inArrId = useId();
+  const kind: Deletable = item.kind === "movie" || item.kind === "show" || item.kind === "season" ? item.kind : "episode";
+  const above =
+    kind === "movie" || kind === "show" || item.parent_id == null ? libraryUrl(item.library_id) : itemUrl(item.parent_id);
+  const data = plan.data;
+  const ways = data?.ways ?? [];
+  const by = chosen ?? firstAble(data);
+  const way = ways.find((w) => w.by === by);
+  const service = data?.service ? SERVICE_NAMES[data.service] : null;
   const close = () => {
-    setFromArr(false);
+    setChosen(null);
+    setInArr("unmonitor");
+    setRefusal(null);
+    remove.reset();
     onClose();
   };
+  const confirm = () => {
+    if (!by) return;
+    setRefusal(null);
+    remove.mutate(
+      { id: item.id, by, arr: data?.in_service ? inArr : "keep" },
+      {
+        onSuccess: () => {
+          close();
+          toast.success(t("actions.deleted", { title: item.title }));
+          void navigate(above, { replace: true });
+        },
+        onError: (e) => {
+          if (e instanceof ApiError && NOTHING_DELETED.has(e.code)) {
+            setRefusal(e.message);
+            void plan.refetch();
+            return;
+          }
+          toast.error(errorMessage(e));
+          // Some or all of the files went: the page may show a title that's gone.
+          if (e instanceof ApiError && (e.code === "partly_deleted" || e.code === "arr_failed_after")) {
+            close();
+            void navigate(above, { replace: true });
+          }
+        },
+      },
+    );
+  };
   return (
-    <ConfirmModal
+    <Modal
       open={open}
       onClose={close}
       title={t(`actions.deleteTitle.${kind}`)}
-      message={
+      size="sm"
+      locked={remove.isPending}
+      footer={
         <>
-          <p>
-            <Trans
-              t={t}
-              i18nKey={`actions.deleteMessage.${kind}`}
-              values={{ title: item.title, show: item.parent_title ?? "" }}
-              components={{ name: <strong className="text-fg" /> }}
-            />
-          </p>
-          {service ? (
-            <label htmlFor="delete-from-arr" className="-mx-2 mt-3 flex cursor-pointer items-start gap-3 rounded px-2 py-2 hover:bg-fg/5">
-              <input
-                id="delete-from-arr"
-                type="checkbox"
-                checked={fromArr}
-                disabled={remove.isPending}
-                onChange={(e) => setFromArr(e.target.checked)}
-                // Named by its label alone; the hint describes it.
-                aria-labelledby="delete-from-arr-label"
-                aria-describedby="delete-from-arr-hint"
-                className="peer sr-only"
-              />
-              <span
-                aria-hidden
-                className={cn(
-                  "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent",
-                  fromArr ? "border-accent bg-accent text-accent-fg" : "border-border-strong",
-                )}
-              >
-                {fromArr ? <Check className="size-3" strokeWidth={3} /> : null}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span id="delete-from-arr-label" className="block text-fg">{t("actions.deleteFromArr", { service: SERVICE_NAMES[service] })}</span>
-                <span id="delete-from-arr-hint" className="block text-xs">
-                  {t(`actions.deleteFromArrHint.${service}`)}
-                </span>
-              </span>
-            </label>
-          ) : null}
+          <Button variant="ghost" onClick={close} disabled={remove.isPending}>
+            {t("common:actions.cancel")}
+          </Button>
+          <Button variant="danger" onClick={confirm} loading={remove.isPending} disabled={!way?.able} data-autofocus>
+            {t("common:actions.delete")}
+          </Button>
         </>
       }
-      confirmLabel={t("common:actions.delete")}
-      danger
-      loading={remove.isPending}
-      onConfirm={() =>
-        remove.mutate(
-          { id: item.id, fromArr: service != null && fromArr },
-          {
-            onSuccess: () => {
-              close();
-              toast.success(t("actions.deleted", { title: item.title }));
-              void navigate(above, { replace: true });
-            },
-            onError: (e) => {
-              toast.error(errorMessage(e));
-              // The files went, then Radarr or Sonarr failed: the page shows a title that's gone.
-              if (e instanceof ApiError && e.code === "arr_failed_after") {
-                close();
-                void navigate(above, { replace: true });
-              }
-            },
-          },
-        )
-      }
-    />
+    >
+      <div className="space-y-4 text-sm text-muted">
+        <p>
+          <strong className="text-fg">{item.title}</strong>
+          {data ? (
+            <span> · {t("actions.deleteSize", { count: data.files, size: formatBytes(data.bytes) })}</span>
+          ) : null}
+        </p>
+        {plan.isPending ? (
+          <div className="space-y-2" aria-busy>
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-14 w-full" />
+          </div>
+        ) : plan.isError ? (
+          <Notice>{errorMessage(plan.error)}</Notice>
+        ) : (
+          <>
+            {ways.length > 1 ? (
+              <div className="space-y-1.5">
+                <span className="block font-medium text-fg">{t("actions.deleteWith")}</span>
+                <div className="grid gap-2" role="radiogroup" aria-label={t("actions.deleteWith")}>
+                  {ways.map((w) => {
+                    const Icon = w.by === "arr" ? Undo2 : HardDrive;
+                    return (
+                      <button
+                        key={w.by}
+                        type="button"
+                        role="radio"
+                        aria-checked={by === w.by}
+                        disabled={!w.able || remove.isPending}
+                        onClick={() => setChosen(w.by)}
+                        className={cn(
+                          "flex items-start gap-3 rounded-md border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed",
+                          by === w.by ? "border-accent bg-accent/10" : "border-border enabled:hover:border-border-strong",
+                        )}
+                      >
+                        <Icon className={cn("mt-0.5 size-4 shrink-0", w.able ? "text-accent" : "text-muted")} />
+                        <span className="min-w-0">
+                          <span className={cn("block font-medium", w.able ? "text-fg" : "text-muted")}>
+                            {w.by === "arr" ? service : "Pley"}
+                          </span>
+                          <span className="block text-xs first-letter:uppercase">{w.able ? t(`actions.deleteByHint.${w.by}`) : w.why}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : way?.able ? (
+              <p>{way.by === "arr" ? t("actions.deleteOnly.arr", { service }) : t("actions.deleteOnly.pley")}</p>
+            ) : null}
+            {!ways.some((w) => w.able) ? (
+              <Notice>
+                {ways.length === 1 ? <span className="block first-letter:uppercase">{ways[0]?.why}</span> : t("actions.deleteNoWay")}
+              </Notice>
+            ) : null}
+            {service && data?.in_service ? (
+              <div className="space-y-1.5">
+                <label htmlFor={inArrId} className="block font-medium text-fg">
+                  {t("actions.deleteInService", { service })}
+                </label>
+                <Select id={inArrId} value={inArr} disabled={remove.isPending} onChange={(e) => setInArr(e.target.value as DeleteInArr)}>
+                  {(["unmonitor", "remove", "keep"] as const).map((choice) => (
+                    <option key={choice} value={choice}>
+                      {t(`actions.deleteThen.${choice}`)}
+                    </option>
+                  ))}
+                </Select>
+                <p className="text-xs">
+                  {inArr === "remove"
+                    ? t(`actions.deleteThenHint.remove.${data.service ?? "radarr"}`)
+                    : t(`actions.deleteThenHint.${inArr}`, { service })}
+                </p>
+              </div>
+            ) : // Said once: where the service is a way, its card says why already.
+            service && data?.service_why && ways.some((w) => w.able) && !ways.some((w) => w.by === "arr") ? (
+              <p className="text-xs first-letter:uppercase">{data.service_why}</p>
+            ) : null}
+          </>
+        )}
+        {refusal ? (
+          <Notice>
+            <Trans t={t} i18nKey="actions.deleteNothing" values={{ why: refusal }} components={{ why: <span className="first-letter:uppercase" /> }} />
+          </Notice>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/** A warning in the dialog, in the theme's danger color. */
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-fg">
+      <CircleAlert className="mt-0.5 size-4 shrink-0 text-danger" />
+      <div className="min-w-0">{children}</div>
+    </div>
   );
 }

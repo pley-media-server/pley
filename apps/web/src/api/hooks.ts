@@ -53,6 +53,9 @@ import type {
   TwoStepStatus,
   User,
   WatchingHours,
+  DeleteBy,
+  DeleteInArr,
+  DeletePlan,
 } from "./types";
 
 export const keys = {
@@ -759,16 +762,32 @@ export function useRefreshItem() {
 }
 
 /**
- * Deletes a movie, a season or an episode, files included (administrators,
- * where `deletable`), and with `fromArr`, removes it from Radarr or Sonarr
- * too (where `delete_leaves` names one). It leaves the library once the scan
- * that follows finds its files gone; its page is forgotten at once.
+ * What deleting a title would do: how much goes, who may delete it and
+ * whether they can, and whether Radarr or Sonarr has it. Asked as the
+ * dialog opens, and never kept: the files or the services may change.
+ */
+export function useDeletePlan(id: Id, enabled: boolean) {
+  return useQuery({
+    queryKey: ["item", id, "delete-plan"],
+    queryFn: ({ signal }) => api.get<DeletePlan>(`/api/items/${id}/delete`, { signal }),
+    enabled,
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+/**
+ * Deletes a movie, a show, a season or an episode, files included
+ * (administrators, where `deletable`), by `by`, and keeps, unmonitors or
+ * removes it in Radarr or Sonarr as `arr` says. It leaves the library once
+ * the scan that follows finds its files gone; its page is forgotten at once.
  */
 export function useDeleteItem() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, fromArr }: { id: Id; fromArr: boolean }) =>
-      api.del<void>(`/api/items/${id}${fromArr ? "?from_arr=true" : ""}`),
+    mutationFn: ({ id, by, arr }: { id: Id; by: DeleteBy; arr: DeleteInArr }) =>
+      api.del<void>(`/api/items/${id}?by=${by}&arr=${arr}`),
     onSuccess: (_data, { id }) => {
       qc.removeQueries({ queryKey: ["item", id] });
     },

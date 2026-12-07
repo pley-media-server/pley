@@ -38,8 +38,9 @@ protect your server.
   untrusted people write to library folders. The Docker setup does the first
   two and more: a read-only image, no capabilities, the port on 127.0.0.1
   only ([deploy/docker/README.md](deploy/docker/README.md#security)). Pley
-  deletes no media unless **Let administrators delete titles** is on
-  (**Settings → Server**), and then only where it may write.
+  deletes no media unless **Delete titles** is on (**Settings → Server**);
+  set to Radarr and Sonarr, they delete the files and Pley's media stays
+  read-only.
 - **Turn on two-step sign-in** for administrators of a server reachable from
   the internet (**Account → Two-step sign-in**), and keep the recovery codes
   somewhere safe. To have everyone use it, require it
@@ -662,21 +663,30 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   connection itself. Their answers are read 32 MB at most.
 - Only administrators approve and decline, see everyone's requests, and ask
   Radarr and Sonarr anything; others see their own.
-- Pley deletes no media until an administrator turns on **Let
-  administrators delete titles** (`allow_deletes`, off by default), which
-  only the web app's settings change: no app may. Then only administrators
-  delete titles: from their own sign-in, or Pley's own apps allowed
-  `server` on an administrator's profile, by that administrator, which a
-  TV's code never is, so a code passed to an administrator never deletes
-  anything. Pley deletes only the files it has of the title, each in one of
-  its library's folders once links are resolved, never through a link and
-  never a folder outside the library's, and nothing at all when one of them
-  is elsewhere; then the sidecar files named after them and folders left
-  with nothing else, never a library's own folder. Radarr and Sonarr delete
-  nothing: where the administrator also asks, the title leaves them (a
-  movie removed, episodes unmonitored, a show left with no files removed),
-  their files left where they are, and when the service doesn't have the
-  title, nothing is deleted. Who deleted what is logged by account id.
+- Pley deletes no media until an administrator sets **Delete titles**
+  (`delete_with`, off by default) to Pley, to Radarr and Sonarr, or to
+  either, which only the web app's settings change: no app may. Then only
+  administrators delete titles: from their own sign-in, or Pley's own apps
+  allowed `server` on an administrator's profile, by that administrator,
+  which a TV's code never is, so a code passed to an administrator never
+  deletes anything. The server checks the way asked for against the
+  setting, whatever the app offered.
+- Where Pley deletes, it deletes only the files it has of the title, each
+  in one of its library's folders once links are resolved, never through a
+  link and never a folder outside the library's, and nothing at all when
+  one of them is elsewhere. It first moves every file aside, in its own
+  folder, and puts them all back when one can't be moved or Radarr or
+  Sonarr can't be told: a title is deleted whole or not at all. Then the
+  sidecar files named after them go, and folders left with nothing else,
+  never a library's own folder.
+- Where Radarr or Sonarr deletes, they delete only their own files of the
+  title that match Pley's by name and size, one by one, never a whole
+  title's folder (`deleteFiles` is never sent), and nothing when one of
+  Pley's files isn't theirs. Either way, unless the administrator keeps it
+  as it is, the title is unmonitored before any file goes, so it isn't
+  downloaded again, and removed from them only when the administrator
+  asks, its import kept from adding it back. Who deleted what, and how, is
+  logged by account id.
 - Discover shows TMDB's titles whatever their rating, so profiles without a
   password and accounts with an age limit may not ask until an administrator
   allows it. An account that may not ask gets none of TMDB's pictures

@@ -299,8 +299,6 @@ export interface ItemDetail extends ItemSummary {
   in_watchlist?: boolean;
   /** This account may delete it, files included (administrators, where the server allows it; absent from servers before it). */
   deletable?: boolean;
-  /** Where deletable: the connected service it may be removed from too. */
-  delete_leaves?: "radarr" | "sonarr";
   /** Who wrote and reads an audiobook, and its series (audiobooks only). */
   book?: Book;
 }
@@ -1110,8 +1108,8 @@ export interface Settings {
   transcode_in_memory: boolean;
   scan_interval_minutes: number;
   watch_libraries: boolean;
-  /** Administrators may delete movies, seasons and episodes, files included; off by default (absent from servers before it). */
-  allow_deletes?: boolean;
+  /** Whether administrators may delete titles, files included, and who deletes them; off by default (absent from servers before it). */
+  delete_with?: DeleteWith;
   detect_markers: boolean;
   seek_previews: boolean;
   previews_in_background: boolean;
@@ -1191,6 +1189,29 @@ export interface Settings {
   sonarr_season_folders?: boolean;
   /** Search for the seasons asked for as soon as they're added. */
   sonarr_search?: boolean;
+}
+
+/** Who deletes a title's files: nobody, Pley, Radarr and Sonarr, or either, chosen as it is deleted. */
+export type DeleteWith = "off" | "pley" | "arr" | "either";
+
+/** Who deletes a title's files as it is deleted. */
+export type DeleteBy = "arr" | "pley";
+
+/** What becomes of a deleted title in Radarr or Sonarr. */
+export type DeleteInArr = "unmonitor" | "remove" | "keep";
+
+/** What deleting a title would do (`GET /api/items/{id}/delete`). */
+export interface DeletePlan {
+  files: number;
+  bytes: number;
+  /** Who the settings let delete it, the default first, each with whether it can (and why not, worded). */
+  ways: { by: DeleteBy; able: boolean; code?: string; why?: string }[];
+  /** The service that keeps titles of its kind, where it is connected. */
+  service?: "radarr" | "sonarr";
+  /** That service has the title: it may be unmonitored or removed there. */
+  in_service: boolean;
+  /** Where it doesn't, or couldn't be asked, why, worded. */
+  service_why?: string;
 }
 
 export type MinimumAvailability = "announced" | "in_cinemas" | "released";

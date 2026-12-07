@@ -21,11 +21,13 @@ describes how they are made.
   Automatic writes English dates in the region's order.
 - Settings → General has a Date format and a Time format for every device:
   each app's Automatic writes dates and times in them.
-- An administrator can delete a movie, a season or an episode, files
-  included, from its More menu in the web app, once **Let administrators
-  delete titles** is on in Settings → Server (Pley needs write access to the
-  media folders). Where Radarr or Sonarr is connected, the confirmation can
-  remove the title from it too, so it isn't downloaded again.
+- An administrator can delete a movie, a show, a season or an episode,
+  files included, from its More menu in the web app, once **Delete titles**
+  in Settings → Server says who deletes the files: Pley (it needs write
+  access to the media), Radarr and Sonarr (so Pley's access can stay
+  read-only), or either, chosen in the confirmation. The confirmation shows
+  what will go and can unmonitor the title in Radarr or Sonarr, or remove
+  it, so it isn't downloaded again.
 
 ### Changed
 

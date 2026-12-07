@@ -94,20 +94,37 @@
     "delete": "删除…",
     "deleteTitle": {
       "movie": "删除这部电影？",
+      "show": "删除这部剧集？",
       "season": "删除这一季？",
       "episode": "删除这一集？"
     },
-    "deleteMessage": {
-      "movie": "<name>{{title}}</name>的文件将从磁盘上删除。此操作无法撤销。",
-      "season": "{{show}}<name>{{title}}</name>每一集的文件将从磁盘上删除。此操作无法撤销。",
-      "episode": "<name>{{title}}</name>的文件将从磁盘上删除。此操作无法撤销。"
+    "deleteSize_other": "{{count, number}} 个文件，{{size}}",
+    "deleteWith": "删除文件的方式",
+    "deleteByHint": {
+      "arr": "移到它的回收站（如有）",
+      "pley": "从磁盘永久删除"
     },
-    "deleted": "已删除“{{title}}”",
-    "deleteFromArr": "同时从 {{service}} 中移除",
-    "deleteFromArrHint": {
-      "radarr": "将电影从 Radarr 中移除，以免再次下载。不勾选时，Radarr 会保留它，并可能再次下载。",
-      "sonarr": "在 Sonarr 中取消监控这些剧集，以免再次下载；剧集没有剩余文件时，将其从 Sonarr 中移除。"
-    }
+    "deleteOnly": {
+      "arr": "{{service}} 将删除这些文件，如有回收站则移到回收站。",
+      "pley": "Pley 将从磁盘删除这些文件。此操作无法撤销。"
+    },
+    "deleteNoWay": "目前两者都无法删除这些文件。",
+    "deleteInService": "在 {{service}} 中",
+    "deleteThen": {
+      "unmonitor": "取消监控",
+      "remove": "移除",
+      "keep": "保持不变"
+    },
+    "deleteThenHint": {
+      "unmonitor": "这样 {{service}} 不会再次下载它。",
+      "remove": {
+        "radarr": "从 Radarr 移除这部电影，并阻止导入列表再次添加它。",
+        "sonarr": "剧集没有剩余文件时，将其从 Sonarr 移除，并阻止导入列表再次添加它。在此之前，已删除的内容将取消监控。"
+      },
+      "keep": "{{service}} 可能会再次下载它。"
+    },
+    "deleteNothing": "未删除任何内容：<why>{{why}}</why>",
+    "deleted": "已删除“{{title}}”"
   },
   "edit": {
     "menu": {

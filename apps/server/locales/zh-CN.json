@@ -57,13 +57,17 @@
       "rootFolder": "在 设置 → 请求 中选择 {{service}} 的根文件夹"
     },
     "delete": {
-      "notSet": "{{service}} 未连接：请在 设置 → 请求 中填写它的地址和 API 密钥，或仅从 Pley 删除此影片",
-      "notThere": "{{service}} 中没有这部影片：未删除任何内容。请仅从 Pley 删除它，不从 {{service}} 移除",
-      "noId": "Pley 不知道可在 {{service}} 中查找此影片的 ID：未删除任何内容。请先匹配它，或仅从 Pley 删除它",
+      "notSet": "{{service}} 未连接：请在 设置 → 请求 中填写它的地址和 API 密钥",
+      "notThere": "{{service}} 中没有这部影片",
+      "noId": "Pley 不知道可在 {{service}} 中查找此影片的 ID：请先匹配它",
+      "fileNotThere": "{{file}} 不是 {{service}} 的文件，因此 {{service}} 无法删除它",
       "noFiles": "这部影片没有可删除的文件",
       "notInLibrary": "{{file}} 不在媒体库的任何文件夹中，因此 Pley 不会删除它",
-      "noWrite": "Pley 无法删除此媒体库文件夹中的文件：请授予它写入权限",
-      "arrAfter": "文件已删除，但影片仍在 Radarr 或 Sonarr 中：{{why}}"
+      "noWrite": "Pley 无法写入此媒体库的文件夹，因此无法删除其中的文件",
+      "busy": "这部影片正在删除中",
+      "partly_one": "删除了 {{count}} 个文件中的 {{deleted}} 个后停止：{{why}}",
+      "partly_other": "删除了 {{count}} 个文件中的 {{deleted}} 个后停止：{{why}}",
+      "arrAfter": "文件已删除，但随后 Radarr 或 Sonarr 出错：{{why}}"
     }
   }
 }

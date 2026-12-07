@@ -120,20 +120,39 @@
     "delete": "Eliminar…",
     "deleteTitle": {
       "movie": "¿Eliminar esta película?",
+      "show": "¿Eliminar esta serie?",
       "season": "¿Eliminar esta temporada?",
       "episode": "¿Eliminar este episodio?"
     },
-    "deleteMessage": {
-      "movie": "Los archivos de <name>{{title}}</name> se eliminarán del disco. No se puede deshacer.",
-      "season": "Los archivos de cada episodio de <name>{{title}}</name> de {{show}} se eliminarán del disco. No se puede deshacer.",
-      "episode": "Los archivos de <name>{{title}}</name> se eliminarán del disco. No se puede deshacer."
+    "deleteSize_one": "{{count, number}} archivo, {{size}}",
+    "deleteSize_many": "{{count, number}} de archivos, {{size}}",
+    "deleteSize_other": "{{count, number}} archivos, {{size}}",
+    "deleteWith": "Eliminar los archivos con",
+    "deleteByHint": {
+      "arr": "A su papelera de reciclaje, si tiene una",
+      "pley": "Borrados del disco para siempre"
     },
-    "deleted": "Se eliminó “{{title}}”",
-    "deleteFromArr": "Quitar también de {{service}}",
-    "deleteFromArrHint": {
-      "radarr": "Quita la película de Radarr, para que no se vuelva a descargar. Sin marcar, Radarr la conserva y puede volver a descargarla.",
-      "sonarr": "Deja de supervisar estos episodios en Sonarr, para que no se vuelvan a descargar, y quita la serie cuando ya no le queden archivos."
-    }
+    "deleteOnly": {
+      "arr": "{{service}} eliminará los archivos, a su papelera de reciclaje si tiene una.",
+      "pley": "Pley borrará los archivos del disco. No se puede deshacer."
+    },
+    "deleteNoWay": "Ninguno de los dos puede eliminar estos archivos ahora mismo.",
+    "deleteInService": "En {{service}}",
+    "deleteThen": {
+      "unmonitor": "Dejar de monitorizarlo",
+      "remove": "Quitarlo",
+      "keep": "Dejarlo como está"
+    },
+    "deleteThenHint": {
+      "unmonitor": "Para que {{service}} no lo vuelva a descargar.",
+      "remove": {
+        "radarr": "Quita la película de Radarr y evita que sus listas de importación la vuelvan a añadir.",
+        "sonarr": "Quita la serie de Sonarr cuando ya no le queden archivos y evita que sus listas de importación la vuelvan a añadir. Hasta entonces, lo eliminado deja de monitorizarse."
+      },
+      "keep": "{{service}} podría volver a descargarlo."
+    },
+    "deleteNothing": "No se ha eliminado nada: <why>{{why}}</why>",
+    "deleted": "Se eliminó “{{title}}”"
   },
   "edit": {
     "menu": {

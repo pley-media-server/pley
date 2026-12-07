@@ -167,21 +167,23 @@ impl std::fmt::Display for ArrError {
 
 impl std::error::Error for ArrError {}
 
-/// A file Sonarr keeps of one of its shows.
+/// A file Radarr keeps of one of its movies, or Sonarr of one of its shows.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EpisodeFile {
+pub struct ArrFile {
     pub id: i64,
-    series_id: Option<i64>,
-    /// Where it is, as Sonarr sees it: another machine's path, perhaps, or a
-    /// container's.
+    /// Its movie's or show's id.
+    #[serde(alias = "movieId", alias = "seriesId")]
+    of: Option<i64>,
+    /// Where it is, as Radarr or Sonarr sees it: another machine's path,
+    /// perhaps, or a container's.
     #[serde(default)]
     pub path: String,
     #[serde(default)]
     pub size: i64,
 }
 
-impl EpisodeFile {
+impl ArrFile {
     /// Its name, without the folders, whichever separator they have.
     pub fn name(&self) -> &str {
         self.path.rsplit(['/', '\\']).next().unwrap_or_default()
@@ -694,11 +696,38 @@ impl Arr {
         Ok(all.into_iter().find(|s| s["tmdbId"].as_i64() == Some(tmdb) && s["id"].is_i64()))
     }
 
+    /// The files Radarr keeps of one of its movies.
+    pub async fn movie_files(&self, to: &Connection, movie_id: i64) -> Result<Vec<ArrFile>, ArrError> {
+        let files: Vec<ArrFile> =
+            self.get(Service::Radarr, to, "/moviefile", &[("movieId", movie_id.to_string())]).await?;
+        Ok(files.into_iter().filter(|file| file.of == Some(movie_id)).collect())
+    }
+
     /// The files Sonarr keeps of one of its shows.
-    pub async fn episode_files(&self, to: &Connection, series_id: i64) -> Result<Vec<EpisodeFile>, ArrError> {
-        let files: Vec<EpisodeFile> =
+    pub async fn episode_files(&self, to: &Connection, series_id: i64) -> Result<Vec<ArrFile>, ArrError> {
+        let files: Vec<ArrFile> =
             self.get(Service::Sonarr, to, "/episodefile", &[("seriesId", series_id.to_string())]).await?;
-        Ok(files.into_iter().filter(|file| file.series_id == Some(series_id)).collect())
+        Ok(files.into_iter().filter(|file| file.of == Some(series_id)).collect())
+    }
+
+    /// Has Radarr or Sonarr delete one of its files, to its recycle bin
+    /// where it has one. It answers once the file is gone, and refuses
+    /// where its movie's or show's root folder is missing or empty.
+    pub async fn delete_file(&self, service: Service, to: &Connection, file_id: i64) -> Result<(), ArrError> {
+        let path = match service {
+            Service::Radarr => format!("/moviefile/{file_id}"),
+            Service::Sonarr => format!("/episodefile/{file_id}"),
+        };
+        self.call_done(service, to, Method::DELETE, &path, &[], None).await
+    }
+
+    /// Unmonitors one of Radarr's movies, so it isn't downloaded again.
+    pub async fn unmonitor_movie(&self, to: &Connection, mut movie: Value) -> Result<(), ArrError> {
+        let radarr = Service::Radarr;
+        let id = id_of(radarr, &movie)?;
+        movie["monitored"] = json!(false);
+        let _: Value = self.call(radarr, to, Method::PUT, &format!("/movie/{id}"), &[], Some(&movie)).await?;
+        Ok(())
     }
 
     /// The episodes of one of Sonarr's shows, every season's.
@@ -707,23 +736,28 @@ impl Arr {
     }
 
     /// Unmonitors episodes of one of Sonarr's shows, and the seasons given
-    /// with them, so they aren't downloaded again.
+    /// with them, so they aren't downloaded again; with `whole_show`, the
+    /// show and every season too, for new episodes not to be either.
     pub async fn unmonitor_episodes(
         &self,
         to: &Connection,
         mut series: Value,
         episode_ids: &[i64],
         seasons: &[i64],
+        whole_show: bool,
     ) -> Result<(), ArrError> {
         let sonarr = Service::Sonarr;
         if !episode_ids.is_empty() {
             let body = json!({"episodeIds": episode_ids, "monitored": false});
             self.call_done(sonarr, to, Method::PUT, "/episode/monitor", &[], Some(&body)).await?;
         }
-        if !seasons.is_empty() {
+        if whole_show || !seasons.is_empty() {
             let id = id_of(sonarr, &series)?;
+            if whole_show {
+                series["monitored"] = json!(false);
+            }
             for season in series["seasons"].as_array_mut().into_iter().flatten() {
-                if season["seasonNumber"].as_i64().is_some_and(|n| seasons.contains(&n)) {
+                if whole_show || season["seasonNumber"].as_i64().is_some_and(|n| seasons.contains(&n)) {
                     season["monitored"] = json!(false);
                 }
             }
@@ -732,11 +766,15 @@ impl Arr {
         Ok(())
     }
 
-    /// Has Sonarr look at one of its shows' folders again, for the files
-    /// deleted there to leave it.
-    pub async fn rescan_series(&self, to: &Connection, series_id: i64) -> Result<(), ArrError> {
-        let command = json!({"name": "RescanSeries", "seriesId": series_id});
-        let _: Value = self.call(Service::Sonarr, to, Method::POST, "/command", &[], Some(&command)).await?;
+    /// Has Radarr look at one of its movies' folders again, or Sonarr at one
+    /// of its shows', for the files Pley deleted there to leave it now
+    /// rather than at its next look.
+    pub async fn rescan(&self, service: Service, to: &Connection, id: i64) -> Result<(), ArrError> {
+        let command = match service {
+            Service::Radarr => json!({"name": "RescanMovie", "movieId": id}),
+            Service::Sonarr => json!({"name": "RescanSeries", "seriesId": id}),
+        };
+        let _: Value = self.call(service, to, Method::POST, "/command", &[], Some(&command)).await?;
         Ok(())
     }
 

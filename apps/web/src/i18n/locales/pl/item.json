@@ -133,20 +133,40 @@
     "delete": "Usuń…",
     "deleteTitle": {
       "movie": "Usunąć ten film?",
+      "show": "Usunąć ten serial?",
       "season": "Usunąć ten sezon?",
       "episode": "Usunąć ten odcinek?"
     },
-    "deleteMessage": {
-      "movie": "Pliki tytułu <name>{{title}}</name> zostaną usunięte z dysku. Tego nie da się cofnąć.",
-      "season": "Pliki wszystkich odcinków: <name>{{title}}</name>, {{show}}, zostaną usunięte z dysku. Tego nie da się cofnąć.",
-      "episode": "Pliki odcinka <name>{{title}}</name> zostaną usunięte z dysku. Tego nie da się cofnąć."
+    "deleteSize_one": "{{count, number}} plik, {{size}}",
+    "deleteSize_few": "{{count, number}} pliki, {{size}}",
+    "deleteSize_many": "{{count, number}} plików, {{size}}",
+    "deleteSize_other": "{{count, number}} pliku, {{size}}",
+    "deleteWith": "Usuń pliki za pomocą",
+    "deleteByHint": {
+      "arr": "Do jego kosza, jeśli go ma",
+      "pley": "Usunięte z dysku na dobre"
     },
-    "deleted": "Usunięto „{{title}}”",
-    "deleteFromArr": "Usuń też z aplikacji {{service}}",
-    "deleteFromArrHint": {
-      "radarr": "Usuwa film z aplikacji Radarr, aby nie został pobrany ponownie. Bez zaznaczenia Radarr go zachowa i może pobrać go ponownie.",
-      "sonarr": "Wyłącza monitorowanie tych odcinków w aplikacji Sonarr, aby nie zostały pobrane ponownie, i usuwa serial, gdy nie zostaną mu żadne pliki."
-    }
+    "deleteOnly": {
+      "arr": "{{service}} usunie pliki, do swojego kosza, jeśli go ma.",
+      "pley": "Pley usunie pliki z dysku. Tego nie można cofnąć."
+    },
+    "deleteNoWay": "Żadne z nich nie może teraz usunąć tych plików.",
+    "deleteInService": "W aplikacji {{service}}",
+    "deleteThen": {
+      "unmonitor": "Przestań monitorować",
+      "remove": "Usuń z aplikacji",
+      "keep": "Zostaw bez zmian"
+    },
+    "deleteThenHint": {
+      "unmonitor": "Aby {{service}} nie pobrał go ponownie.",
+      "remove": {
+        "radarr": "Usuwa film z Radarra i nie pozwala listom importu dodać go ponownie.",
+        "sonarr": "Usuwa serial z Sonarra, gdy nie zostaną mu żadne pliki, i nie pozwala listom importu dodać go ponownie. Do tego czasu usunięte pozycje przestają być monitorowane."
+      },
+      "keep": "{{service}} może pobrać go ponownie."
+    },
+    "deleteNothing": "Nic nie zostało usunięte: <why>{{why}}</why>",
+    "deleted": "Usunięto „{{title}}”"
   },
   "edit": {
     "menu": {
