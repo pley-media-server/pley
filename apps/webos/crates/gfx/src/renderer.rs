@@ -72,10 +72,11 @@ uniform sampler2D u_tex;
 uniform sampler2D u_atlas;
 "#;
 
-const FRAGMENT_ATLAS: &str = "void main() { gl_FragColor = v_color * texture2D(u_atlas, v_mask).a; }";
+// `COVERAGE` is the atlas's channel that holds a glyph's coverage, put in by [`program`].
+const FRAGMENT_ATLAS: &str = "void main() { gl_FragColor = v_color * texture2D(u_atlas, v_mask).COVERAGE; }";
 const FRAGMENT_PICTURE: &str = "void main() { gl_FragColor = v_color * texture2D(u_tex, v_uv); }";
 const FRAGMENT_PICTURE_MASKED: &str =
-    "void main() { gl_FragColor = v_color * texture2D(u_tex, v_uv) * texture2D(u_atlas, v_mask).a; }";
+    "void main() { gl_FragColor = v_color * texture2D(u_tex, v_uv) * texture2D(u_atlas, v_mask).COVERAGE; }";
 
 /// Why the renderer couldn't start.
 #[derive(Debug)]
@@ -205,18 +206,6 @@ impl Renderer {
             texture_params(&gl);
             gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
             let (internal, atlas_format) = glsl.coverage_format();
-            if glsl == Glsl::Core {
-                // A core profile has no alpha-only texture: the coverage is
-                // kept in red and read as alpha, as the shaders expect.
-                for (swizzle, from) in [
-                    (glow::TEXTURE_SWIZZLE_R, glow::ZERO),
-                    (glow::TEXTURE_SWIZZLE_G, glow::ZERO),
-                    (glow::TEXTURE_SWIZZLE_B, glow::ZERO),
-                    (glow::TEXTURE_SWIZZLE_A, glow::RED),
-                ] {
-                    gl.tex_parameter_i32(glow::TEXTURE_2D, swizzle, from as i32);
-                }
-            }
             gl.tex_image_2d(
                 glow::TEXTURE_2D,
                 0,
@@ -684,13 +673,19 @@ impl Glsl {
         }
     }
 
-    /// The glyph atlas's texture format: alpha alone, or red read as alpha
-    /// where a core profile has no alpha-only texture.
+    /// The glyph atlas's texture format: alpha alone, or red where a core
+    /// profile has no alpha-only texture (texture swizzles would need 3.3).
     fn coverage_format(self) -> (u32, u32) {
         match self {
             Glsl::Core => (glow::R8, glow::RED),
             _ => (glow::ALPHA, glow::ALPHA),
         }
+    }
+
+    /// The atlas's channel that holds the coverage, which the shaders name
+    /// `COVERAGE`.
+    fn coverage_channel(self) -> &'static str {
+        if self == Glsl::Core { "r" } else { "a" }
     }
 }
 
@@ -699,6 +694,7 @@ impl Glsl {
 unsafe fn program(gl: &glow::Context, glsl: Glsl, fragment_main: &str) -> Result<Program, GfxError> {
     let (vertex_prelude, fragment_prelude) = glsl.preludes();
     let vertex = format!("{vertex_prelude}{VERTEX_SHADER}");
+    let fragment_main = fragment_main.replace("COVERAGE", glsl.coverage_channel());
     let fragment = format!("{fragment_prelude}{FRAGMENT_HEADER}{fragment_main}\n");
     // SAFETY: the caller holds the context current.
     unsafe {

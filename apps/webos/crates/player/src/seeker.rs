@@ -8,7 +8,8 @@
 //! (from 20×, doubling every 1.5 s, up to a whole video in 10 s) and seeks
 //! where it got to as soon as it is let go. The scrub moves with every
 //! frame rather than with each of the remote's repeats, which come unevenly,
-//! so the scrubber glides; it stops when the repeats stop, as though let go.
+//! so the scrubber glides. When the repeats stop and no key-up comes, the
+//! key-up was lost: the scrub seeks where it got to, as though let go.
 //!
 //! Time comes in (`now`, ms of the app's clock); the screen calls
 //! [`Seeker::tick`] each frame and wakes at [`Seeker::next_due`].
@@ -27,7 +28,8 @@ pub const WAIT_MS: i64 = 5_000;
 pub const BADGE_MS: i64 = 600;
 /// A frame counts at most this much time, so a late frame doesn't jump the scrub.
 const MAX_FRAME_GAP_MS: i64 = 100;
-/// A held key scrubs on this long after its last repeat; longer, and it was let go unsaid.
+/// A held key scrubs on this long after its last repeat; longer, and it was let go unsaid (its
+/// key-up lost), so the scrub seeks.
 const REPEAT_LAPSE_MS: i64 = 500;
 /// The target stays this far before the end.
 const END_MARGIN_MS: i64 = 1_000;
@@ -105,7 +107,7 @@ impl Seeker {
     /// Moves a held key's target on to `now`, at the rate for how long it has been held, and no
     /// further than [`REPEAT_LAPSE_MS`] after its last repeat.
     fn scrub(&mut self, now: i64) {
-        let until = now.min(self.last_repeat.max(self.hold_start) + REPEAT_LAPSE_MS);
+        let until = now.min(self.lapse_at());
         let mut at = self.scrubbed_to;
         while at < until {
             let step = (until - at).min(MAX_FRAME_GAP_MS);
@@ -116,6 +118,11 @@ impl Seeker {
             at += step;
         }
         self.scrubbed_to = self.scrubbed_to.max(until);
+    }
+
+    /// When a held key's repeats have lapsed: its key-up was lost.
+    fn lapse_at(&self) -> i64 {
+        self.last_repeat.max(self.hold_start) + REPEAT_LAPSE_MS
     }
 
     /// Left or Right let go at `now`: a scrub seeks where it got to at once, a press
@@ -136,6 +143,9 @@ impl Seeker {
     pub fn tick(&mut self, now: i64) -> Option<i64> {
         if self.holding {
             self.scrub(now);
+            if now >= self.lapse_at() {
+                self.release(now);
+            }
         }
         if self.badge_until.is_some_and(|t| now >= t) {
             self.badge_until = None;
@@ -149,9 +159,9 @@ impl Seeker {
 
     /// When [`Seeker::tick`] has something to do next.
     pub fn next_due(&self) -> Option<i64> {
-        // A held key's scrub runs with every frame until its repeats lapse.
-        if self.holding && self.scrubbed_to < self.last_repeat + REPEAT_LAPSE_MS {
-            return Some(self.scrubbed_to + 16);
+        // A held key's scrub runs with every frame until its repeats lapse, and seeks then.
+        if self.holding {
+            return Some((self.scrubbed_to + 16).min(self.lapse_at()));
         }
         match (self.settle_at, self.badge_until) {
             (Some(a), Some(b)) => Some(a.min(b)),
@@ -291,7 +301,7 @@ mod tests {
     }
 
     #[test]
-    fn a_held_key_scrubs_on_with_the_frames_and_stops_when_its_repeats_do() {
+    fn a_held_key_scrubs_on_with_the_frames_and_seeks_when_its_repeats_lapse() {
         let at =
             |held: i64| 60_000 + (1..=held / 10).map(|k| (hold_rate(k * 10 - 5, 3_600_000) * 10.0) as i64).sum::<i64>();
         let mut s = Seeker::default();
@@ -306,16 +316,16 @@ mod tests {
         assert_eq!(s.target, Some(at(200)));
         assert!(frames.windows(2).all(|w| w[1] > w[0]), "it glides: {frames:?}");
         assert!(s.next_due().is_some(), "it asks for the next frame");
-        // No repeat for a second: it stops half a second after the last, as though let go.
-        s.tick(1_000);
-        let stopped = s.target.unwrap();
+        // No repeat or key-up for a second: the key-up was lost. It stops half a second after the
+        // last repeat and seeks there, as though let go.
+        let stopped = s.tick(1_000).expect("a scrub whose key-up was lost seeks");
         let rate_at_500 = hold_rate(500, 3_600_000) as i64;
         assert!((at(500) - stopped).abs() <= rate_at_500 * 3, "{stopped} near {}", at(500));
-        s.tick(1_200);
-        assert_eq!(s.target, Some(stopped), "no further once the repeats lapsed");
+        assert!(!s.holding);
+        assert_eq!(s.tick(1_200), None, "it seeks once");
         assert_eq!(s.next_due(), None);
         // The other way: it starts again from there, at the starting rate.
-        s.repeat(1_300, -1, 0, 3_600_000);
+        s.repeat(1_300, -1, stopped, 3_600_000);
         for now in (1_310..=1_400).step_by(10) {
             s.tick(now);
         }

@@ -81,7 +81,7 @@ on LG:
 |---|---|
 | Back | Closes what the page has open, then goes back. On a first page it opens the rail; in the rail (or on a first page without it) it leaves the app as LG's [Back-button guide](https://webostv.developer.lge.com/develop/guides/back-button) says. From webOS 6 it asks "Exit Pley?", as the Samsung app does: Exit (focused) ends playback, tells the server and closes the app; Cancel or Back stays. On webOS 4 and 5 the TV's Home shows, and Pley waits behind it where it was |
 | Exit | Closes the app |
-| OK held, or the menu key | A title's actions, in a side panel over the page as in the Android TV app: a choice closes it, focus goes back to the tile, then it runs. In the guide, a program's details |
+| OK held, or the menu key | A title's actions, in a side panel over the page as in the Android TV app (the app's side panels are square, where Android rounds their left corners): a choice closes it, focus goes back to the tile, then it runs. In the guide, a program's details |
 | CH+, CH− | The next or previous channel in the Live TV player, as Next and Previous do there; a page of channels in the guide |
 | Digits | A channel's number in Live TV; the address and PIN pads |
 | Red, green, yellow, blue | Nothing, as on the Android TV app |
@@ -114,7 +114,9 @@ on LG:
   does a held Up at the top of the Collections tab and of Live TV's
   categories, guide and channel cards. Right at a row's end and Down on a
   grid's last row always stay.
-- **In the player** the keys follow the Samsung app's. With the controls
+- **In the player** the keys follow the Samsung app's, but for when Left
+  and Right seek: on LG they seek once let go rather than on OK, as the
+  TV's remote repeats a held key late and unevenly. With the controls
   hidden, OK and Up show them on the scrubber and Down on Play/Pause. Left
   and Right show them and step 10 s, and a held key scrubs faster the
   longer it is held (from 20×, doubling every 1.5 s, up to a whole video
@@ -454,14 +456,15 @@ and goes with `live_channels_changed`. On LG:
 
 Music plays through the same pipeline and stops when you leave Now
 Playing, by Back or another page in the rail; a page opened over it keeps
-it playing, with Now Playing in the rail. In this the app differs from
-the Android TV app, where music plays on behind every page. A song plays
-as it is or, where the TV can't, as an audio-only stream. While music is paused the app still
-reports every 30 s: the server forgets a player it hasn't heard from in
-90 s, and its keyed addresses with it. Music pauses when the TV hides the
-app and, if it was playing, plays on from there when the app is back. The
-remote's media keys work it from every page but a player's: play, pause
-and Stop (which pauses), play/pause, next, previous, and ◀◀ and ▶▶ 10 s.
+it playing, with Now Playing in the rail. In this the app differs from the
+Android TV app, where music plays on behind every page. A song plays as it
+is or, where the TV can't, as an audio-only stream. While music is paused
+the app still reports every 30 s: the server forgets a player it hasn't
+heard from in 90 s, and its keyed addresses with it. Music pauses when the
+TV hides the app and, if it was playing, plays on from there when the app
+is back. The remote's media keys work it from every page but a player's:
+play, pause and Stop (which pauses), play/pause, next, previous, and ◀◀
+and ▶▶ 10 s.
 
 ### Remote control
 

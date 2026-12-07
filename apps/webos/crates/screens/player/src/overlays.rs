@@ -209,15 +209,16 @@ pub fn reconnecting(ui: &mut Ui, ring_bottom: f32) {
 
 /// The compact Playback details over the video (Settings → Playback details): top left in the
 /// safe area, at most 480 wide, Bg 72 % with square corners, padded 12 × 8, labels in a 96 dp
-/// column (`TvReadout.kt`). Labels and values wrap whole rather than being cut.
+/// column (`TvReadout.kt`). Labels wrap to two lines and values to three, so a long reason
+/// from the server shows without covering the picture.
 pub fn readout(ui: &mut Ui, lines: &[(String, String)]) {
     if lines.is_empty() {
         return;
     }
     let label_w = 96.0;
     let max = 480.0 - 24.0 - label_w;
-    let label_opts = TextOpts::wrap(label_w - 8.0, 0);
-    let values: Vec<_> = lines.iter().map(|(_, v)| ui.layout(v, &theme::CAPTION, &TextOpts::wrap(max, 0))).collect();
+    let label_opts = TextOpts::wrap(label_w - 8.0, 2);
+    let values: Vec<_> = lines.iter().map(|(_, v)| ui.layout(v, &theme::CAPTION, &TextOpts::wrap(max, 3))).collect();
     let labels: Vec<_> = lines.iter().map(|(l, _)| ui.layout(l, &theme::CAPTION, &label_opts)).collect();
     let line_h = theme::CAPTION.line_height;
     let rows: Vec<f32> = labels.iter().zip(&values).map(|(l, v)| l.size.h.max(v.size.h).max(line_h)).collect();
