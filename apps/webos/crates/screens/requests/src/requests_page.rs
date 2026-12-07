@@ -596,14 +596,8 @@ impl Screen for RequestsScreen {
                     let end = list_top + r.content - LIST_PAD_BOTTOM;
                     if end - r.scroll > theme::CANVAS_H {
                         let fade = Rect::new(0.0, theme::CANVAS_H - 40.0, theme::CANVAS_W, 40.0);
-                        ui.gradient(
-                            fade,
-                            true,
-                            vec![
-                                pley_base::GradientStop { at: 0.0, color: theme::bg().alpha(0.0) },
-                                pley_base::GradientStop { at: 1.0, color: theme::bg() },
-                            ],
-                        );
+                        let stops = theme::curve_stops(&[(0.0, theme::bg().alpha(0.0)), (1.0, theme::bg())]);
+                        ui.gradient(fade, true, stops);
                     }
                 }
             }

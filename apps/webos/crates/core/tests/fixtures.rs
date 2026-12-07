@@ -166,7 +166,8 @@ fn playback() {
     assert_eq!(transcode.method, PlaybackMethod::Transcode);
     assert!(transcode.hls);
     let status: SessionStatus = decode("playback/status_transcode.json");
-    assert!(status.transcode.is_some());
+    let live = status.transcode.expect("a transcode's live numbers");
+    assert_eq!((live.rendition, live.variants), (Some(1), Some(3)), "numbers, as the server sends them");
     let status: SessionStatus = decode("playback/status_direct.json");
     assert!(status.transcode.is_none());
     let progress: ProgressReport = round_trip("playback/progress_request.json");

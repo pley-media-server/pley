@@ -10,8 +10,29 @@ describes how they are made.
 
 ### Fixed
 
+- Dolby Vision MKVs, Dolby Vision with HDR10+ included, play in Dolby Vision
+  on webOS 5 to 24, where they showed as HDR10.
+- Playback details shows how far ahead the video is buffered, where it
+  said 0 s, and a wait with plenty buffered is no longer taken for the
+  network running dry.
+- Playback details shows long lines whole, the server's reasons included,
+  rather than cutting them off, and says what a converted video and its
+  sound are converted to.
+- The loading ring turns while a Live TV channel starts.
+- Subtitles wait for the picture as a video starts and after a seek, rather
+  than showing over a black screen.
 - A single press of an arrow moves focus one step, rather than sometimes
   jumping over the next tile or button.
+
+### Changed
+
+- Holding Left or Right in the player scrubs smoothly, and Left and Right
+  seek as soon as they are let go rather than waiting for OK.
+- Leaving Now Playing stops the music.
+- Side panels have square corners, and the menu's entries and its fade into
+  the page match the Android TV app's.
+- The shades over artwork and video fade out softly, with no visible edge.
+- A show's episodes sit further below its season tabs, as on Android TV.
 
 ## [0.1.20] - 2026-12-06
 

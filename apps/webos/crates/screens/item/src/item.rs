@@ -52,6 +52,9 @@ const TABS_TOP: f32 = 218.0;
 const EPISODES_TOP: f32 = 272.0;
 /// Room kept above the line under the info block (`Clearance`).
 const CLEARANCE: f32 = 12.0;
+/// From the season tabs to the episode tiles: room for the focused tile's growth and ring, and a
+/// gap past them (`TabsToTiles`).
+const TABS_TO_TILES: f32 = 28.0;
 /// The season tabs' row starts 20 left of the gutter, so the first label lines up with it.
 const TABS_X: f32 = theme::GUTTER - 20.0;
 /// The details end 200 dp before the screen's right edge (`DetailsEnd`): long lines read better
@@ -1464,23 +1467,31 @@ impl Ids {
     }
 }
 
-/// The section's height: tabs or header, 14, the episode tiles and their captions.
+/// The section's height: the season's header and 14, or the tabs and 28; the episode tiles and
+/// their captions.
 fn episodes_height(s: &Seasons) -> f32 {
-    let head = if s.tabs.is_empty() { theme::ROW_HEADER_HEIGHT } else { theme::BUTTON_HEIGHT };
-    head + theme::HEADER_TO_TILES + TileKind::Episode.row_height(false)
+    episodes_head(s) + TileKind::Episode.row_height(false)
+}
+
+/// From the section's top to its episode tiles.
+fn episodes_head(s: &Seasons) -> f32 {
+    if s.tabs.is_empty() {
+        theme::ROW_HEADER_HEIGHT + theme::HEADER_TO_TILES
+    } else {
+        theme::BUTTON_HEIGHT + TABS_TO_TILES
+    }
 }
 
 /// The season tabs (or the season's header) and its episodes.
 fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, out: &mut Vec<Intent>) {
     let Some(s) = &m.seasons else { return };
-    let tiles_y = if s.tabs.is_empty() {
+    if s.tabs.is_empty() {
         let at = Point::new(theme::GUTTER, top);
         ui.text(at, &s.header, &theme::SECTION, &TextOpts::line(DETAILS_W), theme::fg());
-        top + theme::ROW_HEADER_HEIGHT + theme::HEADER_TO_TILES
     } else {
         draw_tabs(ui, s, view, top, ids, out);
-        top + theme::BUTTON_HEIGHT + theme::HEADER_TO_TILES
-    };
+    }
+    let tiles_y = top + episodes_head(s);
     let Some(episodes) = &s.episodes else { return };
     if episodes.is_empty() {
         let at = Point::new(theme::GUTTER, tiles_y);
