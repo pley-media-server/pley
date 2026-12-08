@@ -237,10 +237,13 @@ fn a_mark_the_server_took_stays_over_an_answer_asked_before_it() {
 }
 
 #[test]
-fn a_show_goes_down_to_its_next_episode_and_up_to_the_seasons() {
+fn a_show_goes_down_through_its_seasons_to_its_next_episode_and_back_up() {
     let mut app = TestApp::start();
     open_show(&mut app);
     assert!(app.until(|a| a.shows("Season 1") && a.shows("Season 2") && a.shows("2. Episode 2")));
+    app.press(Key::Down);
+    let season1 = app.id(&["tabs"]).with(ids::SHOW_SEASON_1 as u64);
+    assert_eq!(app.focused(), Some(season1), "Down from the buttons didn't land on the season shown");
     app.press(Key::Down);
     let next = app.id(&["episodes"]).with(ids::SHOW_S1E2 as u64);
     assert_eq!(app.focused(), Some(next), "Down didn't land on the next episode");
@@ -249,7 +252,6 @@ fn a_show_goes_down_to_its_next_episode_and_up_to_the_seasons() {
     let told = "Season 1 · Episode 2 · 20s · Aired October 10, 2025";
     assert!(app.shows(told));
     app.press(Key::Up);
-    let season1 = app.id(&["tabs"]).with(ids::SHOW_SEASON_1 as u64);
     assert_eq!(app.focused(), Some(season1));
     app.advance(0.5);
     assert!(app.shows(told), "the info block let go of the episode on the tabs");

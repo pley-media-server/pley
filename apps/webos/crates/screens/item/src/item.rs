@@ -55,8 +55,9 @@ const CLEARANCE: f32 = 12.0;
 /// From the season tabs to the episode tiles: room for the focused tile's growth and ring, and a
 /// gap past them (`TabsToTiles`).
 const TABS_TO_TILES: f32 = 28.0;
-/// The season tabs' row starts 20 left of the gutter, so the first label lines up with it.
-const TABS_X: f32 = theme::GUTTER - 20.0;
+/// The season tabs' row starts at the gutter, so the pill of the season shown lines up with the
+/// buttons and the episodes.
+const TABS_X: f32 = theme::GUTTER;
 /// The details end 200 dp before the screen's right edge (`DetailsEnd`): long lines read better
 /// narrower.
 const DETAILS_W: f32 = theme::CANVAS_W - theme::GUTTER - 200.0;
@@ -1272,8 +1273,8 @@ fn meta_line(m: &Meta) -> MetaLine<'_> {
     line.quality(&m.badges)
 }
 
-/// How Down leaves a control above the episodes: into the row where it was left, else onto the
-/// episode to watch.
+/// How Down leaves the season tabs, or buttons with no tabs under them: into the row where it was
+/// left, else onto the episode to watch.
 fn into_episodes(ui: &Ui, row: Id, seasons: Option<&Seasons>) -> Edge {
     let Some(s) = seasons else { return Edge::Pass };
     let Some(episodes) = s.episodes.as_ref().filter(|e| !e.is_empty()) else { return Edge::Pass };
@@ -1328,9 +1329,13 @@ fn draw_hero(
         draw_credits(ui, c, Point::new(x, top + l.credits_y));
     }
 
-    // The buttons, in Android's order; Down goes to the episode to watch.
+    // The buttons, in Android's order; Down goes to the season tabs, on the season shown, else to
+    // the episode to watch.
     let unavailable = m.primary.kind == PrimaryKind::Unavailable;
-    let down = into_episodes(ui, ids.episodes, m.seasons.as_ref());
+    let down = match &m.seasons {
+        Some(s) if !s.tabs.is_empty() => Edge::To(ids.tabs),
+        seasons => into_episodes(ui, ids.episodes, seasons.as_ref()),
+    };
     let y = top + l.buttons_y;
     let mut prefetch = None;
     ui.group(ids.buttons, bar_group().edge(Dir::Down, down), |ui| {
@@ -1526,7 +1531,7 @@ fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, o
     }
 }
 
-/// The season tabs (`SeasonTabs`): 40 dp pills from x 76, 4 apart; the shown season on Surface3;
+/// The season tabs (`SeasonTabs`): 40 dp pills from the gutter, 4 apart; the shown season on Surface3;
 /// focus coming back to it; a tab shows its season once focus rests on it 400 ms, or on OK.
 fn draw_tabs(ui: &mut Ui, s: &Seasons, view: &mut View, top: f32, ids: &Ids, out: &mut Vec<Intent>) {
     let current = s.selected.map(|id| ids.tabs.with(id as u64));

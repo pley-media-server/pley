@@ -24,6 +24,8 @@ describes how they are made.
   than showing over a black screen.
 - A single press of an arrow moves focus one step, rather than sometimes
   jumping over the next tile or button.
+- Down from a show's buttons goes to its season tabs, and the tabs line up
+  with the buttons and episodes.
 
 On webOS 11:
 
