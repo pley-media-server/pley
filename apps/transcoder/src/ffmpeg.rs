@@ -1686,7 +1686,7 @@ async fn dolby_vision_clip(ffmpeg: &Path, clip: &Path, dir: &Path) -> Option<Pat
 }
 
 /// The test clips HDR comes in: 10-bit HEVC and AV1 (10 bits from SVT-AV1).
-const MAIN10_KEYS: [&str; 2] = ["hevc10", "av1"];
+pub(crate) const MAIN10_KEYS: [&str; 2] = ["hevc10", "av1"];
 
 /// Whether every frame came to the filters in `format`, by an FFmpeg log at
 /// `-loglevel verbose` (each filter graph input names its frames' format as

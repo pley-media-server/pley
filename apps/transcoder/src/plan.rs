@@ -1222,9 +1222,11 @@ impl Plan {
                             "Rockchip's MPP can't read the device tree, so it decodes no HEVC, VP9 or AV1".to_owned()
                         } else if !decodes {
                             format!("no start-up test showed Rockchip's decoder taking {key}")
-                        } else if src.video_bit_depth().unwrap_or(8) <= 8 {
+                        } else if src.video_bit_depth() == Some(8)
+                            && !crate::ffmpeg::MAIN10_KEYS.contains(&key.as_str())
+                        {
                             // HDR whose probe said 8 bits: the P010 test
-                            // runs on 10-bit clips alone.
+                            // runs on the 10-bit clips alone (and AV1's).
                             format!("the video is {key} in 8 bits, and only 10-bit video is tested through RGA in P010")
                         } else {
                             format!("no start-up test showed RGA bringing {key} to memory in 10 bits (P010)")
