@@ -340,6 +340,28 @@ impl MediaStream {
         self.dynamic_range.unwrap_or_default()
     }
 
+    /// The video's bits per component: as probed, else 10 where its
+    /// profile says so (`Main 10`, `High 10`, VP9's profiles 2 and 3) or
+    /// it is HDR, which HDR10, HLG and Dolby Vision are in at least, H.264
+    /// aside (Dolby Vision's profile 9 is 8-bit H.264). ffprobe says
+    /// neither the pixel format nor the depth of a stream whose decoder it
+    /// couldn't open, and 10-bit video taken for 8-bit matches no 10-bit
+    /// start-up test.
+    pub fn video_bit_depth(&self) -> Option<i64> {
+        let hdr = self.dynamic_range() != DynamicRange::Sdr
+            || matches!(self.color_transfer.as_deref(), Some("smpte2084" | "arib-std-b67"));
+        let profile = self.profile.as_deref().unwrap_or_default();
+        let ten = (hdr && self.codec != "h264")
+            || profile.contains("10")
+            || (self.codec == "vp9" && matches!(profile, "Profile 2" | "Profile 3"));
+        self.bit_depth.or(ten.then_some(10))
+    }
+
+    /// [`decode_key`] of this video, at [`MediaStream::video_bit_depth`].
+    pub fn decode_key(&self) -> String {
+        decode_key(&self.codec, self.video_bit_depth(), self.pix_fmt.as_deref())
+    }
+
     /// The format's whole name ([`video_range_label`]).
     pub fn dynamic_range_label(&self) -> String {
         video_range_label(
@@ -1993,6 +2015,26 @@ mod tests {
         assert_eq!(decode_key("h264", Some(8), Some("gray")), "h264-gray");
         assert_eq!(decode_key("hevc", Some(12), Some("yuv420p12le")), "hevc-12");
         assert_eq!(decode_key("av1", Some(12), Some("yuv444p12le")), "av1-12-yuv444p12le");
+        // A depth ffprobe didn't say: 10 bits where the profile or HDR says
+        // so, else 8.
+        let stream = |profile: Option<&str>, range: DynamicRange, transfer: Option<&str>| MediaStream {
+            codec: "hevc".into(),
+            profile: profile.map(Into::into),
+            dynamic_range: Some(range),
+            color_transfer: transfer.map(Into::into),
+            ..Default::default()
+        };
+        assert_eq!(stream(None, DynamicRange::Hdr10, None).decode_key(), "hevc10");
+        assert_eq!(stream(None, DynamicRange::Sdr, Some("arib-std-b67")).decode_key(), "hevc10");
+        assert_eq!(stream(Some("Main 10"), DynamicRange::Sdr, None).decode_key(), "hevc10");
+        assert_eq!(stream(Some("Main"), DynamicRange::Sdr, Some("bt709")).decode_key(), "hevc");
+        let vp9 = MediaStream { codec: "vp9".into(), ..stream(Some("Profile 2"), DynamicRange::Sdr, None) };
+        assert_eq!(vp9.decode_key(), "vp9-10");
+        // Dolby Vision's profile 9 is 8-bit H.264.
+        let h264 = MediaStream { codec: "h264".into(), ..stream(Some("High"), DynamicRange::DolbyVision, None) };
+        assert_eq!(h264.decode_key(), "h264");
+        let probed = MediaStream { bit_depth: Some(8), ..stream(None, DynamicRange::Hdr10, None) };
+        assert_eq!(probed.decode_key(), "hevc", "the probe's depth stands");
         // Pipelines from older transcoders tried nothing in 10 bits.
         let p: GpuPipeline = serde_json::from_str(r#"{"accel":"qsv","codecs":["hevc10"]}"#).unwrap();
         assert!(p.main10.is_empty());
