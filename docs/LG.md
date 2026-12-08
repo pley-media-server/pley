@@ -913,25 +913,31 @@ panel's size in inches (`getConfigs`, `tv.model.moduleInchType`) and the
 panel's resolution. SDL makes its calls through function pointers it exports
 (`HELPER_HLunaServiceCall`, `HELPER_HLunaServiceMessage`), so the app fills
 them before `SDL_Init` and puts its own functions in between
-(`crates/webos/src/sdl/luna.rs`). Until the window is open, each call and
-answer goes to the log, and the calls are made in order on a thread of the
-app's: until the TV first answers a program, libhelpers spins for up to 10
-seconds in each call.
+(`crates/webos/src/sdl/luna.rs`). SDL's calls are made in order on a thread
+of the app's. Until the window is open, SDL hears at once that a call was
+made, since until the TV first answers a program libhelpers spins for up to
+10 seconds in each call, and a call that can't be made is answered as turned
+down; each call and the status of each answer go to the log, never what an
+answer carries. Once the window is open, SDL waits for each call to be made,
+as it would without the app.
 
 - SDL reads only the lifecycle version from `getAppInfo`, which says how it
   registers the app (`registerApp` for 2). webOS 11 turns the call down for
   an app from Developer Mode, after which SDL registers the app the older
   way and the application manager refuses it; on a newly set up 2026 set no
   answer came at all for the TV's first minutes, and the app stayed on its
-  launch picture. So SDL gets the answer from the app's own `appinfo.json`.
+  launch picture. So when SDL asks about the app itself, it gets the answer
+  from the app's own `appinfo.json`.
 - The panel's resolution goes to the TV with the app's own reply in SDL's
   place: if the TV hasn't answered in 3 seconds, SDL is told the call was
-  turned down, which is what webOS 11 answers today.
+  turned down, which is what webOS 11 answers today. An answer that comes
+  later still gives the capability report the panel's resolution.
 - The panel's size ends SDL's wait only on a successful answer, and SDL only
   works out the screen's DPI from it, which the app doesn't use: it is left
   out.
 
-Should anything else hold the window back, a guard
+Should anything else hold the window back where these calls are bounded, a
+guard
 (`crates/webos/src/startup.rs`) writes to the log after 15 seconds a line for
 each thread (the system call it is in and, read off its stack, the
 libraries' code it waits in) and ends the app, and the TV goes back to Home.

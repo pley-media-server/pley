@@ -25,10 +25,13 @@ pub fn main(app: &App, args: &Args, started: f64) -> Result<(), String> {
     // Lines go to stderr, which the TV's log captures.
     logger::init(None, args.verbose);
     log::info!("Pley for LG TV {}", app.version);
-    let guard = startup::Guard::start(startup::LIMIT);
+    // Only a start whose waits are bounded is ended when it takes too long.
+    let guard = pley_webos::sdl::waits_bounded().then(|| startup::Guard::start(startup::LIMIT));
     // SAFETY: the environment is set, and this thread keeps the window.
     let platform = unsafe { WebosPlatform::new() }.map_err(|e| format!("no window: {}", e.0))?;
-    guard.opened();
+    if let Some(guard) = guard {
+        guard.opened();
+    }
     let luna = pley_webos::Luna::start();
     let device: Arc<dyn Device> = Arc::new(WebosDevice::new(luna, platform.waker(), app.version));
     let info = device.info();

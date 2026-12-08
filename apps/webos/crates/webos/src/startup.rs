@@ -3,8 +3,8 @@
 //! On the way to the window, LG's SDL waits for the TV's services and its
 //! compositor. Its calls to the services are kept from waiting without a limit
 //! ([`crate::sdl`]'s `luna`), but should anything else hold the window back,
-//! the TV would show the app's launch picture for good. So the window opens
-//! under a guard: if it isn't open within [`LIMIT`], the guard writes to the
+//! the TV would show the app's launch picture for good. So where those calls
+//! are bounded, the window opens under a guard: if it isn't open within [`LIMIT`], the guard writes to the
 //! log where each thread waits, and ends the app; the TV goes back to Home,
 //! and the app can be opened again.
 
