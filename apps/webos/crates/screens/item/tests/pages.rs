@@ -270,6 +270,43 @@ fn a_show_goes_down_through_its_seasons_to_its_next_episode_and_back_up() {
 }
 
 #[test]
+fn each_season_comes_back_to_the_episode_focus_was_on_in_it() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    assert!(app.until(|a| a.shows("Season 1") && a.shows("Season 2") && a.shows("2. Episode 2")));
+    let tab = |a: &TestApp, id: i64| a.id(&["tabs"]).with(id as u64);
+    let episode = |a: &TestApp, id: i64| a.id(&["episodes"]).with(id as u64);
+    // Season 1 opens on the episode to watch; focus moves on to the third.
+    app.press(Key::Down);
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(episode(&app, ids::SHOW_S1E2)));
+    app.press(Key::Right);
+    let third = app.focused();
+    assert_ne!(third, Some(episode(&app, ids::SHOW_S1E2)));
+    // Season 2, never watched or visited, opens on its first episode.
+    app.press(Key::Up);
+    app.press(Key::Right);
+    app.advance(0.5);
+    assert!(app.until(|a| a.focused() == Some(tab(a, ids::SHOW_SEASON_2))));
+    assert!(app.until(|a| a.list.texts().filter(|t| *t == "20s").count() == 3), "season 2's episodes never came");
+    app.press(Key::Down);
+    assert!(app.until(|a| a.focused() == Some(episode(a, ids::SHOW_S2E1))));
+    // Back in season 1, focus comes back to its third episode. Down waits on the tab while the
+    // season's episodes load, rather than skipping to the cast.
+    app.press(Key::Up);
+    app.press(Key::Left);
+    app.advance(0.5);
+    assert!(app.until(|a| a.focused() == Some(tab(a, ids::SHOW_SEASON_1))));
+    let back = app.until(|a| {
+        if a.focused() == Some(tab(a, ids::SHOW_SEASON_1)) {
+            a.press(Key::Down);
+        }
+        a.focused() != Some(tab(a, ids::SHOW_SEASON_1))
+    });
+    assert!(back && app.focused() == third, "season 1 forgot its episode");
+}
+
+#[test]
 fn a_shows_play_plays_its_next_episode() {
     let mut app = TestApp::start();
     open_show(&mut app);

@@ -10,7 +10,7 @@
 //! reads on through the details, 160 dp a step. Side panels choose the version and tracks, rate the
 //! title, go to its show or collections, and act on a tile.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use pley_base::{Color, Icon, Key, Point, Rect, TextOpts};
 use pley_core::caps;
@@ -287,10 +287,15 @@ struct View {
     episodes: RowState,
     /// The season the episode row's state is for.
     episodes_for: Option<i64>,
+    /// The episode focus was on last in each season: going down into the season again comes back
+    /// to it.
+    left_in: HashMap<Option<i64>, i64>,
     extras: RowState,
     cast: RowState,
     related: RowState,
     tabs_shift: f32,
+    /// Whether the season tabs were moved to show the season shown, as they first appeared.
+    tabs_placed: bool,
     backdrop: BackdropState,
     panel: Option<Panel>,
     panel_open: bool,
@@ -1273,16 +1278,19 @@ fn meta_line(m: &Meta) -> MetaLine<'_> {
     line.quality(&m.badges)
 }
 
-/// How Down leaves the season tabs, or buttons with no tabs under them: into the row where it was
-/// left, else onto the episode to watch.
-fn into_episodes(ui: &Ui, row: Id, seasons: Option<&Seasons>) -> Edge {
+/// How Down leaves the season tabs, or buttons with no tabs under them: onto the episode focus
+/// was on last in the season shown, else the one to watch, else the first.
+fn into_episodes(row: Id, seasons: Option<&Seasons>, view: &View) -> Edge {
     let Some(s) = seasons else { return Edge::Pass };
     let Some(episodes) = s.episodes.as_ref().filter(|e| !e.is_empty()) else { return Edge::Pass };
-    if ui.remembered(row).is_some() {
-        return Edge::To(row);
-    }
-    let target = s.target.filter(|t| episodes.iter().any(|e| e.id == *t)).unwrap_or(episodes[0].id);
-    Edge::To(row.with(target as u64))
+    Edge::To(row.with(episodes[entry(s, episodes, view)].id as u64))
+}
+
+/// The episode the season shown opens on: the one focus was on last in it, else the one to watch,
+/// else the first.
+fn entry(s: &Seasons, episodes: &[TileData], view: &View) -> usize {
+    let left = view.left_in.get(&s.selected).copied();
+    left.into_iter().chain(s.target).find_map(|id| episodes.iter().position(|e| e.id == id)).unwrap_or(0)
 }
 
 /// The hero, laid out as `l`: the title and what is said of it, then the buttons.
@@ -1334,7 +1342,7 @@ fn draw_hero(
     let unavailable = m.primary.kind == PrimaryKind::Unavailable;
     let down = match &m.seasons {
         Some(s) if !s.tabs.is_empty() => Edge::To(ids.tabs),
-        seasons => into_episodes(ui, ids.episodes, seasons.as_ref()),
+        seasons => into_episodes(ids.episodes, seasons.as_ref(), view),
     };
     let y = top + l.buttons_y;
     let mut prefetch = None;
@@ -1504,9 +1512,8 @@ fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, o
         return;
     }
     if view.episodes_for != s.selected {
-        // A season shown anew opens on the episode to watch.
-        let at = s.target.and_then(|t| episodes.iter().position(|e| e.id == t)).unwrap_or(0);
-        view.episodes = RowState::at(at);
+        // A season shown anew opens where focus was in it last, else on the episode to watch.
+        view.episodes = RowState::at(entry(s, episodes, view));
         view.episodes_for = s.selected;
     }
     let kind = TileKind::Episode;
@@ -1518,8 +1525,9 @@ fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, o
         |i| episodes[i].id as u64,
         |ui, slot| episodes[slot.index].tile(kind).paint(ui, slot),
     );
-    if r.focused.is_some() {
-        view.focused_episode = r.focused;
+    if let Some(i) = r.focused {
+        view.focused_episode = Some(i);
+        view.left_in.insert(s.selected, episodes[i].id);
     }
     if let Some(i) = r.activated {
         out.push(Intent::Push(Route::Item { id: episodes[i].id }));
@@ -1535,13 +1543,25 @@ fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, o
 /// focus coming back to it; a tab shows its season once focus rests on it 400 ms, or on OK.
 fn draw_tabs(ui: &mut Ui, s: &Seasons, view: &mut View, top: f32, ids: &Ids, out: &mut Vec<Intent>) {
     let current = s.selected.map(|id| ids.tabs.with(id as u64));
-    let down = into_episodes(ui, ids.episodes, Some(s));
+    // While the season's episodes load, Down waits on the tabs rather than skipping to the rows
+    // under them.
+    let down = if s.episodes.is_none() { Edge::Stop } else { into_episodes(ids.episodes, Some(s), view) };
     let mut group = Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop).edge(Dir::Down, down);
     if let Some(c) = current {
         group = group.enter_at(c);
     }
     // Tabs past the screen's edge slide in as focus reaches them.
     let widths: Vec<f32> = s.tabs.iter().map(|(_, label)| Button::season_tab(label, false).size(ui).w).collect();
+    let end = theme::CANVAS_W - theme::SAFE_X;
+    if !view.tabs_placed
+        && let Some(at) = s.tabs.iter().position(|(id, _)| s.selected == Some(*id))
+    {
+        // The season shown is in sight as the tabs appear: a long show opens on the season to
+        // watch, which can be far along the row.
+        let right = TABS_X + widths[..=at].iter().sum::<f32>() + 4.0 * at as f32;
+        view.tabs_shift = (right - end).max(0.0);
+        view.tabs_placed = true;
+    }
     let shift = ui.animate(ids.tabs.with("shift"), view.tabs_shift, SCROLL);
     let rested = ui.rested();
     ui.group(ids.tabs, group, |ui| {
@@ -1552,7 +1572,6 @@ fn draw_tabs(ui: &mut Ui, s: &Seasons, view: &mut View, top: f32, ids: &Ids, out
             let r = Button::season_tab(label, shown).show(ui, tid, Point::new(x, top));
             if r.focused {
                 let (left, right) = (x + shift, x + shift + widths[i]);
-                let end = theme::CANVAS_W - theme::SAFE_X;
                 if right - view.tabs_shift > end {
                     view.tabs_shift = right - end;
                 } else if left - view.tabs_shift < TABS_X {

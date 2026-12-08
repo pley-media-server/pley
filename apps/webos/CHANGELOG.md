@@ -25,7 +25,8 @@ describes how they are made.
 - A single press of an arrow moves focus one step, rather than sometimes
   jumping over the next tile or button.
 - Down from a show's buttons goes to its season tabs, and the tabs line up
-  with the buttons and episodes.
+  with the buttons and episodes. Down from a season goes to the episode you
+  were last on in it, else the one to watch, else the first.
 
 On webOS 11:
 
