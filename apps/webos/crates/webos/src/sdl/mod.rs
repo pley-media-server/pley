@@ -13,6 +13,7 @@
 
 pub mod events;
 pub mod keys;
+mod luna;
 pub mod video;
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
@@ -98,6 +99,8 @@ pub(crate) fn sdl() -> Option<&'static Sdl> {
                 return None;
             }
         };
+        // SAFETY: once, before SDL_Init: `sdl()` opens SDL before the window is made.
+        unsafe { luna::tap(&lib) };
         // SAFETY: each type is the function's signature in LG's `SDL_webOS.h`.
         let ext = unsafe {
             WebosExt {
@@ -192,6 +195,24 @@ pub const PLANE: (u32, u32) = (1920, 1080);
 /// the first (otherwise the TV acts on it itself).
 pub const HINTS: [(&str, &str); 1] = [("SDL_WEBOS_ACCESS_POLICY_KEYS_BACK", "true")];
 
+/// The hint that keeps LG's SDL from asking the application manager about the
+/// app and registering it in `SDL_Init`, a wait with no limit: set when the
+/// startup guard started the app again ([`crate::startup`]).
+pub const REGISTER_HINT: (&str, &str) = ("SDL_HINT_WEBOS_REGISTER_APP", "1");
+
+/// Sets the environment variables LG's SDL reads, the [`HINTS`].
+///
+/// # Safety
+///
+/// Call it first in `main`, before any other thread starts: setting the
+/// environment is only sound while no other thread reads it.
+pub unsafe fn prepare() {
+    for (name, value) in HINTS {
+        // SAFETY: the caller promises no other thread runs yet.
+        unsafe { std::env::set_var(name, value) };
+    }
+}
+
 /// The platform on an LG TV.
 pub struct WebosPlatform {
     sdl: &'static Sdl,
@@ -210,19 +231,19 @@ pub struct WebosPlatform {
 
 impl WebosPlatform {
     /// Opens the firmware's SDL, makes the window and its GL context, and reads
-    /// the panel's resolution.
+    /// the panel's resolution. Started again by the startup guard, it leaves the
+    /// application manager and the panel's resolution out: LG's SDL waits on
+    /// both without a limit.
     ///
     /// # Safety
     ///
-    /// Call it first in `main`, before any other thread starts: it sets
-    /// environment variables LG's SDL reads, which is only sound while no other
-    /// thread reads the environment.
+    /// Call [`prepare`] first, and this on the thread that keeps the window.
     pub unsafe fn new() -> Result<WebosPlatform, SdlError> {
         let sdl = sdl().ok_or_else(|| SdlError("the TV's SDL (libSDL2-2.0.so.0) isn't there".into()))?;
         let api = &sdl.api;
-        for (name, value) in HINTS {
-            // SAFETY: the caller promises no other thread runs yet.
-            unsafe { std::env::set_var(name, value) };
+        let restarted = crate::startup::restarted();
+        let hints = HINTS.iter().chain(restarted.then_some(&REGISTER_HINT));
+        for &(name, value) in hints {
             let (n, v) = (CString::new(name).expect("a hint name"), CString::new(value).expect("a hint value"));
             // SAFETY: NUL-terminated strings SDL copies.
             unsafe { (api.SDL_SetHintWithPriority)(n.as_ptr(), v.as_ptr(), HINT_OVERRIDE) };
@@ -273,13 +294,14 @@ impl WebosPlatform {
             let size = drawable_size(sdl, window);
 
             let mut panel = None;
-            if let Some(get) = sdl.ext.panel_resolution {
+            if let Some(get) = sdl.ext.panel_resolution.filter(|_| !restarted) {
                 let (mut w, mut h) = (0, 0);
                 if get(&mut w, &mut h) != 0 && w > 0 && h > 0 {
                     panel = Some((w as u32, h as u32));
                 }
             }
             *PANEL.lock().unwrap_or_else(|e| e.into_inner()) = panel;
+            luna::started();
 
             let registered = (api.SDL_RegisterEvents)(1);
             let user_type = if registered == u32::MAX { events::kind::USER } else { registered };

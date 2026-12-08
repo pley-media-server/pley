@@ -20,11 +20,18 @@ pub const LOG_DIR: &str = "/tmp/app.pley.tv";
 /// A log file's size before it is rotated.
 pub const MAX_FILE_BYTES: u64 = 1024 * 1024;
 
-/// Sends stderr to the log in `dir` from now on; gives the log file's path.
-/// Call it first in `main`, before other threads print. Off the TV (no
-/// `dup2`) it does nothing and says so.
+/// Sends stderr to the log in `dir` from now on, emptying it first; gives the
+/// log file's path. Call it first in `main`, before other threads print. Off
+/// the TV (no `dup2`) it does nothing and says so.
 pub fn start(dir: &Path) -> io::Result<PathBuf> {
-    imp::start(dir)
+    imp::start(dir, false)
+}
+
+/// As [`start`], but adds to the log rather than emptying it: for the app
+/// started again by the startup guard ([`crate::startup`]), whose lines about
+/// the first start are what the log is for.
+pub fn resume(dir: &Path) -> io::Result<PathBuf> {
+    imp::start(dir, true)
 }
 
 /// Writes one line to the log (stderr, which [`start`] captures).
@@ -106,11 +113,14 @@ mod imp {
 
     use super::{MAX_FILE_BYTES, now_line, scrub};
 
-    pub fn start(dir: &Path) -> io::Result<PathBuf> {
+    pub fn start(dir: &Path, keep: bool) -> io::Result<PathBuf> {
         own_dir(dir)?;
         let path = dir.join("pley.log");
         let mut file = open_own(&path)?;
-        file.set_len(0)?;
+        if !keep {
+            file.set_len(0)?;
+        }
+        let written = file.metadata()?.len();
         writeln!(file, "{}", now_line())?;
 
         let mut fds = [0; 2];
@@ -123,7 +133,7 @@ mod imp {
         let started = Instant::now();
         let target = path.clone();
         std::thread::Builder::new().name("pley-log".into()).spawn(move || {
-            let mut writer = Writer { path: target, file, written: 0 };
+            let mut writer = Writer { path: target, file, written };
             let reader = BufReader::new(File::from(read));
             for line in reader.split(b'\n') {
                 let Ok(line) = line else { break };
@@ -204,7 +214,7 @@ mod imp {
     use std::io;
     use std::path::{Path, PathBuf};
 
-    pub fn start(_dir: &Path) -> io::Result<PathBuf> {
+    pub fn start(_dir: &Path, _keep: bool) -> io::Result<PathBuf> {
         // The simulator's stderr is the terminal; there is no file to keep.
         let _ = super::now_line;
         Err(io::Error::new(io::ErrorKind::Unsupported, "the TV's log runs only on the TV"))

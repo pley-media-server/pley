@@ -10,6 +10,9 @@ describes how they are made.
 
 ### Fixed
 
+- The app no longer stays on its launch picture on a newly set up 2026 TV;
+  when the TV doesn't answer it as it starts, it starts again on its own
+  after 8 seconds.
 - Dolby Vision MKVs, Dolby Vision with HDR10+ included, play in Dolby Vision
   on webOS 5 to 24, where they showed as HDR10.
 - Playback details shows how far ahead the video is buffered, where it
