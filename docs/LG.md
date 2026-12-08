@@ -913,19 +913,18 @@ it registers the app), the panel's size in inches (`getConfigs`,
 `tv.model.moduleInchType`) and the panel's resolution. SDL makes these calls
 through function pointers it exports (`HELPER_HLunaServiceCall`,
 `HELPER_HLunaServiceMessage`), so the app fills them before `SDL_Init` and
-puts its own functions in between (`crates/webos/src/sdl/luna.rs`): until
-the window is open, each call and answer goes to the log, and the panel's
-size is left out. Any answer but a success to that one stops SDL for good,
-and SDL only works out the screen's DPI from it, which the app doesn't use.
-The other two end on any answer, but not when none comes, so the window
-opens under a guard (`crates/webos/src/startup.rs`). When the window isn't
-open after 8 seconds, the log gets a line for each thread (the system call
-it is in and, read off its stack, the libraries' code it waits in), and the
-app starts again in the same process, adding to the log, with SDL told to
-leave the application manager out (`SDL_HINT_WEBOS_REGISTER_APP` set to 1)
-and the panel's resolution left unread. Started that way, the app isn't
-registered: launched again while it runs, the TV doesn't bring it forward.
-A second start that hangs ends the app, and the TV goes back to Home.
+puts its own functions in between (`crates/webos/src/sdl/luna.rs`). Until
+the window is open, each call and answer goes to the log. The first and the
+last end on any answer, but not when none comes, as for `getAppInfo` on a
+newly set up 2026 set in its first minutes: each goes to the TV with the
+app's own reply in SDL's place, and if the TV hasn't answered in 3 seconds,
+SDL is told the call was turned down, which is what webOS 11 answers to an
+app from Developer Mode. The panel's size ends only on a successful answer,
+and SDL only works out the screen's DPI from it, which the app doesn't use:
+it is left out. Should anything else hold the window back, a guard
+(`crates/webos/src/startup.rs`) writes to the log after 15 seconds a line for
+each thread (the system call it is in and, read off its stack, the
+libraries' code it waits in) and ends the app, and the TV goes back to Home.
 
 ## Building and testing
 
