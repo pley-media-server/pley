@@ -213,6 +213,10 @@ unsafe extern "C" fn call(uri: *const c_char, payload: *const c_char, context: *
             // SAFETY: as above.
             unsafe { bounded(&u, uri, payload, context as *mut usize, late) }
         }
+        // A call SDL makes from a reply on the app's thread is made there, in
+        // order, rather than waiting on that thread for itself.
+        // SAFETY: libhelpers' function, checked in `tap`, with SDL's arguments.
+        _ if std::thread::current().name() == Some(CALLER) => unsafe { real_call(uri, payload, context) },
         _ => {
             let starting = STARTING.load(Ordering::Acquire);
             // Copies: SDL builds the payload on its stack.
@@ -238,6 +242,9 @@ unsafe extern "C" fn call(uri: *const c_char, payload: *const c_char, context: *
     }
 }
 
+/// The app's thread that makes SDL's calls.
+const CALLER: &str = "pley-luna-call";
+
 /// A call made on the app's thread.
 #[derive(Default)]
 struct Job {
@@ -260,7 +267,7 @@ fn submit(job: Job) -> Result<(), Job> {
         std::sync::OnceLock::new();
     let calls = CALLS.get_or_init(|| {
         let (send, receive) = std::sync::mpsc::channel::<Job>();
-        let spawned = std::thread::Builder::new().name("pley-luna-call".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name(CALLER.into()).spawn(move || {
             for job in receive {
                 // SAFETY: libhelpers' function, checked in `tap`, with copies of
                 // SDL's strings and SDL's context, or one laid out as it.
