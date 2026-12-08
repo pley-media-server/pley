@@ -12,21 +12,28 @@
 //! On its way to the window SDL waits, without a limit, for three answers:
 //!
 //! - The application manager's about the app (`getAppInfo`), inside
-//!   `SDL_Init`, before it registers the app. Any answer ends the wait (webOS
-//!   11 turns the call down, and SDL registers the app the older way), but on
-//!   a newly set up 2026 set none came for the TV's first minutes, and the app
-//!   stayed on its launch picture.
-//! - The panel's resolution, after the window is made. Any answer ends it.
+//!   `SDL_Init`, for the lifecycle version in its `appinfo.json`, which says
+//!   how SDL registers the app (`registerApp` for 2, `registerNativeApp`
+//!   before). On a newly set up 2026 set no answer came for the TV's first
+//!   minutes, and the app stayed on its launch picture; after that, webOS 11
+//!   turns the call down for an app from Developer Mode, SDL registers the
+//!   app the older way, and the application manager refuses it, its
+//!   `appinfo.json` being on version 2. So SDL gets its answer from the app:
+//!   the app's own `appinfo.json`, as the application manager gives it.
+//! - The panel's resolution, after the window is made. Any answer ends the
+//!   wait: the call goes to the TV with the app's own reply in SDL's place, and
+//!   if the TV hasn't answered in [`WAIT`], SDL is told the call was turned
+//!   down, as webOS 11 answers it, and an answer that comes later is dropped.
 //! - The panel's size in inches (`com.webos.service.config/getConfigs`,
 //!   `tv.model.moduleInchType`), inside `SDL_Init`. Only a successful answer
-//!   ends it, and SDL only works out the screen's DPI from it, which the app
-//!   never reads.
+//!   ends the wait, and SDL only works out the screen's DPI from it, which the
+//!   app never reads: the call is left out, fails at once, and SDL goes on as
+//!   it does when the services can't be reached.
 //!
-//! So the first two go to the TV with the app's own reply in SDL's place: if
-//! the TV hasn't answered in [`WAIT`], SDL is told the call was turned down,
-//! as webOS 11 answers both, and an answer that comes later is dropped. The
-//! third is left out: the call fails at once, and SDL goes on as it does when
-//! the services can't be reached.
+//! Until the window is open, SDL's calls are made in order on a thread of the
+//! app's (`pley-luna-call`), and SDL hears at once that they were made: until
+//! the TV first answers the app, libhelpers spins for up to 10 seconds in each
+//! call, and SDL waits for none of the others' answers.
 //!
 //! An SDL without the pointers (webOS 4 to 6), or with pointers that hold
 //! something other than libhelpers' own functions, is left alone.
@@ -57,6 +64,12 @@ static STARTING: AtomicBool = AtomicBool::new(true);
 
 /// The longest call or answer the log keeps.
 const LOGGED: usize = 400;
+
+/// The most of `appinfo.json` that is read: it is under a kilobyte.
+const MAX_APP_INFO: u64 = 64 * 1024;
+
+/// The message SDL is handed with the app's own `getAppInfo` answer.
+static APP_INFO_MESSAGE: u8 = 0;
 
 /// What SDL is told when the TV doesn't answer in [`WAIT`].
 const NO_ANSWER: &CStr = c"{\"returnValue\":false,\"errorCode\":-1,\"errorText\":\"No answer\"}";
@@ -134,6 +147,8 @@ pub(crate) fn started() {
 pub(crate) enum Handling {
     /// Made as SDL made it.
     Pass,
+    /// Answered by the app, from its `appinfo.json`.
+    Answered,
     /// Made with the app's reply in SDL's place, which tells SDL after
     /// [`WAIT`] that the call was turned down.
     Bounded,
@@ -147,8 +162,8 @@ pub(crate) fn handling(uri: &str, payload: &str) -> Handling {
         "luna://com.webos.service.config/getConfigs" if payload.contains("tv.model.moduleInchType") => {
             Handling::LeftOut
         }
-        "luna://com.webos.applicationManager/getAppInfo"
-        | "luna://com.webos.service.panelcontroller/getPanelResolution" => Handling::Bounded,
+        "luna://com.webos.applicationManager/getAppInfo" => Handling::Answered,
+        "luna://com.webos.service.panelcontroller/getPanelResolution" => Handling::Bounded,
         _ => Handling::Pass,
     }
 }
@@ -166,13 +181,111 @@ unsafe extern "C" fn call(uri: *const c_char, payload: *const c_char, context: *
             -1
         }
         // SAFETY: SDL's context, filled for libhelpers.
-        Handling::Bounded if !context.is_null() && unsafe { *(context as *const usize).add(SUBSCRIBES) } == 0 => {
+        Handling::Answered if one_reply(context) && app_info().is_some() => {
+            crate::log::line(&format!("luna: SDL's call to {u} is answered from the app's appinfo.json"));
+            let message = &APP_INFO_MESSAGE as *const u8 as *mut c_void;
+            // SAFETY: SDL's callback with its context, once, before SDL waits
+            // (it neither frees nor reads the context after the call), and a
+            // message only `message` reads.
+            unsafe { deliver(context as *mut usize, std::ptr::null_mut(), message) };
+            0
+        }
+        Handling::Answered | Handling::Bounded if one_reply(context) => {
             // SAFETY: as above.
             unsafe { bounded(&u, uri, payload, context as *mut usize) }
         }
-        // SAFETY: libhelpers' function, checked in `tap`, with SDL's arguments.
+        _ if STARTING.load(Ordering::Acquire) => {
+            // Copies: SDL builds the payload on its stack.
+            // SAFETY: SDL passes NUL-terminated strings, or null.
+            let job =
+                unsafe { Job { uri: owned(uri), payload: owned(payload), context: context as usize, reply: None } };
+            match submit(job) {
+                Ok(()) => 0,
+                // SAFETY: libhelpers' function, checked in `tap`, with SDL's arguments.
+                Err(_) => unsafe { real_call(uri, payload, context) },
+            }
+        }
+        // SAFETY: as above.
         _ => unsafe { real_call(uri, payload, context) },
     }
+}
+
+/// A call made on the app's thread.
+struct Job {
+    uri: Option<std::ffi::CString>,
+    payload: Option<std::ffi::CString>,
+    context: usize,
+    /// The app's reply in SDL's place, told when the call can't be made.
+    reply: Option<&'static Reply>,
+}
+
+/// Hands a call to the app's thread, started on the first; gives the call
+/// back when there is no thread.
+fn submit(job: Job) -> Result<(), Job> {
+    static CALLS: std::sync::OnceLock<Option<std::sync::Mutex<std::sync::mpsc::Sender<Job>>>> =
+        std::sync::OnceLock::new();
+    let calls = CALLS.get_or_init(|| {
+        let (send, receive) = std::sync::mpsc::channel::<Job>();
+        let spawned = std::thread::Builder::new().name("pley-luna-call".into()).spawn(move || {
+            for job in receive {
+                // SAFETY: libhelpers' function, checked in `tap`, with copies of
+                // SDL's strings and SDL's context, or one laid out as it.
+                let made = unsafe { real_call(ptr(&job.uri), ptr(&job.payload), job.context as *mut c_void) };
+                if made != 0 {
+                    let uri = job.uri.as_deref().map(CStr::to_string_lossy).unwrap_or_default();
+                    match job.reply {
+                        Some(reply) => {
+                            no_answer(reply, &format!("luna: {uri} couldn't be called; SDL is told it was turned down"))
+                        }
+                        None => crate::log::line(&format!("luna: SDL's call to {uri} couldn't be made")),
+                    }
+                }
+            }
+        });
+        match spawned {
+            Ok(_) => Some(std::sync::Mutex::new(send)),
+            Err(e) => {
+                crate::log::line(&format!("luna: SDL's calls are made on SDL's thread: {e}"));
+                None
+            }
+        }
+    });
+    match calls {
+        Some(send) => send.lock().unwrap_or_else(|e| e.into_inner()).send(job).map_err(|e| e.0),
+        None => Err(job),
+    }
+}
+
+/// Whether SDL's context asks for one reply, as SDL's waited calls do.
+fn one_reply(context: *mut c_void) -> bool {
+    // SAFETY: SDL's context, filled for libhelpers, at least CONTEXT_WORDS long.
+    !context.is_null() && unsafe { *(context as *const usize).add(SUBSCRIBES) } == 0
+}
+
+/// The application manager's answer about the app, made from its
+/// `appinfo.json` beside the program, once; `None` when it can't be read.
+fn app_info() -> Option<&'static CStr> {
+    static ANSWER: std::sync::OnceLock<Option<std::ffi::CString>> = std::sync::OnceLock::new();
+    ANSWER
+        .get_or_init(|| {
+            use std::io::Read;
+            let path = std::env::current_exe().ok()?.with_file_name("appinfo.json");
+            let mut text = String::new();
+            std::fs::File::open(&path).ok()?.take(MAX_APP_INFO).read_to_string(&mut text).ok()?;
+            let answer = app_info_answer(&text);
+            if answer.is_none() {
+                crate::log::line(&format!("luna: {} isn't an app's appinfo.json", path.display()));
+            }
+            std::ffi::CString::new(answer?).ok()
+        })
+        .as_deref()
+}
+
+/// `getAppInfo`'s answer for an app whose `appinfo.json` is `text`.
+pub(crate) fn app_info_answer(text: &str) -> Option<String> {
+    let info: serde_json::Value = serde_json::from_str(text).ok()?;
+    info.as_object()?;
+    Some(serde_json::json!({ "returnValue": true, "appInfo": info }).to_string())
 }
 
 /// Makes SDL's call with a [`Reply`] in place of SDL's context, and tells SDL
@@ -187,32 +300,39 @@ unsafe fn bounded(name: &str, uri: *const c_char, payload: *const c_char, sdl: *
     unsafe { std::ptr::copy_nonoverlapping(sdl, words.as_mut_ptr(), CONTEXT_WORDS) };
     words[0] = answered as Callback as usize;
     // Kept for the process's life: an answer can still come after SDL was told
-    // there was none, and two calls are made at most.
+    // there was none, and a call or two are made so at most.
     let reply: &'static Reply = Box::leak(Box::new(Reply { words, sdl, answered: AtomicBool::new(false) }));
-    // SAFETY: libhelpers' function, checked in `tap`, with SDL's strings and a
-    // context laid out as SDL's.
-    let made = unsafe { real_call(uri, payload, reply as *const Reply as *mut c_void) };
-    if made != 0 {
-        return made;
+    let context = reply as *const Reply as usize;
+    // Copies: SDL builds the payload on its stack, which is gone once SDL heard.
+    // SAFETY: SDL passes NUL-terminated strings, or null.
+    let job = unsafe { Job { uri: owned(uri), payload: owned(payload), context, reply: Some(reply) } };
+    if submit(job).is_err() {
+        crate::log::line(&format!("luna: SDL waits for {name} without a limit"));
+        // SAFETY: libhelpers' function, checked in `tap`, with SDL's strings and a
+        // context laid out as SDL's.
+        return unsafe { real_call(uri, payload, context as *mut c_void) };
     }
     let called = name.to_owned();
     let watch = std::thread::Builder::new().name("pley-luna-wait".into()).spawn(move || {
         std::thread::sleep(WAIT);
-        if !reply.answered.swap(true, Ordering::AcqRel) {
-            crate::log::line(&format!(
-                "luna: no answer from {called} in {} s; SDL is told it was turned down",
-                WAIT.as_secs()
-            ));
-            let message = &NO_ANSWER_MESSAGE as *const u8 as *mut c_void;
-            // SAFETY: SDL's callback, with SDL's context, once, and a message
-            // only `message` reads.
-            unsafe { deliver(reply.sdl, std::ptr::null_mut(), message) };
-        }
+        let why = format!("luna: no answer from {called} in {} s; SDL is told it was turned down", WAIT.as_secs());
+        no_answer(reply, &why);
     });
     if let Err(e) = watch {
         crate::log::line(&format!("luna: SDL waits for {name} without a limit: {e}"));
     }
     0
+}
+
+/// Tells SDL its call was turned down, unless it heard already.
+fn no_answer(reply: &Reply, why: &str) {
+    if !reply.answered.swap(true, Ordering::AcqRel) {
+        crate::log::line(why);
+        let message = &NO_ANSWER_MESSAGE as *const u8 as *mut c_void;
+        // SAFETY: SDL's callback, with SDL's context, once, and a message only
+        // `message` reads.
+        unsafe { deliver(reply.sdl, std::ptr::null_mut(), message) };
+    }
 }
 
 /// The TV's reply to a bounded call: on to SDL, unless SDL was already told
@@ -244,6 +364,8 @@ unsafe fn deliver(sdl: *mut usize, handle: *mut c_void, message: *mut c_void) ->
 unsafe extern "C" fn message(msg: *mut c_void) -> *const c_char {
     let answer = if std::ptr::eq(msg as *const u8, &NO_ANSWER_MESSAGE) {
         NO_ANSWER.as_ptr()
+    } else if std::ptr::eq(msg as *const u8, &APP_INFO_MESSAGE) {
+        app_info().map_or(NO_ANSWER.as_ptr(), CStr::as_ptr)
     } else {
         // SAFETY: libhelpers' function, checked in `tap`, with SDL's argument.
         unsafe { std::mem::transmute::<usize, Message>(MESSAGE.load(Ordering::Acquire))(msg) }
@@ -263,6 +385,20 @@ unsafe extern "C" fn message(msg: *mut c_void) -> *const c_char {
 unsafe fn real_call(uri: *const c_char, payload: *const c_char, context: *mut c_void) -> c_int {
     // SAFETY: libhelpers' function, checked in `tap`.
     unsafe { std::mem::transmute::<usize, Call>(CALL.load(Ordering::Acquire))(uri, payload, context) }
+}
+
+/// A copy of a C string, or `None` for null.
+///
+/// # Safety
+///
+/// `raw` is NUL-terminated, or null.
+unsafe fn owned(raw: *const c_char) -> Option<std::ffi::CString> {
+    // SAFETY: as the caller promises.
+    (!raw.is_null()).then(|| unsafe { CStr::from_ptr(raw) }.to_owned())
+}
+
+fn ptr(s: &Option<std::ffi::CString>) -> *const c_char {
+    s.as_deref().map_or(std::ptr::null(), CStr::as_ptr)
 }
 
 unsafe fn text(raw: *const c_char) -> String {
@@ -290,7 +426,7 @@ mod tests {
         assert_eq!(handling(config, r#"{"configNames":["tv.model.moduleInchType"]}"#), Handling::LeftOut);
         assert_eq!(handling(config, r#"{"configNames":["tv.hw.emmcSize","tv.hw.dramSize"]}"#), Handling::Pass);
         let app_info = "luna://com.webos.applicationManager/getAppInfo";
-        assert_eq!(handling(app_info, r#"{"id":"app.pley.tv"}"#), Handling::Bounded);
+        assert_eq!(handling(app_info, r#"{"id":"app.pley.tv"}"#), Handling::Answered);
         assert_eq!(handling("luna://com.webos.service.panelcontroller/getPanelResolution", "{}"), Handling::Bounded);
         assert_eq!(handling("luna://com.webos.applicationManager/registerNativeApp", "{}"), Handling::Pass);
         assert_eq!(handling("luna://com.webos.service.tvpower/power/getPowerState", "{}"), Handling::Pass);
@@ -323,6 +459,17 @@ mod tests {
         // SAFETY: the no-answer message, which never reaches libhelpers.
         let text = unsafe { text(message(msg)) };
         assert!(text.contains(r#""returnValue":false"#), "{text}");
+    }
+
+    #[test]
+    fn sdl_learns_the_lifecycle_version_from_the_apps_own_appinfo() {
+        let shipped = include_str!("../../../../appinfo.json");
+        let answer: serde_json::Value = serde_json::from_str(&app_info_answer(shipped).unwrap()).unwrap();
+        assert_eq!(answer["returnValue"], true);
+        assert_eq!(answer["appInfo"]["id"], "app.pley.tv");
+        assert_eq!(answer["appInfo"]["nativeLifeCycleInterfaceVersion"], 2);
+        assert_eq!(app_info_answer("[1, 2]"), None);
+        assert_eq!(app_info_answer("{"), None);
     }
 
     #[test]
