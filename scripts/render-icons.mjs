@@ -38,9 +38,8 @@
 //                                           its top right corner: a profiling build's (its
 //                                           project packages it in the other's place)
 //   apps/webos/assets/icon.png, largeIcon.png
-//                                           LG's 80 and 130 px, full bleed on the
-//                                           tile's color, which appinfo.json's
-//                                           iconColor gives the TV's own tile
+//                                           LG's 80 and 130 px, the native Samsung
+//                                           app's named icon, full bleed
 //   apps/webos/assets/splash.png            LG's launch picture, 1920×1080
 //   apps/kodi/plugin.video.pley/resources/icon.png
 //                                           512 square, the tile's color out to the
@@ -481,12 +480,12 @@ try {
   writeFileSync(join(native, "shared/res/icon.png"), rgb72(await r.png(named(512), 512, 512)));
   writeFileSync(join(native, "icon-debug.png"), rgb72(await r.png(named(512, 512, ribbon("DEBUG", "#facc15", "#0a1622")), 512, 512)));
 
-  // LG's: the logo at full size without its rounded corners, on the color appinfo.json's iconColor
-  // gives the TV's tile; and the launch picture with the mark's middle (32, 32 of the logo's 64)
-  // in the middle, 200 px wide.
+  // LG's: the native Samsung app's icon, the mark above the name, as the TV's apps bar shows the
+  // others' names; and the launch picture with the mark's middle (32, 32 of the logo's 64) in the
+  // middle, 200 px wide.
   const webos = join(root, "apps/webos/assets");
-  writeFileSync(join(webos, "icon.png"), rgb72(await r.png(maskable(80, 80 / 64), 80)));
-  writeFileSync(join(webos, "largeIcon.png"), rgb72(await r.png(maskable(130, 130 / 64), 130)));
+  writeFileSync(join(webos, "icon.png"), rgb72(await r.png(named(80), 80, 80)));
+  writeFileSync(join(webos, "largeIcon.png"), rgb72(await r.png(named(130), 130, 130)));
   writeFileSync(join(webos, "splash.png"), rgb72(await r.png(onTile(1920, 1080, 5, 960 - 32 * 5, 540 - 32 * 5), 1920, 1080)));
 
   // Kodi's: the favicon's mark where it is, in the Android icon's colors, without the rounded corners; the fanart a JPEG (Kodi's

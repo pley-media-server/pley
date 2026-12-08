@@ -33,6 +33,8 @@ describes how they are made.
   the page match the Android TV app's.
 - The shades over artwork and video fade out softly, with no visible edge.
 - A show's episodes sit further below its season tabs, as on Android TV.
+- The app's icon shows the name Pley under its logo, as the Samsung app's
+  does.
 
 ## [0.1.20] - 2026-12-06
 
