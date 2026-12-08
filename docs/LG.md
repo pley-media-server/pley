@@ -908,20 +908,30 @@ files are 0640, readable by the app's group.
 
 **Starting.** On the way to the window, LG's SDL (2.0.14, webOS 7 and
 later) waits without a limit for three answers from the TV's services: the
-application manager's about the app (`getAppInfo`, inside `SDL_Init`, before
-it registers the app), the panel's size in inches (`getConfigs`,
-`tv.model.moduleInchType`) and the panel's resolution. SDL makes these calls
-through function pointers it exports (`HELPER_HLunaServiceCall`,
-`HELPER_HLunaServiceMessage`), so the app fills them before `SDL_Init` and
-puts its own functions in between (`crates/webos/src/sdl/luna.rs`). Until
-the window is open, each call and answer goes to the log. The first and the
-last end on any answer, but not when none comes, as for `getAppInfo` on a
-newly set up 2026 set in its first minutes: each goes to the TV with the
-app's own reply in SDL's place, and if the TV hasn't answered in 3 seconds,
-SDL is told the call was turned down, which is what webOS 11 answers to an
-app from Developer Mode. The panel's size ends only on a successful answer,
-and SDL only works out the screen's DPI from it, which the app doesn't use:
-it is left out. Should anything else hold the window back, a guard
+application manager's about the app (`getAppInfo`, inside `SDL_Init`), the
+panel's size in inches (`getConfigs`, `tv.model.moduleInchType`) and the
+panel's resolution. SDL makes its calls through function pointers it exports
+(`HELPER_HLunaServiceCall`, `HELPER_HLunaServiceMessage`), so the app fills
+them before `SDL_Init` and puts its own functions in between
+(`crates/webos/src/sdl/luna.rs`). Until the window is open, each call and
+answer goes to the log, and the calls are made in order on a thread of the
+app's: until the TV first answers a program, libhelpers spins for up to 10
+seconds in each call.
+
+- SDL reads only the lifecycle version from `getAppInfo`, which says how it
+  registers the app (`registerApp` for 2). webOS 11 turns the call down for
+  an app from Developer Mode, after which SDL registers the app the older
+  way and the application manager refuses it; on a newly set up 2026 set no
+  answer came at all for the TV's first minutes, and the app stayed on its
+  launch picture. So SDL gets the answer from the app's own `appinfo.json`.
+- The panel's resolution goes to the TV with the app's own reply in SDL's
+  place: if the TV hasn't answered in 3 seconds, SDL is told the call was
+  turned down, which is what webOS 11 answers today.
+- The panel's size ends SDL's wait only on a successful answer, and SDL only
+  works out the screen's DPI from it, which the app doesn't use: it is left
+  out.
+
+Should anything else hold the window back, a guard
 (`crates/webos/src/startup.rs`) writes to the log after 15 seconds a line for
 each thread (the system call it is in and, read off its stack, the
 libraries' code it waits in) and ends the app, and the TV goes back to Home.
