@@ -119,6 +119,9 @@ data class HomeInfo(
 ) {
     /** Started and not finished: Resume, rather than Play. */
     val inProgress: Boolean get() = progress > 0f
+
+    /** Whether [title] is an episode's show's name, where the show's title logo goes. */
+    val namesShow: Boolean get() = item.kind == ItemKind.Episode && !item.grandparentTitle.isNullOrEmpty()
 }
 
 /** The metadata line: year · content rating · runtime · ★ rating · quality badges, the parts that are known. */

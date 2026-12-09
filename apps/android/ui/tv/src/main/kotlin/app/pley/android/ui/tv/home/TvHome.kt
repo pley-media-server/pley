@@ -43,6 +43,8 @@ import app.pley.android.common.TestTags
 import app.pley.android.common.Tier
 import app.pley.android.designsystem.PleyMotion
 import app.pley.android.designsystem.PleyTv
+import app.pley.android.designsystem.image.TitleLogo
+import app.pley.android.designsystem.image.rememberTitleLogoPrefetch
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.designsystem.text.asString
 import app.pley.android.model.HubKeys
@@ -288,6 +290,14 @@ private fun TvHomeRows(model: TvHomeModel, origin: String, vm: HomeViewModel, na
     }
     // The dashes turn the titles under their own focus.
     val step: (Int) -> Unit = { by -> turnTo(turn + by) }
+    // The next title's logo and backdrop load while this one is on, so that its turn shows them at once.
+    val logos = rememberTitleLogoPrefetch(LogoBox)
+    val next = heroes.getOrNull((at + 1) % heroes.size.coerceAtLeast(1))?.takeIf { heroes.size > 1 }
+    LaunchedEffect(next, rowsShown) {
+        if (next == null || rowsShown) return@LaunchedEffect
+        logos(logoOf(next.info, origin))
+        backdrops.prefetch(null, listOf(next.backdrop))
+    }
     // With one title left to feature the dashes go, and focus that was on them goes to Play.
     // Read as they go and not observed: focus on the dashes composes nothing.
     val dashesGone = heroes.size < 2 && Snapshot.withoutReadObservation { onDashes.value }
@@ -334,6 +344,7 @@ private fun TvHomeRows(model: TvHomeModel, origin: String, vm: HomeViewModel, na
                     onWatched = { vm.setWatched(hero.info.item, !hero.info.watched) },
                     onList = { vm.setInList(hero.info.item, !hero.info.inList) },
                     modifier = Modifier.graphicsLayer { alpha = heroAlpha.value }.tvRowColumnHero(),
+                    logo = remember(hero.info, origin) { logoOf(hero.info, origin) },
                     label = hero.label?.asString(),
                     turns = heroes.size,
                     turn = at,
@@ -395,3 +406,6 @@ private const val FILL_STEP_MS = 200L
 private val RowAhead = 300.dp
 
 internal const val HERO_KEY = "pley.home.hero"
+
+/** The hero's title logo: a movie's or show's, an episode's show's where its show's name is the title. */
+private fun logoOf(info: HomeInfo, origin: String): TitleLogo? = TitleLogo.of(info.item, origin, show = info.namesShow)

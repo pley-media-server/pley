@@ -142,6 +142,13 @@ data class ItemSummary(
     val backdropUrl: String? = null,
     /** Episode stills and video frame grabs (16:9). */
     val thumbUrl: String? = null,
+    /**
+     * The title drawn as a picture (a see-through PNG) for movies and shows;
+     * a season's or an episode's is its show's. Add `&w=<px>&on=dark|light`.
+     */
+    val logoUrl: String? = null,
+    /** The logo's width over its height; `null` until the server has measured it. */
+    val logoAspect: Double? = null,
     val userState: UserState = UserState(),
     /** Shows and seasons: episodes; artists and albums: tracks; audiobooks: parts. */
     val leafCount: Int? = null,
@@ -187,6 +194,8 @@ data class ItemDetail(
     val posterUrl: String? = null,
     val backdropUrl: String? = null,
     val thumbUrl: String? = null,
+    val logoUrl: String? = null,
+    val logoAspect: Double? = null,
     val userState: UserState = UserState(),
     val leafCount: Int? = null,
     val viewedLeafCount: Int? = null,
@@ -241,6 +250,8 @@ data class ItemDetail(
         posterUrl = posterUrl,
         backdropUrl = backdropUrl,
         thumbUrl = thumbUrl,
+        logoUrl = logoUrl,
+        logoAspect = logoAspect,
         userState = userState,
         leafCount = leafCount,
         viewedLeafCount = viewedLeafCount,
