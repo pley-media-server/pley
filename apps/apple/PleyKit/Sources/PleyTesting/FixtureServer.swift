@@ -182,6 +182,8 @@ public final class FixtureServer: Sendable {
     struct State {
         var origin = ""
         var listener: Listener?
+        /// Stopped: what still comes in is closed unanswered (see `stop`).
+        var stopped = false
         var journal: [Recorded] = []
         var accessTokens: [String: Access] = [:]
         var refreshTokens: [String: Refresh] = [:]
@@ -291,6 +293,7 @@ public final class FixtureServer: Sendable {
     /// this Mac only (the loopback interface).
     @discardableResult
     public func start(bonjour: (instance: String, txt: [String: String])? = nil) async throws -> String {
+        state.withLock { $0.stopped = false }
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         parameters.allowLocalEndpointReuse = true
@@ -302,7 +305,7 @@ public final class FixtureServer: Sendable {
                                                   txtRecord: NWTXTRecord(bonjour.txt))
         }
         listener.newConnectionHandler = { [weak self] connection in
-            guard let self else { connection.cancel(); return }
+            guard let self, !self.state.withLock({ $0.stopped }) else { connection.cancel(); return }
             self.serve(connection)
         }
         let port: UInt16 = try await withCheckedThrowingContinuation { continuation in
@@ -328,7 +331,12 @@ public final class FixtureServer: Sendable {
         return origin
     }
 
+    /// Stops answering: a request sent once this returns fails, as it would
+    /// from a server that went away. The listener's cancel lands a moment
+    /// later, on its queue, and takes in what connects meanwhile; that is
+    /// closed unanswered.
     public func stop() {
+        state.withLock { $0.stopped = true }
         endEvents()
         // Nothing waits on an answer held back.
         let held = state.withLock { s -> [@Sendable () -> Void] in
