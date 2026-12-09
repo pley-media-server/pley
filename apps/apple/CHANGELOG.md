@@ -193,3 +193,4 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a show, 單集 for an episode, 藝人 for an artist, 類型 for a genre, 項目
   for an item and 設定檔 for a Dolby Vision profile, and quotes with 「」.
 - Simplified Chinese calls an artist 艺人 everywhere.
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.

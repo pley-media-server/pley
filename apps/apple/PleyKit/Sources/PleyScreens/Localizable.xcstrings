@@ -3325,13 +3325,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "投屏"
+            "value" : "演员"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "投放"
+            "value" : "演員"
           }
         }
       }

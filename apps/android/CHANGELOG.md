@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
+
 ## [0.1.25] - 2026-12-06
 
 ### Added
