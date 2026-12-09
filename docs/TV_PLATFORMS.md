@@ -776,9 +776,12 @@ open before its first picture goes on with AVPlay at the same place, and
 that kind of file stays on AVPlay while the player is open; the session's
 stall clock starts again with AVPlay. Later sets play such files on
 AVPlay, as before. On any set, a seek AVPlay refuses in a file `<video>`
-takes (and in HEVC up to 4K in SDR, as Jellyfin plays it there) plays the
-same address on `<video>` at the place before a remux; one `<video>`
-can't open goes to the remux. What each player refuses is remembered
+takes (and in HEVC up to 4K, in SDR, HDR10, HDR10+, HLG or Dolby Vision
+with a base layer, every profile but 5, as Jellyfin plays it there) plays
+the same address on `<video>` at the place before a remux, with the
+file's own audio: a remux on a set before 2020 has AAC stereo. No Samsung
+TV shows Dolby Vision, so both players show such a file's base layer.
+One `<video>` can't open goes to the remux. What each player refuses is remembered
 apart. `<video>` takes a seek as made when it lands within 5 s of the
 place, or nearer it than where it was (a keyframe), or, for one shorter
 than 30 s, anywhere but where it was; one still fetching over a slow
