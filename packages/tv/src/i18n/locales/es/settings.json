@@ -7,9 +7,20 @@
       "es": "Español",
       "zh-CN": "简体中文",
       "zh-TW": "繁體中文",
-      "pl": "Polski"
+      "pl": "Polski",
+      "de": "Deutsch"
     },
     "automatic": "Automático ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Formato de fecha",
+    "automatic": "Automático ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Formato de hora",
+    "automatic": "Automático ({{example}})",
+    "hours24": "24 horas ({{example}})",
+    "hours12": "12 horas ({{example}})"
   },
   "title": "Ajustes",
   "categories": {

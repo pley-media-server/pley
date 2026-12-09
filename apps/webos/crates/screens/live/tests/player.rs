@@ -56,6 +56,32 @@ fn next_and_previous_change_channel_as_channel_up_and_down_do() {
     assert_eq!(app.watches(2), 1, "Next tuned more than once");
 }
 
+/// The pictures of the 36 dp tuning ring the last frame drew, by their keys (which name the
+/// arc's angle).
+fn rings(app: &TestApp) -> Vec<u64> {
+    let cmds = &app.list.cmds;
+    cmds.iter()
+        .filter_map(|c| match c {
+            Cmd::Raw { rect, key, .. } if rect.w == 36.0 && rect.h == 36.0 => Some(*key),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_ring_turns_while_the_channel_tunes() {
+    let mut app = TestApp::start();
+    // The server made slow, so the channel is still on its way a few frames on.
+    app.server.set_mode(Mode::Slow).unwrap();
+    app.open(Route::LivePlayer { channel_id: ids::LIVE_CHANNEL, category: LiveCategory::All, pressed_at: 0.0 });
+    let first = rings(&app);
+    assert_eq!(first.len(), 1, "no ring while the channel tunes");
+    app.advance(0.3);
+    let later = rings(&app);
+    assert_eq!(later.len(), 1, "the ring went while the channel tunes");
+    assert_ne!(first, later, "the ring stood still");
+}
+
 #[test]
 fn favourites_zap_among_themselves() {
     // Alex's favorites are 1, 3, 9 and 17.

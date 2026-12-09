@@ -39,8 +39,8 @@ fn the_language_is_picked_in_the_shared_order() {
 #[test]
 fn automatic_is_the_tvs_language_else_the_servers_else_english() {
     assert_eq!(of_system(Some("es"), &["fr-CA".into()]), Language::Fr);
-    assert_eq!(of_system(Some("es"), &["de-DE".into()]), Language::Es);
-    assert_eq!(of_system(None, &["de-DE".into()]), Language::En);
+    assert_eq!(of_system(Some("es"), &["it-IT".into()]), Language::Es);
+    assert_eq!(of_system(None, &["it-IT".into()]), Language::En);
     assert_eq!(of_system(Some("pt"), &[]), Language::En);
 }
 
@@ -65,6 +65,15 @@ fn polish_tags_pick_polish() {
     }
     assert_eq!(of_system(Some("en"), &["pl-PL".into()]), Language::Pl);
     assert_eq!((Language::Pl.code(), Language::Pl.name(), Language::Pl.letters()), ("pl", "Polski", "PL"));
+}
+
+#[test]
+fn german_tags_pick_german() {
+    for tag in ["de", "de-DE", "de_AT", "DE", "de_CH.UTF-8"] {
+        assert_eq!(supported(Some(tag)), Some(Language::De), "{tag}");
+    }
+    assert_eq!(of_system(Some("en"), &["de-DE".into()]), Language::De);
+    assert_eq!((Language::De.code(), Language::De.name(), Language::De.letters()), ("de", "Deutsch", "DE"));
 }
 
 /// Every catalog's words by their whole key.
@@ -143,8 +152,8 @@ fn every_language_has_every_word_with_the_same_values() {
 }
 
 #[test]
-fn french_spanish_and_polish_are_punctuated_as_they_write() {
-    for language in ["fr", "es", "pl"] {
+fn french_spanish_polish_and_german_are_punctuated_as_they_write() {
+    for language in ["fr", "es", "pl", "de"] {
         for (key, text) in &words_of(language) {
             assert!(!text.contains('\''), "{language} {key} uses a straight apostrophe: {text}");
             assert!(!text.contains("..."), "{language} {key} writes three points rather than …: {text}");
@@ -163,6 +172,14 @@ fn french_spanish_and_polish_are_punctuated_as_they_write() {
         assert_eq!(text.matches('„').count(), text.matches('”').count(), "pl {key}: {text}");
         for mark in [" ?", " !", " :", " ;"] {
             assert!(!text.contains(mark), "pl {key}: a space before \"{}\": {text}", mark.trim());
+        }
+    }
+    // German quotes „so“ and sets no space before its double punctuation either.
+    for (key, text) in &words_of("de") {
+        assert!(!text.contains(['"', '”']), "de {key} quotes as English or Polish does: {text}");
+        assert_eq!(text.matches('„').count(), text.matches('“').count(), "de {key}: {text}");
+        for mark in [" ?", " !", " :", " ;"] {
+            assert!(!text.contains(mark), "de {key}: a space before \"{}\": {text}", mark.trim());
         }
     }
 }
@@ -214,6 +231,11 @@ fn plural_forms_follow_cldr() {
         assert_eq!(plural(Language::Pl, n), form, "{n}");
     }
     assert_eq!(plural_forms(Language::Pl), &["one", "few", "many", "other"]);
+    // German counts as English does.
+    for (n, form) in [(0, "other"), (1, "one"), (2, "other"), (1_000_000, "other"), (-1, "one")] {
+        assert_eq!(plural(Language::De, n), form, "{n}");
+    }
+    assert_eq!(plural_forms(Language::De), &["one", "other"]);
 }
 
 #[test]
@@ -241,6 +263,12 @@ fn numbers_are_grouped_as_each_language_writes_them() {
     assert_eq!(group(Language::Pl, -1234567), "-1\u{A0}234\u{A0}567");
     assert_eq!(write_decimal(Language::Pl, 7.4, 1), "7,4");
     assert_eq!(write_decimal(Language::Pl, 12345.5, 1), "12\u{A0}345,5");
+    // German groups from four digits on, with a point, and writes a decimal comma.
+    assert_eq!(group(Language::De, 999), "999");
+    assert_eq!(group(Language::De, 1234), "1.234");
+    assert_eq!(group(Language::De, -1234567), "-1.234.567");
+    assert_eq!(write_decimal(Language::De, 7.4, 1), "7,4");
+    assert_eq!(write_decimal(Language::De, 12345.5, 1), "12.345,5");
 }
 
 #[test]
@@ -289,4 +317,154 @@ fn a_thread_shows_its_own_language_until_the_interfaces_is_shared() {
     assert_eq!(other, Language::Es);
     assert_eq!(crate::language(), Language::En);
     assert_eq!(catalog(Language::En).get("settings.language.label").map(String::as_str), Some("Language"));
+}
+
+/// Settings' Date format and Time format (packages/tv/test/fixtures/date-format.json), which every
+/// app's tests read.
+const DATES: &str = include_str!("../../../../../packages/tv/test/fixtures/date-format.json");
+
+/// A fixture's "2026-12-05" as year, month and day.
+fn ymd(v: &Value) -> (i64, u32, u32) {
+    let s = v.as_str().unwrap();
+    (s[0..4].parse().unwrap(), s[5..7].parse().unwrap(), s[8..10].parse().unwrap())
+}
+
+const FORMS: [(&str, crate::DateForm); 4] = [
+    ("full", crate::DateForm::Full),
+    ("long", crate::DateForm::Long),
+    ("short", crate::DateForm::Short),
+    ("weekday", crate::DateForm::Weekday),
+];
+
+#[test]
+fn the_formats_are_offered_in_the_shared_order() {
+    use crate::{DateFormat, TimeFormat};
+    let fixture: Value = serde_json::from_str(DATES).unwrap();
+    let ids = |key: &str| -> Vec<String> {
+        fixture[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
+    };
+    assert_eq!(DateFormat::ALL.map(|f| f.id().to_string()).to_vec(), ids("dateFormats"));
+    assert_eq!(TimeFormat::ALL.map(|f| f.id().to_string()).to_vec(), ids("timeFormats"));
+    for f in DateFormat::ALL {
+        assert_eq!(DateFormat::from_id(f.id()), Some(f));
+    }
+    for f in TimeFormat::ALL {
+        assert_eq!(TimeFormat::from_id(f.id()), Some(f));
+    }
+    assert_eq!(DateFormat::from_id("dd.mm"), None);
+}
+
+#[test]
+fn automatic_takes_the_servers_default_by_the_shared_rule() {
+    use crate::{DateFormat, TimeFormat};
+    let fixture: Value = serde_json::from_str(DATES).unwrap();
+    let cases = fixture["serverDefault"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let (device, server, out) = (c["device"].as_str().unwrap(), c["server"].as_str(), c["out"].as_str().unwrap());
+        let used = match c["kind"].as_str().unwrap() {
+            "date" => DateFormat::from_id(device).unwrap().or_servers(DateFormat::of_server(server)).id(),
+            "time" => TimeFormat::from_id(device).unwrap().or_servers(TimeFormat::of_server(server)).id(),
+            kind => panic!("a kind the test doesn't know: {kind}"),
+        };
+        assert_eq!(used, out, "{c}");
+    }
+}
+
+#[test]
+fn regions_and_englishs_order_follow_the_shared_rule() {
+    let fixture: Value = serde_json::from_str(DATES).unwrap();
+    for c in fixture["regionOf"].as_array().unwrap() {
+        assert_eq!(crate::region_of(c["tag"].as_str()).as_deref(), c["out"].as_str(), "{c}");
+    }
+    for c in fixture["englishOrder"].as_array().unwrap() {
+        assert_eq!(crate::english_order(c["region"].as_str()).id(), c["out"].as_str().unwrap(), "{c}");
+    }
+}
+
+#[test]
+fn dates_are_written_as_the_shared_rule_writes_them() {
+    let fixture: Value = serde_json::from_str(DATES).unwrap();
+    let cases = fixture["dates"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let language = supported(c["language"].as_str()).unwrap();
+        let format = crate::DateFormat::from_id(c["format"].as_str().unwrap()).unwrap();
+        let (y, m, d) = ymd(&c["date"]);
+        for (key, form) in FORMS {
+            let Some(want) = c[key].as_str() else { continue };
+            let out = with_language(language, || crate::date_in(format, y, m, d, form));
+            assert_eq!(out, want, "{key} of {c}");
+            // The format picked writes the same.
+            let picked = with_language(language, || crate::with_dates(format, None, || crate::date(y, m, d, form)));
+            assert_eq!(picked, want, "{key} of {c}, picked");
+        }
+    }
+    for c in fixture["automaticEnglish"].as_array().unwrap() {
+        let (y, m, d) = ymd(&c["date"]);
+        for (key, form) in FORMS {
+            let out = with_language(Language::En, || {
+                crate::with_dates(crate::DateFormat::Auto, c["region"].as_str(), || crate::date(y, m, d, form))
+            });
+            assert_eq!(out, c[key].as_str().unwrap(), "{key} of {c}");
+        }
+    }
+}
+
+#[test]
+fn times_are_written_as_the_shared_rule_writes_them() {
+    let fixture: Value = serde_json::from_str(DATES).unwrap();
+    let cases = fixture["times"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let format = crate::TimeFormat::from_id(c["format"].as_str().unwrap()).unwrap();
+        let (h, m) = c["time"].as_str().unwrap().split_once(':').unwrap();
+        let hours24 = format.hours24(c["device24"].as_bool().unwrap());
+        let out = with_language(Language::En, || crate::time_of_day(h.parse().unwrap(), m.parse().unwrap(), hours24));
+        assert_eq!(out, c["out"].as_str().unwrap(), "{c}");
+    }
+}
+
+#[test]
+fn other_languages_write_their_own_names_in_the_named_formats() {
+    use crate::{DateForm, DateFormat, date_in};
+    let at = |language: Language, format: DateFormat, form: DateForm| {
+        with_language(language, || date_in(format, 2026, 12, 5, form))
+    };
+    // Polish names the month as a date says it; Spanish without its "de"; Chinese by its number.
+    assert_eq!(at(Language::Pl, DateFormat::Dmy, DateForm::Long), "5 grudnia 2026");
+    assert_eq!(at(Language::Es, DateFormat::Dmy, DateForm::Long), "5 diciembre 2026");
+    assert_eq!(at(Language::Es, DateFormat::Mdy, DateForm::Full), "dic 5, 2026");
+    assert_eq!(at(Language::ZhCn, DateFormat::Dmy, DateForm::Long), "5 12月 2026");
+    assert_eq!(at(Language::Fr, DateFormat::Dmy, DateForm::Weekday), "sam. 5 déc.");
+    assert_eq!(at(Language::Fr, DateFormat::DmyDots, DateForm::Weekday), "sam. 05.12.");
+    assert_eq!(at(Language::De, DateFormat::Dmy, DateForm::Full), "5 Dez. 2026");
+    assert_eq!(at(Language::De, DateFormat::Mdy, DateForm::Full), "Dez. 5, 2026");
+    // Automatic is each language's own way.
+    assert_eq!(at(Language::Fr, DateFormat::Auto, DateForm::Full), "5 déc. 2026");
+    assert_eq!(at(Language::Es, DateFormat::Auto, DateForm::Long), "5 de diciembre de 2026");
+    assert_eq!(at(Language::ZhTw, DateFormat::Auto, DateForm::Full), "2026年12月5日");
+    assert_eq!(at(Language::ZhCn, DateFormat::Auto, DateForm::Weekday), "12月5日 周六");
+    assert_eq!(at(Language::Pl, DateFormat::Auto, DateForm::Weekday), "sob., 5 gru");
+    assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Full), "5. Dez. 2026");
+    assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Long), "5. Dezember 2026");
+    assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Short), "5. Dez.");
+    assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Weekday), "Sa., 5. Dez.");
+    // And English's region doesn't change theirs.
+    let french = with_language(Language::Fr, || {
+        crate::with_dates(DateFormat::Auto, Some("US"), || crate::date(2026, 12, 5, DateForm::Short))
+    });
+    assert_eq!(french, "5 déc.");
+}
+
+#[test]
+fn a_thread_writes_its_own_date_format_until_the_interfaces_is_shared() {
+    let other = std::thread::spawn(|| {
+        crate::set_dates(crate::DateFormat::Ymd, None);
+        crate::date(2026, 3, 9, crate::DateForm::Full)
+    })
+    .join()
+    .unwrap();
+    assert_eq!(other, "2026-03-09");
+    assert_eq!(crate::date_format(), crate::DateFormat::Auto);
 }

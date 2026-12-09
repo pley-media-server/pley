@@ -22,7 +22,7 @@ import PleyNetwork
 public final class SearchModel: ObservableObject {
     /// The groups results come in, in the order they show.
     public enum GroupKind: String, CaseIterable, Sendable {
-        case movies, shows, seasons, episodes, artists, albums, tracks, channels, people
+        case movies, shows, seasons, episodes, artists, albums, tracks, audiobooks, channels, people
 
         public var title: String {
             switch self {
@@ -34,6 +34,7 @@ public final class SearchModel: ObservableObject {
             case .artists: localized("Artists")
             case .albums: localized("Albums")
             case .tracks: localized("Tracks")
+            case .audiobooks: localized("Audiobooks")
             case .channels: localized("Live TV")
             }
         }
@@ -49,6 +50,7 @@ public final class SearchModel: ObservableObject {
             case .artists: .artist
             case .albums: .album
             case .tracks: .track
+            case .audiobooks: .audiobook
             }
         }
 
@@ -56,7 +58,7 @@ public final class SearchModel: ObservableObject {
         public var shape: RowShape {
             switch self {
             case .episodes, .channels: .landscape
-            case .artists, .albums, .tracks: .square
+            case .artists, .albums, .tracks, .audiobooks: .square
             default: .poster
             }
         }

@@ -153,6 +153,12 @@ public enum Words {
         return localized("\(kbps) kbps")
     }
 
+    /// A network speed: `bitrate`, and "0 kbps" for none.
+    public static func speed(_ bps: Int) -> String {
+        let text = bitrate(bps)
+        return text.isEmpty ? localized("\("0") kbps") : text
+    }
+
     /// `value` with `digits` decimals, rounded as `%f` does, its decimal
     /// separator the shown locale's ("1.5" in English, "1,5" in French),
     /// without grouping, as Android's `fixed` writes it.
@@ -257,7 +263,7 @@ public enum Words {
               found.lowercased() != code, found.lowercased() != base
         else { return english }
         // French, Spanish and Polish write languages in lower case ("allemand", "niemiecki"); a name on its
-        // own starts with a capital.
+        // own starts with a capital, as German's always do.
         return found.prefix(1).uppercased(with: locale) + found.dropFirst()
     }
 
@@ -379,9 +385,13 @@ public enum Words {
         case .movies: localized("\(n) movies")
         case .shows: localized("\(n) shows")
         case .music: localized("\(n) artists")
+        case .audiobooks: localized("\(n) audiobooks")
         default: localized("\(n) items")
         }
     }
+
+    /// "106 channels": how many Live TV has.
+    public static func channelCount(_ n: Int) -> String { localized("\(n) channels") }
 
     /// "S1 · E3", "E3", or "" with neither number: the screens' episode label.
     public static func episodeLabel(season: Int?, episode: Int?) -> String {
@@ -420,15 +430,26 @@ public enum Words {
         case .track:
             return [nonEmpty(item.grandparentTitle), nonEmpty(item.parentTitle)].compactMap { $0 }
                 .joined(separator: " · ")
+        case .audiobook:
+            return names(item.authors ?? [])
+        case .part:
+            return nonEmpty(item.parentTitle) ?? ""
         default:
             return ""
         }
     }
 
-    /// Started, not finished and not marked watched: its resume point is worth showing.
+    /// Names as the language shown lists them: "A", "A and B", "A, B and C".
+    public static func names(_ names: [String]) -> String {
+        let shown = names.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        return shown.formatted(.list(type: .and).locale(ShownLanguage.locale))
+    }
+
+    /// Started and not finished, a video's rewatch too: its resume point is worth showing.
     public static func isInProgress(_ item: ItemSummary) -> Bool {
         guard let duration = item.durationMs else { return false }
-        return !item.userState.watched && item.userState.positionMs > 0 && item.userState.positionMs < duration
+        let video = [ItemKind.movie, .episode, .extra].contains(item.kind)
+        return (video || !item.userState.watched) && item.userState.positionMs > 0 && item.userState.positionMs < duration
     }
 
     /// How much of `item` has been played, 0 to 1.

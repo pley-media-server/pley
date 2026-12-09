@@ -53,13 +53,22 @@
       "es": "Español",
       "zh-CN": "简体中文",
       "zh-TW": "繁體中文",
-      "pl": "Polski"
+      "pl": "Polski",
+      "de": "Deutsch"
     },
     "accountHint": "Język aplikacji Pley na każdym urządzeniu, na którym się logujesz. Opcja Automatycznie używa języka danego urządzenia.",
     "serverHint": "Język tekstów samego serwera i urządzeń, których języka Pley jeszcze nie obsługuje. Każda osoba może wybrać własny na stronie Konto.",
     "automatic": "Automatycznie ({{language}})",
     "serverLabel": "Język aplikacji Pley",
-    "choose": "Wybierz język"
+    "choose": "Wybierz język",
+    "dateFormat": "Format daty",
+    "timeFormat": "Format godziny",
+    "formatAutomatic": "Automatycznie ({{example}})",
+    "hours24": "24-godzinny ({{example}})",
+    "hours12": "12-godzinny ({{example}})",
+    "formatsHint": "Format daty i godziny na tym urządzeniu.",
+    "serverFormatsHint": "Ustawia domyślny format daty i godziny na urządzeniach. Można go zmienić na każdym urządzeniu.",
+    "formatEachDevice": "Automatycznie (jak na każdym urządzeniu)"
   },
   "format": {
     "never": "nigdy",
@@ -124,7 +133,8 @@
       "decode": "dekodowanie {{decoder}}",
       "size": "rozmiar {{n}} z {{total}}",
       "burnIn": "wypalanie napisów"
-    }
+    },
+    "dateTime": "{{date}}, {{time}}"
   },
   "languages": {
     "und": "Nieznany",
@@ -208,7 +218,7 @@
     },
     "activity": {
       "label": "Podgląd aktywności wszystkich",
-      "hint": "Dla narzędzi takich jak Tautulli."
+      "hint": "Dla narzędzi takich jak Tautulli. Widzą każde konto i profil, jego nazwę, obraz i to, co ogląda."
     },
     "manage": {
       "label": "Zarządzanie bibliotekami",

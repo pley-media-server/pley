@@ -1284,7 +1284,7 @@ dependencies = [
 
 [[package]]
 name = "pley-lg"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "libc",
  "pley-base",
@@ -1455,6 +1455,7 @@ dependencies = [
  "pley-host",
  "pley-i18n",
  "pley-kit",
+ "pley-live",
  "pley-player",
  "pley-shell",
  "pley-ui",

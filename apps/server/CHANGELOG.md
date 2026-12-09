@@ -1,7 +1,7 @@
 # Changelog
 
 Notable changes to Pley Media Server: the server, its transcoder and the web app it
-embeds, with the Docker image and the Windows installer, newest first.
+embeds, with the Docker image, the Windows installer and the Mac app, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are tagged `release-<date>`; [docs/RELEASING.md](../../docs/RELEASING.md)
@@ -9,19 +9,57 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Audiobook libraries sort by author, each author's books by series.
+
 ### Changed
 
-- A transcode that Rockchip's chip encodes and the CPU decodes says why on
-  the Dashboard and in Playback details.
+- Pley for iPhone and iPad may ask to manage the server, as Android's
+  phones do: an administrator allows it by ticking "Manage the server" as
+  the app signs in.
 
 ### Fixed
 
-- On Rockchip boards whose RGA device has a group of its own, Docker's
-  `setup.sh` gives Pley that group, so video decodes on the chip.
-- Rockchip boards decode video on the chip whenever their start-up tests
-  show it can, testing with 720p video.
-- Rockchip's start-up tests run again once Pley is given the chip's
-  devices, and a test that fails by chance is retried.
+- A movie or episode stopped part way through a rewatch is in Continue
+  Watching, and Play resumes it where it was left.
+- Live TV channels keep playing past their first minute on LG TVs.
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
+
+## [0.1.23] - 2026-12-06
+
+### Added
+
+- German, for the web app and the server's own words.
+- PleyServer, a Mac menu bar app, on a disk image
+  (`pley-server-<version>-macos-<arch>.dmg`).
+- A Date format and a Time format, apart from the language: yours under
+  Account → Language, a default for every device under Settings → General.
+
+### Changed
+
+- More Live TV channels find their guide by name, such as ES| MTV HD
+  finding ES| MTV.
+- The Dashboard and Playback details say why the CPU decodes a Rockchip
+  transcode.
+
+### Fixed
+
+- A Live TV guide that breaks off keeps the programs it had, and its
+  source says so.
+- A Live TV source's In the guide counts only the channels people see,
+  and says how many of them have a guide.
+- In the Plex-compatible API, Recently Added lists a TV library's newest
+  episodes, as Plex does, and goes back past the newest 50; Tautulli's
+  newsletter takes in shows that got a new episode.
+- In the Jellyfin-compatible API, a user's name is the username they sign
+  in with, LatestArr lists the libraries its account may open, and a token
+  that may See everyone's activity lists every account at `/Users`. Neither
+  it nor the Plex-compatible API lists disabled accounts.
+- Rockchip boards decode video on the chip whenever they can.
+- Docker's `setup.sh` gives Pley the group of Rockchip's RGA device, and
+  Docker Compose starts Pley with the Mali GPU turned on where
+  `/dev/mali0` has the same group as Rockchip's devices.
 
 ## [0.1.22] - 2026-12-04
 
@@ -1477,7 +1515,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01

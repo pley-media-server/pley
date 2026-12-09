@@ -196,7 +196,7 @@
       "reading": "读取中",
       "hidden_other": "已隐藏 {{count}} 个",
       "inGuide": "在节目指南中",
-      "guideChannels_other": "{{count, number}} 个频道",
+      "guideChannelsOf_other": "{{count, number}} 个频道中的 {{guided, number}} 个",
       "noGuideYet": "暂无节目指南",
       "connections": "连接",
       "inUseCount_other": "{{count}} 个使用中",

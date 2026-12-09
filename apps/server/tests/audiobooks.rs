@@ -259,6 +259,9 @@ async fn compatibility_apis_leave_audiobooks_out() {
     let views = app.jf_json("/UserViews", &jf).await;
     let names: Vec<&str> = views["Items"].as_array().unwrap().iter().map(|v| v["Name"].as_str().unwrap()).collect();
     assert_eq!(names, ["Movies"]);
+    let folders = app.jf_json("/Library/MediaFolders", &jf).await;
+    let names: Vec<&str> = folders["Items"].as_array().unwrap().iter().map(|v| v["Name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Movies"]);
 }
 
 /// Books are found as Audiobookshelf finds them, each file by its own

@@ -4,11 +4,11 @@
 Every Localizable.xcstrings under apps/apple (the app targets, Top Shelf
 and each PleyKit module) must have, for every key:
 
-- a French, a Spanish, a Simplified and a Traditional Chinese and a
-  Polish translation, marked translated;
+- a French, a Spanish, a German, a Polish, and a Simplified and a
+  Traditional Chinese translation, marked translated;
 - the plural forms each language needs where a count varies the words:
-  French and Spanish one, many and other, Chinese only other, Polish one,
-  few, many and other;
+  French and Spanish one, many and other, German one and other, Polish
+  one, few, many and other, Chinese only other;
 - the same placeholders (%@, %lld, %1$@ ...) as the English;
 - no stale entry: one Xcode no longer finds in the code.
 
@@ -32,12 +32,13 @@ import sys
 from pathlib import Path
 
 APPLE = Path(__file__).resolve().parent.parent
-LANGUAGES = ("fr", "es", "zh-Hans", "zh-Hant", "pl")
+LANGUAGES = ("fr", "es", "de", "pl", "zh-Hans", "zh-Hant")
 # Chinese counts don't change the word, so its catalogs need only "other";
 # Polish needs all four: one, few (2–4, 22–24…), many (5–21, 25–31…) and
 # other (fractions).
 PLURAL_FORMS = {"fr": ("one", "many", "other"), "es": ("one", "many", "other"),
-                "zh-Hans": ("other",), "zh-Hant": ("other",), "pl": ("one", "few", "many", "other")}
+                "zh-Hans": ("other",), "zh-Hant": ("other",), "pl": ("one", "few", "many", "other"),
+                "de": ("one", "other")}
 ALL_FORMS = {form for forms in PLURAL_FORMS.values() for form in forms}
 
 # A printf placeholder as String(localized:) writes them, `%%` aside.

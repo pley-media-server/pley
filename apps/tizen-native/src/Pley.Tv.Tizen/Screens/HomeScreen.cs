@@ -154,7 +154,7 @@ sealed class HomeScreen : ShellPage
         var item = heroInfo?.Item;
         if (item == null) return;
         if (item.Kind is "movie" or "episode" or "extra")
-            Shell.Play?.Invoke(new PlayRequest(item.Id, fromStart || item.UserState.Watched ? 0 : item.UserState.PositionMs, fromStart));
+            Shell.Play?.Invoke(new PlayRequest(item.Id, fromStart ? 0 : item.UserState.PositionMs, fromStart));
         else open(item);
     }
 

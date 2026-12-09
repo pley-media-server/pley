@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -46,7 +47,7 @@ struct ArtworkTile: View {
             Button(action: open) {
                 picture
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .focused($hasFocus)
             .modifier(RowFocus(focus: rowFocus, id: tile.id))
             .onChange(of: hasFocus) { _, now in if now { focused?() } }
@@ -99,7 +100,7 @@ struct ArtworkTile: View {
             if !tile.subtitle.isEmpty {
                 Text(tile.subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(1)
             }
         }
@@ -136,12 +137,14 @@ struct PlaceholderTile: View {
 /// How much has been played, along a picture's bottom edge.
 struct ProgressBar: View {
     let fraction: Double
+    /// The theme, whose accent the played part is in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Rectangle().fill(.black.opacity(0.45))
-                Rectangle().fill(Color.accentColor)
+                Rectangle().fill(palette[.accent])
                     .frame(width: geometry.size.width * min(1, max(0, fraction)))
             }
         }

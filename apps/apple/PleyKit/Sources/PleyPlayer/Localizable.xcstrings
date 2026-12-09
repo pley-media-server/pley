@@ -4,6 +4,12 @@
     "%@ didn't start" : {
       "comment" : "Live TV player's title: the channel didn't start.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ startet nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
     "%@ isn't playing" : {
       "comment" : "Live TV player's title: the channel isn't playing.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ läuft nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74,6 +86,12 @@
     "%@ · Audio transcoding" : {
       "comment" : "Details: how it plays, with the audio converted: \"Direct stream · Audio transcoding\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Audio-Transkodierung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,6 +127,12 @@
     "%lld Mbps %@" : {
       "comment" : "A quality by its bitrate and lines, in the Quality menus and Settings: \"8 Mbps 1080p\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbit/s %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +168,12 @@
     "All connections are in use" : {
       "comment" : "Live TV player's title: every tuner connection is in use.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Verbindungen sind belegt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,6 +209,12 @@
     "Automatic" : {
       "comment" : "The Quality menu's Automatic (Spanish: la calidad, feminine).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +250,12 @@
     "Automatic · %@" : {
       "comment" : "The Quality menu's Automatic while it plays a quality: \"Automatic · 8 Mbps 1080p\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch · %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -249,6 +291,12 @@
     "Background" : {
       "comment" : "A Subtitle style menu: the subtitles' background.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrund"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284,6 +332,12 @@
     "Burned into the video" : {
       "comment" : "A subtitle track's second line: the server burns it into the picture.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ins Bild eingebrannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -319,6 +373,12 @@
     "Can't reach the server." : {
       "comment" : "Now Playing: music stopped because the server can't be reached.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server nicht erreichbar."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -354,6 +414,12 @@
     "Can't reach your server" : {
       "comment" : "Live TV player's title: the server can't be reached.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Server ist nicht erreichbar"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -389,6 +455,12 @@
     "Chapter %lld" : {
       "comment" : "A chapter with no title of its own in the Chapters menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapitel %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -424,6 +496,12 @@
     "Direct play" : {
       "comment" : "Details: the file plays as it is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkte Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -459,6 +537,12 @@
     "Direct stream" : {
       "comment" : "Details: the server repackages the file.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkter Stream"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -494,6 +578,12 @@
     "Downloaded" : {
       "comment" : "Details and the Quality menu: a download plays from this device.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heruntergeladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -529,6 +619,12 @@
     "Dynamically adjust to conditions" : {
       "comment" : "The Quality menu: Automatic's second line.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt sich den Bedingungen an"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -564,6 +660,12 @@
     "E%lld" : {
       "comment" : "An episode's number with no season: \"E2\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -599,6 +701,12 @@
     "Font" : {
       "comment" : "A Subtitle style menu: the subtitles' font.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrift"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -634,6 +742,12 @@
     "Live TV isn't open to this profile" : {
       "comment" : "Live TV player's title: this profile may not watch Live TV.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV ist für dieses Profil nicht freigegeben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -669,6 +783,12 @@
     "Live TV was stopped by the server's administrator." : {
       "comment" : "Live TV player: who stopped watching.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV wurde vom Administrator des Servers gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -704,6 +824,12 @@
     "Live TV was stopped from another device." : {
       "comment" : "Live TV player: who stopped watching.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV wurde von einem anderen Gerät aus gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -739,6 +865,12 @@
     "Lowered for this device" : {
       "comment" : "Details: why Automatic plays lower.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Gerät gesenkt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -774,6 +906,12 @@
     "Lowered for your connection" : {
       "comment" : "Details: why Automatic plays lower.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für deine Verbindung gesenkt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -809,6 +947,12 @@
     "Nothing plays next" : {
       "comment" : "A notice at the end: nothing plays after this.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach kommt nichts mehr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -844,6 +988,12 @@
     "Now %@" : {
       "comment" : "The Quality menu: Automatic's second line while it plays lower: \"Now 8 Mbps 1080p\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -879,6 +1029,12 @@
     "Original" : {
       "comment" : "The Quality menu: the file as it is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -914,6 +1070,12 @@
     "Play Next" : {
       "comment" : "Up Next's button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -949,6 +1111,12 @@
     "Play Next (%lld)" : {
       "comment" : "Up Next's button while it counts down the seconds.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste abspielen (%lld)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -984,6 +1152,12 @@
     "Playback stopped and couldn't start again." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde unterbrochen und konnte nicht wieder starten."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1019,6 +1193,12 @@
     "Playback was stopped by the server's administrator." : {
       "comment" : "The player's error: an administrator stopped it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde vom Administrator des Servers gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1054,6 +1234,12 @@
     "Playback was stopped by the server's administrator. %@" : {
       "comment" : "The player's error, with what the administrator wrote.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde vom Administrator des Servers gestoppt. %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1089,6 +1275,12 @@
     "Playback was stopped by the server's administrator: %@" : {
       "comment" : "The player's notice, with what the administrator wrote.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde vom Administrator des Servers gestoppt: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1124,6 +1316,12 @@
     "Playback was stopped by the server." : {
       "comment" : "Now Playing: music stopped by the server.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat die Wiedergabe gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1159,6 +1357,12 @@
     "Playback was stopped from another device" : {
       "comment" : "The player's notice: the profile stopped it elsewhere.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde von einem anderen Gerät aus gestoppt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1194,6 +1398,12 @@
     "Position" : {
       "comment" : "A Subtitle style menu: where the subtitles sit.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1229,6 +1439,12 @@
     "Quality lowered to %@" : {
       "comment" : "A notice when Automatic goes down: \"Quality lowered to 4 Mbps 720p\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität auf %@ gesenkt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1264,6 +1480,12 @@
     "Reconnecting…" : {
       "comment" : "A notice while the server is out of reach.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung wird wiederhergestellt…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1299,6 +1521,12 @@
     "S%lld" : {
       "comment" : "A season's number with no episode: \"S1\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1334,6 +1562,12 @@
     "S%lld E%lld" : {
       "comment" : "An episode's season and number: \"S1 E2\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld F%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1369,6 +1603,12 @@
     "Sign in again to play." : {
       "comment" : "Now Playing: music stopped because nobody is signed in.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut an, um abzuspielen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1404,6 +1644,12 @@
     "Size" : {
       "comment" : "A Subtitle style menu: the subtitles' size.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1439,6 +1685,12 @@
     "Skip Credits" : {
       "comment" : "The player's button during the credits.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspann überspringen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1474,6 +1726,12 @@
     "Skip Intro" : {
       "comment" : "The player's button during the intro.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intro überspringen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1509,6 +1767,12 @@
     "Subtitles added" : {
       "comment" : "A notice: subtitles found were added.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel hinzugefügt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1544,6 +1808,12 @@
     "The original didn't play smoothly on this device." : {
       "comment" : "Details: why a lower quality plays.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Original lief auf diesem Gerät nicht flüssig."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1579,6 +1849,12 @@
     "The player stopped unexpectedly." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Player wurde unerwartet beendet."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1614,6 +1890,12 @@
     "The server can't convert this video fast enough; a lower quality would play smoothly." : {
       "comment" : "A notice: the server's conversion is too slow.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server kann dieses Video nicht schnell genug umwandeln; eine niedrigere Qualität würde flüssig laufen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1649,6 +1931,12 @@
     "The server couldn't be reached." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server war nicht erreichbar."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1684,6 +1972,12 @@
     "The subtitles couldn't be loaded." : {
       "comment" : "A notice: the subtitles chosen didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Untertitel konnten nicht geladen werden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1719,6 +2013,12 @@
     "The video stops at the same place each time." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video stoppt jedes Mal an derselben Stelle."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1754,6 +2054,12 @@
     "This channel isn't here any more" : {
       "comment" : "Live TV player's title: the channel is gone.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Sender gibt es nicht mehr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1789,6 +2095,12 @@
     "This device couldn't play the original file." : {
       "comment" : "Details: why a lower quality plays.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät konnte die Originaldatei nicht abspielen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1824,6 +2136,12 @@
     "This is the last episode" : {
       "comment" : "A notice at the end of the show's last episode.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist die letzte Folge"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1859,6 +2177,12 @@
     "This item has no file to play." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Eintrag hat keine Datei zum Abspielen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1894,6 +2218,12 @@
     "This track can't be played." : {
       "comment" : "Now Playing: the track can't be played.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Titel kann nicht abgespielt werden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1929,6 +2259,12 @@
     "This video can't be played on this device." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video kann auf diesem Gerät nicht abgespielt werden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1964,6 +2300,12 @@
     "Transcoding" : {
       "comment" : "Details: the server converts the file.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkodierung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1999,6 +2341,12 @@
     "Up next" : {
       "comment" : "Up Next's heading.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2034,6 +2382,12 @@
     "Up next · %@" : {
       "comment" : "Up Next's heading for an episode: \"Up next · S1 E2\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes · %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2069,6 +2423,12 @@
     "Watching stopped" : {
       "comment" : "Live TV player's title: watching was stopped at the server.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe gestoppt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2104,6 +2464,12 @@
     "Watching was stopped." : {
       "comment" : "Live TV player: watching was stopped, nobody said why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2139,6 +2505,12 @@
     "something went wrong" : {
       "comment" : "The player's error when nothing more is known (made a sentence).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "etwas ist schiefgelaufen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2174,6 +2546,12 @@
     "subtitles.off" : {
       "comment" : "The Subtitles menu's Off (Spanish: los subtítulos, plural).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2215,6 +2593,12 @@
     "the server answered %@" : {
       "comment" : "Live TV player: the server's HTTP status, when it said nothing more (made a sentence).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server hat mit %@ geantwortet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

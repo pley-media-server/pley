@@ -31,6 +31,7 @@ pub fn routes() -> Router<AppState> {
         .route("/userviews/groupingoptions", get(grouping_options))
         .route("/users/{user}/groupingoptions", get(grouping_options))
         .route("/library/virtualfolders", get(virtual_folders))
+        .route("/library/mediafolders", get(media_folders))
         .route("/items", get(items))
         .route("/users/{user}/items", get(items))
         .route("/items/latest", get(latest))
@@ -165,6 +166,25 @@ async fn grouping_options(
         .collect();
     options.sort_by_key(|option| option.name.to_lowercase());
     Ok(Json(options))
+}
+
+/// `/Library/MediaFolders`: the libraries, sorted by name, as tools that
+/// offer a choice of them ask (LatestArr). Jellyfin lists every library to
+/// its administrators, with server-wide keys; a token here is its account's,
+/// so it lists the libraries that account may open, the same as
+/// `/UserViews`. Unlike `/Library/VirtualFolders`, it says nothing of folders
+/// on disk. No library is hidden, so `IsHidden=true` finds none.
+async fn media_folders(
+    State(state): State<AppState>,
+    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    JfUser { user, .. }: JfUser,
+    q: Q,
+) -> JfResult<Response> {
+    let mut folders = if q.flag("isHidden") == Some(true) { Vec::new() } else { libraries(&state, &user).await? };
+    folders.sort_by_key(|lib| lib.name.to_lowercase());
+    let items: Vec<Item> = folders.iter().map(|lib| Item::library(&jellyfin, lib)).collect();
+    let total = items.len();
+    Ok(answer(items, total, 0))
 }
 
 /// `/Library/VirtualFolders`: the libraries and their folders on disk, which
@@ -690,7 +710,7 @@ async fn next_up(
         let library = q.get("parentId").and_then(|p| jellyfin.ids.number(Kind::Library, p));
         let limit = q.number("limit").unwrap_or(20).clamp(1, 100);
         let next: Vec<i64> =
-            catalog::next_up(&state.db, user.id, library, limit).await?.into_iter().map(|(e, _)| e).collect();
+            catalog::next_up(&state.db, user.id, library, limit).await?.into_iter().map(|(e, _, _)| e).collect();
         catalog::items_by_ids(&state.db, user.id, &next).await?
     };
     let rows: Vec<ItemRow> = rows.into_iter().filter(|r| libs.iter().any(|l| l.id == r.library_id)).collect();

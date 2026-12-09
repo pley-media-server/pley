@@ -416,8 +416,8 @@ async fn shows_progress_and_hubs() {
     assert_eq!(cw["items"][0]["user_state"]["position_ms"], json!(600_000));
     assert!(hubs.iter().any(|h| h["key"] == format!("recently_added:{lib}")));
 
-    // Watching the pilot again part of the way keeps it watched, and out of
-    // Continue Watching: apps play a watched item from its start.
+    // Watching the pilot again part of the way keeps it watched, with its
+    // place: Continue Watching and the show's Play take it up there.
     let r = app
         .post(
             &format!("/api/items/{pilot}/progress"),
@@ -426,12 +426,20 @@ async fn shows_progress_and_hubs() {
         )
         .await;
     assert_eq!(r.status, StatusCode::NO_CONTENT);
+    // Played after the second (the server's clock counts seconds).
+    sqlx::query("UPDATE user_item_state SET last_played_at = last_played_at + 10 WHERE item_id = ?")
+        .bind(pilot)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
     let home = app.get("/api/hubs/home", &token).await;
     let cw = home.body["hubs"].as_array().unwrap().iter().find(|h| h["key"] == "continue_watching").cloned().unwrap();
-    assert_eq!(titles(&cw["items"]), vec!["Second"]);
+    assert_eq!(titles(&cw["items"]), vec!["Pilot", "Second"]);
+    assert_eq!(cw["items"][0]["user_state"]["position_ms"], json!(120_000));
+    assert_eq!(cw["items"][0]["user_state"]["watched"], json!(true));
 
     let deck = app.get(&format!("/api/items/{show_id}/on-deck"), &token).await;
-    assert_eq!(deck.body["item"]["title"], json!("Second"));
+    assert_eq!(deck.body["item"]["title"], json!("Pilot"));
 
     let lib_hubs = app.get(&format!("/api/libraries/{lib}/hubs"), &token).await;
     assert!(lib_hubs.body["hubs"].as_array().unwrap().iter().any(|h| h["key"] == format!("continue_watching:{lib}")));

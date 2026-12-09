@@ -716,12 +716,21 @@ public final class PlaybackController: ObservableObject {
         }
     }
 
+    /// The video plays, or means to, on a TV through AirPlay rather than on
+    /// this device. Paused there, it doesn't count.
+    public var playsOnAirPlay: Bool {
+        !closed && !stopped && wantPlay && !ended && engine?.playsExternally() == true
+    }
+
     /// iPhone, iPad and Apple TV: the app went to the background. It
     /// pauses and reports; the session is kept. Returns once the report
-    /// went out (the app holds a background task until then).
+    /// went out (the app holds a background task until then). A video
+    /// playing on a TV through AirPlay plays on, as the TV shows it, and
+    /// reports as it plays; its session is checked on return all the same.
     public func appWillBackground() async {
         guard !closed else { return }
         backgroundedAt = env.clock.now()
+        guard !playsOnAirPlay else { return }
         pause()
         await env.reporter.flush(timeoutMs: Self.flushMs, clock: env.clock)
     }

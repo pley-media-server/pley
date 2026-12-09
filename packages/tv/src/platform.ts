@@ -98,6 +98,8 @@ export interface Platform {
   screenReader?(listener: (on: boolean) => void): void;
   /** Whether the TV draws in 24-hour time. */
   clock24(): boolean;
+  /** The TV's region ("DE"), for the order Automatic writes English dates in; without it, its first language's. */
+  region?(): string | null;
   /** The TV's languages, its own first ("fr-FR"); without it, the web engine's (`navigator.languages`). */
   languages?(): readonly string[];
 }

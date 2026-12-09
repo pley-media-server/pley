@@ -1,5 +1,6 @@
 import { localStore } from "pley-tv/auth/tokens";
 import { navigatorLanguages, t } from "pley-tv/i18n";
+import { regionOf } from "pley-tv/i18n/dates";
 import type { DeviceFacts, Platform, Probe } from "pley-tv/platform";
 import { standardKey, type Key } from "pley-tv/ui/keys";
 import { tierOf, tizenCaps } from "./caps";
@@ -115,12 +116,18 @@ export function tizenPlatform(): Platform {
   let facts: TizenFacts | null = null;
   const getFacts = () => (facts ??= readFacts());
   let keys: Record<number, Key> = DEFAULT_CODES;
-  // The TV's menu language, as Tizen's system information says it; it answers in a moment, the web engine's languages meanwhile.
+  // The TV's menu language and region, as Tizen's system information says them; it answers in a moment, the web
+  // engine's languages meanwhile.
   let locale: string | null = null;
+  let region: string | null = null;
   try {
     tizen!.systeminfo.getPropertyValue(
       "LOCALE",
-      (l) => (locale = localeTag(l.language)),
+      (l) => {
+        locale = localeTag(l.language);
+        // Documented as "de_DE"; a bare "DE" is taken as it is.
+        region = regionOf(localeTag(l.country)) ?? (/^[A-Za-z]{2}$/.test(l.country) ? l.country.toUpperCase() : null);
+      },
       () => undefined,
     );
   } catch {
@@ -201,6 +208,9 @@ export function tizenPlatform(): Platform {
       } catch {
         return false;
       }
+    },
+    region() {
+      return region;
     },
     languages() {
       // Tizen's web runtime gives navigator the TV's language too; the system's own answer comes first where it differs.

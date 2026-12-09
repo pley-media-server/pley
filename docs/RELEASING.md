@@ -113,7 +113,7 @@ the tags, so fetch them first (`git fetch --tags`).
 
 | Unit | What | Version in | Release files |
 |---|---|---|---|
-| `server` | The server, its transcoder and the web app it embeds | `apps/server/Cargo.toml`, `apps/transcoder/Cargo.toml`, `packages/transcoder-api/Cargo.toml`, `apps/web/package.json` | `pley-server-<version>-<os>-<arch>.zip`/`.tar.gz` (with `linux-x86_64-static`), the Windows installers `…-setup.exe`, the Synology package `…-synology-x86_64.spk`, the Docker image `ghcr.io/pley-media-server/pley:<version>`, `:<major>.<minor>` and `:latest` |
+| `server` | The server, its transcoder and the web app it embeds | `apps/server/Cargo.toml`, `apps/transcoder/Cargo.toml`, `packages/transcoder-api/Cargo.toml`, `apps/web/package.json` | `pley-server-<version>-<os>-<arch>.zip`/`.tar.gz` (with `linux-x86_64-static`), the Windows installers `…-setup.exe`, the Mac app PleyServer `…-macos-<arch>.dmg`, the Synology package `…-synology-x86_64.spk`, the Docker image `ghcr.io/pley-media-server/pley:<version>`, `:<major>.<minor>` and `:latest` |
 | `desktop` | The desktop app (Tauri) | `apps/desktop/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` | `pley-desktop-<version>-<os>-<arch>` `.msi`, `-setup.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage` |
 | `android` | Phones, tablets, Android TV, Fire TV | `apps/android/app/build.gradle.kts` (`appVersion`) | `pley-android-<version>.apk`, `pley-android-<version>-play.aab` |
 | `samsung` | Samsung TVs, the web app (`apps/tizen`) | `apps/tizen/package.json`, `config.xml` | `pley-samsung-web-<version>.wgt`, unsigned, which its user signs with their own Samsung certificate ([TV_PLATFORMS.md](TV_PLATFORMS.md#installing-a-release-of-the-web-app)) |
@@ -163,7 +163,7 @@ workflow's `on.paths` has the exact list.
 
 | Workflow | Runs for changes in |
 |---|---|
-| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd}` (not their Markdown), `Cargo.*`, the root `package.json`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
+| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd,macos}` (not their Markdown), `Cargo.*`, the root `package.json`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
 | Desktop | `apps/desktop`, the root `package.json` |
 | Android | `apps/android`, `scripts/check-android.ps1` |
 | Samsung TV | `apps/tizen`, `packages/tv`, the root `package.json` and `bun.lock`, `scripts/commit.mjs` |

@@ -7,7 +7,7 @@ private struct Empty: Encodable, Sendable {}
 /// What `libraryItems` asks for: the listing's sort, order and filters, and
 /// the page (docs/API.md, `GET /api/libraries/{id}/items`).
 public struct LibraryQuery: Hashable, Sendable {
-    /// `title`, `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`.
+    /// `title`, `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`, `author`.
     public var sort: String
     /// `asc` or `desc`.
     public var order: String

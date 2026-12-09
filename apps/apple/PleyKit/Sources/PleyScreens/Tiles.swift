@@ -11,14 +11,16 @@ public enum RowShape: String, Sendable, Hashable {
     /// Music.
     case square
 
-    /// The shape of `hub`'s tiles: Continue Watching as stills, music as
-    /// squares (a music library's rows too), the rest by their first item.
+    /// The shape of `hub`'s tiles: Continue Watching as stills, music and
+    /// audiobooks as squares (their libraries' rows and Continue Listening
+    /// too), the rest by their first item.
     public static func of(_ hub: Hub, libraryKind: LibraryKind? = nil) -> RowShape {
+        if hub.key.hasPrefix("continue_listening") { return .square }
         if hub.key.hasPrefix("continue") { return .landscape }
-        if libraryKind == .music { return .square }
+        if libraryKind == .music || libraryKind == .audiobooks { return .square }
         switch hub.items.first?.kind {
         case .episode?: return .landscape
-        case .artist?, .album?, .track?: return .square
+        case .artist?, .album?, .track?, .audiobook?, .part?: return .square
         default: return .poster
         }
     }
@@ -68,7 +70,8 @@ public struct Tile: Identifiable, Hashable, Sendable {
         pictures = shape == .landscape ? Self.stills(item) : Self.posters(item)
         progress = inProgress ? Words.progress(item) : 0
         unwatched = item.kind == .show || item.kind == .season ? Words.unwatchedCount(item) : 0
-        watched = item.userState.watched && unwatched == 0
+        // A rewatch shows its progress, not the check.
+        watched = item.userState.watched && unwatched == 0 && !inProgress
         let spoken = Words.tileSpoken(item)
         spokenLabel = spoken.label
         spokenValue = spoken.value

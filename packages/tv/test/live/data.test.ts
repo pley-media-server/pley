@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LiveChannel, LiveProgram } from "../../src/api/types";
 import { setLanguage } from "../../src/i18n";
+import { setDateTimeFormats, setRegion } from "../../src/i18n/dates";
 import {
   categoryKey,
   categoryName,
@@ -87,9 +88,21 @@ describe("days", () => {
     }
   });
 
-  it("are written as the web writes them past that", () => {
+  it("are written in English in the TV's region's order past that", () => {
     const now = new Date(2026, 9, 27, 20).getTime() / 1000;
-    expect(formatGuideDay(new Date(2026, 9, 30, 0, 1).getTime() / 1000, now)).toBe("Fri 30 Oct");
+    const friday = new Date(2026, 9, 30, 0, 1).getTime() / 1000;
+    setRegion(() => "GB");
+    expect(formatGuideDay(friday, now)).toBe("Fri 30 Oct");
+    setRegion(() => "US");
+    expect(formatGuideDay(friday, now)).toBe("Fri, Oct 30");
+    setRegion(() => null);
+  });
+
+  it("are written in the Date format picked", () => {
+    const now = new Date(2026, 9, 27, 20).getTime() / 1000;
+    setDateTimeFormats("dmy-dots", "auto");
+    expect(formatGuideDay(new Date(2026, 9, 30, 0, 1).getTime() / 1000, now)).toBe("Fri 30.10.");
+    setDateTimeFormats("auto", "auto");
   });
 });
 

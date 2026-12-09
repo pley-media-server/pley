@@ -535,7 +535,7 @@ WEEKDAYS = tuple(range(30622, 30629))
 # The byte units: B, KB, MB, GB, TB.
 BYTES = tuple(range(30652, 30657))
 # Each language as it names itself, the same in every language: ids.
-LANGUAGE_NAMES = {"en": 30602, "fr": 30603, "es": 30604, "zh-CN": 30608, "zh-TW": 30609, "pl": 30606}
+LANGUAGE_NAMES = {"en": 30602, "fr": 30603, "es": 30604, "zh-CN": 30608, "zh-TW": 30609, "pl": 30606, "de": 30667}
 
 # What the add-on keeps of the language (remembered.json): the account's
 # own and the server's, as last heard ("" for none); the device's choice is
@@ -915,6 +915,17 @@ def is_coreelec() -> bool:
 def user_agent() -> str:
     version = addon().getAddonInfo("version")
     return "pleyKodi/{} (Kodi {}; {})".format(version, kodi_version(), platform())
+
+
+def region(name: str) -> str:
+    """One of Kodi's Regional formats (getRegion: "dateshort", "datelong",
+    "time", "meridiem"), as strftime writes it; "" when Kodi doesn't say.
+    Asked each time: the person can change them while Kodi runs."""
+    found = getattr(xbmc, "getRegion", None)
+    try:
+        return (found(name) if found else "") or ""
+    except (RuntimeError, TypeError):
+        return ""
 
 
 def setting_value(name: str):

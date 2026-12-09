@@ -18,6 +18,7 @@ import type {
 } from "@/api/requests";
 import type { Id, Timestamp } from "@/api/types";
 import { currentLocale, t } from "@/i18n";
+import { writeDate, writeTime } from "@/i18n/dates";
 import { itemUrl, titleUrl } from "./urls";
 
 const nowSeconds = () => Date.now() / 1000;
@@ -78,14 +79,10 @@ export function dayText(ts: Timestamp, now = nowSeconds()): string {
   const date = new Date(ts * 1000);
   const today = new Date(now * 1000);
   if (ts > now && ts - now < 86400) {
-    const time = date.toLocaleTimeString(currentLocale(), { hour: "numeric", minute: "2-digit" });
+    const time = writeTime(date);
     return date.toDateString() === today.toDateString() ? t("requests.todayAt", { time }) : t("requests.tomorrowAt", { time });
   }
-  return date.toLocaleDateString(currentLocale(), {
-    month: "short",
-    day: "numeric",
-    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
-  });
+  return writeDate(date, date.getFullYear() === today.getFullYear() ? "short" : "full");
 }
 
 /** The badge on a title's poster; `null` for none (restricted titles, and those that may be asked for). */

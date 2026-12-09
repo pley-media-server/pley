@@ -94,9 +94,9 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     Ok(Json(detail))
 }
 
-/// Where Play starts for this user: the resume point, or the beginning once watched.
+/// Where Play starts for this user ([`catalog::place_ms`]).
 pub(crate) fn resume_ms(row: &ItemRow) -> i64 {
-    if row.watched { 0 } else { row.position_ms.max(0) }
+    catalog::place_ms(&row.kind, row.watched, row.position_ms)
 }
 
 /// Someone is about to press Play (a card's Play button has the pointer or

@@ -212,7 +212,7 @@ sub test_live_clock_text()
     i18nUse("fr")
     tkEqual(liveClockText(20, 5, fmtTwelveHour()), "20:05", "French writes 24 hours, whatever the Roku's clock")
     i18nUse("es")
-    tkEqual(liveClockText(9, 5, fmtTwelveHour()), "9:05")
+    tkEqual(liveClockText(9, 5, fmtTwelveHour()), "09:05", "zero-padded, as every app writes it")
     tkEqual(liveClockText(21, 5, true), "9:05 p. m.")
 end sub
 

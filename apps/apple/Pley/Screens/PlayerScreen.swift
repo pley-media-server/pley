@@ -40,7 +40,7 @@ struct PlayerScreen: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .sheet(item: $search) { model in
-            SubtitleSearchView(model: model)
+            SubtitleSearchView(model: model).sheetThemed()
         }
         .onAppear {
             showControls()
@@ -111,7 +111,7 @@ struct PlayerScreen: View {
                 Text(message).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
                     if canRetry {
-                        Button("Try again") { controller.retry() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { controller.retry() }.buttonStyle(.themedProminent)
                     }
                     Button("Close") { Task { await app.closePlayer(controller) } }.buttonStyle(.bordered)
                 }
@@ -222,7 +222,7 @@ private struct PlayerWindowContent: View {
                 VStack(spacing: 16) {
                     Text(message).multilineTextAlignment(.center)
                     if canRetry {
-                        Button("Try again") { controller.retry() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { controller.retry() }.buttonStyle(.themedProminent)
                     }
                 }
                 .padding(24)
@@ -232,7 +232,7 @@ private struct PlayerWindowContent: View {
         }
         .navigationTitle(windowTitle)
         .sheet(item: $search) { model in
-            SubtitleSearchView(model: model)
+            SubtitleSearchView(model: model).sheetThemed()
         }
         .focusedSceneValue(\.findSubtitles, controller.state.canFindSubtitles ? FindSubtitlesAction(run: findSubtitles) : nil)
         // Said as it opened ("Playing from …", a cast): it shows too.

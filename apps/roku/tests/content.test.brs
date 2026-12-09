@@ -35,6 +35,10 @@ sub test_content_movie_tiles_show_poster_year_and_progress()
     episode = contentTestEpisode()
     episode.user_state = { position_ms: 300000, watched: false }
     tkEqual(contentTile(episode, contentTestServer(), true).subtitle, "S1 E1 · 50 min left", "an episode keeps its number")
+    episode.user_state = { position_ms: 300000, watched: true }
+    rewatch = contentTile(episode, contentTestServer(), true)
+    tkEqual(rewatch.subtitle, "S1 E1 · 50 min left", "a rewatch stopped part way says what is left")
+    tkTrue(rewatch.progress > 0, "and shows its bar")
     tkEqual(tile.image, "http://nas:7539/api/items/12/images/poster?v=1729600000&w=220")
     tkEqual(tile.itemId, 12)
     tkEqual(tile.kind, "movie")
@@ -469,6 +473,19 @@ sub test_content_titles_in_polish()
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Nieznane")
 end sub
 
+sub test_content_titles_in_german()
+    i18nUse("de")
+    tkEqual(contentStarsLabel(1), "1 Stern")
+    tkEqual(contentStarsLabel(5), "5 Sterne")
+    tkEqual(contentMediaLine(invalid), "Bitrate unbekannt")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "Specials")
+    tkEqual(seasons[1].title, "Staffel 2")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "Englisch (erzwungen)")
+    tkEqual(contentSubtitleName({ title: "Deutsch (erzwungen)", forced: true }, "ger"), "Deutsch (erzwungen)", "said once, in German too")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "Unbekannt")
+end sub
+
 sub test_content_titles_in_spanish()
     i18nUse("es")
     show = ParseJson("{""id"":99,""kind"":""show"",""title"":""Severance"",""year"":2022,""child_count"":2,""user_state"":{""position_ms"":0,""watched"":false},""files"":[]}")
@@ -510,7 +527,8 @@ end sub
 sub test_content_episode_to_watch()
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.4, watched: false }, { progress: 0, watched: false }]), 1, "the one begun")
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: false }]), 1, "else the first not watched")
-    tkEqual(contentEpisodeToWatch([{ progress: 0.5, watched: true }, { progress: 0, watched: true }]), 0, "all watched: the first")
+    tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.5, watched: true }]), 1, "a rewatch begun")
+    tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: true }]), 0, "all watched: the first")
     tkEqual(contentEpisodeToWatch([]), 0)
 end sub
 

@@ -1,6 +1,7 @@
 import type { LiveChannel, LiveGroup, LiveGuide, LiveProgram } from "../api/types";
 import { formatTimeOfDay } from "../format/format";
-import { currentLanguage, formatDate, t } from "../i18n";
+import { t } from "../i18n";
+import { writeDate } from "../i18n/dates";
 
 /**
  * Live TV's rules that draw nothing (docs/API.md, "Live TV"): what's on,
@@ -62,10 +63,7 @@ export function formatSpan(p: Pick<LiveProgram, "start" | "stop">, hours24: bool
   return `${formatTime(p.start, hours24)} – ${formatTime(p.stop, hours24)}`;
 }
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "Today", "Tomorrow", "Yesterday", or "Fri 30 Oct" ("ven. 30 oct." in French). */
+/** "Today", "Tomorrow", "Yesterday", or "Fri 30 Oct" ("ven. 30 oct." in French), as the Date format writes it. */
 export function formatGuideDay(ts: number, now: number): string {
   // Dates apart, not 24-hour steps: a day is 23 or 25 hours when daylight saving starts or ends.
   const date = (at: number) => {
@@ -76,10 +74,7 @@ export function formatGuideDay(ts: number, now: number): string {
   if (apart === 0) return t("livetv.time.today");
   if (apart === 1) return t("livetv.time.tomorrow");
   if (apart === -1) return t("livetv.time.yesterday");
-  const d = new Date(ts * 1000);
-  // English keeps its one way, whatever the TV's region; French and Spanish are Intl's.
-  if (currentLanguage() !== "en") return formatDate(d, { weekday: "short", day: "numeric", month: "short" });
-  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return writeDate(new Date(ts * 1000), "weekday");
 }
 
 /** "S2 E14", when the guide numbers the episode. */

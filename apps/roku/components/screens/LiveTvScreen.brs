@@ -807,8 +807,8 @@ function daySpan(p as object, now as integer) as string
     return t("livetv.time.dayAndTime", { day: day, time: span })
 end function
 
-' "Tomorrow", "Yesterday", a weekday, or "" for today, in the Roku's
-' time zone.
+' "Tomorrow", "Yesterday", another day with its weekday, or "" for
+' today, in the Roku's time zone.
 function dayLabel(seconds as integer, now as integer) as string
     at = localDay(seconds)
     today = localDay(now)
@@ -818,14 +818,13 @@ function dayLabel(seconds as integer, now as integer) as string
     return weekday(seconds)
 end function
 
-' The day of the week, in the language shown.
+' The day, with its weekday, as the Date format writes it ("Fri 30 Oct",
+' "Fri, Oct 30", "Fri 30.10."), in the language shown.
 function weekday(seconds as integer) as string
     when = CreateObject("roDateTime")
     when.FromSeconds(seconds)
     when.ToLocalTime()
-    ' GetWeekday() names it in English: its number (0 for Sunday) instead.
-    days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
-    return t("livetv.time.days." + days[when.GetDayOfWeek()])
+    return fmtWriteDate(when.GetYear(), when.GetMonth(), when.GetDayOfMonth(), "weekday")
 end function
 
 ' Over the channels, the day at the guide's left edge, in the app's

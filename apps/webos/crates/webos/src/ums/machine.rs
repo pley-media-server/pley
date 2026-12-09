@@ -941,10 +941,11 @@ impl Machine {
         let rate = self.rate;
         let Some(s) = &mut self.session else { return };
         let position = s.clock.now(now, rate);
-        let end = body.get("endTime").and_then(Value::as_f64).filter(|e| *e >= 0.0).map(|e| e as u64);
-        let ahead = match end {
+        // In seconds, where `currentTime` is in milliseconds.
+        let ms = |key: &str| body.get(key).and_then(Value::as_f64).filter(|v| *v >= 0.0).map(|v| (v * 1000.0) as u64);
+        let ahead = match ms("endTime") {
             Some(end) if end >= position => Some(end - position),
-            _ => body.get("remainingTime").and_then(Value::as_f64).filter(|r| *r >= 0.0).map(|r| r as u64),
+            _ => ms("remainingTime"),
         };
         if let Some(ahead) = ahead
             && s.ahead_ms != Some(ahead)

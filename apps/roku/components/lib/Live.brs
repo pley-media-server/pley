@@ -528,8 +528,7 @@ function liveTimeLeft(p as object, now as integer) as string
 end function
 
 ' "8:05 PM" on a 12-hour clock, "20:05" on a 24-hour one: twelve is
-' fmtTwelveHour's, the Roku's clock in English, 24 hours in the other
-' languages.
+' fmtTwelveHour's, Settings' Time format, else the Roku's clock.
 function liveClockText(hours as integer, minutes as integer, twelve as boolean) as string
     return fmtClockText(hours, minutes, twelve)
 end function

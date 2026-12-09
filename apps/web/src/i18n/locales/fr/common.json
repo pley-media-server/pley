@@ -53,13 +53,22 @@
       "es": "Español",
       "zh-CN": "简体中文",
       "zh-TW": "繁體中文",
-      "pl": "Polski"
+      "pl": "Polski",
+      "de": "Deutsch"
     },
     "accountHint": "La langue de Pley pour vous, sur tous les appareils où vous vous connectez. Automatique suit la langue de chaque appareil.",
     "serverHint": "La langue des textes du serveur lui-même, et des appareils dans une langue que Pley ne parle pas encore. Chacun peut choisir la sienne sur sa page Compte.",
     "automatic": "Automatique ({{language}})",
     "serverLabel": "La langue de Pley",
-    "choose": "Choisir une langue"
+    "choose": "Choisir une langue",
+    "dateFormat": "Format de date",
+    "timeFormat": "Format de l’heure",
+    "formatAutomatic": "Automatique ({{example}})",
+    "hours24": "24 heures ({{example}})",
+    "hours12": "12 heures ({{example}})",
+    "formatsHint": "Format de la date et de l’heure pour cet appareil.",
+    "serverFormatsHint": "Définit le format de date et d’heure par défaut des appareils. Modifiable sur chaque appareil.",
+    "formatEachDevice": "Automatique (celui de chaque appareil)"
   },
   "format": {
     "never": "jamais",
@@ -119,7 +128,8 @@
       "decode": "décodage {{decoder}}",
       "size": "taille {{n}} sur {{total}}",
       "burnIn": "sous-titres incrustés"
-    }
+    },
+    "dateTime": "{{date}} à {{time}}"
   },
   "languages": {
     "und": "Langue inconnue",
@@ -202,7 +212,7 @@
     },
     "activity": {
       "label": "Voir l’activité de tout le monde",
-      "hint": "Pour des outils comme Tautulli."
+      "hint": "Pour des outils comme Tautulli. Ils voient chaque compte et profil, son nom, son image et ce qu’il regarde."
     },
     "manage": {
       "label": "Gérer les bibliothèques",

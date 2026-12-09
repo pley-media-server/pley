@@ -4,6 +4,12 @@
     "%@ s" : {
       "comment" : "The subtitles' offset in seconds: \"+0.5 s\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

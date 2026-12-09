@@ -44,7 +44,7 @@ import Testing
     @Test func withoutAnAccountTheDevicesLanguageShowsAndTheGlobePicksAnother() async {
         let shown = Shown()
         let settings = freshSettings()
-        let app = app(settings: settings, deviceLanguages: { ["de-DE", "fr-CA"] },
+        let app = app(settings: settings, deviceLanguages: { ["it-IT", "fr-CA"] },
                       applyLanguage: { shown.languages.append($0); shown.locales.append($1) })
         await app.start()
         #expect(app.root == .servers)
@@ -77,11 +77,21 @@ import Testing
     /// A device in Polish shows Polish, in the device's own locale.
     @Test func aPolishDeviceLanguageShowsPolish() async {
         let shown = Shown()
-        let app = app(settings: freshSettings(), deviceLanguages: { ["de-DE", "pl-PL", "en-US"] },
+        let app = app(settings: freshSettings(), deviceLanguages: { ["it-IT", "pl-PL", "en-US"] },
                       applyLanguage: { shown.languages.append($0); shown.locales.append($1) })
         await app.start()
         #expect(app.language == .polish && app.locale.identifier == "pl-PL")
         #expect(shown.languages == [.polish])
+    }
+
+    /// A device in German shows German, in the device's own locale.
+    @Test func aGermanDeviceLanguageShowsGerman() async {
+        let shown = Shown()
+        let app = app(settings: freshSettings(), deviceLanguages: { ["it-IT", "de-CH", "en-US"] },
+                      applyLanguage: { shown.languages.append($0); shown.locales.append($1) })
+        await app.start()
+        #expect(app.language == .german && app.locale.identifier == "de-CH")
+        #expect(shown.languages == [.german])
     }
 
     @Test func theAccountsLanguageComesFirst() async throws {
@@ -99,9 +109,9 @@ import Testing
         server.setServerLanguage("fr")
         let onSpanish = try await signedIn(server, device: ["es-MX"])
         #expect(onSpanish.language == .spanish)
-        let onGerman = try await signedIn(server, device: ["de-DE"])
-        #expect(onGerman.language == .french)
-        #expect(onGerman.automaticLanguage == .french)
+        let onItalian = try await signedIn(server, device: ["it-IT"])
+        #expect(onItalian.language == .french)
+        #expect(onItalian.automaticLanguage == .french)
     }
 
     @Test func choosingALanguageShowsItAtOnceAndKeepsItOnTheServer() async throws {
@@ -139,6 +149,15 @@ import Testing
         try await app.chooseLanguage(.polish)
         #expect(app.language == .polish && app.user?.language == "pl")
         #expect(server.language(profile: 2) == "pl")
+    }
+
+    @Test func germanGoesToTheServerAsDe() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        try await app.chooseLanguage(.german)
+        #expect(app.language == .german && app.user?.language == "de")
+        #expect(server.language(profile: 2) == "de")
     }
 
     @Test func aRefusedChoiceIsPutBack() async throws {
@@ -188,5 +207,59 @@ import Testing
         let code = ShownLanguage.language.code
         let me = server.requests("/api/auth/me")
         #expect(!me.isEmpty && me.allSatisfy { $0.headers["accept-language"] == code })
+    }
+
+    /// Settings' Date format and Time format: the kept ones at start, then
+    /// each real change kept and handed to `DateFormats` once.
+    @Test func theDateAndTimeFormatsAreKeptAndShownOnce() {
+        let settings = freshSettings()
+        settings.dateTimeFormats = DateTimeFormats(date: .ymd)
+        var applied: [DateTimeFormats] = []
+        let app = app(settings: settings, applyFormats: { picked, _ in applied.append(picked) })
+        #expect(app.dateTimeFormats == DateTimeFormats(date: .ymd))
+        #expect(applied == [DateTimeFormats(date: .ymd)])
+        let picked = DateTimeFormats(date: .ymd, time: .hours24)
+        app.setDateTimeFormats(picked)
+        app.setDateTimeFormats(picked)
+        #expect(app.dateTimeFormats == picked && settings.dateTimeFormats == picked)
+        #expect(applied == [DateTimeFormats(date: .ymd), picked])
+    }
+
+    /// The server's default formats (`GET /api/server`) go to `DateFormats`
+    /// with this device's own as soon as the server says them, and are kept
+    /// for it; a pick here keeps them beside it.
+    @Test func theServersDefaultFormatsAreShownAndKept() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.setServerFormats(date: "dmy-dots", time: "24")
+        let settings = freshSettings()
+        let store = MemoryTokenStore()
+        try await keepSignIn(server, in: store)
+        var applied: [[DateTimeFormats]] = []
+        let app = app(store, servers: [SavedServer(origin: server.origin, name: "Living Room", lastUsed: Date())],
+                      settings: settings, applyFormats: { applied.append([$0, $1]) })
+        await app.start()
+        let theirs = DateTimeFormats(date: .dmyDots, time: .hours24)
+        #expect(app.serverFormats == theirs && app.dateTimeFormats == DateTimeFormats())
+        #expect(applied == [[DateTimeFormats(), DateTimeFormats()], [DateTimeFormats(), theirs]])
+        #expect(settings.serverDateTimeFormats(origin: server.origin) == theirs)
+        app.setDateTimeFormats(DateTimeFormats(date: .ymd))
+        #expect(applied.last == [DateTimeFormats(date: .ymd), theirs])
+        #expect(settings.serverDateTimeFormats(origin: server.origin) == theirs)
+    }
+
+    /// A Pley from before the default formats names none, and one this Pley doesn't know reads the same: Automatic.
+    @Test func aServerWithoutDefaultFormatsLeavesAutomaticAsItWas() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let settings = freshSettings()
+        // What an earlier answer left goes once the server says otherwise.
+        settings.setServerDateTimeFormats(DateTimeFormats(date: .ymd), origin: server.origin)
+        let before = try await signedIn(server, settings: settings)
+        #expect(before.serverFormats == DateTimeFormats())
+        #expect(settings.serverDateTimeFormats(origin: server.origin) == DateTimeFormats())
+        server.setServerFormats(date: "dd.mm.yyyy", time: "24h")
+        let unknown = try await signedIn(server)
+        #expect(unknown.serverFormats == DateTimeFormats())
     }
 }

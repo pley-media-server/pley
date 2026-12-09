@@ -4,6 +4,12 @@
     "Pley isn't allowed to reach your local network: allow it in Settings → Privacy & Security → Local Network" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley darf nicht auf dein lokales Netzwerk zugreifen: Erlaube es unter Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
     "another device answers there" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unter dieser Adresse antwortet ein anderes Gerät"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74,6 +86,12 @@
     "every connection of this channel's provider is in use" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alle Verbindungen des Anbieters dieses Senders sind belegt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,6 +127,12 @@
     "its secure connection failed" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die sichere Verbindung ist fehlgeschlagen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +168,12 @@
     "no answer in time" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine rechtzeitige Antwort"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,6 +209,12 @@
     "no such device" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieses Gerät gibt es nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +250,12 @@
     "nothing answers there" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unter dieser Adresse antwortet nichts"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -249,6 +291,12 @@
     "playback was stopped" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Wiedergabe wurde gestoppt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284,6 +332,12 @@
     "playback was stopped: %@" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Wiedergabe wurde gestoppt: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -319,6 +373,12 @@
     "subtitle search isn't set up on this server" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Untertitelsuche ist auf diesem Server nicht eingerichtet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -354,6 +414,12 @@
     "subtitle search isn't working on this server" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Untertitelsuche funktioniert auf diesem Server nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -389,6 +455,12 @@
     "that address isn't known on this network" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diese Adresse ist in diesem Netzwerk unbekannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -424,6 +496,12 @@
     "that isn't a Pley server" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das ist kein Pley-Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -459,6 +537,12 @@
     "that isn't a server address" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das ist keine Serveradresse"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -494,6 +578,12 @@
     "that isn't an address on the server" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das ist keine Adresse auf dem Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -529,6 +619,12 @@
     "the connection to the server failed" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Verbindung zum Server ist fehlgeschlagen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -564,6 +660,12 @@
     "the download couldn't be saved" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Download konnte nicht gespeichert werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -599,6 +701,12 @@
     "the server gave an address that isn't its media's" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server hat eine Adresse genannt, die nicht zu seinen Medien führt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -634,6 +742,12 @@
     "the server refused (%@, HTTP %@)" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server hat abgelehnt (%@, HTTP %@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -669,6 +783,12 @@
     "the server's answer couldn't be read (HTTP %@)" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Antwort des Servers war nicht lesbar (HTTP %@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -704,6 +824,12 @@
     "the server's answer is too large" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Antwort des Servers ist zu groß"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -739,6 +865,12 @@
     "this app wasn't allowed to do that: sign in to it again to allow it" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diese App darf das nicht: Melde dich erneut darin an, um es zu erlauben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -774,6 +906,12 @@
     "this device isn't connected to a network" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieses Gerät ist mit keinem Netzwerk verbunden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -809,6 +947,12 @@
     "this device opens plain http addresses on your network only: open this server by its https address, its IP address or a name without dots" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieses Gerät öffnet unverschlüsselte http-Adressen nur in deinem Netzwerk: Öffne diesen Server unter seiner https-Adresse, seiner IP-Adresse oder einem Namen ohne Punkte"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -844,6 +988,12 @@
     "this server answers at another address: open it by that one" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Server antwortet unter einer anderen Adresse: Öffne ihn unter dieser"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -879,6 +1029,12 @@
     "this server is too old for this app" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieser Server ist zu alt für diese App"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -914,6 +1070,12 @@
     "this server's address isn't on your network and its connection isn't encrypted: open it by its https address to sign in" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Adresse dieses Servers liegt außerhalb deines Netzwerks und die Verbindung ist unverschlüsselt: Öffne ihn unter seiner https-Adresse, um dich anzumelden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -949,6 +1111,12 @@
     "you were signed out: sign in again" : {
       "comment" : "A connection or server error, lower case: shown after \"Couldn't …:\" or made a sentence.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "du wurdest abgemeldet: Melde dich erneut an"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

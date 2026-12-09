@@ -267,6 +267,7 @@ async fn a_library_the_user_may_not_open_does_not_exist_for_them() {
 
     // The Jellyfin-compatible API: views, listings, home rows and search.
     assert_eq!(jf_names(&app.jf_json("/UserViews", kid).await), ["Movies", "TV", "Music"]);
+    assert_eq!(jf_names(&app.jf_json("/Library/MediaFolders", kid).await), ["Movies", "Music", "TV"]);
     assert_eq!(jf_names(&app.jf_json("/Items", kid).await), ["Movies", "TV", "Music"]);
     let private = app.jf_library(w.private);
     for uri in [
@@ -302,6 +303,7 @@ async fn a_library_the_user_may_not_open_does_not_exist_for_them() {
     assert_eq!(jf_names(&both), ["Family Film"]);
     // The administrator sees it everywhere.
     assert!(app.jf(Method::GET, "/UserViews", &w.admin, None).await.mentions("Private"));
+    assert!(app.jf(Method::GET, "/Library/MediaFolders", &w.admin, None).await.mentions("Private"));
 }
 
 #[tokio::test]
@@ -332,6 +334,9 @@ async fn a_library_waiting_for_plex_labels_does_not_exist_for_a_profile_with_lab
         assert!(!app.get("/api/hubs/home", token).await.mentions("Family Film"));
         assert_eq!(app.get("/api/search?q=family", token).await.body["items"], json!([]));
         assert_eq!(jf_names(&app.jf_json("/UserViews", token).await), names);
+        let mut sorted = names.clone();
+        sorted.sort_by_key(|name| name.to_lowercase());
+        assert_eq!(jf_names(&app.jf_json("/Library/MediaFolders", token).await), sorted);
         let films = app.jf_json("/Items?Recursive=true&IncludeItemTypes=Movie", token).await;
         assert!(!jf_names(&films).contains(&"Family Film".to_owned()));
     }

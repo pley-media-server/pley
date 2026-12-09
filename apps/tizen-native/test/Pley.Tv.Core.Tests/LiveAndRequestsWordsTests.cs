@@ -49,6 +49,19 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
         Assert.Equal("Cet appareil ne lit pas l’audio DTS.", LiveText.WhyAudio("DTS"));
     }
 
+    [Theory]
+    [InlineData("zh-CN")]
+    [InlineData("zh-TW")]
+    public void Chinese_days_put_the_month_first_as_item_pages_do(string language)
+    {
+        Strings.Use(language);
+        var weekday = new DateTime(2025, 11, 1).ToString("ddd", Strings.Culture);
+        Assert.Equal($"{weekday} 11月 1", new LiveClock(null, TimeZoneInfo.Utc).Day(Now + 2 * Day, Now));
+        Assert.Equal("11月 4", texts.DayOf(1_762_257_600));
+        Assert.Equal("11月 4, 2026", texts.DayOf(1_793_793_600));
+        Assert.Equal("4月 1, 2023", Ui.ItemFormat.Date("2023-04-01"));
+    }
+
     [Fact]
     public void Live_TV_reads_in_Spanish()
     {
@@ -73,7 +86,8 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
         Assert.Equal("Saisons 1–2 et épisodes spéciaux", RequestText.Seasons(new[] { 0, 1, 2 }));
         Assert.Equal("Téléchargement 42 % · dans 20 min", texts.Pill(new StagePill.Downloading(0.42f, Now + 20 * 60, DownloadState.Downloading)));
         Assert.Equal("dans 3 heures", texts.Until(Now + 3 * 3_600));
-        Assert.Equal($"aujourd’hui à {new DateTime(2025, 10, 30, 21, 0, 0).ToString("t", Strings.Culture)}", texts.DayOf(Now + 9 * 3_600));
+        // The TV's clock, here the language's where it doesn't say: 24 hours in French.
+        Assert.Equal("aujourd’hui à 21:00", texts.DayOf(Now + 9 * 3_600));
         // The day before the month, in French words.
         Assert.Equal($"Sortie : {new DateTime(2025, 11, 4).ToString("d MMM", Strings.Culture)}", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
         Assert.Equal(new[] { "Vous pouvez encore demander 2 films et 5 saisons.", "Limites : 3 films et 10 saisons sur 7 jours." },
@@ -87,13 +101,31 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
     }
 
     [Fact]
+    public void Requests_read_in_German()
+    {
+        Strings.Use("de");
+        Assert.Equal("Staffeln 1–2 und Specials", RequestText.Seasons(new[] { 0, 1, 2 }));
+        Assert.Equal("in 3 Stunden", texts.Until(Now + 3 * 3_600));
+        Assert.Equal($"heute um {new DateTime(2025, 10, 30, 21, 0, 0).ToString("t", Strings.Culture)}", texts.DayOf(Now + 9 * 3_600));
+        // The day with its period, before the month in German words.
+        Assert.Equal($"Erscheint: {new DateTime(2025, 11, 4).ToString("d. MMM", Strings.Culture)}", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
+        Assert.StartsWith("4. ", texts.DayOf(1_762_257_600));
+        Assert.Equal(new DateTime(2026, 1, 2).ToString("d. MMM yyyy", Strings.Culture), texts.DayOf(1_767_355_200));
+        Assert.Equal(new[] { "Du kannst 2 weitere Filme und 5 weitere Staffeln anfragen.", "Limits: 3 Filme und 10 Staffeln pro 7 Tage." },
+            texts.Allowance(new Allowance(2, 5, 3, 10, null, null)));
+        Assert.Equal("Staffel 2 von „Severance“ ist bereit zum Ansehen.",
+            RequestText.Notice(new RequestNotice.Ready(2, 47, "Severance", TitleKind.Show, 201, new[] { 2 }, false)));
+    }
+
+    [Fact]
     public void Requests_read_in_Spanish()
     {
         Strings.Use("es");
         Assert.Equal("Temporada 3 y especiales", RequestText.Seasons(new[] { 3, 0 }));
         Assert.Equal("mañana", texts.Until(Now + Day));
         Assert.Equal("en 12 días", texts.Until(Now + 12 * Day));
-        Assert.Equal($"mañana a las {new DateTime(2025, 10, 31, 9, 0, 0).ToString("t", Strings.Culture)}", texts.DayOf(Now + 21 * 3_600));
+        // A 24-hour time has its hours in two digits, as every app writes it ("9:00" is Spanish's own).
+        Assert.Equal("mañana a las 09:00", texts.DayOf(Now + 21 * 3_600));
         Assert.Equal("Rechazado: “No es para nosotros”. Podrás volver a solicitarlo en 12 días.",
             texts.Declined(new MainAction.Declined("No es para nosotros", Now + 12 * Day)));
         var request = new MediaRequest { Id = 60, Kind = TitleKind.Movie, TmdbId = 1, Title = "Arrival", Status = RequestStatus.Pending };

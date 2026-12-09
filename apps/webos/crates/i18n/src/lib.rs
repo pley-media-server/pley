@@ -12,11 +12,13 @@
 //!
 //! The language shown is the app's ([`set_language`] on the interface's thread, which
 //! [`share_from_this_thread`] names), read from any thread. A thread that sets one without being
-//! the interface's, such as a test's, shows it on that thread alone.
+//! the interface's, such as a test's, shows it on that thread alone. Dates are written in the
+//! language shown as Settings' Date format has them ([`date`], [`set_dates`]), likewise.
 
 // t! names this crate by its path, which then works inside it too.
 extern crate self as pley_i18n;
 
+mod dates;
 mod languages;
 mod numbers;
 #[cfg(test)]
@@ -29,6 +31,10 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::thread::ThreadId;
 
+pub use dates::{
+    DateForm, DateFormat, TimeFormat, date, date_format, date_in, english_order, region_of, set_dates, time_of_day,
+    with_dates,
+};
 pub use languages::{Language, of_device, of_system, pick, supported};
 pub use numbers::{decimal, number};
 pub use pley_i18n_macros::t;
@@ -53,16 +59,22 @@ pub fn language() -> Language {
 /// ([`share_from_this_thread`]).
 pub fn set_language(language: Language) {
     OWN.with(|own| own.set(Some(language)));
-    if UI_THREAD.get() == Some(&std::thread::current().id()) {
+    if on_ui_thread() {
         SHOWN.store(language.index(), Ordering::Relaxed);
     }
 }
 
-/// Makes this thread the interface's: the language it sets is the app's. The app calls it once,
-/// from its main loop, before the first frame.
+/// Makes this thread the interface's: the language and date format it sets are the app's. The app
+/// calls it once, from its main loop, before the first frame.
 pub fn share_from_this_thread() {
     let _ = UI_THREAD.set(std::thread::current().id());
     SHOWN.store(language().index(), Ordering::Relaxed);
+    dates::share_from_this_thread();
+}
+
+/// Whether this is the interface's thread, whose settings are the app's.
+fn on_ui_thread() -> bool {
+    UI_THREAD.get() == Some(&std::thread::current().id())
 }
 
 /// `language`'s words by their whole key, read from its catalogs the first time.
@@ -177,16 +189,16 @@ pub fn count(key: &str, count: i64, values: &[(&str, &dyn Display)]) -> String {
 }
 
 /// The plural form `count` takes in `language`, as CLDR has it: "one" for 1 (in French 0 and 1
-/// too), "many" in French and Spanish for a whole number of millions, "other" for the rest;
-/// Chinese has "other" for every count. Polish has "few" for 2 to 4 past each ten but the teens
-/// (2, 23, 104, not 12 to 14) and "many" for every other count but 1; its "other" is for
-/// fractions, which a count never has.
+/// too; German counts as English does), "many" in French and Spanish for a whole number of
+/// millions, "other" for the rest; Chinese has "other" for every count. Polish has "few" for 2 to
+/// 4 past each ten but the teens (2, 23, 104, not 12 to 14) and "many" for every other count but
+/// 1; its "other" is for fractions, which a count never has.
 pub fn plural(language: Language, count: i64) -> &'static str {
     let n = count.unsigned_abs();
     let millions = n != 0 && n.is_multiple_of(1_000_000);
     match language {
         Language::Fr if n <= 1 => "one",
-        Language::Es | Language::En | Language::Pl if n == 1 => "one",
+        Language::Es | Language::En | Language::Pl | Language::De if n == 1 => "one",
         Language::Fr | Language::Es if millions => "many",
         Language::Pl if (2..=4).contains(&(n % 10)) && !(12..=14).contains(&(n % 100)) => "few",
         Language::Pl => "many",
@@ -194,11 +206,11 @@ pub fn plural(language: Language, count: i64) -> &'static str {
     }
 }
 
-/// The plural forms a counted key has in `language`: English "one" and "other", French and
+/// The plural forms a counted key has in `language`: English and German "one" and "other", French and
 /// Spanish "many" too, Chinese only "other", Polish "one", "few", "many" and "other".
 pub fn plural_forms(language: Language) -> &'static [&'static str] {
     match language {
-        Language::En => &["one", "other"],
+        Language::En | Language::De => &["one", "other"],
         Language::Fr | Language::Es => &["one", "many", "other"],
         Language::ZhCn | Language::ZhTw => &["other"],
         Language::Pl => &["one", "few", "many", "other"],
@@ -244,7 +256,7 @@ pub fn catalog(language: Language) -> &'static HashMap<String, String> {
 /// Runs `f` with `language` shown on this thread, then puts back what was, even when `f` panics.
 /// The app uses it for words in a language other than the one shown (track titles name their
 /// language in English, so the formats look for the English name too); tests, to check words in
-/// French, Spanish, Chinese or Polish.
+/// French, Spanish, German, Polish or Chinese.
 pub fn with_language<T>(language: Language, f: impl FnOnce() -> T) -> T {
     struct Restore(Option<Language>);
     impl Drop for Restore {

@@ -472,6 +472,12 @@ mod tests {
                 "Ten telewizor nie odtwarza dźwięku TrueHD.",
                 "Obraz z przeplotem jest zamieniany na progresywny.",
             ),
+            (
+                Language::De,
+                "Dieser Fernseher spielt kein Video im Format HEVC 12 Bit ab.",
+                "Dieser Fernseher spielt kein Audio im Format TrueHD ab.",
+                "Interlaced-Video wird in Vollbilder umgewandelt.",
+            ),
         ] {
             with_language(language, || {
                 assert_eq!(NotAsSent::Video("hevc".into(), Some(12)).text(), video);

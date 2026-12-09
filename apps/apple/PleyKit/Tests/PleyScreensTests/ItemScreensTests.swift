@@ -45,6 +45,11 @@ private let english = Locale(identifier: "en_US")
         #expect(page.primary.label == "Resume")
         #expect(page.fromStart)
         #expect(!page.watched && page.markable)
+        // Watched, then stopped part way through a rewatch: still Resume.
+        var rewatch = arrival
+        rewatch.summary.userState.watched = true
+        let again = ItemPage(PageInput(detail: rewatch, locale: english))
+        #expect(again.primary.kind == .resume && again.fromStart && again.watched)
         #expect(page.myList == false)
         #expect(page.userRating == 9 && page.rateable)
         #expect(page.tagline == "Why are they here?")
@@ -98,9 +103,12 @@ private let english = Locale(identifier: "en_US")
         let onDeck = try PleyJSON.decoder.decode(MaybeItem.self, from: Fixtures.data("items/on_deck.json")).item
         let season = ItemPage.defaultSeason(seasons, onDeck: onDeck)
         #expect(season == 202)
-        let page = ItemPage(PageInput(detail: severance, onDeck: onDeck, onDeckKnown: true, seasons: seasons,
-                                      selectedSeason: season, episodes: try list("items/children_episodes.json"),
-                                      locale: english))
+        // English writes its dates in the region's order: a US device's here.
+        let page = try DateFormats.$device.withValue(.init(region: "US", hours24: false)) {
+            ItemPage(PageInput(detail: severance, onDeck: onDeck, onDeckKnown: true, seasons: seasons,
+                               selectedSeason: season, episodes: try list("items/children_episodes.json"),
+                               locale: english))
+        }
         #expect(page.meta == [.text("2 seasons"), .text("2022-2025"), .contentRating("TV-MA"), .rating("8.4")])
         #expect(page.primary.kind == .resume)
         #expect(page.primary.label == "Resume S1 · E2")

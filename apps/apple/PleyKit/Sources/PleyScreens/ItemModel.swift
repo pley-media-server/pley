@@ -271,6 +271,8 @@ public final class ItemModel: ObservableObject {
         case .album: return .album(s.id)
         case .track: return s.parentId.map { .album($0, track: s.id) }
         case .extra: return s.parentId.map { .item($0) }
+        case .audiobook: return .book(s.id)
+        case .part: return s.parentId.map { .book($0) }
         default: return nil
         }
     }
@@ -302,10 +304,10 @@ public final class ItemModel: ObservableObject {
         return line.isEmpty ? nil : line
     }
 
-    /// Where Resume starts, when the profile left it part-way and it isn't
-    /// watched; `nil` shows Play alone.
+    /// Where Resume starts, when the profile left it part-way, a rewatch
+    /// too; `nil` shows Play alone.
     public var resumeMs: Int? {
-        guard let state = playable?.userState, state.positionMs > 0, !state.watched else { return nil }
+        guard let state = playable?.userState, state.positionMs > 0 else { return nil }
         return state.positionMs
     }
 

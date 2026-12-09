@@ -255,7 +255,7 @@ fn buffering_is_reported_only_while_playing_and_not_seeking() {
     msg(
         &mut m,
         serial,
-        json!({ "bufferRange": { "beginTime": 0, "endTime": 125_000, "remainingTime": 5_000, "percent": 2 } }),
+        json!({ "bufferRange": { "beginTime": 120, "endTime": 125, "remainingTime": 5, "percent": 2 } }),
         t0,
     );
     msg(&mut m, serial, json!({ "bufferingEnd": {} }), t0);

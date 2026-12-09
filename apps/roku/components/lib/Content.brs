@@ -93,9 +93,11 @@ function contentTile(item as object, server as string, wide as boolean) as objec
         watched = httpTrue(state.watched)
     end if
     duration = httpNumber(item.duration_ms, 0)
+    video = kind = "movie" or kind = "episode" or kind = "extra"
+    ' A watched video with a place is a rewatch stopped part way: its bar shows.
     progress = 0.0
-    if not watched then progress = fmtProgress(position, duration)
-    if progress > 0 and progress < 1 and (kind = "movie" or kind = "episode" or kind = "extra")
+    if video or not watched then progress = fmtProgress(position, duration)
+    if progress > 0 and progress < 1 and video
         left = fmtLeft(position, duration, not wide)
         if left <> ""
             subtitle = left
@@ -392,7 +394,7 @@ function contentEpisodes(children as dynamic, server as string) as object
             else if duration <> ""
                 parts.Push(duration)
             end if
-            if tile.watched then parts.Push(watchedWord)
+            if tile.watched and tile.progress <= 0 then parts.Push(watchedWord)
             tile.subtitle = parts.Join(" · ")
             tile.summary = httpClean(item.summary, 300, false)
             episodes.Push(tile)
@@ -434,12 +436,12 @@ sub contentKeepChip(row as object, at as integer, hadFocus as boolean)
 end sub
 
 ' Where a season's episodes ([{ progress, watched }], contentEpisodes')
-' start, as on Android TV: the first one begun and not finished, else the
-' first not watched, else the first.
+' start, as on Android TV: the first one begun and not finished (a rewatch
+' too), else the first not watched, else the first.
 function contentEpisodeToWatch(episodes as object) as integer
     for i = 0 to episodes.Count() - 1
         episode = episodes[i]
-        if episode.progress > 0 and episode.watched <> true then return i
+        if episode.progress > 0 and episode.progress < 1 then return i
     end for
     for i = 0 to episodes.Count() - 1
         if episodes[i].watched <> true then return i
@@ -842,11 +844,11 @@ function contentSubtitleName(track as object, language as string) as string
     return name
 end function
 
-' Whether a track's name says it is forced, in English, French, Spanish or
-' Polish ("Forced", "English (Forced)", "Français (forcés)", "Forzados",
-' "Polski (wymuszone)").
+' Whether a track's name says it is forced, in English, French, Spanish,
+' German or Polish ("Forced", "English (Forced)", "Français (forcés)",
+' "Forzados", "Deutsch (erzwungen)", "Polski (wymuszone)").
 function contentSaysForced(name as string) as boolean
-    re = CreateObject("roRegex", "(^|[^a-z0-9])(forced|forcée?s?|forzad[oa]s?|wymuszon[aey])($|[^a-z0-9])", "i")
+    re = CreateObject("roRegex", "(^|[^a-z0-9])(forced|forcée?s?|forzad[oa]s?|wymuszon[aey]|erzwungene?)($|[^a-z0-9])", "i")
     return re.IsMatch(name)
 end function
 

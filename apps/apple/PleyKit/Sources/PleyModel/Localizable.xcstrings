@@ -4,6 +4,12 @@
     "%@ %@" : {
       "comment" : "A duration for VoiceOver: hours, then minutes (\"1 hour 12 minutes\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
     "%@ B" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ B"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74,6 +86,12 @@
     "%@ GB" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ GB"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,6 +127,12 @@
     "%@ KB" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ KB"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +168,12 @@
     "%@ MB" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ MB"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,6 +209,12 @@
     "%@ Mbps" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Mbit/s"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +250,12 @@
     "%@ TB" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ TB"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -249,6 +291,12 @@
     "%@ asked for “%@” (%@)." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat „%@“ angefragt (%@)."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284,6 +332,12 @@
     "%@ asked for “%@”." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat „%@“ angefragt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -319,6 +373,12 @@
     "%@ can't do that." : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann das nicht."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -354,6 +414,12 @@
     "%@ can't play that" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann das nicht abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -389,6 +455,12 @@
     "%@ can't play the channel: all Live TV connections are in use" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann den Sender nicht abspielen: Alle Live-TV-Verbindungen sind belegt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -424,6 +496,12 @@
     "%@ can't reach this server" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ erreicht diesen Server nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -459,6 +537,12 @@
     "%@ didn't answer." : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat nicht geantwortet."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -494,6 +578,12 @@
     "%@ didn't pair." : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde nicht gekoppelt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -529,6 +619,12 @@
     "%@ didn't play it" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat es nicht abgespielt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -564,6 +660,12 @@
     "%@ free" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ frei"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -599,6 +701,12 @@
     "%@ isn't on any more" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht mehr online"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -634,6 +742,12 @@
     "%@ isn't playing any more." : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ spielt nichts mehr ab."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -669,6 +783,12 @@
     "%@ kbps" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kbit/s"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -704,6 +824,12 @@
     "%@ left" : {
       "comment" : "Time left, on screen and for VoiceOver: \"26 min left\", \"34 minutes left\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -739,6 +865,12 @@
     "%@ of “%@” are ready to watch." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von „%@“ kannst du jetzt schauen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -774,6 +906,12 @@
     "%@ of “%@” is ready to watch." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von „%@“ kannst du jetzt schauen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -809,6 +947,12 @@
     "%@ ready" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bereit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -844,6 +988,12 @@
     "%@ takes no other try yet: wait a moment." : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nimmt gerade keinen weiteren Versuch an: Warte einen Moment."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -879,6 +1029,24 @@
     "%lld albums" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Album"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Alben"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1004,6 +1172,24 @@
     "%lld artists" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Künstler"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Künstler"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1126,9 +1312,313 @@
         }
       }
     },
+    "%lld audiobooks" : {
+      "comment" : "An audiobook library's count of books.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hörbuch"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hörbücher"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld audiobook"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld audiobooks"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld de audiolibros"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld audiolibro"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld audiolibros"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld de livres audio"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld livre audio"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld livres audio"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld audiobooki"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld audiobooków"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld audiobook"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld audiobooka"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 本有声书"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 本有聲書"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld channels" : {
+      "comment" : "How many channels Live TV has, in the iPhone's Library picker (\"106 channels\").",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sender"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sender"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld channel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld channels"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld de canales"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld canal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld canales"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld de chaînes"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chaîne"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chaînes"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kanały"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kanałów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kanał"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kanału"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 个频道"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 個頻道"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld couldn't be sent" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld konnte nicht gesendet werden"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld konnten nicht gesendet werden"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1254,6 +1744,24 @@
     "%lld days ago" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Tag"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Tagen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1379,6 +1887,24 @@
     "%lld episodes" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Folge"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Folgen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1504,6 +2030,24 @@
     "%lld hours" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Stunde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Stunden"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1629,6 +2173,24 @@
     "%lld hours ago" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Stunde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Stunden"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1754,6 +2316,24 @@
     "%lld items" : {
       "comment" : "A playlist's line: \"12 items · 3h 12m\".",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Element"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Elemente"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1879,6 +2459,12 @@
     "%lld min" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Min."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1914,6 +2500,24 @@
     "%lld minutes" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Minuten"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2039,6 +2643,24 @@
     "%lld minutes ago" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Minuten"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2164,6 +2786,24 @@
     "%lld months ago" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Monat"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Monaten"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2289,6 +2929,24 @@
     "%lld more movies" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weiterer Film"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weitere Filme"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2414,6 +3072,24 @@
     "%lld more seasons" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weitere Staffel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weitere Staffeln"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2539,6 +3215,24 @@
     "%lld movies" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Film"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Filme"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2664,6 +3358,12 @@
     "%lld of %lld episodes in library" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld Folgen in der Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2699,6 +3399,24 @@
     "%lld of your requests have news" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Neues zu %lld deiner Anfragen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Neues zu %lld deiner Anfragen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2824,6 +3542,24 @@
     "%lld people follow it" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Person folgt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Personen folgen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2949,6 +3685,24 @@
     "%lld requests need you" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Anfrage wartet auf dich"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Anfragen warten auf dich"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3074,6 +3828,24 @@
     "%lld seasons" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Staffel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Staffeln"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3199,6 +3971,24 @@
     "%lld seconds" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sekunde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sekunden"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3324,6 +4114,24 @@
     "%lld seconds ago" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Sekunde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Sekunden"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3449,6 +4257,24 @@
     "%lld shows" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Serie"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Serien"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3574,6 +4400,24 @@
     "%lld unwatched episodes" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ungesehene Folge"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ungesehene Folgen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3699,6 +4543,24 @@
     "%lld weeks ago" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Woche"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Wochen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3824,6 +4686,24 @@
     "%lld years ago" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Jahr"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "vor %lld Jahren"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3949,6 +4829,12 @@
     "%lld-bit" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Bit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3984,6 +4870,12 @@
     "%lldch" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Kanäle"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4019,6 +4911,12 @@
     "%lldh" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Std."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4054,6 +4952,12 @@
     "%lldh %lldm" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Std. %lld Min."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4089,6 +4993,12 @@
     "%lldm" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Min."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4124,6 +5034,12 @@
     "%llds" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4156,9 +5072,97 @@
         }
       }
     },
+    "12-hour (%@)" : {
+      "comment" : "Settings → Time format: the 12-hour clock, with the time now as it writes it: \"12-hour (9:05 PM)\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 Stunden (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 horas (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 heures (%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12-godzinny (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 小时制（%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 小時制（%@）"
+          }
+        }
+      }
+    },
+    "24-hour (%@)" : {
+      "comment" : "Settings → Time format: the 24-hour clock, with the time now as it writes it: \"24-hour (21:05)\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 Stunden (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 horas (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 heures (%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24-godzinny (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小时制（%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小時制（%@）"
+          }
+        }
+      }
+    },
     "Actor" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darsteller"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4194,6 +5198,12 @@
     "Adding to the library" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird zur Mediathek hinzugefügt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4229,6 +5239,12 @@
     "AirPlay" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4264,6 +5280,12 @@
     "Airs %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausstrahlung: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4299,6 +5321,12 @@
     "All" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4331,9 +5359,56 @@
         }
       }
     },
+    "Amber" : {
+      "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bernstein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ámbar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bursztyn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "琥珀"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "琥珀"
+          }
+        }
+      }
+    },
     "An administrator can let it ask for movies and shows." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Administrator kann diesem Konto erlauben, Filme und Serien anzufragen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4369,6 +5444,12 @@
     "An administrator needs to check it." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Administrator muss sie prüfen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4404,6 +5485,12 @@
     "Approve" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genehmigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4439,6 +5526,12 @@
     "Approve with the settings' choices" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit den Standardeinstellungen genehmigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4474,6 +5567,12 @@
     "Approve “%@”" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ genehmigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4509,6 +5608,12 @@
     "Approve, decline and follow what was asked for" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfragen genehmigen, ablehnen und verfolgen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4544,6 +5649,12 @@
     "Approved" : {
       "comment" : "A request's stage: approved (feminine, of a request).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genehmigt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4579,6 +5690,12 @@
     "Approve…" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genehmigen…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4614,6 +5731,12 @@
     "As in the settings" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie in den Einstellungen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4649,6 +5772,12 @@
     "Asked by" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angefragt von"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4684,6 +5813,12 @@
     "Asked for by someone else" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von jemand anderem angefragt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4719,6 +5854,12 @@
     "Asked for “%@”, but it couldn't be sent to download yet." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ angefragt, aber noch nicht zum Herunterladen gesendet."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4754,6 +5895,12 @@
     "Asked for “%@”: an administrator decides." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ angefragt: Ein Administrator entscheidet."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4789,6 +5936,12 @@
     "Audio" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4824,6 +5977,12 @@
     "Audio on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4857,8 +6016,14 @@
       }
     },
     "Automatic (%@)" : {
-      "comment" : "The Language row and the globe: Automatic, and the language it stands for, named in itself.",
+      "comment" : "Automatic, and what it stands for here: the Language row and the globe, the language named in itself; the Date format and Time format, today's date or the time now as it writes them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch (%@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4894,6 +6059,12 @@
     "Available" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfügbar"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4929,6 +6100,12 @@
     "Back %lld seconds on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Sekunden zurück auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4964,6 +6141,12 @@
     "Behind the Scenes" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter den Kulissen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4996,9 +6179,56 @@
         }
       }
     },
+    "Blacklight" : {
+      "comment" : "The name of a theme (blacklight), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarzlicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luz negra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumière noire"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czarne światło"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑光"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑光"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5034,6 +6264,12 @@
     "Cast" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Besetzung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5055,13 +6291,54 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "投屏"
+            "value" : "演员"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "投放"
+            "value" : "演員"
+          }
+        }
+      }
+    },
+    "Champagne, no hangover" : {
+      "comment" : "The caption of the Starlight theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champagner ohne Kater"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champán sin resaca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champagne, sans gueule de bois"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szampan bez kaca"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "香槟，不宿醉"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "香檳，不宿醉"
           }
         }
       }
@@ -5069,6 +6346,12 @@
     "Channel" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5104,6 +6387,12 @@
     "Close" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5139,6 +6428,12 @@
     "Code" : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5174,6 +6469,12 @@
     "Coming to cinemas" : {
       "comment" : "A row of Discover (TMDB's lists).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bald im Kino"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5209,6 +6510,12 @@
     "Couldn't load Discover" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Entdecken“ konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5244,6 +6551,12 @@
     "Couldn't load it" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5279,6 +6592,12 @@
     "Couldn't load the requests" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfragen konnten nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5314,6 +6633,12 @@
     "Couldn't load this title" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5349,6 +6674,12 @@
     "Couldn't search TMDB" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB konnte nicht durchsucht werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5384,6 +6715,12 @@
     "Couldn't send" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden fehlgeschlagen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5419,6 +6756,12 @@
     "Couldn't send: %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden fehlgeschlagen: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5454,6 +6797,12 @@
     "Created by" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idee"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5489,6 +6838,12 @@
     "Creator" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idee"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5524,6 +6879,12 @@
     "Crew" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5545,13 +6906,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演职人员"
+            "value" : "工作人员"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演職人員"
+            "value" : "工作人員"
           }
         }
       }
@@ -5559,6 +6920,12 @@
     "Decline" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablehnen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5594,6 +6961,12 @@
     "Decline with a reason…" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Begründung ablehnen…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5629,6 +7002,12 @@
     "Decline “%@”?" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ablehnen?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5664,6 +7043,12 @@
     "Declined" : {
       "comment" : "A title's badge on its poster: declined (masculine, of a title).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelehnt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5699,6 +7084,12 @@
     "Declined." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelehnt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5734,6 +7125,12 @@
     "Declined. You can ask again %@." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelehnt. Du kannst %@ erneut anfragen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5769,6 +7166,12 @@
     "Declined: “%@”." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelehnt: „%@“."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5804,6 +7207,12 @@
     "Declined: “%@”. You can ask again %@." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelehnt: „%@“. Du kannst %@ erneut anfragen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5836,9 +7245,56 @@
         }
       }
     },
+    "Default" : {
+      "comment" : "The accent picker's first choice: the theme's own accent color.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predeterminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślny"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設"
+          }
+        }
+      }
+    },
     "Delete" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5874,6 +7330,12 @@
     "Delete this request? Radarr and Sonarr keep what they have." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Anfrage löschen? Radarr und Sonarr behalten, was sie schon haben."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5909,6 +7371,12 @@
     "Deleted Scene" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfallene Szene"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5944,6 +7412,12 @@
     "Details" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5979,6 +7453,12 @@
     "Details and pictures from TMDB." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details und Bilder von TMDB."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6014,6 +7494,12 @@
     "Director" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regie"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6049,6 +7535,12 @@
     "Directors" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regie"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6084,6 +7576,12 @@
     "Discover" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entdecken"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6119,6 +7617,12 @@
     "Download paused" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download pausiert"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6154,6 +7658,12 @@
     "Downloading %lld%%" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird heruntergeladen: %lld %%"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6189,6 +7699,12 @@
     "E%lld" : {
       "comment" : "A guide program's episode: \"S2 E14\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6224,6 +7740,12 @@
     "Episode %lld" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folge %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6259,6 +7781,12 @@
     "Everyone" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6294,6 +7822,12 @@
     "Everyone in your home can then play on it." : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach können alle bei dir zu Hause darauf abspielen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6329,6 +7863,12 @@
     "External" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6364,6 +7904,12 @@
     "Extra" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6399,6 +7945,12 @@
     "Failed" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlgeschlagen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6434,6 +7986,12 @@
     "Featurette" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featurette"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6469,6 +8027,12 @@
     "Find movies and shows in Discover, and ask for what the libraries don't have." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finde Filme und Serien unter „Entdecken“ und frag an, was in den Mediatheken fehlt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6504,6 +8068,12 @@
     "Find movies and shows to ask for" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme und Serien zum Anfragen finden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6539,6 +8109,12 @@
     "Find something to ask for" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas zum Anfragen finden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6574,6 +8150,12 @@
     "Fix it in the server's settings: Settings → Server, on the web." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrigiere das in den Servereinstellungen: Einstellungen → Server, im Web."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6609,6 +8191,12 @@
     "Folder" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6644,6 +8232,12 @@
     "Following" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du folgst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6679,6 +8273,12 @@
     "Forced" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erzwungen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6714,6 +8314,12 @@
     "Forward %lld seconds on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Sekunden vor auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6746,9 +8352,56 @@
         }
       }
     },
+    "Gold" : {
+      "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gold"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Złoto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金色"
+          }
+        }
+      }
+    },
     "Google Cast" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cast"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6781,9 +8434,56 @@
         }
       }
     },
+    "Greenlight" : {
+      "comment" : "The name of a theme (greenlight), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grünes Licht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luz verde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feu vert"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zielone światło"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绿光"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "綠光"
+          }
+        }
+      }
+    },
     "Guest star" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gaststar"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6819,6 +8519,12 @@
     "In library" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6854,6 +8560,12 @@
     "Interview" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interview"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6889,6 +8601,12 @@
     "It couldn't be sent to download yet: an administrator will look at it." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anfrage konnte noch nicht zum Herunterladen gesendet werden: Ein Administrator kümmert sich darum."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6924,6 +8642,12 @@
     "It may have been taken off since." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vielleicht wurde er inzwischen entfernt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6959,6 +8683,12 @@
     "Its details and pictures come back once it answers again." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details und Bilder kommen zurück, sobald TMDB wieder antwortet."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6991,9 +8721,97 @@
         }
       }
     },
+    "Juice box approved" : {
+      "comment" : "The caption of the Sunshine theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Saftpäckchen abgesegnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprobado por la merienda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Validé à l'heure du goûter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pora na soczek"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "果汁盒认证"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "果汁盒認證"
+          }
+        }
+      }
+    },
+    "Lights off, popcorn on" : {
+      "comment" : "The caption of the Midnight theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licht aus, Popcorn an"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luces fuera, palomitas dentro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumière éteinte, pop-corn prêt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Światła zgaszone, popcorn gotowy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关灯，爆米花就位"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關燈，爆米花就位"
+          }
+        }
+      }
+    },
     "Limit: %@ per 7 days." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit: %@ pro 7 Tage."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7029,6 +8847,12 @@
     "Limits: %@ and %@ per 7 days." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limits: %@ und %@ pro 7 Tage."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7064,6 +8888,12 @@
     "Live TV" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7096,9 +8926,56 @@
         }
       }
     },
+    "Lurking in the ferns" : {
+      "comment" : "The caption of the Nightshade theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lauert im Farn"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al acecho entre helechos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapi dans les fougères"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czai się w paprociach"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潜伏在蕨丛里"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潛伏在蕨叢裡"
+          }
+        }
+      }
+    },
     "Mark as added by hand" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als manuell hinzugefügt markieren"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7131,9 +9008,261 @@
         }
       }
     },
+    "Miami" : {
+      "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miami"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miami"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miami"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miami"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "迈阿密"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邁阿密"
+          }
+        }
+      }
+    },
+    "Midday" : {
+      "comment" : "The name of a theme (midday), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediodía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Midi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Południe"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正午"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正午"
+          }
+        }
+      }
+    },
+    "Midnight" : {
+      "comment" : "The name of a theme (midnight), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitternacht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medianoche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Północ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "午夜"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "午夜"
+          }
+        }
+      }
+    },
+    "Midnight, but it's brunch" : {
+      "comment" : "The caption of the Midday theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitternacht, aber zum Brunch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medianoche, pero de brunch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuit, version brunch"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Północ, ale w porze brunchu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "午夜，但在吃早午餐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "午夜，但在吃早午餐"
+          }
+        }
+      }
+    },
+    "Mint" : {
+      "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menthe"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mięta"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄荷"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄荷"
+          }
+        }
+      }
+    },
+    "Moonlight" : {
+      "comment" : "The name of a theme (moonlight), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mondlicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luz de luna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clair de lune"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blask księżyca"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月光"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月光"
+          }
+        }
+      }
+    },
     "More actions" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Aktionen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7169,6 +9298,12 @@
     "Movie" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7204,6 +9339,12 @@
     "Movies" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7239,6 +9380,12 @@
     "Movies and shows" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme und Serien"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7274,6 +9421,12 @@
     "Needs attention" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu erledigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7309,6 +9462,12 @@
     "Next channel on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Sender auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7344,6 +9503,12 @@
     "Next on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7379,6 +9544,12 @@
     "Next: %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7411,9 +9582,56 @@
         }
       }
     },
+    "Nightshade" : {
+      "comment" : "The name of a theme (nightshade), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtschatten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belladona"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belladone"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wilcza jagoda"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜影"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜影"
+          }
+        }
+      }
+    },
     "No code showing? Show it again" : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Code zu sehen? Erneut anzeigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7449,6 +9667,12 @@
     "No longer in a library" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr in einer Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7484,6 +9708,12 @@
     "No requests match" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine passenden Anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7519,6 +9749,12 @@
     "Not aired yet" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht ausgestrahlt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7554,6 +9790,12 @@
     "Not out yet" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht erschienen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7589,6 +9831,12 @@
     "Not sent yet" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht gesendet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7624,6 +9872,12 @@
     "Nothing asked for yet" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts angefragt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7659,6 +9913,12 @@
     "Nothing here right now" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade ist hier nichts"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7694,6 +9954,12 @@
     "Nothing here yet" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier ist noch nichts"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7729,6 +9995,12 @@
     "Nothing in your libraries matches" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts in deinen Mediatheken passt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7764,6 +10036,12 @@
     "Nothing needs you" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zu erledigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7799,6 +10077,12 @@
     "Nothing on TMDB matches “%@”" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts auf TMDB passt zu „%@“"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7834,6 +10118,12 @@
     "Nothing playing" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7869,6 +10159,12 @@
     "Nothing yet for “%@”" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts für „%@“"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7904,6 +10200,12 @@
     "Off" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7939,6 +10241,12 @@
     "Open" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7974,6 +10282,12 @@
     "Out %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erscheint: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8009,6 +10323,12 @@
     "Pair" : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppeln"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8044,6 +10364,12 @@
     "Pair with %@" : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit %@ koppeln"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8079,6 +10405,12 @@
     "Partly in library" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilweise in der Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8114,6 +10446,12 @@
     "Pause on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8146,9 +10484,56 @@
         }
       }
     },
+    "Paused on %@" : {
+      "comment" : "The remote bar's second line while what plays on another device is paused (\"Paused on Living room TV\").",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert auf: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause sur %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wstrzymano na: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 %@ 上暂停"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 %@ 上暫停"
+          }
+        }
+      }
+    },
     "Pending" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8184,6 +10569,12 @@
     "Pick a season." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine Staffel."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8219,6 +10610,12 @@
     "Play on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf %@ abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8254,6 +10651,12 @@
     "Play on…" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen auf…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8289,6 +10692,12 @@
     "Playing from %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe von: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8324,6 +10733,12 @@
     "Playing on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe auf: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8359,6 +10774,12 @@
     "Popular anime" : {
       "comment" : "A row of Discover (TMDB's lists).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beliebte Anime"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8394,6 +10815,12 @@
     "Popular movies" : {
       "comment" : "A row of Discover (TMDB's lists).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beliebte Filme"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8429,6 +10856,12 @@
     "Popular shows" : {
       "comment" : "A row of Discover (TMDB's lists).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beliebte Serien"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8464,6 +10897,12 @@
     "Previous channel on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriger Sender auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8499,6 +10938,12 @@
     "Previous on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8534,6 +10979,12 @@
     "Producer" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produktion"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8569,6 +11020,12 @@
     "Producers" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produktion"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8604,6 +11061,12 @@
     "Progress on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortschritt auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8639,6 +11102,12 @@
     "Quality" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8674,6 +11143,12 @@
     "Quality on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8709,6 +11184,12 @@
     "Quality profile" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualitätsprofil"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8744,6 +11225,12 @@
     "Ready to play" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit zur Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8779,6 +11266,12 @@
     "Ready to watch" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit zum Ansehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8814,6 +11307,12 @@
     "Ready, in a library you can't open: ask an administrator" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit, aber in einer Mediathek ohne Zugriff für dich: Frag einen Administrator"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8849,6 +11348,12 @@
     "Reason (optional)" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begründung (optional)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8884,6 +11389,24 @@
     "Remote, %lld devices" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fernbedienung, %lld Gerät"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fernbedienung, %lld Geräte"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -9009,6 +11532,12 @@
     "Remove" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9044,6 +11573,12 @@
     "Remove “%@” from your requests?" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ aus deinen Anfragen entfernen?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9079,6 +11614,12 @@
     "Request" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9114,6 +11655,24 @@
     "Request %lld seasons" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Staffel anfragen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Staffeln anfragen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -9239,6 +11798,12 @@
     "Request again" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9274,6 +11839,12 @@
     "Request more seasons" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Staffeln anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9309,6 +11880,12 @@
     "Requested" : {
       "comment" : "A title's badge, and its page's main action once asked for (masculine, of a title).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angefragt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9344,6 +11921,12 @@
     "Requests" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9379,6 +11962,12 @@
     "Requests are off" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfragen sind ausgeschaltet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9414,6 +12003,12 @@
     "Requests aren't open to this account" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto kann keine Anfragen stellen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9449,6 +12044,12 @@
     "Requests aren't open to this account." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto kann keine Anfragen stellen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9484,6 +12085,12 @@
     "Requests waiting for a decision, and those that couldn't be sent, show here." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier erscheinen Anfragen, die auf eine Entscheidung warten, und solche, die nicht gesendet werden konnten."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9519,6 +12126,12 @@
     "Requests you made or follow show here." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier erscheinen deine Anfragen und die, denen du folgst."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9554,6 +12167,12 @@
     "Results for “%@”" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnisse für „%@“"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9589,6 +12208,12 @@
     "Retry" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9624,6 +12249,12 @@
     "S%lld" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9659,6 +12290,12 @@
     "S%lld E%lld" : {
       "comment" : "A guide program's episode: \"S2 E14\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld F%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9694,6 +12331,12 @@
     "S%lld · E%lld" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld · F%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9729,6 +12372,12 @@
     "Scene" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szene"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9764,6 +12413,12 @@
     "Search requests" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfragen durchsuchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9799,6 +12454,12 @@
     "Searching" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gesucht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9834,6 +12495,12 @@
     "Season" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9869,6 +12536,12 @@
     "Season %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffel %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9904,6 +12577,12 @@
     "Season %@ and specials" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffel %@ und Specials"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9939,6 +12618,12 @@
     "Season %lld" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffel %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9974,6 +12659,12 @@
     "Seasons" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffeln"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10009,6 +12700,12 @@
     "Seasons %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffeln %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10044,6 +12741,12 @@
     "Seasons %@ and specials" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staffeln %@ und Specials"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10079,6 +12782,12 @@
     "See all" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anzeigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10114,6 +12823,12 @@
     "Seek on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10149,6 +12864,12 @@
     "Send something here with Play on…" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schick mit „Abspielen auf…“ etwas hierher"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10184,6 +12905,12 @@
     "Short" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzfilm"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10219,6 +12946,12 @@
     "Show" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10254,6 +12987,12 @@
     "Show more" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr anzeigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10289,6 +13028,12 @@
     "Shows" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serien"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10324,6 +13069,12 @@
     "Shuffle on…" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufällig abspielen auf…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10359,6 +13110,12 @@
     "Sign in" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmelden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10394,6 +13151,12 @@
     "Sign in again to approve and decline here." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut an, um hier zu genehmigen und abzulehnen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10429,6 +13192,12 @@
     "Sign in again to ask for movies and shows" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut an, um Filme und Serien anzufragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10464,6 +13233,12 @@
     "Sign in again to let Pley ask for movies and shows." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut an, damit Pley Filme und Serien anfragen kann."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10499,6 +13274,12 @@
     "Sign in again?" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut anmelden?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10534,6 +13315,12 @@
     "Skip credits on %@" : {
       "comment" : "VoiceOver: the remote's Skip Credits, with the device's name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspann überspringen auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10569,6 +13356,12 @@
     "Skip intro on %@" : {
       "comment" : "VoiceOver: the remote's Skip Intro, with the device's name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intro überspringen auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10601,9 +13394,56 @@
         }
       }
     },
+    "Sky" : {
+      "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himmel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cielo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niebo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天蓝"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天藍"
+          }
+        }
+      }
+    },
     "Someone" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemand"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10639,6 +13479,12 @@
     "Someone asked for it already." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemand hat das schon angefragt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10674,6 +13520,12 @@
     "Specials" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specials"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10706,9 +13558,56 @@
         }
       }
     },
+    "Starlight" : {
+      "comment" : "The name of a theme (starlight), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sternenlicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luz de estrellas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clair d'étoiles"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blask gwiazd"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星光"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星光"
+          }
+        }
+      }
+    },
     "Starting on %@…" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird auf %@ gestartet…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10744,6 +13643,12 @@
     "Stereo" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stereo"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10779,6 +13684,12 @@
     "Stop" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10814,6 +13725,12 @@
     "Stop following" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr folgen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10849,6 +13766,12 @@
     "Stop on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10884,6 +13807,12 @@
     "Stop playing on %@?" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe auf %@ stoppen?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10919,6 +13848,12 @@
     "Subtitles" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10954,6 +13889,12 @@
     "Subtitles on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10986,9 +13927,97 @@
         }
       }
     },
+    "Sunset, no sunburn" : {
+      "comment" : "The caption of the Twilight theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenuntergang ohne Sonnenbrand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atardecer sin quemaduras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coucher de soleil, sans coup de soleil"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachód słońca bez oparzeń"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看日落，不晒伤"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看日落，不曬傷"
+          }
+        }
+      }
+    },
+    "Sunshine" : {
+      "comment" : "The name of a theme (sunshine), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenschein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soleil"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Słońce"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阳光"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陽光"
+          }
+        }
+      }
+    },
     "TMDB isn't answering" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB antwortet nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11024,6 +14053,12 @@
     "TMDB refused this server's key" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB hat den Schlüssel dieses Servers abgelehnt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11059,6 +14094,12 @@
     "TMDB's list has nothing this account can ask for." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die TMDB-Liste hat nichts, was dieses Konto anfragen kann."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11094,6 +14135,12 @@
     "TMDB's lists have nothing this account can ask for. Search for a title instead." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die TMDB-Listen haben nichts, was dieses Konto anfragen kann. Such stattdessen nach einem Titel."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11129,6 +14176,12 @@
     "TMDB's pages read so far have nothing this account can ask for." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die bisher gelesenen TMDB-Seiten haben nichts, was dieses Konto anfragen kann."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11164,6 +14217,12 @@
     "Tell me too" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mich auch benachrichtigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11199,6 +14258,12 @@
     "That isn't the code %@ shows." : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist nicht der Code, den %@ zeigt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11234,6 +14299,12 @@
     "The download has a problem" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem beim Download"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11269,6 +14340,12 @@
     "The person who asked sees it." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Person, die angefragt hat, sieht sie."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11304,6 +14381,12 @@
     "This Apple TV shows a code to link it to %@ again." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Apple TV zeigt einen Code, um es erneut mit %@ zu verbinden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11339,6 +14422,12 @@
     "This product uses the TMDB API but is not endorsed or certified by TMDB." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Produkt nutzt die TMDB-API, wird von TMDB aber weder unterstützt noch zertifiziert."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11374,6 +14463,12 @@
     "This server doesn't take requests for movies and shows." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Server nimmt keine Anfragen für Filme und Serien an."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11409,6 +14504,12 @@
     "This title isn't on TMDB" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Titel ist nicht auf TMDB"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11444,6 +14545,12 @@
     "Too many at once: try again in a moment" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viel auf einmal: Versuch es gleich noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11479,6 +14586,12 @@
     "Too many at once: try again in a moment." : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viel auf einmal: Versuch es gleich noch mal."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11511,9 +14624,56 @@
         }
       }
     },
+    "Touch grass, indoors" : {
+      "comment" : "The caption of the Greenlight theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab ins Grüne, ohne rauszugehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocar césped sin salir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toucher l'herbe sans sortir"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dotknij trawy, nie wychodząc z domu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "足不出户，摸摸草"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "足不出戶，摸摸草"
+          }
+        }
+      }
+    },
     "Trailer" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trailer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11549,6 +14709,12 @@
     "Trending this week" : {
       "comment" : "A row of Discover (TMDB's lists).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche angesagt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11584,6 +14750,12 @@
     "Try a different spelling, or the title in its own language." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuch eine andere Schreibweise oder den Titel in seiner Originalsprache."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11619,6 +14791,12 @@
     "Try again" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11654,6 +14832,12 @@
     "Try other filters." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuch andere Filter."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11689,6 +14873,12 @@
     "Trying again %@." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Versuch %@."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11721,9 +14911,97 @@
         }
       }
     },
+    "Tuxedo mode" : {
+      "comment" : "The caption of the Moonlight theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoking-Modus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo esmoquin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode smoking"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryb smokingowy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "燕尾服模式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "燕尾服模式"
+          }
+        }
+      }
+    },
+    "Twilight" : {
+      "comment" : "The name of a theme (twilight), the web's account.theme.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dämmerung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crepúsculo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crépuscule"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmierzch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暮光"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暮光"
+          }
+        }
+      }
+    },
     "Type the code %@ shows" : {
       "comment" : "Play on…: pairing with an AirPlay device (a TV, an Apple TV or a Mac), whose code it shows.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib den Code ein, den %@ zeigt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11759,6 +15037,12 @@
     "Unknown" : {
       "comment" : "A track with neither a language nor a title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11794,6 +15078,12 @@
     "Unknown device" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekanntes Gerät"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11829,6 +15119,12 @@
     "Version %lld" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11861,9 +15157,56 @@
         }
       }
     },
+    "Violet" : {
+      "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violett"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violet"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiolet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紫罗兰"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紫羅蘭"
+          }
+        }
+      }
+    },
     "Volume" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11899,6 +15242,12 @@
     "Volume on %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11934,6 +15283,12 @@
     "Waiting for %@" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11969,6 +15324,12 @@
     "Waiting for approval" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf Genehmigung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12004,6 +15365,12 @@
     "Waiting to download" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf Download"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12039,6 +15406,12 @@
     "Watch" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12074,6 +15447,12 @@
     "Watch on…" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansehen auf…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12109,6 +15488,12 @@
     "Which seasons?" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Staffeln?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12144,6 +15529,12 @@
     "Withdraw" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückziehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12179,6 +15570,12 @@
     "Withdraw your request for “%@”?" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Anfrage für „%@“ zurückziehen?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12214,6 +15611,12 @@
     "Writer" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drehbuch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12249,6 +15652,12 @@
     "Writers" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drehbuch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12284,6 +15693,12 @@
     "You can ask again %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst %@ erneut anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12319,6 +15734,12 @@
     "You can ask for %@ and %@." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst noch %@ und %@ anfragen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12354,6 +15775,12 @@
     "You can ask for %@." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst noch %@ anfragen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12389,6 +15816,12 @@
     "You can ask for at most %@ per 7 days." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst höchstens %@ pro 7 Tage anfragen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12424,6 +15857,12 @@
     "You can ask for at most %@ per 7 days: pick fewer." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst höchstens %@ pro 7 Tage anfragen: Wähle weniger aus."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12459,6 +15898,12 @@
     "You can ask for more %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst %@ wieder anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12494,6 +15939,12 @@
     "You'll hear when “%@” is ready." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du erfährst es, sobald „%@“ bereit ist."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12529,6 +15980,12 @@
     "You've asked for all the movies you can for now: you can ask for more %@." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast vorerst alle möglichen Filme angefragt: Du kannst %@ wieder welche anfragen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12564,6 +16021,12 @@
     "You've asked for all the seasons you can for now: you can ask for more %@." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast vorerst alle möglichen Staffeln angefragt: Du kannst %@ wieder welche anfragen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12599,6 +16062,12 @@
     "You've asked for all you can for now." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast vorerst alles angefragt, was möglich ist."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12634,6 +16103,12 @@
     "You've asked for all you can for now: more movies %@, more seasons %@." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast vorerst alles angefragt, was möglich ist: weitere Filme %@, weitere Staffeln %@."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12669,6 +16144,12 @@
     "Your devices" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Geräte"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12704,6 +16185,12 @@
     "Your requests" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12739,6 +16226,12 @@
     "Yours" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12771,9 +16264,56 @@
         }
       }
     },
+    "Zero colors given" : {
+      "comment" : "The caption of the Blacklight theme in the theme picker, the web's account.theme.about: playful.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Null Bock auf Farbe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cero colores, cero dramas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune couleur, aucun regret"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zero kolorów, zero stresu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "零色彩，零烦恼"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "零色彩，零煩惱"
+          }
+        }
+      }
+    },
     "another device" : {
       "comment" : "The remote and Play on…: devices, buttons and what VoiceOver says of them.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein anderes Gerät"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12809,6 +16349,12 @@
     "as %@" : {
       "comment" : "An item or person page: seasons, durations, roles, credits and extras (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "als %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12844,6 +16390,24 @@
     "in %lld days" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Tag"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Tagen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -12969,6 +16533,24 @@
     "in %lld hours" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Stunde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Stunden"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -13094,6 +16676,12 @@
     "in %lld min" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %lld Min."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13129,6 +16717,24 @@
     "in %lld minutes" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Minuten"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -13254,6 +16860,24 @@
     "in %lld months" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Monat"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Monaten"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -13379,6 +17003,24 @@
     "in %lld seconds" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Sekunde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Sekunden"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -13504,6 +17146,24 @@
     "in %lld weeks" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Woche"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Wochen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -13629,6 +17289,24 @@
     "in %lld years" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Jahr"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld Jahren"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -13754,6 +17432,12 @@
     "in a moment" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gleich"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13789,6 +17473,12 @@
     "language.cmn" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mandarin"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13830,6 +17520,12 @@
     "language.mul" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Sprachen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13871,6 +17567,12 @@
     "language.qaa" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originalsprache"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13912,6 +17614,12 @@
     "language.und" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannte Sprache"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13953,6 +17661,12 @@
     "language.zxx" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein sprachlicher Inhalt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13994,6 +17708,12 @@
     "last month" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "letzten Monat"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14029,6 +17749,12 @@
     "last week" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "letzte Woche"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14064,6 +17790,12 @@
     "last year" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "letztes Jahr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14099,6 +17831,12 @@
     "never" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14134,6 +17872,12 @@
     "next month" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nächsten Monat"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14169,6 +17913,12 @@
     "next week" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nächste Woche"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14204,6 +17954,12 @@
     "next year" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nächstes Jahr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14239,6 +17995,12 @@
     "now" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jetzt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14274,6 +18036,12 @@
     "requests.filter.approved" : {
       "comment" : "A requests filter: the approved requests (plural, feminine in French and Spanish).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genehmigt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14315,6 +18083,12 @@
     "requests.filter.declined" : {
       "comment" : "A requests filter: the declined requests (plural, feminine in French and Spanish).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelehnt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14356,6 +18130,12 @@
     "requests.season.library" : {
       "comment" : "A season's state on a title page: in a library.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Mediathek"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14397,6 +18177,12 @@
     "requests.stage.declined" : {
       "comment" : "A request's or a season's state: declined (feminine in French and Spanish).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelehnt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14438,6 +18224,12 @@
     "requests.stage.requested" : {
       "comment" : "A request's or a season's state: requested (feminine in French and Spanish).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angefragt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14479,6 +18271,12 @@
     "this hour" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in dieser Stunde"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14514,6 +18312,12 @@
     "this minute" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in dieser Minute"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14549,6 +18353,12 @@
     "this month" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diesen Monat"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14584,6 +18394,12 @@
     "this week" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diese Woche"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14619,6 +18435,12 @@
     "this year" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dieses Jahr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14654,6 +18476,12 @@
     "today" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heute"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14689,6 +18517,12 @@
     "today, %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heute, %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14724,6 +18558,12 @@
     "tomorrow" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "morgen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14759,6 +18599,12 @@
     "tomorrow, %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "morgen, %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14794,6 +18640,12 @@
     "watched" : {
       "comment" : "A track, version, size, duration or count, as every app words it (Words).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14829,6 +18681,12 @@
     "yesterday" : {
       "comment" : "A relative time: \"3 minutes ago\", \"in 5 hours\", \"yesterday\" (Words.relative).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gestern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14864,6 +18722,12 @@
     "“%@” couldn't be sent to Radarr." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht an Radarr gesendet werden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14899,6 +18763,12 @@
     "“%@” couldn't be sent to Radarr: %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht an Radarr gesendet werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14934,6 +18804,12 @@
     "“%@” couldn't be sent to Sonarr." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht an Sonarr gesendet werden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14969,6 +18845,12 @@
     "“%@” couldn't be sent to Sonarr: %@" : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht an Sonarr gesendet werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15004,6 +18886,12 @@
     "“%@” is approved and on its way." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist genehmigt und unterwegs."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15039,6 +18927,12 @@
     "“%@” is ready to watch." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ kannst du jetzt schauen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15074,6 +18968,12 @@
     "“%@” was approved." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde genehmigt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15109,6 +19009,12 @@
     "“%@” was declined." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde abgelehnt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15144,6 +19050,12 @@
     "“%@” was declined: “%@”." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde abgelehnt: „%@“."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

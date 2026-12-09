@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.pley" name="Pley" version="0.1.15" provider-name="the Pley authors">
+<addon id="plugin.video.pley" name="Pley" version="0.1.16" provider-name="the Pley authors">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
   </requires>
@@ -30,6 +30,9 @@
     <summary lang="pl_PL">Filmy, seriale, muzyka i audiobooki z twojego serwera Pley</summary>
     <description lang="pl_PL">Przeglądaj i odtwarzaj to, co jest na twoim serwerze Pley: sekcje Oglądaj dalej i Moja lista, każdą bibliotekę, wyszukiwanie i playlisty, a także proś o filmy i seriale, których serwer jeszcze nie ma. Pley odtwarza pliki bez zmian zawsze, gdy Kodi to potrafi, a resztę konwertuje na serwerze. Zaloguj się kodem wyświetlonym na ekranie, wpisując go na stronie łączenia urządzeń na swoim serwerze.[CR][CR]Ten produkt korzysta z API TMDB, ale nie jest przez TMDB zatwierdzony ani certyfikowany.</description>
     <disclaimer lang="pl_PL">Projekt Pley nie jest powiązany z firmą Plex Inc. ani z Team Kodi.</disclaimer>
+    <summary lang="de_DE">Filme, Serien, Musik und Hörbücher von deinem Pley-Server</summary>
+    <description lang="de_DE">Stöbere in allem, was auf deinem Pley-Server ist, und spiel es ab: Weiterschauen, Meine Liste, jede Mediathek, Suche und Playlists. Filme und Serien, die er noch nicht hat, kannst du anfragen. Pley spielt Dateien unverändert ab, wann immer Kodi es kann, und wandelt den Rest auf dem Server um. Melde dich mit einem Code an, der auf dem Bildschirm erscheint und den du auf der Verbindungsseite deines Servers eingibst.[CR][CR]Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.</description>
+    <disclaimer lang="de_DE">Pley ist weder mit Plex Inc. noch mit Team Kodi verbunden.</disclaimer>
     <platform>all</platform>
     <license>GPL-2.0-or-later AND ISC AND MIT</license>
     <source>https://github.com/pley-media-server/pley</source>
@@ -39,21 +42,13 @@
       <fanart>resources/fanart.jpg</fanart>
     </assets>
     <!-- The version's CHANGELOG entries (scripts/release.mjs writes them). -->
-    <news>0.1.15 (2026-12-04)
+    <news>0.1.16 (2026-12-06)
 Added:
 
-- Themes: Appearance, in your profile's menu and in the add-on's settings (Screens), picks one of the nine themes and an accent over it, kept for each profile on this Kodi, as on the other TVs.
-- Audiobooks: book libraries in the rail, Continue Listening on Home, books in search, and a page for each book with who wrote and reads it, how far you are, Play where you left off on any device, From the start, Mark as finished, and its parts or chapters. Books play in Kodi's music player, part after part, and in Kodi's lists too.
-- The add-on is in Polish too, in your profile's language or the one chosen in Screens → Language, with dates, numbers and counts written the Polish way.
+- German, with dates, numbers and counts written the German way.
 
 Changed:
 
-- A profile's avatar is in its own color in every theme, in the rail and on "Who's watching?", with its initial.
-- Home opens on its rows, as on Android TV. Settings → Screens → Home banner puts a banner of featured titles over them: the newest movies and shows you haven't watched, with a top rated one every third.
-- The hero puts a movie or a show on My List, as on the other TV apps, where it offered Mark as watched.
-
-Fixed:
-
-- A track sent to Kodi from another device with a place to start at starts there.</news>
+- Times and English dates follow Kodi's Regional settings.</news>
   </extension>
 </addon>

@@ -1183,7 +1183,7 @@ mod tests {
             me(Some("fr")),
             events(&[heat]),
             whole("200 OK", r#"{"requests":[]}"#),
-            // Automatic, on a computer in German: the server's language.
+            // Automatic, on a computer in Italian: the server's language.
             me(None),
             whole("200 OK", r#"{"id":"x","name":"Den","language":"es","version":"0.1.10","setup_required":false}"#),
             events(&[heat]),
@@ -1195,7 +1195,7 @@ mod tests {
         let client = reqwest::Client::new();
         let mut told = Told::default();
         assert_eq!(listen(&client, &server, &window, "Den", &mut told).await, Ended::Dropped);
-        window.languages = vec!["de-DE".to_owned()];
+        window.languages = vec!["it-IT".to_owned()];
         assert_eq!(listen(&client, &server, &window, "Den", &mut told).await, Ended::Dropped);
         let shown: Vec<String> = window.shown.lock().unwrap().iter().map(|(_, body)| body.clone()).collect();
         assert_eq!(shown, ["«\u{a0}Heat\u{a0}» a été approuvé.", "«Heat» se aprobó."]);

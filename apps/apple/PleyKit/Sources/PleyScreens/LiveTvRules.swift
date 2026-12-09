@@ -178,13 +178,13 @@ public enum LiveTvRules {
         return calendar.dateComponents([.day], from: a, to: b).day ?? 0
     }
 
-    /// "6:00 PM" in the style of the language shown.
+    /// "6:00 PM" or "18:00", as the Time format writes it.
     public static func time(_ seconds: Int64) -> String {
-        Date(timeIntervalSince1970: TimeInterval(seconds))
-            .formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: ShownLanguage.locale))
+        DateFormats.time(Date(timeIntervalSince1970: TimeInterval(seconds)))
     }
 
-    /// "6:00 – 6:30 PM", with "Tomorrow" or "Yesterday" before a time on another day.
+    /// "6:00 PM – 6:30 PM", with "Tomorrow" or "Yesterday" before a time on
+    /// another day, or the day as the Date format writes it ("Fri 30 Oct").
     public static func span(_ program: LiveProgram, now: Int64) -> String {
         let text = "\(time(program.start)) – \(time(program.stop))"
         switch daysApart(program.start, now: now) {
@@ -192,8 +192,7 @@ public enum LiveTvRules {
         case 1: return localized("Tomorrow, \(text)")
         case -1: return localized("Yesterday, \(text)")
         default:
-            let day = Date(timeIntervalSince1970: TimeInterval(program.start))
-                .formatted(.dateTime.weekday(.wide).locale(ShownLanguage.locale))
+            let day = DateFormats.date(Date(timeIntervalSince1970: TimeInterval(program.start)), .weekday)
             return localized("\(day), \(text)")
         }
     }

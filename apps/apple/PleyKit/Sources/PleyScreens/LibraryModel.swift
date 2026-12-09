@@ -77,11 +77,16 @@ public final class LibraryModel: ObservableObject {
     /// The sorts this library offers.
     public var sorts: [LibrarySort] { LibraryParams.sorts(for: library?.kind ?? .movies) }
 
-    /// Whether filters are offered: not for music.
-    public var filterable: Bool { library?.kind != .music }
+    /// Whether filters are offered: not for music or audiobooks, whose
+    /// filters `LibraryParams.valid(for:)` drops.
+    public var filterable: Bool { library?.kind != .music && library?.kind != .audiobooks }
+
+    /// Whether Save as Smart Playlist is offered: not for audiobooks, which
+    /// smart playlists don't play.
+    public var savable: Bool { library?.kind != .audiobooks }
 
     /// The shape of its tiles: squares for music.
-    public var shape: RowShape { library?.kind == .music ? .square : .poster }
+    public var shape: RowShape { library?.kind == .music || library?.kind == .audiobooks ? .square : .poster }
 
     /// The library, then the tab it opens on.
     public func load() async {
@@ -97,7 +102,7 @@ public final class LibraryModel: ObservableObject {
             state = .loaded
             notice = nil
             // The genres and years to filter by; without them the menus offer watched only.
-            if library.kind != .music, !app.offline, let filters = try? await api.libraryFilters(libraryId) {
+            if filterable, !app.offline, let filters = try? await api.libraryFilters(libraryId) {
                 self.filters = filters
             }
             await showTab()

@@ -342,9 +342,10 @@
 				Base,
 				fr,
 				es,
+				de,
+				pl,
 				zh-Hans,
 				zh-Hant,
-				pl,
 			);
 			mainGroup = 0A0000000000000000000002;
 			minimizedProjectReferenceProxies = 1;

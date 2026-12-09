@@ -563,8 +563,9 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
   (`items/GuideChannel`): its logo on a plate, its number (a star for a
   favorite) over its name, the row with the focus filled. Its time bar
   is written as Android TV's: the day over the channels, each half hour's
-  time in the app's clock ("11:30 AM", "11:30"), a day's name where one
-  begins, and the time now in a pill over the now line. The pill stays
+  time in the app's clock ("11:30 AM", "11:30"), the day as the Date
+  format writes it ("Fri, Oct 30", "Fri 30 Oct") where one begins, and
+  the time now in a pill over the now line. The pill stays
   whole at the bar's ends (the guide opens with now at its left edge),
   and a time shows where it fits, clear of the pill and of the bar's
   end. The TimeGrid's own words there write the Roku's
@@ -856,7 +857,8 @@ on a category goes into its rows, Left or Back comes out again.
 
 - **Profile:** the profile's picture or initial, its name and the
   server's address on top; then Switch profile, the audio and subtitle
-  defaults, Language ([Language](#language)), Watch history, Sort
+  defaults, Language, Date format and Time format
+  ([Language](#language)), Watch history, Sort
   libraries, Always start as, and Manage your account on the web, whose
   address (the server's, and `/account`) OK shows with what is managed
   there.
@@ -975,31 +977,32 @@ opened from.
 
 ### Language
 
-The app is in English, French, Spanish, Simplified and Traditional
-Chinese (`zh-CN`, `zh-TW`) and Polish (`pl`) ([API.md](API.md#language)),
-as the other TVs: the account's language, else the one picked on this
-Roku, else the Roku's own (`roDeviceInfo`'s `GetCurrentLocale`, where
-`fr_CA` counts as French), else the server's (`GET /api/server`), else
-English. `packages/tv/test/fixtures/language.json` pins that order, and
-the unit tests run against it.
+The app is in English, French, Spanish, German (`de`), Polish (`pl`), and
+Simplified and Traditional Chinese (`zh-CN`, `zh-TW`)
+([API.md](API.md#language)), as the other TVs: the account's language,
+else the one picked on this Roku, else the Roku's own (`roDeviceInfo`'s
+`GetCurrentLocale`, where `fr_CA` counts as French), else the server's
+(`GET /api/server`), else English.
+`packages/tv/test/fixtures/language.json` pins that order, and the unit
+tests run against it.
 
 - **The globe:** Choose your server has a small globe at the bottom
   right, on the forget hint's line; the sign-in code has it at the top
   right, on the logo's line. It names the language shown by its two
-  letters ("FR", "PL"), or 简 or 繁 for Chinese, filled with the accent
+  letters ("FR", "DE"), or 简 or 繁 for Chinese, filled with the accent
   only while it has the focus. Down reaches it on Choose your server and
   Up on the sign-in code; Left and Right never do. OK opens a panel:
   Automatic, with what that is on this Roku (its language, else the
-  server's, else English), then English, Français, Español, 简体中文,
-  繁體中文 and Polski, the choice in force checked. A choice shows at once
-  and is kept on the Roku (registry section `language`); Automatic
-  forgets it. Typing an address is a dialog with Roku's
+  server's, else English), then English, Français, Español, Deutsch,
+  Polski, 简体中文 and 繁體中文, the choice in force checked. A choice
+  shows at once and is kept on the Roku (registry section `language`);
+  Automatic forgets it. Typing an address is a dialog with Roku's
   keyboard ([Dialogs](#dialogs)), which has no room for the globe.
 - **At a start** the app shows the language it showed last, never another
   while it waits, which would flash. Signed in, it changes once the
   account has been heard (`GET /api/auth/me`); on a Roku in a language
   Pley doesn't have with none picked, once the server has said its own,
-  asked again when the event stream comes up if it didn't answer.
+  asked again each time the event stream comes up.
 - **A change** (another profile, signing out, Settings, the globe) draws
   the sign-in screens, "Who's watching?" and Settings again in place, the
   focus where it was. Any other screen is made again, the one on top at
@@ -1009,8 +1012,8 @@ the unit tests run against it.
   show them.
 - **Settings → Language:** Automatic, with what that is on this Roku (the
   one picked with the globe, else its language, else the server's), then
-  English, Français, Español, 简体中文, 繁體中文 and Polski, each in
-  itself. A choice is the account's, on all its devices
+  English, Français, Español, Deutsch, Polski, 简体中文 and 繁體中文, each
+  in itself. A choice is the account's, on all its devices
   (`PUT /api/me/language`), and shows once the server has it. A Pley from
   before languages keeps no account's language (its `GET /api/server`
   names none, and the route answers 404 or 405): there the row is this
@@ -1018,20 +1021,44 @@ the unit tests run against it.
   and a choice shows at once and is kept on the Roku. A server that
   answers 404 or 405 though it names a language is taken as one for as
   long as it is the server in use.
+- **Settings → Date format and Time format**, right after Language, are
+  this Roku's, kept in its registry (section `dates`). Date format offers
+  Automatic, "5 Dec 2026", "Dec 5, 2026", "05.12.2026", "05/12/2026",
+  "12/05/2026" and "2026-12-05", each choice named by today's date as it
+  writes it; Automatic writes dates as the language shown does, except
+  English, whose order follows the Roku's region (its account's
+  country, else the region of its language): month first in the
+  United States and the few regions that write it so, day first
+  elsewhere. Time format offers Automatic (in English the Roku's clock,
+  Settings → System → Time; 24 hours in the other languages, as most
+  Rokus are set to 12), 24-hour and 12-hour, each with the
+  time now. Automatic takes the server's default first, when an
+  administrator set one in the server's Settings (`GET /api/server`'s
+  `date_format` and `time_format`): the app writes with it, its
+  Automatic choice shows it, and the registry keeps it under the
+  server's address for a start before the server answers. It is asked
+  again each time the event stream comes up, so an administrator's change
+  reaches a Roku that stays on. A server's 24
+  or 12 hours go for every language; a format picked on the Roku goes
+  before the server's. A choice shows at once: every screen under
+  Settings is made again as it shows, and the screen on top when the
+  server's default changes. The rule, and the fixture the unit tests
+  check it against, are in [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times).
 - **Requests** to the server carry `Accept-Language` with the language
   shown. What the server writes in its own words, such as an error's
   message the app has none for, comes in English.
 - **Dates, times and numbers** are written by the app in the language
   shown (`components/lib/I18n.brs`, `Format.brs`): "12,345", "12 345" or
   "12.345" ("12,345" in Chinese; Spanish and Polish group from five
-  digits, "1234"); "Nov 4", "4 nov." or "4 lis"; a 12-hour clock in
-  English when the Roku uses one, 24 hours in the other languages.
-  Counts take CLDR's plural forms: one and other in English, one, many
+  digits, "1234", German from four, "1.234"); "Nov 4", "4 nov.", "4 lis"
+  or "4. Nov.", unless another Date
+  format is picked; times as the Time format says.
+  Counts take CLDR's plural forms: one and other in English and German, one, many
   and other in French and Spanish, only other in Chinese, and one, few,
   many and other in Polish ("1 film", "2 filmy", "5 filmów", "1,5
   filmu").
 - **The words** are in `locales/<language>/<area>.json` (`en`, `fr`, `es`,
-  `zh-CN`, `zh-TW`, `pl`), in the other apps' format (i18next's:
+  `de`, `pl`, `zh-CN`, `zh-TW`), in the other apps' format (i18next's:
   `{{name}}`, `_one`, `_few`, `_many`, `_other`; Chinese writes every
   count as `_other`), read with `ParseJson` an area at a time and looked
   up with the app's own `t()`: Roku's `tr()` follows the device's
@@ -1058,7 +1085,7 @@ the unit tests run against it.
 | `components/lib/` | Plain BrightScript (no SceneGraph): the logic the unit tests cover |
 | `tests/` | Unit tests of `components/lib` |
 | `scripts/` | Test runner, smoke run, preview, bench, images |
-| `locales/` | The words, in English, French, Spanish, Chinese and Polish (`<language>/<area>.json`) |
+| `locales/` | The words, in English, French, Spanish, German, Polish and Chinese (`<language>/<area>.json`) |
 | `licenses/` | Notices for bundled third-party code (BrighterScript's `bslib.brs`) |
 
 Rules the code keeps:
@@ -1099,7 +1126,7 @@ Rules the code keeps:
   Roku's sockets have no TLS.
 - Settings and views are kept in registry sections: `playback`,
   `subtitleSync`, `libraryViews`, `liveViews`, `household`, `startAs`,
-  `requests`, `searches`, `language`, `appearance`.
+  `requests`, `searches`, `language`, `appearance`, `dates`.
 - **Colors** are the theme's, never written into a screen as such
   (`components/shared/Paint.brs`). The markup is written in Midnight's
   colors, which stand for their tokens: a screen made in another theme is
@@ -1230,8 +1257,8 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   splash screens come from `bun scripts/render-icons.mjs` there too,
   within the broadcast-safe range ([Appearance](#appearance)).
 - **Type:** Roboto, the Android app's static files (`fonts/`), in the
-  Android TV app's sizes doubled (`components/shared/Type.brs`), which
-  has every Polish letter too; Chinese in Noto Sans SC or TC, which
+  Android TV app's sizes doubled (`components/shared/Type.brs`), which has
+  every German and Polish letter too; Chinese in Noto Sans SC or TC, which
   Roboto and the Roku's own font lack, cut to the app's characters by
   `scripts/subset-roku-cjk.py` (run again when the Chinese words change:
   the tests say when a font lacks a character). Noto Sans TC lacks the 简
