@@ -28,7 +28,7 @@ pub enum Queue {
 pub struct PlayRequest {
     pub item_id: i64,
     pub file_id: Option<i64>,
-    /// Where to start; none: the resume point (or the start when watched or `from_start`).
+    /// Where to start; none: the resume point (or the start when `from_start`).
     pub start_ms: Option<i64>,
     pub from_start: bool,
     pub audio_index: Option<i64>,
@@ -65,12 +65,13 @@ pub fn choose_file<'a>(
     caps.and_then(|c| best_file(item, c)).or(item.files.first())
 }
 
-/// Where to start: as asked, else from the start when asked or watched, else the resume point.
+/// Where to start: as asked, else from the start when asked, else the resume point, watched or
+/// not (a watched title's place is a rewatch stopped part way).
 pub fn start_ms(item: &ItemDetail, req: &PlayRequest) -> i64 {
     if let Some(ms) = req.start_ms {
         return ms.max(0);
     }
-    if req.from_start || item.user_state.watched {
+    if req.from_start {
         return 0;
     }
     item.user_state.position_ms.max(0)
@@ -373,6 +374,18 @@ mod tests {
         assert!(!refused.plays_audio("ac3"));
         assert_eq!(without_audio(Some(&caps), &[]), Some(caps));
         assert_eq!(without_audio(None, &words(&["ac3"])), None);
+    }
+
+    #[test]
+    fn play_resumes_a_rewatch_stopped_part_way() {
+        let mut item = ItemDetail::default();
+        item.summary.user_state.position_ms = 101_679;
+        item.summary.user_state.watched = true;
+        assert_eq!(start_ms(&item, &PlayRequest::item(1)), 101_679);
+        assert_eq!(start_ms(&item, &PlayRequest { from_start: true, ..PlayRequest::item(1) }), 0);
+        assert_eq!(start_ms(&item, &PlayRequest { start_ms: Some(5_000), ..PlayRequest::item(1) }), 5_000);
+        item.summary.user_state.position_ms = 0;
+        assert_eq!(start_ms(&item, &PlayRequest::item(1)), 0);
     }
 
     #[test]

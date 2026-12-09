@@ -139,8 +139,11 @@ private func group(_ name: String, _ count: Int = 1) -> LiveGroup {
         #expect(await eventually { paging.pages[0] != nil })
         #expect(paging.pages[0]?.favorite == false)
         server.refuseLiveFavorite(status: 500)
+        // The refusal waits until the favorite has shown: a server this near answers within a poll.
+        server.hold(path: "/api/live/channels/1/favorite", method: "PUT")
         let saving = Task { try? await live.setFavorite(1, true) }
         #expect(await eventually { paging.pages[0]?.favorite == true })
+        server.release(path: "/api/live/channels/1/favorite", method: "PUT")
         await saving.value
         #expect(await eventually { paging.pages[0]?.favorite == false })
     }

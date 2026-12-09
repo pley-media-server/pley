@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { bothFailed, seekError } from "../../src/player/engine";
 import { errorName, Recovery, type EngineError } from "../../src/player/recovery";
 
 const audio: EngineError = { kind: "unsupported", audio: true, container: false, detail: "audio" };
@@ -38,6 +39,27 @@ describe("an error that says nothing of what failed (AVPlay's)", () => {
     expect(errorName({ kind: "unsupported", audio: false, container: false, detail: "the TV couldn't decode it" })).toBeNull();
     expect(errorName({ kind: "other", detail: "PLAYER_ERROR_GENEREIC http://nas:7539/api/media/pley_mk_KEY" })).toBe("PLAYER_ERROR_GENEREIC");
     expect(errorName({ kind: "stopped", message: "STOPPED" })).toBeNull();
+  });
+});
+
+describe("a seek the TV's player failed, as the server's log says it", () => {
+  it("carries the player's error name, and only a name", () => {
+    expect(seekError("PLAYER_ERROR_SEEK_FAILED")).toBe("SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED");
+    expect(seekError("InvalidStateError")).toBe("SEEK_ERROR_InvalidStateError");
+    // Words that could hold the file's address and key are left out, as are names too long for the log.
+    expect(seekError("couldn't seek http://nas:7539/api/media/pley_mk_KEY/file.mkv")).toBe("SEEK_ERROR");
+    expect(seekError("[object Object]")).toBe("SEEK_ERROR");
+    expect(seekError("")).toBe("SEEK_ERROR");
+    expect(seekError("E".repeat(53))).toHaveLength(64);
+    expect(seekError("E".repeat(54))).toBe("SEEK_ERROR");
+  });
+
+  it("names both players' failures, AVPlay's first, within the 64 the server keeps", () => {
+    expect(bothFailed("SEEK_ERROR_InvalidStateError", "VIDEO_NOT_OPENED")).toBe("SEEK_ERROR_InvalidStateError_THEN_VIDEO_NOT_OPENED");
+    expect(bothFailed(null, "VIDEO_NOT_OPENED")).toBe("VIDEO_NOT_OPENED");
+    expect(bothFailed("SEEK_NOT_LANDED", null)).toBe("SEEK_NOT_LANDED");
+    expect(bothFailed(null, null)).toBe(null);
+    expect(bothFailed(seekError("E".repeat(53)), "SEEK_NOT_LANDED")).toHaveLength(64);
   });
 });
 

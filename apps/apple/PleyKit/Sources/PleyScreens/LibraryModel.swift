@@ -8,7 +8,10 @@ import PleyNetwork
 /// sorted and filtered; Collections, not for music), opened on the tab and
 /// view it was left in on this device, or on the view See all asks for. A
 /// tab reads only once shown. Save as… keeps the Library tab's filters and
-/// order as a smart playlist.
+/// order as a smart playlist. A music library's Library tab lists its
+/// artists or its albums (`kind=album`), and Make a Mix is offered on it
+/// while the server makes mixes (`GET /api/mixes`); a server older than
+/// either keeps to artists and offers no mix.
 /// The Library tab's grid reads 100 titles at a time (`LibraryGrid`); sorted
 /// by title with more than 30 and at most 2,000 titles it reads them all
 /// for the A to Z (`alpha`).
@@ -39,6 +42,11 @@ public final class LibraryModel: ObservableObject {
     @Published public private(set) var grid: LibraryGrid?
     /// The A to Z, when the listing has one.
     @Published public private(set) var alpha: AlphaIndex?
+    /// What making a mix offers; `nil` when the server makes none, or for a library other than music.
+    @Published public private(set) var mixes: MixInfo?
+    /// Whether the server lists a music library's albums: an older one
+    /// answers `kind=album` with the artists, and Artists/Albums goes.
+    @Published public private(set) var listsAlbums = true
     /// Why the last read failed while something still shows.
     @Published public private(set) var notice: String?
     /// Its collections: the Collections tab.
@@ -75,7 +83,10 @@ public final class LibraryModel: ObservableObject {
     public var tabs: [LibraryTab] { LibraryParams.tabs(for: library?.kind) }
 
     /// The sorts this library offers.
-    public var sorts: [LibrarySort] { LibraryParams.sorts(for: library?.kind ?? .movies) }
+    public var sorts: [LibrarySort] { LibraryParams.sorts(for: library?.kind ?? .movies, shows: params.shows) }
+
+    /// Whether the Library tab offers Artists or Albums: music, on a server that lists albums.
+    public var offersShows: Bool { library?.kind == .music && listsAlbums }
 
     /// Whether filters are offered: not for music or audiobooks, whose
     /// filters `LibraryParams.valid(for:)` drops.
@@ -101,6 +112,13 @@ public final class LibraryModel: ObservableObject {
             collections.kind = library.kind
             state = .loaded
             notice = nil
+            // Whether Make a Mix is offered (a server without mixes answers 404), beside the listing.
+            if library.kind == .music, !app.offline, mixes == nil {
+                Task { [weak self] in
+                    let info = try? await api.mixInfo()
+                    self?.mixes = info
+                }
+            }
             // The genres and years to filter by; without them the menus offer watched only.
             if filterable, !app.offline, let filters = try? await api.libraryFilters(libraryId) {
                 self.filters = filters
@@ -141,6 +159,12 @@ public final class LibraryModel: ObservableObject {
         params.tab = tab
         remember()
         Task { await showTab() }
+    }
+
+    /// Artists or Albums, in a music library's Library tab.
+    public func show(_ shows: MusicShows) {
+        guard offersShows, shows != params.shows else { return }
+        change(params.showing(shows))
     }
 
     public func sort(by sort: LibrarySort) {
@@ -255,6 +279,12 @@ public final class LibraryModel: ObservableObject {
         self.grid = grid
         await grid.start()
         guard self.grid === grid else { return }
+        // Asked for albums, a server that doesn't list them sends the artists.
+        if params.shows == .albums, let first = grid.pages[0]?.first, first.item.kind != .album {
+            listsAlbums = false
+            change(params.showing(.artists))
+            return
+        }
         refreshAlpha()
     }
 

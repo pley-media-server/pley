@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+
 ## [0.1.16] - 2026-12-06
 
 ### Added

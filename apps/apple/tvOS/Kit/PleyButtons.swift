@@ -151,6 +151,8 @@ struct PleyChipStyle: ButtonStyle {
 extension ButtonStyle where Self == PleyChipStyle {
     /// A Sort or Filter control.
     static var pleyChip: PleyChipStyle { PleyChipStyle() }
+    /// One of a few choices side by side (Artists or Albums), `selected` while it is the one shown.
+    static func pleyChip(selected: Bool) -> PleyChipStyle { PleyChipStyle(selected: selected) }
     /// A page's tab, `selected` while it shows.
     static func pleyTab(selected: Bool) -> PleyChipStyle { PleyChipStyle(selected: selected, tab: true) }
 }

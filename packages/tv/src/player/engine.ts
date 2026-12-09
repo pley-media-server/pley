@@ -74,6 +74,37 @@ export interface EngineStats {
   extra?: string[];
 }
 
+/**
+ * How a seek didn't get to its place, as the server's log shows it: the
+ * player's own error for the seek (`SEEK_ERROR_…`, `seekError`), a seek it
+ * said it made that plays on elsewhere (`SEEK_NOT_LANDED`), one it never
+ * answered that plays on elsewhere (`SEEK_UNANSWERED`), one still loading
+ * when it was given up on (`SEEK_STILL_LOADING`), the TV's other player
+ * failing to open the file there (`VIDEO_NOT_OPENED`), or no try at all,
+ * as such files refuse seeks on this TV (`SEEK_REMEMBERED`). A name of
+ * letters, digits and `_`, 64 at most: the server keeps no other.
+ */
+export type SeekFailure = string;
+
+/**
+ * The player's error `name` for a seek, as a `SeekFailure`: only a name
+ * (`InvalidStateError`, `PLAYER_ERROR_SEEK_FAILED`), never other words it
+ * gives, which could hold the file's address and its key.
+ */
+export function seekError(name: string): SeekFailure {
+  return /^[A-Za-z][A-Za-z0-9_]{0,52}$/.test(name) ? `SEEK_ERROR_${name}` : "SEEK_ERROR";
+}
+
+/**
+ * One seek's failures on the TV's two players, the first's before the
+ * other's (`SEEK_ERROR_…_THEN_VIDEO_NOT_OPENED`): the log says why AVPlay
+ * gave it up as well as why <video> did. Cut to the 64 the server keeps.
+ */
+export function bothFailed(first: SeekFailure | null, then: SeekFailure | null): SeekFailure | null {
+  if (!first || !then) return first ?? then;
+  return `${first}_THEN_${then}`.slice(0, 64);
+}
+
 export interface EngineListener {
   status(status: EngineStatus): void;
   /** The first picture of a source shows. */
@@ -86,8 +117,10 @@ export interface EngineListener {
    * elsewhere. It plays on where it is; the session decides what next.
    * `slow`: it was still loading when the player gave up on it, which a
    * slow network does too: not a refusal to remember for the kind of file.
+   * `how`: how it failed (`SeekFailure`), which the session asked for next
+   * tells the server (`player_error`), so its log says why.
    */
-  seekFailed?(targetMs: number, slow?: boolean): void;
+  seekFailed?(targetMs: number, slow?: boolean, how?: SeekFailure): void;
   /**
    * The engine started the source again on another of the TV's players,
    * before a first picture (Samsung's <video> couldn't open the file, so
@@ -174,4 +207,10 @@ export interface PlayerEngine {
   /** Dropped and total frames so far, when the engine counts them. */
   frameCounts(): { dropped: number; total: number } | null;
   stats(): EngineStats | null;
+  /**
+   * Whether the source has a picture, as the player lists its streams:
+   * false only when it lists sound and no video, `null` while it can't
+   * say. A picture's size isn't asked: a player may not give it.
+   */
+  hasVideo?(): boolean | null;
 }

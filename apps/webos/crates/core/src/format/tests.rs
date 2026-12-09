@@ -245,6 +245,9 @@ fn items() {
     let mut movie = ItemSummary { kind: ItemKind::Movie, duration_ms: Some(6_000_000), ..ItemSummary::default() };
     movie.user_state.position_ms = 1_500_000;
     assert!(is_in_progress(&movie));
+    // A rewatch stopped part way is in progress too.
+    movie.user_state.watched = true;
+    assert!(is_in_progress(&movie));
     assert_eq!(progress_fraction(1_500_000, Some(6_000_000)), 0.25);
     let season = ItemSummary {
         kind: ItemKind::Season,
