@@ -19,6 +19,8 @@ describes how they are made.
   It opens with a live preview of the subtitles over the scene playing, at
   their real size and height, and every change is saved for every video.
 
+## [0.1.26] - 2026-12-09
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
@@ -1136,7 +1138,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03

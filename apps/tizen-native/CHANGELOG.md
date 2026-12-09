@@ -16,10 +16,14 @@ describes how they are made.
   with Left and Right. Settings → Subtitles and display has the
   brightness too.
 
+## [0.1.20] - 2026-12-09
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
+- Live TV no longer covers a channel's picture with the radio card when
+  the TV's player doesn't say how big the picture is.
 
 ## [0.1.19] - 2026-12-06
 
@@ -636,7 +640,8 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01

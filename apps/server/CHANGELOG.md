@@ -11,12 +11,17 @@ describes how they are made.
 
 ### Added
 
-- Audiobook libraries sort by author, each author's books by series.
 - In the web player, Subtitles has a Style row under Timing. It opens a
   view with a preview line drawn as the subtitles are, at their size, and
   the choices side by side: size, background, font, position and the new
   Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
   dark rooms. Account → Appearance has the same choices.
+
+## [0.1.24] - 2026-12-09
+
+### Added
+
+- Audiobook libraries sort by author, each author's books by series.
 
 ### Changed
 
@@ -1521,7 +1526,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
