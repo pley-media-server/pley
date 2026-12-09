@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,7 +19,14 @@ public sealed class SubtitleStyleTests : IDisposable
     [Fact]
     public void Brightness_dims_the_texts_white_only()
     {
-        Assert.Equal(new byte[] { 0xFF, 0xD9, 0xB3, 0x8C }, Settings.SubtitleBrightnesses.Select(SubtitleStyle.Fill));
+        // The levels and their colours, as packages/tv's subtitle-brightness fixture has them.
+        var levels = Fixtures.Load("subtitle-brightness").GetProperty("levels").EnumerateArray().ToList();
+        Assert.Equal(levels.Select(l => l.GetProperty("level").GetInt32()), Settings.SubtitleBrightnesses.Select(b => (int)Math.Round(b * 100)));
+        foreach (var l in levels)
+        {
+            var fill = SubtitleStyle.Fill(l.GetProperty("level").GetInt32() / 100f);
+            Assert.Equal(l.GetProperty("color").GetString(), $"#{fill:x2}{fill:x2}{fill:x2}");
+        }
         // Out of range, the nearest end; nothing, full.
         Assert.Equal((0xFF, 0x00, 0xFF), (SubtitleStyle.Fill(1.5f), SubtitleStyle.Fill(-1), SubtitleStyle.Fill(float.NaN)));
     }
@@ -28,19 +36,12 @@ public sealed class SubtitleStyleTests : IDisposable
     /// fixture, in percent where this app keeps a share): the nearest level, the brighter of two as
     /// near, and 100 % for what isn't a number. The rest of the settings stay.
     /// </summary>
+    public static IEnumerable<object[]> SavedCases =>
+        Fixtures.Load("subtitle-brightness").GetProperty("saved").EnumerateArray()
+            .Select(c => new object[] { c.GetProperty("saved").GetRawText(), c.GetProperty("level").GetInt32() });
+
     [Theory]
-    [InlineData("100", 100)]
-    [InlineData("85", 85)]
-    [InlineData("70", 70)]
-    [InlineData("55", 55)]
-    [InlineData("90", 85)]
-    [InlineData("92.5", 100)]
-    [InlineData("60", 55)]
-    [InlineData("0", 55)]
-    [InlineData("150", 100)]
-    [InlineData("null", 100)]
-    [InlineData("\"85\"", 100)]
-    [InlineData("true", 100)]
+    [MemberData(nameof(SavedCases))]
     public void A_saved_brightness_reads_as_the_nearest_level(string saved, int level)
     {
         var json = double.TryParse(saved, NumberStyles.Float, CultureInfo.InvariantCulture, out var percent)
