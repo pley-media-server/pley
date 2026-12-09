@@ -30,7 +30,8 @@ describes how they are made.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
 - A subtitle track or cover whose FFmpeg hangs is given up on when its time runs out, rather than never.
 - In the web app, Live TV's group search, and the one in Live TV's settings,
-  find a name with a dotted İ ("türkiye" finds "TÜRKİYE").
+  find a name with a dotted İ ("türkiye" finds "TÜRKİYE"), and in Turkish a
+  subtitle titled "İNGİLİZCE SDH" is listed as "İngilizce – SDH".
 
 ## [0.1.23] - 2026-12-06
 
