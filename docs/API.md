@@ -4837,7 +4837,11 @@ interface LiveTuner {                  // a connection in use
 
 - **Watching.** `POST …/watch` tunes the channel when nobody watches it
   yet. A `client_id` ends what that device watched before, so zapping
-  doesn't hold two connections. When every connection of its source is in
+  doesn't hold two connections. The same holds for `stream.ts` read
+  under one `client_id`, but a read of the same channel opened within
+  30 s of another stays with it, each ending with its response: a TV's
+  player opens the stream twice as it starts and keeps either. A read
+  replaced later ends. When every connection of its source is in
   use (and none is idle), it answers `409` with
   `connections: { channel_id, channel_name, watchers: string[], people, yours, can_take_over }[]`
   besides `code` and `message`. `watchers` names who watches, for

@@ -11,6 +11,7 @@ describes how they are made.
 
 ### Fixed
 
+- Live TV channels keep playing past their first minute on LG TVs.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
 
 ## [0.1.23] - 2026-12-06
