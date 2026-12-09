@@ -28,6 +28,12 @@
             "value" : "Za mało miejsca na tym urządzeniu"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihazda yeterli alan yok"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaloguj się ponownie na serwerze, aby to pobrać"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunu indirmek için sunucuda yeniden oturum açın"
           }
         },
         "zh-Hans" : {
@@ -110,6 +122,12 @@
             "value" : "Pobrany plik zniknął"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirilen dosya artık yok"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -149,6 +167,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer nie może teraz przygotować pliku: spróbuj ponownie później"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu şu an hazırlayamıyor: daha sonra tekrar deneyin"
           }
         },
         "zh-Hans" : {
@@ -192,6 +216,12 @@
             "value" : "Serwer nie może przygotować mniejszych plików do pobrania: wybierz Oryginał w Ustawieniach → Pobieranie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu daha küçük indirmeler hazırlayamıyor: Ayarlar → İndirilenler bölümünde Orijinal'i seçin"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -231,6 +261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer nie mógł przygotować pliku dla tego urządzenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu bu cihaz için hazırlayamadı"
           }
         },
         "zh-Hans" : {
@@ -274,6 +310,12 @@
             "value" : "Serwer nie mógł wysłać tego pliku (%@)"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bu dosyayı gönderemedi (%@)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -313,6 +355,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer przestał przygotowywać plik dla tego urządzenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu bu cihaz için hazırlamayı bıraktı"
           }
         },
         "zh-Hans" : {
@@ -356,6 +404,12 @@
             "value" : "Adres serwera nie używa https i nie jest w twojej sieci domowej, więc pobieranie zatrzymano"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucunun adresi https değil ve ev ağınızda da değil, bu yüzden indirme durduruldu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -397,6 +451,12 @@
             "value" : "Tego pliku nie ma już na serwerze"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu dosya artık sunucuda yok"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -436,6 +496,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ten tytuł nie ma pliku do pobrania"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu başlığın indirilecek dosyası yok"
           }
         },
         "zh-Hans" : {

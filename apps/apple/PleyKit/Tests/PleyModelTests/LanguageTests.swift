@@ -65,12 +65,16 @@ struct LanguageTests {
         #expect(Language.of("de") == .german)
         #expect(Language.of("de-AT") == .german)
         #expect(Language.of("de_CH") == .german)
+        #expect(Language.of("tr") == .turkish)
+        #expect(Language.of("tr-TR") == .turkish)
+        #expect(Language.of("TR_tr") == .turkish)
         #expect(Language.of("it") == nil)
         #expect(Language.of("") == nil)
         #expect(Language.of(nil) == nil)
         #expect(Language.ofDevice(["it-IT", "zh-Hans-CN", "es-MX", "fr-FR"]) == .simplifiedChinese)
         #expect(Language.ofDevice(["it-IT", "pl-PL", "fr-FR"]) == .polish)
         #expect(Language.ofDevice(["it-IT", "de-DE", "fr-FR"]) == .german)
+        #expect(Language.ofDevice(["it-IT", "tr-TR", "fr-FR"]) == .turkish)
     }
 
     @Test func theChineseNamesAndMarks() {
@@ -80,16 +84,20 @@ struct LanguageTests {
         #expect(Language.traditionalChinese.short == "繁")
     }
 
-    /// German and Polish come after Spanish and before Chinese in every list of languages, named in
-    /// themselves, and the server knows them as "de" and "pl".
-    @Test func germanAndPolishAreNamedInThemselvesAndComeBeforeChinese() {
+    /// German, Polish and Turkish come after Spanish and before Chinese in every list of languages,
+    /// named in themselves, and the server knows them as "de", "pl" and "tr".
+    @Test func germanPolishAndTurkishAreNamedInThemselvesAndComeBeforeChinese() {
         #expect(Language.polish.autonym == "Polski")
         #expect(Language.polish.short == "PL")
         #expect(Language.polish.serverCode == "pl")
         #expect(Language.german.autonym == "Deutsch")
         #expect(Language.german.short == "DE")
         #expect(Language.german.serverCode == "de")
-        #expect(Language.allCases == [.english, .french, .spanish, .german, .polish, .simplifiedChinese, .traditionalChinese])
+        #expect(Language.turkish.autonym == "Türkçe")
+        #expect(Language.turkish.short == "TR")
+        #expect(Language.turkish.serverCode == "tr")
+        #expect(Language.allCases == [.english, .french, .spanish, .german, .polish, .turkish, .simplifiedChinese,
+                                      .traditionalChinese])
     }
 
     /// The device's own locale where it is in the language shown, so its region's ways stay.
@@ -99,6 +107,8 @@ struct LanguageTests {
         #expect(Language.locale(of: .spanish, device: ["it-IT"]).identifier == "es")
         #expect(Language.locale(of: .polish, device: ["pl-PL"]).identifier == "pl-PL")
         #expect(Language.locale(of: .german, device: ["de-AT"]).identifier == "de-AT")
+        #expect(Language.locale(of: .turkish, device: ["tr-TR"]).identifier == "tr-TR")
+        #expect(Language.locale(of: .turkish, device: ["it-IT"]).identifier == "tr")
         // Times follow the Time format instead (DateFormatTests).
     }
 
@@ -113,6 +123,7 @@ struct LanguageTests {
         #expect(automatic(.spanish) == "Automático (Français)")
         #expect(automatic(.polish) == "Automatycznie (Français)")
         #expect(automatic(.german) == "Automatisch (Français)")
+        #expect(automatic(.turkish) == "Otomatik (Français)")
         #expect(Language.label(.spanish, automatic: .french) == "Español")
     }
 
@@ -129,5 +140,13 @@ struct LanguageTests {
     func germanCountsTakeTheirForm(_ count: Int, _ words: String) {
         #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .german,
                                      locale: Locale(identifier: "de")) == words)
+    }
+
+    /// Turkish counts as English does, one for 1 and other for every other count, but its noun stays
+    /// singular after a number, so both forms read the same; its thousands take a dot.
+    @Test(arguments: zip([1, 2, 0, 1000], ["1 film", "2 film", "0 film", "1.000 film"]))
+    func turkishCountsTakeTheirForm(_ count: Int, _ words: String) {
+        #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .turkish,
+                                     locale: Locale(identifier: "tr")) == words)
     }
 }

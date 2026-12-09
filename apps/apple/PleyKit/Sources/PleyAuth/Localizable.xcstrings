@@ -28,6 +28,12 @@
             "value" : "kod PIN ma od 4 do 8 cyfr"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN 4 ila 8 haneden oluşur"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "to nie jest adres serwera"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu bir sunucu adresi değil"
           }
         },
         "zh-Hans" : {
@@ -110,6 +122,12 @@
             "value" : "nie można odczytać pęku kluczy, dopóki to urządzenie jest zablokowane (błąd %@)"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu cihazın kilidi açılana kadar Anahtar Zinciri okunamaz (hata %@)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -149,6 +167,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "odpowiedź przyszła z innego serwera niż ten, na którym się logujesz: spróbuj ponownie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanıt, oturum açtığınız sunucudan değil başka bir sunucudan geldi: tekrar deneyin"
           }
         },
         "zh-Hans" : {
@@ -192,6 +216,12 @@
             "value" : "odpowiedź nie dotyczyła tego logowania: spróbuj ponownie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanıt bu oturum açma işlemine ait değildi: tekrar deneyin"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -231,6 +261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kod wygasł: uzyskaj nowy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kodun süresi doldu: yeni bir kod alın"
           }
         },
         "zh-Hans" : {
@@ -274,6 +310,12 @@
             "value" : "serwer przyznał więcej uprawnień, niż żąda ta aplikacja: wylogowano"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucu bu uygulamanın istediğinden fazlasına izin verdi: oturum kapatıldı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -313,6 +355,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "serwer nie mógł odpowiedzieć (HTTP %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucu yanıt veremedi (HTTP %@)"
           }
         },
         "zh-Hans" : {
@@ -356,6 +404,12 @@
             "value" : "serwer odmówił: %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucu reddetti: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -395,6 +449,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "serwer odmówił: spróbuj ponownie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucu reddetti: tekrar deneyin"
           }
         },
         "zh-Hans" : {
@@ -438,6 +498,12 @@
             "value" : "serwer nie wysłał kodu: spróbuj ponownie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucu kod göndermedi: tekrar deneyin"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -477,6 +543,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie można odczytać odpowiedzi serwera: spróbuj ponownie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucunun yanıtı okunamıyor: tekrar deneyin"
           }
         },
         "zh-Hans" : {
@@ -520,6 +592,12 @@
             "value" : "nie można było otworzyć strony logowania"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oturum açma sayfası açılamadı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -559,6 +637,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "logowanie trwało zbyt długo: spróbuj ponownie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oturum açma çok uzun sürdü: tekrar deneyin"
           }
         },
         "zh-Hans" : {
@@ -602,6 +686,12 @@
             "value" : "logowanie anulowano"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oturum açma iptal edildi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -641,6 +731,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ta kompilacja aplikacji Pley nie może używać pęku kluczy, bo nie jest podpisana (błąd %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley'in bu derlemesi Anahtar Zinciri'ni kullanamaz: imzalı değil (hata %@)"
           }
         },
         "zh-Hans" : {
@@ -684,6 +780,12 @@
             "value" : "ten kod już nie działa: pobierz nowy"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu kod artık çalışmıyor: yeni bir kod alın"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -723,6 +825,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie można użyć pęku kluczy tego urządzenia (błąd %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu cihazın Anahtar Zinciri kullanılamıyor (hata %@)"
           }
         },
         "zh-Hans" : {
@@ -766,6 +874,12 @@
             "value" : "ten profil wymaga hasła: zaloguj się ponownie, aby go użyć"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu profil parolasını istiyor: kullanmak için yeniden oturum açın"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -805,6 +919,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ten profil wymaga hasła: zaloguj się ponownie za pomocą kodu i tam go wybierz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu profil parolasını istiyor: kodla yeniden oturum açıp profili orada seçin"
           }
         },
         "zh-Hans" : {
@@ -848,6 +968,12 @@
             "value" : "kod PIN tego profilu zablokowano po zbyt wielu błędnych próbach. Może go zresetować właściciel profilu lub administrator"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu profilin PIN'i çok sayıda hatalı denemeden sonra kilitlendi. Sahibi ya da bir yönetici sıfırlayabilir"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -887,6 +1013,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ten serwer odpowiedział z adresu spoza twojej sieci, bez szyfrowania: wylogowano cię, aby chronić twoje logowanie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu ağınızda olmayan bir adresten şifrelemesiz yanıt verdi: oturumunuzu korumak için oturumunuz kapatıldı"
           }
         },
         "zh-Hans" : {
@@ -930,6 +1062,12 @@
             "value" : "ten serwer przedstawia się jako %@: otwórz go pod tym adresem albo sprawdź, czy serwer proxy przed nim przekazuje nagłówek Host"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu kendini %@ olarak tanıtıyor: sunucuyu bu adresle açın ya da önündeki proxy'nin Host başlığını ilettiğini denetleyin"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -969,6 +1107,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ten serwer nie może sprawdzać kodów PIN"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu PIN'leri denetleyemiyor"
           }
         },
         "zh-Hans" : {
@@ -1012,6 +1156,12 @@
             "value" : "ten serwer nie obsługuje jeszcze logowania kodem: zaktualizuj go albo zaloguj się w przeglądarce"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu henüz kodla oturum açmayı desteklemiyor: sunucuyu güncelleyin ya da tarayıcınızla oturum açın"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1051,6 +1201,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ten serwer kieruje aplikacje do logowania pod inny adres: Pley tego nie obsługuje"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu uygulamaları oturum açmak için başka bir adrese yönlendiriyor: Pley bunu yapmaz"
           }
         },
         "zh-Hans" : {
@@ -1094,6 +1250,12 @@
             "value" : "ten serwer kieruje cię pod inny adres, aby zezwolić aplikacji na dostęp, a Pley tak nie robi"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu uygulamaya izin vermeniz için sizi başka bir adrese yönlendiriyor: Pley bunu yapmaz"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1133,6 +1295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "to logowanie nie pozwala zmieniać profili: zaloguj się ponownie, aby na to zezwolić"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu oturum profil değiştiremez: izin vermek için yeniden oturum açın"
           }
         },
         "zh-Hans" : {
@@ -1176,6 +1344,12 @@
             "value" : "zbyt wiele błędnych kodów PIN: spróbuj ponownie za kilka minut"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "çok fazla hatalı PIN: birkaç dakika sonra tekrar deneyin"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1215,6 +1389,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nieprawidłowy PIN"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanlış PIN"
           }
         },
         "zh-Hans" : {
@@ -1258,6 +1438,12 @@
             "value" : "nie możesz przełączyć się na ten profil"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu profile geçemezsiniz"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1297,6 +1483,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie zezwolono aplikacji na dostęp"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uygulamaya izin vermediniz"
           }
         },
         "zh-Hans" : {

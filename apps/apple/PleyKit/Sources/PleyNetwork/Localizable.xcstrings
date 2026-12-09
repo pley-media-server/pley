@@ -28,6 +28,12 @@
             "value" : "aplikacja Pley nie ma dostępu do twojej sieci lokalnej: zezwól na niego w Ustawieniach → Prywatność i ochrona → Sieć lokalna"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley'in yerel ağınıza erişmesine izin verilmiyor: Ayarlar → Gizlilik ve Güvenlik → Yerel Ağ bölümünden izin verin"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pod tym adresem odpowiada inne urządzenie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "orada başka bir cihaz yanıt veriyor"
           }
         },
         "zh-Hans" : {
@@ -110,6 +122,12 @@
             "value" : "wszystkie połączenia dostawcy tego kanału są zajęte"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu kanalın sağlayıcısının tüm bağlantıları kullanımda"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -149,6 +167,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie udało się nawiązać bezpiecznego połączenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "güvenli bağlantı kurulamadı"
           }
         },
         "zh-Hans" : {
@@ -192,6 +216,12 @@
             "value" : "brak odpowiedzi na czas"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zamanında yanıt gelmedi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -231,6 +261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie ma takiego urządzenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "böyle bir cihaz yok"
           }
         },
         "zh-Hans" : {
@@ -274,6 +310,12 @@
             "value" : "pod tym adresem nic nie odpowiada"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "orada hiçbir şey yanıt vermiyor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -313,6 +355,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "odtwarzanie zatrzymano"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oynatma durduruldu"
           }
         },
         "zh-Hans" : {
@@ -356,6 +404,12 @@
             "value" : "odtwarzanie zatrzymano: %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oynatma durduruldu: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -395,6 +449,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wyszukiwanie napisów nie jest skonfigurowane na tym serwerze"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "altyazı arama bu sunucuda ayarlanmamış"
           }
         },
         "zh-Hans" : {
@@ -438,6 +498,12 @@
             "value" : "wyszukiwanie napisów nie działa na tym serwerze"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "altyazı arama bu sunucuda çalışmıyor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -477,6 +543,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ten adres jest nieznany w tej sieci"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu adres bu ağda bilinmiyor"
           }
         },
         "zh-Hans" : {
@@ -520,6 +592,12 @@
             "value" : "to nie jest serwer Pley"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu bir Pley sunucusu değil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -559,6 +637,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "to nie jest adres serwera"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu bir sunucu adresi değil"
           }
         },
         "zh-Hans" : {
@@ -602,6 +686,12 @@
             "value" : "to nie jest adres na serwerze"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu, sunucuda bir adres değil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -641,6 +731,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie udało się połączyć z serwerem"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucuyla bağlantı kurulamadı"
           }
         },
         "zh-Hans" : {
@@ -684,6 +780,12 @@
             "value" : "nie można było zapisać pobranego pliku"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "indirme kaydedilemedi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -723,6 +825,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "serwer podał adres, który nie prowadzi do jego multimediów"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucu, kendi medyasına ait olmayan bir adres verdi"
           }
         },
         "zh-Hans" : {
@@ -766,6 +874,12 @@
             "value" : "serwer odmówił (%@, HTTP %@)"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucu reddetti (%@, HTTP %@)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -805,6 +919,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie można odczytać odpowiedzi serwera (HTTP %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucunun yanıtı okunamadı (HTTP %@)"
           }
         },
         "zh-Hans" : {
@@ -848,6 +968,12 @@
             "value" : "odpowiedź serwera jest zbyt duża"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucunun yanıtı çok büyük"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -887,6 +1013,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ta aplikacja nie ma na to zgody: zaloguj się w niej ponownie, aby na to zezwolić"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu uygulamanın bunu yapmasına izin verilmedi: izin vermek için uygulamada yeniden oturum açın"
           }
         },
         "zh-Hans" : {
@@ -930,6 +1062,12 @@
             "value" : "to urządzenie nie jest połączone z żadną siecią"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu cihaz bir ağa bağlı değil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -969,6 +1107,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "to urządzenie otwiera zwykłe adresy http tylko w twojej sieci: otwórz ten serwer pod jego adresem https, adresem IP lub nazwą bez kropek"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu cihaz düz http adreslerini yalnızca ağınızda açar: bu sunucuyu https adresiyle, IP adresiyle ya da noktasız bir adla açın"
           }
         },
         "zh-Hans" : {
@@ -1012,6 +1156,12 @@
             "value" : "ten serwer odpowiada pod innym adresem: otwórz go pod tamtym adresem"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu başka bir adreste yanıt veriyor: sunucuyu o adresle açın"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1051,6 +1201,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ten serwer jest za stary dla tej aplikacji"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu bu uygulama için çok eski"
           }
         },
         "zh-Hans" : {
@@ -1094,6 +1250,12 @@
             "value" : "adres tego serwera jest spoza twojej sieci, a połączenie nie jest szyfrowane: otwórz go pod adresem https, aby się zalogować"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucunun adresi ağınızda değil ve bağlantısı şifreli değil: oturum açmak için sunucuyu https adresiyle açın"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1133,6 +1295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wylogowano cię: zaloguj się ponownie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oturumunuz kapatıldı: yeniden oturum açın"
           }
         },
         "zh-Hans" : {
