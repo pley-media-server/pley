@@ -933,7 +933,9 @@ Every other `/.well-known/` path answers `404`.
   "token_endpoint_auth_methods_supported": ["none"],
   "revocation_endpoint_auth_methods_supported": ["none"],
   "code_challenge_methods_supported": ["S256"],
-  "scopes_supported": ["library", "play", "playlists", "profiles", "requests", "approvals", "activity"],
+  "scopes_supported": ["library", "play", "playlists", "profiles", "requests", "approvals", "activity", "server"],
+  "pley_server_scope_clients": ["https://pley-media-server.github.io/pley/oauth/android.json",
+                                "https://pley-media-server.github.io/pley/oauth/ios.json"],
   "authorization_response_iss_parameter_supported": true,
   "client_id_metadata_document_supported": false,
   "service_documentation": "https://github.com/pley-media-server/pley/blob/master/docs/API.md"
@@ -953,6 +955,11 @@ Every other `/.well-known/` path answers `404`.
 - A missing `Host`, or one with a path or a user name: `400`.
 - `client_id_metadata_document_supported` is the
   [apps by other publishers](#apps-by-other-publishers) setting.
+- `pley_server_scope_clients`, a member of Pley's own (RFC 8414 §2), lists
+  the client IDs of Pley's own apps that may ask for `server`. The server
+  refuses `server` to an app it doesn't list, but only after the person
+  has signed in on its page, so an app asks for it only where its client
+  ID is listed. Older servers leave the member out.
 
 ### Telling servers apart
 
@@ -1336,7 +1343,7 @@ everyone, in 10 minutes, no code is looked up (`429`).
 | `requests` | ask for movies and shows the libraries don't have ([Requests](#requests)), and follow the profile's requests |
 | `approvals` | approve and decline what people ask for, where the account is an administrator. Pley's own apps only; only an administrator gives it, with the rest of what the app asks for (it can't be left out: Pley's apps without it ask to sign in again on their requests screens) |
 | `activity` | see what's playing and stop it: the profile's streams, and everyone's where the account is an administrator. Any app may be allowed it, but only Pley's own see and stop everyone's, and of those only Pley for Home Assistant asks for it |
-| `server` | see the server's dashboard and manage its libraries, accounts and invitations, where the account is an administrator: the `admin` routes listed below. Pley's own apps only, and never with a TV's code ([TVs](#tvs)); only an administrator gives it, by ticking its box on the consent page. Of Pley's apps, Android's phones ask for it |
+| `server` | see the server's dashboard and manage its libraries, accounts and invitations, where the account is an administrator: the `admin` routes listed below. Pley's own apps only, and never with a TV's code ([TVs](#tvs)); only an administrator gives it, by ticking its box on the consent page. Of Pley's apps, Android's phones, iPhones and iPads ask for it |
 
 An app's token opens only the routes whose **Who** is `any app` or one of
 its scopes (`HEAD` as `GET`), and with `server` the `admin` routes listed
@@ -1751,12 +1758,13 @@ open only some libraries see those, in that order.
 app's window, which show them) and for an app's request that says it
 shows them with `X-Pley-Features: audiobooks` (comma-separated features,
 `audiobooks` the only one yet; the Android app sends it with every API
-request and on its event stream, not with pictures, which don't depend
-on it, and the Kodi add-on with every request, through its proxy too).
-Such a request gets them as Pley's own sign-in does, from the libraries
-the account may open; an app that sends it with some requests only keeps
-their answers apart from the others' (an HTTP cache of their own), as
-they differ. Any other
+request and on its event stream, not with pictures, which don't depend on
+it, Pley for iPhone, iPad and Mac with every request, pictures and event
+stream included, and the Kodi add-on with every request, through its
+proxy too). Such a request gets them as
+Pley's own sign-in does, from the libraries the account may open; an app
+that sends it with some requests only keeps their answers apart from the
+others' (an HTTP cache of their own), as they differ. Any other
 request with an app's token, an administrator's included, gets no
 audiobook library: none in
 `/api/libraries` or among Home's rows, `404` from a library's own routes,
@@ -1773,7 +1781,7 @@ who may see it. The compatibility APIs list none
 | Parameter | Values |
 |---|---|
 | `kind` | the library's top-level kind (default), or `album` in a music library: its albums rather than its artists, each with the artist as `parent_title`; another value: `400`. `GET /api/libraries/{id}/filters` takes it too |
-| `sort` | `title` (default), `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`; another value: `400` |
+| `sort` | `title` (default), `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`, `author` (audiobooks: the first author, case aside, then the series and the place in it, then the title; a book with no author, Unknown Author included, last either way); another value: `400` |
 | `order` | `asc`, `desc`. Default: `desc` for `added`, `rating`, `user_rating`, `release`, `last_played` and `bitrate`, else `asc` |
 | `watched` | `true`, `false`; `true` matches shows whose every episode is watched |
 | `genre` | a genre name |
@@ -4838,7 +4846,11 @@ interface LiveTuner {                  // a connection in use
 
 - **Watching.** `POST …/watch` tunes the channel when nobody watches it
   yet. A `client_id` ends what that device watched before, so zapping
-  doesn't hold two connections. When every connection of its source is in
+  doesn't hold two connections. The same holds for `stream.ts` read
+  under one `client_id`, but a read of the same channel opened within
+  30 s of another stays with it, each ending with its response: a TV's
+  player opens the stream twice as it starts and keeps either. A read
+  replaced later ends. When every connection of its source is in
   use (and none is idle), it answers `409` with
   `connections: { channel_id, channel_name, watchers: string[], people, yours, can_take_over }[]`
   besides `code` and `message`. `watchers` names who watches, for

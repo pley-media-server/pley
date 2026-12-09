@@ -58,6 +58,7 @@ struct PleyApp: App {
         WindowGroup(localized("Player"), id: PlayerWindow.id, for: PlayRequest.self) { $request in
             PlayerWindow(app: app, request: request)
                 .environment(\.locale, app.locale)
+                .themed(app.palette.player)
         }
         .defaultSize(width: 960, height: 540)
         .restorationBehavior(.disabled)
@@ -65,6 +66,7 @@ struct PleyApp: App {
         WindowGroup(localized("Live TV"), id: LiveWindow.id, for: LiveRequest.self) { $request in
             LiveWindow(app: app, request: request)
                 .environment(\.locale, app.locale)
+                .themed(app.palette.player)
         }
         .defaultSize(width: 960, height: 540)
         .restorationBehavior(.disabled)
@@ -121,11 +123,14 @@ struct RootView: View {
         // Picture in Picture puts the player away and keeps the playback.
         .fullScreenCover(item: Binding(get: { app.playerShown },
                                        set: { if $0 == nil, !app.pictureInPicture { Task { await app.closePlayer() } } })) { controller in
+            // Players stay dark: a light theme's player is its dark twin's.
             PlayerScreen(app: app, controller: controller)
+                .themed(app.palette.player)
         }
         .fullScreenCover(item: Binding(get: { app.livePlayer },
                                        set: { if $0 == nil { app.closeLivePlayer() } })) { model in
             LivePlayerScreen(app: app, model: model) { app.closeLivePlayer() }
+                .themed(app.palette.player)
         }
         .onValueChange(of: app.player?.id) { _ in
             PictureInPictureKeeper.shared.playerChanged(app.player?.player)
@@ -146,6 +151,8 @@ struct RootView: View {
         }
         // SwiftUI looks the words up in the language shown.
         .environment(\.locale, app.locale)
+        // The profile's theme, Midnight outside a profile (docs/THEMES.md).
+        .themed(app.palette)
         #if os(macOS)
         // What a cast from another device plays opens as a page's Play opens it.
         .onValueChange(of: app.castOpening) { opening in
@@ -203,7 +210,8 @@ struct RootView: View {
     #if os(iOS)
     /// Going to the background pauses, and the system gives the pause's
     /// report time to go out. A video going on in Picture in Picture
-    /// (started as the app left, a moment later) plays on.
+    /// (started as the app left, a moment later), or on a TV through
+    /// AirPlay (the controller's own check), plays on.
     private func background() {
         guard let player = app.player else { return }
         let task = UIApplication.shared.beginBackgroundTask(withName: "Pley playback report")

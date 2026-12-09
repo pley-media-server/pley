@@ -371,7 +371,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         events.heard(.libraryChanged(libraryId: 2))
         try await Task.sleep(for: .milliseconds(100))
         #expect(changes.isEmpty)
-        try await Task.sleep(for: .milliseconds(400))
+        #expect(await soon { !changes.isEmpty })
         #expect(changes.count == 1)
         let change = try #require(changes.first)
         #expect(change.home)
@@ -381,7 +381,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         // A show marked as a whole: everything under it too.
         events.heard(.userStateChanged(itemIds: [201], children: true))
         events.heard(.watchlistChanged)
-        try await Task.sleep(for: .milliseconds(450))
+        #expect(await soon { changes.count >= 2 })
         #expect(changes.count == 2)
         #expect(changes[1].names(999, parent: 201) && changes[1].watchlist)
         #expect(changes[1].serial > changes[0].serial)
@@ -399,7 +399,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(changes.isEmpty)
         events.heard(.scanFinished(libraryId: 1))
         #expect(scans.last?.isEmpty == true)
-        try await Task.sleep(for: .milliseconds(100))
+        #expect(await soon { !changes.isEmpty })
         #expect(changes.count == 1 && changes[0].libraries && changes[0].touches(library: 1))
     }
 
@@ -419,7 +419,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(changes.isEmpty)
         events.heard(.connected)
         events.heard(.event(.sessionsChanged))
-        try await Task.sleep(for: .milliseconds(80))
+        #expect(await soon { !changes.isEmpty })
         #expect(changes.count == 1 && changes[0].everything && changes[0].names(12345))
     }
 
@@ -440,9 +440,25 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(sessionsChanged == 1)
         events.heard(.connected)
         #expect(sessionsChanged == 2)
-        try await Task.sleep(for: .milliseconds(80))
         // Neither is a change for the screens' rows but the reconnection.
+        #expect(await soon { !changes.isEmpty })
+        try await Task.sleep(for: .milliseconds(50))
         #expect(changes.count == 1 && changes[0].everything)
+    }
+
+    @Test func aChangeNotedBeforeTheStreamOpensStillGoesOut() async throws {
+        let events = ServerEvents(window: 0.05)
+        var changes: [ServerChange] = []
+        events.onChange = { changes.append($0) }
+        events.note(ServerChange(home: true, everything: true))
+        events.start(AsyncStream { $0.yield(.connected) })
+        #expect(await soon { !changes.isEmpty })
+        #expect(changes.count == 1 && changes[0].everything)
+        // Stopped: what was gathered is forgotten.
+        events.note(ServerChange(home: true))
+        events.stop()
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(changes.count == 1)
     }
 }
 

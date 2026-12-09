@@ -25,6 +25,9 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         DateTimeFormats(date: .of(dateFormat), time: .of(timeFormat))
     }
 
+    /// Every account with a password has to sign in in two steps.
+    public var twoStepRequired: Bool
+
     public init(name: String, version: String, commit: String? = nil, setupRequired: Bool = false,
                 setupCodeRequired: Bool = false, language: String? = nil, dateFormat: String? = nil,
                 timeFormat: String? = nil) {
@@ -36,6 +39,7 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         self.language = language
         self.dateFormat = dateFormat
         self.timeFormat = timeFormat
+        twoStepRequired = false
     }
 
     public init(from decoder: any Decoder) throws {
@@ -49,5 +53,6 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         // Anything but a name reads as none: a format's answer never fails the server's.
         dateFormat = (try? c.decodeIfPresent(String.self, forKey: .dateFormat)) ?? nil
         timeFormat = (try? c.decodeIfPresent(String.self, forKey: .timeFormat)) ?? nil
+        twoStepRequired = try c.value(.twoStepRequired, or: false)
     }
 }

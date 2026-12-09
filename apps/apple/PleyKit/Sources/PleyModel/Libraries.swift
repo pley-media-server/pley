@@ -8,6 +8,8 @@ public struct LibraryKind: WireValue {
     public static let movies = LibraryKind(rawValue: "movies")
     public static let shows = LibraryKind(rawValue: "shows")
     public static let music = LibraryKind(rawValue: "music")
+    /// Only given to a request that says it shows them (`X-Pley-Features: audiobooks`).
+    public static let audiobooks = LibraryKind(rawValue: "audiobooks")
 }
 
 /// A library (docs/API.md, `Library`), as `GET /api/libraries` lists them
@@ -22,15 +24,22 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
     public var scannedAt: Int?
     /// A scan is queued or running.
     public var scanning: Bool
+    /// Its folders on the server: empty but for a sign-in that manages
+    /// the server (docs/API.md, "What apps see").
+    public var paths: [String]
+    /// Pley makes its collections from TMDB (a film library's).
+    public var tmdbCollections: Bool
 
     public init(id: Int, name: String, kind: LibraryKind, itemCount: Int = 0, scannedAt: Int? = nil,
-                scanning: Bool = false) {
+                scanning: Bool = false, paths: [String] = [], tmdbCollections: Bool = true) {
         self.id = id
         self.name = name
         self.kind = kind
         self.itemCount = itemCount
         self.scannedAt = scannedAt
         self.scanning = scanning
+        self.paths = paths
+        self.tmdbCollections = tmdbCollections
     }
 
     public init(from decoder: any Decoder) throws {
@@ -41,6 +50,25 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
         itemCount = try c.value(.itemCount, or: 0)
         scannedAt = try c.decodeIfPresent(Int.self, forKey: .scannedAt)
         scanning = try c.value(.scanning, or: false)
+        paths = try c.value(.paths, or: [])
+        tmdbCollections = try c.value(.tmdbCollections, or: true)
+    }
+
+    /// Without its folders: the libraries' list is saved on the device for
+    /// every screen to browse, and nothing of managing the server is kept.
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(itemCount, forKey: .itemCount)
+        try c.encodeIfPresent(scannedAt, forKey: .scannedAt)
+        try c.encode(scanning, forKey: .scanning)
+        try c.encode(tmdbCollections, forKey: .tmdbCollections)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, kind, itemCount, scannedAt, scanning, paths, tmdbCollections
     }
 }
 

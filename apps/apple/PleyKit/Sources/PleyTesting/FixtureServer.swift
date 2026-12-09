@@ -93,6 +93,8 @@ public final class FixtureServer: Sendable {
         public var dynamicRange = "sdr"
         /// An episode's show's id, when the test needs one (the next downloaded episode).
         public var showId: Int?
+        /// An audiobook's part: its book and its place in it; `nil` for a movie or an episode.
+        public var book: (id: Int, title: String, index: Int)?
 
         public init(itemId: Int, fileId: Int, title: String = "Test Movie", container: String = "mp4",
                     durationMs: Int = 4_000, positionMs: Int = 0, watched: Bool = false, media: Data = Data(),
@@ -129,6 +131,10 @@ public final class FixtureServer: Sendable {
 
     /// The client IDs of Pley's Apple apps, which the fixture knows as the server does.
     public static let appleClients = ["ios", "tvos", "macos"].map {
+        "https://pley-media-server.github.io/pley/oauth/\($0).json"
+    }
+    /// The apps a new server lets ask for `server` (`pley_server_scope_clients`): Android's phones, iPhones and iPads.
+    public static let serverScopeClients = ["android", "ios"].map {
         "https://pley-media-server.github.io/pley/oauth/\($0).json"
     }
     public static let redirectURI = "app.pley.apple:/oauth/callback"
@@ -220,6 +226,7 @@ public final class FixtureServer: Sendable {
         var conversions = Conversions()
         var proofs = Proofs()
         var remote = Remote()
+        var admin = Admin()
         /// Events a route sends, pushed to the open streams once it answered.
         var outbox: [String] = []
     }
@@ -730,10 +737,17 @@ public final class FixtureServer: Sendable {
         case "/api/server" where get:
             return serverInfo(s, request)
         case "/.well-known/oauth-authorization-server" where get:
-            return json(200, metadata(issuer: s.issuerOverride ?? s.origin, origin: s.origin))
+            var answer = metadata(issuer: s.issuerOverride ?? s.origin, origin: s.origin)
+            if s.admin.listsServer, let scopes = answer["scopes_supported"] as? [String] {
+                answer["scopes_supported"] = scopes + ["server"]
+                // A server from before iPhones could manage it lists `server` (for Android's phones) without this.
+                if !s.admin.refusesServer { answer["pley_server_scope_clients"] = serverScopeClients }
+            }
+            return json(200, answer)
         case "/api/auth/me" where get:
             return withToken(&s, request) { s, access in
-                json(200, withTrackDefaults(s, me(profile: access.profile, scope: access.scope), profile: access.profile))
+                json(200, withAccountAdmin(s, withTrackDefaults(s, me(profile: access.profile, scope: access.scope),
+                                                                profile: access.profile), profile: access.profile))
             }
         case "/api/oauth/profiles" where get:
             return withToken(&s, request, scope: "profiles") { _, access in
@@ -762,6 +776,7 @@ public final class FixtureServer: Sendable {
                 return image(width: width, height: max(height, 1), type: "public.png", contentType: "image/png")
             }
         }
+        if let answer = admin(&s, request, parts) { return answer }
         if let answer = live(&s, request, parts) { return answer }
         if let answer = requests(&s, request, parts) { return answer }
         if let answer = subtitles(&s, request, parts) { return answer }
@@ -971,7 +986,8 @@ public final class FixtureServer: Sendable {
     /// `p` as an `ItemSummary`.
     static func summary(_ p: Playable) -> [String: Any] {
         var out: [String: Any] = [
-            "id": p.itemId, "library_id": 1, "kind": p.episode == nil ? "movie" : "episode", "title": p.title,
+            "id": p.itemId, "library_id": 1, "kind": p.book != nil ? "part" : p.episode == nil ? "movie" : "episode",
+            "title": p.title,
             "sort_title": p.title, "duration_ms": p.durationMs, "added_at": 1761300000,
             "user_state": ["position_ms": p.positionMs, "watched": p.watched, "play_count": p.watched ? 1 : 0],
         ]
@@ -982,6 +998,10 @@ public final class FixtureServer: Sendable {
             out["grandparent_title"] = episode.show
             if let show = p.showId { out["grandparent_id"] = show }
             out["thumb_url"] = "/api/items/\(p.itemId)/images/thumb"
+        } else if let book = p.book {
+            out["parent_id"] = book.id
+            out["parent_title"] = book.title
+            out["index"] = book.index
         } else {
             out["year"] = 2020
         }
@@ -1101,11 +1121,15 @@ public final class FixtureServer: Sendable {
               let challenge = query["code_challenge"], challenge.count == 43,
               let state = query["state"], !state.isEmpty,
               let scope = query["scope"], !scope.isEmpty,
-              Set(scope.split(separator: " ")).isSubset(of: Set(allScopes.split(separator: " ")))
+              Set(scope.split(separator: " ")).isSubset(of: Set((allScopes + " server").split(separator: " ")))
         else { return json(400, ["code": "bad_request", "message": "a parameter is missing or wrong"]) }
         let issuer = s.issuerOverride ?? s.origin
         var back = URLComponents(string: redirectURI)!
-        if let error = s.authorizeError {
+        // A server from before iPhones could manage it refuses the whole sign-in for `server`, as the server
+        // refuses an app asking for more than its description allows: on its page, once the person has signed in.
+        let refused = scope.split(separator: " ").contains("server") && (s.admin.refusesServer || !s.admin.listsServer
+            || !client.hasSuffix("/ios.json"))
+        if let error = s.authorizeError ?? (refused ? "invalid_scope" : nil) {
             back.queryItems = [URLQueryItem(name: "error", value: error), URLQueryItem(name: "state", value: state),
                                URLQueryItem(name: "iss", value: issuer)]
         } else {
@@ -1139,6 +1163,9 @@ public final class FixtureServer: Sendable {
             return oauthError("unauthorized_client", "this app can't sign in with a code")
         }
         let scope = form["scope"] ?? "library"
+        if scope.split(separator: " ").contains("server") {
+            return oauthError("invalid_scope", "managing the server can't be allowed with a code")
+        }
         let deviceCode = randomToken()
         s.devices[deviceCode] = Device(clientID: client, scope: scope)
         return json(200, ["device_code": deviceCode, "user_code": "BCDFGHJK",

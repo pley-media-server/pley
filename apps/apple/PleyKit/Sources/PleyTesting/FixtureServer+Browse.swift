@@ -45,6 +45,9 @@ extension FixtureServer {
         /// The profile's ratings, by item; a `nil` value: taken away.
         var ratings: [Int: Double?] = [:]
         var ratingRefusal: Int?
+        var childrenRefusal: Int?
+        /// How many parts each generated audiobook has.
+        var bookParts = 0
         /// The items read ahead, in order.
         var prefetches: [Int] = []
     }
@@ -57,6 +60,11 @@ extension FixtureServer {
         state.withLock {
             $0.browse.libraries.append(FixtureLibrary(id: id, name: name, kind: kind, count: count, generated: true))
         }
+    }
+
+    /// Takes library `id` away, as a profile that may not see it.
+    public func removeLibrary(id: Int) {
+        state.withLock { $0.browse.libraries.removeAll { $0.id == id } }
     }
 
     /// Whether library `id` is listed as scanning.
@@ -96,6 +104,17 @@ extension FixtureServer {
     /// `PUT /api/items/{id}/rating` answers this status from now on (`nil`: normally).
     public func refuseRating(status: Int?) {
         state.withLock { $0.browse.ratingRefusal = status }
+    }
+
+    /// `GET /api/items/{id}/children` answers this status from now on (`nil`: normally).
+    public func refuseChildren(status: Int?) {
+        state.withLock { $0.browse.childrenRefusal = status }
+    }
+
+    /// Every generated audiobook has `count` parts from now on, numbered
+    /// from the book's id times 10 (book 700001's are 7000010 and up).
+    public func setBookParts(_ count: Int) {
+        state.withLock { $0.browse.bookParts = count }
     }
 
     /// The rating item `id` has now; `nil` when never rated, `.some(nil)` when taken away.
@@ -269,7 +288,16 @@ extension FixtureServer {
         case ("GET", 4, "items") where parts[3] == "children":
             guard let id = Int(parts[2]), !playsVideo(s, id) else { return nil }
             return withToken(&s, request, scope: "library") { s, _ in
-                guard let items = children(id) else { return notFound(request.path) }
+                if let status = s.browse.childrenRefusal {
+                    return json(status, ["code": "refused", "message": "not now"])
+                }
+                // A generated audiobook has `bookParts` parts.
+                let book = s.browse.libraries.contains { $0.generated && $0.kind == "audiobooks" && id / 100_000 == $0.id }
+                let bookParts = (0..<s.browse.bookParts).map { n -> [String: Any] in
+                    ["id": id * 10 + n, "library_id": id / 100_000, "kind": "part", "title": "Part \(n + 1)", "index": n + 1,
+                     "user_state": ["position_ms": 0, "watched": false, "play_count": 0]]
+                }
+                guard let items = children(id) ?? (book ? bookParts : nil) else { return notFound(request.path) }
                 return json(200, ["items": items.map { patched(s, $0) }])
             }
         case ("GET", 4, "items") where parts[3] == "related":
@@ -387,7 +415,7 @@ extension FixtureServer {
         let letter = letters[min(index * letters.count / max(library.count, 1), letters.count - 1)]
         let title = "\(letter) \(String(format: "%05d", index + 1))"
         return ["id": library.id * 100_000 + index, "library_id": library.id,
-                "kind": library.kind == "music" ? "artist" : "movie", "title": title, "sort_title": title,
+                "kind": library.kind == "music" ? "artist" : library.kind == "audiobooks" ? "audiobook" : "movie", "title": title, "sort_title": title,
                 "added_at": 1_761_300_000, "user_state": ["position_ms": 0, "watched": false, "play_count": 0]]
     }
 

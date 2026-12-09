@@ -28,6 +28,8 @@ public enum LibrarySort: String, CaseIterable, Hashable, Sendable {
     case lastPlayed = "last_played"
     /// The best file's bitrate (a show's: its episodes' average); tiles then show the file.
     case bitrate
+    /// An audiobook's first author, then its series in order.
+    case author
 
     public var title: String {
         switch self {
@@ -40,6 +42,7 @@ public enum LibrarySort: String, CaseIterable, Hashable, Sendable {
         case .duration: localized("Duration")
         case .lastPlayed: localized("Last played")
         case .bitrate: localized("Bitrate")
+        case .author: localized("Author")
         }
     }
 }
@@ -112,15 +115,15 @@ public struct LibraryParams: Hashable, Sendable {
     }
 
     /// What a library of `kind` can show: a sort it offers (else Title),
-    /// and for music no filters, which it has none of on the web, nor a
-    /// Collections tab.
+    /// and for music and audiobooks no filters, which they have none of on
+    /// the web, nor a Collections tab.
     public func valid(for kind: LibraryKind) -> LibraryParams {
         var out = self
         if !Self.sorts(for: kind).contains(sort) {
             out.sort = .title
             out.order = nil
         }
-        if kind == .music {
+        if kind == .music || kind == .audiobooks {
             if out.tab == .collections { out.tab = .library }
             out.watched = nil
             out.genre = nil
@@ -146,19 +149,20 @@ public struct LibraryParams: Hashable, Sendable {
     public static func sorts(for kind: LibraryKind) -> [LibrarySort] {
         switch kind {
         case .music: [.title, .added, .userRating, .lastPlayed]
+        case .audiobooks: [.title, .author, .year, .added]
         case .shows: [.title, .year, .added, .rating, .userRating, .release, .lastPlayed, .bitrate]
         default: [.title, .year, .added, .rating, .userRating, .release, .duration, .lastPlayed, .bitrate]
         }
     }
 
-    /// The tabs of a library of `kind`: music has no collections.
+    /// The tabs of a library of `kind`: music and audiobooks have no collections.
     public static func tabs(for kind: LibraryKind?) -> [LibraryTab] {
-        kind == .music ? [.recommended, .library] : LibraryTab.allCases
+        kind == .music || kind == .audiobooks ? [.recommended, .library] : LibraryTab.allCases
     }
 
     /// Titles A to Z; everything else newest, biggest or best first, as on the web.
     public static func defaultOrder(_ sort: LibrarySort) -> SortOrder {
-        sort == .title ? .ascending : .descending
+        sort == .title || sort == .author ? .ascending : .descending
     }
 
     /// `query` as the web's page reads it: unknown values fall back to the

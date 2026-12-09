@@ -271,6 +271,8 @@ public final class ItemModel: ObservableObject {
         case .album: return .album(s.id)
         case .track: return s.parentId.map { .album($0, track: s.id) }
         case .extra: return s.parentId.map { .item($0) }
+        case .audiobook: return .book(s.id)
+        case .part: return s.parentId.map { .book($0) }
         default: return nil
         }
     }

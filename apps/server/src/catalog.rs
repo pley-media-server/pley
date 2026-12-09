@@ -808,6 +808,12 @@ pub async fn extras(db: &Db, user_id: i64, parent_id: i64) -> sqlx::Result<Vec<I
     .await
 }
 
+/// An audiobook's first author as it sorts: case aside, and none for the
+/// scanner's Unknown Author (a book with no author tag or folder), so it
+/// sorts last with the books that have no author at all.
+const AUTHOR_SORT: &str =
+    "NULLIF(lower(CASE WHEN json_valid(i.authors) THEN json_extract(i.authors, '$[0]') END), 'unknown author')";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SortKey {
     Title,
@@ -821,6 +827,9 @@ pub enum SortKey {
     /// The best file's bitrate (a show's: its episodes' on average), of
     /// the files a filter's version is made of.
     Bitrate,
+    /// An audiobook's first author, then its series in order: what has
+    /// none comes last.
+    Author,
 }
 
 impl SortKey {
@@ -835,6 +844,7 @@ impl SortKey {
             "last_played" => SortKey::LastPlayed,
             "user_rating" => SortKey::UserRating,
             "bitrate" => SortKey::Bitrate,
+            "author" => SortKey::Author,
             _ => return None,
         })
     }
@@ -887,6 +897,7 @@ impl SortKey {
                 true,
             ),
             SortKey::Bitrate => ("(SELECT MAX(f.bitrate) FROM media_files f WHERE f.item_id = i.id)", true),
+            SortKey::Author => (AUTHOR_SORT, true),
         };
         (expr.into(), nullable)
     }
@@ -897,6 +908,13 @@ impl SortKey {
     /// so only ascending sorts of nullable columns need telling.
     fn order_by(self, kind: &str, descending: bool, files: FileFilter) -> String {
         let dir = if descending { "DESC" } else { "ASC" };
+        if self == SortKey::Author {
+            // An author's books by series and their place in it, either way.
+            return format!(
+                "({AUTHOR_SORT}) IS NULL, {AUTHOR_SORT} {dir}, i.series IS NULL, i.series COLLATE NOCASE ASC, \
+                 i.series_index IS NULL, i.series_index ASC, i.sort_title ASC"
+            );
+        }
         let (col, nullable) = self.column(kind, files);
         match (col.as_ref(), nullable) {
             ("i.sort_title", _) => format!("i.sort_title {dir}"),
@@ -2431,6 +2449,44 @@ mod tests {
         assert_eq!(state_of(&db, 2).await, ((0, false, 0), 0));
         mark(&db, 1, false).await;
         assert_eq!(state_of(&db, 1).await, ((0, false, 2), 1));
+    }
+
+    #[tokio::test]
+    async fn audiobooks_sort_by_author_then_series() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 7).await;
+        for (id, authors, series, index) in [
+            (1, Some(r#"["Zadie Smith"]"#), None, None),
+            (2, Some(r#"["ann Leckie"]"#), Some("Imperial Radch"), Some(2.0)),
+            (3, Some(r#"["Ann Leckie", "Someone Else"]"#), Some("Imperial Radch"), Some(1.0)),
+            (4, None, None, None),
+            (5, Some(r#"["Unknown Author"]"#), None, None),
+            (6, Some(r#"["Ann Leckie"]"#), Some("Imperial Radch"), None),
+            (7, Some("Ann Leckie"), None, None),
+        ] {
+            sqlx::query("UPDATE items SET authors = ?, series = ?, series_index = ? WHERE id = ?")
+                .bind(authors)
+                .bind(series)
+                .bind(index)
+                .bind(id)
+                .execute(&db.write)
+                .await
+                .unwrap();
+        }
+        let order = |descending: bool| {
+            let db = db.clone();
+            async move {
+                let q = LibraryQuery { sort: SortKey::Author, descending, ..LibraryQuery::all(1, "movie") };
+                library_items(&db, 1, &q).await.unwrap().0.iter().map(|r| r.id).collect::<Vec<_>>()
+            }
+        };
+        // The first author, case aside, then the series in order, a book
+        // without its place in it after those with one; no author (none,
+        // the scanner's Unknown Author, or authors that aren't JSON) last
+        // either way.
+        assert_eq!(order(false).await, vec![3, 2, 6, 1, 4, 5, 7]);
+        assert_eq!(order(true).await, vec![1, 3, 2, 6, 4, 5, 7]);
+        assert_eq!(SortKey::parse("author"), Some(SortKey::Author));
     }
 
     #[tokio::test]

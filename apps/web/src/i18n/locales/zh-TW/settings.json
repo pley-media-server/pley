@@ -37,7 +37,7 @@
     "countryHint": "用於影片的分級、設定檔的年齡限制，以及「發現」中「即將上映」的清單。",
     "metadata": {
       "title": "中介資料",
-      "description": "海報、簡介、評分、演職員和單集標題。",
+      "description": "海報、簡介、評分、演職人員和單集標題。",
       "tmdbKey": "TMDB API 金鑰",
       "tmdbKeyHint": "電影、合集和「修正比對」使用 TMDB。可在 <a>themoviedb.org/settings/api</a> 免費取得金鑰。沒有金鑰時，電影會保留檔名和本機封面，或使用其 NFO 檔案中的資訊。",
       "testTmdb": "測試 TMDB 金鑰",

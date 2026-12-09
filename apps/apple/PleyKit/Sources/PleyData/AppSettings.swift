@@ -196,6 +196,42 @@ public final class AppSettings: @unchecked Sendable {
         defaults.set(all, forKey: Self.prefix + "households")
     }
 
+    // MARK: Appearance
+
+    /// The theme and accent the profile picked on this device for the
+    /// server at `origin` (docs/THEMES.md): Midnight in its own accent when
+    /// it picked none, or an id this app doesn't know. Profile ids repeat
+    /// from one server to the next, so the server is part of the key.
+    public func palette(origin: String, profileId: Int) -> Palette {
+        let all = defaults.dictionary(forKey: Self.prefix + "appearance") as? [String: [String: String]]
+        let pick = all?[Self.viewKey(origin, profileId)]
+        return Palette(theme: PleyTheme.of(pick?["theme"]), accent: PleyAccent.of(pick?["accent"]))
+    }
+
+    /// Keeps `palette` as the profile's pick on this device; Midnight in
+    /// its own accent, what nothing kept shows, is kept as nothing.
+    public func setPalette(_ palette: Palette, origin: String, profileId: Int) {
+        var all = defaults.dictionary(forKey: Self.prefix + "appearance") as? [String: [String: String]] ?? [:]
+        var pick: [String: String] = [:]
+        if palette.theme != .default { pick["theme"] = palette.theme.rawValue }
+        if let accent = palette.accent { pick["accent"] = accent.rawValue }
+        all[Self.viewKey(origin, profileId)] = pick.isEmpty ? nil : pick
+        defaults.set(all, forKey: Self.prefix + "appearance")
+    }
+
+    /// The palette the app showed last: the next start's first screen, drawn
+    /// before the app knows who is signed in, shows it.
+    public var lastPalette: Palette {
+        get {
+            Palette(theme: PleyTheme.of(defaults.string(forKey: Self.prefix + "lastTheme")),
+                    accent: PleyAccent.of(defaults.string(forKey: Self.prefix + "lastAccent")))
+        }
+        set {
+            set(newValue.theme == .default ? nil : newValue.theme.rawValue, for: "lastTheme")
+            set(newValue.accent?.rawValue, for: "lastAccent")
+        }
+    }
+
     // MARK: Search
 
     /// The profile's last searches on the server at `origin`, newest first.
@@ -272,6 +308,34 @@ public final class AppSettings: @unchecked Sendable {
     public var downloadOnMobileData: Bool {
         get { bool("downloads.mobileData", or: false) }
         set { defaults.set(newValue, forKey: Self.prefix + "downloads.mobileData") }
+    }
+
+    // MARK: Audiobooks
+
+    /// How long the profile `profileId` of the server at `origin` listened
+    /// to audiobooks on this device, by day.
+    public func listening(origin: String, profileId: Int) -> ListeningLog {
+        guard let data = defaults.data(forKey: Self.listeningKey(origin: origin, profileId: profileId)) else {
+            return ListeningLog()
+        }
+        return (try? JSONDecoder().decode(ListeningLog.self, from: data)) ?? ListeningLog()
+    }
+
+    public func setListening(_ log: ListeningLog, origin: String, profileId: Int) {
+        defaults.set(try? JSONEncoder().encode(log), forKey: Self.listeningKey(origin: origin, profileId: profileId))
+    }
+
+    static func listeningKey(origin: String, profileId: Int) -> String {
+        prefix + "books.listening.\(origin).\(profileId)"
+    }
+
+    /// The speed audiobooks play at on this device, every book's (music always plays as recorded).
+    public var bookSpeed: Double {
+        get {
+            let speed = defaults.double(forKey: Self.prefix + "books.speed")
+            return speed > 0 ? speed : 1
+        }
+        set { defaults.set(newValue == 1 ? nil : newValue, forKey: Self.prefix + "books.speed") }
     }
 
     // MARK: Live TV

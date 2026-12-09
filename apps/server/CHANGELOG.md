@@ -16,11 +16,20 @@ describes how they are made.
   Mac's GPU.
 - On NVIDIA GPUs, burned-in subtitles stay on the GPU from decoding to
   encoding, and so does HDR made SDR where libplacebo doesn't tone map it.
+- Audiobook libraries sort by author, each author's books by series.
 
 ### Changed
 
 - HDR made SDR on the processor or on a Mac's GPU looks as it does with
   libplacebo, with more detail in highlights and truer colors.
+- Pley for iPhone and iPad may ask to manage the server, as Android's
+  phones do: an administrator allows it by ticking "Manage the server" as
+  the app signs in.
+
+### Fixed
+
+- Live TV channels keep playing past their first minute on LG TVs.
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
 
 ## [0.1.23] - 2026-12-06
 

@@ -88,7 +88,10 @@ public final class AppModel: ObservableObject, SnapshotCache {
     }
 
     @Published public private(set) var root: Root = .starting {
-        didSet { followLanguage() }
+        didSet {
+            followLanguage()
+            followAppearance()
+        }
     }
     /// The servers' navigation: a server's sign-in on top of the list.
     /// Bound to its `NavigationStack`, so Back pops it.
@@ -101,8 +104,22 @@ public final class AppModel: ObservableObject, SnapshotCache {
     @Published public private(set) var profilesAtStart = false
     /// Who the app acts as on the open server, when signed in.
     @Published public private(set) var user: User? {
-        didSet { followLanguage() }
+        didSet {
+            followLanguage()
+            followAppearance()
+            readListening()
+        }
     }
+    /// The theme and accent the screens draw in (docs/THEMES.md): the
+    /// profile's pick on this device while the app is inside it, Midnight
+    /// in its own accent outside one (the servers, signing in, "Who's
+    /// watching?"). At start, until the app knows who is signed in, the
+    /// palette shown last, so a start inside a profile draws its pick from
+    /// the first screen. The apps put it in their root's environment.
+    @Published public private(set) var palette: Palette = .default
+    /// How long the profile listened to audiobooks on this device, by day
+    /// (Listen's Listening Time and Streak).
+    @Published public private(set) var listening = ListeningLog()
     /// The language the app is shown in (docs/APPLE.md, "Languages"): the
     /// account's, else this device's, else the server's, else English. The
     /// apps put `locale` in their root's environment and remake their
@@ -124,7 +141,15 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// their views when it changes too.
     @Published public private(set) var serverFormats = DateTimeFormats()
     /// The server open, by the name it gave.
-    @Published public private(set) var server: ServerEntry?
+    @Published public private(set) var server: ServerEntry? {
+        didSet {
+            followAppearance()
+            readListening()
+        }
+    }
+    /// Where the open server signs apps in, as the session read it: `nil`
+    /// until it has (a start without the network).
+    @Published public private(set) var serverMetadata: ServerMetadata?
     /// Why the servers or sign-in show by themselves (a sign-in that ended,
     /// the last server not answering at start); the screen clears it.
     @Published public var notice: String?
@@ -308,6 +333,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         self.playerSetup = playerSetup
         self.settings = settings
         self.tv = tv
+        palette = settings.lastPalette
         shell = ShellModel(settings: settings, tv: tv)
         nowPlaying = NowPlayingCenter(system: playerSetup.nowPlaying())
         self.eventSignals = eventSignals
@@ -598,6 +624,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         if server?.origin == entry.origin {
             goOnline()
             server = nil
+            serverMetadata = nil
             showServerFormats(DateTimeFormats())
             user = nil
             requests.reset()
@@ -605,14 +632,21 @@ public final class AppModel: ObservableObject, SnapshotCache {
     }
 
     /// Signs in again on the open server, for the scopes this sign-in came
-    /// before (requests, approvals): its sign-in shows over the servers,
-    /// saying why. Signing in brings the app back with the new scopes.
-    public func signInAgain() {
+    /// before (requests, approvals, managing the server): its sign-in shows
+    /// over the servers, saying why (`notice`; requests' by default).
+    /// Signing in brings the app back with the new scopes.
+    public func signInAgain(notice: String? = nil) {
         guard let server else { return }
         Task { await closePlayer() }
-        notice = RequestWords.signInNotice
+        self.notice = notice ?? RequestWords.signInNotice
         root = .servers
         signingIn = [server]
+    }
+
+    /// Asks the server again who the profile is, after it stopped letting
+    /// the app manage it (the role taken away elsewhere): Me then says so.
+    public func recheckUser() async {
+        if let api = await session.api, let fresh = try? await api.me() { user = fresh }
     }
 
     /// Signing in again was given up: the app as it was.
@@ -824,6 +858,45 @@ public final class AppModel: ObservableObject, SnapshotCache {
         if tv { shell.select(.nowPlaying) }
     }
 
+    /// Plays `book`'s `parts` (its children, in order) from the one at
+    /// `start`, `atMs` into it, at the books' speed. A video or Live TV
+    /// playing closes first.
+    public func playBook(_ book: ItemSummary, parts: [ItemSummary], start: Int = 0, atMs: Int = 0) async {
+        let playable = parts.filter { $0.kind == .part }
+        guard !playable.isEmpty, user != nil else { return }
+        let from = parts.indices.contains(start) ? playable.firstIndex { $0.id == parts[start].id } ?? 0 : 0
+        plays += 1
+        closeLivePlayer()
+        await closePlayer()
+        music.setSpeed(settings.bookSpeed)
+        music.play(book: book, parts: playable, start: from, atMs: atMs)
+        if tv { shell.select(.nowPlaying) }
+    }
+
+    /// The listening log of the profile signed in, read again for another profile or server.
+    private func readListening() {
+        guard let user, let origin = server?.origin else {
+            listening = ListeningLog()
+            return
+        }
+        listening = settings.listening(origin: origin, profileId: user.id)
+    }
+
+    /// `ms` of a book heard now, added to the profile's listening.
+    private func addListening(ms: Int) {
+        guard let user, let origin = server?.origin else { return }
+        var log = settings.listening(origin: origin, profileId: user.id)
+        log.add(ms: ms, at: playerSetup.clock.wall())
+        settings.setListening(log, origin: origin, profileId: user.id)
+        listening = log
+    }
+
+    /// The books' speed on this device, kept for the next book.
+    public func setBookSpeed(_ speed: Double) {
+        music.setSpeed(speed)
+        settings.bookSpeed = music.bookSpeed
+    }
+
     private func makeMusic() -> MusicPlayback {
         let setup = playerSetup
         let environment = MusicEnvironment(
@@ -839,8 +912,12 @@ public final class AppModel: ObservableObject, SnapshotCache {
                 guard let self, let user = self.user, let origin = await self.session.origin else { return nil }
                 return self.lateReports(origin: origin, profileId: user.id)
             },
-            clock: setup.clock, outputs: setup.musicOutputs, random: setup.random, deviceName: setup.deviceName())
+            clock: setup.clock, outputs: setup.musicOutputs, random: setup.random, deviceName: setup.deviceName(),
+            chapters: { [weak self] id in await self?.partChapters(id) ?? [] },
+            local: { [weak self] in self?.downloads.local },
+            listened: { [weak self] ms in self?.addListening(ms: ms) })
         let music = MusicPlayback(environment: environment)
+        music.setSpeed(settings.bookSpeed)
         music.onChange = { [weak self] state in self?.musicChanged(state) }
         return music
     }
@@ -850,16 +927,36 @@ public final class AppModel: ObservableObject, SnapshotCache {
         playbackChanged()
         followBackground()
         guard state.active else {
-            nowPlaying.release(.music)
+            releaseMusicNowPlaying()
             return
         }
         let info = musicInfo(state)
-        if nowPlaying.owner == .music {
-            nowPlaying.update(.music, info: info)
+        let owner = musicOwner
+        if nowPlaying.owner == owner {
+            nowPlaying.update(owner, info: info)
+        } else if nowPlaying.owner == .music || nowPlaying.owner == .book {
+            // A book after music, or music after a book: its own commands.
+            takeMusicNowPlaying()
         } else if player == nil, livePlayer == nil, state.playing || nowPlaying.owner == nil {
             // Music played last: it owns Now Playing.
-            nowPlaying.take(.music, info: info) { [weak self] event in self?.musicCommand(event) }
+            takeMusicNowPlaying()
         }
+    }
+
+    /// Who music is in the system's Now Playing: a book has its own commands.
+    private var musicOwner: NowPlayingCenter.Owner { music.state.isBook ? .book : .music }
+
+    private func takeMusicNowPlaying() {
+        nowPlaying.take(musicOwner, info: musicInfo(music.state)) { [weak self] event in self?.musicCommand(event) }
+    }
+
+    private func updateMusicNowPlaying() {
+        nowPlaying.update(musicOwner, info: musicInfo(music.state))
+    }
+
+    private func releaseMusicNowPlaying() {
+        nowPlaying.release(.music)
+        nowPlaying.release(.book)
     }
 
     private func musicCommand(_ event: RemoteEvent) {
@@ -869,17 +966,49 @@ public final class AppModel: ObservableObject, SnapshotCache {
         case .toggle: music.toggle()
         case .next: music.next()
         case .previous: music.previous()
-        case .seek(let ms): music.seek(toMs: ms)
-        case .skip(let seconds): music.seek(toMs: music.positionMs + seconds * 1000)
+        case .seek(let ms):
+            // A book with chapters shows the chapter: a place in it.
+            let window = Self.nowPlayingWindow(music.state, positionMs: music.positionMs)
+            music.seek(toMs: window.startMs + ms)
+        case .skip(let seconds): music.skip(seconds: seconds)
         }
         // The place moved without the state changing: the system's clock follows.
-        nowPlaying.update(.music, info: musicInfo(music.state))
+        updateMusicNowPlaying()
     }
 
     private func musicInfo(_ state: MusicState) -> NowPlayingInfo {
-        NowPlayingInfo(title: state.track?.title ?? "", artist: state.artist, album: state.album,
-                       durationMs: state.durationMs, elapsedMs: music.positionMs, rate: state.playing ? 1 : 0,
-                       kind: .audio, artwork: picture(state.artPath), artworkPath: state.artPath)
+        // A book's place as its state was made from: just after a seek the
+        // output may still say where it was.
+        let at = state.isBook ? music.progress.positionMs : music.positionMs
+        let window = Self.nowPlayingWindow(state, positionMs: at)
+        var info = NowPlayingInfo(title: window.title ?? state.track?.title ?? "", artist: state.artist,
+                                  album: state.album, durationMs: window.durationMs,
+                                  elapsedMs: max(at - window.startMs, 0),
+                                  rate: state.playing ? state.speed : 0, kind: .audio,
+                                  artwork: picture(state.artPath), artworkPath: state.artPath)
+        info.defaultRate = state.speed
+        return info
+    }
+
+    /// What the system's Now Playing shows of the part playing at
+    /// `positionMs`: in a book with chapters, the chapter (its title, its
+    /// start and length), as Prologue does, since an .m4b's one part is the
+    /// whole book; else the whole track.
+    public nonisolated static func nowPlayingWindow(_ state: MusicState, positionMs: Int)
+        -> (title: String?, startMs: Int, durationMs: Int) {
+        guard state.isBook, let at = state.chapterIndex(at: positionMs) else { return (nil, 0, state.durationMs) }
+        let chapter = state.chapters[at]
+        let title = BookWords.chapterTitle(chapter, index: at)
+        return (title, chapter.startMs, max(state.chapterEnd(at) - chapter.startMs, 0))
+    }
+
+    /// A part's chapters: its file's, from the server (or what was saved),
+    /// else its download's details.
+    private func partChapters(_ id: Int) async -> [Chapter] {
+        if !offline, let found = try? await cached(SnapshotKeys.item(id), { try await $0.item(id) }) {
+            return found.files.first?.chapters ?? []
+        }
+        return await downloads.local?.detail(id)?.files.first?.chapters ?? []
     }
 
     /// Follows the video playing for the system's Now Playing, which it owns
@@ -888,7 +1017,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
     private func follow(_ controller: PlaybackController) {
         playbackChanged()
         #if os(tvOS)
-        nowPlaying.release(.music)
+        releaseMusicNowPlaying()
         playerWatch = nil
         #else
         videoShown = nil
@@ -983,7 +1112,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// What Now Playing shows, read again (a picture came).
     private func showAgain() {
         switch nowPlaying.owner {
-        case .music?: nowPlaying.update(.music, info: musicInfo(music.state))
+        case .music?, .book?: updateMusicNowPlaying()
         case .video?:
             if let player { videoChanged(player) }
         case .live?:
@@ -1005,7 +1134,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         }
         #endif
         if player == nil, livePlayer == nil, nowPlaying.owner == nil, music.active {
-            nowPlaying.take(.music, info: musicInfo(music.state)) { [weak self] event in self?.musicCommand(event) }
+            takeMusicNowPlaying()
         }
     }
 
@@ -1034,8 +1163,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
         }
     }
 
-    /// Music, or a video in Picture in Picture, playing in the background
-    /// keeps the event stream, so the profile's remotes reach it, as on
+    /// Music, or a video in Picture in Picture or on AirPlay, playing in the
+    /// background keeps the event stream, so the profile's remotes reach it, as on
     /// Android; once it ends or music pauses, the system suspends the app,
     /// and the stream goes until something plays or the app is back.
     private func followBackground() {
@@ -1044,9 +1173,11 @@ public final class AppModel: ObservableObject, SnapshotCache {
     }
 
     /// Music plays, or loads its next track meanwhile, or a video goes on in
-    /// Picture in Picture: its session keeps the controls it declared.
+    /// Picture in Picture or on a TV through AirPlay: its session keeps the
+    /// controls it declared.
     private var playsInBackground: Bool {
         music.state.playing || music.state.loading || (pictureInPicture && player != nil)
+            || player?.playsOnAirPlay == true
     }
 
     /// A change this app made itself: the other screens showing it follow.
@@ -1061,8 +1192,10 @@ public final class AppModel: ObservableObject, SnapshotCache {
         Task { [weak self] in
             guard let self, let api = await self.session.api, self.eventsRunning else { return }
             // What this device takes says whether Live TV shows: not known yet (a sign-in, another
-            // profile), it is read first, so the stream opens once, saying it.
-            if self.shell.liveTv == nil, let summary = try? await self.live.summary(), self.user != nil {
+            // profile), it is read first, so the stream opens once, saying it. A read that answered
+            // meanwhile (`loadLiveTv`'s) may be newer: it stays.
+            if self.shell.liveTv == nil, let summary = try? await self.live.summary(), self.user != nil,
+               self.shell.liveTv == nil {
                 self.shell.setLiveTv(summary)
             }
             guard self.eventsRunning else { return }
@@ -1161,7 +1294,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         if music.sessionId == id {
             music.obey(command, for: id)
             // The place may have moved without the state changing: the system's clock follows.
-            nowPlaying.update(.music, info: musicInfo(music.state))
+            updateMusicNowPlaying()
         }
         player?.obey(command, for: id)
         livePlayer?.obey(command, for: id)
@@ -1410,6 +1543,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         guard case .some(.none) = outcome, offline, let user else { return false }
         stopReconnecting()
         offline = false
+        serverMetadata = await session.metadata
         if let api = await session.api, let fresh = try? await api.me() { self.user = fresh }
         let info = await session.serverInfo
         serverLanguage = (info != nil, info?.language)
@@ -1454,6 +1588,34 @@ public final class AppModel: ObservableObject, SnapshotCache {
         let caps = caps
         downloads.signedIn(DownloadScope(origin: origin, profileId: user.id, api: api, tokens: tokens,
                                          caps: { await caps.warmUp().report }))
+    }
+
+    // MARK: Appearance
+
+    /// The palette for where the app is: the profile's pick inside it, else
+    /// Midnight; kept as the one shown last, for the next start.
+    private func followAppearance() {
+        let shown: Palette
+        switch root {
+        case .starting:
+            return
+        case .signedIn:
+            guard let user, let origin = server?.origin else { return }
+            shown = settings.palette(origin: origin, profileId: user.id)
+        case .servers, .profiles:
+            shown = .default
+        }
+        if shown != palette { palette = shown }
+        settings.lastPalette = shown
+    }
+
+    /// The profile picks `palette` on this device (Appearance): it shows at
+    /// once, everywhere, and is kept for the profile on this server.
+    public func pick(_ palette: Palette) {
+        guard root == .signedIn, let user, let origin = server?.origin else { return }
+        settings.setPalette(palette, origin: origin, profileId: user.id)
+        self.palette = palette
+        settings.lastPalette = palette
     }
 
     // MARK: Language
@@ -1756,6 +1918,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
             await images.empty()
         }
         let info = await session.serverInfo
+        serverMetadata = await session.metadata
         serverLanguage = (info != nil, info?.language)
         if info?.language != nil { languageRouteMissing = false }
         followLanguage()

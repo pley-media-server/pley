@@ -210,15 +210,16 @@ Apps sign in on Pley's own page with OAuth 2.1.
   allows them: approving requests (`approvals`), seeing and stopping
   everyone's streams (`activity`, which only Pley for Home Assistant asks
   for), and managing the server's libraries, accounts and invitations, with
-  its dashboard (`server`, which Android's phones ask for). Whatever holds
-  such a token can do as much, so whoever controls a Home Assistant an
-  administrator signed in can see what everyone plays and stop it, and
-  whoever holds an administrator's phone signed in with `server` can change
-  who may sign in and what they see. No app reads or changes what holds the
-  server's keys and passwords: its settings, network and transcoder, Radarr
-  and Sonarr, backups and Live TV's sources stay with the web app, as does
-  Live TV's lineup, and no answer an app can reach carries a key, a
-  password or a provider's address (tests/app_tokens.rs checks every one).
+  its dashboard (`server`, which Android's phones, iPhones and iPads ask
+  for). Whatever holds such a token can do as much, so whoever controls a
+  Home Assistant an administrator signed in can see what everyone plays
+  and stop it, and whoever holds an administrator's phone signed in with
+  `server` can change who may sign in and what they see. No app reads or
+  changes what holds the server's keys and passwords: its settings,
+  network and transcoder, Radarr and Sonarr, backups and Live TV's sources
+  stay with the web app, as does Live TV's lineup, and no answer an app
+  can reach carries a key, a password or a provider's address
+  (tests/app_tokens.rs checks every one).
   Such a token can't change the account's own name, password, PIN or
   two-step sign-in, nor see or sign out its devices and apps, nor take the
   account's own role, which whoever holds a lost phone could otherwise take
@@ -789,8 +790,9 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
 
 - It is native and shows no web pages.
 - It holds app tokens only, with a viewer's rights whoever signs in (and,
-  for an administrator who allows it, approving requests): never a
-  session or a password.
+  for an administrator who allows it, approving requests and, on iPhone
+  and iPad, managing the server, never with a code): never a session or a
+  password.
 - iPhone, iPad and Mac sign in on the server's own page in the system's
   sign-in sheet (`ASWebAuthenticationSession`), with PKCE (S256), a `state`
   the answer must repeat and the `iss` the server names (RFC 9207), which
@@ -829,10 +831,12 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
 - Only the system's certificate authorities are trusted.
 - On iPhone, iPad and Mac the app registers no URL scheme: the sign-in
   sheet catches its return address (`app.pley.apple:/oauth/callback`)
-  itself. Another app could register that scheme and start a sign-in of
-  its own in a browser; the server's consent page, which names the app and
-  what it asks for, must still be allowed by someone signed in, and PKCE
-  keeps a code from the real app's sheet for that sheet. Apple TV registers
+  itself. Another app could register that scheme, start a sign-in as Pley
+  for iPhone and iPad in a browser and get its token, `server` included,
+  if the person ticks it: the server's consent page, which names the app
+  and what it asks for, must still be allowed by someone signed in, so
+  allow a sign-in only when you started it. PKCE keeps a code from the
+  real app's sheet for that sheet. Apple TV registers
   the scheme for its Top Shelf links, which the app signs and checks before
   opening one.
 - Picture subtitles (PGS, DVB, VobSub) are bounded in what a crafted file

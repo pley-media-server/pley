@@ -258,6 +258,30 @@ private func snapshotFolder() -> URL {
         #expect(downloads.removed == [101])
     }
 
+    @Test func aBookThatGainedAPartOffersToDownloadIt() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addLibrary(id: 7, name: "Books", kind: "audiobooks", count: 3)
+        server.setBookParts(2)
+        let downloads = FakeDownloads()
+        let app = try await signedIn(server, downloads: downloads)
+        let model = BookModel(app: app, itemId: 700_001)
+        await model.load()
+        #expect(model.downloadButton == .download)
+        downloads.entries = [7_000_010, 7_000_011].map {
+            DownloadEntry(itemId: $0, fileId: 1, kind: .part, title: "Part", sizeBytes: 1_000,
+                          downloadedBytes: 1_000, state: .done)
+        }
+        #expect(model.downloadButton == .downloaded)
+
+        // The server has a third part now: Download fetches it.
+        server.setBookParts(3)
+        await model.load()
+        #expect(model.downloadButton == .download)
+        await model.download()
+        #expect(downloads.asked == [[7_000_010, 7_000_011, 7_000_012]])
+    }
+
     @Test func aShowsPageDownloadsTheSeasonShown() async throws {
         let server = try await fixture()
         defer { server.stop() }

@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -23,6 +24,8 @@ struct ArtworkTile: View {
     let open: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
     @State private var hovering = false
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -121,7 +124,7 @@ struct ArtworkTile: View {
         if tile.unwatched > 0 {
             Text(verbatim: "\(tile.unwatched)")
                 .font(.caption2.bold().monospacedDigit())
-                .foregroundStyle(.white)
+                .foregroundStyle(palette[.accentFg])
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(Color.accentColor, in: Capsule())
@@ -129,7 +132,7 @@ struct ArtworkTile: View {
         } else if tile.watched {
             Image(systemName: "checkmark.circle.fill")
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, Color.accentColor)
+                .foregroundStyle(palette[.accentFg], Color.accentColor)
                 .font(.body)
                 .padding(6)
         }
@@ -143,7 +146,7 @@ struct ArtworkTile: View {
             if !tile.subtitle.isEmpty {
                 Text(tile.subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
             }
         }

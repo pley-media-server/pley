@@ -363,7 +363,15 @@ async fn channels_guide_favourites_and_connections() {
     assert_eq!(provider.most.load(Ordering::SeqCst), 1, "never more than the one connection at once");
     assert_eq!(provider.opened.load(Ordering::SeqCst), 2);
 
-    let summary = app.get("/api/live", &bob).await.body;
+    // A stream reader's channel is noted as watched in the background.
+    let mut summary = app.get("/api/live", &bob).await.body;
+    for _ in 0..50 {
+        if summary["recent"] != json!([]) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        summary = app.get("/api/live", &bob).await.body;
+    }
     assert_eq!(summary["available"], true);
     assert_eq!(summary["recent"], json!([one_id]));
 
@@ -740,6 +748,104 @@ async fn changing_channels_frees_the_connection_the_old_stream_still_holds() {
     assert_eq!(first[4], 2, "Two's packets");
     drop(one_reader);
     assert_eq!(provider.most.load(Ordering::SeqCst), 1, "never more than the one connection at once");
+}
+
+/// The stream readers of `channel` the administrators' view counts.
+async fn stream_readers(app: &TestApp, admin: &str, channel: i64) -> usize {
+    let tuners = app.get("/api/live/tuners", admin).await.body;
+    let tuner = tuners.as_array().unwrap().iter().find(|t| t["channel_id"] == channel);
+    tuner.map_or(0, |t| t["viewers"].as_array().unwrap().iter().filter(|v| v["kind"] == "stream").count())
+}
+
+#[tokio::test]
+async fn a_stream_read_twice_under_one_id_stays_watched_while_either_is_read() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let source = json!({"name": "Provider", "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 1});
+    assert_eq!(app.post("/api/live/sources", &admin, source).await.status, StatusCode::CREATED);
+    wait_until_read(&app, &admin).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+
+    // As an LG TV's player starts: the stream asked for twice, one read on,
+    // the other let go after a few packets; either may be the one kept.
+    for keep_first in [true, false] {
+        let asked = app.post(&format!("/api/live/channels/{one}/watch"), &admin, json!({"client_id": "tv"})).await;
+        assert!(asked.status.is_success(), "{:?}", asked.body);
+        let (status, body) = open_stream(&app, &admin, one, "tv-stream").await;
+        assert_eq!(status, StatusCode::OK);
+        let (_, first) = first_bytes(body).await;
+        let (status, body) = open_stream(&app, &admin, one, "tv-stream").await;
+        assert_eq!(status, StatusCode::OK);
+        let (_, second) = first_bytes(body).await;
+        assert_eq!(stream_readers(&app, &admin, one).await, 2);
+        let kept = if keep_first {
+            drop(second);
+            first
+        } else {
+            drop(first);
+            second
+        };
+        for _ in 0..50 {
+            if stream_readers(&app, &admin, one).await < 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        // The stream still read is counted, which keeps the watch session it
+        // reads for, and with it the channel's connection.
+        assert_eq!(stream_readers(&app, &admin, one).await, 1, "keep_first: {keep_first}");
+        let session = asked.body["session_id"].as_str().unwrap();
+        let tuners = app.get("/api/live/tuners", &admin).await.body;
+        assert!(tuners[0]["viewers"].as_array().unwrap().iter().any(|v| v["session_id"] == session));
+        drop(kept);
+        for _ in 0..50 {
+            if stream_readers(&app, &admin, one).await == 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn devices_change_channels_back_and_forth_on_one_connection() {
+    let (base, provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let source = json!({"name": "Provider", "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 1});
+    assert_eq!(app.post("/api/live/sources", &admin, source).await.status, StatusCode::CREATED);
+    wait_until_read(&app, &admin).await;
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let (one, two) = (channels[0]["id"].as_i64().unwrap(), channels[1]["id"].as_i64().unwrap());
+
+    // A TV changes channel and back, each stream asked for before the one
+    // before it closed: each time, the new channel has the connection.
+    let mut readers = Vec::new();
+    for (channel, packet) in [(one, 1), (two, 2), (one, 1)] {
+        let asked = app.post(&format!("/api/live/channels/{channel}/watch"), &admin, json!({"client_id": "tv"})).await;
+        assert!(asked.status.is_success(), "{:?}", asked.body);
+        let (status, body) = open_stream(&app, &admin, channel, "tv-stream").await;
+        assert_eq!(status, StatusCode::OK);
+        let (first, reader) = first_bytes(body).await;
+        assert_eq!(first[4], packet);
+        readers.push(reader);
+        let other = if channel == one { two } else { one };
+        assert_eq!(stream_readers(&app, &admin, channel).await, 1);
+        assert_eq!(stream_readers(&app, &admin, other).await, 0);
+    }
+
+    // A second device of the same account reads the channel too, under its
+    // own id, and the TV asking for it again doesn't end it.
+    let (status, body) = open_stream(&app, &admin, one, "phone-stream").await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, phone) = first_bytes(body).await;
+    assert_eq!(stream_readers(&app, &admin, one).await, 2);
+    let asked = app.post(&format!("/api/live/channels/{one}/watch"), &admin, json!({"client_id": "tv"})).await;
+    assert!(asked.status.is_success(), "{:?}", asked.body);
+    assert_eq!(stream_readers(&app, &admin, one).await, 2);
+    assert_eq!(provider.most.load(Ordering::SeqCst), 1, "never more than the one connection at once");
+    drop((readers, phone));
 }
 
 #[tokio::test]

@@ -8,6 +8,25 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Manage server on iPhone and iPad, under Me, for an administrator: the dashboard (what
+  plays, with Stop, the server's load and network, the transcoder, everyone's plays and
+  storage), the libraries, accounts and profiles, and invitations.
+- Themes: Settings → Appearance picks one of the nine themes and an accent over it, kept for
+  each profile on this device.
+- Audiobooks on iPhone, iPad and Mac: Listen's Audiobooks with Continue Listening, a book's page
+  with its parts or chapters, and a player with chapter skips, 15 and 30 second skips, speeds
+  from 0.75× to 3×, the chapter on the lock screen, and AirPlay. Books download to listen
+  offline. Listen's Audiobooks has a search, today's listening time and your streak,
+  each book's time left in Continue Listening, and your downloaded books; an audiobook
+  library sorts by author.
+- Home opens on a banner of new and top rated titles, with Play, My List and Details, and on
+  iPhone, iPad and Mac its rows have larger titles and rounder pictures. On Apple TV, left and
+  right turn the banner, and it gives way to the title you rest on once you move down to the
+  rows.
+- Search, before anything is typed, shows a library's genres to browse, and on iPhone, iPad
+  and Mac your recent searches as chips and Discover as a card.
+- A library's title is a menu that switches to another library, and Filter has a dot while a
+  filter is on.
 - A library's collections are grouped by category, with a filter by
   category, and a collection's page shows its category. A row's See
   all, and on iPhone, iPad and Mac its title, opens its collection, and
@@ -39,7 +58,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   on this device only.
 - Choose who's watching from the household's profiles, with the profile's
   PIN when it has one.
-- A tab bar on iPhone, a sidebar on iPad and Mac, and tabs across the top on
+- A tab bar on iPhone, a sidebar on iPad and Mac, and a rail down the left on
   Apple TV; your profile, servers and sign-out are under Me.
 - Home shows your rows with their posters, moved through with the remote
   on Apple TV.
@@ -156,9 +175,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   "Send something here with Play on…"
 - When the server has video transcoding turned off, the Quality menu
   offers only Original.
+- On Apple TV:
+  - Home shows the backdrop of the title you rest on behind the page.
 
 ### Changed
 
+- The remote bar says what plays first, then "Playing on" or "Paused on" the device.
+- The Playlists tab on iPhone and Apple TV is now Listen: recently played albums, your
+  playlists (video ones marked), artists and your music libraries.
 - Skip Intro and Skip Credits show by themselves for 8 seconds as an intro
   or the credits begin, then only with the player's controls, so they no
   longer sit over the picture, or hold Apple TV's focus, for the whole
@@ -181,9 +205,27 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Version picker shows; Version names the edition, with the picture, codec
   and size in its menu; and Audio and Subtitles show their choice on one
   line.
+- On iPhone: Library takes the place of the Libraries tab. A tap opens a menu of your
+  libraries and Live TV, and the tab takes the name of the one you chose.
+- On Apple TV:
+  - It looks as the other TV apps do: a rail down the left in place of the tab bar, with
+    the first six libraries and Libraries for more, an accent ring around the tile you're
+    on, Play filled and the other buttons outlined squares, and the rating and quality
+    boxed. A library's title switches to another, or puts them in order with Edit order.
+  - A library's page has more room: its top scrolls away with the titles, the letters run
+    down the right of the screen, and the posters fill its width.
+  - Who's watching has Sign out, so a profile that needs its password can be signed in to
+    with a code, and its profiles sit in the middle of the screen as round pictures that
+    grow with the focus.
+  - Pages leave less empty space at their sides.
+  - In Settings, Switch profile, History, Servers, Sign out, Diagnostics and About are
+    rows like the settings under them, each with its symbol, and Sign out is in red.
 
 ### Fixed
 
+- Coming back to Pley always brings its screens up to date.
+- A video playing on a TV through AirPlay goes on when you leave Pley or
+  lock the iPhone or iPad.
 - Music playing here pauses once Play on… sends something to another
   device, rather than playing in both places.
 - Up Next no longer comes during credits that something follows (an
@@ -193,3 +235,5 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a show, 單集 for an episode, 藝人 for an artist, 類型 for a genre, 項目
   for an item and 設定檔 for a Dolby Vision profile, and quotes with 「」.
 - Simplified Chinese calls an artist 艺人 everywhere.
+- In Simplified and Traditional Chinese, a title's Cast row is named for its
+  actors, and a crew member without a named role is called 工作人员/工作人員.

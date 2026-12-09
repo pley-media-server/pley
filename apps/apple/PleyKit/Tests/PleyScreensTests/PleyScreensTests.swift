@@ -453,6 +453,30 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
         }
     }
 
+    @Test func anotherProfilesHomeStopsTheLastOnesTopRatedRows() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let store = MemoryTokenStore()
+        try await keepSignIn(server, in: store)
+        let app = app(store, servers: [SavedServer(origin: server.origin, name: "Living Room", lastUsed: Date())])
+        await app.start()
+        // The banner's loop asks library 1, then 2, for their Top Rated rows:
+        // it waits on library 1 until the next profile's Home has loaded.
+        server.hold(path: "/api/libraries/1/hubs", method: "GET")
+        let home = HomeModel(app: app)
+        await home.reload()
+        // The next profile sees only Music, so its Home asks no library's rows.
+        server.removeLibrary(id: 1)
+        server.removeLibrary(id: 2)
+        let profiles = ProfilesModel(app: app)
+        await profiles.load()
+        await profiles.choose(try #require(profiles.profiles.first { $0.name == "Kids" }))
+        await home.reload()
+        server.release(path: "/api/libraries/1/hubs", method: "GET")
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(server.requests("/api/libraries/2/hubs").isEmpty)
+    }
+
     @Test func homeShowsTheRowsWithPosters() async throws {
         let server = try await fixture()
         defer { server.stop() }

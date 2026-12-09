@@ -46,11 +46,14 @@ struct RootView: View {
         // Picture in Picture puts the player away and keeps the playback.
         .fullScreenCover(item: Binding(get: { app.playerShown },
                                        set: { if $0 == nil, !app.pictureInPicture { Task { await app.closePlayer() } } })) { controller in
+            // Players stay dark: a light theme's player is its dark twin's.
             PlayerScreen(app: app, controller: controller)
+                .themed(app.palette.player)
         }
         .fullScreenCover(item: Binding(get: { app.livePlayer },
                                        set: { if $0 == nil { app.closeLivePlayer() } })) { model in
             LivePlayerScreen(app: app, model: model)
+                .themed(app.palette.player)
         }
         .onChange(of: app.player?.id) {
             PictureInPictureKeeper.shared.playerChanged(app.player?.player)
@@ -68,6 +71,8 @@ struct RootView: View {
         }
         // SwiftUI looks the words up in the language shown.
         .environment(\.locale, app.locale)
+        // The profile's theme, Midnight outside a profile (docs/THEMES.md).
+        .themed(app.palette)
     }
 
     /// Going to the background pauses, and the system gives the pause's

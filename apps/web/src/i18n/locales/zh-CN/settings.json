@@ -37,7 +37,7 @@
     "countryHint": "用于影片的分级、配置文件的年龄限制，以及“发现”中“即将上映”的列表。",
     "metadata": {
       "title": "元数据",
-      "description": "海报、简介、评分、演职员和分集标题。",
+      "description": "海报、简介、评分、演职人员和分集标题。",
       "tmdbKey": "TMDB API 密钥",
       "tmdbKeyHint": "电影、合集和“修正匹配”使用 TMDB。可在 <a>themoviedb.org/settings/api</a> 免费获取密钥。没有密钥时，电影会保留文件名和本地封面，或使用其 NFO 文件中的信息。",
       "testTmdb": "测试 TMDB 密钥",

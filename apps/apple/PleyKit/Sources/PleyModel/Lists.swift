@@ -297,6 +297,8 @@ extension Words {
                 .filter { !$0.isEmpty }.joined(separator: " — ")
         case .track:
             return [item.title, item.grandparentTitle ?? ""].filter { !$0.isEmpty }.joined(separator: " — ")
+        case .part:
+            return [item.parentTitle ?? "", item.title].filter { !$0.isEmpty }.joined(separator: " — ")
         default:
             return item.year.map { "\(item.title) (\($0))" } ?? item.title
         }
