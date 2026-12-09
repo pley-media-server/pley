@@ -231,7 +231,7 @@ export function SectionPage(p: {
   shift += p.extraShift ?? 0;
   if (hold !== null) shift = hold;
   // What scrolls above the clip line is cut off by a box that starts there, as the grid's viewport is:
-  // a 2019 Samsung set's engine leaves the scrolling content unclipped by clip-path.
+  // on a 2019 Samsung set, clip-path left the rows on screen where the grid's box cut them off.
   const clip = shift > 0 && p.clipAbove !== undefined ? p.clipAbove : 0;
   const near = positions.filter(({ section, y: sy }) => sy + section.height >= shift - SCREEN && sy <= shift + 2 * SCREEN);
   const jump = shown.current !== null && Math.abs(shift - shown.current) > SCREEN;
