@@ -81,6 +81,8 @@ let heard: string[];
 let failed: number[];
 /** The seeks the session heard of as slow (still loading), not refused. */
 let slow: number[];
+/** How each seek the session heard of failed, as the server's log will say. */
+let hows: (string | undefined)[];
 let engine: AvplayEngine;
 
 beforeEach(() => {
@@ -91,6 +93,7 @@ beforeEach(() => {
   heard = [];
   failed = [];
   slow = [];
+  hows = [];
   // A set before 2020 (Tizen 5), whose AVPlay starts streams at their first segment.
   engine = new AvplayEngine(document.createElement("div"), false, true);
   const listener: EngineListener = {
@@ -98,9 +101,10 @@ beforeEach(() => {
     firstFrame: () => heard.push("firstFrame"),
     error: (e) => heard.push(`error ${e.kind}`),
     tracks: () => undefined,
-    seekFailed: (ms, s) => {
+    seekFailed: (ms, s, how) => {
       failed.push(ms);
       if (s) slow.push(ms);
+      hows.push(how);
     },
   };
   engine.setListener(listener);
@@ -128,6 +132,7 @@ describe("AVPlay's seeks", () => {
     expect(engine.status()).toBe("buffering");
     fake.endSeek();
     expect(failed).toEqual([1_200_000]);
+    expect(hows).toEqual(["SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED"]);
     expect(engine.status()).toBe("ready");
     // Where it really is, not where it was asked to go.
     expect(engine.positionMs()).toBe(60_000);
@@ -145,6 +150,7 @@ describe("AVPlay's seeks", () => {
     fake.player.listener!.onbufferingcomplete!();
     vi.advanceTimersByTime(3_500);
     expect(failed).toEqual([1_200_000]);
+    expect(hows).toEqual(["SEEK_NOT_LANDED"]);
   });
 
   it("says nothing of a seek that landed", () => {
@@ -166,6 +172,7 @@ describe("AVPlay's seeks", () => {
     expect(failed).toEqual([1_200_000]);
     // Still loading: a slow network, not a refusal to remember for the kind of file.
     expect(slow).toEqual([1_200_000]);
+    expect(hows).toEqual(["SEEK_STILL_LOADING"]);
   });
 
   it("tells the session of a seek that played on from where it was as refused, not slow", () => {
@@ -228,6 +235,7 @@ describe("AVPlay's seeks", () => {
     fake.player.seek = "throw";
     engine.seekTo(1_000_000);
     expect(failed).toEqual([1_000_000]);
+    expect(hows).toEqual(["SEEK_ERROR_InvalidStateError"]);
     expect(engine.status()).toBe("ready");
     fake.player.seek = "ok";
     fake.calls.length = 0;
@@ -246,6 +254,18 @@ describe("AVPlay's seeks", () => {
     vi.advanceTimersByTime(10_000);
     expect(engine.status()).toBe("ready");
     expect(fake.calls).toContain("pause");
+  });
+
+  it("tells the session of a seek AVPlay never answered that left it where it was", () => {
+    playing();
+    fake.player.time = 60_000;
+    engine.seekTo(1_200_000);
+    vi.advanceTimersByTime(10_000);
+    expect(failed).toEqual([]);
+    fake.player.time = 63_000;
+    vi.advanceTimersByTime(3_500);
+    expect(failed).toEqual([1_200_000]);
+    expect(hows).toEqual(["SEEK_UNANSWERED"]);
   });
 
   it("holds the position it was asked for while the seek is made, not AVPlay's stale time", () => {
@@ -272,6 +292,7 @@ describe("AVPlay's resume", () => {
     fake.endSeek();
     expect(fake.calls).toEqual(["open", "seekTo 3600000", "play"]);
     expect(failed).toEqual([3_600_000]);
+    expect(hows).toEqual(["SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED"]);
     expect(heard).not.toContain("error other");
     // Its real place, not the resume point it never reached.
     fake.player.time = 2_000;

@@ -2527,8 +2527,9 @@ one of an audiobook library is refused (`400`).
   fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused"; // asked for again after
                                   // the player's last session failed, or refused a seek: why, for the server's log
                                   // alone. Unknown values are left out
-  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), for the
-                                  // log alone: letters, digits and `_`, at most 64; anything else is left out
+  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), or
+                                  // how a refused seek failed ("SEEK_NOT_LANDED"), for the log alone: letters,
+                                  // digits and `_`, at most 64; anything else is left out
   caps?: {                        // what the client decodes natively (left out: nothing)
     containers: string[];         // ["mp4","m4v","mov","webm","mp3","m4a","flac","ogg","wav"]
     video_codecs: string[];       // ["h264","hevc","vp9","av1"]

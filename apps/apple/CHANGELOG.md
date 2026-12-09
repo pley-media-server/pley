@@ -19,6 +19,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   offline. Listen's Audiobooks has a search, today's listening time and your streak,
   each book's time left in Continue Listening, and your downloaded books; an audiobook
   library sorts by author.
+- Shows and seasons have a Shuffle button after Watched, which plays their episodes in a random
+  order, each once, and Shuffle on… in Play on…; the player's Episodes menu has Previous, Next,
+  Shuffle and the season's episodes or the queue to jump to.
+- Make a Mix, in a music library and on iPhone in Listen, picks up to five artists and
+  makes a playlist of their songs and those of the artists most like them, on a server
+  that makes mixes.
+- A music library's Library tab lists its albums as well as its artists: Artists or Albums,
+  above the grid.
 - Home opens on a banner of new and top rated titles, with Play, My List and Details, and on
   iPhone, iPad and Mac its rows have larger titles and rounder pictures. On Apple TV, left and
   right turn the banner, and it gives way to the title you rest on once you move down to the

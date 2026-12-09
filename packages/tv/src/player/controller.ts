@@ -26,7 +26,7 @@ import { decide } from "../caps/policy";
 import { NOTHING_SHOWN, SubtitlePresenter, type ShownSubtitles } from "../subs/presenter";
 import { clampOffset, type OffsetStore } from "../subs/sync";
 import { automaticAt, automaticNow, buildDetails, fallbackText, loweredText, methodText, stoppedText, upNextHeading, type PlaybackDetails } from "./details";
-import type { EngineSource, EngineStatus, PlayerEngine } from "./engine";
+import { bothFailed, type EngineSource, type EngineStatus, type PlayerEngine, type SeekFailure } from "./engine";
 import { activeMarker, CreditsGate, markersOf, skipLabel, skipTarget, SkipWindow } from "./markers";
 import { hasNext, labelOf, nextAfter, startOf, TRICKPLAY_GIVE_UP_MS, TRICKPLAY_RETRY_MS } from "./nextup";
 import {
@@ -377,6 +377,8 @@ export class PlaybackController {
   private seekRetryFor: number | null = null;
   /** A seek AVPlay refused, taken to the TV's other player (`switchForSeek`): not again for the same place. */
   private elementTriedFor: number | null = null;
+  /** How the TV's player failed that seek: a remux after the other player fails there too names both. */
+  private elementTriedHow: SeekFailure | null = null;
   /** That seek's kind of file, remembered as one the other player seeks in once it played on from the place. */
   private elementSeekKind: { kind: string; itemId: number } | null = null;
   /** The last seek asked of this item: where to, and from where it played then (`null`: no session played). */
@@ -491,7 +493,7 @@ export class PlaybackController {
           firstFrame: () => this.onFirstFrame(),
           error: (e) => this.onError(e),
           tracks: () => undefined,
-          seekFailed: (target, slow) => this.onSeekFailed(target, slow === true),
+          seekFailed: (target, slow, how) => this.onSeekFailed(target, slow === true, how ?? null),
           restarted: () => this.onEngineRestarted(),
         });
       }
@@ -529,6 +531,7 @@ export class PlaybackController {
     this.movingAt = null;
     this.seekRetryFor = null;
     this.elementTriedFor = null;
+    this.elementTriedHow = null;
     this.seekAsked = null;
     this.startAuto(known);
     this.offset = chosen ? this.env.offsets.get(this.env.api.server, chosen.id) : 0;
@@ -1046,9 +1049,10 @@ export class PlaybackController {
    * The TV's player didn't get to `target` (a seek, or the session's
    * start): a new session starts there, once; when that one can't either,
    * it plays on where it is. Not an error: the recovery ladder would end on
-   * the error screen for what still plays.
+   * the error screen for what still plays. `how` it failed goes with the
+   * new session's request, for the server's log.
    */
-  private onSeekFailed(target: number, slow = false): void {
+  private onSeekFailed(target: number, slow = false, how: SeekFailure | null = null): void {
     const engine = this.engineRef;
     if (!engine || !this.info || this.closed || this.stopped || this.ended || this.outage || this.sessionEnded) return;
     if (this.state.value.phase.kind === "error") return;
@@ -1093,9 +1097,13 @@ export class PlaybackController {
       const kind = this.refusalKind();
       if (asked && kind && this.item && !onElement && !slow) this.env.seekMemory?.refused(kind, this.item.id);
       // The TV's other player may seek in it (by HTTP range), from the same address: tried once before the remux.
-      if (!onElement && this.seekOnElement(target, asked !== null)) return;
+      if (!onElement && this.seekOnElement(target, asked !== null, how)) return;
+      if (onElement) {
+        this.seekAsRemux(target, "seek failed on both players, new session", bothFailed(this.elementTriedHow, how));
+        return;
+      }
     }
-    this.seekAsRemux(target, "seek failed, new session");
+    this.seekAsRemux(target, "seek failed, new session", how);
   }
 
   /**
@@ -1104,9 +1112,10 @@ export class PlaybackController {
    * seek it gets to is remembered for this kind of file (`seek`: not the
    * start) once it played on from there. Until its first picture the place
    * shown is `target`, not the new player's time (0 before it reads the
-   * file), and a stop reports no less.
+   * file), and a stop reports no less. `how`: how the TV's player failed
+   * the seek, which a remux after the other player fails names too.
    */
-  private seekOnElement(target: number, seek: boolean): boolean {
+  private seekOnElement(target: number, seek: boolean, how: SeekFailure | null): boolean {
     const engine = this.engineRef;
     const seekedBefore = this.seekedAt;
     // Before the switch, which says at once that the other player waits: that wait is the seek's, not a stall.
@@ -1117,6 +1126,7 @@ export class PlaybackController {
     }
     console.info("[player] seek refused, the file on the TV's other player", target);
     this.elementTriedFor = target;
+    this.elementTriedHow = how;
     const kind = seekKind(this.file);
     this.elementSeekKind = seek && kind && this.item ? { kind, itemId: this.item.id } : null;
     const now = this.now();
@@ -1141,12 +1151,15 @@ export class PlaybackController {
     return kind && player && player !== "avplay" ? `${kind}@${player}` : kind;
   }
 
-  /** A new session at `target`, a remux when the file played as it is: the TV's player can't seek in it. */
-  private seekAsRemux(target: number, why: string): void {
+  /**
+   * A new session at `target`, a remux when the file played as it is: the
+   * TV's player can't seek in it. Its request says `how` the seek failed.
+   */
+  private seekAsRemux(target: number, why: string, how: SeekFailure | null): void {
     const info = this.info!;
     if (info.method === "direct" && this.playingPreset.id === ORIGINAL.id && !this.guardMode) this.guardMode = "remux";
-    console.info(`[player] ${why}`, target, this.guardMode ?? info.method);
-    this.askedAgain = { reason: "seek_refused", error: null };
+    console.info(`[player] ${why}`, target, this.guardMode ?? info.method, how);
+    this.askedAgain = { reason: "seek_refused", error: how };
     this.seekRetryFor = target;
     this.lastPositionMs = target;
     this.restart(target);
@@ -1594,8 +1607,8 @@ export class PlaybackController {
       this.presenter.sought(target);
       // The TV's other player seeks in such files: straight there, else to the remux.
       const kind = seekKind(this.file);
-      if (kind && this.env.seekMemory?.seeksViaElement(kind) && this.seekOnElement(target, true)) return;
-      this.seekAsRemux(target, "seeks refused in such files, new session");
+      if (kind && this.env.seekMemory?.seeksViaElement(kind) && this.seekOnElement(target, true, "SEEK_REMEMBERED")) return;
+      this.seekAsRemux(target, "seeks refused in such files, new session", "SEEK_REMEMBERED");
       return;
     }
     engine.seekTo(target);
