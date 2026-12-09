@@ -83,6 +83,10 @@ export interface ItemSummary {
   poster_url?: string | null;
   backdrop_url?: string | null;
   thumb_url?: string | null;
+  /** A movie's or show's title as a picture; a season's and an episode's is its show's. */
+  logo_url?: string | null;
+  /** The logo's width ÷ height; missing until the server has measured it. */
+  logo_aspect?: number | null;
   user_state: UserState;
   leaf_count?: number | null;
   viewed_leaf_count?: number | null;

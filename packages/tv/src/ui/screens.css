@@ -283,6 +283,15 @@
 /* The hero's place while it is hidden: the pointer moving into it brings the hero back. */
 .hero-zone { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .hero-title { height: 72px; display: flex; flex-direction: column; justify-content: flex-end; }
+/* A title's logo in place of its name (TitleLogo), bottom-left where the name's last line sits; the name stays under it for screen readers. */
+.title-logo { position: relative; }
+.title-logo-img { display: block; }
+.title-logo-late { display: flex; flex-direction: column; justify-content: flex-end; }
+.title-logo-text.behind { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; pointer-events: none; }
+.title-logo-in { animation: title-logo-in linear both; }
+.title-logo-out { animation: title-logo-out linear both; }
+@keyframes title-logo-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes title-logo-out { from { opacity: 1; } to { opacity: 0; } }
 .hero-summary { margin-top: 10px; color: rgba(var(--fg-rgb), 0.85); }
 .hero-buttons { margin-top: 20px; }
 /* A featured title: why it is there, over its name. */
