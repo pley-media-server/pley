@@ -48,8 +48,8 @@ In the web and desktop apps, on Android, and on iPhone, iPad and Mac.
   ASIN) and choose its cover, as for movies and shows.
 - `.m4b` chapters, resume across parts, and Continue Listening on Home.
 - Skip back 15 s and forward 30 s, and 0.75× to 3× speed.
-- A library sorts by author, each author's books by series (on the server;
-  Pley for iPhone, iPad and Mac offers it).
+- A library sorts by author, each author's books by series, in the web and
+  desktop apps, on Android and in Pley for iPhone, iPad and Mac.
 
 ## Metadata
 

@@ -485,6 +485,7 @@
     },
     "sorts": {
       "title": "标题",
+      "author": "作者",
       "year": "年份",
       "added": "添加日期",
       "rating": "评分",

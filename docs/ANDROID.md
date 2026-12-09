@@ -785,8 +785,9 @@ app asks the server for them (`X-Pley-Features: audiobooks`, with every
 request), and an older server gives it none
 ([API.md](API.md#libraries)). As on the web, a book library has
 Recommended (Continue Listening, Recently Added) and Library tabs, its
-books as square covers by title, year or date added, with no filters
-and no collections. Home has Continue Listening, the books being heard,
+books as square covers by title, author (each author's books by series
+and their place in it), year or date added, with no filters and no
+collections. Home has Continue Listening, the books being heard,
 as square covers; search finds books in a group of their own; history
 lists the parts heard under their book.
 

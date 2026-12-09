@@ -122,6 +122,19 @@ class LibraryParamsTest {
             LibraryParams.sortsFor(LibraryKind.Music),
         )
         assertEquals(listOf(LibraryTab.Recommended, LibraryTab.Library), LibraryParams.tabsFor(LibraryKind.Music))
+        assertEquals(
+            listOf(LibrarySort.Title, LibrarySort.Author, LibrarySort.Year, LibrarySort.Added),
+            LibraryParams.sortsFor(LibraryKind.Audiobooks),
+        )
+    }
+
+    @Test
+    fun authorsSortAToZAndOnlyInAudiobooks() {
+        assertEquals(SortOrder.Ascending, LibraryParams.defaultOrder(LibrarySort.Author))
+        assertEquals("sort=author", LibraryParams(sort = LibrarySort.Author).toQueryString())
+        assertEquals(LibrarySort.Author, LibraryParams.parse("sort=author").sort)
+        assertEquals(LibrarySort.Author, LibraryParams(sort = LibrarySort.Author).validFor(LibraryKind.Audiobooks).sort)
+        assertEquals(LibrarySort.Title, LibraryParams(sort = LibrarySort.Author).validFor(LibraryKind.Movies).sort)
     }
 
     @Test
