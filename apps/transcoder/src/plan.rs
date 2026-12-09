@@ -365,6 +365,46 @@ fn opencl_curve(v: &VideoOut) -> String {
     }
 }
 
+/// The curve NVIDIA's and the Mac's own tone mappers get (`tonemap_cuda`,
+/// `tonemap_videotoolbox`, jellyfin-ffmpeg's, which share OpenCL's
+/// BT.2390), as the CPU's tonemapx, which takes over from them, gets it:
+/// Dolby Vision's metadata read only to reshape profile 5, other Dolby
+/// Vision tone mapped by its HDR10 base layer, and HDR10 without its
+/// brightness from 1000 cd/m², as libplacebo does it. Their peak is in
+/// tens of cd/m², as tonemapx's. By the brightest channel, as tonemapx
+/// maps: their default (ICtCp's intensity, `itp`) came out several code
+/// values brighter than tonemapx, saturated colors shifted.
+fn own_gpu_curve(v: &VideoOut) -> String {
+    // Profile 7 made from its base layer alone is that layer's HDR10.
+    match (v.dolby_vision_only && !v.base_layer_only, v.unknown_peak) {
+        (true, _) => "tonemap=bt2390:tonemap_mode=max:desat=0".to_owned(),
+        (false, true) => "tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0:peak=100".to_owned(),
+        (false, false) => "tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0".to_owned(),
+    }
+}
+
+/// HDR made SDR at `w×h` on NVIDIA's GPU ([`Tonemapper::Cuda`]): scaled in
+/// 10 bits, then tone mapped at the output's size into NV12, which NVENC
+/// takes as it is.
+pub fn cuda_tonemap(w: i64, h: i64, curve: &str) -> String {
+    format!("scale_cuda=w={w}:h={h}:format=p010le,tonemap_cuda={curve}:t=bt709:m=bt709:p=bt709:format=nv12")
+}
+
+/// The same on the Mac's GPU, with Metal ([`Tonemapper::Videotoolbox`]).
+pub fn vt_tonemap(w: i64, h: i64, curve: &str) -> String {
+    format!("scale_vt=w={w}:h={h}:format=p010,tonemap_videotoolbox={curve}:t=bt709:m=bt709:p=bt709:format=nv12")
+}
+
+/// Picture subtitles' canvas fitted to a `w×h` frame as the CPU's overlay
+/// fits it (see `Plan::filter_graph`): at the frame's width, keeping its
+/// shape, a canvas taller than the frame (a film cropped to 2.40:1 with a
+/// 16:9 canvas) cut to its height, its bottom kept, for overlays that take
+/// no position above the frame. `height` is how the scaler sizes its
+/// height: `-1`, or `-2` where the GPU takes only even sizes.
+fn fitted_canvas(w: i64, h: i64, height: i64) -> String {
+    format!("scale={w}:{height},crop=iw:'min(ih,{h})':0:'ih-oh'")
+}
+
 /// OpenCL's tone mapping at `w×h` with `curve` on a Rockchip board's Mali
 /// GPU, between Rockchip's decoder and its encoder
 /// ([`Capabilities::rkmpp_opencl`]): RGA scales the decoder's frames into
@@ -521,14 +561,21 @@ pub struct VideoOut {
     /// [`Plan::with_share`] does then, `tonemap` becoming OpenCL's
     /// ([`VideoOut::maps_to_opencl`]).
     pub opencl_dovi: bool,
-    /// Where OpenCL tone maps on the Mali GPU ([`Plan::tonemaps_on_mali`]),
-    /// the CPU's tone mapping that takes over when it fails there
-    /// ([`Plan::without_mali_tonemapping`]), where FFmpeg has one.
-    pub mali_fallback: Option<CpuTonemap>,
+    /// Where a GPU tone maps without the frames leaving it, OpenCL on the
+    /// Mali GPU ([`Plan::tonemaps_on_mali`]) or NVIDIA's and the Mac's own
+    /// tone mappers ([`Plan::tonemaps_on_own_gpu`]), the CPU's tone mapping
+    /// that takes over when that fails ([`Plan::without_mali_tonemapping`],
+    /// [`Plan::without_gpu_tonemapping`]), where FFmpeg has one.
+    pub cpu_fallback: Option<CpuTonemap>,
     /// Dolby Vision profile 7 with a full enhancement layer, made from its
     /// HDR10 base layer alone: HDR10 to every choice of decoder and tone
     /// mapper, and libplacebo leaves its Dolby Vision metadata unread.
     pub base_layer_only: bool,
+    /// Dolby Vision without a base layer anything else decodes (profile 5),
+    /// which has no picture without its reshaping: the only Dolby Vision
+    /// whose metadata NVIDIA's and the Mac's own tone mappers read, as
+    /// tonemapx, which takes over from them ([`own_gpu_curve`]).
+    pub dolby_vision_only: bool,
     /// OpenCL's tone mapper has BT.2390 ([`Capabilities::opencl_bt2390`]).
     pub opencl_bt2390: bool,
     /// HDR10 (HDR10+ included, whose dynamic metadata OpenCL doesn't read)
@@ -944,8 +991,9 @@ impl Plan {
                         libplacebo_asked: false,
                         qsv_base_layer: false,
                         opencl_dovi: false,
-                        mali_fallback: None,
+                        cpu_fallback: None,
                         base_layer_only: false,
+                        dolby_vision_only: false,
                         opencl_bt2390: false,
                         unknown_peak: false,
                         placebo_fallback_peak: false,
@@ -1048,6 +1096,33 @@ impl Plan {
                         && hdr.is_none()
                         && src.bit_depth.unwrap_or(8) <= 8
                         && burn.as_ref().is_some_and(|b| !matches!(b, Burn::Text { .. }));
+                    // NVIDIA's GPU and the Mac's lay subtitles on without the
+                    // frames leaving them too, where their start-up tests
+                    // passed: pictures with `overlay_cuda` or
+                    // `overlay_videotoolbox`, text drawn by `subtitles_cuda`,
+                    // or by libass on a transparent picture laid on by
+                    // Metal. Over SDR only: HDR kept gets them on the CPU.
+                    let own_burns = |accel: HwAccel| {
+                        let (pictures, text) = match accel {
+                            HwAccel::Nvenc => (ff.caps.cuda_overlay, ff.caps.cuda_subtitles),
+                            HwAccel::Videotoolbox => (ff.caps.vt_overlay, ff.caps.vt_subtitles),
+                            _ => (false, false),
+                        };
+                        hdr.is_none()
+                            && match burn {
+                                None => true,
+                                Some(Burn::Text { .. }) => text,
+                                Some(_) => pictures,
+                            }
+                    };
+                    // The Mac's text only where the Mac's GPU tone maps:
+                    // libass draws a whole frame for it on the CPU, uploaded
+                    // at every frame, which over SDR costs more of the CPU
+                    // than drawing on frames brought to memory (4.3 s to 1.7
+                    // s for a minute of 1080p on an M4 Pro).
+                    let own_burns_sdr = |accel: HwAccel| {
+                        own_burns(accel) && !(accel == HwAccel::Videotoolbox && matches!(burn, Some(Burn::Text { .. })))
+                    };
                     // RGA scales Rockchip's frames within its limits only.
                     let rga = rga_fits((src_width, src_height), (width, height));
                     // Turned frames stay in memory, where FFmpeg turns them.
@@ -1063,11 +1138,12 @@ impl Plan {
                             && vreq.codec == VideoCodec::H264
                             && req.options.hwaccel == HwAccel::Vulkan;
                         Pipeline::Vulkan { encode_on_gpu }
-                    } else if tonemap.is_none() && (burn.is_none() || qsv_burns) {
+                    } else if tonemap.is_none() && (burn.is_none() || qsv_burns || own_burns_sdr(encoder.accel)) {
                         // HDR in 10 bits stays on the GPU with CUDA, and with
                         // Quick Sync where its start-up test passed in 10
                         // bits; the others scale on the CPU. Quick Sync lays
-                        // picture subtitles on SDR itself.
+                        // picture subtitles on SDR itself, NVIDIA's GPU and
+                        // the Mac's those it can (`own_burns`).
                         ff.caps
                             .gpu_pipelines
                             .iter()
@@ -1168,7 +1244,7 @@ impl Plan {
                     let tonemap_input = if mali { Some(hdr_tags(src)) } else { tonemap_input };
                     // tonemapx, told the peak as it would be from the start
                     // (none of profile 5, which FFmpeg's own decoder brings).
-                    let mali_fallback = (mali && ff.caps.tonemappers.contains(&Tonemapper::Zscale)).then(|| {
+                    let cpu_fallback = (mali && ff.caps.tonemappers.contains(&Tonemapper::Zscale)).then(|| {
                         if ff.caps.tonemapx {
                             let peak = src.hdr10_peak.filter(|_| src.has_hdr10_base());
                             CpuTonemap::Tonemapx(Tonemapx { peak, reshape: false })
@@ -1176,6 +1252,53 @@ impl Plan {
                             CpuTonemap::Zimg
                         }
                     });
+                    // HDR made SDR by NVIDIA's GPU or the Mac's own tone
+                    // mapper, where its start-up test passed (`cuda_tonemap`,
+                    // `vt_tonemap`): from its decoder into its encoder without
+                    // the frames leaving it, with BT.2390 and Dolby Vision's
+                    // metadata, in Automatic in place of OpenCL, which gets
+                    // them through memory, and of the CPU. libplacebo, where
+                    // it tone maps, goes on doing so: it reads HDR10+ too. Not
+                    // where the GPU can't lay the subtitles on, nor without
+                    // the CPU's tone mapping, which takes over where the GPU's
+                    // decoder or encoder fails. Nor where the frames are
+                    // tagged neither PQ nor HLG (Dolby Vision's profile 8.2,
+                    // over an SDR base layer), which these tone mappers
+                    // refuse; untagged ones are tagged PQ.
+                    let hdr_transfer = src.is_dolby_vision_only()
+                        || src.color_transfer.as_deref().is_none_or(|t| {
+                            matches!(t, "" | "unknown" | "unspecified" | "reserved" | "smpte2084" | "arib-std-b67")
+                        });
+                    let own_tonemapper = ff.own_tonemapper(encoder.accel).filter(|_| {
+                        req.options.tonemap == TonemapMode::Auto
+                            && range.is_hdr()
+                            && hdr_transfer
+                            && hdr.is_none()
+                            && tonemap != Some(Tonemapper::Libplacebo)
+                            && encoder.hardware
+                            && hardware_decoding
+                            && !deinterlace
+                            && !turned
+                            && own_burns(encoder.accel)
+                            && ff.caps.tonemappers.contains(&Tonemapper::Zscale)
+                            && ff.caps.gpu_pipelines.iter().any(|p| p.accel == encoder.accel && p.codecs.contains(&key))
+                    });
+                    let (tonemap, pipeline, tonemap_input, tonemapx, cpu_fallback) = match own_tonemapper {
+                        Some(own) => {
+                            // It reshapes profile 5 itself.
+                            warnings.retain(|w| w != crate::ffmpeg::DOLBY_VISION_P5_OFF_COLORS);
+                            let cpu = if ff.caps.tonemapx {
+                                CpuTonemap::Tonemapx(Tonemapx {
+                                    peak: src.hdr10_peak.filter(|_| src.has_hdr10_base()),
+                                    reshape: src.is_dolby_vision_only() && ff.reshapes_dolby_vision(Tonemapper::Zscale),
+                                })
+                            } else {
+                                CpuTonemap::Zimg
+                            };
+                            (Some(own), Pipeline::Gpu(encoder.accel), untagged_hdr_fix(src), None, Some(cpu))
+                        }
+                        None => (tonemap, pipeline, tonemap_input, tonemapx, cpu_fallback),
+                    };
                     let hw_decode = match pipeline {
                         Pipeline::Vulkan { .. } => Some("vulkan".to_owned()),
                         Pipeline::D3d11 { .. } => Some("d3d11va".to_owned()),
@@ -1305,8 +1428,9 @@ impl Plan {
                         libplacebo_asked: req.options.tonemap == TonemapMode::Libplacebo,
                         qsv_base_layer,
                         opencl_dovi,
-                        mali_fallback,
+                        cpu_fallback,
                         base_layer_only: fel_base,
+                        dolby_vision_only: src.is_dolby_vision_only(),
                         opencl_bt2390: ff.caps.opencl_bt2390,
                         unknown_peak: matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
                             && src.hdr10_metadata == Some(false),
@@ -1450,6 +1574,10 @@ impl Plan {
     }
 
     pub fn video_plan(&self, media: &MediaInfo, encoder_override: Option<&EncoderInfo>) -> Option<VideoPlan> {
+        // A software encoder standing in tone maps on the CPU.
+        if encoder_override.is_some() && self.tonemaps_on_own_gpu() {
+            return self.without_gpu_tonemapping().video_plan(media, encoder_override);
+        }
         let v = self.video.as_ref()?;
         let src = media.stream(v.stream_index);
         Some(VideoPlan {
@@ -1471,8 +1599,12 @@ impl Plan {
             dynamic_range_out: (!v.copy).then(|| v.hdr.map_or(DynamicRange::Sdr, |h| h.range)),
             dv_profile: src.and_then(|s| s.dv_profile),
             dv_bl_compat: src.and_then(|s| s.dv_bl_compat),
-            tonemap: v.tonemap.filter(|t| *t != Tonemapper::QuickSync),
+            tonemap: v
+                .tonemap
+                .filter(|t| !matches!(t, Tonemapper::QuickSync | Tonemapper::Cuda | Tonemapper::Videotoolbox)),
             tonemap_quick_sync: v.tonemap == Some(Tonemapper::QuickSync),
+            tonemap_cuda: v.tonemap == Some(Tonemapper::Cuda),
+            tonemap_videotoolbox: v.tonemap == Some(Tonemapper::Videotoolbox),
             tonemapx: v.tonemap == Some(Tonemapper::Zscale) && v.tonemapx.is_some(),
             tonemap_quality: (v.tonemap == Some(Tonemapper::Libplacebo)).then_some(v.tonemap_quality),
             encoder: if v.copy { None } else { encoder_override.or(v.encoder.as_ref()).map(|e| e.name.clone()) },
@@ -1672,12 +1804,51 @@ impl Plan {
             && let Some(v) = plan.video.as_mut()
         {
             v.pipeline = Pipeline::Software;
-            if let Some(cpu) = v.mali_fallback {
+            if let Some(cpu) = v.cpu_fallback {
                 v.tonemap = Some(Tonemapper::Zscale);
                 v.tonemapx = match cpu {
                     CpuTonemap::Tonemapx(t) => Some(t),
                     CpuTonemap::Zimg => None,
                 };
+            }
+        }
+        plan
+    }
+
+    /// Whether NVIDIA's GPU or the Mac's tone maps with its own filter
+    /// ([`Tonemapper::Cuda`], [`Tonemapper::Videotoolbox`]), between its
+    /// decoder and its encoder.
+    pub fn tonemaps_on_own_gpu(&self) -> bool {
+        self.video
+            .as_ref()
+            .is_some_and(|v| !v.copy && matches!(v.tonemap, Some(Tonemapper::Cuda | Tonemapper::Videotoolbox)))
+    }
+
+    /// This plan with the CPU's tone mapping in place of a GPU's own
+    /// ([`Plan::tonemaps_on_own_gpu`]), which runs only between that GPU's
+    /// decoder and encoder: where a software encoder stands in for the
+    /// encoder, or the CPU decodes in the decoder's place. The frames come
+    /// to memory as for a plan made with the CPU's tone mapping, scaled by
+    /// NVIDIA's GPU first where its decoder brings them.
+    pub fn without_gpu_tonemapping(&self) -> Plan {
+        let mut plan = self.clone();
+        if plan.tonemaps_on_own_gpu()
+            && let Some(v) = plan.video.as_mut()
+        {
+            v.pipeline = Pipeline::Software;
+            v.tonemap = Some(Tonemapper::Zscale);
+            v.tonemapx = match v.cpu_fallback {
+                Some(CpuTonemap::Tonemapx(t)) => Some(t),
+                _ => None,
+            };
+            // Profile 5's colors are off again where the CPU doesn't reshape it.
+            let reshapes = v.tonemapx.is_some_and(|t| t.reshape);
+            if v.dolby_vision_only
+                && !v.base_layer_only
+                && !reshapes
+                && !plan.warnings.iter().any(|w| w == crate::ffmpeg::DOLBY_VISION_P5_OFF_COLORS)
+            {
+                plan.warnings.push(crate::ffmpeg::DOLBY_VISION_P5_OFF_COLORS.into());
             }
         }
         plan
@@ -1703,7 +1874,7 @@ impl Plan {
     /// and the frames come to memory whole, as for a job planned to decode
     /// there. What its encode is then ([`Plan::encode_kind`]).
     pub fn without_gpu_decoding(&self) -> Plan {
-        let mut plan = self.clone();
+        let mut plan = self.without_gpu_tonemapping();
         if let Some(v) = plan.video.as_mut().filter(|v| !v.copy && v.hw_decode.is_some()) {
             v.hw_decode = None;
             v.gpu_scale = None;
@@ -1860,6 +2031,10 @@ impl Plan {
     /// fragmented MP4 on stdout that the transcoder cuts into segments at
     /// [`Plan::split_at`] (see `job.rs`).
     pub fn ffmpeg_args(&self, ctx: &ArgsContext<'_>, start: u32, end: u32) -> Vec<OsString> {
+        // A software encoder standing in tone maps on the CPU.
+        if ctx.encoder.is_some() && self.tonemaps_on_own_gpu() {
+            return self.without_gpu_tonemapping().ffmpeg_args(ctx, start, end);
+        }
         let start_ms = self.boundaries[start as usize];
         let mut a = self.stream_args(ctx, start, end);
         if self.segment_format == SegmentFormat::Fmp4 {
@@ -1930,6 +2105,10 @@ impl Plan {
         output: &Path,
         container: FileContainer,
     ) -> Vec<OsString> {
+        // A software encoder standing in tone maps on the CPU, as in ffmpeg_args.
+        if ctx.encoder.is_some() && self.tonemaps_on_own_gpu() {
+            return self.without_gpu_tonemapping().file_args(ctx, media, output, container);
+        }
         let mut a = self.stream_args(ctx, 0, self.segment_count());
         // Their languages and names (stream_args leaves the input's metadata out).
         let name = |a: &mut Args, out: &str, s: &MediaStream| {
@@ -2075,10 +2254,18 @@ impl Plan {
                 // fails to synchronize.
                 Pipeline::Gpu(HwAccel::Qsv) if self.burn.is_some() => a.push_all(QSV_D3D11_DEVICES),
                 Pipeline::Gpu(HwAccel::Qsv) => a.push_all(QSV_DECODE),
+                // Subtitles go up to VideoToolbox's device, and to CUDA's
+                // pictures: the filters' device is the decoder's then.
                 Pipeline::Gpu(HwAccel::Videotoolbox) => {
+                    if self.burn.is_some() {
+                        a.push_all(["-init_hw_device", "videotoolbox=vt", "-filter_hw_device", "vt"]);
+                    }
                     a.push_all(["-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld"])
                 }
                 Pipeline::Gpu(HwAccel::Rkmpp) => a.push_all(RKMPP_DECODE),
+                Pipeline::Gpu(_) if self.burn.as_ref().is_some_and(|b| !matches!(b, Burn::Text { .. })) => {
+                    a.push_all(CUDA_UPLOAD_DECODE)
+                }
                 Pipeline::Gpu(_) => {
                     a.push_all(["-hwaccel", "cuda", "-hwaccel_output_format", "cuda", "-extra_hw_frames", "8"])
                 }
@@ -2337,11 +2524,9 @@ impl Plan {
                 // bottom kept, as the CPU's overlay clips it: Quick Sync's
                 // takes no position above the frame.
                 return format!(
-                    "{subs}scale={w_src}:-1,crop=iw:'min(ih,{h_src})':0:'ih-oh',format=bgra,\
-                     hwupload=extra_hw_frames=16[subs];{input}[subs]overlay_qsv=\
+                    "{subs}{},format=bgra,hwupload=extra_hw_frames=16[subs];{input}[subs]overlay_qsv=\
                      x=(main_w-overlay_w)/2:y=main_h-overlay_h:eof_action=repeat:repeatlast=1{scale}[vout]",
-                    w_src = v.src_width,
-                    h_src = v.src_height,
+                    fitted_canvas(v.src_width, v.src_height, -1),
                 );
             }
             let format = if v.hdr.is_some() { "p010le" } else { "nv12" };
@@ -2359,6 +2544,14 @@ impl Plan {
                     v.tonemap_input.iter().map(|f| format!("{f},")).chain([qsv_opencl_dovi(w, h, true)]).collect()
                 }
                 HwAccel::Qsv => format!("vpp_qsv=w={w}:h={h}:format={format}"),
+                HwAccel::Videotoolbox if v.tonemap == Some(Tonemapper::Videotoolbox) => v
+                    .tonemap_input
+                    .iter()
+                    .map(|f| format!("{f},"))
+                    .chain([vt_tonemap(w, h, &own_gpu_curve(v))])
+                    .collect(),
+                // In 8 bits for Metal's overlay.
+                HwAccel::Videotoolbox if self.burn.is_some() => format!("scale_vt=w={w}:h={h}:format=nv12"),
                 HwAccel::Videotoolbox => format!("scale_vt=w={w}:h={h}"),
                 // HDR tone mapped on the Mali GPU, its tags set first.
                 HwAccel::Rkmpp if v.tonemap == Some(Tonemapper::Opencl) => v
@@ -2368,8 +2561,18 @@ impl Plan {
                     .chain([rkmpp_opencl_tonemap(w, h, &opencl_curve(v))])
                     .collect(),
                 HwAccel::Rkmpp => rkmpp_scale(w, h, format),
+                // Tagged first, as for the CPU's tone mapping.
+                _ if v.tonemap == Some(Tonemapper::Cuda) => v
+                    .tonemap_input
+                    .iter()
+                    .map(|f| format!("{f},"))
+                    .chain([cuda_tonemap(w, h, &own_gpu_curve(v))])
+                    .collect(),
                 _ => format!("scale_cuda=w={w}:h={h}:format={format}"),
             };
+            if let Some(burn) = self.burn.as_ref().filter(|_| matches!(accel, HwAccel::Nvenc | HwAccel::Videotoolbox)) {
+                return own_gpu_burn(burn, accel, v, &format!("{input}{scaler}"), start_ms);
+            }
             return format!("{input}{scaler}[vout]");
         }
         let scale_needed = v.width != v.src_width || v.height != v.src_height;
@@ -2494,8 +2697,10 @@ impl Plan {
                     }
                 }
             }
-            // Done as Quick Sync scaled (only it decodes for it).
-            Some(Tonemapper::QuickSync) => {}
+            // Done as Quick Sync scaled (only it decodes for it), or on
+            // NVIDIA's GPU or the Mac's, between its decoder and encoder
+            // alone (`Plan::without_gpu_tonemapping` otherwise).
+            Some(Tonemapper::QuickSync | Tonemapper::Cuda | Tonemapper::Videotoolbox) => {}
             None => {
                 if scale_needed {
                     pre.push(format!("scale={}:{}:flags=bicubic", v.width, v.height));
@@ -2590,6 +2795,71 @@ impl Args {
     }
     fn extend(&mut self, items: Vec<String>) {
         self.0.extend(items.into_iter().map(OsString::from));
+    }
+}
+
+/// NVIDIA's decoder on a device of its own that the filters share, where
+/// picture subtitles are uploaded to it for `overlay_cuda`.
+pub const CUDA_UPLOAD_DECODE: [&str; 12] = [
+    "-init_hw_device",
+    "cuda=cu",
+    "-filter_hw_device",
+    "cu",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_device",
+    "cu",
+    "-hwaccel_output_format",
+    "cuda",
+    "-extra_hw_frames",
+    "8",
+];
+
+/// The filter graph laying `burn` on frames NVIDIA's GPU or the Mac's
+/// decoded and scaled (`main`), without them leaving it (see `own_burns`),
+/// as the CPU lays them on: picture subtitles fitted to the frame's width
+/// at its bottom, text drawn by libass at the output's size, on the
+/// source's layout, its times shifted around it as the CPU's (`start_ms`).
+/// Metal's overlay takes no position: its pictures are the frame's size,
+/// transparent around the subtitles.
+fn own_gpu_burn(burn: &Burn, accel: HwAccel, v: &VideoOut, main: &str, start_ms: i64) -> String {
+    let (w, h) = (v.width, v.height);
+    const METAL_OVERLAY: &str = "overlay_videotoolbox=eof_action=pass:repeatlast=0[vout]";
+    let pictures = |subs: &str| match accel {
+        HwAccel::Nvenc => format!(
+            "{subs}{},format=yuva420p,hwupload=extra_hw_frames=16[subs];{main}[base];[base][subs]overlay_cuda=\
+             x=(main_w-overlay_w)/2:y=main_h-overlay_h:eof_action=pass:repeatlast=0[vout]",
+            fitted_canvas(w, h, -2)
+        ),
+        _ => format!(
+            "{subs}{},format=bgra,pad={w}:{h}:0:'oh-ih':color=black@0,hwupload[subs];{main}[base];[base][subs]{METAL_OVERLAY}",
+            fitted_canvas(w, h, -2)
+        ),
+    };
+    match burn {
+        Burn::Image { stream_index, .. } => pictures(&format!("[0:{stream_index}]")),
+        Burn::ImageFile { .. } => pictures("[1:0]"),
+        Burn::Text { file_name, fonts_dir, .. } => {
+            let offset = secs(start_ms);
+            let fonts = fonts_dir.as_deref().map(|dir| format!(":fontsdir={}", filter_path(dir))).unwrap_or_default();
+            let draw = |filter: &str, extra: &str| {
+                format!(
+                    "setpts=PTS+{offset}/TB,{filter}=filename={file_name}{fonts}:original_size={}x{}{extra},\
+                     setpts=PTS-{offset}/TB",
+                    v.src_width, v.src_height
+                )
+            };
+            match accel {
+                HwAccel::Nvenc => format!("{main},{}[vout]", draw("subtitles_cuda", "")),
+                // Drawn on a transparent picture at the frame's rate, its
+                // blank pictures between subtitles left out (`sub2video`).
+                _ => format!(
+                    "alphasrc=s={w}x{h}:r={},format=bgra,{},hwupload[subs];{main}[base];[base][subs]{METAL_OVERLAY}",
+                    trim_float(v.frame_rate),
+                    draw("subtitles", ":alpha=1:sub2video=1")
+                ),
+            }
+        }
     }
 }
 
@@ -7151,5 +7421,282 @@ mod tests {
         assert_eq!(plan.segment_format, SegmentFormat::Fmp4);
         assert_eq!(plan.init_dolby_vision(&dv(8)), None);
         assert!(plan.warnings.iter().all(|w| !w.contains("MPEG-TS")), "{:?}", plan.warnings);
+    }
+
+    fn videotoolbox() -> EncoderInfo {
+        EncoderInfo {
+            name: "h264_videotoolbox".into(),
+            codec: VideoCodec::H264,
+            hardware: true,
+            accel: HwAccel::Videotoolbox,
+            ..x264()
+        }
+    }
+
+    /// NVIDIA's GPU with its decode, scale and encode pipeline for every
+    /// test clip, tonemapx on the CPU, and nothing of its own tone mapping
+    /// or subtitles until a test says so.
+    fn nvidia() -> Ffmpeg {
+        let mut ff = with_tonemapx(ffmpeg_with(vec![nvenc(), x264()], vec![Tonemapper::Zscale]));
+        ff.caps.gpu_pipelines = vec![GpuPipeline {
+            accel: HwAccel::Nvenc,
+            codecs: vec!["h264".into(), "hevc".into(), "hevc10".into()],
+            ..Default::default()
+        }];
+        ff
+    }
+
+    /// The same on a Mac, through VideoToolbox.
+    fn mac() -> Ffmpeg {
+        let mut ff = with_tonemapx(ffmpeg_with(vec![videotoolbox(), x264()], vec![Tonemapper::Zscale]));
+        ff.caps.hwaccels = vec!["videotoolbox".into()];
+        ff.caps.gpu_pipelines = vec![GpuPipeline {
+            accel: HwAccel::Videotoolbox,
+            codecs: vec!["h264".into(), "hevc".into(), "hevc10".into()],
+            ..Default::default()
+        }];
+        ff
+    }
+
+    /// Where its start-up test passed, NVIDIA's GPU tone maps HDR10 itself
+    /// in Automatic, from its decoder into NVENC, in place of tonemapx; the
+    /// CPU takes over for a software encoder standing in, or the CPU's
+    /// decoding. Its status says so without a `Tonemapper` older servers
+    /// can't read.
+    #[test]
+    fn nvidias_gpu_tone_maps_hdr_itself_where_its_test_passed() {
+        let mut ff = nvidia();
+        let mut hdr10 = ten_bit(media(DynamicRange::Hdr10, None));
+        hdr10.streams[0].hdr10_metadata = Some(true);
+        // As before without the test passed: scaled by CUDA, tonemapx.
+        let plan = Plan::build(&request(), &hdr10, &ff, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().tonemap, Some(Tonemapper::Zscale));
+
+        ff.caps.cuda_tonemap = true;
+        let plan = Plan::build(&request(), &hdr10, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.pipeline, v.tonemap), (Pipeline::Gpu(HwAccel::Nvenc), Some(Tonemapper::Cuda)));
+        assert!(plan.tonemaps_on_own_gpu());
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("-hwaccel cuda -hwaccel_output_format cuda -extra_hw_frames 8"), "{args}");
+        assert!(
+            args.contains(
+                "[0:0]setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc,\
+                 scale_cuda=w=1920:h=1080:format=p010le,tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0\
+                 :t=bt709:m=bt709:p=bt709:format=nv12[vout]"
+            ),
+            "{args}"
+        );
+        assert!(args.contains("-c:v h264_nvenc") && !args.contains("tonemapx"), "{args}");
+        let shown = plan.video_plan(&hdr10, None).unwrap();
+        assert_eq!((shown.tonemap, shown.tonemap_cuda), (None, true));
+        assert_eq!((shown.tonemapper_name(), shown.pipeline.as_deref()), (Some("tonemap_cuda"), Some("gpu")));
+        let json = serde_json::to_string(&shown).unwrap();
+        assert!(json.contains(r#""tonemap":null"#) && json.contains(r#""tonemap_cuda":true"#), "{json}");
+
+        // x264 standing in: tonemapx, from frames CUDA scaled.
+        let x264 = x264();
+        let ctx = ArgsContext {
+            input: Path::new("/media/movie.mkv"),
+            encoder: Some(&x264),
+            relative_split_times: true,
+            preset: None,
+            shader_cache: None,
+        };
+        let args: Vec<String> = plan.ffmpeg_args(&ctx, 0, 2).iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        let args = args.join(" ");
+        assert!(args.contains("scale_cuda=w=1920:h=1080:format=p010le,hwdownload") && args.contains("tonemapx="));
+        assert!(!args.contains("tonemap_cuda"), "{args}");
+        let shown = plan.video_plan(&hdr10, Some(&x264)).unwrap();
+        assert_eq!((shown.tonemapper_name(), shown.tonemap_cuda), (Some("tonemapx"), false));
+        // The CPU decoding: tonemapx from frames it decoded.
+        let on_cpu = plan.without_gpu_decoding();
+        let v = on_cpu.video.as_ref().unwrap();
+        assert_eq!(
+            (v.pipeline, v.tonemap, v.hw_decode.as_deref()),
+            (Pipeline::Software, Some(Tonemapper::Zscale), None)
+        );
+        assert!(v.tonemapx.is_some() && !args_string(&on_cpu, 0, 2).contains("tonemap_cuda"));
+
+        // Without HDR10's brightness: from 1000 cd/m², in tens of them.
+        hdr10.streams[0].hdr10_metadata = Some(false);
+        let args = args_string(&Plan::build(&request(), &hdr10, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains("tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0:peak=100:"), "{args}");
+
+        // Profile 5 reshaped by its metadata, without a word of off colors.
+        let p5 = ten_bit(media(DynamicRange::DolbyVision, Some(5)));
+        let plan = Plan::build(&request(), &p5, &ff, None).unwrap();
+        assert!(!plan.warnings.iter().any(|w| w.contains("off colors")), "{:?}", plan.warnings);
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:t=bt709"), "{args}");
+
+        // Not in libplacebo's place, nor where another is asked for, nor
+        // interlaced, nor where the CPU has no tone mapping to take over.
+        let mut placebo = nvidia();
+        placebo.caps.cuda_tonemap = true;
+        placebo.caps.tonemappers = vec![Tonemapper::Libplacebo, Tonemapper::Zscale];
+        let v = Plan::build(&request(), &hdr10, &placebo, None).unwrap().video.unwrap();
+        assert_eq!(v.tonemap, Some(Tonemapper::Libplacebo));
+        let mut zscale = request();
+        zscale.options.tonemap = TonemapMode::Zscale;
+        assert_eq!(Plan::build(&zscale, &hdr10, &ff, None).unwrap().video.unwrap().tonemap, Some(Tonemapper::Zscale));
+        let mut interlaced = hdr10.clone();
+        interlaced.streams[0].interlaced = Some(true);
+        assert!(!Plan::build(&request(), &interlaced, &ff, None).unwrap().tonemaps_on_own_gpu());
+        let mut no_cpu = nvidia();
+        no_cpu.caps.cuda_tonemap = true;
+        no_cpu.caps.tonemappers = vec![];
+        assert!(!Plan::build(&request(), &hdr10, &no_cpu, None).unwrap().tonemaps_on_own_gpu());
+        // Subtitles it can't lay on keep it to the CPU.
+        let mut req = request();
+        req.subtitle = Some(SubtitleBurnRequest { stream_index: Some(2), external_path: None });
+        assert!(!Plan::build(&req, &hdr10, &ff, None).unwrap().tonemaps_on_own_gpu());
+        ff.caps.cuda_overlay = true;
+        let plan = Plan::build(&req, &hdr10, &ff, None).unwrap();
+        assert!(plan.tonemaps_on_own_gpu());
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("overlay_cuda=") && args.contains("tonemap_cuda="), "{args}");
+    }
+
+    /// NVIDIA's GPU lays subtitles on SDR itself where its start-up tests
+    /// passed: pictures uploaded for `overlay_cuda`, fitted and placed as
+    /// the CPU's overlay places them, text drawn by `subtitles_cuda`.
+    #[test]
+    fn nvidias_gpu_lays_subtitles_on_where_its_tests_passed() {
+        let mut ff = nvidia();
+        let sdr = media(DynamicRange::Sdr, None);
+        let mut pictures = request();
+        pictures.subtitle = Some(SubtitleBurnRequest { stream_index: Some(2), external_path: None });
+        let mut text = request();
+        text.subtitle = Some(SubtitleBurnRequest { stream_index: Some(3), external_path: None });
+        for req in [&pictures, &text] {
+            assert_eq!(Plan::build(req, &sdr, &ff, None).unwrap().video.unwrap().pipeline, Pipeline::Software);
+        }
+        ff.caps.cuda_overlay = true;
+        let plan = Plan::build(&pictures, &sdr, &ff, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().pipeline, Pipeline::Gpu(HwAccel::Nvenc));
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains(&CUDA_UPLOAD_DECODE.join(" ")), "{args}");
+        assert!(
+            args.contains(
+                "[0:2]scale=1920:-2,crop=iw:'min(ih,1080)':0:'ih-oh',format=yuva420p,hwupload=extra_hw_frames=16[subs];\
+                 [0:0]scale_cuda=w=1920:h=1080:format=nv12[base];[base][subs]overlay_cuda=\
+                 x=(main_w-overlay_w)/2:y=main_h-overlay_h:eof_action=pass:repeatlast=0[vout]"
+            ),
+            "{args}"
+        );
+        // Text needs its own test.
+        assert_eq!(Plan::build(&text, &sdr, &ff, None).unwrap().video.unwrap().pipeline, Pipeline::Software);
+        ff.caps.cuda_subtitles = true;
+        let plan = Plan::build(&text, &sdr, &ff, None).unwrap();
+        assert_eq!(plan.video.as_ref().unwrap().pipeline, Pipeline::Gpu(HwAccel::Nvenc));
+        let args = args_string(&plan, 2, 4);
+        let offset = secs(plan.boundaries[2]);
+        assert!(
+            args.contains(&format!(
+                "[0:0]scale_cuda=w=1920:h=1080:format=nv12,setpts=PTS+{offset}/TB,subtitles_cuda=filename=burn.ass\
+                 :original_size=3840x2160,setpts=PTS-{offset}/TB[vout]"
+            )),
+            "{args}"
+        );
+        assert!(!args.contains("-init_hw_device"), "{args}");
+    }
+
+    /// On a Mac, Metal tone maps HDR between VideoToolbox's decoder and its
+    /// encoder where its start-up test passed, and lays subtitles on:
+    /// pictures on a transparent picture of the frame's size, text drawn
+    /// by libass on one, both uploaded to VideoToolbox's device.
+    #[test]
+    fn the_macs_gpu_tone_maps_and_lays_subtitles_on_with_metal() {
+        let mut ff = mac();
+        let mut hdr10 = ten_bit(media(DynamicRange::Hdr10, None));
+        hdr10.streams[0].hdr10_metadata = Some(true);
+        hdr10.streams[0].color_transfer = Some("smpte2084".into());
+        hdr10.streams[0].color_primaries = Some("bt2020".into());
+        hdr10.streams[0].color_space = Some("bt2020nc".into());
+        assert!(!Plan::build(&request(), &hdr10, &ff, None).unwrap().tonemaps_on_own_gpu());
+        ff.caps.vt_tonemap = true;
+        let plan = Plan::build(&request(), &hdr10, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.pipeline, v.tonemap), (Pipeline::Gpu(HwAccel::Videotoolbox), Some(Tonemapper::Videotoolbox)));
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("-y -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -readrate"), "{args}");
+        assert!(
+            args.contains(
+                "[0:0]scale_vt=w=1920:h=1080:format=p010,tonemap_videotoolbox=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0\
+                 :t=bt709:m=bt709:p=bt709:format=nv12[vout]"
+            ),
+            "{args}"
+        );
+        let shown = plan.video_plan(&hdr10, None).unwrap();
+        assert_eq!(shown.tonemapper_name(), Some("tonemap_videotoolbox"));
+        // The CPU decoding: tonemapx, from frames that came whole.
+        let v = plan.without_gpu_decoding().video.unwrap();
+        assert_eq!((v.tonemap, v.gpu_scale), (Some(Tonemapper::Zscale), None));
+
+        // Pictures and text, each where its test passed.
+        let mut pictures = request();
+        pictures.subtitle = Some(SubtitleBurnRequest { stream_index: Some(2), external_path: None });
+        let mut text = request();
+        text.subtitle = Some(SubtitleBurnRequest { stream_index: Some(3), external_path: None });
+        let sdr = media(DynamicRange::Sdr, None);
+        assert_eq!(Plan::build(&pictures, &sdr, &ff, None).unwrap().video.unwrap().pipeline, Pipeline::Software);
+        assert!(!Plan::build(&text, &hdr10, &ff, None).unwrap().tonemaps_on_own_gpu());
+        (ff.caps.vt_overlay, ff.caps.vt_subtitles) = (true, true);
+        // Text over SDR: drawn on frames brought to memory, which costs less.
+        assert_eq!(Plan::build(&text, &sdr, &ff, None).unwrap().video.unwrap().pipeline, Pipeline::Software);
+        let args = args_string(&Plan::build(&pictures, &sdr, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains("-init_hw_device videotoolbox=vt -filter_hw_device vt -hwaccel videotoolbox"), "{args}");
+        assert!(
+            args.contains(
+                "[0:2]scale=1920:-2,crop=iw:'min(ih,1080)':0:'ih-oh',format=bgra,pad=1920:1080:0:'oh-ih':color=black@0,\
+                 hwupload[subs];[0:0]scale_vt=w=1920:h=1080:format=nv12[base];\
+                 [base][subs]overlay_videotoolbox=eof_action=pass:repeatlast=0[vout]"
+            ),
+            "{args}"
+        );
+        let plan = Plan::build(&text, &hdr10, &ff, None).unwrap();
+        assert!(plan.tonemaps_on_own_gpu());
+        let args = args_string(&plan, 0, 2);
+        assert!(
+            args.contains(
+                "alphasrc=s=1920x1080:r=24,format=bgra,setpts=PTS+0.000/TB,subtitles=filename=burn.ass\
+                 :original_size=3840x2160:alpha=1:sub2video=1,setpts=PTS-0.000/TB,hwupload[subs];\
+                 [0:0]scale_vt=w=1920:h=1080:format=p010,tonemap_videotoolbox="
+            ),
+            "{args}"
+        );
+        assert!(args.contains("[base][subs]overlay_videotoolbox=eof_action=pass:repeatlast=0[vout]"), "{args}");
+
+        // A conversion with x264 standing in: scaled and tone mapped on the CPU.
+        let plan = Plan::build(&request(), &hdr10, &ff, None).unwrap();
+        let x264 = x264();
+        let ctx = ArgsContext {
+            input: Path::new("/media/movie.mkv"),
+            encoder: Some(&x264),
+            relative_split_times: true,
+            preset: None,
+            shader_cache: None,
+        };
+        let args = plan.file_args(&ctx, &hdr10, Path::new("/work/conversions/abc.mkv.part"), FileContainer::Matroska);
+        let args = args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ");
+        assert!(args.contains("tonemapx=") && args.contains("-c:v libx264"), "{args}");
+        assert!(!args.contains("tonemap_videotoolbox") && !args.contains("scale_vt"), "{args}");
+
+        // Frames tagged neither PQ nor HLG (profile 8.2, over SDR), which
+        // the GPU's tone mapper refuses: the CPU's.
+        let mut p82 = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
+        p82.streams[0].dv_bl_compat = Some(2);
+        p82.streams[0].color_transfer = Some("bt709".into());
+        assert!(!Plan::build(&request(), &p82, &ff, None).unwrap().tonemaps_on_own_gpu());
+
+        // Profile 5 on the GPU says nothing of off colors; zimg taking over,
+        // which doesn't reshape it, says so again.
+        ff.caps.tonemapx = false;
+        let p5 = ten_bit(media(DynamicRange::DolbyVision, Some(5)));
+        let plan = Plan::build(&request(), &p5, &ff, None).unwrap();
+        assert!(plan.tonemaps_on_own_gpu());
+        let off = |p: &Plan| p.warnings.iter().filter(|w| *w == crate::ffmpeg::DOLBY_VISION_P5_OFF_COLORS).count();
+        assert_eq!((off(&plan), off(&plan.without_gpu_tonemapping())), (0, 1));
     }
 }

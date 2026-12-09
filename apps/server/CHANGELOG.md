@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- On NVIDIA GPUs, burned-in subtitles stay on the GPU from decoding to
+  encoding, and so does HDR made SDR where libplacebo doesn't tone map it.
+
 ## [0.1.23] - 2026-12-06
 
 ### Added

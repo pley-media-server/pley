@@ -423,6 +423,22 @@ impl Conversions {
                 });
                 continue;
             }
+            // NVIDIA's or the Mac's own tone mapper failing before the first
+            // frame: the CPU tone maps in its place, the frames through
+            // memory, as a job's next process does.
+            if plan.tonemaps_on_own_gpu() && fallback.is_none() && conversion.status.lock().progress <= 0.0 {
+                tracing::warn!(
+                    conversion = %id,
+                    "the GPU failed to tone map ({}): tone mapping on the CPU",
+                    lines.join(" / ")
+                );
+                plan = plan.without_gpu_tonemapping();
+                conversion.update(|s| {
+                    s.video = plan.video_plan(&media, None);
+                    s.progress = 0.0;
+                });
+                continue;
+            }
             // Rockchip's decoder has no software fallback: where it failed
             // before the first frame, once, the CPU decodes in its place, as
             // a job's next process does. A failure later on is the file's,

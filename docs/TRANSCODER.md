@@ -220,6 +220,9 @@ before using what it names:
 | `rockchip_chip_unknown` | Rockchip's MPP can't read the device tree it tells the chip by, which a container hides: it has H.264 and none of HEVC, VP9 or AV1 ([Rockchip](#rockchip)) |
 | `subtitle_burn_image`, `subtitle_burn_text` | picture and text subtitles can be burned in |
 | `qsv_overlay` | Quick Sync lays picture subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
+| `cuda_tonemap`, `vt_tonemap` | NVIDIA's GPU (`tonemap_cuda`) or the Mac's (`tonemap_videotoolbox`, in Metal) tone maps HDR10 its decoder decoded into its H.264 encoder (pley-ffmpeg, jellyfin-ffmpeg; [On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs)) |
+| `cuda_overlay`, `vt_overlay` | NVIDIA's GPU (`overlay_cuda`) or the Mac's (`overlay_videotoolbox`) lays picture subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
+| `cuda_subtitles`, `vt_subtitles` | NVIDIA's GPU (pley-ffmpeg's `subtitles_cuda`) or the Mac's (`alphasrc`, `subtitles` and `overlay_videotoolbox`) lays text subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
 | `readrate`, `readrate_catchup` | `-readrate` and `-readrate_catchup` work ([Throttling](#throttling)) |
 | `chromaprint` | `POST /v1/fingerprint` works |
 | `hls_master_playlist` | jobs have `master.m3u8`, and remuxes honor `dolby_vision` and `strip_hdr10plus` |
@@ -1450,6 +1453,51 @@ video plan):
   at 27 (a 24 fps film at 1.1 times real time), 720p at 35 and 4K at 8.8,
   the picture within 3 of 255 of `high`'s on average.
 
+#### On NVIDIA's GPU and the Mac's
+
+NVIDIA's GPU and a Mac's have tone mappers of their own in pley-ffmpeg
+([deploy/ffmpeg](../deploy/ffmpeg/README.md)) and jellyfin-ffmpeg:
+`tonemap_cuda` and `tonemap_videotoolbox`, which runs in Metal. Where its
+start-up test passed (`cuda_tonemap`, `vt_tonemap`: a 10-bit HEVC clip
+tagged HDR10, from the GPU's decoder through it into its H.264 encoder),
+HDR made SDR in Automatic goes from the decoder through the scaler and the
+tone mapper into the encoder without a frame leaving the GPU (status
+`tonemap_cuda: true` or `tonemap_videotoolbox: true`, `pipeline: gpu`),
+in place of OpenCL, which gets the frames through memory, and of the CPU.
+libplacebo, where it tone maps, goes on doing so: it reads HDR10+ and
+profile 7's enhancement layer too. Where:
+
+- the encoder is the GPU's own (NVENC, VideoToolbox), hardware decoding is
+  on, and the GPU decodes the codec without leaving it (`gpu_pipelines`);
+- HDR isn't kept, the video isn't deinterlaced or turned, and the GPU can
+  lay its subtitles on, if any are burned in
+  ([Subtitle burn-in](#subtitle-burn-in));
+- the frames are tagged PQ or HLG, or not at all (then tagged PQ), or the
+  video is Dolby Vision profile 5: the tone mappers refuse others, such as
+  profile 8.2 over an SDR base layer;
+- the CPU tone maps too (`zscale` among `tonemappers`): it takes over in
+  the process that follows where the GPU's decoder or encoder fails, where
+  x264 stands in for the encoder, and in a conversion whose first try
+  failed before its first frame.
+
+```
+scale_vt=w=1920:h=1080:format=p010,
+tonemap_videotoolbox=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0:t=bt709:m=bt709:p=bt709:format=nv12
+```
+
+NVIDIA's is the same with `scale_cuda=…:format=p010le` and `tonemap_cuda`.
+The curve is BT.2390 without desaturation, by the stream's metadata and
+the brightest channel (`tonemap_mode=max`), as `tonemapx`'s is, so that
+renditions made on the CPU and the GPU agree: on an M4 Pro, a 4K HDR10
+clip came out within 4 code values of `tonemapx`'s average brightness,
+where the tone mappers' own default (`itp`) was 7 brighter with saturated
+colors shifted. Colors outside BT.709 are compressed toward it on the GPU
+and clipped on the CPU, which is most of what still differs.
+Dolby Vision's metadata is read only for profile 5, which has no picture
+without it (`apply_dovi` is left on for it and turned off for the rest),
+as the CPU does; HDR10 without metadata of its brightness is tone mapped
+from 1000 cd/m² (`peak=100`, in tens of cd/m²).
+
 #### Sharing the GPU
 
 Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
@@ -1683,10 +1731,32 @@ frame is grabbed as it is.
   frame (a 16:9 one over a film cropped to 2.40:1) is cut to the frame's
   height, its bottom kept, as the CPU's overlay clips it: Quick Sync's
   takes no position above the frame.
+- NVIDIA's GPU and the Mac's lay picture subtitles on frames they decoded
+  as well, where their start-up tests passed (`cuda_overlay`,
+  `vt_overlay`), after scaling and tone mapping, so the jobs that tone map
+  on them ([On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs))
+  stay there. NVIDIA's overlay (`overlay_cuda`) takes the canvas fitted to
+  the frame and uploaded as YUVA, centered at its bottom; the Mac's
+  (`overlay_videotoolbox`) takes no position, so the canvas is padded to
+  the whole frame first, transparent above it. Both keep the last picture
+  to the end only where the video goes on (`eof_action=pass`).
 - **Text subtitles** (SRT, ASS) are rendered by libass from an `.ass` file
   extracted into the job folder when the job is created. Extracting an
   embedded track reads the whole file and gives up after 20 minutes (the
   server waits 25 for the job).
+- NVIDIA's GPU and the Mac's lay text on frames they decoded, where their
+  start-up tests passed (`cuda_subtitles`, `vt_subtitles`). On NVIDIA's,
+  pley-ffmpeg's `subtitles_cuda` renders with libass and uploads only the
+  few small regions it drew, and only when they change, which the GPU
+  blends into each frame they are on; frames without text pass through
+  untouched. On a Mac, only where its GPU tone maps: `subtitles` draws on
+  `alphasrc`'s transparent frames (`sub2video`, which drops the blank ones
+  between lines but lets one through each second, so that the overlay
+  doesn't wait out a long gap), uploaded and laid on by
+  `overlay_videotoolbox`. libass draws a whole frame there, uploaded at
+  every frame, so over SDR it cost more of the CPU than drawing on frames
+  brought to memory (4.3 s to 1.7 s for a minute of 1080p on an M4 Pro):
+  SDR keeps the CPU's way.
 - Text is drawn with the fonts attached to the file, read from a Matroska
   file's attachments while the track is extracted and kept in
   `subtitles/<file key>.fonts/` (256 MB at most per file). Subtitle files

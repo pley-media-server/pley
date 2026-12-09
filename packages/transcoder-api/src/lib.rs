@@ -480,6 +480,17 @@ pub enum Tonemapper {
     /// this value would make its status unreadable to them.
     #[serde(rename = "vpp_qsv")]
     QuickSync,
+    /// NVIDIA's GPU via CUDA (`tonemap_cuda`, Pley's FFmpeg), between its
+    /// decoder and NVENC without the frames leaving it, in place of OpenCL
+    /// and the CPU: the transcoder's choice, never one to ask for. Never
+    /// sent, as [`Tonemapper::QuickSync`]: [`VideoPlan::tonemap_cuda`] says it.
+    #[serde(rename = "tonemap_cuda")]
+    Cuda,
+    /// The Mac's GPU via Metal (`tonemap_videotoolbox`, Pley's FFmpeg),
+    /// between VideoToolbox's decoder and its encoder, as [`Tonemapper::Cuda`]
+    /// is on NVIDIA's. Never sent: [`VideoPlan::tonemap_videotoolbox`] says it.
+    #[serde(rename = "tonemap_videotoolbox")]
+    Videotoolbox,
 }
 
 impl Tonemapper {
@@ -489,6 +500,8 @@ impl Tonemapper {
             Tonemapper::Opencl => "opencl",
             Tonemapper::Zscale => "zscale",
             Tonemapper::QuickSync => "vpp_qsv",
+            Tonemapper::Cuda => "tonemap_cuda",
+            Tonemapper::Videotoolbox => "tonemap_videotoolbox",
         }
     }
 }
@@ -682,6 +695,31 @@ pub struct Capabilities {
     /// Windows. A start-up test.
     #[serde(default)]
     pub qsv_overlay: bool,
+    /// CUDA tone maps HDR to SDR between NVIDIA's decoder and NVENC
+    /// ([`Tonemapper::Cuda`]). A start-up test.
+    #[serde(default)]
+    pub cuda_tonemap: bool,
+    /// CUDA lays picture subtitles on NVIDIA's frames (`overlay_cuda`). A
+    /// start-up test.
+    #[serde(default)]
+    pub cuda_overlay: bool,
+    /// CUDA draws text subtitles on NVIDIA's frames itself
+    /// (`subtitles_cuda`, Pley's FFmpeg). A start-up test.
+    #[serde(default)]
+    pub cuda_subtitles: bool,
+    /// Metal tone maps HDR to SDR between VideoToolbox's decoder and its
+    /// encoder ([`Tonemapper::Videotoolbox`]). A start-up test.
+    #[serde(default)]
+    pub vt_tonemap: bool,
+    /// Metal lays picture subtitles on VideoToolbox's frames
+    /// (`overlay_videotoolbox`). A start-up test.
+    #[serde(default)]
+    pub vt_overlay: bool,
+    /// Metal lays text subtitles on VideoToolbox's frames, drawn by libass
+    /// on a transparent picture (`alphasrc`, `subtitles`' `alpha` and
+    /// `sub2video`, Pley's FFmpeg). A start-up test.
+    #[serde(default)]
+    pub vt_subtitles: bool,
     /// OpenCL tone maps Dolby Vision by its own metadata between FFmpeg's
     /// decoder on Direct3D 11 and Quick Sync's encoder, the frames never
     /// copied (Windows, with Pley's FFmpeg or jellyfin-ffmpeg): where Dolby
@@ -1455,6 +1493,14 @@ pub struct VideoPlan {
     /// ([`Tonemapper::QuickSync`]); `tonemap` is then `None`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tonemap_quick_sync: bool,
+    /// CUDA tone maps on NVIDIA's GPU ([`Tonemapper::Cuda`]); `tonemap` is
+    /// then `None`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_cuda: bool,
+    /// Metal tone maps on the Mac's GPU ([`Tonemapper::Videotoolbox`]);
+    /// `tonemap` is then `None`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_videotoolbox: bool,
     /// The CPU's tone mapper ([`Tonemapper::Zscale`]) is FFmpeg's
     /// `tonemapx` ([`Capabilities::tonemapx`]) rather than zimg's chain;
     /// `tonemap` still says `zscale`, which older servers know.
@@ -1496,10 +1542,16 @@ impl VideoPlan {
 
     /// The filter that tone maps, by its name in the FFmpeg command:
     /// `tonemapx` where the CPU's tone mapper is it rather than zimg's chain
-    /// (`tonemap` says `zscale` for both), `vpp_qsv` where Quick Sync's
-    /// scaler does (`tonemap` is `None` then).
+    /// (`tonemap` says `zscale` for both), `vpp_qsv`, `tonemap_cuda` or
+    /// `tonemap_videotoolbox` where a GPU's own does (`tonemap` is `None`
+    /// then).
     pub fn tonemapper_name(&self) -> Option<&'static str> {
-        let mapper = if self.tonemap_quick_sync { Some(Tonemapper::QuickSync) } else { self.tonemap };
+        let mapper = match (self.tonemap_quick_sync, self.tonemap_cuda, self.tonemap_videotoolbox) {
+            (true, ..) => Some(Tonemapper::QuickSync),
+            (_, true, _) => Some(Tonemapper::Cuda),
+            (.., true) => Some(Tonemapper::Videotoolbox),
+            _ => self.tonemap,
+        };
         mapper.map(|t| match t {
             Tonemapper::Zscale if self.tonemapx => "tonemapx",
             t => t.as_str(),
