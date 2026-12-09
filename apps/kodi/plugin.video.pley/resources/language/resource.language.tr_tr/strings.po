@@ -2635,7 +2635,7 @@ msgstr "Eğreltiotlarının arasında pusuda"
 #. A theme's caption, under its name
 msgctxt "#30821"
 msgid "Touch grass, indoors"
-msgstr "Çimen keyfi, evden çıkmadan"
+msgstr "Doğaya çıkın, evden çıkmadan"
 
 #. A theme's caption, under its name
 msgctxt "#30822"
