@@ -1878,29 +1878,50 @@ const MAX_CAPTURE_LOG: usize = 1 << 20;
 /// pictures are tens of megabytes).
 const MAX_EXTRACTED: u64 = 512 << 20;
 
+/// How long a capture waits for the rest of FFmpeg's log once FFmpeg has
+/// ended by itself: what's left in the pipe comes at once, unless a program
+/// it started holds the log open.
+const CAPTURE_LOG_WAIT: Duration = Duration::from_secs(2);
+
 /// Run ffmpeg, returning stdout. Non-zero exit becomes `ApiError::Failed`;
 /// output past [`MAX_CAPTURE`] stops it.
 pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Duration) -> ApiResult<(Vec<u8>, String)> {
     cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    crate::util::ProcessTree::prepare(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| ApiError::Internal(anyhow::anyhow!("failed to start ffmpeg: {e}")))?;
+    // Whatever ends this (a stop below, or the caller giving up) ends what
+    // FFmpeg started too.
+    let mut tree = crate::util::ProcessTree::of(&child);
     let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
         return Err(ApiError::Internal(anyhow::anyhow!("ffmpeg's output isn't piped")));
     };
     // The log is read on its own, so that a full pipe never holds ffmpeg up.
-    let log = tokio::spawn(read_capped(stderr, MAX_CAPTURE_LOG, true));
+    let mut log = tokio::spawn(read_capped(stderr, MAX_CAPTURE_LOG, true));
     let run = async {
         let (stdout, over) = read_capped(stdout, MAX_CAPTURE, false).await?;
         if over {
-            let _ = child.kill().await;
             return Ok((stdout, None));
         }
         child.wait().await.map(|status| (stdout, Some(status)))
     };
     let result = tokio::time::timeout(timeout, run).await;
-    let stderr = match log.await {
-        Ok(Ok((log, _))) => String::from_utf8_lossy(&log).trim().to_owned(),
-        _ => String::new(),
+    // The log is read only when FFmpeg ended by itself, and for a while.
+    // Out of time, over the most kept or its output unreadable, it's
+    // stopped with what it started (the kill isn't waited on) and its log
+    // isn't waited for: a program it started may hold it open until that
+    // ends (never, if it hangs).
+    let stderr = if matches!(result, Ok(Ok((_, Some(_))))) {
+        tree.ended();
+        match tokio::time::timeout(CAPTURE_LOG_WAIT, &mut log).await {
+            Ok(Ok(Ok((log, _)))) => String::from_utf8_lossy(&log).trim().to_owned(),
+            _ => String::new(),
+        }
+    } else {
+        tree.kill();
+        let _ = child.start_kill();
+        String::new()
     };
+    log.abort();
     let (stdout, status) = result
         .map_err(|_| ApiError::Timeout("ffmpeg took too long".into()))?
         .map_err(|e: std::io::Error| ApiError::Internal(e.into()))?;
@@ -2203,6 +2224,68 @@ mod tests {
         path
     }
 
+    /// A program in `dir` that runs `unix`, a shell script's body, or
+    /// `windows`, a `.cmd`'s.
+    fn program(dir: &Path, unix: &str, windows: &str) -> PathBuf {
+        let (path, script) = if cfg!(windows) {
+            (dir.join("program.cmd"), format!("@echo off\r\n{}\r\n", windows.replace('\n', "\r\n")))
+        } else {
+            (dir.join("program"), format!("#!/bin/sh\n{unix}\n"))
+        };
+        std::fs::write(&path, script).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        path
+    }
+
+    #[tokio::test]
+    async fn a_capture_that_hangs_is_stopped_when_its_time_runs_out() {
+        let dir = crate::testing::tempdir();
+        let path = program(dir.path(), "exec sleep 10", "ping -n 11 127.0.0.1 > nul");
+        let started = Instant::now();
+        let result = run_capture(crate::util::command(path), Duration::from_secs(1)).await;
+        assert!(matches!(result, Err(ApiError::Timeout(_))), "{result:?}");
+        assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
+    }
+
+    #[tokio::test]
+    async fn a_program_left_holding_the_log_doesnt_hold_up_a_capture() {
+        // It ends at once, but what it started holds its log open for 10 s.
+        let dir = crate::testing::tempdir();
+        let path = program(
+            dir.path(),
+            "sleep 10 > /dev/null &\necho made",
+            "start /b ping -n 11 127.0.0.1 > nul\necho made\nexit /b 0",
+        );
+        let started = Instant::now();
+        let (out, _) = run_capture(crate::util::command(path), Duration::from_secs(30)).await.unwrap();
+        assert_eq!(String::from_utf8_lossy(&out).trim(), "made");
+        assert!(started.elapsed() < CAPTURE_LOG_WAIT + Duration::from_secs(3), "{:?}", started.elapsed());
+    }
+
+    /// A stop takes what the program started with it. (Windows's job
+    /// object is shown by the tests above: the stand-ins' `ping` would
+    /// otherwise hold their runtime up as it shuts down.)
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_stopped_capture_stops_what_it_started() {
+        let dir = crate::testing::tempdir();
+        let ticks = dir.path().join("ticks");
+        let script = format!("( while :; do echo tick >> '{}'; sleep 0.1; done ) &\nexec sleep 10", ticks.display());
+        let path = program(dir.path(), &script, "");
+        let result = run_capture(crate::util::command(path), Duration::from_secs(1)).await;
+        assert!(matches!(result, Err(ApiError::Timeout(_))), "{result:?}");
+        let size = || std::fs::metadata(&ticks).map(|m| m.len()).unwrap_or_default();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let stopped = size();
+        assert!(stopped > 0, "the started program never ran");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert_eq!(size(), stopped, "the started program still runs");
+    }
+
     /// The streams each run of the stand-in FFmpeg in `dir` was given.
     fn ffmpeg_runs(dir: &Path) -> Vec<Vec<i64>> {
         let log = std::fs::read_to_string(dir.join("ffmpeg.log")).unwrap_or_default();
@@ -2489,7 +2572,10 @@ Hi
         slow.pass_time = |_| Duration::from_secs(2);
         let slow = Arc::new(slow);
         let (name, _) = movie_in(&slow, dir.path(), &unplaced_movie());
+        let started = Instant::now();
         assert!(matches!(slow.subtitle(&name, Some(2)).await, Err(ApiError::Timeout(_))));
+        // Told when its time runs out, not when the stand-in would end (10 s).
+        assert!(started.elapsed() < Duration::from_secs(8), "{:?}", started.elapsed());
         assert_eq!(ffmpeg_runs(dir.path()), [vec![2, 4]]);
     }
 
