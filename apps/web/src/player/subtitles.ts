@@ -21,7 +21,7 @@ export interface SubtitleStyle {
   brightness: SubtitleBrightness;
 }
 
-/** Where the style is kept on this device (as Plex keeps it per player). */
+/** Where the style is kept on this device (as Plex keeps it per player), for the player and Account alike. */
 export const SUBTITLE_STYLE_KEY = "pley.subtitleStyle";
 
 export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {

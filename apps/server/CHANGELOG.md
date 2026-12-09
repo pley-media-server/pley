@@ -16,7 +16,7 @@ describes how they are made.
   view with a preview line drawn as the subtitles are, at their size, and
   the choices side by side: size, background, font, position and the new
   Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
-  dark rooms.
+  dark rooms. Account → Appearance has the same choices.
 
 ### Changed
 
