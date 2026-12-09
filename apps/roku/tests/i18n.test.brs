@@ -215,7 +215,7 @@ sub test_i18n_turkish_counts_in_two_forms()
     tkEqual(t("requests.counts.requests", { count: 5 }), "5 istek")
     tkEqual(t("livetv.trouble.people", { count: 2 }), "2 kişi")
     tkEqual(t("format.time.hoursAgo", { count: 1 }), "1 saat önce")
-    tkEqual(t("format.time.inDays", { count: 3 }), "3 gün içinde")
+    tkEqual(t("format.time.inDays", { count: 3 }), "3 gün sonra")
     i18nUse("en")
 end sub
 

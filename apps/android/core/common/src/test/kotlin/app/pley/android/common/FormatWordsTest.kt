@@ -240,7 +240,7 @@ class FormatWordsTest {
         assertEquals("S1 · B3", episodeLabel(1, 3, turkish))
         val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
             .copy(userState = UserState(positionMs = 1_920_000))
-        assertEquals("Severance, Glasshouse, Sezon 2 Bölüm 5, 26 dakika kaldı", tileDescription(episode, turkish))
+        assertEquals("Severance, Glasshouse, 2. Sezon 5. Bölüm, 26 dakika kaldı", tileDescription(episode, turkish))
 
         assertEquals(',', turkish.decimalSeparator)
         assertEquals("1,5 KB", formatBytes(1536, turkish))

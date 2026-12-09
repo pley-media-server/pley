@@ -4,7 +4,7 @@
     <string name="auth_unencrypted">bu sunucunun adresi ağınızda değil ve bağlantısı şifreli değil: oturum açmak için https adresiyle açın</string>
     <string name="auth_too_old">bu sunucu bu uygulama için çok eski</string>
     <string name="auth_redirected">bu sunucu başka bir adreste yanıt veriyor: o adresle açın</string>
-    <string name="auth_other_issuer">bu sunucu kendi adresini %1$s olarak veriyor: o adresle açın ya da önündeki proxy\'nin Host başlığını ilettiğini kontrol edin</string>
+    <string name="auth_other_issuer">bu sunucu kendi adresini %1$s olarak veriyor: o adresle açın ya da önündeki proxy’nin Host başlığını ilettiğini kontrol edin</string>
     <string name="auth_other_endpoint">bu sunucu, oturum açmak için uygulamaları başka bir adrese gönderiyor: Pley bunu yapmaz</string>
     <string name="auth_not_your_server">orada başka bir cihaz yanıt veriyor</string>
     <string name="auth_no_browser">bu cihazda oturum açmak için bir tarayıcı yok</string>
@@ -25,7 +25,7 @@
     <string name="auth_profile_locked">bu profil uygulamadan kullanılamaz</string>
     <string name="auth_wrong_pin">yanlış PIN</string>
     <string name="auth_throttled">çok fazla yanlış PIN: birkaç dakika sonra tekrar deneyin</string>
-    <string name="auth_pin_locked">bu profilin PIN\'i çok fazla yanlış denemeden sonra kilitlendi. Sahibi ya da bir yönetici sıfırlayabilir</string>
+    <string name="auth_pin_locked">bu profilin PIN’i çok fazla yanlış denemeden sonra kilitlendi. Sahibi ya da bir yönetici sıfırlayabilir</string>
     <string name="auth_needs_password">bu profil kendi parolasını istiyor: kullanmak için yeniden oturum açın</string>
     <string name="auth_not_allowed">bu profile geçemezsiniz</string>
     <string name="auth_signed_out">oturumunuz kapatıldı: yeniden oturum açın</string>

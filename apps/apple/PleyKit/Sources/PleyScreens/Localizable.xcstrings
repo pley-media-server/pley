@@ -266,7 +266,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ kütüphanesi ve izleme geçmişi Pley'den kaldırılacak. Medya dosyalarınıza dokunulmaz."
+            "value" : "%@ kütüphanesi ve izleme geçmişi Pley’den kaldırılacak. Medya dosyalarınıza dokunulmaz."
           }
         },
         "zh-Hans" : {
@@ -1206,7 +1206,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@. Pley'i durdurun, pley.db dosyasını ve -wal ile -shm dosyalarını kenara taşıyın, yerlerine en son yedeği kopyalayın."
+            "value" : "%@. Pley’i durdurun, pley.db dosyasını ve -wal ile -shm dosyalarını kenara taşıyın, yerlerine en son yedeği kopyalayın."
           }
         },
         "zh-Hans" : {
@@ -5975,13 +5975,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld başlık"
+                  "value" : "%lld içerik"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld başlık"
+                  "value" : "%lld içerik"
                 }
               }
             }
@@ -6533,7 +6533,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir profilin adı, resmi ve PIN'i web'deki Pley'den değiştirilir."
+            "value" : "Bir profilin adı, resmi ve PIN’i web’deki Pley’den değiştirilir."
           }
         },
         "zh-Hans" : {
@@ -8037,7 +8037,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başka bir yöneticinin rolü, oturum açması, cihazları ve hesabı Pley'in web uygulamasından değiştirilir."
+            "value" : "Başka bir yöneticinin rolü, oturum açması, cihazları ve hesabı Pley’in web uygulamasından değiştirilir."
           }
         },
         "zh-Hans" : {
@@ -8413,7 +8413,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keşfet'te film ve dizi isteme; yaş sınırının üzerindeki başlıklar dışarıda kalır."
+            "value" : "Keşfet’te film ve dizi isteme; yaş sınırının üzerindeki içerikler dışarıda kalır."
           }
         },
         "zh-Hans" : {
@@ -8460,7 +8460,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keşfet'te kütüphanelerde olmayan film ve dizileri isteme."
+            "value" : "Keşfet’te kütüphanelerde olmayan film ve dizileri isteme."
           }
         },
         "zh-Hans" : {
@@ -9346,7 +9346,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En yüksek puanlılar önce"
+            "value" : "Önce en yüksek puanlılar"
           }
         },
         "zh-Hans" : {
@@ -9816,7 +9816,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlıklardaki etiketlere göre; etiketleri Pley'in web uygulamasında bir başlığın Ayrıntıları düzenle bölümünden belirlersiniz."
+            "value" : "İçeriklerdeki etiketlere göre; etiketleri Pley’in web uygulamasında bir içeriğin Ayrıntıları düzenle bölümünden belirlersiniz."
           }
         },
         "zh-Hans" : {
@@ -9863,7 +9863,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlığa göre"
+            "value" : "Ada göre"
           }
         },
         "zh-Hans" : {
@@ -9910,7 +9910,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlığa göre, Z'den A'ya"
+            "value" : "Ada göre, Z’den A’ya"
           }
         },
         "zh-Hans" : {
@@ -10333,7 +10333,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld. bölüm"
+            "value" : "%lld. Bölüm"
           }
         },
         "zh-Hans" : {
@@ -12448,7 +12448,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yaratıcılık"
+            "value" : "Yaratıcı"
           }
         },
         "zh-Hans" : {
@@ -12730,7 +12730,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GPU'da kopyasız çözüldü, filtrelendi ve kodlandı"
+            "value" : "GPU’da kopyasız çözüldü, filtrelendi ve kodlandı"
           }
         },
         "zh-Hans" : {
@@ -14187,7 +14187,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En eski çıkanlar önce"
+            "value" : "Önce ilk çıkanlar"
           }
         },
         "zh-Hans" : {
@@ -14469,7 +14469,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld. bölüm"
+            "value" : "%lld. Bölüm"
           }
         },
         "zh-Hans" : {
@@ -15315,7 +15315,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İlk eklenenler önce"
+            "value" : "Önce ilk eklenenler"
           }
         },
         "zh-Hans" : {
@@ -15456,7 +15456,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in film, dizi ve müzik için izlediği klasörler."
+            "value" : "Pley’in film, dizi ve müzik için izlediği klasörler."
           }
         },
         "zh-Hans" : {
@@ -16181,7 +16181,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir başlık verin"
+            "value" : "Bir ad verin"
           }
         },
         "zh-Hans" : {
@@ -16416,7 +16416,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Filmleri TMDB'deki koleksiyonlara göre gruplar. Koleksiyonları Kometa gibi harici bir araçla yönetiyorsanız bunu kapatın."
+            "value" : "Filmleri TMDB’deki koleksiyonlara göre gruplar. Koleksiyonları Kometa gibi harici bir araçla yönetiyorsanız bunu kapatın."
           }
         },
         "zh-Hans" : {
@@ -16933,7 +16933,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Devam ediyor"
+            "value" : "Yarım kalan"
           }
         },
         "zh-Hans" : {
@@ -17403,7 +17403,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En yeni çıkanlar önce"
+            "value" : "Önce son çıkanlar"
           }
         },
         "zh-Hans" : {
@@ -17450,7 +17450,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En az oynatılanlar önce"
+            "value" : "Önce en az oynatılanlar"
           }
         },
         "zh-Hans" : {
@@ -17497,7 +17497,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En uzun süre önce oynatılanlar önce"
+            "value" : "Önce en uzun süredir oynatılmayanlar"
           }
         },
         "zh-Hans" : {
@@ -18108,7 +18108,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En uzunlar önce"
+            "value" : "Önce en uzunlar"
           }
         },
         "zh-Hans" : {
@@ -18155,7 +18155,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En düşük puanlılar önce"
+            "value" : "Önce en düşük puanlılar"
           }
         },
         "zh-Hans" : {
@@ -18249,7 +18249,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDB'den koleksiyon oluştur"
+            "value" : "TMDB’den koleksiyon oluştur"
           }
         },
         "zh-Hans" : {
@@ -19048,7 +19048,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En çok oynatılanlar önce"
+            "value" : "Önce en çok oynatılanlar"
           }
         },
         "zh-Hans" : {
@@ -19659,7 +19659,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En yeniler önce"
+            "value" : "Önce en yeniler"
           }
         },
         "zh-Hans" : {
@@ -21210,7 +21210,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Devam etmiyor"
+            "value" : "Yarım kalmayan"
           }
         },
         "zh-Hans" : {
@@ -21633,7 +21633,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Henüz bir şey oynatılmadı. Sonuna kadar izlediğiniz başlıklar burada görünür."
+            "value" : "Henüz bir şey oynatılmadı. Sonuna kadar izlediğiniz içerikler burada görünür."
           }
         },
         "zh-Hans" : {
@@ -22056,7 +22056,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En eskiler önce"
+            "value" : "Önce en eskiler"
           }
         },
         "zh-Hans" : {
@@ -22150,7 +22150,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir hesabı yalnızca Pley'in web uygulaması yönetici yapabilir."
+            "value" : "Bir hesabı yalnızca Pley’in web uygulaması yönetici yapabilir."
           }
         },
         "zh-Hans" : {
@@ -22526,7 +22526,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Açık kaynak lisansları: yok. Apple için Pley yalnızca Apple'ın çerçeveleriyle geliştirilmiştir ve üçüncü taraf kodu içermez."
+            "value" : "Açık kaynak lisansları: yok. Apple için Pley yalnızca Apple’ın çerçeveleriyle geliştirilmiştir ve üçüncü taraf kodu içermez."
           }
         },
         "zh-Hans" : {
@@ -22761,7 +22761,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Orijinal başlık"
+            "value" : "Özgün ad"
           }
         },
         "zh-Hans" : {
@@ -22855,7 +22855,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aksi halde indirmeler Wi-Fi'yi bekler"
+            "value" : "Aksi halde indirmeler Wi-Fi’yi bekler"
           }
         },
         "zh-Hans" : {
@@ -24312,7 +24312,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in kendi uygulaması"
+            "value" : "Pley’in kendi uygulaması"
           }
         },
         "zh-Hans" : {
@@ -24594,7 +24594,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Profil PIN'i"
+            "value" : "Profil PIN’i"
           }
         },
         "zh-Hans" : {
@@ -24735,7 +24735,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wi-Fi'de kalite"
+            "value" : "Wi-Fi’de kalite"
           }
         },
         "zh-Hans" : {
@@ -25064,7 +25064,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son eklenenler önce"
+            "value" : "Önce son eklenenler"
           }
         },
         "zh-Hans" : {
@@ -25158,7 +25158,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son oynatılanlar önce"
+            "value" : "Önce son oynatılanlar"
           }
         },
         "zh-Hans" : {
@@ -25440,7 +25440,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çıkış"
+            "value" : "Çıkış tarihi"
           }
         },
         "zh-Hans" : {
@@ -25628,7 +25628,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PIN'i kaldır"
+            "value" : "PIN’i kaldır"
           }
         },
         "zh-Hans" : {
@@ -27293,7 +27293,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bunu web'deki Pley'de Ayarlar → Sunucu bölümünden kurun."
+            "value" : "Bunu web’deki Pley’de Ayarlar → Sunucu bölümünden kurun."
           }
         },
         "zh-Hans" : {
@@ -27481,7 +27481,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En kısalar önce"
+            "value" : "Önce en kısalar"
           }
         },
         "zh-Hans" : {
@@ -27763,7 +27763,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu iPhone ya da iPad'den yönetmek için yeniden oturum açın"
+            "value" : "Bu iPhone ya da iPad’den yönetmek için yeniden oturum açın"
           }
         },
         "zh-Hans" : {
@@ -27904,7 +27904,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu iPhone ya da iPad'den yönetmek için bir yönetici hesabıyla oturum açın."
+            "value" : "Bu iPhone ya da iPad’den yönetmek için bir yönetici hesabıyla oturum açın."
           }
         },
         "zh-Hans" : {
@@ -30301,7 +30301,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sunucunun ayarları, ağı, dönüştürücüsü, istekleri ve Canlı TV Pley'in web uygulamasından değiştirilir."
+            "value" : "Sunucunun ayarları, ağı, dönüştürücüsü, istekleri ve Canlı TV Pley’in web uygulamasından değiştirilir."
           }
         },
         "zh-Hans" : {
@@ -30348,7 +30348,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sunucu, dönüştürücüsü ve FFmpeg'leri"
+            "value" : "Sunucu, dönüştürücüsü ve FFmpeg’leri"
           }
         },
         "zh-Hans" : {
@@ -30865,7 +30865,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu profilin bir PIN'i var. Değiştirmek için yenisini girin."
+            "value" : "Bu profilin bir PIN’i var. Değiştirmek için yenisini girin."
           }
         },
         "zh-Hans" : {
@@ -30959,7 +30959,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu oturum bunları değiştiremez: web'deki Pley'den değiştirin."
+            "value" : "Bu oturum bunları değiştiremez: web’deki Pley’den değiştirin."
           }
         },
         "zh-Hans" : {
@@ -31006,7 +31006,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu başlık kullanılamıyor"
+            "value" : "Bu içerik kullanılamıyor"
           }
         },
         "zh-Hans" : {
@@ -31053,7 +31053,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlık"
+            "value" : "Ad"
           }
         },
         "zh-Hans" : {
@@ -31100,7 +31100,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herhangi bir ülkenin sınıflandırmasına göre yalnızca genel izleyiciye uygun başlıklar."
+            "value" : "Herhangi bir ülkenin sınıflandırmasına göre yalnızca genel izleyiciye uygun içerikler."
           }
         },
         "zh-Hans" : {
@@ -31147,7 +31147,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herhangi bir ülkeden, %@ gibi yalnızca genel izleyiciye uygun başlıklar."
+            "value" : "Herhangi bir ülkeden, %@ gibi yalnızca genel izleyiciye uygun içerikler."
           }
         },
         "zh-Hans" : {
@@ -31194,7 +31194,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herhangi bir ülkenin sınıflandırmasına göre %lld yaşa uygun başlıklar."
+            "value" : "Herhangi bir ülkenin sınıflandırmasına göre %lld yaşa uygun içerikler."
           }
         },
         "zh-Hans" : {
@@ -31241,7 +31241,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld yaşa uygun başlıklar: herhangi bir ülkeden %@ ve daha hafif sınıflandırmalar."
+            "value" : "%lld yaşa uygun içerikler: herhangi bir ülkeden %@ ve daha hafif sınıflandırmalar."
           }
         },
         "zh-Hans" : {
@@ -31288,7 +31288,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu etiketlerden birini taşıyan başlıklar, sınıflandırmaları ne olursa olsun hiç gösterilmez."
+            "value" : "Bu etiketlerden birini taşıyan içerikler, sınıflandırmaları ne olursa olsun hiç gösterilmez."
           }
         },
         "zh-Hans" : {
@@ -31335,7 +31335,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu etiketlerden birini taşıyan başlıklar, yaş sınırının üzerinde olsalar bile gösterilir."
+            "value" : "Bu etiketlerden birini taşıyan içerikler, yaş sınırının üzerinde olsalar bile gösterilir."
           }
         },
         "zh-Hans" : {
@@ -33423,7 +33423,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İndirme bekleniyor"
+            "value" : "İndirilmeyi bekliyor"
           }
         },
         "zh-Hans" : {
@@ -33564,7 +33564,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in uygulamalarına ve tarayıcılarına gönderdikleri"
+            "value" : "Pley’in uygulamalarına ve tarayıcılarına gönderdikleri"
           }
         },
         "zh-Hans" : {
@@ -33799,7 +33799,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDB anahtarı olmadan filmlere yalnızca NFO dosyaları yaş sınıflandırması verir. Anahtar Pley'in web uygulamasından eklenir."
+            "value" : "TMDB anahtarı olmadan filmlere yalnızca NFO dosyaları yaş sınıflandırması verir. Anahtar Pley’in web uygulamasından eklenir."
           }
         },
         "zh-Hans" : {
@@ -34034,7 +34034,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sizin en yüksek puan verdikleriniz önce"
+            "value" : "Önce en yüksek puan verdikleriniz"
           }
         },
         "zh-Hans" : {
@@ -34081,7 +34081,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sizin en düşük puan verdikleriniz önce"
+            "value" : "Önce en düşük puan verdikleriniz"
           }
         },
         "zh-Hans" : {
@@ -34128,7 +34128,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kendi adınız, parolanız, PIN'iniz, iki adımlı oturum açmanız, cihazlarınız ve uygulamalarınız Pley'in web uygulamasında Hesap bölümünden değiştirilir."
+            "value" : "Kendi adınız, parolanız, PIN’iniz, iki adımlı oturum açmanız, cihazlarınız ve uygulamalarınız Pley’in web uygulamasında Hesap bölümünden değiştirilir."
           }
         },
         "zh-Hans" : {
@@ -34483,7 +34483,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gömülü altyazı"
+            "value" : "görüntüye işlenmiş altyazı"
           }
         },
         "zh-Hans" : {
@@ -35094,7 +35094,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "şimdi yayında"
+            "value" : "şu an yayında"
           }
         },
         "zh-Hans" : {

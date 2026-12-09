@@ -49,12 +49,12 @@
     "daysAgo_one": "{{count}} gün önce",
     "daysAgo_other": "{{count}} gün önce",
     "inMoment": "birazdan",
-    "inMinutes": "{{n}} dk içinde",
-    "inHours_one": "{{count}} saat içinde",
-    "inHours_other": "{{count}} saat içinde",
+    "inMinutes": "{{n}} dk sonra",
+    "inHours_one": "{{count}} saat sonra",
+    "inHours_other": "{{count}} saat sonra",
     "tomorrow": "yarın",
-    "inDays_one": "{{count}} gün içinde",
-    "inDays_other": "{{count}} gün içinde"
+    "inDays_one": "{{count}} gün sonra",
+    "inDays_other": "{{count}} gün sonra"
   },
   "date": {
     "monthDay": "{{day}} {{month}}",

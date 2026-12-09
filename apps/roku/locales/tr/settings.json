@@ -74,13 +74,13 @@
       "blacklight": "Kara ışık"
     },
     "about": {
-      "midnight": "Işıklar kapalı, mısırlar hazır",
+      "midnight": "Işıklar kapalı, patlamış mısır hazır",
       "midday": "Gece yarısı, ama brunch saatinde",
       "starlight": "Şampanya var, baş ağrısı yok",
       "twilight": "Gün batımı var, güneş yanığı yok",
       "moonlight": "Smokin modu",
       "nightshade": "Eğreltiotlarının arasında pusuda",
-      "greenlight": "Çimenlere dokun, evden çıkmadan",
+      "greenlight": "Çimen keyfi, evden çıkmadan",
       "sunshine": "Meyve suyu kutusu onaylı",
       "blacklight": "Renge sıfır ilgi"
     },
@@ -90,7 +90,7 @@
       "own": "Varsayılan",
       "names": {
         "sky": "Gökyüzü",
-        "violet": "Mor",
+        "violet": "Menekşe",
         "miami": "Miami",
         "gold": "Altın",
         "mint": "Nane",

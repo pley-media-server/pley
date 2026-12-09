@@ -18,7 +18,7 @@
     <string name="book_mark_unfinished">Bitmedi olarak işaretle</string>
     <string name="book_parts">Kısımlar</string>
     <string name="book_chapters">Bölümler</string>
-    <string name="book_chapter">Bölüm %1$d</string>
+    <string name="book_chapter">%1$d. Bölüm</string>
     <string name="book_heard">Bitti</string>
     <string name="book_up_to">Kalınan yer: %1$s</string>
     <string name="book_percent_heard">%1$s dinlendi</string>

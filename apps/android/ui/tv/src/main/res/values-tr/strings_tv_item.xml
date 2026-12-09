@@ -11,11 +11,11 @@
     <string name="tv_item_tracks">Ses ve altyazılar</string>
     <string name="tv_item_add_to_playlist">Çalma listesine ekle</string>
     <string name="tv_item_trailer">Fragman</string>
-    <string name="tv_item_more">Daha fazla</string>
+    <string name="tv_item_more">Diğer</string>
     <string name="tv_item_full_summary">Özetin tamamı</string>
     <string name="tv_item_directed_by">Yönetmen</string>
     <string name="tv_item_credits_created_by">Yaratıcı</string>
-    <string name="tv_item_starring">Oyuncular</string>
+    <string name="tv_item_starring">Başrollerde</string>
     <string name="tv_item_aired">Yayın tarihi: %1$s</string>
     <string name="tv_item_extras">Ekstralar</string>
     <string name="tv_item_cast">Oyuncular</string>
@@ -36,7 +36,7 @@
     <string name="tv_item_close">Kapat</string>
     <string name="tv_item_back">Geri</string>
     <string name="tv_item_retry">Tekrar dene</string>
-    <string name="tv_item_part_of">Şunun parçası: %1$s</string>
+    <string name="tv_item_part_of">Koleksiyon: %1$s</string>
     <string name="tv_item_created_by">Yaratıcı</string>
     <string name="tv_item_director">Yönetmen</string>
     <string name="tv_item_directors">Yönetmenler</string>
@@ -46,7 +46,7 @@
         <item quantity="one">ve %1$d kişi daha</item>
         <item quantity="other">ve %1$d kişi daha</item>
     </plurals>
-    <string name="tv_item_original_title">Orijinal ad</string>
+    <string name="tv_item_original_title">Özgün ad</string>
     <string name="tv_item_released">Çıkış tarihi</string>
     <string name="tv_item_studio">Stüdyo</string>
     <string name="tv_item_network">Kanal</string>
@@ -75,8 +75,8 @@
     <string name="tv_item_nothing_to_play">Oynatılacak bir şey yok: bu içeriğin medya dosyası yok.</string>
     <string name="tv_person_acting">Oyunculuk</string>
     <string name="tv_person_directing">Yönetmenlik</string>
-    <string name="tv_person_creating">Yaratıcılık</string>
-    <string name="tv_person_writing">Senaryo</string>
+    <string name="tv_person_creating">Yaratıcı</string>
+    <string name="tv_person_writing">Senaristlik</string>
     <string name="tv_person_producing">Yapımcılık</string>
     <string name="tv_person_in_libraries">Kütüphanelerinizde: %1$s</string>
     <string name="tv_person_not_found">Kişi bulunamadı</string>

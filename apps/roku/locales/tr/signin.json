@@ -10,7 +10,7 @@
     "forgetBody": "Pley bu TV’de oradaki oturumu kapatır ve oradan kaydettiklerini siler.",
     "forget": "Unut",
     "connecting": "Bağlanılıyor: {{address}}…",
-    "checking": "Denetleniyor: {{address}}…",
+    "checking": "Kontrol ediliyor: {{address}}…",
     "lookalike": "Kayıtlı sunucunuz değil",
     "notEncrypted": "Şifrelenmemiş",
     "onNetwork": "Bu ağda",
@@ -35,7 +35,7 @@
     "gettingCode": "Kod alınıyor…",
     "waiting": "Onay bekleniyor…",
     "renewed": "Kodun süresi doldu, işte yenisi. Onay bekleniyor…",
-    "retrying": "Sunucuya ulaşılamıyor. {{seconds}} sn sonra tekrar denenecek.",
+    "retrying": "Sunucuya ulaşılamıyor. {{seconds}} sn sonra yeniden denenecek.",
     "declined": "İstek reddedildi.",
     "expired": "Kodun süresi doldu: yeni kod için OK tuşuna basın.",
     "newCode": "Yeni kod al",
@@ -64,7 +64,7 @@
   },
   "unreachable": {
     "title": "Ulaşılamıyor: {{name}}",
-    "body": "Roku için Pley, {{address}} adresindeki sunucuya ulaşamıyor. Sunucunun açık olduğunu ve bu TV’nin sunucuyla aynı ağda olduğunu denetleyin.",
+    "body": "Roku için Pley, {{address}} adresindeki sunucuya ulaşamıyor. Sunucunun açık olduğunu ve bu TV’nin sunucuyla aynı ağda olduğunu kontrol edin.",
     "another": "{{address}} adresinde başka bir cihaz yanıt veriyor. Sunucunuz yeniden kurulduysa Sunucu değiştir’i seçin, unutmak için sunucunun üzerinde * tuşuna basın ve ona yeniden bağlanın.",
     "switchServer": "Sunucu değiştir"
   },
@@ -101,7 +101,7 @@
     "notSetUp": "Bu sunucu henüz kurulmamış: önce bir tarayıcıda {{address}} adresini açın.",
     "unencryptedAddress": "{{address}} ağınızda değil ve şifrelenmemiş: onu https adresiyle açın.",
     "notPley": "{{address}} adresinde bir şey yanıt veriyor, ama Pley değil.",
-    "unreachableAddress": "{{address}} adresine ulaşılamadı. Adresi ve sunucunun açık olduğunu denetleyin.",
+    "unreachableAddress": "{{address}} adresine ulaşılamadı. Adresi ve sunucunun açık olduğunu kontrol edin.",
     "unencrypted": "Bu sunucu ağınızda değil ve şifrelenmemiş: oturum açmak için onu https adresiyle açın.",
     "widerScope": "Sunucu, Roku için Pley’in istediğinden fazlasına izin verdi; bu yüzden oturum yeniden kapatıldı."
   }

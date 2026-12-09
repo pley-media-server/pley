@@ -38,7 +38,7 @@
     <string name="session_row_subtitles">Altyazılar</string>
     <string name="session_row_speed">Hız</string>
     <string name="session_tone_mapped">SDR (%1$s ile ton eşlemeli)</string>
-    <string name="session_burned_in">Görüntüye gömülü</string>
+    <string name="session_burned_in">Görüntüye işlenmiş</string>
     <string name="session_speed">%1$s× gerçek zamanlı</string>
     <string name="session_speed_ready">%1$s× gerçek zamanlı · %2$d sn hazır</string>
     <string name="session_pipeline_hybrid">GPU ve CPU</string>
@@ -65,8 +65,8 @@
     <string name="session_error_stuck">Bu video bu cihazda oynatılamıyor: her seferinde aynı yerde duruyor.</string>
     <string name="session_error_short">Bu video, oynatılacağı noktadan önce bitiyor.</string>
     <string name="session_error_stopped">Oynatma durdu ve yeniden başlatılamadı.</string>
-    <string name="session_error_network">Sunucunun açık olduğunu ve bu cihazın onun ağında olduğunu kontrol edin.</string>
-    <string name="session_error_unreachable">%1$s Sunucunun açık olduğunu ve bu cihazın onun ağında olduğunu kontrol edin.</string>
+    <string name="session_error_network">Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.</string>
+    <string name="session_error_unreachable">%1$s Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.</string>
     <string name="session_error_engine">Oynatma başarısız oldu (%1$s).</string>
     <string name="session_error_no_file">Bu içeriğin oynatılacak dosyası yok.</string>
     <string name="session_sign_in_to_play">Oynatmak için oturum açın</string>

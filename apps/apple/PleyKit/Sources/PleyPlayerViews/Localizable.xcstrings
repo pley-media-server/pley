@@ -78,7 +78,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · videoya gömülü"
+            "value" : "%@ · görüntüye işlenmiş"
           }
         },
         "zh-Hans" : {
@@ -407,7 +407,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bölümler"
+            "value" : "Sahneler"
           }
         },
         "zh-Hans" : {
@@ -1441,7 +1441,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Altyazı senkronu"
+            "value" : "Altyazı eşitleme"
           }
         },
         "zh-Hans" : {
@@ -1535,7 +1535,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Altyazı senkronu"
+            "value" : "Altyazı eşitleme"
           }
         },
         "zh-Hans" : {

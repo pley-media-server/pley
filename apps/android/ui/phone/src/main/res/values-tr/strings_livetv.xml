@@ -11,9 +11,9 @@
     <string name="livetv_search_clear">Temizle</string>
     <string name="livetv_failed">Canlı TV yüklenemedi</string>
     <string name="livetv_not_allowed_title">Canlı TV bu profile açık değil</string>
-    <string name="livetv_not_allowed_body">Bir yönetici bunu Pley\'in web uygulamasında, Ayarlar → Canlı TV altında açabilir.</string>
+    <string name="livetv_not_allowed_body">Bir yönetici bunu Pley’in web uygulamasında, Ayarlar → Canlı TV altında açabilir.</string>
     <string name="livetv_none_title">Henüz kanal yok</string>
-    <string name="livetv_none_body">Bir yönetici Pley\'in web uygulamasında bir IPTV sağlayıcısı eklediğinde kanallar burada görünür.</string>
+    <string name="livetv_none_body">Bir yönetici Pley’in web uygulamasında bir IPTV sağlayıcısı eklediğinde kanallar burada görünür.</string>
     <string name="livetv_no_match_title">Eşleşen kanal yok</string>
     <string name="livetv_no_match_search">Adında, numarasında veya şu anki programında “%1$s” geçen kanal yok.</string>
     <string name="livetv_no_match_group">Bu grupta kanal yok.</string>
@@ -72,7 +72,7 @@
     <string name="live_player_channel_down">Önceki kanal</string>
     <string name="live_player_live">Canlı</string>
     <string name="live_player_radio">Yalnızca ses</string>
-    <string name="live_player_no_channel">Kanal yok: %1$s</string>
+    <string name="live_player_no_channel">%1$s numaralı kanal yok</string>
     <string name="live_player_retry">Tekrar dene</string>
     <string name="live_player_other_channels">Diğer kanallar</string>
     <string name="live_player_back_to_guide">Yayın akışına dön</string>
@@ -89,7 +89,7 @@
     <string name="live_player_take_over">Bunun yerine burada izle</string>
     <string name="live_player_none_to_take">Zaten izlenen bir kanala katılabilir ya da biri durduğunda tekrar deneyebilirsiniz.</string>
     <string name="live_player_stopped">Canlı TV durdu</string>
-    <string name="live_player_watch_again">Tekrar izle</string>
+    <string name="live_player_watch_again">Yeniden izle</string>
     <string name="live_player_missing">Bu kanal artık yok</string>
     <string name="live_player_not_allowed">Canlı TV bu profile açık değil</string>
     <string name="live_player_unavailable">Oynatılmıyor: %1$s</string>

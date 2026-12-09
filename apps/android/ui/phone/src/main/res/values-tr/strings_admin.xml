@@ -12,7 +12,7 @@
     <string name="admin_section_users_value">Hesaplar, profiller ve neleri gördükleri</string>
     <string name="admin_section_invitations">Davetler</string>
     <string name="admin_section_invitations_value">Hesap oluşturan bağlantılar</string>
-    <string name="admin_web_only">Sunucunun ayarları, ağ, dönüştürücü, istekler ve Canlı TV, Pley\'in web uygulamasında değiştirilir.</string>
+    <string name="admin_web_only">Sunucunun ayarları, ağ, dönüştürücü, istekler ve Canlı TV, Pley’in web uygulamasında değiştirilir.</string>
     <string name="admin_sign_in_title">Sunucuyu yönetmek için yeniden oturum açın</string>
     <string name="admin_sign_in_body">Bu telefonun oturum açarken sunucuyu yönetmesine izin verilmedi. Kodla değil, tarayıcıda yeniden oturum açın ve Sunucuyu yönet seçeneğini işaretleyin.</string>
     <string name="admin_sign_in_action">Yeniden oturum aç</string>
@@ -23,7 +23,7 @@
     <string name="admin_load_failed">Bu sayfa yüklenemedi</string>
     <string name="admin_lost_title">Bu sunucuyu artık yönetemezsiniz</string>
     <string name="admin_lost_body">Sunucu bu telefonun onu yönetmesine artık izin vermiyor: hesabın yönetici rolü veya bu oturumun izni kaldırıldı ya da başka bir profil oturum açtı.</string>
-    <string name="admin_lost_action">Ben\'e dön</string>
+    <string name="admin_lost_action">Ben’e dön</string>
     <string name="admin_loading">Yükleniyor…</string>
     <string name="admin_save">Kaydet</string>
     <string name="admin_cancel">İptal</string>

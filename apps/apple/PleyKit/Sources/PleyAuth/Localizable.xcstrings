@@ -736,7 +736,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in bu derlemesi Anahtar Zinciri'ni kullanamaz: imzalı değil (hata %@)"
+            "value" : "Pley’in bu derlemesi Anahtar Zinciri’ni kullanamaz: imzalı değil (hata %@)"
           }
         },
         "zh-Hans" : {
@@ -971,7 +971,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bu profilin PIN'i çok sayıda hatalı denemeden sonra kilitlendi. Sahibi ya da bir yönetici sıfırlayabilir"
+            "value" : "bu profilin PIN’i çok sayıda hatalı denemeden sonra kilitlendi. Sahibi ya da bir yönetici sıfırlayabilir"
           }
         },
         "zh-Hans" : {
@@ -1065,7 +1065,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bu sunucu kendini %@ olarak tanıtıyor: sunucuyu bu adresle açın ya da önündeki proxy'nin Host başlığını ilettiğini denetleyin"
+            "value" : "bu sunucu kendini %@ olarak tanıtıyor: sunucuyu bu adresle açın ya da önündeki proxy’nin Host başlığını ilettiğini denetleyin"
           }
         },
         "zh-Hans" : {
@@ -1112,7 +1112,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bu sunucu PIN'leri denetleyemiyor"
+            "value" : "bu sunucu PIN’leri kontrol edemiyor"
           }
         },
         "zh-Hans" : {

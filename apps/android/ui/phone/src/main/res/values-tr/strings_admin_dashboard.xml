@@ -8,14 +8,14 @@
     <string name="admin_dashboard_method_remux">Remux</string>
     <string name="admin_dashboard_method_transcode">Dönüştürme</string>
     <string name="admin_dashboard_player_pley">Pley uygulaması</string>
-    <string name="admin_dashboard_player_plex">Plex API\'si</string>
-    <string name="admin_dashboard_player_jellyfin">Jellyfin API\'si</string>
+    <string name="admin_dashboard_player_plex">Plex API’si</string>
+    <string name="admin_dashboard_player_jellyfin">Jellyfin API’si</string>
     <string name="admin_dashboard_state_playing">Oynatılıyor</string>
     <string name="admin_dashboard_state_paused">Duraklatıldı</string>
     <string name="admin_dashboard_state_buffering">Arabelleğe alınıyor</string>
     <string name="admin_dashboard_state_stopped">Durduruldu</string>
     <string name="admin_dashboard_pipeline_gpu">GPU</string>
-    <string name="admin_dashboard_pipeline_gpu_title">Kopyalamadan GPU\'da çözülür, filtrelenir ve kodlanır</string>
+    <string name="admin_dashboard_pipeline_gpu_title">Kopyalamadan GPU’da çözülür, filtrelenir ve kodlanır</string>
     <string name="admin_dashboard_pipeline_hybrid">Hibrit</string>
     <string name="admin_dashboard_pipeline_hybrid_title">Kısmen GPU, kısmen CPU</string>
     <string name="admin_dashboard_pipeline_cpu">CPU</string>
@@ -77,7 +77,7 @@
         <item quantity="one">%1$d yeniden başlatma</item>
         <item quantity="other">%1$d yeniden başlatma</item>
     </plurals>
-    <string name="admin_dashboard_burn_in">görüntüye gömülü altyazılar</string>
+    <string name="admin_dashboard_burn_in">görüntüye işlenmiş altyazı</string>
     <string name="admin_dashboard_copied">%1$s (kopya)</string>
     <string name="admin_dashboard_preset">ön ayar %1$s</string>
     <string name="admin_dashboard_running_jobs">Çalışan işler</string>
@@ -143,7 +143,7 @@
         <item quantity="other">%1$s kütüphane</item>
     </plurals>
     <string name="admin_dashboard_resources">Kaynaklar</string>
-    <string name="admin_dashboard_pley_hint">Sunucu, dönüştürücüsü ve FFmpeg\'leri</string>
+    <string name="admin_dashboard_pley_hint">Sunucu, dönüştürücüsü ve FFmpeg’leri</string>
     <string name="admin_dashboard_machine">Sistem</string>
     <string name="admin_dashboard_summary">%1$s: %2$s</string>
     <string name="admin_dashboard_no_readings">%1$s: henüz ölçüm yok</string>
@@ -168,7 +168,7 @@
     </plurals>
     <string name="admin_dashboard_nothing_to_clean">Temizlenecek bir şey yok</string>
     <string name="admin_dashboard_damaged">Veritabanı hasarlı</string>
-    <string name="admin_dashboard_damaged_hint">%1$s. Pley\'i durdurun, pley.db dosyasını ve -wal ile -shm dosyalarını kenara taşıyın, yerlerine en son yedeği kopyalayın.</string>
+    <string name="admin_dashboard_damaged_hint">%1$s. Pley’i durdurun, pley.db dosyasını ve -wal ile -shm dosyalarını kenara taşıyın, yerlerine en son yedeği kopyalayın.</string>
     <string name="admin_dashboard_pictures">Resimler</string>
     <plurals name="admin_dashboard_stored_once">
         <item quantity="one">%1$s resim, bir kez saklanır</item>

@@ -7,7 +7,7 @@
     <string name="tv_requests_list_failed">Yüklenemedi</string>
     <string name="tv_requests_none_yet">Burada henüz bir şey yok</string>
     <string name="tv_requests_search_none_yet">“%1$s” için henüz bir şey yok</string>
-    <string name="tv_requests_none_yet_body">TMDB\'nin şimdiye kadar okunan sayfalarında bu profilin isteyebileceği bir şey yok.</string>
+    <string name="tv_requests_none_yet_body">TMDB’nin şimdiye kadar okunan sayfalarında bu profilin isteyebileceği bir şey yok.</string>
     <string name="tv_requests_show_more">Daha fazla göster</string>
     <string name="tv_requests_results_for">“%1$s” için sonuçlar</string>
     <string name="tv_requests_overview">Özet</string>

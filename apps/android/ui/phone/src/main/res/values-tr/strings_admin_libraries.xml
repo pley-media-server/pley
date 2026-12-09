@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="admin_libraries_title">Kütüphaneler</string>
-    <string name="admin_libraries_description">Pley\'in filmler, diziler ve müzik için izlediği klasörler.</string>
+    <string name="admin_libraries_description">Pley’in filmler, diziler ve müzik için izlediği klasörler.</string>
     <string name="admin_libraries_shared_order">Kendi sıralamasını yapmayan herkes onları bu sırayla görür.</string>
     <plurals name="admin_libraries_items_movies">
         <item quantity="one">%1$,d film</item>
@@ -32,7 +32,7 @@
     <string name="admin_libraries_empty_title">İlk kütüphanenizi ekleyin</string>
     <string name="admin_libraries_empty_description">Bir tür ve medyanızı içeren klasörleri seçin. Pley bunları tarar ve güncel tutar.</string>
     <string name="admin_libraries_delete_title">Kütüphane silinsin mi?</string>
-    <string name="admin_libraries_delete_message">Pley\'den kaldırılacak: %1$s ve izleme geçmişi. Medya dosyalarınıza dokunulmaz.</string>
+    <string name="admin_libraries_delete_message">Pley’den kaldırılacak: %1$s ve izleme geçmişi. Medya dosyalarınıza dokunulmaz.</string>
     <string name="admin_libraries_deleted">Silindi: “%1$s”</string>
     <string name="admin_libraries_kind_movies">Filmler</string>
     <string name="admin_libraries_kind_shows">Diziler</string>
@@ -57,8 +57,8 @@
     <string name="admin_libraries_type_path">…veya bir klasör yolu yazın</string>
     <string name="admin_libraries_folder_path">Klasör yolu</string>
     <string name="admin_libraries_layout">Önerilen düzen: %1$s</string>
-    <string name="admin_libraries_tmdb_collections">TMDB\'den koleksiyon oluştur</string>
-    <string name="admin_libraries_tmdb_collections_hint">Filmleri TMDB\'ye göre koleksiyonlarda toplar. Koleksiyonları Kometa gibi harici bir araçla yönetiyorsanız bunu kapatın.</string>
+    <string name="admin_libraries_tmdb_collections">TMDB’den koleksiyon oluştur</string>
+    <string name="admin_libraries_tmdb_collections_hint">Filmleri TMDB’ye göre koleksiyonlarda toplar. Koleksiyonları Kometa gibi harici bir araçla yönetiyorsanız bunu kapatın.</string>
     <string name="admin_libraries_tmdb_collections_off_title">TMDB koleksiyonları kaldırılsın mı?</string>
     <string name="admin_libraries_tmdb_collections_off_message">Şu kütüphanedeki TMDB koleksiyonları, yaptığınız değişiklikler dahil kaldırılacak: %1$s</string>
     <string name="admin_libraries_tmdb_collections_off_confirm">Kaldır</string>

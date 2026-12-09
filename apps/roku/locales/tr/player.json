@@ -18,24 +18,24 @@
     "audio": "Ses",
     "quality": "Kalite",
     "qualityNow": "Kalite: {{quality}}",
-    "sync": "Altyazı senkronu",
-    "syncNow": "Altyazı senkronu: {{offset}}",
-    "chapters": "Bölümler",
+    "sync": "Altyazı eşitleme",
+    "syncNow": "Altyazı eşitleme: {{offset}}",
+    "chapters": "Sahneler",
     "find": "Altyazı bul…",
     "details": "Oynatma ayrıntıları",
     "backGoesBack": "Geri tuşu geri götürür."
   },
   "details": {
-    "picturesDrawn": "Altyazılar: Pley tarafından çiziliyor",
+    "picturesDrawn": "Altyazı: Pley tarafından çiziliyor",
     "qualityLowered": "Kalite: {{quality}} · Bağlantınız için düşürüldü"
   },
   "toasts": {
     "paused": "Duraklatıldı",
     "playing": "Oynatılıyor",
-    "jumpedTo": "Atlandı: {{time}}",
+    "jumpedTo": "Atlanan konum: {{time}}",
     "audio": "Ses: {{track}}",
-    "subtitles": "Altyazılar: {{track}}",
-    "subtitlesOff": "Altyazılar kapalı",
+    "subtitles": "Altyazı: {{track}}",
+    "subtitlesOff": "Altyazı kapalı",
     "quality": "Kalite: {{quality}}",
     "qualityLowered": "Kalite düşürüldü: {{quality}}",
     "slowServer": "Sunucu bu videoya yetişemiyor. Daha düşük bir kalite deneyin: Aşağı, ardından Kalite düğmesi.",
@@ -48,7 +48,7 @@
     "endsEarly": "Bu video, oynatılacağı noktadan önce bitiyor.",
     "stalled": "Oynatma durdu ve yeniden başlayamadı.",
     "cantReach": "Ulaşılamıyor: {{server}}",
-    "cantReachText": "Roku için Pley, {{address}} adresindeki sunucuya ulaşamıyor. Sunucunun açık olduğunu ve bu TV’nin sunucuyla aynı ağda olduğunu denetleyin.",
+    "cantReachText": "Roku için Pley, {{address}} adresindeki sunucuya ulaşamıyor. Sunucunun açık olduğunu ve bu TV’nin sunucuyla aynı ağda olduğunu kontrol edin.",
     "stoppedByAdmin": "Oynatma, sunucunun yöneticisi tarafından durduruldu.",
     "stoppedElsewhere": "Oynatma başka bir cihazdan durduruldu."
   },
@@ -118,7 +118,7 @@
     "transfer": "Aktarım",
     "matrix": "Matris",
     "bitrate": "Bit hızı",
-    "title": "Başlık",
+    "title": "Ad",
     "channels": "Kanallar",
     "sampleRate": "Örnekleme hızı",
     "language": "Dil",
@@ -150,7 +150,7 @@
     "nothing": "hiçbiri",
     "sound": "Ses: {{sound}}",
     "surround": "Surround (5.1)",
-    "pictures": "Görüntü altyazıları: PGS burada çizilir, VobSub ve DVB görüntüye gömülür",
+    "pictures": "Görüntü altyazıları: PGS burada çizilir, VobSub ve DVB görüntüye işlenir",
     "containers": "Kapsayıcılar: {{list}}",
     "streams": "Akışlar: HLS, birkaç boyutta"
   },
@@ -166,10 +166,10 @@
     "trackProblem": "{{title}}: {{message}}"
   },
   "cast": {
-    "playingFrom": "Oynatılan cihaz: {{device}}",
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
     "playingFromAnother": "Başka bir cihazdan oynatılıyor",
     "nothingToPlay": "Oynatılacak bir şey yok",
-    "switchFailed": "Uzaktan kumandanın profiline geçilemedi"
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi"
   },
   "settings": {
     "audioLanguage": "Ses dili",
@@ -216,8 +216,8 @@
     "credits": "Jenerik",
     "seekBack": "−{{seconds}} sn",
     "seekForward": "+{{seconds}} sn",
-    "chapter": "Bölüm {{number}}",
-    "chapterNamed": "Bölüm {{number}} · {{name}}",
-    "chapterWord": "Bölüm"
+    "chapter": "Sahne {{number}}",
+    "chapterNamed": "Sahne {{number}} · {{name}}",
+    "chapterWord": "Sahne"
   }
 }

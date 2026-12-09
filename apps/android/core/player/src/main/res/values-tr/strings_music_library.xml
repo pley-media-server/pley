@@ -21,7 +21,7 @@
         <item quantity="one">%1$,d albüm</item>
         <item quantity="other">%1$,d albüm</item>
     </plurals>
-    <string name="music_library_disc">Disk %1$d</string>
+    <string name="music_library_disc">%1$d. Disk</string>
     <string name="music_library_live_tv">Canlı TV</string>
     <string name="music_library_live_favorites">Favoriler</string>
     <string name="music_library_live_watched_lately">Son izlenenler</string>
@@ -39,16 +39,16 @@
     <string name="music_library_back">15 saniye geri</string>
     <string name="music_library_forward">30 saniye ileri</string>
     <string name="music_library_speed">Hız %1$s</string>
-    <string name="music_library_chapter">Bölüm %1$d</string>
-    <string name="music_library_signed_out">Güvenli olduğunda telefonunuzda Pley\'i açıp oturum açın</string>
-    <string name="music_library_open_pley">Pley\'i aç</string>
+    <string name="music_library_chapter">%1$d. Bölüm</string>
+    <string name="music_library_signed_out">Güvenli olduğunda telefonunuzda Pley’i açıp oturum açın</string>
+    <string name="music_library_open_pley">Pley’i aç</string>
     <string name="music_library_offline">Pley sunucunuza ulaşılamıyor</string>
     <string name="music_library_no_match">Pley, “%1$s” için müzik bulamadı</string>
     <string name="music_library_failed">Bir sorun oluştu. Tekrar deneyin.</string>
     <string name="music_library_unplayable">Bu parça oynatılamıyor</string>
     <plurals name="music_library_unplayable_next">
-        <item quantity="one">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye içinde başlayacak.</item>
-        <item quantity="other">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye içinde başlayacak.</item>
+        <item quantity="one">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye sonra çalacak.</item>
+        <item quantity="other">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye sonra çalacak.</item>
     </plurals>
     <string name="music_library_stopped">Sunucu oynatmayı durdurdu</string>
 </resources>

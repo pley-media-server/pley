@@ -35,7 +35,7 @@
     "watched": "İzlendi",
     "bitrateUnknown": "Bit hızı bilinmiyor",
     "specials": "Özel bölümler",
-    "season": "Sezon {{number}}",
+    "season": "{{number}}. Sezon",
     "playEpisode": "Oynat: {{episode}}",
     "resumeEpisode": "Devam et: {{episode}}",
     "playFromStart": "Baştan oynat",
@@ -48,7 +48,7 @@
     "addToMyList": "Listeme ekle",
     "removeFromMyList": "Listemden kaldır",
     "trailer": "Fragman",
-    "more": "Daha fazla…",
+    "more": "Diğer…",
     "rate": "Puan ver",
     "yourRating": "Puanınız: {{stars}}",
     "noRating": "Puan yok",
@@ -61,7 +61,7 @@
     "addToPlaylist": "Çalma listesine ekle",
     "directedBy": "Yönetmen: {{names}}",
     "createdBy": "Yaratıcı: {{names}}",
-    "starring": "Oyuncular: {{names}}"
+    "starring": "Başrollerde: {{names}}"
   },
   "about": {
     "createdBy": "Yaratıcı: {{names}}",
@@ -71,7 +71,7 @@
     "writers_other": "Senaristler: {{names}}",
     "andMore_one": "{{names}} ve {{count}} kişi daha",
     "andMore_other": "{{names}} ve {{count}} kişi daha",
-    "originalTitle": "Orijinal adı: {{title}}",
+    "originalTitle": "Özgün ad: {{title}}",
     "released": "Çıkış tarihi: {{date}}",
     "network": "Kanal: {{name}}",
     "studio": "Stüdyo: {{name}}",
@@ -99,7 +99,7 @@
       "lastPlayed": "Son oynatma",
       "bitrate": "Bit hızı"
     },
-    "sortBy": "Sırala",
+    "sortBy": "Sıralama ölçütü",
     "filter": "Filtrele",
     "show": "Göster",
     "genre": "Tür",
@@ -158,8 +158,8 @@
           "desc": "Önce en uzunlar"
         },
         "mediaBitrate": {
-          "asc": "Önce en düşük bit hızı",
-          "desc": "Önce en yüksek bit hızı"
+          "asc": "Önce en düşük bit hızlılar",
+          "desc": "Önce en yüksek bit hızlılar"
         }
       }
     },

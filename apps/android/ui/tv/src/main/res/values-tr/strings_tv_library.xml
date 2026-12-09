@@ -77,7 +77,7 @@
     <string name="tv_library_collections_category">Kategori</string>
     <string name="tv_library_collections_all_categories">Tüm kategoriler</string>
     <string name="tv_library_retry">Tekrar dene</string>
-    <string name="tv_library_see_all">Tümünü göster</string>
+    <string name="tv_library_see_all">Tümünü gör</string>
     <string name="tv_collections_title">Koleksiyonlar</string>
     <string name="tv_collections_none">Henüz koleksiyon yok</string>
     <string name="tv_collections_none_body">Aynı TMDB koleksiyonundaki filmlerden ikisi bir kütüphanede olduğunda burada gruplanır.</string>

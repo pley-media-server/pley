@@ -17,7 +17,7 @@
     <string name="remote_ready">Oynatmaya hazır</string>
     <string name="remote_on_profile">Profil: %1$s</string>
     <string name="remote_open_device">Kontrollerini göster</string>
-    <string name="remote_back_to_devices">Cihazlarınıza dönün</string>
+    <string name="remote_back_to_devices">Cihazlarınıza dön</string>
     <string name="remote_play">%1$s: Oynat</string>
     <string name="remote_pause">%1$s: Duraklat</string>
     <string name="remote_previous">%1$s: Önceki</string>
@@ -56,11 +56,11 @@
     <string name="play_on_shuffle_switch">Karıştır</string>
     <string name="play_on_gone">%1$s artık açık değil.</string>
     <string name="play_on_cant">%1$s bunu oynatamıyor.</string>
-    <string name="play_on_pin_title">PIN\'inizi girin</string>
+    <string name="play_on_pin_title">PIN’inizi girin</string>
     <string name="play_on_pin_body">%1$s, %2$s profilinden sizin profilinize geçer.</string>
     <string name="play_on_back">Cihazlara dön</string>
     <string name="play_on_wrong_pin">Yanlış PIN. Tekrar deneyin.</string>
-    <string name="play_on_pin_locked">Çok fazla yanlış denemeden sonra PIN\'iniz kilitlendi. Siz ya da bir yönetici sıfırlayabilir.</string>
+    <string name="play_on_pin_locked">Çok fazla yanlış denemeden sonra PIN’iniz kilitlendi. Siz ya da bir yönetici sıfırlayabilir.</string>
     <string name="remote_google_cast">Google Cast</string>
     <string name="remote_airplay">AirPlay</string>
     <string name="play_on_unreachable">%1$s bu sunucuya ulaşamıyor.</string>

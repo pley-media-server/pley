@@ -16,11 +16,11 @@
     <string name="player_show_total">Toplam süreyi göster</string>
     <string name="player_show_remaining">Kalan süreyi göster</string>
     <string name="player_chapter_at">%1$s · %2$s</string>
-    <string name="player_chapter_number">Bölüm %1$d</string>
+    <string name="player_chapter_number">Sahne %1$d</string>
     <string name="player_subtitles">Altyazılar</string>
     <string name="player_audio">Ses</string>
     <string name="player_quality">Kalite</string>
-    <string name="player_chapters">Bölümler</string>
+    <string name="player_chapters">Sahneler</string>
     <string name="player_lock">Kilitle</string>
     <string name="player_unlock">Kilidi aç</string>
     <string name="player_next_episode">Sonraki bölüm</string>

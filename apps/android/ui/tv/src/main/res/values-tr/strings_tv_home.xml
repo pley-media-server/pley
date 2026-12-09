@@ -7,7 +7,7 @@
     <string name="tv_home_turns">İçerik %1$d / %2$d</string>
     <string name="tv_home_mark_watched">İzlendi olarak işaretle</string>
     <string name="tv_home_mark_unwatched">İzlenmedi olarak işaretle</string>
-    <string name="tv_home_see_all">Tümünü göster</string>
+    <string name="tv_home_see_all">Tümünü gör</string>
     <string name="tv_home_rating">Puan: %1$s</string>
     <string name="tv_home_no_libraries">Henüz kütüphane yok</string>
     <string name="tv_home_no_libraries_body">Sunucu sahibinden bir kütüphane eklemesini isteyin.</string>

@@ -7,10 +7,10 @@
     <string name="shell_tab_me">Ben</string>
     <string name="shell_offline">Pley çevrimdışı</string>
     <string name="kit_offline_title">Sunucunuza ulaşılamıyor</string>
-    <string name="kit_offline_body">%1$s Sunucunun açık olduğunu ve bu cihazın aynı ağda olduğunu kontrol edin.</string>
-    <string name="shell_scope">Pley\'in bunu yapmasına izin verilmedi: izin vermek için yeniden oturum açın</string>
+    <string name="kit_offline_body">%1$s Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.</string>
+    <string name="shell_scope">Pley’in bunu yapmasına izin verilmedi: izin vermek için yeniden oturum açın</string>
     <string name="shell_scope_action">Oturum aç</string>
-    <string name="shell_now_playing">Şimdi oynatılıyor ekranını aç</string>
+    <string name="shell_now_playing">Şimdi çalıyor ekranını aç</string>
     <string name="shell_placeholder_title">%1$s henüz hazır değil</string>
     <string name="shell_placeholder_body">Bu, yolda olan yerel uygulama. Bugün kullandığınız uygulama ana ekranda hâlâ Pley adıyla duruyor.</string>
     <string name="shell_placeholder_next">Başka bir ekran aç</string>

@@ -219,7 +219,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sunucu daha küçük indirmeler hazırlayamıyor: Ayarlar → İndirilenler bölümünde Orijinal'i seçin"
+            "value" : "Sunucu daha küçük indirmeler hazırlayamıyor: Ayarlar → İndirilenler bölümünde Orijinal’i seçin"
           }
         },
         "zh-Hans" : {
@@ -501,7 +501,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu başlığın indirilecek dosyası yok"
+            "value" : "Bu içeriğin indirilecek dosyası yok"
           }
         },
         "zh-Hans" : {

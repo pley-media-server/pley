@@ -219,7 +219,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alt"
+            "value" : "Altta"
           }
         },
         "zh-Hans" : {
@@ -642,7 +642,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sans serif"
+            "value" : "Serifsiz"
           }
         },
         "zh-Hans" : {
@@ -689,7 +689,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serif"
+            "value" : "Serifli"
           }
         },
         "zh-Hans" : {

@@ -454,7 +454,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@. Kütüphanelerinize içerik eklendiğinde başlıklar burada görünür."
+            "value" : "%@. Kütüphanelerinize içerik eklendiğinde burada görünür."
           }
         },
         "zh-Hans" : {
@@ -2931,7 +2931,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bölümler"
+            "value" : "Sahneler"
           }
         },
         "zh-Hans" : {
@@ -3683,7 +3683,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu başlık yüklenemedi"
+            "value" : "Bu içerik yüklenemedi"
           }
         },
         "zh-Hans" : {
@@ -5798,7 +5798,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in bu cihazda size nasıl göründüğü. Her profil kendi seçimini saklar."
+            "value" : "Pley’in bu cihazda size nasıl göründüğü. Her profil kendi seçimini saklar."
           }
         },
         "zh-Hans" : {
@@ -6617,7 +6617,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Canlı TV bu profile açık değil. Bir yönetici bunu Pley'in web uygulamasında Ayarlar → Canlı TV bölümünden açabilir."
+            "value" : "Canlı TV bu profile açık değil. Bir yönetici bunu Pley’in web uygulamasında Ayarlar → Canlı TV bölümünden açabilir."
           }
         },
         "zh-Hans" : {
@@ -7933,7 +7933,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Henüz kanal yok. Bir yönetici Pley'in web uygulamasında bir IPTV sağlayıcısı eklediğinde kanallar burada görünür."
+            "value" : "Bu adda bir sanatçı yok."
           }
         },
         "zh-Hans" : {
@@ -7980,7 +7980,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Henüz bölüm yok."
+            "value" : "Henüz sanatçı yok."
           }
         },
         "zh-Hans" : {
@@ -8027,7 +8027,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu kanal için yayın akışı yok"
+            "value" : "Henüz kanal yok. Bir yönetici Pley’in web uygulamasında bir IPTV sağlayıcısı eklediğinde kanallar burada görünür."
           }
         },
         "zh-Hans" : {
@@ -8074,7 +8074,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu saat için bilgi yok"
+            "value" : "Henüz bölüm yok."
           }
         },
         "zh-Hans" : {
@@ -8309,7 +8309,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu ağda sunucu bulunamadı. Sunucunun Ayarlar → Ağ bölümünden Bonjour'u açın ya da sunucuyu adresiyle ekleyin."
+            "value" : "Bu ağda sunucu bulunamadı. Sunucunun Ayarlar → Ağ bölümünden Bonjour’u açın ya da sunucuyu adresiyle ekleyin."
           }
         },
         "zh-Hans" : {
@@ -8826,7 +8826,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şimdi yayında"
+            "value" : "Şu an yayında"
           }
         },
         "zh-Hans" : {
@@ -9014,7 +9014,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in görünümünü seçmek için bir profil açın."
+            "value" : "Pley’in görünümünü seçmek için bir profil açın."
           }
         },
         "zh-Hans" : {
@@ -10303,7 +10303,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlığı oynat"
+            "value" : "İçeriği oynat"
           }
         },
         "zh-Hans" : {
@@ -11243,7 +11243,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'e izin vermek için QR kodu"
+            "value" : "Pley’e izin vermek için QR kodu"
           }
         },
         "zh-Hans" : {
@@ -13969,7 +13969,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Altyazı senkronu (%@)"
+            "value" : "Altyazı eşitleme (%@)"
           }
         },
         "zh-Hans" : {
@@ -14392,7 +14392,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İçindeki başlıklar kütüphanelerinizde kalır."
+            "value" : "İçindekiler kütüphanelerinizde kalır."
           }
         },
         "zh-Hans" : {
@@ -14580,7 +14580,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlık"
+            "value" : "Ad"
           }
         },
         "zh-Hans" : {
@@ -14627,7 +14627,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Evdeki sunucuları bulmak için Ayarlar → Gizlilik ve Güvenlik → Yerel Ağ bölümünden Pley'e izin verin. Sunucular yine de adresleriyle eklenebilir."
+            "value" : "Evdeki sunucuları bulmak için Ayarlar → Gizlilik ve Güvenlik → Yerel Ağ bölümünden Pley’e izin verin. Sunucular yine de adresleriyle eklenebilir."
           }
         },
         "zh-Hans" : {
@@ -15614,7 +15614,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oturum açtığınız her cihazda Pley'in sizin için kullandığı dil. Otomatik, her cihazın dilini izler."
+            "value" : "Oturum açtığınız her cihazda Pley’in sizin için kullandığı dil. Otomatik, her cihazın dilini izler."
           }
         },
         "zh-Hans" : {
@@ -15661,7 +15661,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in bu cihazdaki dili."
+            "value" : "Pley’in bu cihazdaki dili."
           }
         },
         "zh-Hans" : {
@@ -15708,7 +15708,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in her oynatma isteğiyle gönderdikleri"
+            "value" : "Pley’in her oynatma isteğiyle gönderdikleri"
           }
         },
         "zh-Hans" : {

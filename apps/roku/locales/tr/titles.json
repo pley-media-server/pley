@@ -50,7 +50,7 @@
     "subtitles": "Altyazılar",
     "versionIs": "Sürüm: {{value}}",
     "audioIs": "Ses: {{value}}",
-    "subtitlesIs": "Altyazılar: {{value}}",
+    "subtitlesIs": "Altyazı: {{value}}",
     "yourRating": "Puanınız"
   },
   "extras": {
@@ -71,7 +71,7 @@
     "producer": "Yapımcı",
     "crew": "Ekip",
     "guestStar": "Konuk oyuncu",
-    "as": "Karakter: {{character}}",
+    "as": "{{character}} rolünde",
     "withEpisodes_one": "{{role}} ({{count, number}} bölüm)",
     "withEpisodes_other": "{{role}} ({{count, number}} bölüm)"
   },
@@ -79,7 +79,7 @@
     "rows": {
       "acting": "Oyunculuk",
       "directing": "Yönetmenlik",
-      "creating": "Yaratıcılık",
+      "creating": "Yaratıcı",
       "writing": "Senaristlik",
       "producing": "Yapımcılık"
     },
@@ -105,12 +105,12 @@
     "rated": "Yaş sınırı: {{value}}",
     "watched": "İzlendi",
     "unwatched": "İzlenmedi",
-    "inProgress": "Devam edenler",
-    "notInProgress": "Devam etmeyenler",
+    "inProgress": "Yarım kalan",
+    "notInProgress": "Yarım kalmayan",
     "year": "Yıl: {{value}}",
     "after": "{{value}} sonrası",
     "before": "{{value}} öncesi",
-    "decade": "On yıl: {{value}}",
+    "decade": "{{value}} yılları",
     "limit": "En fazla {{value}}",
     "other": "{{name}}: {{value}}",
     "sortedBy": "Sıralama: {{name}}",
@@ -156,7 +156,7 @@
   "music": {
     "artist": "Sanatçı",
     "albums": "Albümler",
-    "disc": "Disk {{number}}",
+    "disc": "{{number}}. Disk",
     "noAlbums": "Albüm bulunamadı.",
     "noTracks": "Bu albümde parça yok.",
     "noTracksToPlay": "Parçası yok."
@@ -188,7 +188,7 @@
     "bitrate": "Bit hızı",
     "shownAs": "Gösterim",
     "subtitles": "Altyazılar",
-    "burnedIn": "Görüntüye gömülü",
+    "burnedIn": "Görüntüye işlenmiş",
     "encoder": "Kodlayıcı",
     "pipeline": {
       "hybrid": "GPU ve CPU"
@@ -197,6 +197,6 @@
     "toneMapped": "SDR ({{method}} ile ton eşlemeli)",
     "realTime": "{{speed}}× gerçek zaman",
     "realTimeReady": "{{speed}}× gerçek zaman · {{seconds, number}} sn hazır",
-    "chapter": "Bölüm {{number}}"
+    "chapter": "Sahne {{number}}"
   }
 }

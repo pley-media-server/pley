@@ -14,7 +14,7 @@
     <string name="item_more_actions">Diğer işlemler</string>
     <string name="item_play_named">Oynat: %1$s</string>
     <string name="item_your_rating">Puanınız</string>
-    <string name="item_part_of">Bağlı olduğu: %1$s</string>
+    <string name="item_part_of">Koleksiyon: %1$s</string>
     <string name="item_read_more">Daha fazla</string>
     <string name="item_read_less">Daha az</string>
     <string name="item_version">Sürüm</string>
@@ -46,7 +46,7 @@
         <item quantity="one">ve %1$d kişi daha</item>
         <item quantity="other">ve %1$d kişi daha</item>
     </plurals>
-    <string name="item_original_title">Orijinal ad</string>
+    <string name="item_original_title">Özgün ad</string>
     <string name="item_released">Çıkış tarihi</string>
     <string name="item_studio">Stüdyo</string>
     <string name="item_network">Kanal</string>

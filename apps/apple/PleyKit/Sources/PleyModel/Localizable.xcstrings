@@ -6896,7 +6896,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mevcut"
+            "value" : "Hazır"
           }
         },
         "zh-Hans" : {
@@ -7554,7 +7554,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu başlık yüklenemedi"
+            "value" : "Bu içerik yüklenemedi"
           }
         },
         "zh-Hans" : {
@@ -7601,7 +7601,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDB'de arama yapılamadı"
+            "value" : "TMDB’de arama yapılamadı"
           }
         },
         "zh-Hans" : {
@@ -8494,7 +8494,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ayrıntılar ve görseller TMDB'den."
+            "value" : "Ayrıntılar ve görseller TMDB’den."
           }
         },
         "zh-Hans" : {
@@ -8823,7 +8823,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld. bölüm"
+            "value" : "%lld. Bölüm"
           }
         },
         "zh-Hans" : {
@@ -9152,7 +9152,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keşfet'te film ve dizi bulun, kütüphanelerde olmayanları isteyin."
+            "value" : "Keşfet’te film ve dizi bulun, kütüphanelerde olmayanları isteyin."
           }
         },
         "zh-Hans" : {
@@ -9293,7 +9293,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bunu sunucunun ayarlarından düzeltin: web'de Ayarlar → Sunucu."
+            "value" : "Bunu sunucunun ayarlarından düzeltin: web’de Ayarlar → Sunucu."
           }
         },
         "zh-Hans" : {
@@ -10186,7 +10186,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eğrelti otlarında pusuda"
+            "value" : "Eğreltiotlarının arasında pusuda"
           }
         },
         "zh-Hans" : {
@@ -10421,7 +10421,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gece yarısı, ama brunch saati"
+            "value" : "Gece yarısı, ama brunch saatinde"
           }
         },
         "zh-Hans" : {
@@ -10750,7 +10750,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İlgilenilmesi gerekiyor"
+            "value" : "İşlem bekleyenler"
           }
         },
         "zh-Hans" : {
@@ -11455,7 +11455,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sizi bekleyen bir şey yok"
+            "value" : "İşlem bekleyen bir şey yok"
           }
         },
         "zh-Hans" : {
@@ -11502,7 +11502,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDB'de “%@” ile eşleşen bir şey yok"
+            "value" : "TMDB’de “%@” ile eşleşen bir şey yok"
           }
         },
         "zh-Hans" : {
@@ -11737,7 +11737,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çıkış: %@"
+            "value" : "Çıkış tarihi: %@"
           }
         },
         "zh-Hans" : {
@@ -12019,7 +12019,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beklemede"
+            "value" : "Bekleyen"
           }
         },
         "zh-Hans" : {
@@ -12207,7 +12207,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oynatan cihaz: %@"
+            "value" : "Şu cihazdan oynatılıyor: %@"
           }
         },
         "zh-Hans" : {
@@ -14315,7 +14315,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@. sezon"
+            "value" : "Sezon %@"
           }
         },
         "zh-Hans" : {
@@ -14362,7 +14362,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@. sezon ve özel bölümler"
+            "value" : "Sezon %@ ve özel bölümler"
           }
         },
         "zh-Hans" : {
@@ -14409,7 +14409,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld. sezon"
+            "value" : "%lld. Sezon"
           }
         },
         "zh-Hans" : {
@@ -14503,7 +14503,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sezonlar: %@"
+            "value" : "Sezon %@"
           }
         },
         "zh-Hans" : {
@@ -14550,7 +14550,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sezonlar: %@ ve özel bölümler"
+            "value" : "Sezon %@ ve özel bölümler"
           }
         },
         "zh-Hans" : {
@@ -15114,7 +15114,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley'in film ve dizi isteyebilmesi için yeniden oturum açın."
+            "value" : "Pley’in film ve dizi isteyebilmesi için yeniden oturum açın."
           }
         },
         "zh-Hans" : {
@@ -16101,7 +16101,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDB'nin listesinde bu hesabın isteyebileceği bir şey yok."
+            "value" : "TMDB’nin listesinde bu hesabın isteyebileceği bir şey yok."
           }
         },
         "zh-Hans" : {
@@ -16148,7 +16148,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDB'nin listelerinde bu hesabın isteyebileceği bir şey yok. Bunun yerine bir başlık arayın."
+            "value" : "TMDB’nin listelerinde bu hesabın isteyebileceği bir şey yok. Bunun yerine bir içerik arayın."
           }
         },
         "zh-Hans" : {
@@ -16195,7 +16195,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDB'nin şimdiye kadar okunan sayfalarında bu hesabın isteyebileceği bir şey yok."
+            "value" : "TMDB’nin şimdiye kadar okunan sayfalarında bu hesabın isteyebileceği bir şey yok."
           }
         },
         "zh-Hans" : {
@@ -16477,7 +16477,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır."
+            "value" : "Bu ürün TMDB API’sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır."
           }
         },
         "zh-Hans" : {
@@ -16571,7 +16571,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu başlık TMDB'de yok"
+            "value" : "Bu içerik TMDB’de yok"
           }
         },
         "zh-Hans" : {
@@ -16712,7 +16712,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çimlere dokun, içeride"
+            "value" : "Çimen keyfi, evden çıkmadan"
           }
         },
         "zh-Hans" : {
@@ -16853,7 +16853,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Farklı bir yazım deneyin ya da başlığı kendi dilinde arayın."
+            "value" : "Farklı bir yazım ya da içeriğin kendi dilindeki adını deneyin."
           }
         },
         "zh-Hans" : {
@@ -17511,7 +17511,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onay bekleniyor"
+            "value" : "Onay bekliyor"
           }
         },
         "zh-Hans" : {
@@ -17558,7 +17558,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İndirme bekleniyor"
+            "value" : "İndirilmeyi bekliyor"
           }
         },
         "zh-Hans" : {
@@ -18592,7 +18592,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sıfır renk, sıfır dert"
+            "value" : "Renge sıfır ilgi"
           }
         },
         "zh-Hans" : {
@@ -20601,7 +20601,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onaylananlar"
+            "value" : "Onaylanan"
           }
         },
         "zh-Hans" : {
@@ -20654,7 +20654,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reddedilenler"
+            "value" : "Reddedilen"
           }
         },
         "zh-Hans" : {
@@ -21377,7 +21377,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” Radarr'a gönderilemedi."
+            "value" : "“%@” Radarr’a gönderilemedi."
           }
         },
         "zh-Hans" : {
@@ -21424,7 +21424,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” Radarr'a gönderilemedi: %@"
+            "value" : "“%@” Radarr’a gönderilemedi: %@"
           }
         },
         "zh-Hans" : {
@@ -21471,7 +21471,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” Sonarr'a gönderilemedi."
+            "value" : "“%@” Sonarr’a gönderilemedi."
           }
         },
         "zh-Hans" : {
@@ -21518,7 +21518,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” Sonarr'a gönderilemedi: %@"
+            "value" : "“%@” Sonarr’a gönderilemedi: %@"
           }
         },
         "zh-Hans" : {

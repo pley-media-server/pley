@@ -5,7 +5,7 @@
     <string name="caps_form_tablet">tablet</string>
     <string name="caps_form_tv">TV</string>
     <string name="caps_policy_tv">Video kod çözücüleri: yalnızca donanım</string>
-    <string name="caps_policy_phone">Video kod çözücüleri: donanım ya da 1080p ve 30 fps\'ye kadar yazılım, 8 bit SDR</string>
+    <string name="caps_policy_phone">Video kod çözücüleri: donanım ya da 1080p ve 30 fps’ye kadar yazılım, 8 bit SDR</string>
     <string name="caps_policy_any">Video kod çözücüleri: her boyutta donanım ve yazılım (hata ayıklama ayarı)</string>
     <string name="caps_video">%1$s: %2$s, %3$s, en fazla %4$s, %5$d bit, seviye %6$s</string>
     <string name="caps_video_unlimited">%1$s: bir istisnayla eklendi, sınırları bilinmiyor</string>

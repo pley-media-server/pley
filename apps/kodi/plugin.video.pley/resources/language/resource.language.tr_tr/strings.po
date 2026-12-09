@@ -59,7 +59,7 @@ msgstr "Pley oturumu kapatıldı"
 
 msgctxt "#30014"
 msgid "The code expired. Sign in again for a new one."
-msgstr "Kodun süresi doldu. Yeni bir kod için tekrar oturum açın."
+msgstr "Kodun süresi doldu. Yeni bir kod için yeniden oturum açın."
 
 msgctxt "#30015"
 msgid "Signing in was refused on the server's page."
@@ -139,7 +139,7 @@ msgstr "Tekrar dene"
 
 msgctxt "#30067"
 msgid "Check that the server is on and that this device is on its network. Pley doesn't need the internet."
-msgstr "Sunucunun açık olduğunu ve bu cihazın aynı ağda olduğunu kontrol edin. Pley’in internete ihtiyacı yoktur."
+msgstr "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin. Pley’in internete ihtiyacı yoktur."
 
 msgctxt "#30074"
 msgid "Waiting for approval. The code works for less than a minute more."
@@ -151,7 +151,7 @@ msgstr "Oturum açıldı"
 
 msgctxt "#30077"
 msgid "Can't reach the server: trying again."
-msgstr "Sunucuya ulaşılamıyor: tekrar deneniyor."
+msgstr "Sunucuya ulaşılamıyor: yeniden deneniyor."
 
 msgctxt "#30078"
 msgid "Playback was stopped by the server's administrator."
@@ -235,7 +235,7 @@ msgstr "Fragman"
 
 msgctxt "#30105"
 msgid "More"
-msgstr "Daha fazla"
+msgstr "Diğer"
 
 msgctxt "#30106"
 msgid "Recommended"
@@ -383,15 +383,15 @@ msgstr "Yaratıcı"
 
 msgctxt "#30142"
 msgid "Starring"
-msgstr "Oyuncular"
+msgstr "Başrollerde"
 
 msgctxt "#30143"
 msgid "Sort by"
-msgstr "Sırala"
+msgstr "Sıralama ölçütü"
 
 msgctxt "#30144"
 msgid "Title"
-msgstr "Başlık"
+msgstr "Ad"
 
 msgctxt "#30145"
 msgid "Year"
@@ -511,7 +511,7 @@ msgstr "Telefonunuzun kamerasıyla tarayın"
 
 msgctxt "#30178"
 msgid "Change server"
-msgstr "Sunucuyu değiştir"
+msgstr "Sunucu değiştir"
 
 msgctxt "#30179"
 msgid "Go to [B]%s[/B]"
@@ -703,11 +703,11 @@ msgstr "Bu profil uygulamadan kullanılamaz."
 
 msgctxt "#30227"
 msgid "This sign-in can't switch profiles: sign in again to allow it."
-msgstr "Bu oturumla profil değiştirilemez: izin vermek için tekrar oturum açın."
+msgstr "Bu oturumla profil değiştirilemez: izin vermek için yeniden oturum açın."
 
 msgctxt "#30228"
 msgid "%s needs a password. Sign in again with a code and choose %s on your phone or computer."
-msgstr "%s bir parola gerektiriyor. Bir kodla tekrar oturum açın ve telefonunuzda ya da bilgisayarınızda %s profilini seçin."
+msgstr "%s bir parola gerektiriyor. Bir kodla yeniden oturum açın ve telefonunuzda ya da bilgisayarınızda %s profilini seçin."
 
 msgctxt "#30229"
 msgid "A PIN has 4 to 8 digits."
@@ -863,11 +863,11 @@ msgstr "Yeni"
 
 msgctxt "#30270"
 msgid "No channel %s"
-msgstr "Kanal yok: %s"
+msgstr "%s numaralı kanal yok"
 
 msgctxt "#30271"
 msgid "On now"
-msgstr "Şimdi yayında"
+msgstr "Şu an yayında"
 
 msgctxt "#30272"
 msgid "The guide has nothing more for %s."
@@ -983,11 +983,11 @@ msgstr "Reddedildi: “%s”."
 
 msgctxt "#30469"
 msgid "You can ask again %s."
-msgstr "Tekrar isteyebilirsiniz: %s."
+msgstr "%s yeniden isteyebilirsiniz."
 
 msgctxt "#30470"
 msgid "Waiting for approval"
-msgstr "Onay bekleniyor"
+msgstr "Onay bekliyor"
 
 msgctxt "#30471"
 msgid "Approved"
@@ -995,7 +995,7 @@ msgstr "Onaylandı"
 
 msgctxt "#30472"
 msgid "Out %s"
-msgstr "Çıkış: %s"
+msgstr "Çıkış tarihi: %s"
 
 msgctxt "#30473"
 msgid "Airs %s"
@@ -1043,11 +1043,11 @@ msgstr "Henüz indirmeye gönderilemedi: bir yönetici inceleyecek."
 
 msgctxt "#30484"
 msgid "Trying again %s."
-msgstr "Tekrar denenecek: %s."
+msgstr "%s yeniden denenecek."
 
 msgctxt "#30485"
 msgid "Waiting to download"
-msgstr "İndirme bekleniyor"
+msgstr "İndirilmeyi bekliyor"
 
 msgctxt "#30486"
 msgid "Download paused"
@@ -1075,11 +1075,11 @@ msgstr "Sınırlar: 7 günde %s."
 
 msgctxt "#30492"
 msgid "You've asked for all the movies you can for now: you can ask for more %s."
-msgstr "Şimdilik isteyebileceğiniz tüm filmleri istediniz: daha fazlasını %s isteyebilirsiniz."
+msgstr "Şimdilik isteyebileceğiniz tüm filmleri istediniz: %s daha fazlasını isteyebilirsiniz."
 
 msgctxt "#30493"
 msgid "You've asked for all the seasons you can for now: you can ask for more %s."
-msgstr "Şimdilik isteyebileceğiniz tüm sezonları istediniz: daha fazlasını %s isteyebilirsiniz."
+msgstr "Şimdilik isteyebileceğiniz tüm sezonları istediniz: %s daha fazlasını isteyebilirsiniz."
 
 msgctxt "#30494"
 msgid "You've asked for all you can for now: more movies %s, more seasons %s."
@@ -1151,7 +1151,7 @@ msgstr "Bu istek silinsin mi? Radarr ve Sonarr, ellerindekileri korur."
 
 msgctxt "#30511"
 msgid "Request again"
-msgstr "Tekrar iste"
+msgstr "Yeniden iste"
 
 msgctxt "#30512"
 msgid "“%s” is ready to watch."
@@ -1199,7 +1199,7 @@ msgstr "Bir yöneticinin kontrol etmesi gerekiyor."
 
 msgctxt "#30524"
 msgid "You can ask for more %s."
-msgstr "Daha fazlasını isteyebilirsiniz: %s."
+msgstr "%s daha fazlasını isteyebilirsiniz."
 
 msgctxt "#30525"
 msgid "You can ask for at most %s per 7 days: pick fewer."
@@ -1207,7 +1207,7 @@ msgstr "7 günde en fazla %s isteyebilirsiniz: daha azını seçin."
 
 msgctxt "#30526"
 msgid "Sign in again to ask for movies and shows"
-msgstr "Film ve dizi istemek için tekrar oturum açın"
+msgstr "Film ve dizi istemek için yeniden oturum açın"
 
 msgctxt "#30528"
 msgid "Sign in"
@@ -1215,7 +1215,7 @@ msgstr "Oturum aç"
 
 msgctxt "#30529"
 msgid "Sign in again to approve and decline here."
-msgstr "Burada onaylamak ve reddetmek için tekrar oturum açın."
+msgstr "Burada onaylamak ve reddetmek için yeniden oturum açın."
 
 msgctxt "#30532"
 msgid "Nothing in your libraries matches"
@@ -1227,11 +1227,11 @@ msgstr "İşlem bekleyenler"
 
 msgctxt "#30534"
 msgid "Pending"
-msgstr "Bekleyenler"
+msgstr "Bekleyen"
 
 msgctxt "#30535"
 msgid "Available"
-msgstr "Mevcut"
+msgstr "Hazır"
 
 msgctxt "#30536"
 msgid "Failed"
@@ -1327,7 +1327,7 @@ msgstr "Bu kanal artık izlenmiyor."
 
 msgctxt "#30559"
 msgid "Watch again"
-msgstr "Tekrar izle"
+msgstr "Yeniden izle"
 
 msgctxt "#30560"
 msgid "OK"
@@ -1343,11 +1343,11 @@ msgstr "Canlı TV, sunucunun yöneticisi tarafından durduruldu."
 
 msgctxt "#30563"
 msgid "Playing from %s"
-msgstr "Oynatılan cihaz: %s"
+msgstr "Şu cihazdan oynatılıyor: %s"
 
 msgctxt "#30564"
 msgid "Playing from another device"
-msgstr "Başka bir cihazda oynatılıyor"
+msgstr "Başka bir cihazdan oynatılıyor"
 
 msgctxt "#30565"
 msgid "Nothing to play"
@@ -1371,7 +1371,7 @@ msgstr "−%d sn"
 
 msgctxt "#30570"
 msgid "Jumped to %s"
-msgstr "Atlandı: %s"
+msgstr "Atlanan konum: %s"
 
 msgctxt "#30571"
 msgid "Audio: %s"
@@ -1379,11 +1379,11 @@ msgstr "Ses: %s"
 
 msgctxt "#30572"
 msgid "Subtitles: %s"
-msgstr "Altyazılar: %s"
+msgstr "Altyazı: %s"
 
 msgctxt "#30573"
 msgid "Subtitles off"
-msgstr "Altyazılar kapalı"
+msgstr "Altyazı kapalı"
 
 msgctxt "#30574"
 msgid "Quality: %s"
@@ -1391,7 +1391,7 @@ msgstr "Kalite: %s"
 
 msgctxt "#30575"
 msgid "Couldn't switch to the remote's profile"
-msgstr "Uzaktan kumandanın profiline geçilemedi"
+msgstr "Yayını başlatan cihazın profiline geçilemedi"
 
 msgctxt "#30577"
 msgid "Category"
@@ -1593,7 +1593,7 @@ msgstr "Özel bölümler"
 
 msgctxt "#30644"
 msgid "Season %s"
-msgstr "Sezon %s"
+msgstr "%s. Sezon"
 
 msgctxt "#30645"
 msgid "Season"
@@ -1601,7 +1601,7 @@ msgstr "Sezon"
 
 msgctxt "#30646"
 msgid "Episode %s"
-msgstr "Bölüm %s"
+msgstr "%s. Bölüm"
 
 #. A season's number, short
 msgctxt "#30647"
@@ -2455,7 +2455,7 @@ msgstr "ve"
 
 msgctxt "#30876"
 msgid "Listen again"
-msgstr "Tekrar dinle"
+msgstr "Yeniden dinle"
 
 msgctxt "#30877"
 msgid "Mark as finished"
@@ -2476,7 +2476,7 @@ msgstr "Bölümler"
 
 msgctxt "#30881"
 msgid "Chapter %d"
-msgstr "Bölüm %d"
+msgstr "%d. Bölüm"
 
 #. A book's part, heard to its end
 msgctxt "#30882"
@@ -2605,22 +2605,22 @@ msgstr "Kara ışık"
 #. A theme's caption, under its name
 msgctxt "#30815"
 msgid "Lights off, popcorn on"
-msgstr "Işıklar kapalı, mısırlar hazır"
+msgstr "Işıklar kapalı, patlamış mısır hazır"
 
 #. A theme's caption, under its name
 msgctxt "#30816"
 msgid "Midnight, but it's brunch"
-msgstr "Gece yarısı, ama brunch saati"
+msgstr "Gece yarısı, ama brunch saatinde"
 
 #. A theme's caption, under its name
 msgctxt "#30817"
 msgid "Sunset, no sunburn"
-msgstr "Gün batımı, güneş yanığı yok"
+msgstr "Gün batımı var, güneş yanığı yok"
 
 #. A theme's caption, under its name
 msgctxt "#30818"
 msgid "Champagne, no hangover"
-msgstr "Şampanya var, akşamdan kalma yok"
+msgstr "Şampanya var, baş ağrısı yok"
 
 #. A theme's caption, under its name
 msgctxt "#30819"
@@ -2630,12 +2630,12 @@ msgstr "Smokin modu"
 #. A theme's caption, under its name
 msgctxt "#30820"
 msgid "Lurking in the ferns"
-msgstr "Eğrelti otlarında pusuda"
+msgstr "Eğreltiotlarının arasında pusuda"
 
 #. A theme's caption, under its name
 msgctxt "#30821"
 msgid "Touch grass, indoors"
-msgstr "Çimenlere dokun, evden çıkmadan"
+msgstr "Çimen keyfi, evden çıkmadan"
 
 #. A theme's caption, under its name
 msgctxt "#30822"
@@ -2645,12 +2645,12 @@ msgstr "Meyve suyu kutusu onaylı"
 #. A theme's caption, under its name
 msgctxt "#30823"
 msgid "Zero colors given"
-msgstr "Renk mi? Umurumda değil"
+msgstr "Renge sıfır ilgi"
 
 #. An accent's name
 msgctxt "#30824"
 msgid "Sky"
-msgstr "Gök"
+msgstr "Gökyüzü"
 
 #. An accent's name
 msgctxt "#30825"

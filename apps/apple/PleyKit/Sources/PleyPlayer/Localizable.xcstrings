@@ -454,7 +454,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Videoya gömülü"
+            "value" : "Görüntüye işlenmiş"
           }
         },
         "zh-Hans" : {
@@ -595,7 +595,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld. bölüm"
+            "value" : "Sahne %lld"
           }
         },
         "zh-Hans" : {
