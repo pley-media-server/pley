@@ -8,10 +8,17 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The app is in Turkish too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Turkish way.
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
 
 ## [0.1.18] - 2026-12-06
 
