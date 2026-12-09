@@ -8,7 +8,7 @@
     "playlists": "Çalma listeleri",
     "collections": "Koleksiyonlar",
     "nowPlaying": "Şimdi çalıyor",
-    "storage": "USB sürücü",
+    "storage": "USB bellek",
     "settings": "Ayarlar",
     "profiles": "Profiller",
     "switchProfile": "Profil değiştir"
@@ -19,10 +19,10 @@
   },
   "offline": "Pley çevrimdışı",
   "cast": {
-    "playingFrom": "Oynatılan cihaz: {{device}}",
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
     "playingFromAnother": "Başka bir cihazdan oynatılıyor",
     "nothingToPlay": "Oynatılacak bir şey yok",
-    "switchFailed": "Uzaktan kumandanın profiline geçilemedi"
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi"
   },
   "placeholder": {
     "notBuilt": "Bu sayfa henüz hazır değil.",

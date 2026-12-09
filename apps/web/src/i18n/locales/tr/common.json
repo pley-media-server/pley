@@ -15,7 +15,7 @@
     "done": "Bitti",
     "download": "İndir",
     "edit": "Düzenle",
-    "more": "Daha fazla",
+    "more": "Diğer",
     "next": "Sonraki",
     "no": "Hayır",
     "ok": "Tamam",
@@ -57,10 +57,10 @@
       "de": "Deutsch",
       "tr": "Türkçe"
     },
-    "accountHint": "Oturum açtığınız her cihazda Pley'in sizin için kullandığı dil. Otomatik, her cihazın kendi dilini izler.",
-    "serverHint": "Sunucunun kendi metinlerinin ve dili Pley'de henüz bulunmayan cihazların dili. Herkes kendi dilini Hesap sayfasından seçebilir.",
+    "accountHint": "Oturum açtığınız her cihazda Pley’in sizin için kullandığı dil. Otomatik, her cihazın kendi dilini izler.",
+    "serverHint": "Sunucunun kendi metinlerinin ve dili Pley’de henüz bulunmayan cihazların dili. Herkes kendi dilini Hesap sayfasından seçebilir.",
     "automatic": "Otomatik ({{language}})",
-    "serverLabel": "Pley'in dili",
+    "serverLabel": "Pley’in dili",
     "choose": "Bir dil seçin",
     "dateFormat": "Tarih biçimi",
     "timeFormat": "Saat biçimi",
@@ -89,7 +89,7 @@
     "bitrateUnknown": "Bit hızı bilinmiyor",
     "specials": "Özel bölümler",
     "season": "Sezon",
-    "seasonNumber": "Sezon {{number}}",
+    "seasonNumber": "{{number}}. Sezon",
     "episodeShort": "S{{season}} · B{{episode}}",
     "seasonShort": "S{{season}}",
     "episodeOnly": "B{{episode}}",
@@ -123,7 +123,7 @@
       "copy": "{{stream}} (kopya)",
       "decode": "{{decoder}} ile kod çözme",
       "size": "boyut {{n}}/{{total}}",
-      "burnIn": "gömülü altyazı"
+      "burnIn": "görüntüye işlenmiş altyazı"
     },
     "dateTime": "{{date}}, {{time}}"
   },
@@ -158,14 +158,14 @@
   "twoStep": {
     "codesFor": "Pley kurtarma kodları — kullanıcı: {{username}}",
     "codesForOn": "Pley kurtarma kodları — kullanıcı: {{username}}, sunucu: {{server}}",
-    "codesHint": "Her kod, kimlik doğrulama uygulamanızdaki kodun yerine bir kez oturum açar."
+    "codesHint": "Her kod, doğrulama uygulamanızdaki kodun yerine bir kez oturum açar."
   },
   "play": {
     "nothing": "Oynatılacak bir şey yok",
     "nothingYet": "Henüz oynatılacak bir şey yok",
     "albumEmpty": "Bu albümde parça yok",
     "artistEmpty": "Bu sanatçının parçası bulunamadı",
-    "bookEmpty": "Bu sesli kitabın bölümü yok"
+    "bookEmpty": "Bu sesli kitabın kısmı yok"
   },
   "remote": {
     "unknownDevice": "Bilinmeyen cihaz",
@@ -220,39 +220,39 @@
     "sort": {
       "titleSort": {
         "asc": "Ada göre",
-        "desc": "Ada göre, Z'den A'ya"
+        "desc": "Ada göre, Z’den A’ya"
       },
       "year": {
-        "asc": "Önce en eski",
-        "desc": "Önce en yeni"
+        "asc": "Önce en eskiler",
+        "desc": "Önce en yeniler"
       },
       "originallyAvailableAt": {
-        "asc": "Önce en erken çıkan",
-        "desc": "Önce en son çıkan"
+        "asc": "Önce ilk çıkanlar",
+        "desc": "Önce son çıkanlar"
       },
       "addedAt": {
-        "asc": "Önce ilk eklenen",
-        "desc": "Önce son eklenen"
+        "asc": "Önce ilk eklenenler",
+        "desc": "Önce son eklenenler"
       },
       "rating": {
-        "asc": "Önce en düşük puanlı",
-        "desc": "Önce en yüksek puanlı"
+        "asc": "Önce en düşük puanlılar",
+        "desc": "Önce en yüksek puanlılar"
       },
       "userRating": {
-        "asc": "Önce sizin en düşük puanladığınız",
-        "desc": "Önce sizin en yüksek puanladığınız"
+        "asc": "Önce en düşük puan verdikleriniz",
+        "desc": "Önce en yüksek puan verdikleriniz"
       },
       "lastViewedAt": {
-        "asc": "Önce en uzun süredir oynatılmayan",
-        "desc": "Önce son oynatılan"
+        "asc": "Önce en uzun süredir oynatılmayanlar",
+        "desc": "Önce son oynatılanlar"
       },
       "duration": {
-        "asc": "Önce en kısa",
-        "desc": "Önce en uzun"
+        "asc": "Önce en kısalar",
+        "desc": "Önce en uzunlar"
       },
       "viewCount": {
-        "asc": "Önce en az oynatılan",
-        "desc": "Önce en çok oynatılan"
+        "asc": "Önce en az oynatılanlar",
+        "desc": "Önce en çok oynatılanlar"
       }
     },
     "sortedBy": "Sıralama: {{name}}",
@@ -280,11 +280,11 @@
     "seasonList_other": "Sezon {{list}}",
     "andSpecials": "{{seasons}} ve özel bölümler",
     "soon": "yakında",
-    "inMinutes": "{{n}} dk içinde",
-    "inHours_one": "{{count, number}} saat içinde",
-    "inHours_other": "{{count, number}} saat içinde",
-    "inDays_one": "{{count, number}} gün içinde",
-    "inDays_other": "{{count, number}} gün içinde",
+    "inMinutes": "{{n}} dk sonra",
+    "inHours_one": "{{count, number}} saat sonra",
+    "inHours_other": "{{count, number}} saat sonra",
+    "inDays_one": "{{count, number}} gün sonra",
+    "inDays_other": "{{count, number}} gün sonra",
     "todayAt": "bugün saat {{time}}",
     "tomorrowAt": "yarın saat {{time}}",
     "badge": {
@@ -303,7 +303,7 @@
     "seasonsUsedUp": "Şimdilik isteyebileceğiniz tüm sezonları istediniz.",
     "seasonsUsedUpUntil": "Şimdilik isteyebileceğiniz tüm sezonları istediniz: daha fazlasını {{when}} isteyebilirsiniz.",
     "allUsedUp": "Şimdilik isteyebileceğiniz her şeyi istediniz.",
-    "allUsedUpUntil": "Şimdilik isteyebileceğiniz her şeyi istediniz: {{when}}.",
+    "allUsedUpUntil": "Şimdilik isteyebileceğiniz her şeyi istediniz: {{when}} yeniden isteyebilirsiniz.",
     "moreMoviesWhen": "daha fazla film {{when}}",
     "moreSeasonsWhen": "daha fazla sezon {{when}}",
     "limits": "Sınırlar: 7 günde {{list}}.",
@@ -321,15 +321,15 @@
       "notAired": "Henüz yayınlanmadı"
     },
     "airs": "Yayın: {{day}}",
-    "out": "Çıkış: {{day}}",
+    "out": "Çıkış tarihi: {{day}}",
     "notOut": "Henüz çıkmadı",
     "declined": "Reddedildi.",
     "declinedBecause": "Reddedildi: {{reason}}.",
-    "askAgain": "Yeniden {{when}} isteyebilirsiniz.",
+    "askAgain": "{{when}} yeniden isteyebilirsiniz.",
     "restricted": "Bu hesabın yaş sınırının üzerinde.",
     "download": {
       "downloading": "İndiriliyor",
-      "queued": "İndirmeyi bekliyor",
+      "queued": "İndirilmeyi bekliyor",
       "paused": "İndirme duraklatıldı",
       "warning": "İndirmede bir sorun var",
       "importing": "Kütüphaneye ekleniyor",
@@ -348,7 +348,7 @@
       "failed": "Gönderilemedi",
       "notSent": "Henüz gönderilmedi",
       "notSentLine": "Henüz indirmeye gönderilemedi: bir yönetici inceleyecek.",
-      "retry": "Yeniden deneme: {{when}}."
+      "retry": "{{when}} yeniden denenecek."
     },
     "asked": {
       "following": "{{title}} hazır olduğunda size haber verilecek.",
@@ -401,14 +401,14 @@
       "atMostSeasons_other": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
       "overLimit": "Bu, sınırın izin verdiğinden fazla: daha azını seçin.",
       "removeWhen": "Bunu {{when}} kaldırabilirsiniz.",
-      "tryAgainWhen": "Tekrar {{when}} deneyebilirsiniz."
+      "tryAgainWhen": "{{when}} tekrar deneyebilirsiniz."
     }
   },
   "importTitle": {
-    "running": "{{percent}} · Plex'ten içe aktarılıyor",
-    "done": "Plex'ten içe aktarma tamamlandı",
-    "failed": "Plex'ten içe aktarma başarısız oldu",
-    "cancelled": "Plex'ten içe aktarma durduruldu",
-    "interrupted": "Plex'ten içe aktarma yarıda kesildi"
+    "running": "{{percent}} · Plex’ten içe aktarılıyor",
+    "done": "Plex’ten içe aktarma tamamlandı",
+    "failed": "Plex’ten içe aktarma başarısız oldu",
+    "cancelled": "Plex’ten içe aktarma durduruldu",
+    "interrupted": "Plex’ten içe aktarma yarıda kesildi"
   }
 }

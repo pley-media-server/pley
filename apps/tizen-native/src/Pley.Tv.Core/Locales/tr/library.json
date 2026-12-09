@@ -5,7 +5,7 @@
     "collections": "Koleksiyonlar"
   },
   "sorts": {
-    "title": "Başlık",
+    "title": "Ad",
     "year": "Yıl",
     "added": "Eklenme tarihi",
     "rating": "Puan",
@@ -72,7 +72,7 @@
     "missingTitle": "Bu kütüphane burada değil",
     "missingBody": "Kaldırılmış olabilir ya da bu profil onu göremiyor olabilir.",
     "emptyTitle": "Bu kütüphane boş",
-    "emptyBody": "Burada henüz bir şey yok. Sunucu ekledikçe başlıklar görünür.",
+    "emptyBody": "Burada henüz bir şey yok. Sunucu ekledikçe içerikler burada görünür.",
     "noMatchesTitle": "Eşleşme yok",
     "noMatchesBody": "Bu kütüphanede geçerli filtrelerle eşleşen bir şey yok.",
     "recommendedFailed": "Öneriler yüklenemedi",
@@ -107,19 +107,19 @@
     "rated": "Yaş sınırı: {{value}}",
     "watched": "İzlendi",
     "unwatched": "İzlenmedi",
-    "inProgress": "Devam ediyor",
-    "notInProgress": "Devam etmiyor",
+    "inProgress": "Yarım kalan",
+    "notInProgress": "Yarım kalmayan",
     "from": "Yıl: {{value}}",
     "after": "{{value}} sonrası",
     "before": "{{value}} öncesi",
-    "decade": "On yıl: {{value}}",
+    "decade": "{{value}} yılları",
     "limit": "En fazla {{value}}",
     "other": "{{name}}: {{value}}",
     "sortedBy": "Sıralama: {{name}}",
     "sort": {
       "titleSort": {
-        "asc": "Başlığa göre",
-        "desc": "Başlığa göre, Z'den A'ya"
+        "asc": "Ada göre",
+        "desc": "Ada göre, Z’den A’ya"
       },
       "year": {
         "asc": "Önce en eskiler",

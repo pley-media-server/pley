@@ -1,7 +1,7 @@
 {
   "controls": {
     "video": "Video",
-    "chapters": "Bölümler",
+    "chapters": "Sahneler",
     "speed": "Hız",
     "speedAt": "Hız {{speed}}",
     "previous": "Önceki",
@@ -20,8 +20,8 @@
     "credits": "Jeneriği atla"
   },
   "toasts": {
-    "subtitlesOff": "Altyazılar kapalı",
-    "subtitles": "Altyazılar: {{track}}",
+    "subtitlesOff": "Altyazı kapalı",
+    "subtitles": "Altyazı: {{track}}",
     "audio": "Ses: {{track}}",
     "playing": "Oynatılıyor",
     "paused": "Duraklatıldı",
@@ -40,7 +40,7 @@
     "episode": "Sıradaki · {{episode}}",
     "playNow": "Şimdi oynat",
     "playNowIn": "Şimdi oynat ({{seconds}})",
-    "nextIn": "Sıradaki: {{seconds}}"
+    "nextIn": "Sıradaki {{seconds}} sn sonra"
   },
   "speed": {
     "normal": "Normal"
@@ -64,8 +64,8 @@
     "added": "Eklendi",
     "find": "Altyazı bul…",
     "searchNotSetUp": "Altyazı arama kurulmamış",
-    "sync": "Senkron",
-    "syncAt": "Senkron {{offset}}",
+    "sync": "Eşitleme",
+    "syncAt": "Eşitleme {{offset}}",
     "okResets": "OK sıfırlar"
   },
   "find": {
@@ -76,7 +76,7 @@
     "searchFailed": "Altyazı aranamadı. {{error}}",
     "noResults": "Bu video için {{language}} altyazı bulunamadı.",
     "notSetUp": "Bu sunucuda altyazı arama kurulmamış.",
-    "notSetUpAdmin": "Bu sunucuda altyazı arama kurulmamış. Web'deki Pley'den kurun: Ayarlar → Sunucu → Altyazılar.",
+    "notSetUpAdmin": "Bu sunucuda altyazı arama kurulmamış. Web’deki Pley’den kurun: Ayarlar → Sunucu → Altyazılar.",
     "needsUpdate": "Bu sunucu altyazı arayamıyor: güncellenmesi gerekiyor.",
     "addFailed": "Bu altyazılar eklenemedi. {{error}}",
     "adding": "Ekleniyor…",
@@ -87,8 +87,8 @@
     "downloads_other": "{{count, number}} indirme"
   },
   "chapters": {
-    "numbered": "{{number}}. Bölüm",
-    "numberedTitle": "{{number}}. Bölüm · {{title}}"
+    "numbered": "Sahne {{number}}",
+    "numberedTitle": "Sahne {{number}} · {{title}}"
   },
   "errors": {
     "cantPlay": "Bu öğe oynatılamıyor",
@@ -97,13 +97,13 @@
     "reachHint": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
     "noFile": "Bu öğenin oynatılacak dosyası yok.",
     "slowServer": "Sunucu bu videoya yetişemiyor. Daha düşük bir kalite deneyin.",
-    "serverTooOld": "Bu sunucu, bu TV'de oynatmak için çok eski: sunucuyu güncelleyin.",
+    "serverTooOld": "Bu sunucu, bu TV’de oynatmak için çok eski: sunucuyu güncelleyin.",
     "unplayable": "Bu video bu cihazda oynatılamıyor.",
     "sameSpot": "Bu video bu cihazda oynatılamıyor: her seferinde aynı noktada duruyor.",
     "endsEarly": "Bu video, oynatılacağı noktadan önce bitiyor.",
     "stalled": "Oynatma durdu ve yeniden başlatılamadı.",
-    "playerGaveUp": "TV'nin oynatıcısı pes etti.",
-    "playerGaveUpWith": "TV'nin oynatıcısı pes etti ({{detail}}).",
+    "playerGaveUp": "TV’nin oynatıcısı pes etti.",
+    "playerGaveUpWith": "TV’nin oynatıcısı pes etti ({{detail}}).",
     "originalFailed": "Bu cihaz orijinal dosyayı oynatamadı.",
     "originalAudioFailed": "Bu cihaz orijinal sesi oynatamadı.",
     "originalNotSmooth": "Orijinal bu cihazda akıcı oynatılamadı.",
@@ -129,7 +129,7 @@
     "encoder": "Kodlayıcı",
     "shownAs": "Gösterim",
     "subtitles": "Altyazılar",
-    "burnedIn": "Görüntüye gömülü",
+    "burnedIn": "Görüntüye işlenmiş",
     "speed": "Hız",
     "realTime": "{{speed}}× gerçek zamanlı",
     "realTimeReady": "{{speed}}× gerçek zamanlı · {{seconds}} sn hazır"
@@ -151,7 +151,7 @@
     "formatText": "{{codec}}, metin",
     "language": "Dil",
     "shown": "Gösterim",
-    "burnedIn": "Sunucu tarafından görüntüye gömülü",
+    "burnedIn": "Sunucu tarafından görüntüye işlenmiş",
     "drawnHere": "Bu TV tarafından çiziliyor",
     "thisTv": "Bu TV",
     "player": "Oynatıcı",
@@ -174,21 +174,21 @@
   "subtitleStyle": {
     "fonts": {
       "default": "Varsayılan",
-      "serif": "Serif",
+      "serif": "Serifli",
       "mono": "Eş aralıklı",
       "casual": "Gündelik"
     },
     "positions": {
-      "bottom": "Alt",
+      "bottom": "Altta",
       "raised": "Biraz yukarıda",
       "higher": "Daha yukarıda",
       "highest": "En yukarıda"
     }
   },
   "cast": {
-    "playingFrom": "Oynatan cihaz: {{device}}",
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
     "playingFromAnother": "Başka bir cihazdan oynatılıyor",
     "nothingToPlay": "Oynatılacak bir şey yok",
-    "switchFailed": "Uzaktan kumandanın profiline geçilemedi"
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi"
   }
 }

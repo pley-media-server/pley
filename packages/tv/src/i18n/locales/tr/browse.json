@@ -17,7 +17,7 @@
     "goToSeason": "Sezona git",
     "info": "Bilgi",
     "shuffle": "Karıştır",
-    "more": "Daha fazla",
+    "more": "Diğer",
     "move": "Taşı",
     "nothingToPlay": "Oynatılacak bir şey yok"
   },
@@ -50,7 +50,7 @@
     "noMatchesHint": "Bu kütüphanede geçerli filtrelerle eşleşen bir şey yok.",
     "clearFilters": "Filtreleri temizle",
     "empty": "Bu kütüphane boş",
-    "emptyHint": "Burada henüz bir şey yok. Sunucu ekledikçe yapımlar burada görünür.",
+    "emptyHint": "Burada henüz bir şey yok. Sunucu ekledikçe içerikler burada görünür.",
     "filter": "Filtre",
     "show": "Göster",
     "all": "Tümü",
@@ -71,7 +71,7 @@
     "ascending": "Artan",
     "descending": "Azalan",
     "sorts": {
-      "title": "Başlık",
+      "title": "Ad",
       "year": "Yıl",
       "added": "Eklenme tarihi",
       "rating": "Puan",
@@ -105,7 +105,7 @@
     "position": "{{position}} / {{total}}",
     "cantLoad": "Kütüphaneleriniz yüklenemedi",
     "needsNewer": "Kütüphaneleri sıralamak için sunucuda daha yeni bir Pley gerekir.",
-    "refused": "Bu sunucu, uygulamanın kütüphanelerinizi sıralamasına izin vermiyor: web'de sıralayın",
+    "refused": "Bu sunucu, uygulamanın kütüphanelerinizi sıralamasına izin vermiyor: web’de sıralayın",
     "changed": "Bu arada kütüphaneleriniz değişti: tekrar deneyin",
     "liftedHint": "Taşımak için oklar, buraya bırakmak için OK, geri koymak için Geri",
     "sortHint": "Bir kütüphaneyi taşımak için üzerinde OK tuşuna basın. Sıralamanız tüm cihazlarınızda geçerli olur."
@@ -117,8 +117,8 @@
     "rated": "Yaş sınırı: {{value}}",
     "watched": "İzlendi",
     "unwatched": "İzlenmedi",
-    "inProgress": "Devam ediyor",
-    "notInProgress": "Devam etmiyor",
+    "inProgress": "Yarım kalan",
+    "notInProgress": "Yarım kalmayan",
     "year": "Yıl: {{value}}",
     "after": "{{value}} sonrası",
     "before": "{{value}} öncesi",
@@ -127,40 +127,40 @@
     "sortedBy": "Sıralama: {{name}}",
     "sort": {
       "titleSort": {
-        "asc": "Başlığa göre",
-        "desc": "Başlığa göre, Z'den A'ya"
+        "asc": "Ada göre",
+        "desc": "Ada göre, Z’den A’ya"
       },
       "year": {
-        "asc": "Önce en eski",
-        "desc": "Önce en yeni"
+        "asc": "Önce en eskiler",
+        "desc": "Önce en yeniler"
       },
       "originallyAvailableAt": {
-        "asc": "Önce en erken çıkan",
-        "desc": "Önce en son çıkan"
+        "asc": "Önce ilk çıkanlar",
+        "desc": "Önce son çıkanlar"
       },
       "addedAt": {
-        "asc": "Önce ilk eklenen",
-        "desc": "Önce son eklenen"
+        "asc": "Önce ilk eklenenler",
+        "desc": "Önce son eklenenler"
       },
       "rating": {
-        "asc": "Önce en düşük puanlı",
-        "desc": "Önce en yüksek puanlı"
+        "asc": "Önce en düşük puanlılar",
+        "desc": "Önce en yüksek puanlılar"
       },
       "userRating": {
         "asc": "Önce en düşük puan verdikleriniz",
         "desc": "Önce en yüksek puan verdikleriniz"
       },
       "lastViewedAt": {
-        "asc": "Önce en uzun süredir oynatılmayan",
-        "desc": "Önce son oynatılan"
+        "asc": "Önce en uzun süredir oynatılmayanlar",
+        "desc": "Önce son oynatılanlar"
       },
       "duration": {
-        "asc": "Önce en kısa",
-        "desc": "Önce en uzun"
+        "asc": "Önce en kısalar",
+        "desc": "Önce en uzunlar"
       },
       "viewCount": {
-        "asc": "Önce en az oynatılan",
-        "desc": "Önce en çok oynatılan"
+        "asc": "Önce en az oynatılanlar",
+        "desc": "Önce en çok oynatılanlar"
       }
     }
   },
@@ -173,7 +173,7 @@
     "cantLoadOne": "Bu koleksiyon yüklenemedi",
     "noEpisodes": "Oynatılacak bir şey yok: bu dizinin henüz bölümü yok",
     "byRelease": "Çıkış tarihine göre",
-    "byTitle": "Başlığa göre",
+    "byTitle": "Ada göre",
     "customOrder": "Özel sıra",
     "empty": "Bu koleksiyonda henüz bir şey yok.",
     "category": "Kategori",
@@ -184,15 +184,15 @@
     "rows": {
       "actor": "Oyunculuk",
       "director": "Yönetmenlik",
-      "creator": "Yaratıcılık",
-      "writer": "Yazarlık",
+      "creator": "Yaratıcı",
+      "writer": "Senaristlik",
       "producer": "Yapımcılık"
     },
     "roles": {
       "actor": "Oyuncu",
       "director": "Yönetmen",
       "creator": "Yaratıcı",
-      "writer": "Yazar",
+      "writer": "Senarist",
       "producer": "Yapımcı"
     },
     "as": "{{character}} rolünde",
@@ -201,7 +201,7 @@
     "withEpisodes_other": "{{role}} ({{count, number}} bölüm)",
     "inLibraries": "Kütüphanelerinizde: {{counts}}",
     "notFound": "Kişi bulunamadı",
-    "notFoundHint": "Bu bağlantıdaki kişinin kütüphanelerinizde hiçbir yapımı yok.",
+    "notFoundHint": "Bu bağlantıdaki kişinin kütüphanelerinizde hiçbir içeriği yok.",
     "cantLoad": "Bu kişi yüklenemedi"
   },
   "search": {
@@ -227,7 +227,7 @@
     "noResults": "“{{query}}” için sonuç yok",
     "noResultsHint": "Farklı bir yazım ya da daha az sözcük deneyin.",
     "cantSearch": "Kütüphanelerinizde arama yapılamadı",
-    "cantSearchTmdb": "TMDB'de arama yapılamadı",
+    "cantSearchTmdb": "TMDB’de arama yapılamadı",
     "channelNow": "şimdi: {{title}}",
     "liveTv": "Canlı TV",
     "live": "CANLI"
@@ -263,7 +263,7 @@
     "moreLikeThis": "Benzerleri",
     "seasonEpisode": "{{season}}. Sezon · {{episode}}. Bölüm",
     "aired": "Yayın tarihi: {{date}}",
-    "partOf": "Şunun parçası: {{title}}",
+    "partOf": "Koleksiyon: {{title}}",
     "requestMore": "Daha fazla sezon iste",
     "audioSubtitles": "Ses ve altyazılar",
     "trailer": "Fragman",
@@ -274,10 +274,10 @@
       "createdBy": "Yaratıcı",
       "director_one": "Yönetmen",
       "director_other": "Yönetmenler",
-      "writer_one": "Yazar",
-      "writer_other": "Yazarlar",
-      "originalTitle": "Orijinal adı",
-      "released": "Çıkış",
+      "writer_one": "Senarist",
+      "writer_other": "Senaristler",
+      "originalTitle": "Özgün ad",
+      "released": "Çıkış tarihi",
       "network": "Kanal",
       "studio": "Stüdyo",
       "plays": "Oynatma"
@@ -304,7 +304,7 @@
     "albums": "Albümler",
     "noAlbums": "Albüm bulunamadı.",
     "noTracks": "Parça bulunamadı",
-    "disc": "Disk {{number}}",
+    "disc": "{{number}}. Disk",
     "noTracksToPlay": "Oynatılacak bir şey yok: hiç parçası yok.",
     "nowPlaying": "Şimdi çalıyor",
     "nothingPlaying": "Hiçbir şey çalmıyor",
@@ -325,7 +325,7 @@
     "new": "Yeni çalma listesi",
     "cantLoad": "Çalma listeleriniz yüklenemedi",
     "none": "Henüz çalma listesi yok",
-    "noneHint": "Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle” seçeneğini kullanın (bir posterde OK tuşunu basılı tutunca da çıkar).",
+    "noneHint": "Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle” seçeneğini kullanın (bir afişte OK tuşunu basılı tutunca da çıkar).",
     "notFound": "Çalma listesi bulunamadı",
     "notFoundHint": "Silinmiş ya da başka bir profile ait.",
     "cantLoadOne": "Bu çalma listesi yüklenemedi",
@@ -334,7 +334,7 @@
     "video": "Video çalma listesi",
     "music": "Müzik çalma listesi",
     "noMatches": "Henüz bu çalma listesinin filtresiyle eşleşen bir şey yok.",
-    "emptyVideo": "Bu çalma listesi boş. Bir film, dizi veya bölümde “Çalma listesine ekle” seçeneğini kullanın ya da bir posterde OK tuşunu basılı tutun.",
+    "emptyVideo": "Bu çalma listesi boş. Bir film, dizi veya bölümde “Çalma listesine ekle” seçeneğini kullanın ya da bir afişte OK tuşunu basılı tutun.",
     "emptyMusic": "Bu çalma listesi boş. Bir sanatçı veya albümde “Çalma listesine ekle” seçeneğini kullanın ya da bir kapakta OK tuşunu basılı tutun.",
     "movingHint": "Taşımak için yukarı ve aşağı, buraya bırakmak için OK, geri koymak için Geri",
     "playFromHere": "Buradan oynat",
@@ -344,10 +344,10 @@
     "renameTitle": "Çalma listesini yeniden adlandır",
     "deleteTitle": "Çalma listesi silinsin mi?",
     "deleteBody": "“{{title}}” silinecek. İçindekiler kütüphanelerinizde kalır.",
-    "titleField": "Başlık",
-    "typeHint": "Yazmak için başlıkta OK tuşuna basın.",
+    "titleField": "Ad",
+    "typeHint": "Yazmak için ad alanında OK tuşuna basın.",
     "saveFilters": "Bu filtreleri kaydet",
-    "newHint": "Bir ad verin, sonra herhangi bir yapımda “Çalma listesine ekle” ile içine ekleyin.",
+    "newHint": "Bir ad verin, sonra herhangi bir içerikte “Çalma listesine ekle” ile içine ekleyin.",
     "filtersHint": "{{filters}}. Kütüphaneyle kendiliğinden güncel kalır.",
     "keepsUp": "Kütüphaneyle kendiliğinden güncel kalır.",
     "for": "İçerik türü",

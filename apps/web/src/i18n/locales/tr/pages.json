@@ -1,7 +1,7 @@
 {
   "auth": {
     "cantReachServer": "Pley sunucusuna ulaşılamıyor",
-    "cantReachHint": "Sunucunun açık olduğunu ve bu cihazın aynı ağda olduğunu kontrol edin.",
+    "cantReachHint": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
     "adminsOnly": "Yalnızca yöneticiler",
     "adminsOnlyHint": "Bu sunucuyu yönetmek için bir yönetici hesabı gerekir."
   },
@@ -23,7 +23,7 @@
     "signIn": "Oturum aç",
     "toServer": "Sunucu: {{server}}",
     "toServerForApp": "bir uygulamanın şu sunucuyu kullanabilmesi için: {{server}}",
-    "toServerForTv": "TV'nizin şu sunucuyu kullanabilmesi için: {{server}}",
+    "toServerForTv": "TV’nizin şu sunucuyu kullanabilmesi için: {{server}}",
     "wrongPassword": "Kullanıcı adı veya parola yanlış.",
     "codesSubtitle": "İki adımlı oturum açma etkin.",
     "setupSubtitle": "{{server}}, parolanın ardından herkesten bir doğrulama uygulamasından kod ister. Kurulumu bir dakika sürer.",
@@ -37,38 +37,38 @@
   },
   "setup": {
     "documentTitle": "Hoş geldiniz",
-    "title": "Pley'e hoş geldiniz",
+    "title": "Pley’e hoş geldiniz",
     "subtitle": "Bu sunucunun yönetici hesabını oluşturun.",
     "passwordHint": "En az {{min}} karakter. Birbiriyle ilgisiz birkaç kelimeyi hatırlamak kolay, tahmin etmek zordur.",
     "setupCode": "Kurulum kodu",
-    "setupCodeHint": "Pley'i sistem tepsisindeki simgesinden açın, kod sizin için doldurulur. Simgesi olmayan bir sunucuda kod Pley'in günlüğündedir (Docker ile docker logs pley komutunu çalıştırın).",
+    "setupCodeHint": "Pley’i sistem tepsisindeki simgesinden açın, kod sizin için doldurulur. Simgesi olmayan bir sunucuda kod Pley’in günlüğündedir (Docker ile docker logs pley komutunu çalıştırın).",
     "createAccount": "Hesap oluştur",
     "progress": "Kurulumun ilerleyişi"
   },
   "setupServer": {
     "title": "Sunucunuz",
-    "subtitle": "Pley bunları kullanacak. Yanlış olanı değiştirin; hepsi daha sonra Ayarlar'da da bulunur.",
+    "subtitle": "Pley bunları kullanacak. Yanlış olanı değiştirin; hepsi daha sonra Ayarlar’da da bulunur.",
     "change": "Değiştir",
     "changeWhat": "Değiştir: {{what}}",
     "name": "Sunucu adı",
     "nameHint": "Uygulamalar ve cihazlar sunucuyu bu adla listeler.",
-    "languageHint": "Herkes için ve Pley'in desteklemediği bir dildeki cihazlar için varsayılan dil. Herkes kendi dilini seçebilir.",
+    "languageHint": "Herkes için ve Pley’in desteklemediği bir dildeki cihazlar için varsayılan dil. Herkes kendi dilini seçebilir.",
     "movieDetails": "Film ayrıntıları",
     "noKey": "TMDB anahtarı yok",
-    "keyAdded": "TMDB'den",
+    "keyAdded": "TMDB’den",
     "addKey": "Anahtar ekle",
     "keyNeeded": "Film afişleri ve özetleri için gereklidir.",
     "getKey": "Ücretsiz API anahtarı alın",
-    "tmdbHint": "Bir anahtarla diziler de TMDB'den, başlık ve özetlerin dilinde gelir. <a>Ücretsiz API anahtarı alın</a>",
+    "tmdbHint": "Bir anahtarla diziler de TMDB’den, ad ve özetlerin dilinde gelir. <a>Ücretsiz API anahtarı alın</a>",
     "keyRefused": "TMDB bu anahtarı kabul etmedi. Anahtarı kontrol edin ya da anahtarsız devam edin.",
     "withoutKey": "Anahtarsız devam et",
-    "keyUnchecked": "Pley bu anahtarı kontrol etmek için TMDB'ye ulaşamadı. Anahtarı kontrol etmeden saklayın ya da tekrar deneyin.",
+    "keyUnchecked": "Pley bu anahtarı kontrol etmek için TMDB’ye ulaşamadı. Anahtarı kontrol etmeden saklayın ya da tekrar deneyin.",
     "keepUnchecked": "Anahtarı kontrol etmeden sakla",
     "appleDevices": "Apple cihazları",
     "findIt": "Bu sunucuyu kendileri bulur",
     "needAddress": "Sunucunun adresi gerekir",
     "bonjour": "Apple cihazları bu sunucuyu bulur",
-    "bonjourHint": "Ağınızdaki iPhone, iPad, Mac ve Apple TV'ler sunucuyu kendiliğinden bulur. Bu kapalıyken sunucunun adresine ihtiyaç duyarlar."
+    "bonjourHint": "Ağınızdaki iPhone, iPad, Mac ve Apple TV’ler sunucuyu kendiliğinden bulur. Bu kapalıyken sunucunun adresine ihtiyaç duyarlar."
   },
   "setupStart": {
     "title": "Nasıl başlamak istersiniz?",
@@ -79,7 +79,7 @@
   },
   "setupLibrary": {
     "title": "Kütüphaneleriniz",
-    "subtitle": "Filmlerinizin, dizilerinizin ve müziğinizin nerede olduğunu Pley'e gösterin. Olmayanları boş bırakın.",
+    "subtitle": "Filmlerinizin, dizilerinizin ve müziğinizin nerede olduğunu Pley’e gösterin. Olmayanları boş bırakın.",
     "added": "Eklendi",
     "toAdd": "Eklenecek kütüphaneler",
     "nameOf": "Bu kütüphanenin adı ({{type}})",
@@ -106,7 +106,7 @@
       "noName": "Bu kütüphaneye bir ad verin.",
       "nameTaken": "Bu ad başka bir kütüphanede kullanılıyor."
     },
-    "pickOne": "En az bir kütüphane için klasör seçin ya da Daha sonra'ya basın.",
+    "pickOne": "En az bir kütüphane için klasör seçin ya da Daha sonra’ya basın.",
     "later": "Daha sonra"
   },
   "invite": {
@@ -127,7 +127,7 @@
     "createToWatchExpires": "İzlemeye başlamak için hesabınızı oluşturun. Bu davetin süresi dolacak: {{when}}.",
     "usernameHint": "Harfler, rakamlar ve _ - . @",
     "yourName": "Adınız",
-    "yourNameHint": "İsteğe bağlı: Pley'in sizi nasıl selamlayacağı.",
+    "yourNameHint": "İsteğe bağlı: Pley’in sizi nasıl selamlayacağı.",
     "passwordHint": "En az {{min}} karakter.",
     "haveAccount": "Zaten hesabınız var mı?"
   },
@@ -136,8 +136,8 @@
     "saveYourCodes": "Kurtarma kodlarınızı kaydedin",
     "setUpTitle": "İki adımlı oturum açmayı kurun",
     "turnOnAndSignIn": "Aç ve oturum aç",
-    "qrLabel": "Pley'i doğrulama uygulamasına ekleyen QR kodu",
-    "stepAddOnPhone": "Pley'i bu telefondaki bir doğrulama uygulamasına ekleyin.",
+    "qrLabel": "Pley’i doğrulama uygulamasına ekleyen QR kodu",
+    "stepAddOnPhone": "Pley’i bu telefondaki bir doğrulama uygulamasına ekleyin.",
     "stepScan": "Bu QR kodunu doğrulama uygulamanızla tarayın.",
     "stepEnterCode": "Uygulamanın Pley için gösterdiği 6 haneli kodu girin.",
     "openInApp": "Doğrulama uygulamasında aç",
@@ -195,7 +195,7 @@
     "profile": {
       "nameSaved": "Ad kaydedildi",
       "notAPicture": "Bir resim seçin (JPEG, PNG, WebP veya GIF).",
-      "tooBig": "Resimler 10 MB'tan küçük olmalıdır.",
+      "tooBig": "Resimler 10 MB’tan küçük olmalıdır.",
       "pictureUpdated": "Resim güncellendi",
       "pictureRemoved": "Resim kaldırıldı",
       "changePicture": "Resmi değiştir",
@@ -211,7 +211,7 @@
     },
     "theme": {
       "title": "Tema",
-      "hint": "Pley'in bu cihazda sizin için görünümü. Her profil kendi temasını saklar.",
+      "hint": "Pley’in bu cihazda sizin için görünümü. Her profil kendi temasını saklar.",
       "names": {
         "midnight": "Gece yarısı",
         "midday": "Öğle",
@@ -229,8 +229,8 @@
         "starlight": "Şampanya var, baş ağrısı yok",
         "twilight": "Gün batımı var, güneş yanığı yok",
         "moonlight": "Smokin modu",
-        "nightshade": "Eğrelti otlarının arasında pusuda",
-        "greenlight": "Doğaya çık, evden çıkmadan",
+        "nightshade": "Eğreltiotlarının arasında pusuda",
+        "greenlight": "Doğaya çıkın, evden çıkmadan",
         "sunshine": "Meyve suyu kutusu onaylı",
         "blacklight": "Renge sıfır ilgi"
       },
@@ -250,7 +250,7 @@
     },
     "playback": {
       "title": "Ses ve altyazılar",
-      "intro": "Bir yapım için parça seçene kadar bunlar kullanılır. Seçimleriniz her yapım için hatırlanır.",
+      "intro": "Bir içerik için parça seçene kadar bunlar kullanılır. Seçimleriniz her içerik için hatırlanır.",
       "audioLanguage": "Ses dili",
       "fileDefault": "Dosyanın varsayılanı",
       "subtitles": "Altyazılar",
@@ -280,9 +280,9 @@
       }
     },
     "pin": {
-      "title": "Profil PIN'i",
+      "title": "Profil PIN’i",
       "managedHasPin": "Bu profil bir PIN ile korunuyor. Değiştirmek için bir yöneticiye başvurun.",
-      "managedNoPin": "Bu profilin PIN'i yok. Değiştirmek için bir yöneticiye başvurun.",
+      "managedNoPin": "Bu profilin PIN’i yok. Değiştirmek için bir yöneticiye başvurun.",
       "badPin": "PIN 4 ile 8 haneli olmalıdır.",
       "needPassword": "Onaylamak için parolanızı girin.",
       "saved": "PIN kaydedildi",
@@ -292,8 +292,8 @@
       "newPin": "Yeni PIN",
       "pin": "PIN",
       "pinHint": "4 ile 8 hane",
-      "remove": "PIN'i kaldır",
-      "change": "PIN'i değiştir",
+      "remove": "PIN’i kaldır",
+      "change": "PIN’i değiştir",
       "set": "PIN belirle"
     },
     "password": {
@@ -323,9 +323,9 @@
     },
     "apps": {
       "title": "Uygulamalar",
-      "signInOnTv": "TV'de oturum aç",
+      "signInOnTv": "TV’de oturum aç",
       "none": "Hesabınızı kullanan uygulama yok. Uygulamalar erişim almadan önce bir Pley sayfasında izin ister.",
-      "firstParty": "Pley'in kendi uygulaması",
+      "firstParty": "Pley’in kendi uygulaması",
       "callsItself": "kendine “{{name}}” diyor",
       "using": "Kullanılan: {{name}}",
       "allowedBy": "İzin veren: {{name}}",
@@ -366,17 +366,17 @@
   "consent": {
     "title": "{{app}}, Pley hesabınızı kullanmak istiyor",
     "onServer": "Sunucu: {{server}}",
-    "firstParty": "Pley'in kendi uygulaması",
+    "firstParty": "Pley’in kendi uygulaması",
     "callsItself": "Kendine “{{name}}” diyor (Pley bu adı doğrulayamaz)",
-    "notOwn": "Bu uygulama Pley'in kendi uygulamalarından biri değil",
+    "notOwn": "Bu uygulama Pley’in kendi uygulamalarından biri değil",
     "otherProfile": "Başka bir profil kullan",
     "notYou": "Siz değil misiniz? Oturumu kapatın",
     "willBeAble": "Şunları yapabilecek:",
     "scopes": {
       "library": "Kütüphaneleri, çalma listelerini ve izleme geçmişini görmek (profil: {{profile}}).",
-      "play": "Yapımları oynatmak; ilerlemeyi, puanları ve parça seçimlerini kaydetmek (profil: {{profile}}).",
+      "play": "İçerikleri oynatmak; ilerlemeyi, puanları ve parça seçimlerini kaydetmek (profil: {{profile}}).",
       "playlists": "Çalma listeleri oluşturmak, değiştirmek ve silmek (profil: {{profile}}).",
-      "profiles": "Evdeki diğer profillere geçmek (PIN'ler yine geçerlidir).",
+      "profiles": "Evdeki diğer profillere geçmek (PIN’ler yine geçerlidir).",
       "requests": "Film ve dizi istemek ve istekleri takip etmek (profil: {{profile}}).",
       "approvals": "Kişilerin isteklerini onaylamak ve reddetmek.",
       "activity": "Akışları görmek ve durdurmak (profil: {{profile}}).",
@@ -391,8 +391,8 @@
       }
     },
     "cantChange": "Parolanızı, oturum açma ayarlarınızı veya cihazlarınızı değiştiremez.",
-    "cantChangeAdmin": "Parolanızı, oturum açma ayarlarınızı veya cihazlarınızı değiştiremez. Geri kalan her şey Pley'in web uygulamasında kalır.",
-    "overTv": "Bu isteğin süresi doldu: TV'nizde yeniden başlayın",
+    "cantChangeAdmin": "Parolanızı, oturum açma ayarlarınızı veya cihazlarınızı değiştiremez. Geri kalan her şey Pley’in web uygulamasında kalır.",
+    "overTv": "Bu isteğin süresi doldu: TV’nizde yeniden başlayın",
     "overApp": "Bu isteğin süresi doldu: uygulamadan yeniden başlayın",
     "deny": "İzin verme",
     "allow": "İzin ver",
@@ -423,19 +423,19 @@
     "open": "Aç: {{app}}"
   },
   "link": {
-    "title": "TV'nizde oturum açın",
-    "signingIn": "TV'nizdeki {{app}} oturum açıyor",
+    "title": "TV’nizde oturum açın",
+    "signingIn": "TV’nizdeki {{app}} oturum açıyor",
     "closePage": "Bu sayfayı kapatabilirsiniz.",
     "notAllowed": "İzin verilmedi",
-    "tvWillSay": "TV'niz bunu bildirecek.",
-    "checkCode": "TV'nizin bu kodu gösterdiğini kontrol edin ve devam edin.",
-    "enterCode": "TV'nizin gösterdiği kodu girin.",
-    "strayLetter": "Kodlarda A, E, I, O, U veya Y kullanılmaz: TV'nizdeki kodu kontrol edin."
+    "tvWillSay": "TV’niz bunu bildirecek.",
+    "checkCode": "TV’nizin bu kodu gösterdiğini kontrol edin ve devam edin.",
+    "enterCode": "TV’nizin gösterdiği kodu girin.",
+    "strayLetter": "Kodlarda A, E, I, O, U veya Y kullanılmaz: TV’nizdeki kodu kontrol edin."
   },
   "home": {
     "title": "Ana sayfa",
     "noLibraries": "Henüz kütüphane yok",
-    "noLibrariesAdmin": "Pley'e filmlerinizin, dizilerinizin ve müziğinizin bulunduğu klasörleri gösterin. Pley bunları tarayıp kütüphanenizi oluşturur.",
+    "noLibrariesAdmin": "Pley’e filmlerinizin, dizilerinizin ve müziğinizin bulunduğu klasörleri gösterin. Pley bunları tarayıp kütüphanenizi oluşturur.",
     "noLibrariesUser": "Sunucu sahibinden bir kütüphane eklemesini isteyin.",
     "addLibrary": "Kütüphane ekle",
     "cantLoad": "Ana sayfanız yüklenemedi",
@@ -445,8 +445,8 @@
     "emptyHint": "Kütüphaneleriniz boş. Kütüphane klasörlerine medya ekleyin ve tarama başlatın.",
     "manage": "Kütüphaneleri yönet",
     "noRows": "Ana sayfada bir şey yok",
-    "noRowsHint": "İzlediğiniz yapımlar ve Listem'dekiler burada görünür. Kütüphaneleriniz menüde.",
-    "noRowsHintAdmin": "Her kütüphanenin Son eklenenler'i gibi koleksiyonları Düzenle penceresinden Ana sayfaya ekleyin.",
+    "noRowsHint": "İzledikleriniz ve Listem’dekiler burada görünür. Kütüphaneleriniz menüde.",
+    "noRowsHintAdmin": "Her kütüphanenin Son eklenenler’i gibi koleksiyonları Düzenle penceresinden Ana sayfaya ekleyin.",
     "firstScan": {
       "queued": "{{library}}: başlamayı bekliyor",
       "walking": "{{library}} taranıyor: dosyalar bulunuyor",
@@ -523,7 +523,7 @@
       "shows": "Tüm diziler",
       "audiobooks": "Tüm kitaplar"
     },
-    "sortBy": "Sırala",
+    "sortBy": "Sıralama ölçütü",
     "ascending": "Artan",
     "descending": "Azalan",
     "watchedFilter": "İzlenme filtresi",
@@ -561,7 +561,7 @@
       "writer": "Senarist",
       "producer": "Yapımcı"
     },
-    "as": "Rol: {{character}}",
+    "as": "{{character}} rolünde",
     "guestStar": "Konuk oyuncu",
     "withEpisodes_one": "{{role}} ({{count, number}} bölüm)",
     "withEpisodes_other": "{{role}} ({{count, number}} bölüm)",
@@ -574,7 +574,7 @@
   "profiles": {
     "title": "Kim izliyor?",
     "cantReach": "Sunucuya ulaşılamıyor",
-    "enterPin": "Profil PIN'ini girin",
+    "enterPin": "Profil PIN’ini girin",
     "digitsEntered_one": "{{count}} hane girildi",
     "digitsEntered_other": "{{count}} hane girildi",
     "deleteDigit": "Haneyi sil",
@@ -629,7 +629,7 @@
     "people": "Kişiler",
     "liveTv": "Canlı TV",
     "discover": "Keşfet",
-    "cantSearchTmdb": "TMDB'de arama yapılamadı: {{error}}",
+    "cantSearchTmdb": "TMDB’de arama yapılamadı: {{error}}",
     "nothingThere": "Orada da bir şey yok. Farklı bir yazım ya da daha kısa bir arama deneyin.",
     "emptyTitle": "Kütüphanelerinizde arayın",
     "emptyHint": "Film, dizi, bölüm, kişi, sanatçı, albüm, parça, sesli kitap ve Canlı TV kanalları bulun. Arama kutusuna atlamak için herhangi bir yerde / tuşuna basın.",

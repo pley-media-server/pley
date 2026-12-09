@@ -1,6 +1,6 @@
 {
   "controls": {
-    "chapters": "Bölümler",
+    "chapters": "Sahneler",
     "speed": "Hız",
     "previous": "Önceki",
     "play": "Oynat",
@@ -22,7 +22,7 @@
     "back": "−{{seconds}} sn"
   },
   "toasts": {
-    "subtitlesOff": "Altyazılar kapalı",
+    "subtitlesOff": "Altyazı kapalı",
     "subtitles": "Altyazı: {{track}}",
     "audio": "Ses: {{track}}",
     "quality": "Kalite: {{quality}}",
@@ -43,7 +43,7 @@
     "playNow": "Şimdi oynat",
     "playNowIn": "Şimdi oynat ({{seconds}})",
     "cancel": "İptal",
-    "nextIn": "Sıradaki {{seconds}} sn içinde"
+    "nextIn": "Sıradaki {{seconds}} sn sonra"
   },
   "speed": {
     "normal": "Normal",
@@ -62,7 +62,7 @@
     "now": "Şu an {{quality}}",
     "nowBecause": "Şu an {{quality}} · {{why}}",
     "playOriginal": "Orijinali oynat",
-    "tryOriginal": "Orijinali yeniden dene",
+    "tryOriginal": "Orijinali tekrar dene",
     "lowered": {
       "network": "Bağlantınız için düşürüldü",
       "device": "Bu cihaz için düşürüldü"
@@ -71,7 +71,7 @@
   "subtitles": {
     "off": "Kapalı",
     "added": "Eklendi",
-    "burnedIn": "Görüntüye gömülü",
+    "burnedIn": "Görüntüye işlenmiş",
     "find": "Altyazı bul…",
     "size": "Altyazı boyutu",
     "background": "Altyazı arka planı",
@@ -96,8 +96,8 @@
   },
   "chapters": {
     "word": "Bölüm",
-    "numbered": "{{number}}. Bölüm",
-    "named": "{{number}}. Bölüm · {{name}}"
+    "numbered": "Sahne {{number}}",
+    "named": "Sahne {{number}} · {{name}}"
   },
   "errors": {
     "cantPlay": "Bu öğe oynatılamıyor",
@@ -106,14 +106,14 @@
     "back": "Geri",
     "reconnecting": "Yeniden bağlanılıyor…",
     "offline": "Sunucunuza ulaşılamıyor",
-    "reachHint": "Sunucunun açık olduğunu ve bu cihazın aynı ağda olduğunu denetleyin.",
+    "reachHint": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
     "noFile": "Bu öğenin oynatılacak dosyası yok.",
     "slowServer": "Sunucu bu videoya yetişemiyor. Daha düşük bir kalite deneyin.",
     "serverTooOld": "Bu sunucu, bu TV’de oynatmak için çok eski: sunucuyu güncelleyin.",
-    "driveUnreadable": "Bu video okunamıyor. Sürücü çıkarılmış olabilir.",
+    "driveUnreadable": "Bu video okunamıyor. Bellek çıkarılmış olabilir.",
     "driveStuck": "Bu TV bu dosyayı oynatmıyor: görüntüsü hiç başlamadı. Dönüştürecek bir sunucu olmadığından başka bir kopyasını deneyin.",
-    "driveCantConvert": "Bu TV bu dosyayı olduğu gibi oynatamıyor ve sürücüdeki bir dosyayı dönüştürecek sunucu yok",
-    "noDrive": "Bu video oynatılamıyor: USB sürücüsü çıkarıldı.",
+    "driveCantConvert": "Bu TV bu dosyayı olduğu gibi oynatamıyor ve bellekteki bir dosyayı dönüştürecek bir sunucu yok",
+    "noDrive": "Bu video oynatılamıyor: USB belleği çıkarıldı.",
     "noServer": "Bu öğe oynatılamıyor: seçili sunucu yok.",
     "unplayable": "Bu video bu cihazda oynatılamıyor.",
     "sameSpot": "Bu video bu cihazda oynatılmıyor: her seferinde aynı yerde duruyor.",
@@ -161,7 +161,7 @@
     "track": "Parça",
     "off": "Kapalı",
     "shown": "Gösterilen",
-    "burnedIn": "Sunucu tarafından görüntüye gömüldü",
+    "burnedIn": "Sunucu tarafından görüntüye işlenmiş",
     "drawnHere": "Bu TV tarafından çiziliyor",
     "thisTv": "Bu TV",
     "player": "Oynatıcı",

@@ -17,7 +17,7 @@
     "stoppedByAdmin": "Oynatma, sunucunun yöneticisi tarafından durduruldu",
     "signedOut": "oturumunuz kapatıldı: yeniden oturum açın",
     "unreadable": "sunucunun yanıtı okunamıyor: bu bir Pley sunucusu mu, güncel mi?",
-    "check": "{{reason}} Sunucunun açık olduğunu ve bu cihazın aynı ağda olduğunu denetleyin."
+    "check": "{{reason}} Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin."
   },
   "signIn": {
     "tooOld": "bu sunucu, bu uygulama için çok eski",
@@ -31,8 +31,8 @@
     "unreadable": "sunucunun yanıtı okunamıyor: tekrar deneyin",
     "approveElsewhere": "bu sunucu, TV’leri onaylamak için başka bir adrese yönlendiriyor: Pley bunu yapmaz",
     "signInElsewhere": "bu sunucu, oturum açmak için uygulamaları başka bir adrese yönlendiriyor: Pley bunu yapmaz",
-    "callsItself": "bu sunucu kendini {{address}} olarak tanıtıyor: sunucuyu bu adresle açın ya da önündeki proxy’nin Host başlığını ilettiğini denetleyin",
-    "unreachable": "sunucuya ulaşılamıyor: adresini ve açık olduğunu denetleyin",
+    "callsItself": "bu sunucu kendini {{address}} olarak tanıtıyor: sunucuyu bu adresle açın ya da önündeki proxy’nin Host başlığını ilettiğini kontrol edin",
+    "unreachable": "sunucuya ulaşılamıyor: adresini ve açık olduğunu kontrol edin",
     "otherServer": "bu belirteçler başka bir sunucuya ait"
   },
   "oauth": {

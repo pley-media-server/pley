@@ -3,9 +3,9 @@
   "device": "Bu TV",
   "app": "Uygulama",
   "plays": "Neleri oynatıyor",
-  "probing": "Bu TV'nin neleri oynattığı kontrol ediliyor…",
-  "probeFailed": "Bu TV'nin kontrolü başarısız oldu.",
-  "probeAgain": "Tekrar kontrol et",
+  "probing": "Bu TV’nin neleri oynattığı kontrol ediliyor…",
+  "probeFailed": "Bu TV’nin kontrolü başarısız oldu.",
+  "probeAgain": "Yeniden kontrol et",
   "facts": {
     "model": "Model",
     "system": "Sistem",

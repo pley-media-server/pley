@@ -14,7 +14,7 @@
     "fullscreenShortcut": "Tam ekran (f)",
     "speed": "Hız: {{speed}}",
     "subtitlesShown": "Altyazı: {{track}}",
-    "subtitlesOff": "Altyazılar kapalı",
+    "subtitlesOff": "Altyazı kapalı",
     "subtitlesAdded": "Altyazı eklendi: {{track}}",
     "subtitlesDeleted": "Altyazı silindi",
     "subtitlesNotDeleted": "Bu altyazı silinemedi. {{error}}",
@@ -38,7 +38,7 @@
     "stoppedElsewhere": "Oynatma başka bir cihazdan durduruldu",
     "stoppedByAdmin": "Oynatma sunucunun yöneticisi tarafından durduruldu",
     "unreachable": "Sunucunuza ulaşılamıyor",
-    "reachHint": "Sunucunun açık olduğunu ve bu cihazın aynı ağda olduğunu kontrol edin.",
+    "reachHint": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
     "errorTitle": "Oynatma hatası",
     "errors": {
       "noHls": "Bu tarayıcı HLS akışlarını oynatamıyor.",
@@ -95,7 +95,7 @@
     "encoder": "Kodlayıcı",
     "shownAs": "Gösterim",
     "subtitles": "Altyazılar",
-    "burnedIn": "Görüntüye gömülü",
+    "burnedIn": "Görüntüye işlenmiş",
     "speed": "Hız",
     "realTime": "Gerçek zamanın {{speed}}× hızı",
     "ready": "{{seconds}} sn hazır"
@@ -147,15 +147,15 @@
     },
     "fonts": {
       "sans": "Varsayılan",
-      "serif": "Tırnaklı",
+      "serif": "Serifli",
       "mono": "Eş aralıklı",
       "casual": "Gündelik"
     },
     "positions": {
-      "bottom": "Alt",
-      "raised": "Biraz daha yukarı",
-      "higher": "Daha yukarı",
-      "highest": "En yukarı"
+      "bottom": "Altta",
+      "raised": "Biraz yukarıda",
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
     }
   },
   "find": {

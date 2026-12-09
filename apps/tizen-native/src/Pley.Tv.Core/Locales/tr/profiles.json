@@ -9,7 +9,7 @@
   "errors": {
     "wrongPin": "yanlış PIN",
     "throttled": "çok fazla yanlış PIN: birkaç dakika sonra tekrar deneyin",
-    "pinLocked": "bu profilin PIN'i çok fazla yanlış denemeden sonra kilitlendi. Sahibi veya bir yönetici sıfırlayabilir",
+    "pinLocked": "bu profilin PIN’i çok fazla yanlış denemeden sonra kilitlendi. Sahibi veya bir yönetici sıfırlayabilir",
     "browser": "bu profil parolasını istiyor: kullanmak için yeniden oturum açın",
     "notAllowed": "bu profile geçemezsiniz",
     "unauthorizedClient": "bu oturum profil değiştiremiyor: izin vermek için yeniden oturum açın",

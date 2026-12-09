@@ -56,15 +56,15 @@
     "inList": "Listemde"
   },
   "video": {
-    "episodeNumber": "Bölüm {{number}}",
+    "episodeNumber": "{{number}}. Bölüm",
     "unavailable": "Kullanılamıyor",
     "fromStart": "Baştan",
     "version": "Sürüm",
     "audio": "Ses",
     "subtitles": "Altyazılar",
     "subtitlesOff": "Kapalı",
-    "originalTitle": "Orijinal ad",
-    "released": "Çıkış",
+    "originalTitle": "Özgün ad",
+    "released": "Çıkış tarihi",
     "network": "Kanal",
     "studio": "Stüdyo",
     "plays": "Oynatma"
@@ -124,12 +124,12 @@
       "willUnlock": "Kilidi açılacak",
       "ratingCountry": "Ülke: {{country}}",
       "ratingRegion": "Sunucunun ülkesinin yaş sınırlarına göre okunur; Ayarlar › Sunucu bölümünden ayarlanır",
-      "ratingCommon": "ABD'nin ve yaygın kullanılan diğer yaş sınırlarına göre okunur: sunucunun ülkesinin burada bir sınıflandırması yok",
+      "ratingCommon": "ABD’nin ve yaygın kullanılan diğer yaş sınırlarına göre okunur: sunucunun ülkesinin burada bir sınıflandırması yok",
       "fromNfo": "NFO dosyasından",
       "fields": {
         "title": "Ad",
         "sort_title": "Sıralama adı",
-        "original_title": "Orijinal ad",
+        "original_title": "Özgün ad",
         "authors": "Yazarlar",
         "narrators": "Seslendirenler",
         "series": "Seri",
@@ -157,7 +157,7 @@
       "current": "Geçerli",
       "bookTitle": "Ad veya Audible ASIN",
       "author": "Yazar",
-      "noBookMatches": "Eşleşme yok. Başka bir ad deneyin, yazarı boş bırakın ya da kitabın ASIN'ini girin.",
+      "noBookMatches": "Eşleşme yok. Başka bir ad deneyin, yazarı boş bırakın ya da kitabın ASIN’ini girin.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
     },
@@ -174,8 +174,8 @@
       "upload": "Resim yükle…",
       "uploading": "Yükleniyor…",
       "loadError": "{{error}} Yine de bir resim yükleyebilirsiniz.",
-      "none": "TMDB'de bu öğe için başka görsel yok.",
-      "noCovers": "Open Library ve Audible'da bu kitap için kapak yok. Yanlış kitapla eşleştiyse önce eşleşmeyi düzeltin."
+      "none": "TMDB’de bu öğe için başka görsel yok.",
+      "noCovers": "Open Library ve Audible’da bu kitap için kapak yok. Yanlış kitapla eşleştiyse önce eşleşmeyi düzeltin."
     }
   },
   "request": {
@@ -224,7 +224,7 @@
     "noTracks": "Parça bulunamadı",
     "title": "Ad",
     "time": "Süre",
-    "disc": "Disk {{number}}"
+    "disc": "{{number}}. Disk"
   },
   "season": {
     "breadcrumb": "Gezinme yolu",
@@ -253,7 +253,7 @@
     "emptyMovies": "Bu koleksiyonda henüz bir şey yok. Filmleri kendi sayfalarından ya da bir afişe sağ tıklayarak ekleyin.",
     "emptyShows": "Bu koleksiyonda henüz bir şey yok. Dizileri kendi sayfalarından ya da bir afişe sağ tıklayarak ekleyin.",
     "deleteTitle": "Koleksiyon silinsin mi?",
-    "deleteAutomatic": "\"{{title}}\" TMDB'den oluşturuldu: bu filmlerin meta verileri bir sonraki yenilendiğinde geri gelir.",
+    "deleteAutomatic": "\"{{title}}\" TMDB’den oluşturuldu: bu filmlerin meta verileri bir sonraki yenilendiğinde geri gelir.",
     "deleteMovies": "\"{{title}}\" silinecek. İçindeki filmler kütüphanede kalır.",
     "deleteShows": "\"{{title}}\" silinecek. İçindeki diziler kütüphanede kalır.",
     "deleted": "Koleksiyon silindi",
@@ -286,7 +286,7 @@
     "customHint": "Bu koleksiyonun afişi olarak kullanılacak bir resim yükleyin.",
     "customHas": "Bu koleksiyon sizin yüklediğiniz bir resmi kullanıyor. Değiştirmek için başka bir resim yükleyin.",
     "postersHint": "İlk dört afişine kadarı bir ızgarada, tek afişi varsa yalnızca o.",
-    "postersTmdb": "TMDB'nin bu koleksiyon için afişi; TMDB'de yoksa ilk afişleri.",
+    "postersTmdb": "TMDB’nin bu koleksiyon için afişi; TMDB’de yoksa ilk afişleri.",
     "postersIconHint": "İlk dört afişi bir ızgarada, altta renkli bir şeridin üzerinde simgesiyle.",
     "colorHint": "Kendine ait bir rengin üzerinde simgesi.",
     "color": "Renk",
@@ -301,7 +301,7 @@
       "green": "Yeşil",
       "teal": "Deniz mavisi",
       "blue": "Mavi",
-      "violet": "Mor",
+      "violet": "Menekşe",
       "pink": "Pembe",
       "slate": "Arduvaz"
     },
@@ -355,7 +355,7 @@
       "all": "Tüm türler",
       "manual": "Elle oluşturulan",
       "smart": "Akıllı",
-      "tmdb": "TMDB'den"
+      "tmdb": "TMDB’den"
     },
     "category": "Kategori",
     "allCategories": "Tüm kategoriler",
@@ -426,7 +426,7 @@
     "moveDown": "Aşağı taşı: {{title}}",
     "moved": "{{title}} taşındı, sıra: {{position}}/{{total}}",
     "fromLabel": "Etiketten: {{label}}",
-    "pleys": "Pley'in",
+    "pleys": "Pley’in",
     "taken": "Bu ad başka bir kategoride zaten kullanılıyor."
   },
   "rows": {
@@ -436,15 +436,15 @@
     "remove": "Kaldır: {{title}}",
     "moved": "{{title}} taşındı, sıra: {{position}}/{{total}}",
     "recommendedTitle": "Önerilen satırlar",
-    "recommendedHint": "Bu kütüphanenin Önerilenler sekmesinde, İzlemeye devam et'ten sonra herkese satır olarak gösterilen koleksiyonlar.",
-    "restore": "Pley'inkileri geri yükle",
+    "recommendedHint": "Bu kütüphanenin Önerilenler sekmesinde, İzlemeye devam et’ten sonra herkese satır olarak gösterilen koleksiyonlar.",
+    "restore": "Pley’inkileri geri yükle",
     "restored_one": "{{count, number}} koleksiyon geri yüklendi",
     "restored_other": "{{count, number}} koleksiyon geri yüklendi",
-    "nothingToRestore": "Geri yüklenecek bir şey yok: Pley'in koleksiyonlarının hepsi burada",
+    "nothingToRestore": "Geri yüklenecek bir şey yok: Pley’in koleksiyonlarının hepsi burada",
     "noRows": "Henüz satır yok.",
     "add": "Satır ekle",
     "pick": "Bir koleksiyon seçin",
     "homeTitle": "Ana sayfa satırları",
-    "homeHint": "Ana sayfada İzlemeye devam et ve Listem'den sonra herkese gösterilen satırlar. Birkaç kütüphanede aynı adı taşıyan koleksiyonlar tek satırdır. Bir koleksiyonu Düzenle penceresinden Ana sayfaya ekleyin."
+    "homeHint": "Ana sayfada İzlemeye devam et ve Listem’den sonra herkese gösterilen satırlar. Birkaç kütüphanede aynı adı taşıyan koleksiyonlar tek satırdır. Bir koleksiyonu Düzenle penceresinden Ana sayfaya ekleyin."
   }
 }

@@ -21,7 +21,7 @@
     "notFoundBody": "Kaldırılmış olabilir ya da bu profil onu göremiyor.",
     "artistFailed": "Bu sanatçı yüklenemedi",
     "albumFailed": "Bu albüm yüklenemedi",
-    "disc": "Disk {{number}}"
+    "disc": "{{number}}. Disk"
   },
   "count": {
     "albums_one": "{{count, number}} albüm",

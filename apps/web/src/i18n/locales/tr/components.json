@@ -93,10 +93,10 @@
       "notSaved": "Dosya kaydedilemedi.",
       "invalidAddress": "Bu sunucunun adresi geçerli değil.",
       "noAnswer": "Sunucu yanıt vermedi.",
-      "namedOtherwise": "Sunucu burada kendini farklı bir adla tanıtıyor: önündeki proxy'yi kontrol edin.",
+      "namedOtherwise": "Sunucu burada kendini farklı bir adla tanıtıyor: önündeki proxy’yi kontrol edin.",
       "anotherDevice": "Bu sunucunun adresinde başka bir cihaz yanıt veriyor.",
       "notOnServer": "Bu dosya artık sunucuda yok.",
-      "signedOut": "Sunucuda yeniden oturum açın, ardından tekrar indirin.",
+      "signedOut": "Sunucuda yeniden oturum açın, ardından yeniden indirin.",
       "diskFull": "Disk dolu.",
       "notWritten": "Dosya yazılamadı: {{detail}}",
       "cantMake": "Sunucu bu bilgisayarın oynatıcısı için dosya hazırlayamıyor: sunucuyu güncelleyin.",
@@ -117,9 +117,9 @@
     "playTitle": "Oynat: {{title}}"
   },
   "castReceiver": {
-    "playingFrom": "Oynatan cihaz: {{device}}",
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
     "anotherDevice": "başka bir cihaz",
-    "switchFailed": "Uzaktan kumandanın profiline geçilemedi"
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi"
   },
   "collectionCard": {
     "movies_one": "{{count, number}} film",
@@ -166,11 +166,11 @@
   },
   "metadataNotice": {
     "dismiss": "Kapat",
-    "tmdbKey": "Film afişleri, özetleri ve oyuncular, API anahtarı gerektiren TMDB'den gelir. Bunları doldurmak için <settings>Ayarlar'dan ücretsiz bir anahtar ekleyin</settings>.",
-    "missingKey": "Henüz ayrıntı yok: film ayrıntıları, API anahtarı gerektiren TMDB'den gelir. <settings>Ayarlar'dan ücretsiz bir anahtar ekleyin</settings>."
+    "tmdbKey": "Film afişleri, özetleri ve oyuncular, API anahtarı gerektiren TMDB’den gelir. Bunları doldurmak için <settings>Ayarlar’dan ücretsiz bir anahtar ekleyin</settings>.",
+    "missingKey": "Henüz ayrıntı yok: film ayrıntıları, API anahtarı gerektiren TMDB’den gelir. <settings>Ayarlar’dan ücretsiz bir anahtar ekleyin</settings>."
   },
   "partOfCollections": {
-    "partOf": "Şunun parçası"
+    "partOf": "Koleksiyon:"
   },
   "passwordInput": {
     "show": "Parolayı göster",
@@ -181,7 +181,7 @@
     "playingOn": "Oynatılan cihaz: {{device}}",
     "starting": "Başlatılıyor: {{device}}…",
     "otherProfile": "{{device}} şu profilde: {{profile}}. Önce sizin profilinize geçer.",
-    "enterPin": "PIN'inizi girin",
+    "enterPin": "PIN’inizi girin",
     "pairWith": "Eşleştir: {{device}}",
     "pairWhy": "{{device}} ekranında görünen kodu yazın. Sonra evinizdeki herkes bu cihazda oynatabilir.",
     "showCodeAgain": "Kod görünmüyor mu? Yeniden göster"
@@ -195,7 +195,7 @@
     "buttonReady_one": "Uzaktan kumanda, {{count, number}} cihaz oynatmaya hazır",
     "buttonReady_other": "Uzaktan kumanda, {{count, number}} cihaz oynatmaya hazır",
     "yourDevices": "Cihazlarınız",
-    "nothingPlaying": "Hiçbir şey oynatılmıyor",
+    "nothingPlaying": "Hiçbir şey çalmıyor",
     "sendHint": "Şurada oynat… ile buraya bir şey gönderin",
     "noAnswer": "{{device}} yanıt vermedi.",
     "audioOn": "Ses · {{device}}",
@@ -259,7 +259,7 @@
   },
   "sortLibraries": {
     "title": "Kütüphaneleri sırala",
-    "hint": "Pley'i kullandığınız her cihazda sizin sıralamanız.",
+    "hint": "Pley’i kullandığınız her cihazda sizin sıralamanız.",
     "list": "Kütüphaneleriniz",
     "useServerOrder": "Sunucunun sıralamasını kullan",
     "backInServerOrder": "Kütüphaneler yeniden sunucunun sıralamasında",

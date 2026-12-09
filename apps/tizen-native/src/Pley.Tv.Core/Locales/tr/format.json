@@ -29,8 +29,8 @@
     "short": "S{{season}} · B{{episode}}",
     "seasonShort": "S{{season}}",
     "episodeShort": "B{{episode}}",
-    "season": "Sezon {{number}}",
-    "episode": "Bölüm {{number}}",
+    "season": "{{number}}. Sezon",
+    "episode": "{{number}}. Bölüm",
     "specials": "Özel bölümler"
   },
   "tile": {

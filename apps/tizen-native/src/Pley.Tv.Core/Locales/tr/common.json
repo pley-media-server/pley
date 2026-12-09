@@ -19,6 +19,6 @@
     "unreadable": "sunucunun yanıtı okunamıyor: bu Pley mi ve güncel mi?",
     "refused": "sunucu reddetti (HTTP {{status}})",
     "offlineTitle": "Sunucunuza ulaşılamıyor",
-    "offlineBody": "{{reason}} Sunucunun açık olduğundan ve bu cihazın onun ağında olduğundan emin olun."
+    "offlineBody": "{{reason}} Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin."
   }
 }

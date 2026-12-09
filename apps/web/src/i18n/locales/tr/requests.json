@@ -15,8 +15,8 @@
     "couldNotLoad": "Yüklenemedi",
     "seeAll": "Tümünü gör",
     "progress": "{{title}}: {{stage}}",
-    "tmdbCredit": "Ayrıntılar ve görseller TMDB'den.",
-    "tmdbEndorsement": "Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.",
+    "tmdbCredit": "Ayrıntılar ve görseller TMDB’den.",
+    "tmdbEndorsement": "Bu ürün TMDB API’sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.",
     "checkKey": "Anahtarı kontrol edin",
     "signIn": "Oturum aç",
     "pickSeason": "Bir sezon seçin.",
@@ -28,13 +28,13 @@
   },
   "off": {
     "title": "İstekler kapalı",
-    "text": "Kişilerin film ve dizi isteyebilmesi ve onayladıklarınızın Radarr ile Sonarr'a gönderilmesi için istekleri açın.",
+    "text": "Kişilerin film ve dizi isteyebilmesi ve onayladıklarınızın Radarr ile Sonarr’a gönderilmesi için istekleri açın.",
     "setUp": "İstekleri ayarla"
   },
   "discover": {
     "documentTitle": "Keşfet: {{query}}",
     "lists": {
-      "trending": "Bu hafta öne çıkanlar",
+      "trending": "Bu hafta gündemde",
       "movies": "Popüler filmler",
       "shows": "Popüler diziler",
       "upcoming": "Yakında sinemalarda",
@@ -42,14 +42,14 @@
     },
     "backToSearch": "Aramaya dön",
     "resultsFor": "“{{query}}” için sonuçlar",
-    "searchFailed": "TMDB'de arama yapılamadı",
-    "nothingFound": "TMDB'de “{{query}}” için sonuç yok",
-    "nothingFoundHint": "Başka bir yazım ya da başlığın kendi dilindeki adını deneyin.",
-    "backToDiscover": "Keşfet'e dön",
+    "searchFailed": "TMDB’de arama yapılamadı",
+    "nothingFound": "TMDB’de “{{query}}” için sonuç yok",
+    "nothingFoundHint": "Başka bir yazım ya da içeriğin kendi dilindeki adını deneyin.",
+    "backToDiscover": "Keşfet’e dön",
     "emptyList": "Şu anda burada bir şey yok",
-    "emptyListAgeLimit": "TMDB'nin burada listeledikleri bu profilin yaş sınırının üzerinde.",
-    "emptyListToday": "TMDB'de bugün bu listede bir şey yok.",
-    "trendingNow": "Şu an öne çıkan",
+    "emptyListAgeLimit": "TMDB’nin burada listeledikleri bu profilin yaş sınırının üzerinde.",
+    "emptyListToday": "TMDB’de bugün bu listede bir şey yok.",
+    "trendingNow": "Şu an gündemde",
     "moreAboutIt": "Daha fazla bilgi",
     "waiting_one": "bekliyor",
     "waiting_other": "bekliyor",
@@ -57,12 +57,12 @@
     "seeYourRequests": "İsteklerinizi görün"
   },
   "page": {
-    "manageHint": "Kişilerin istedikleri. Onaylamak, bağlı olduklarında başlığı Radarr veya Sonarr'a gönderir.",
-    "ownHint": "İstediğiniz ve takip ettiğiniz başlıklar ve durumları.",
+    "manageHint": "Kişilerin istedikleri. Onaylamak, bağlı olduklarında içeriği Radarr veya Sonarr’a gönderir.",
+    "ownHint": "İstediğiniz ve takip ettiğiniz içerikler ve durumları.",
     "signInToDecide": "Burada onaylamak ve reddetmek için yeniden oturum açın.",
     "loadFailed": "İstekler yüklenemedi",
     "tabs": {
-      "attention": "İlgi bekleyenler",
+      "attention": "İşlem bekleyenler",
       "all": "Tüm istekler",
       "mine": "Sizinkiler"
     },
@@ -70,17 +70,17 @@
     "kindGroup": "Tür",
     "all": "Tümü",
     "statuses": {
-      "pending": "Bekliyor",
-      "approved": "Onaylandı",
-      "available": "Mevcut",
-      "declined": "Reddedildi",
+      "pending": "Bekleyen",
+      "approved": "Onaylanan",
+      "available": "Hazır",
+      "declined": "Reddedilen",
       "failed": "Başarısız"
     },
     "movies": "Filmler",
     "shows": "Diziler",
     "whoAsked": "İsteyen",
     "everyone": "Herkes",
-    "findTitle": "Başlık bul",
+    "findTitle": "İçerik bul",
     "searchLabel": "Başlığında şu geçen istekler",
     "clearFilters": "Filtreleri temizle",
     "attentionHint": "Yeni istekler ve gönderilemeyenler burada görünür.",
@@ -143,7 +143,7 @@
     "more": "Diğer işlemler: {{title}}",
     "markedByHand": "“{{title}}” elle eklendi olarak işaretlendi.",
     "unfollowed": "Artık “{{title}}” hakkında bildirim almayacaksınız.",
-    "deleteText": "<strong>{{title}}</strong> için istekte bulunan veya onu takip eden herkesten kaldırılır. Radarr ve Sonarr'daki içerik yerinde kalır.",
+    "deleteText": "<strong>{{title}}</strong> için istekte bulunan veya onu takip eden herkesten kaldırılır. Radarr ve Sonarr’daki içerik yerinde kalır.",
     "askAgain": "Yeniden istenebilir.",
     "noMore": "Artık istenemez.",
     "noMoreUnlessFollowed": "Takip edenler tutmadıkça artık istenemez."
@@ -188,7 +188,7 @@
     "requests_one": "İstek",
     "requests_other": "İstekler",
     "cast": "Oyuncular",
-    "loadFailed": "Bu başlık yüklenemedi"
+    "loadFailed": "Bu içerik yüklenemedi"
   },
   "picker": {
     "title": "Hangi sezonlar?",

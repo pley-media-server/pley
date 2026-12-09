@@ -23,8 +23,8 @@
     "secret": {
       "showKey": "Anahtarı göster",
       "hideKey": "Anahtarı gizle",
-      "showPin": "PIN'i göster",
-      "hidePin": "PIN'i gizle"
+      "showPin": "PIN’i göster",
+      "hidePin": "PIN’i gizle"
     }
   },
   "server": {
@@ -34,45 +34,45 @@
     "serverName": "Sunucu adı",
     "serverNameHint": "Oturum açma ekranında gösterilir.",
     "country": "Ülke",
-    "countryHint": "Yapımların yaş sınırları, profillerin yaş sınırları ve Keşfet'teki Yakında sinemalarda listesi için kullanılır.",
+    "countryHint": "İçeriklerin yaş sınırları, profillerin yaş sınırları ve Keşfet’teki Yakında sinemalarda listesi için kullanılır.",
     "metadata": {
       "title": "Meta veriler",
-      "description": "Posterler, özetler, puanlar, oyuncular ve bölüm adları.",
+      "description": "Afişler, özetler, puanlar, oyuncular ve bölüm adları.",
       "tmdbKey": "TMDB API anahtarı",
-      "tmdbKeyHint": "Filmler, koleksiyonlar ve Eşleşmeyi düzelt TMDB'yi kullanır. Ücretsiz anahtarı <a>themoviedb.org/settings/api</a> adresinden alabilirsiniz. Anahtar olmadan filmler dosya adlarını ve yerel görsellerini ya da NFO dosyalarındaki bilgileri korur.",
+      "tmdbKeyHint": "Filmler, koleksiyonlar ve Eşleşmeyi düzelt TMDB’yi kullanır. Ücretsiz anahtarı <a>themoviedb.org/settings/api</a> adresinden alabilirsiniz. Anahtar olmadan filmler dosya adlarını ve yerel görsellerini ya da NFO dosyalarındaki bilgileri korur.",
       "testTmdb": "TMDB anahtarını dene",
       "tvShows": "Diziler",
-      "tvShowsHint": "Otomatik, anahtarı varsa TMDB'yi, sonra anahtarı varsa TheTVDB'yi, yoksa anahtar gerektirmeyen <a>TVmaze</a>'i kullanır. Kaynağı değiştirmek her diziyi yeniden getirir.",
+      "tvShowsHint": "Otomatik, anahtarı varsa TMDB’yi, sonra anahtarı varsa TheTVDB’yi, yoksa anahtar gerektirmeyen <a>TVmaze</a>’i kullanır. Kaynağı değiştirmek her diziyi yeniden getirir.",
       "automatic": "Otomatik ({{source}})",
       "needsKey": "{{source}} (API anahtarı gerekir)",
       "tvmazeNoKey": "TVmaze (anahtar gerekmez)",
-      "testTvmaze": "TVmaze'i dene",
+      "testTvmaze": "TVmaze’i dene",
       "tvdbKey": "TheTVDB API anahtarı",
       "tvdbKeyHint": "Yalnızca diziler için TheTVDB kullanılacaksa gerekir. <a>thetvdb.com/api-information</a> adresinden alabilirsiniz.",
       "tvdbPin": "TheTVDB PIN",
-      "tvdbPinHint": "Kullanıcı destekli anahtarlar abone PIN'inizi de ister. Diğer anahtarlar için boş bırakın.",
+      "tvdbPinHint": "Kullanıcı destekli anahtarlar abone PIN’inizi de ister. Diğer anahtarlar için boş bırakın.",
       "testTvdb": "TheTVDB anahtarını dene",
       "music": "Müzik meta verileri",
-      "musicHint": "<a>MusicBrainz</a>'den türler ve yayın tarihleri, kapağı olmayan albümler için de Cover Art Archive'dan kapaklar. Dosyalardaki etiketler önceliklidir. Anahtar gerekmez; ilk arama albüm başına yaklaşık bir saniye sürer.",
-      "musicToggle": "MusicBrainz'den müzik meta verileri",
-      "testMusicBrainz": "MusicBrainz'i dene",
+      "musicHint": "<a>MusicBrainz</a>’den türler ve yayın tarihleri, kapağı olmayan albümler için de Cover Art Archive’dan kapaklar. Dosyalardaki etiketler önceliklidir. Anahtar gerekmez; ilk arama albüm başına yaklaşık bir saniye sürer.",
+      "musicToggle": "MusicBrainz’den müzik meta verileri",
+      "testMusicBrainz": "MusicBrainz’i dene",
       "fanartKey": "fanart.tv API anahtarı",
-      "fanartKeyHint": "MusicBrainz'de olmayan sanatçı resimleri ve arka planları. Ücretsiz kişisel anahtarı <a>fanart.tv/get-an-api-key</a> adresinden alabilirsiniz. Sanatçının klasöründeki resimler önceliklidir.",
+      "fanartKeyHint": "MusicBrainz’de olmayan sanatçı resimleri ve arka planları. Ücretsiz kişisel anahtarı <a>fanart.tv/get-an-api-key</a> adresinden alabilirsiniz. Sanatçının klasöründeki resimler önceliklidir.",
       "testFanart": "fanart.tv anahtarını dene",
       "books": "Sesli kitap meta verileri",
-      "booksHint": "<openlibrary>Open Library</openlibrary>'den, ada ve yazara göre özetler, yıllar ve kapaklar. Dosyalarında Libation ve OpenAudible'ın yazdığı gibi bir Audible ASIN bulunan kitaplar için <audnexus>Audnexus</audnexus>'tan anlatıcılar, seriler ve türler de gelir. Dosyalardaki etiketler önceliklidir. Anahtar gerekmez.",
-      "booksToggle": "Open Library ve Audnexus'tan sesli kitap meta verileri",
-      "testBooks": "Open Library ve Audnexus'u dene",
+      "booksHint": "<openlibrary>Open Library</openlibrary>’den, ada ve yazara göre özetler, yıllar ve kapaklar. Dosyalarında Libation ve OpenAudible’ın yazdığı gibi bir Audible ASIN bulunan kitaplar için <audnexus>Audnexus</audnexus>’tan anlatıcılar, seriler ve türler de gelir. Dosyalardaki etiketler önceliklidir. Anahtar gerekmez.",
+      "booksToggle": "Open Library ve Audnexus’tan sesli kitap meta verileri",
+      "testBooks": "Open Library ve Audnexus’u dene",
       "nfo": "NFO dosyaları",
-      "nfoHint": "Kodi, Jellyfin, Radarr ve Sonarr'ın film ve dizilerin yanında tuttuğu NFO dosyaları: eşleşmeye içlerindeki kimlikler karar verir, ayrıntıları da meta veri kaynağınınkinden önceliklidir. Sizin düzenlemeleriniz onlardan önceliklidir. Pley bu dosyaları hiçbir zaman değiştirmez.",
+      "nfoHint": "Kodi, Jellyfin, Radarr ve Sonarr’ın film ve dizilerin yanında tuttuğu NFO dosyaları: eşleşmeye içlerindeki kimlikler karar verir, ayrıntıları da meta veri kaynağınınkinden önceliklidir. Sizin düzenlemeleriniz onlardan önceliklidir. Pley bu dosyaları hiçbir zaman değiştirmez.",
       "nfoToggle": "NFO dosyalarını oku",
-      "language": "Başlıklar ve özetler",
+      "language": "Adlar ve özetler",
       "languageHint": "TMDB ve TheTVDB için. TVmaze İngilizcedir.",
-      "attribution": "Bu ürün TMDB API'sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. TV meta verileri <tvdb>TheTVDB</tvdb>'den alınır. TVmaze'den alınan TV verileri <license>CC BY-SA</license> lisanslıdır; MusicBrainz'den alınan müzik verileri ve Open Library'den alınan sesli kitap verileri kamu malıdır; Audnexus'tan alınan sesli kitap verileri ve kapakları ile fanart.tv'den alınan sanatçı resimleri sahiplerine aittir."
+      "attribution": "Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. TV meta verileri <tvdb>TheTVDB</tvdb>’den alınır. TVmaze’den alınan TV verileri <license>CC BY-SA</license> lisanslıdır; MusicBrainz’den alınan müzik verileri ve Open Library’den alınan sesli kitap verileri kamu malıdır; Audnexus’tan alınan sesli kitap verileri ve kapakları ile fanart.tv’den alınan sanatçı resimleri sahiplerine aittir."
     },
     "subtitles": {
       "title": "Altyazılar",
-      "description": "Oynatıcının altyazı menüsünden bir film veya bölüm için OpenSubtitles'da altyazı bulun.",
+      "description": "Oynatıcının altyazı menüsünden bir film veya bölüm için OpenSubtitles’da altyazı bulun.",
       "key": "OpenSubtitles API anahtarı",
       "keyHint": "Her sunucunun kendi anahtarı olmalıdır: <a>opensubtitles.com/consumers</a> adresinde bir tüketici oluşturun. Anahtar olmadan altyazı arama kapalıdır.",
       "account": "OpenSubtitles hesabı",
@@ -82,7 +82,7 @@
       "password": "OpenSubtitles parolası",
       "passwordPlaceholder": "Parola",
       "passwordSaved": "Kaydedildi",
-      "test": "OpenSubtitles'ı dene"
+      "test": "OpenSubtitles’ı dene"
     },
     "scanning": {
       "title": "Kütüphane taraması",
@@ -97,7 +97,7 @@
       "strmProbeToggle": ".strm dosyalarının medya bilgilerini önceden yükle",
       "markers": "Girişleri ve jenerikleri algıla",
       "markersHint": "Girişi atla ve Jeneriği atla seçeneklerini sunmak için bölümlerin seslerini arka planda karşılaştırır. Adı Intro veya Credits olan kısımlar her zaman kullanılır.",
-      "noChromaprint": "Bu FFmpeg'de Chromaprint yok; bu yüzden girişleri ve jenerikleri yalnızca kısımlar işaretleyebilir.",
+      "noChromaprint": "Bu FFmpeg’de Chromaprint yok; bu yüzden girişleri ve jenerikleri yalnızca kısımlar işaretleyebilir.",
       "seekPreviews": "Sarma önizlemeleri",
       "seekPreviewsHint": "Bir film veya bölüm ilk kez açıldığında, ilerleme çubuğunun üstünde gösterilen küçük resimleri arka planda oluşturur.",
       "wholeLibraries": "Tüm kütüphaneler için önizlemeler",
@@ -114,7 +114,7 @@
       "hours": "Belirli saatler arasında",
       "idle": "Hiçbir şey oynatılmadığında",
       "needs": "“Girişleri ve jenerikleri algıla” ya da “Tüm kütüphaneler için önizlemeler” gerekir.",
-      "autoNote": "İzlenmekte olan diziler, listelerdeki yapımlar ve yeni eklenenler, saat kaç olursa olsun önce gelir. Geri kalanı, sunucunun öğrendiği, nadiren izlenen saatleri bekler.",
+      "autoNote": "İzlenmekte olan diziler, listelerdeki içerikler ve yeni eklenenler, saat kaç olursa olsun önce gelir. Geri kalanı, sunucunun öğrendiği, nadiren izlenen saatleri bekler.",
       "from": "Başlangıç",
       "to": "Bitiş",
       "between": "ile",
@@ -131,17 +131,17 @@
     "signIn": {
       "title": "Oturum açma",
       "requireTwoStep": "İki adımlı oturum açmayı zorunlu kıl",
-      "requireTwoStepHint": "Parolası olan herkes bir kimlik doğrulama uygulamasından gelen kodla oturum açar. Bunu kurmamış olanlar bir sonraki oturum açışlarında tarayıcıda kurar (bir TV için, oturum açtıkları telefonda).",
+      "requireTwoStepHint": "Parolası olan herkes bir doğrulama uygulamasından gelen kodla oturum açar. Bunu kurmamış olanlar bir sonraki oturum açışlarında tarayıcıda kurar (bir TV için, oturum açtıkları telefonda).",
       "ownFirst": "Önce kendi hesabınız için <a>Hesap</a> sayfasında iki adımlı oturum açmayı etkinleştirin.",
       "everyoneHasIt": "Parolası olan herkes bunu zaten kullanıyor.",
       "signsOut_one": "Kaydetmek, bunu kurmamış {{count, number}} kişinin oturumunu, kurana kadar her cihazda ve uygulamada kapatır.",
       "signsOut_other": "Kaydetmek, bunu kurmamış {{count, number}} kişinin oturumunu, kurana kadar her cihazda ve uygulamada kapatır.",
-      "noSecretKey": "Sunucu secret.key dosyasını kullanamıyor, bu yüzden kimlik doğrulama uygulamaları kurulamıyor veya denetlenemiyor. Bu düzelene kadar iki adımlı oturum açmayı kurmamış olanlar oturum açamaz, kurmuş olanlar ise bir kurtarma koduyla oturum açar. Nedeni sunucunun günlüğünde yazar."
+      "noSecretKey": "Sunucu secret.key dosyasını kullanamıyor, bu yüzden doğrulama uygulamaları kurulamıyor veya kontrol edilemiyor. Bu düzelene kadar iki adımlı oturum açmayı kurmamış olanlar oturum açamaz, kurmuş olanlar ise bir kurtarma koduyla oturum açar. Nedeni sunucunun günlüğünde yazar."
     },
     "apps": {
       "title": "Uygulamalar",
       "thirdParty": "Diğer yayıncıların uygulamaları",
-      "thirdPartyHint": "Pley'in kendi uygulamaları her zaman oturum açabilir. Kişilerin diğer yayıncıların uygulamalarına izin verebilmesi için bunu açın; kapatmak bu uygulamaların oturumunu kapatır."
+      "thirdPartyHint": "Pley’in kendi uygulamaları her zaman oturum açabilir. Kişilerin diğer yayıncıların uygulamalarına izin verebilmesi için bunu açın; kapatmak bu uygulamaların oturumunu kapatır."
     }
   },
   "watchingHours": {
@@ -171,8 +171,8 @@
       "hint": "Akış segmentlerini, dönüştürülmüş indirmeleri ve önbellekleri tutar. Boş alanı olan hızlı bir yerel disk kullanın. Kullanılamazsa Pley veri klasörüne geri döner.",
       "savedNextStart": "Kaydedildi: Pley bunu bir sonraki başlangıcından itibaren kullanır",
       "problem": "<folder>{{folder}}</folder> kullanılamadı ({{reason}}), bu yüzden varsayılan klasör kullanılıyor. Pley bir sonraki başlangıcında yeniden dener.",
-      "next": "Pley'in bir sonraki başlangıcından itibaren: <folder>{{folder}}</folder>",
-      "fixed": "Pley'in komut satırında veya ortamında (PLEY_TRANSCODE_DIR) seçildi.",
+      "next": "Pley’in bir sonraki başlangıcından itibaren: <folder>{{folder}}</folder>",
+      "fixed": "Pley’in komut satırında veya ortamında (PLEY_TRANSCODE_DIR) seçildi.",
       "change": "Değiştir…",
       "useDefault": "Varsayılanı kullan"
     },
@@ -183,11 +183,11 @@
       "detected": "Algılanan kodlayıcılar: {{encoders}}",
       "accelHint": "Video dönüştürmelerinde kullanılan kodlayıcı.",
       "softwareInstead": "{{reason}}: dönüştürmeler bunun yerine yazılımla kodlanır.",
-      "rockchipChipUnknown": "Rockchip'in video birimleri hangi yonga üzerinde olduklarını okuyamıyor; bu yüzden H.264'ün kodunu çözer ve kodlarlar, ancak HEVC, VP9 veya AV1'i işleyemezler. Docker'da konteynere security_opt: systempaths=unconfined verin, AppArmor çalışıyorsa apparmor=unconfined da ekleyin.",
+      "rockchipChipUnknown": "Rockchip’in video birimleri hangi yonga üzerinde olduklarını okuyamıyor; bu yüzden H.264’ün kodunu çözer ve kodlarlar, ancak HEVC, VP9 veya AV1’i işleyemezler. Docker’da kapsayıcıya security_opt: systempaths=unconfined verin, AppArmor çalışıyorsa apparmor=unconfined da ekleyin.",
       "decoding": "Donanımla kod çözme",
-      "decodingHint": "Mümkün olduğunda GPU'da kod çöz.",
-      "decodedOnCpu": "{{reason}}: videoların kodu CPU'da çözülür.",
-      "vulkanAlwaysOn": "GPU'da kod çözen Vulkan ile her zaman açık.",
+      "decodingHint": "Mümkün olduğunda GPU’da kod çöz.",
+      "decodedOnCpu": "{{reason}}: videoların kodu CPU’da çözülür.",
+      "vulkanAlwaysOn": "GPU’da kod çözen Vulkan ile her zaman açık.",
       "vulkanNeedsIt": "Vulkan buna ihtiyaç duyar: dönüştürmeler bunun yerine yazılımla kodlanır.",
       "preset": "Yazılım kodlayıcı ön ayarı",
       "presetHint": "Daha hızlı ön ayarlar daha az CPU kullanır ama daha büyük dosyalar oluşturur (libx264 ve libx265). Otomatik, bilgisayarın yüküne göre ayarlanır.",
@@ -195,15 +195,15 @@
       "tonemap": "HDR ton eşleme",
       "tonemapAvailable": "Kullanılabilir: {{list}}",
       "tonemapAvailableDv": "Kullanılabilir: {{list}} · Dolby Vision desteklenir",
-      "tonemapHint": "Dönüştürürken HDR10, HLG ve Dolby Vision'ı SDR'a çevir.",
-      "dolbyVisionNeeds": "Dolby Vision için libplacebo içeren bir FFmpeg ve onun Vulkan üzerinden eriştiği bir GPU gerekir: <builds/>. Pley'e --ffmpeg ve --ffprobe ile ya da pley.toml içinde gösterin.",
+      "tonemapHint": "Dönüştürürken HDR10, HLG ve Dolby Vision’ı SDR’a çevir.",
+      "dolbyVisionNeeds": "Dolby Vision için libplacebo içeren bir FFmpeg ve onun Vulkan üzerinden eriştiği bir GPU gerekir: <builds/>. Pley’e --ffmpeg ve --ffprobe ile ya da pley.toml içinde gösterin.",
       "tonemapInstead": "{{reason}}: {{fallback}}",
       "tonemapWithAnother": "{{reason}}: dönüştürmeler bunun yerine başka biriyle ton eşler.",
       "builds": {
-        "windows": "Pley'in Windows yükleyicisiyle gelen, <gyan>gyan.dev'in tam derlemesi</gyan> ya da <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "linux": "Pley'in Docker görüntüsüyle gelen ya da <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "macos": "Homebrew'un ffmpeg-full paketi",
-        "any": "Pley'in Docker görüntüsüyle veya Windows yükleyicisiyle gelen, Windows'ta <gyan>gyan.dev'in tam derlemesi</gyan>, Windows ve Linux'ta <jellyfin>jellyfin-ffmpeg</jellyfin> ya da Mac'te Homebrew'un ffmpeg-full paketi"
+        "windows": "Pley’in Windows yükleyicisiyle gelen, <gyan>gyan.dev’in tam derlemesi</gyan> ya da <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "linux": "Pley’in Docker görüntüsüyle gelen ya da <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "macos": "Homebrew’un ffmpeg-full paketi",
+        "any": "Pley’in Docker görüntüsüyle veya Windows yükleyicisiyle gelen, Windows’ta <gyan>gyan.dev’in tam derlemesi</gyan>, Windows ve Linux’ta <jellyfin>jellyfin-ffmpeg</jellyfin> ya da Mac’te Homebrew’un ffmpeg-full paketi"
       }
     },
     "load": {
@@ -221,8 +221,8 @@
       "throttleHint": "Bir arabellek oluştuktan sonra gerçek zamanlı hızda dönüştür. Diğer oynatmalar için CPU, GPU ve disk tasarrufu sağlar.",
       "noThrottling": "Bu FFmpeg dönüştürmeleri yavaşlatamıyor: FFmpeg 6.1 veya daha yenisi gerekir.",
       "memory": "Bellekte dönüştür",
-      "memoryHint": "Segmentleri disk yerine RAM'de tutar.",
-      "memoryHintUpTo": "Segmentleri disk yerine RAM'de tutar. En fazla {{size}}.",
+      "memoryHint": "Segmentleri disk yerine RAM’de tutar.",
+      "memoryHintUpTo": "Segmentleri disk yerine RAM’de tutar. En fazla {{size}}.",
       "notInMemory": "{{reason}}."
     }
   },
@@ -232,7 +232,7 @@
     "softwareOnly": "Yalnızca yazılım",
     "softwareEncoding": "yazılımla kodlama",
     "disabled": "Kapalı",
-    "noneAvailable": "kullanılabilir yok",
+    "noneAvailable": "kullanılabilir olan yok",
     "accelNeeds": {
       "nvenc": "NVIDIA ekran kartı gerekir",
       "qsv": "Intel grafik yongası gerekir",
@@ -244,20 +244,20 @@
     "tonemapNeeds": {
       "libplacebo": "libplacebo ve Vulkan destekli bir GPU gerekir",
       "opencl": "OpenCL destekli bir GPU gerekir",
-      "zscale": "bu FFmpeg'de zscale yok"
+      "zscale": "bu FFmpeg’de zscale yok"
     },
-    "linuxOnly": "yalnızca Linux'ta",
-    "macosOnly": "yalnızca macOS'te",
-    "notOnMacos": "macOS'te olmaz",
+    "linuxOnly": "yalnızca Linux’ta",
+    "macosOnly": "yalnızca macOS’te",
+    "notOnMacos": "macOS’te olmaz",
     "notWith": "{{name}} ile olmaz",
-    "noGpuDecoder": "burada FFmpeg'in kod çözebildiği bir ekran kartı yok",
+    "noGpuDecoder": "burada FFmpeg’in kod çözebildiği bir ekran kartı yok",
     "fitLibplaceboOnly": "Otomatik olarak ayarlandı: {{accel}} yalnızca libplacebo ile ton eşler.",
     "fitUnreached": "Otomatik olarak ayarlandı: {{tonemap}} burada {{accel}} kodlayıcısına ulaşamıyor.",
-    "fitDecoding": "Açıldı: {{accel}} kodu GPU'da çözer.",
+    "fitDecoding": "Açıldı: {{accel}} kodu GPU’da çözer.",
     "presetHevc": "{{name}} burada H.264 kodlar: bu ayar HEVC için ve kodlamayı bunun yerine yazılım yaptığında geçerlidir.",
-    "presetHdr": "{{name}} burada kodlar: bu ayar HDR'ı koruyan dönüştürmeler için ve kodlamayı bunun yerine yazılım yaptığında geçerlidir.",
-    "presetHdrDownloads": "{{name}} burada kodlar: bu ayar HDR'ı koruyan indirmeler için ve kodlamayı bunun yerine yazılım yaptığında geçerlidir.",
-    "hdrToSdr": "{{name}} burada 10 bit HEVC kodlamıyor: HDR, çok daha yavaş yazılım kodlayıcısıyla korunmak yerine oynatma için, HDR ekranlar dahil, SDR'a ton eşlenir. İndirmeler HDR'ı korur.",
+    "presetHdr": "{{name}} burada kodlar: bu ayar HDR’ı koruyan dönüştürmeler için ve kodlamayı bunun yerine yazılım yaptığında geçerlidir.",
+    "presetHdrDownloads": "{{name}} burada kodlar: bu ayar HDR’ı koruyan indirmeler için ve kodlamayı bunun yerine yazılım yaptığında geçerlidir.",
+    "hdrToSdr": "{{name}} burada 10 bit HEVC kodlamıyor: HDR, çok daha yavaş yazılım kodlayıcısıyla korunmak yerine oynatma için, HDR ekranlar dahil, SDR’a ton eşlenir. İndirmeler HDR’ı korur.",
     "presetSoftware": "{{name}} burada kodlar: bu ayar yalnızca kodlamayı bunun yerine yazılım yaptığında geçerlidir.",
     "newerTranscoder": "daha yeni bir dönüştürücü gerekir",
     "notAvailableHere": "burada kullanılamaz",
@@ -268,16 +268,16 @@
   "network": {
     "documentTitle": "Ağ ayarları",
     "title": "Ağ",
-    "description": "Pley'in tarayıcıları ve uygulamaları nerede dinlediği. Değişiklikler hemen uygulanır ve Pley bunları <file>{{file}}</file> içinde saklar.",
+    "description": "Pley’in tarayıcıları ve uygulamaları nerede dinlediği. Değişiklikler hemen uygulanır ve Pley bunları <file>{{file}}</file> içinde saklar.",
     "couldntLoad": "Ağ ayarları yüklenemedi",
     "modes": {
       "local": {
         "label": "Yalnızca bu bilgisayar",
-        "hint": "Bu bilgisayarda Pley'i HTTPS ile sunan bir ters proxy (Caddy, nginx, IIS) için ya da tek başına Pley için."
+        "hint": "Bu bilgisayarda Pley’i HTTPS ile sunan bir ters proxy (Caddy, nginx, IIS) için ya da tek başına Pley için."
       },
       "networks": {
         "label": "Bu bilgisayar ve seçilen ağlar",
-        "hint": "Bu ağlardaki cihazlar Pley'e bu bilgisayarın oradaki adresinden ulaşır."
+        "hint": "Bu ağlardaki cihazlar Pley’e bu bilgisayarın oradaki adresinden ulaşır."
       },
       "all": {
         "label": "Tüm ağlar",
@@ -297,29 +297,29 @@
     "apis": {
       "jellyfin": {
         "portLabel": "Jellyfin portu",
-        "portHint": "Jellyfin'in kendi portu: {{port}}.",
+        "portHint": "Jellyfin’in kendi portu: {{port}}.",
         "hint": "Infuse gibi Jellyfin uygulamaları için.",
         "fixed": "--jellyfin-bind veya PLEY_JELLYFIN_BIND ile ayarlandı.",
-        "portChoice": "Jellyfin uyumlu API'nin portu",
-        "portRange": "Jellyfin uyumlu API'nin portu 1 ile 65535 arasında bir sayıdır.",
+        "portChoice": "Jellyfin uyumlu API’nin portu",
+        "portRange": "Jellyfin uyumlu API’nin portu 1 ile 65535 arasında bir sayıdır.",
         "samePort": "Jellyfin uyumlu API için ya da Pley için başka bir port seçin."
       },
       "plex": {
         "portLabel": "Plex portu",
-        "portHint": "Plex'in kendi portu: {{port}}.",
+        "portHint": "Plex’in kendi portu: {{port}}.",
         "hint": "Kometa ve Tautulli gibi araçlar için.",
         "fixed": "--plex-bind veya PLEY_PLEX_BIND ile ayarlandı.",
-        "portChoice": "Plex uyumlu API'nin portu",
-        "portRange": "Plex uyumlu API'nin portu 1 ile 65535 arasında bir sayıdır.",
+        "portChoice": "Plex uyumlu API’nin portu",
+        "portRange": "Plex uyumlu API’nin portu 1 ile 65535 arasında bir sayıdır.",
         "samePort": "Plex uyumlu API için ya da Pley için başka bir port seçin."
       }
     },
-    "onPleyPort": "Pley'in portunda ({{port}})",
+    "onPleyPort": "Pley’in portunda ({{port}})",
     "ownPort": "Kendi portunda",
     "problems": {
       "port": "Port 1 ile 65535 arasında bir sayıdır.",
-      "sharedPort": "Jellyfin uyumlu ve Plex uyumlu API'ler aynı portu paylaşamaz.",
-      "noNetwork": "Bir ağ seçin ya da Yalnızca bu bilgisayar'ı seçin.",
+      "sharedPort": "Jellyfin uyumlu ve Plex uyumlu API’ler aynı portu paylaşamaz.",
+      "noNetwork": "Bir ağ seçin ya da Yalnızca bu bilgisayar’ı seçin.",
       "hostName": "Bonjour ana bilgisayar adı harf, rakam ve kısa çizgiden oluşur, en fazla 63 karakterdir, kısa çizgiyle başlayamaz veya bitemez."
     },
     "adapters": {
@@ -330,11 +330,11 @@
     },
     "listenOn": "Dinlenecek yer",
     "fixedBind": "Komut satırında veya ortamda <code>--bind</code> ya da <code>PLEY_BIND</code> ile ayarlandı: oradan değiştirin.",
-    "firewall": "Hangi tür ağların Pley'e ulaşacağına Windows Güvenlik Duvarı karar verir: Pley Kurulumu, siz orada başka bir seçim yapmadıysanız özel ve etki alanı ağlarında ona izin verir (bunu değiştirmek için Kurulumu yeniden çalıştırın).",
+    "firewall": "Hangi tür ağların Pley’e ulaşacağına Windows Güvenlik Duvarı karar verir: Pley Kurulumu, siz orada başka bir seçim yapmadıysanız özel ve etki alanı ağlarında ona izin verir (bunu değiştirmek için Kurulumu yeniden çalıştırın).",
     "port": "Port",
     "portHint": "Web uygulamasının ve Pley uygulamalarının portu.",
     "localOnly": "Yalnızca ağlarda: cihazlar bu bilgisayarın kendi adresine ulaşamaz.",
-    "containerNetwork": "Pley, Docker'ın kendi ağında çalışıyor; sizin ağınızdaki cihazlar onu orada bulamaz, adresine ihtiyaç duyar. Host ağı ya da Unraid'de br0, Pley'i sizin ağınıza koyar.",
+    "containerNetwork": "Pley, Docker’ın kendi ağında çalışıyor; sizin ağınızdaki cihazlar onu orada bulamaz, adresine ihtiyaç duyar. Host ağı ya da Unraid’de br0, Pley’i sizin ağınıza koyar.",
     "discovery": {
       "label": "Pley uygulamaları tarafından bulunur",
       "fixed": "--no-discovery veya PLEY_NO_DISCOVERY ile kapatıldı.",
@@ -345,17 +345,17 @@
       "fixed": "--no-bonjour, --no-discovery, PLEY_NO_BONJOUR veya PLEY_NO_DISCOVERY ile kapatıldı.",
       "hint": "Açılmadıkça kapalıdır. Apple cihazları bu sunucuyu bununla bulur; bu olmadan adresine ihtiyaç duyarlar.",
       "hostName": "Ana bilgisayar adı",
-      "hostNameHint": "Apple cihazlarının Pley'e ulaştığı ad; boş bırakılırsa {{host}}.local. Cihazlar onu sunucunun adıyla listeler (Ayarlar → Sunucu).",
+      "hostNameHint": "Apple cihazlarının Pley’e ulaştığı ad; boş bırakılırsa {{host}}.local. Cihazlar onu sunucunun adıyla listeler (Ayarlar → Sunucu).",
       "announcedOn": "Duyurulduğu ağlar",
-      "announcedOnHint": "Bir VPN, bir sanal makinenin veya konteynerin ağı ya da bir misafir Wi-Fi varsa, cihazları Pley'i bulması gereken ağları seçin. Her ağa yalnızca Pley'in o ağdaki adresi bildirilir.",
-      "every": "Pley'in dinlediği tüm ağlar",
+      "announcedOnHint": "Bir VPN, bir sanal makinenin veya kapsayıcının ağı ya da bir misafir Wi-Fi varsa, cihazları Pley’i bulması gereken ağları seçin. Her ağa yalnızca Pley’in o ağdaki adresi bildirilir.",
+      "every": "Pley’in dinlediği tüm ağlar",
       "everyHint": "Sonradan gelenler de. 100.64.x.x ağları (Tailscale) yalnızca seçildiğinde.",
-      "elsewhere": "Pley'in şu anda dinlediği bir ağ değil: dinlemeye başladığında orada duyurulur."
+      "elsewhere": "Pley’in şu anda dinlediği bir ağ değil: dinlemeye başladığında orada duyurulur."
     },
     "listening": {
       "title": "Şu anda dinleniyor",
       "retries": "Pley henüz dinleyemediği adresleri her 30 saniyede bir yeniden dener.",
-      "onPleyPort": "{{name}}, Pley'in portunda",
+      "onPleyPort": "{{name}}, Pley’in portunda",
       "cantListen": "Dinlenemiyor: {{error}}"
     },
     "unusual": "Pley şu adreslerde dinliyor: {{addresses}}. Bu sayfa bunları olabildiğince yakın gösterir; kaydetmek onların yerini alır.",
@@ -366,8 +366,8 @@
   },
   "proxy": {
     "title": "Ters proxy üzerinden erişiliyor",
-    "description": "Bazı proxy'ler adresi portu olmadan iletir (nginx'in <code>$host</code> değeri, Nginx Proxy Manager). Bu durumda Pley kendini portsuz adlandırır ve uygulamalar bunu reddeder. Pley'e bu şekilde ulaşılan adresleri portuyla ekleyin ya da proxy'nin portu iletmesini sağlayın (<code>proxy_set_header Host $http_host;</code>).",
-    "openedAt": "Pley'i <address>{{here}}</address> adresinde açtınız, ancak ona <address>{{seen}}</address> bildiriliyor: uygulamalar bu adreste oturum açamaz.",
+    "description": "Bazı proxy’ler adresi portu olmadan iletir (nginx’in <code>$host</code> değeri, Nginx Proxy Manager). Bu durumda Pley kendini portsuz adlandırır ve uygulamalar bunu reddeder. Pley’e bu şekilde ulaşılan adresleri portuyla ekleyin ya da proxy’nin portu iletmesini sağlayın (<code>proxy_set_header Host $http_host;</code>).",
+    "openedAt": "Pley’i <address>{{here}}</address> adresinde açtınız, ancak ona <address>{{seen}}</address> bildiriliyor: uygulamalar bu adreste oturum açamaz.",
     "add": "{{address}} adresini ekle",
     "remove": "{{address}} adresini kaldır",
     "address": "Portlu adres"
@@ -381,7 +381,7 @@
   },
   "libraries": {
     "title": "Kütüphaneler",
-    "description": "Pley'in filmler, diziler ve müzik için izlediği klasörler.",
+    "description": "Pley’in filmler, diziler ve müzik için izlediği klasörler.",
     "sharedOrder": "Kendi sıralamasını yapmayan herkes bunları bu sırada görür.",
     "items": {
       "movies_one": "{{count, number}} film",
@@ -402,7 +402,7 @@
     "scan": "Tara",
     "moreActions": "Diğer işlemler",
     "forceRescan": "Tamamen yeniden tara",
-    "labelsPending": "Plex'in etiketleri bekleniyor: etiketleri hiç görmeyen profiller, bu kütüphaneyi getiren içe aktarma bitene kadar onu görmez.",
+    "labelsPending": "Plex’in etiketleri bekleniyor: asla görmedikleri etiketleri olan profiller, etiketleri getiren bir içe aktarma bitene kadar bu kütüphaneyi görmez.",
     "showNow": "Şimdi göster",
     "rescanStarted": "Tam yeniden tarama başladı: “{{name}}”",
     "scanStarted": "Taranıyor: “{{name}}”",
@@ -416,7 +416,7 @@
     "emptyTitle": "İlk kütüphanenizi ekleyin",
     "emptyDescription": "Bir tür ve medyanızın bulunduğu klasörleri seçin. Pley bunları tarar ve güncel tutar.",
     "deleteTitle": "Kütüphane silinsin mi?",
-    "deleteMessage": "<name>{{name}}</name> ve izleme geçmişi Pley'den kaldırılacak. Medya dosyalarınıza dokunulmaz.",
+    "deleteMessage": "<name>{{name}}</name> ve izleme geçmişi Pley’den kaldırılacak. Medya dosyalarınıza dokunulmaz.",
     "deleted": "Silindi: “{{name}}”",
     "kinds": {
       "movies": {
@@ -450,13 +450,13 @@
       "type": "Tür",
       "name": "Ad",
       "folders": "Klasörler",
-      "browse": "Gözat…",
+      "browse": "Göz at…",
       "removePath": "Kaldır: {{path}}",
       "typePath": "…ya da bir klasör yolu yazın",
       "folderPath": "Klasör yolu",
       "layout": "Önerilen düzen: <path>{{layout}}</path>",
-      "tmdbCollections": "TMDB'den koleksiyonlar oluştur",
-      "tmdbCollectionsHint": "Filmleri TMDB'deki koleksiyonlara göre gruplar. Koleksiyonları Kometa gibi harici bir araçla yönetiyorsanız bunu kapatın.",
+      "tmdbCollections": "TMDB’den koleksiyonlar oluştur",
+      "tmdbCollectionsHint": "Filmleri TMDB’deki koleksiyonlara göre gruplar. Koleksiyonları Kometa gibi harici bir araçla yönetiyorsanız bunu kapatın.",
       "tmdbCollectionsOffTitle": "TMDB koleksiyonları kaldırılsın mı?",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name> içindeki TMDB koleksiyonları, onlarda yaptığınız değişiklikler dahil kaldırılacak.",
       "nothingMounted": "Pley bir kapsayıcıda çalışıyor ve içine henüz hiçbir medya klasörü bağlanmadı. Klasörünüzü <path>/media</path> konumuna bağlayın (Docker ile <path>-v /your/media:/media:ro</path>), ardından kapsayıcıyı yeniden başlatın."
@@ -483,8 +483,8 @@
     "deleted": "Silindi: {{name}}",
     "twoStep": {
       "title": "İki adımlı oturum açma",
-      "hint": "Paroladan sonra bir kimlik doğrulama uygulamasından gelen kodla oturum açar.",
-      "hintRequired": "Paroladan sonra bir kimlik doğrulama uygulamasından gelen kodla oturum açar. Kapatmak, bir sonraki oturum açışta yeniden kurmak üzere {{name}} kullanıcısının her yerdeki oturumunu kapatır.",
+      "hint": "Paroladan sonra bir doğrulama uygulamasından gelen kodla oturum açar.",
+      "hintRequired": "Paroladan sonra bir doğrulama uygulamasından gelen kodla oturum açar. Kapatmak, bir sonraki oturum açışta yeniden kurmak üzere {{name}} kullanıcısının her yerdeki oturumunu kapatır.",
       "keep": "Açık kalsın",
       "turnOff": "Kapat",
       "turnOffTitle": "Telefonunu ve kurtarma kodlarını kaybeden biri için",
@@ -501,7 +501,7 @@
     "apps": {
       "title": "Uygulamalar",
       "none": "Bu hesabı kullanan uygulama yok.",
-      "pleyApp": "Pley'in kendi uygulaması",
+      "pleyApp": "Pley’in kendi uygulaması",
       "callsItself": "kendini şöyle tanıtıyor: “{{name}}”",
       "using": "Kullanılan: {{name}}",
       "allowedBy": "İzin veren: {{name}}",
@@ -523,7 +523,7 @@
       "displayNameHint": "Profil değiştiricide ve menülerde gösterilir.",
       "password": "Parola",
       "newPassword": "Yeni parola",
-      "ownPassword": "Kendi parolanız, PIN'iniz ve iki adımlı oturum açmanız, geçerli parolanızı soran Hesap sayfasında değişir.",
+      "ownPassword": "Kendi parolanız, PIN’iniz ve iki adımlı oturum açmanız, geçerli parolanızı soran Hesap sayfasında değişir.",
       "managedPasswordHint": "Parola belirlemek bu profili normal bir hesaba dönüştürür.",
       "noPasswordHint": "Bu hesabın parolası yok: oturum açabilmesi için bir parola belirleyin.",
       "keepPasswordHint": "Geçerli parolayı korumak için boş bırakın.",
@@ -535,16 +535,16 @@
       "disabledHint": "Yeniden etkinleştirilene kadar oturum açamaz ve hiçbir şey oynatamaz.",
       "requests": "İstekler",
       "requestsAdmin": "Yöneticilerin istekleri yapıldığı anda onaylanır.",
-      "requestsAgeLimit": "Keşfet'te film ve dizi isteme; yaş sınırının üzerindeki içerikler gösterilmez.",
-      "requestsHint": "Keşfet'te, kütüphanelerde olmayan film ve dizileri isteme.",
+      "requestsAgeLimit": "Keşfet’te film ve dizi isteme; yaş sınırının üzerindeki içerikler gösterilmez.",
+      "requestsHint": "Keşfet’te, kütüphanelerde olmayan film ve dizileri isteme.",
       "requestAsk": "İsteyebilir, bir yönetici onaylar",
       "requestAuto": "İsteyebilir, istendiği anda onaylanır",
       "requestOff": "İsteyemez",
-      "pin": "Profil PIN'i",
-      "pinSet": "Bu profilin bir PIN'i var. Değiştirmek için yenisini girin.",
+      "pin": "Profil PIN’i",
+      "pinSet": "Bu profilin bir PIN’i var. Değiştirmek için yenisini girin.",
       "pinHint": "İsteğe bağlı, 4 ila 8 rakam. Bu profile geçmek için gerekir.",
-      "keepPin": "PIN'i koru",
-      "removePin": "PIN'i kaldır",
+      "keepPin": "PIN’i koru",
+      "removePin": "PIN’i kaldır",
       "enterUsername": "Bir kullanıcı adı girin.",
       "pinDigits": "PIN 4 ila 8 rakam olmalıdır.",
       "pickLibrary": "En az bir kütüphane seçin ya da hepsine izin verin.",
@@ -605,8 +605,8 @@
   "requests": {
     "title": "İstekler",
     "unsupported": "Bu sunucu istek almıyor",
-    "unsupportedHint": "Kişilerin film ve dizi isteyebilmesi için Pley'i güncelleyin.",
-    "description": "Kişiler, kütüphanelerde olmayan ve TMDB'de bulunan film ve dizileri ister. Her birini siz onaylar ya da reddedersiniz.",
+    "unsupportedHint": "Kişilerin film ve dizi isteyebilmesi için Pley’i güncelleyin.",
+    "description": "Kişiler, kütüphanelerde olmayan ve TMDB’de bulunan film ve dizileri ister. Her birini siz onaylar ya da reddedersiniz.",
     "take": "İstek al",
     "takeHint": "Keşfet ve İstekler, isteyebilen her hesabın menüsünde görünür.",
     "needsTmdb": "Bir TMDB API anahtarı gerekir: <a>Sunucu</a> bölümünden ekleyin.",
@@ -621,13 +621,13 @@
     "seasonUnit_other": "sezon",
     "whoMayAsk": "Kimin isteyebileceği ve kimin isteklerinin yapıldığı anda onaylanacağı, <a>Kullanıcılar</a> bölümünde her hesap için ayrı belirlenir. Yöneticilerin istekleri her zaman onaylanır.",
     "arr": {
-      "radarr": "Onaylanan filmler Radarr'a eklenir; Radarr onları bulur ve indirir.",
-      "sonarr": "Onaylanan diziler, istenen sezonlarla Sonarr'a eklenir; Sonarr onları bulur ve indirir.",
+      "radarr": "Onaylanan filmler Radarr’a eklenir; Radarr onları bulur ve indirir.",
+      "sonarr": "Onaylanan diziler, istenen sezonlarla Sonarr’a eklenir; Sonarr onları bulur ve indirir.",
       "connecting": "Bağlanılıyor: {{name}}…",
       "asking": "Soruluyor: {{name}}…",
       "connectToChoose": "Bir kalite profili ve klasör seçmek için bağlanın.",
       "address": "Adres",
-      "addressHint": "Pley'in {{name}} uygulamasına ulaştığı adres, örneğin {{example}}. Boş: onaylananlar elle eklenir.",
+      "addressHint": "Pley’in {{name}} uygulamasına ulaştığı adres, örneğin {{example}}. Boş: onaylananlar elle eklenir.",
       "forgetsKey": "Adres olmadan kaydetmek API anahtarını da unutur.",
       "apiKey": "API anahtarı",
       "apiKeyHint": "{{name}} içinde: Settings, General, Security.",
@@ -639,17 +639,17 @@
       "approvingFails": "Biri seçilene kadar onaylama başarısız olur.",
       "rootFolder": "Kök klasör",
       "minimumAvailability": "En düşük erişilebilirlik",
-      "minimumAvailabilityHint": "Radarr'ın istenen bir filmin sürümünü ne zaman alabileceği.",
+      "minimumAvailabilityHint": "Radarr’ın istenen bir filmin sürümünü ne zaman alabileceği.",
       "availability": {
         "announced": "Duyuruldu",
         "in_cinemas": "Sinemalarda",
         "released": "Yayınlandı"
       },
       "languageProfile": "Dil profili",
-      "languageProfileHint": "Sonarr 3'e özgü. Sonarr 4'te yoktur.",
-      "sonarrFirst": "Sonarr'ın ilki",
+      "languageProfileHint": "Sonarr 3’e özgü. Sonarr 4’te yoktur.",
+      "sonarrFirst": "Sonarr’ın ilki",
       "animeProfile": "Anime kalite profili",
-      "animeProfileHint": "TMDB'nin anime saydığı içerikler için.",
+      "animeProfileHint": "TMDB’nin anime saydığı içerikler için.",
       "profileAbove": "Yukarıdaki kalite profili",
       "animeFolder": "Anime kök klasörü",
       "folderAbove": "Yukarıdaki kök klasör",
@@ -688,7 +688,7 @@
     "pipelines": {
       "gpu": {
         "label": "GPU",
-        "title": "Kopyalamadan GPU'da çözüldü, filtrelendi ve kodlandı"
+        "title": "Kopyalamadan GPU’da çözüldü, filtrelendi ve kodlandı"
       },
       "hybrid": {
         "label": "Hibrit",
@@ -760,10 +760,10 @@
       "toneMap": "Ton eşleme",
       "speed": "Hız",
       "fps": "Kare hızı",
-      "segments": "Parçalar",
+      "segments": "Segmentler",
       "restarts_one": "{{count}} yeniden başlatma",
       "restarts_other": "{{count}} yeniden başlatma",
-      "burnIn": "gömülü altyazı",
+      "burnIn": "görüntüye işlenmiş altyazı",
       "copied": "{{codec}} (kopya)",
       "preset": "ön ayar {{preset}}",
       "tonemapQuality": {
@@ -777,7 +777,7 @@
       "created_one": "{{count, number}} oluşturuldu",
       "created_other": "{{count, number}} oluşturuldu",
       "hwSessions": "Donanım oturumları",
-      "segmentsServed": "Sunulan parçalar",
+      "segmentsServed": "Sunulan segmentler",
       "produced_one": "{{count, number}} üretildi",
       "produced_other": "{{count, number}} üretildi",
       "dataServed": "Sunulan veri",
@@ -824,7 +824,7 @@
   },
   "resources": {
     "title": "Kaynaklar",
-    "pleyHint": "Sunucu, dönüştürücüsü ve onların FFmpeg'leri",
+    "pleyHint": "Sunucu, dönüştürücüsü ve onların FFmpeg’leri",
     "system": "Sistem",
     "summary": "{{title}}: {{values}}",
     "noReadings": "{{title}}: henüz ölçüm yok",
@@ -840,7 +840,7 @@
     "inAll": "Toplam {{size}}",
     "network": "Ağ",
     "fastest": "En hızlı {{speed}}",
-    "pleyNetworkHint": "Pley'in uygulamalarına ve tarayıcılara gönderdikleri",
+    "pleyNetworkHint": "Pley’in uygulamalarına ve tarayıcılara gönderdikleri",
     "upload": "Gönderme",
     "download": "İndirme",
     "clients": "İstemciler",
@@ -856,7 +856,7 @@
     "removed_other": "Kullanılmayan {{count, number}} dosya kaldırıldı ({{size}})",
     "nothingToClean": "Temizlenecek bir şey yok",
     "damaged": "Veritabanı hasarlı",
-    "damagedHint": "{{problem}}. Pley'i durdurun, pley.db dosyasını ve onun -wal ve -shm dosyalarını kenara taşıyın, yerlerine en son yedeği kopyalayın.",
+    "damagedHint": "{{problem}}. Pley’i durdurun, pley.db dosyasını ve onun -wal ve -shm dosyalarını kenara taşıyın, yerlerine en son yedeği kopyalayın.",
     "pictures": "Resimler",
     "storedOnce_one": "{{count, number}} resim, her biri bir kez saklanır",
     "storedOnce_other": "{{count, number}} resim, her biri bir kez saklanır",
@@ -871,34 +871,34 @@
     "noBackups": "Henüz yedek yok."
   },
   "plexImport": {
-    "title": "Plex'ten içe aktar",
-    "setupTitle": "Plex'ten geçiş",
+    "title": "Plex’ten içe aktar",
+    "setupTitle": "Plex’ten geçiş",
     "stepOf": "Adım {{step}}/{{total}}",
     "signIn": {
       "title": "Plex ile oturum açın",
-      "description": "Pley, Plex sunucunuzu Plex'in kendi oturum açma yöntemiyle okur. Yalnızca izin verdiklerinizi görür ve içe aktarma bittiğinde hiçbir şey saklamaz.",
+      "description": "Pley, Plex sunucunuzu Plex’in kendi oturum açma yöntemiyle okur. Yalnızca izin verdiklerinizi görür ve içe aktarma bittiğinde hiçbir şey saklamaz.",
       "button": "Plex ile oturum aç",
       "waiting": "Plex bekleniyor…",
       "noWindow": "Pencere açılmadı mı?",
-      "openPage": "Plex'in oturum açma sayfasını aç",
-      "expired": "Plex'in oturum açma sayfasının süresi doldu. Yeniden oturum açın.",
+      "openPage": "Plex’in oturum açma sayfasını aç",
+      "expired": "Plex’in oturum açma sayfasının süresi doldu. Yeniden oturum açın.",
       "again": "Yeniden oturum aç",
-      "withToken": "Bunun yerine Plex token'ı kullan",
-      "token": "Plex token'ı",
+      "withToken": "Bunun yerine Plex token’ı kullan",
+      "token": "Plex token’ı",
       "tokenHint": "Başka bir yolla oturum açtığınız bir sunucu için. Pley bunu oturum açma bilgilerinin geri kalanıyla birlikte unutur.",
-      "useToken": "Bu token'ı kullan"
+      "useToken": "Bu token’ı kullan"
     },
     "server": {
       "title": "Hangi sunucu?",
       "description": "Hesabınızın sahibi olduğu Plex sunucuları.",
       "none": "Bu Plex hesabının sahibi olduğu bir Plex sunucusu yok. Sunucunuzun sahibi olan hesapla oturum açın.",
-      "sharedOnly": "Bu hesabın açabildiği Plex sunucuları başka birine ait ({{servers}}). Herkesin izleme geçmişini ve Plex Home kısıtlamalarını yalnızca sunucunun sahibi olan hesap aktarabilir; bu yüzden o hesapla oturum açın. Plex sizi doğrudan oturum açtırırsa önce Plex'in sayfasında o hesaba geçin.",
+      "sharedOnly": "Bu hesabın açabildiği Plex sunucuları başka birine ait ({{servers}}). Herkesin izleme geçmişini ve Plex Home kısıtlamalarını yalnızca sunucunun sahibi olan hesap aktarabilir; bu yüzden o hesapla oturum açın. Plex sizi doğrudan oturum açtırırsa önce Plex’in sayfasında o hesaba geçin.",
       "otherAccount": "Başka bir hesapla oturum aç",
       "finding": "Plex sunucularınız aranıyor…",
       "connecting": "Bağlanılıyor: {{name}}…",
       "version": "Sürüm {{version}}",
       "address": "Ya da adresi",
-      "addressHint": "Pley sunucunuza Plex'in verdiği adreslerden ulaşamadığında."
+      "addressHint": "Pley sunucunuza Plex’in verdiği adreslerden ulaşamadığında."
     },
     "plan": {
       "reading": "Plex kütüphaneleriniz okunuyor…",
@@ -909,15 +909,15 @@
       "description": "Hangi kütüphanelerin aktarılacağını seçin.",
       "none": "Bu sunucuda film, dizi veya müzik kütüphanesi yok.",
       "status": {
-        "matched": "Pley'de",
+        "matched": "Pley’de",
         "unsure": "Kontrol edin",
-        "not_in_pley": "Pley'de değil"
+        "not_in_pley": "Pley’de değil"
       },
       "folders_one": "{{count, number}} klasör",
       "folders_other": "{{count, number}} klasör",
       "plexSees": "Plex bu klasörü <path>{{folder}}</path> olarak görüyor. Pley onu nerede görüyor?",
-      "browseFor": "Pley'in {{folder}} klasörünü bulduğu yere göz atın",
-      "unsureHint": "Dosyalarının bir kısmı bu kütüphanede değil; bu yüzden Plex'in onlar hakkında bildikleri aktarılmayacak.",
+      "browseFor": "Pley’in {{folder}} klasörünü bulduğu yere göz atın",
+      "unsureHint": "Dosyalarının bir kısmı bu kütüphanede değil; bu yüzden Plex’in onlar hakkında bildikleri aktarılmayacak.",
       "problem": {
         "no_folders": "Klasörlerinden en az birinin Pley için nerede olduğunu belirtin."
       },
@@ -925,8 +925,8 @@
       "goesInto": "Eklenecek kütüphane: <name>{{name}}</name>",
       "bring": "Aktar: {{name}}",
       "check": {
-        "found": "Plex'in dosyaları burada",
-        "none_found": "Plex'in dosyalarından hiçbiri burada değil",
+        "found": "Plex’in dosyaları burada",
+        "none_found": "Plex’in dosyalarından hiçbiri burada değil",
         "missing": "Pley bu klasörü açamıyor"
       },
       "size": {
@@ -944,35 +944,35 @@
     },
     "people": {
       "title": "Kimler aktarılıyor",
-      "description": "Plex Home'unuzdaki her kişi, izledikleri ve Plex'in onlar için koyduğu sınırlarla birlikte bir profil olur.",
+      "description": "Plex Home’unuzdaki her kişi, izledikleri ve Plex’in onlar için koyduğu sınırlarla birlikte bir profil olur.",
       "you": "Sizin hesabınız: siz olarak aktarılır",
       "found": "Önceki bir içe aktarmadan kalan profili",
       "newProfile": "Yeni bir profil",
       "bring": "Aktar: {{name}}",
-      "hasPin": "Plex PIN'i var",
+      "hasPin": "Plex PIN’i var",
       "noLimits": "Sınır yok: her şeyi görür.",
       "anyAge": "Her yaş",
       "showLabel": "Her zaman: {{label}}",
       "hideLabel": "Asla: {{label}}",
       "leftOver_one": "Bir profil en fazla 120 karakterlik 50 etiket tutabilir; bu etiket dışarıda bırakıldı: {{labels}}",
       "leftOver_other": "Bir profil en fazla 120 karakterlik 50 etiket tutabilir; bu etiketler dışarıda bırakıldı: {{labels}}",
-      "notKept": "Pley, Plex'in bu kurallarını uygulayamıyor; bu yüzden bunun yerine daha fazlasını gizliyor:",
-      "pin": "Plex PIN'i",
-      "pinHint": "Pley'deki profili, zaten bir PIN'i yoksa aynı PIN'i alır. Boş bırakılırsa siz bir PIN verene kadar PIN'i olmaz."
+      "notKept": "Pley, Plex’in bu kurallarını uygulayamıyor; bu yüzden bunun yerine daha fazlasını gizliyor:",
+      "pin": "Plex PIN’i",
+      "pinHint": "Pley’deki profili, zaten bir PIN’i yoksa aynı PIN’i alır. Boş bırakılırsa siz bir PIN verene kadar PIN’i olmaz."
     },
     "bring": {
       "title": "Neler aktarılacak",
-      "description": "Kütüphaneler ve kişiler ne seçerseniz seçin aktarılır. Pley'de sıfırdan başlamayı tercih ettiklerinizi kapatın.",
+      "description": "Kütüphaneler ve kişiler ne seçerseniz seçin aktarılır. Pley’de sıfırdan başlamayı tercih ettiklerinizi kapatın.",
       "watchHistory": "İzleme geçmişi",
       "watchHistoryHint": "İzlenen içerikler, kalınan yerler, puanlar ve tüm oynatmalar.",
       "collections": "Koleksiyonlar ve çalma listeleri",
-      "collectionsHint": "Koleksiyonlar sıralarıyla ve etiketleriyle, ayrıca her kişinin çalma listeleri. Akıllı koleksiyonlar da Pley'in kurallarını izleyebildiği durumlarda aktarılır; akıllı çalma listeleri aktarılmaz.",
+      "collectionsHint": "Koleksiyonlar sıralarıyla ve etiketleriyle, ayrıca her kişinin çalma listeleri. Akıllı koleksiyonlar da Pley’in kurallarını izleyebildiği durumlarda aktarılır; akıllı çalma listeleri aktarılmaz.",
       "edits": "Eşleşmeler ve düzenlemeler",
-      "editsHint": "İçerikler Plex'teki gibi eşleştirilir ve Plex'te düzenlenen alanlar Pley'de düzenleme olarak gelir. Kometa ayarladığı alanları kilitler; bu yüzden onun yaptığı değişiklikler de aktarılır.",
+      "editsHint": "İçerikler Plex’teki gibi eşleştirilir ve Plex’te düzenlenen alanlar Pley’de düzenleme olarak gelir. Kometa ayarladığı alanları kilitler; bu yüzden onun yaptığı değişiklikler de aktarılır.",
       "start": "İçe aktarmayı başlat"
     },
     "progress": {
-      "title": "Plex'ten içe aktarılıyor",
+      "title": "Plex’ten içe aktarılıyor",
       "description": "Büyük bir sunucuda bu biraz zaman alabilir. Bu sayfayı kapatıp daha sonra dönebilirsiniz: işlem devam eder.",
       "starting": "Başlatılıyor…",
       "scan": {
@@ -983,21 +983,21 @@
       "steps": {
         "scanning": "Yeni kütüphaneler taranıyor",
         "profiles": "Profiller oluşturuluyor",
-        "matching": "Plex'teki içerikler Pley'de bulunuyor",
+        "matching": "Plex’teki içerikler Pley’de bulunuyor",
         "labels": "Etiketler ve eklenme tarihleri aktarılıyor",
         "watch_state": "Herkesin izledikleri aktarılıyor",
         "history": "Herkesin oynatmaları aktarılıyor",
         "edits": "Eşleşmeler ve düzenlemeler aktarılıyor",
         "collections": "Koleksiyonlar aktarılıyor",
         "playlists": "Çalma listeleri aktarılıyor",
-        "fetching": "Posterler ve ayrıntılar getiriliyor",
-        "matching_again": "Plex'teki içeriklerin geri kalanı bulunuyor"
+        "fetching": "Afişler ve ayrıntılar getiriliyor",
+        "matching_again": "Plex’teki içeriklerin geri kalanı bulunuyor"
       },
       "stop": "İçe aktarmayı durdur",
       "stopTitle": "İçe aktarma durdurulsun mu?",
       "stopMessage": "Şimdiye kadar aktarılanlar kalır. Pley, Plex oturumunuzu da unutur; bu yüzden yeniden içe aktarmak için önce oturum açmanız gerekir.",
       "inTitle": "Plex verileriniz aktarıldı",
-      "inDescription": "Herkesin izledikleri artık Pley'de. Pley şimdi posterleri ve ayrıntıları getiriyor, ardından Plex'teki içeriklerin geri kalanını arayacak. Hemen izlemeye başlayabilirsiniz: rapor, Ayarlar → Kütüphaneler bölümünde Plex'ten içe aktar altında olacak.",
+      "inDescription": "Herkesin izledikleri artık Pley’de. Pley şimdi afişleri ve ayrıntıları getiriyor, ardından Plex’teki içeriklerin geri kalanını arayacak. Hemen izlemeye başlayabilirsiniz: rapor, Ayarlar → Kütüphaneler bölümünde Plex’ten içe aktar altında olacak.",
       "counts": {
         "profiles_one": "{{count, number}} profil",
         "profiles_other": "{{count, number}} profil",
@@ -1009,15 +1009,15 @@
       "library": {
         "walking": "Dosyalar bulunuyor",
         "probing": "Dosyalar okunuyor",
-        "matching": "Plex'teki içerikler bulunuyor"
+        "matching": "Plex’teki içerikler bulunuyor"
       }
     },
     "report": {
-      "done": "Plex kütüphaneniz Pley'de",
+      "done": "Plex kütüphaneniz Pley’de",
       "failed": "İçe aktarma başarısız oldu",
       "cancelled": "İçe aktarma durduruldu",
       "lost": "İçe aktarma yarıda kesildi",
-      "lostHint": "Pley, içe aktarma sürerken yeniden başladı; bu yüzden rapor yok. Daha önce aktarılanlar kalır; yeniden içe aktarmak geri kalanını getirir ve hiçbir şeyi iki kez getirmez. Ayarlar → Kütüphaneler, hâlâ Plex'in etiketlerini bekleyen kütüphaneleri işaretler.",
+      "lostHint": "Pley, içe aktarma sürerken yeniden başladı; bu yüzden rapor yok. Daha önce aktarılanlar kalır; yeniden içe aktarmak geri kalanını getirir ve hiçbir şeyi iki kez getirmez. Ayarlar → Kütüphaneler, hâlâ Plex’in etiketlerini bekleyen kütüphaneleri işaretler.",
       "doneHint": "Aktarılanlar burada. Daha sonra yeniden içe aktarmak yalnızca yenileri getirir, hiçbir şeyi iki kez getirmez.",
       "partHint": "Durmadan önce aktarılanlar kalır. Yeniden içe aktarmak geri kalanını getirir ve hiçbir şeyi iki kez getirmez.",
       "took": "Süre: {{time}}",
@@ -1035,8 +1035,8 @@
       "missedTitles": "Bulunamayanlardan bazıları",
       "people": "Kişiler",
       "profileCreated": "Yeni profil",
-      "pinKept": "Plex'ten gelen PIN",
-      "pinNone": "Plex'te bir PIN'i olsa da Pley'de PIN'i yok. Profiline Ayarlar → Kullanıcılar bölümünden bir PIN verebilirsiniz.",
+      "pinKept": "Plex’ten gelen PIN",
+      "pinNone": "Plex’te bir PIN’i olsa da Pley’de PIN’i yok. Profiline Ayarlar → Kullanıcılar bölümünden bir PIN verebilirsiniz.",
       "watched_one": "{{count, number}} izlendi",
       "watched_other": "{{count, number}} izlendi",
       "resumed_one": "{{count, number}} devam edilecek",
@@ -1046,20 +1046,20 @@
       "plays_one": "{{count, number}} oynatma",
       "plays_other": "{{count, number}} oynatma",
       "skipped": {
-        "pin_needed": "Aktarılmadı: Plex bu kişinin PIN'ini istedi.",
-        "refused": "Aktarılmadı: Plex, Pley'in bu kişi olarak girmesine izin vermedi.",
+        "pin_needed": "Aktarılmadı: Plex bu kişinin PIN’ini istedi.",
+        "refused": "Aktarılmadı: Plex, Pley’in bu kişi olarak girmesine izin vermedi.",
         "no_access": "Aktarılmadı: bu kişi bu Plex sunucusunu açamıyor."
       },
       "incomplete": "Plex bu kişinin bazı listelerini reddetti; bu yüzden izlediklerinin bir kısmı aktarılamadı.",
       "playlistsIncomplete": "Plex bu kişinin bazı çalma listelerini reddetti; bu yüzden hepsi aktarılamadı.",
-      "notKept": "Pley'in uygulayamadığı kurallar; bu yüzden bunun yerine daha fazlasını gizliyor:",
-      "notKeptOwnLimit": "Pley'in uygulayamadığı kurallar; profil, Pley'deki yaş sınırını koruyor:",
-      "closed_one": "Bu profile kapalı kalan kütüphane: {{libraries}}. Plex'in bu kişiyle paylaştığından fazlasını içeriyor. Ayarlar → Kullanıcılar bölümünden açabilirsiniz.",
-      "closed_other": "Bu profile kapalı kalan kütüphaneler: {{libraries}}. Plex'in bu kişiyle paylaştığından fazlasını içeriyorlar. Ayarlar → Kullanıcılar bölümünden açabilirsiniz.",
-      "labelsPending": "Hâlâ Plex'in etiketleri bekleniyor; bu yüzden asla görmedikleri etiketleri olan profiller bu kütüphaneyi görmüyor. Bu kütüphaneyi yeniden içe aktarmak etiketleri getirir; ya da kütüphaneyi şimdi Ayarlar → Kütüphaneler bölümünden gösterebilirsiniz.",
-      "missedUnlabelled": "Pley'in bulamadığı içeriklerde Plex'in etiketleri yok; bu yüzden bu profilin asla görmediği etiketler onları gizlemiyor.",
-      "matchesFixed_one": "{{count, number}} içerik Plex'teki gibi eşleştirildi",
-      "matchesFixed_other": "{{count, number}} içerik Plex'teki gibi eşleştirildi",
+      "notKept": "Pley’in uygulayamadığı kurallar; bu yüzden bunun yerine daha fazlasını gizliyor:",
+      "notKeptOwnLimit": "Pley’in uygulayamadığı kurallar; profil, Pley’deki yaş sınırını koruyor:",
+      "closed_one": "Bu profile kapalı kalan kütüphane: {{libraries}}. Plex’in bu kişiyle paylaştığından fazlasını içeriyor. Ayarlar → Kullanıcılar bölümünden açabilirsiniz.",
+      "closed_other": "Bu profile kapalı kalan kütüphaneler: {{libraries}}. Plex’in bu kişiyle paylaştığından fazlasını içeriyorlar. Ayarlar → Kullanıcılar bölümünden açabilirsiniz.",
+      "labelsPending": "Hâlâ Plex’in etiketleri bekleniyor; bu yüzden asla görmedikleri etiketleri olan profiller bu kütüphaneyi görmüyor. Bu kütüphaneyi yeniden içe aktarmak etiketleri getirir; ya da kütüphaneyi şimdi Ayarlar → Kütüphaneler bölümünden gösterebilirsiniz.",
+      "missedUnlabelled": "Pley’in bulamadığı içeriklerde Plex’in etiketleri yok; bu yüzden bu profilin asla görmediği etiketler onları gizlemiyor.",
+      "matchesFixed_one": "{{count, number}} içerik Plex’teki gibi eşleştirildi",
+      "matchesFixed_other": "{{count, number}} içerik Plex’teki gibi eşleştirildi",
       "collectionsMade_one": "{{count, number}} koleksiyon oluşturuldu",
       "collectionsMade_other": "{{count, number}} koleksiyon oluşturuldu",
       "collectionItems_one": "{{count, number}} içerik koleksiyonlara eklendi",
@@ -1068,12 +1068,12 @@
       "smartLeft_other": "{{count, number}} akıllı koleksiyon ve çalma listesi aktarılmadı",
       "playlists_one": "{{count, number}} çalma listesi",
       "playlists_other": "{{count, number}} çalma listesi",
-      "edits": "Plex'teki düzenlemeler",
+      "edits": "Plex’teki düzenlemeler",
       "editsHint": "Kometa gibi araçlar ayarladıkları alanları kilitler; bu yüzden içeriklerin çoğunda düzenlenmiş bir alan büyük olasılıkla onlarındır.",
       "fields": {
-        "title": "Başlık",
-        "sort_title": "Sıralama başlığı",
-        "original_title": "Orijinal başlık",
+        "title": "Ad",
+        "sort_title": "Sıralama adı",
+        "original_title": "Özgün ad",
         "summary": "Özet",
         "tagline": "Slogan",
         "year": "Yıl",
@@ -1085,13 +1085,13 @@
     },
     "startWatching": "İzlemeye başla",
     "status": {
-      "fillingIn": "Pley ayrıntıları ve posterleri getirdikçe içerikler tamamlanır.",
-      "running": "Plex'ten içe aktarılıyor: {{step}}",
-      "runningStep": "Plex'ten içe aktarılıyor, adım {{at}}/{{steps}}: {{step}}",
-      "runningAt": "Plex'ten içe aktarılıyor, adım {{at}}/{{steps}}",
+      "fillingIn": "Pley ayrıntıları ve afişleri getirdikçe içerikler tamamlanır.",
+      "running": "Plex’ten içe aktarılıyor: {{step}}",
+      "runningStep": "Plex’ten içe aktarılıyor, adım {{at}}/{{steps}}: {{step}}",
+      "runningAt": "Plex’ten içe aktarılıyor, adım {{at}}/{{steps}}",
       "overall": "İçe aktarmanın tamamı",
       "count": "{{done}}/{{total}}",
-      "done": "Plex'ten içe aktarıldı: {{date}}",
+      "done": "Plex’ten içe aktarıldı: {{date}}",
       "failed": "Plex içe aktarması başarısız oldu: {{date}}",
       "cancelled": "Plex içe aktarması durduruldu: {{date}}",
       "interrupted": "{{date}} tarihinde başlayan Plex içe aktarması, Pley yeniden başladığı için yarıda kesildi",
@@ -1102,11 +1102,11 @@
   },
   "castDevices": {
     "label": "Google Cast ve AirPlay cihazlarına yayınla",
-    "hint": "Ev halkının “Şurada oynat…” menüsü, sunucunun ağındaki Chromecast'leri, Google TV'leri, Apple TV'leri ve diğer Google Cast ve AirPlay cihazlarını listeler; Pley de bunlarda oynatır. Kapalıyken Pley bunları aramaz."
+    "hint": "Ev halkının “Şurada oynat…” menüsü, sunucunun ağındaki Chromecast’leri, Google TV’leri, Apple TV’leri ve diğer Google Cast ve AirPlay cihazlarını listeler; Pley de bunlarda oynatır. Kapalıyken Pley bunları aramaz."
   },
   "airplay": {
     "title": "AirPlay cihazları",
-    "description": "Sunucu bunlarla eşleştirildi. Birini unutursanız, ona bir sonraki yayında kodu yeniden sorulur; Pley'i cihazın kendi listesinden de kaldırın.",
+    "description": "Sunucu bunlarla eşleştirildi. Birini unutursanız, ona bir sonraki yayında kodu yeniden sorulur; Pley’i cihazın kendi listesinden de kaldırın.",
     "pairedBy": "Eşleştiren: {{name}}, tarih: {{date}}",
     "paired": "Eşleştirme tarihi: {{date}}",
     "forget": "Unut: {{device}}",

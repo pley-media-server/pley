@@ -40,8 +40,8 @@
     "artists_other": "{{count, number}} sanatçı",
     "items_one": "{{count, number}} öğe",
     "items_other": "{{count, number}} öğe",
-    "titles_one": "{{count, number}} yapım",
-    "titles_other": "{{count, number}} yapım",
+    "titles_one": "{{count, number}} içerik",
+    "titles_other": "{{count, number}} içerik",
     "collections_one": "{{count, number}} koleksiyon",
     "collections_other": "{{count, number}} koleksiyon"
   },
@@ -97,7 +97,7 @@
     "transfer": "Aktarım",
     "matrix": "Matris",
     "bitrate": "Bit hızı",
-    "title": "Başlık",
+    "title": "Ad",
     "channels": "Kanallar",
     "sampleRate": "Örnekleme hızı",
     "language": "Dil",
@@ -113,8 +113,8 @@
     "dvProfile": "Profil {{profile}}",
     "noBaseLayer": "uyumlu temel katman yok",
     "baseLayer": "{{range}} uyumlu temel katman",
-    "fullLayer": "tam geliştirme katmanı",
-    "minimalLayer": "minimal geliştirme katmanı"
+    "fullLayer": "tam iyileştirme katmanı",
+    "minimalLayer": "minimal iyileştirme katmanı"
   },
   "languages": {
     "af": "Afrikaanca",

@@ -46,7 +46,7 @@
     "producer": "Yapımcı",
     "crew": "Ekip",
     "guestStar": "Konuk oyuncu",
-    "as": "Rol: {{character}}",
+    "as": "{{character}} rolünde",
     "withEpisodes_one": "{{role}} ({{count, number}} bölüm)",
     "withEpisodes_other": "{{role}} ({{count, number}} bölüm)"
   },
@@ -64,7 +64,7 @@
     "writers_other": "Senaristler",
     "andMore_one": "ve {{count}} kişi daha",
     "andMore_other": "ve {{count}} kişi daha",
-    "originalTitle": "Orijinal ad",
+    "originalTitle": "Özgün ad",
     "released": "Çıkış tarihi",
     "network": "Kanal",
     "studio": "Stüdyo",
@@ -124,7 +124,7 @@
   "person": {
     "acting": "Oyunculuk",
     "directing": "Yönetmenlik",
-    "creating": "Yaratıcılık",
+    "creating": "Yaratıcı",
     "writing": "Senaristlik",
     "producing": "Yapımcılık",
     "inLibraries": "Kütüphanelerinizde: {{counts}}",

@@ -8,8 +8,8 @@
     "show": "Dizi"
   },
   "tmdb": {
-    "credit": "Ayrıntılar ve görseller TMDB'den.",
-    "notice": "Bu ürün TMDB API'sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır."
+    "credit": "Ayrıntılar ve görseller TMDB’den.",
+    "notice": "Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır."
   },
   "counts": {
     "seasons_one": "{{count, number}} sezon",
@@ -30,7 +30,7 @@
   "declined": {
     "plain": "Reddedildi.",
     "because": "Reddedildi: “{{reason}}”.",
-    "askAgain": "{{when}} tekrar isteyebilirsiniz."
+    "askAgain": "{{when}} yeniden isteyebilirsiniz."
   },
   "seasons": {
     "list_one": "Sezon {{list}}",
@@ -77,9 +77,9 @@
     "failed": "Gönderilemedi",
     "notSent": "Henüz gönderilmedi",
     "notSentLine": "Henüz indirmeye gönderilemedi: bir yönetici inceleyecek.",
-    "retry": "{{when}} tekrar denenecek.",
+    "retry": "{{when}} yeniden denenecek.",
     "notOut": "Henüz çıkmadı",
-    "out": "Çıkış: {{day}}",
+    "out": "Çıkış tarihi: {{day}}",
     "airs": "Yayın: {{day}}",
     "searching": "Aranıyor",
     "importing": "Kütüphaneye ekleniyor",
@@ -91,7 +91,7 @@
   },
   "download": {
     "downloading": "İndiriliyor",
-    "queued": "İndirmeyi bekliyor",
+    "queued": "İndirilmeyi bekliyor",
     "paused": "İndirme duraklatıldı",
     "warning": "İndirmede bir sorun var",
     "importing": "Kütüphaneye ekleniyor",
@@ -115,7 +115,7 @@
     "declineReason": "Gerekçeyle reddet…",
     "handled": "Elle eklendi olarak işaretle",
     "delete": "Sil",
-    "askAgain": "Tekrar iste"
+    "askAgain": "Yeniden iste"
   },
   "confirm": {
     "remove": "“{{title}}” isteklerinizden kaldırılsın mı?",
@@ -128,7 +128,7 @@
     "withdrew": "“{{title}}” için isteğiniz geri çekildi.",
     "unfollowed": "“{{title}}” artık takip edilmiyor.",
     "approved": "“{{title}}” onaylandı.",
-    "retrying": "“{{title}}” tekrar deneniyor.",
+    "retrying": "“{{title}}” yeniden deneniyor.",
     "declined": "“{{title}}” reddedildi.",
     "handled": "“{{title}}” elle eklendi olarak işaretlendi.",
     "deleted": "“{{title}}” için istek silindi."
@@ -155,7 +155,7 @@
     "tmdbDown": "TMDB yanıt vermiyor",
     "tmdbDownText": "Birazdan tekrar deneyin.",
     "tmdbKey": "TMDB bu sunucunun anahtarını reddetti",
-    "tmdbKeyManage": "Web'de Ayarlar → Sunucu bölümünden kontrol edin.",
+    "tmdbKeyManage": "Web’de Ayarlar → Sunucu bölümünden kontrol edin.",
     "tmdbKeyText": "Bir yöneticinin kontrol etmesi gerekiyor.",
     "signIn": "Film ve dizi istemek için yeniden oturum açın",
     "declined": "Reddedildi.",
@@ -165,7 +165,7 @@
     "atMostSeasons_one": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
     "atMostSeasons_other": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
     "tooMany": "Bu, bir kerede isteyebileceğinizden fazla: daha azını seçin.",
-    "missing": "TMDB bu yapımı tanımıyor."
+    "missing": "TMDB bu içeriği tanımıyor."
   },
   "buttons": {
     "signIn": "Oturum aç",
@@ -186,15 +186,15 @@
     "bodyServer": "Bu TV, {{server}} sunucusundaki oturumu kapatır ve yeniden bağlamak için bir kod gösterir."
   },
   "title": {
-    "notOnTmdb": "TMDB'de yok",
-    "notOnTmdbText": "TMDB bu yapımı tanımıyor ya da burada gösterilemiyor.",
-    "loadFailed": "Bu yapım yüklenemedi",
+    "notOnTmdb": "TMDB’de yok",
+    "notOnTmdbText": "TMDB bu içeriği tanımıyor ya da burada gösterilemiyor.",
+    "loadFailed": "Bu içerik yüklenemedi",
     "seasons": "Sezonlar",
     "cast": "Oyuncular"
   },
   "discover": {
     "lists": {
-      "trending": "Bu hafta trend olanlar",
+      "trending": "Bu hafta gündemde",
       "movies": "Popüler filmler",
       "shows": "Popüler diziler",
       "upcoming": "Yakında sinemalarda",
@@ -204,22 +204,22 @@
     "loading": "Keşfet yükleniyor",
     "loadingRow": "Yükleniyor: {{title}}",
     "nothing": "Şu anda burada bir şey yok",
-    "nothingText": "TMDB listelerinde bu profilin isteyebileceği bir şey yok. Bunun yerine bir yapım arayın.",
+    "nothingText": "TMDB’nin listelerinde bu profilin isteyebileceği bir şey yok. Bunun yerine bir içerik arayın.",
     "nothingInList": "TMDB listesinde bu profilin isteyebileceği bir şey yok.",
     "nothingYet": "Burada henüz bir şey yok",
-    "nothingSoFar": "TMDB'nin şimdiye kadar okunan sayfalarında bu profilin isteyebileceği bir şey yok.",
+    "nothingSoFar": "TMDB’nin şimdiye kadar okunan sayfalarında bu profilin isteyebileceği bir şey yok.",
     "couldNotLoad": "Yüklenemedi",
     "resultsFor": "“{{query}}” için sonuçlar",
-    "searchFailed": "TMDB'de arama yapılamadı",
-    "nothingFound": "TMDB'de “{{query}}” için bir şey yok",
-    "nothingFoundHint": "Başka bir yazım deneyin ya da yapımın kendi dilindeki adını.",
+    "searchFailed": "TMDB’de arama yapılamadı",
+    "nothingFound": "TMDB’de “{{query}}” için bir şey yok",
+    "nothingFoundHint": "Başka bir yazım ya da içeriğin kendi dilindeki adını deneyin.",
     "nothingYetFor": "“{{query}}” için henüz bir şey yok",
     "rated": "TMDB puanı: {{rating}}"
   },
   "page": {
     "loadFailed": "İstekler yüklenemedi",
     "all": "Tümü",
-    "attention": "Dikkat gerektirenler",
+    "attention": "İşlem bekleyenler",
     "statuses": {
       "pending": "Bekleyen",
       "approved": "Onaylanan",
@@ -234,14 +234,14 @@
     },
     "everyone": "Herkes",
     "askedBy": "İsteyen",
-    "titleFilter": "Başlık",
+    "titleFilter": "Ad",
     "noMatch": "Bu filtrelerle eşleşen istek yok.",
     "findSomething": "İsteyecek bir şey bulun",
     "newest": "Burada en yeni {{number}} istek gösteriliyor: diğerlerini bulmak için filtreleyin.",
     "deletedMeanwhile": "Bu istek bu arada silindi.",
     "new": "Yeni",
     "empty": {
-      "attention": "Dikkat gerektiren istek yok.",
+      "attention": "İşlem bekleyen istek yok.",
       "everyone": {
         "pending": "Karar bekleyen istek yok.",
         "approved": "Yolda olan istek yok.",

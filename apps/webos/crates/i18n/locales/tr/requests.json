@@ -34,8 +34,8 @@
   "declined": {
     "plain": "Reddedildi.",
     "because": "Reddedildi: “{{reason}}”.",
-    "when": "Reddedildi. Yeniden isteyebileceğiniz zaman: {{when}}.",
-    "becauseWhen": "Reddedildi: “{{reason}}”. Yeniden isteyebileceğiniz zaman: {{when}}."
+    "when": "Reddedildi. {{when}} yeniden isteyebilirsiniz.",
+    "becauseWhen": "Reddedildi: “{{reason}}”. {{when}} yeniden isteyebilirsiniz."
   },
   "seasons": {
     "list_one": "Sezon {{list}}",
@@ -71,7 +71,7 @@
     "seasonsUsedUp": "Şimdilik isteyebileceğiniz tüm sezonları istediniz.",
     "seasonsUsedUpUntil": "Şimdilik isteyebileceğiniz tüm sezonları istediniz: {{when}} daha fazlasını isteyebilirsiniz.",
     "allUsedUp": "Şimdilik isteyebileceğiniz her şeyi istediniz.",
-    "allUsedUpUntil": "Şimdilik isteyebileceğiniz her şeyi istediniz: daha fazla film {{movies}}, daha fazla sezon {{seasons}}.",
+    "allUsedUpUntil": "Şimdilik isteyebileceğiniz her şeyi istediniz: daha fazla film {{movies}}, daha fazla sezon {{seasons}} isteyebilirsiniz.",
     "limits": "Sınırlar: 7 günde {{list}}.",
     "and": "{{first}} ve {{second}}"
   },
@@ -82,9 +82,9 @@
     "failed": "Gönderilemedi",
     "notSent": "Henüz gönderilmedi",
     "notSentLine": "Henüz indirmeye gönderilemedi: bir yönetici inceleyecek.",
-    "retry": "Yeniden denenecek: {{when}}.",
+    "retry": "{{when}} yeniden denenecek.",
     "notOut": "Henüz çıkmadı",
-    "out": "Çıkış: {{day}}",
+    "out": "Çıkış tarihi: {{day}}",
     "airs": "Yayın: {{day}}",
     "searching": "Aranıyor",
     "importing": "Kütüphaneye ekleniyor",
@@ -96,7 +96,7 @@
   },
   "download": {
     "downloading": "İndiriliyor",
-    "queued": "İndirme için bekliyor",
+    "queued": "İndirilmeyi bekliyor",
     "paused": "İndirme duraklatıldı",
     "warning": "İndirmede bir sorun var",
     "importing": "Kütüphaneye ekleniyor",
@@ -131,7 +131,7 @@
   "done": {
     "removed": "“{{title}}” isteklerinizden kaldırıldı.",
     "withdrew": "“{{title}}” için isteğiniz geri çekildi.",
-    "unfollowed": "“{{title}}” yapımını artık takip etmiyorsunuz.",
+    "unfollowed": "“{{title}}” artık takip edilmiyor.",
     "approved": "“{{title}}” onaylandı.",
     "retrying": "“{{title}}” yeniden deneniyor.",
     "declined": "“{{title}}” reddedildi.",
@@ -160,18 +160,18 @@
     "tmdbDown": "TMDB yanıt vermiyor",
     "tmdbDownText": "Birazdan tekrar deneyin.",
     "tmdbKey": "TMDB bu sunucunun anahtarını reddetti",
-    "tmdbKeyManage": "Web’de Ayarlar → Sunucu bölümünden denetleyin.",
-    "tmdbKeyText": "Bir yöneticinin bunu denetlemesi gerekiyor.",
+    "tmdbKeyManage": "Web’de Ayarlar → Sunucu bölümünden kontrol edin.",
+    "tmdbKeyText": "Bir yöneticinin kontrol etmesi gerekiyor.",
     "signIn": "Film ve dizi istemek için yeniden oturum açın",
-    "askAgain": "Yeniden isteyebileceğiniz zaman: {{when}}.",
+    "askAgain": "{{when}} yeniden isteyebilirsiniz.",
     "declined": "Reddedildi.",
-    "askMore": "Daha fazlasını isteyebileceğiniz zaman: {{when}}.",
+    "askMore": "{{when}} daha fazlasını isteyebilirsiniz.",
     "atMostMovies_one": "7 günde en fazla {{count, number}} film isteyebilirsiniz: daha azını seçin.",
     "atMostMovies_other": "7 günde en fazla {{count, number}} film isteyebilirsiniz: daha azını seçin.",
     "atMostSeasons_one": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
     "atMostSeasons_other": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
     "tooMany": "Bu, bir seferde isteyebileceğinizden fazla: daha azını seçin.",
-    "missing": "TMDB bu yapımı tanımıyor."
+    "missing": "TMDB bu içeriği tanımıyor."
   },
   "buttons": {
     "signIn": "Oturum aç",
@@ -197,14 +197,14 @@
   },
   "title": {
     "notOnTmdb": "TMDB’de yok",
-    "notOnTmdbText": "TMDB bu yapımı tanımıyor ya da burada gösterilemiyor.",
-    "loadFailed": "Bu yapım yüklenemedi",
+    "notOnTmdbText": "TMDB bu içeriği tanımıyor ya da burada gösterilemiyor.",
+    "loadFailed": "Bu içerik yüklenemedi",
     "seasons": "Sezonlar",
     "cast": "Oyuncular"
   },
   "discover": {
     "lists": {
-      "trending": "Bu hafta öne çıkanlar",
+      "trending": "Bu hafta gündemde",
       "movies": "Popüler filmler",
       "shows": "Popüler diziler",
       "upcoming": "Yakında sinemalarda",
@@ -212,7 +212,7 @@
     },
     "loadFailed": "Keşfet yüklenemedi",
     "nothing": "Şu an burada bir şey yok",
-    "nothingText": "TMDB’nin listelerinde bu profilin isteyebileceği bir şey yok. Bunun yerine bir yapım arayın.",
+    "nothingText": "TMDB’nin listelerinde bu profilin isteyebileceği bir şey yok. Bunun yerine bir içerik arayın.",
     "nothingInList": "TMDB’nin listesinde bu profilin isteyebileceği bir şey yok.",
     "nothingYet": "Burada henüz bir şey yok",
     "nothingSoFar": "TMDB’nin şimdiye kadar okunan sayfalarında bu profilin isteyebileceği bir şey yok.",
@@ -220,18 +220,18 @@
     "resultsFor": "“{{query}}” için sonuçlar",
     "searchFailed": "TMDB’de aranamadı",
     "nothingFound": "TMDB’de “{{query}}” ile eşleşen bir şey yok",
-    "nothingFoundHint": "Farklı bir yazım ya da yapımın kendi dilindeki adını deneyin.",
+    "nothingFoundHint": "Farklı bir yazım ya da içeriğin kendi dilindeki adını deneyin.",
     "nothingYetFor": "“{{query}}” için henüz bir şey yok"
   },
   "page": {
     "loadFailed": "İstekler yüklenemedi",
     "all": "Tümü",
-    "attention": "İlgi bekleyenler",
+    "attention": "İşlem bekleyenler",
     "statuses": {
-      "pending": "Bekliyor",
-      "approved": "Onaylandı",
-      "available": "Mevcut",
-      "declined": "Reddedildi",
+      "pending": "Bekleyen",
+      "approved": "Onaylanan",
+      "available": "Hazır",
+      "declined": "Reddedilen",
       "failed": "Başarısız"
     },
     "kinds": {
@@ -249,7 +249,7 @@
     "empty": {
       "filtered": "Eşleşen istek yok",
       "filteredText": "Başka filtreler deneyin.",
-      "attention": "Sizi bekleyen bir şey yok",
+      "attention": "İşlem bekleyen istek yok",
       "attentionText": "Karar bekleyen ve gönderilemeyen istekler burada görünür.",
       "none": "Henüz bir şey istenmedi",
       "noneText": "Keşfet’te film ve dizi bulun ve kütüphanelerde olmayanları isteyin.",

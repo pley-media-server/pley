@@ -4,7 +4,7 @@
     "new": "Yeni çalma listesi",
     "failed": "Çalma listeleriniz yüklenemedi",
     "noneTitle": "Henüz çalma listesi yok",
-    "noneBody": "Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle” seçeneğini kullanın (bir posterde OK’e basılı tutarak da).",
+    "noneBody": "Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle” seçeneğini kullanın (bir afişte OK’e basılı tutarak da).",
     "retry": "Tekrar dene",
     "smart": "Akıllı"
   },
@@ -27,7 +27,7 @@
     "back": "Geri",
     "retry": "Tekrar dene",
     "emptySmart": "Bu çalma listesinin filtresine henüz uyan bir şey yok.",
-    "emptyVideo": "Bu çalma listesi boş. Bir film, dizi ya da bölümde “Çalma listesine ekle” seçeneğini kullanın veya bir posterde OK’e basılı tutun.",
+    "emptyVideo": "Bu çalma listesi boş. Bir film, dizi ya da bölümde “Çalma listesine ekle” seçeneğini kullanın veya bir afişte OK’e basılı tutun.",
     "emptyMusic": "Bu çalma listesi boş. Bir sanatçı ya da albümde “Çalma listesine ekle” seçeneğini kullanın veya bir kapakta OK’e basılı tutun.",
     "more": "Diğer",
     "playFromHere": "Buradan oynat",
@@ -48,7 +48,7 @@
   "form": {
     "newTitle": "Yeni çalma listesi",
     "smartTitle": "Bu filtreleri kaydet",
-    "newBody": "Bir ad verin, sonra herhangi bir yapımda “Çalma listesine ekle” ile içine ekleyin.",
+    "newBody": "Bir ad verin, sonra herhangi bir içerikte “Çalma listesine ekle” ile içine ekleyin.",
     "smartBody": "Kütüphaneyle kendiliğinden güncel kalır.",
     "smartBodyFilters": "{{filters}}. Kütüphaneyle kendiliğinden güncel kalır.",
     "titleField": "Ad",

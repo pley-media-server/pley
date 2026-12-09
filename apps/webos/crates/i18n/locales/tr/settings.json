@@ -92,7 +92,7 @@
     },
     "fonts": {
       "sans": "Serifsiz",
-      "serif": "Serif",
+      "serif": "Serifli",
       "monospace": "Eş aralıklı",
       "casual": "Gündelik"
     },
@@ -119,14 +119,14 @@
     },
     "about": {
       "midnight": "Işıklar kapalı, patlamış mısır hazır",
-      "midday": "Gece yarısı, ama brunch saati",
+      "midday": "Gece yarısı, ama brunch saatinde",
       "starlight": "Şampanya var, baş ağrısı yok",
       "twilight": "Gün batımı var, güneş yanığı yok",
       "moonlight": "Smokin modu",
       "nightshade": "Eğreltiotlarının arasında pusuda",
-      "greenlight": "Doğaya dokun, içeride",
-      "sunshine": "Meyve suyu onaylı",
-      "blacklight": "Sıfır renk, sıfır dert"
+      "greenlight": "Doğaya çıkın, evden çıkmadan",
+      "sunshine": "Meyve suyu kutusu onaylı",
+      "blacklight": "Renge sıfır ilgi"
     },
     "accent": {
       "title": "Vurgu rengi",
@@ -153,9 +153,9 @@
     "thisTv": "Bu TV",
     "app": "Uygulama",
     "plays": "Neleri oynatıyor",
-    "checking": "Bu TV’nin neleri oynattığı denetleniyor…",
-    "failed": "Bu TV’nin denetimi başarısız oldu.",
-    "again": "Yeniden denetle",
+    "checking": "Bu TV’nin neleri oynattığı kontrol ediliyor…",
+    "failed": "Bu TV’nin kontrolü başarısız oldu.",
+    "again": "Yeniden kontrol et",
     "network": "Ağ",
     "address": "Adres",
     "noNetwork": "Ağ yok",

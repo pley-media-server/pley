@@ -13,12 +13,12 @@
     "addToMyList": "Listeme ekle",
     "inMyList": "Listemde",
     "trailer": "Fragman",
-    "more": "Daha fazla"
+    "more": "Diğer"
   },
   "credits": {
     "directedBy": "Yönetmen",
     "createdBy": "Yaratıcı",
-    "starring": "Oyuncular",
+    "starring": "Başrollerde",
     "partOf": "Koleksiyon: {{collection}}"
   },
   "rows": {
@@ -59,7 +59,7 @@
     "writers_other": "Senaristler",
     "andMore_one": "ve {{count}} kişi daha",
     "andMore_other": "ve {{count}} kişi daha",
-    "originalTitle": "Orijinal adı",
+    "originalTitle": "Özgün ad",
     "released": "Çıkış tarihi",
     "network": "Kanal",
     "studio": "Stüdyo",
@@ -138,11 +138,11 @@
     "dvProfile": "Profil {{profile}}",
     "dvNoBaseLayer": "uyumlu temel katman yok",
     "dvBaseLayer": "{{format}} uyumlu temel katman",
-    "dvFullLayer": "tam geliştirme katmanı",
-    "dvMinimalLayer": "minimal geliştirme katmanı",
+    "dvFullLayer": "tam iyileştirme katmanı",
+    "dvMinimalLayer": "minimal iyileştirme katmanı",
     "specials": "Özel bölümler",
     "season": "Sezon",
-    "seasonNumber": "Sezon {{number}}"
+    "seasonNumber": "{{number}}. Sezon"
   },
   "mediaInfo": {
     "file": "Dosya",
@@ -165,7 +165,7 @@
     "transfer": "Aktarım",
     "matrix": "Matris",
     "bitrate": "Bit hızı",
-    "title": "Başlık",
+    "title": "Ad",
     "channels": "Kanallar",
     "sampleRate": "Örnekleme hızı",
     "language": "Dil",
@@ -180,7 +180,7 @@
   "person": {
     "acting": "Oyunculuk",
     "directing": "Yönetmenlik",
-    "creating": "Yaratıcılık",
+    "creating": "Yaratıcı",
     "writing": "Senaristlik",
     "producing": "Yapımcılık",
     "notFound": "Kişi bulunamadı",

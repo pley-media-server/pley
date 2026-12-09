@@ -1,12 +1,12 @@
 {
-  "title": "USB sürücü",
+  "title": "USB bellek",
   "noDrive": {
-    "title": "USB sürücü yok",
-    "body": "Videolarını burada oynatmak için TV’ye bir USB sürücü takın."
+    "title": "USB bellek yok",
+    "body": "Videolarını burada oynatmak için TV’ye bir USB bellek takın."
   },
   "unreadable": {
     "title": "Bu klasör okunamıyor",
-    "body": "Sürücü çıkarılmış olabilir."
+    "body": "Bellek çıkarılmış olabilir."
   },
   "empty": {
     "title": "Burada oynatılacak bir şey yok",

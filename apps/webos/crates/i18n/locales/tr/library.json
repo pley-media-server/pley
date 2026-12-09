@@ -22,7 +22,7 @@
     "year": "Yıl"
   },
   "panel": {
-    "sortBy": "Sırala",
+    "sortBy": "Sıralama ölçütü",
     "order": "Sıra",
     "ascending": "Artan",
     "descending": "Azalan",
@@ -61,8 +61,8 @@
     "items_other": "{{count, number}} öğe",
     "collections_one": "{{count, number}} koleksiyon",
     "collections_other": "{{count, number}} koleksiyon",
-    "titles_one": "{{count, number}} yapım",
-    "titles_other": "{{count, number}} yapım"
+    "titles_one": "{{count, number}} içerik",
+    "titles_other": "{{count, number}} içerik"
   },
   "countOf": {
     "movies_one": "{{shown, number}} / {{count, number}} film",
@@ -78,7 +78,7 @@
     "missingTitle": "Bu kütüphane burada değil",
     "missingBody": "Kaldırılmış olabilir ya da bu profil onu göremiyor olabilir.",
     "emptyTitle": "Bu kütüphane boş",
-    "emptyBody": "Burada henüz bir şey yok. Sunucu ekledikçe yapımlar görünür.",
+    "emptyBody": "Burada henüz bir şey yok. Sunucu ekledikçe içerikler burada görünür.",
     "noMatchesTitle": "Eşleşme yok",
     "noMatchesBody": "Bu kütüphanede geçerli filtrelere uyan bir şey yok.",
     "recommendedFailed": "Öneriler yüklenemedi",
@@ -136,9 +136,9 @@
     "rated": "Yaş sınırı: {{value}}",
     "watched": "İzlendi",
     "unwatched": "İzlenmedi",
-    "inProgress": "İzleniyor",
-    "notInProgress": "İzlenmiyor",
-    "from": "{{value}} ve sonrası",
+    "inProgress": "Yarım kalan",
+    "notInProgress": "Yarım kalmayan",
+    "from": "Yıl: {{value}}",
     "after": "{{value}} sonrası",
     "before": "{{value}} öncesi",
     "decade": "{{value}} yılları",
@@ -151,36 +151,36 @@
         "desc": "Ada göre, Z’den A’ya"
       },
       "year": {
-        "asc": "Önce en eski",
-        "desc": "Önce en yeni"
+        "asc": "Önce en eskiler",
+        "desc": "Önce en yeniler"
       },
       "originallyAvailableAt": {
-        "asc": "Önce en erken çıkan",
-        "desc": "Önce en son çıkan"
+        "asc": "Önce ilk çıkanlar",
+        "desc": "Önce son çıkanlar"
       },
       "addedAt": {
-        "asc": "Önce ilk eklenen",
-        "desc": "Önce son eklenen"
+        "asc": "Önce ilk eklenenler",
+        "desc": "Önce son eklenenler"
       },
       "rating": {
-        "asc": "Önce en düşük puanlı",
-        "desc": "Önce en yüksek puanlı"
+        "asc": "Önce en düşük puanlılar",
+        "desc": "Önce en yüksek puanlılar"
       },
       "userRating": {
-        "asc": "Önce sizin en düşük puanladığınız",
-        "desc": "Önce sizin en yüksek puanladığınız"
+        "asc": "Önce en düşük puan verdikleriniz",
+        "desc": "Önce en yüksek puan verdikleriniz"
       },
       "lastViewedAt": {
-        "asc": "Önce en uzun süredir oynatılmayan",
-        "desc": "Önce son oynatılan"
+        "asc": "Önce en uzun süredir oynatılmayanlar",
+        "desc": "Önce son oynatılanlar"
       },
       "duration": {
-        "asc": "Önce en kısa",
-        "desc": "Önce en uzun"
+        "asc": "Önce en kısalar",
+        "desc": "Önce en uzunlar"
       },
       "viewCount": {
-        "asc": "Önce en az oynatılan",
-        "desc": "Önce en çok oynatılan"
+        "asc": "Önce en az oynatılanlar",
+        "desc": "Önce en çok oynatılanlar"
       }
     }
   }

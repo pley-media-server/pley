@@ -33,15 +33,15 @@
     "subtitleLanguage": "Altyazı dili",
     "fileDefault": "Dosyanın varsayılanı",
     "sameAsAudio": "Ses diliyle aynı",
-    "changeOnWeb": "web'de değiştirin",
-    "readOnly": "Bu sunucu uygulamanın bunları değiştirmesine izin vermiyor: web'de değiştirin",
+    "changeOnWeb": "web’de değiştirin",
+    "readOnly": "Bu sunucu uygulamanın bunları değiştirmesine izin vermiyor: web’de değiştirin",
     "saved": "Kaydedildi",
     "history": "İzleme geçmişi",
     "sortLibraries": "Kütüphaneleri sırala",
     "sortLibrariesValue": "Sizin sıranız, tüm cihazlarınızda",
     "alwaysStartAs": "Her zaman bu profille başla",
     "usedLast": "Son kullanılan profil",
-    "manageWeb": "Hesabınızı web'de yönetin",
+    "manageWeb": "Hesabınızı web’de yönetin",
     "manageWebValue": "Ad, resim, parola, PIN, iki adımlı doğrulama, cihazlar ve uygulamalar"
   },
   "subtitleModes": {
@@ -55,13 +55,13 @@
     "alwaysHint": "Dilinizde altyazı varsa her zaman açılır."
   },
   "web": {
-    "title": "Hesabınızı web'de yönetin",
+    "title": "Hesabınızı web’de yönetin",
     "body": "Kodu telefonunuzla tarayın ya da aynı ağdaki bir telefon veya bilgisayarda bu adrese gidin:"
   },
   "signOut": {
     "title": "Oturum kapatılsın mı?",
     "body": "{{server}} sunucusundaki oturumunuz kapatılacak.",
-    "intro": "Bu TV'nin {{server}} sunucusundaki oturumunu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekecek."
+    "intro": "Bu TV’nin {{server}} sunucusundaki oturumunu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekecek."
   },
   "playback": {
     "quality": "Kalite",
@@ -76,10 +76,10 @@
     "detailsHint": "Bir videonun nasıl oynatıldığını (doğrudan, remux veya dönüştürme) üzerinde göster"
   },
   "audio": {
-    "intro": "Çevresel sesi TV'nize veya alıcınıza gönderin ya da burada çözün.",
+    "intro": "Çevresel sesi TV’nize veya alıcınıza gönderin ya da burada çözün.",
     "dtsHd": "DTS-HD ve DTS:X",
     "auto": "Otomatik",
-    "autoHint": "TV'nin veya alıcının oynattığını söylediği gibi",
+    "autoHint": "TV’nin veya alıcının oynattığını söylediği gibi",
     "on": "Açık",
     "onHint": "Her zaman doğrudan geçir",
     "off": "Kapalı",
@@ -103,21 +103,21 @@
       "darkBox": "Koyu kutu"
     },
     "fonts": {
-      "sans": "Sans serif",
-      "serif": "Serif",
+      "sans": "Serifsiz",
+      "serif": "Serifli",
       "monospace": "Eş aralıklı",
       "casual": "Gündelik"
     },
     "positions": {
-      "bottom": "Alt",
+      "bottom": "Altta",
       "raised": "Yükseltilmiş",
-      "higher": "Daha yüksek",
-      "highest": "En yüksek"
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
     }
   },
   "appearance": {
     "theme": "Tema",
-    "themeHint": "Pley'in bu TV'de size nasıl göründüğü. Her profil kendi temasını saklar.",
+    "themeHint": "Pley’in bu TV’de size nasıl göründüğü. Her profil kendi temasını saklar.",
     "accent": "Vurgu rengi",
     "accentHint": "Düğmeleri, bağlantıları ve öne çıkan diğer öğeleri etkiler.",
     "own": "Varsayılan",
@@ -138,8 +138,8 @@
       "starlight": "Şampanya var, baş ağrısı yok",
       "twilight": "Gün batımı var, güneş yanığı yok",
       "moonlight": "Smokin modu",
-      "nightshade": "Eğrelti otlarının arasında pusuda",
-      "greenlight": "Doğaya çık, evden çıkmadan",
+      "nightshade": "Eğreltiotlarının arasında pusuda",
+      "greenlight": "Doğaya çıkın, evden çıkmadan",
       "sunshine": "Meyve suyu kutusu onaylı",
       "blacklight": "Renge sıfır ilgi"
     },
@@ -153,17 +153,17 @@
     }
   },
   "server": {
-    "value": "Bu TV'nin kullandığı sunucu",
+    "value": "Bu TV’nin kullandığı sunucu",
     "unknown": "Sunucu yok",
     "switch": "Sunucu değiştir"
   },
   "diagnostics": {
     "open": "Tanılamayı aç",
-    "openValue": "Bu TV'nin neleri çözüp gösterdiği ve nedeni"
+    "openValue": "Bu TV’nin neleri çözüp gösterdiği ve nedeni"
   },
   "about": {
     "version": "Sürüm",
     "licences": "Açık kaynak lisansları",
-    "credits": "Katkıda bulunanlar"
+    "credits": "Emeği geçenler"
   }
 }

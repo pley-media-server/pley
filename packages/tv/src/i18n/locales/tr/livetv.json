@@ -46,10 +46,10 @@
   },
   "page": {
     "notOpen": "Canlı TV bu profile açık değil",
-    "notOpenHint": "Bir yönetici, web'deki Pley'den açabilir: Ayarlar → Canlı TV.",
+    "notOpenHint": "Bir yönetici, web’deki Pley’den açabilir: Ayarlar → Canlı TV.",
     "didntLoad": "Canlı TV yüklenemedi",
-    "setUpTitle": "Canlı TV'yi web'de kurun",
-    "setUpHint": "IPTV sağlayıcınızın çalma listesini ya da Xtream Codes hesabını web'deki Pley'e ekleyin: Ayarlar → Canlı TV. Kanalları ve yayın akışı burada görünür.",
+    "setUpTitle": "Canlı TV’yi web’de kurun",
+    "setUpHint": "IPTV sağlayıcınızın çalma listesini ya da Xtream Codes hesabını web’deki Pley’e ekleyin: Ayarlar → Canlı TV. Kanalları ve yayın akışı burada görünür.",
     "noChannelsTitle": "Henüz kanal yok",
     "noChannelsHint": "Bir yönetici IPTV sağlayıcısı ekleyince kanallar burada görünür.",
     "channelCount_one": "{{count, number}} kanal",
@@ -62,7 +62,7 @@
     "noMatchHint": "Hiçbir kanalın adında, numarasında ya da şu anki programında “{{search}}” geçmiyor.",
     "empty": "Burada kanal yok",
     "emptyHint": "Bu grupta gösterilecek kanal yok.",
-    "searchAgain": "Tekrar ara"
+    "searchAgain": "Yeniden ara"
   },
   "program": {
     "episode": "S{{season}} B{{episode}}",
@@ -93,7 +93,7 @@
     "liveName": "{{name}}, canlı",
     "previousChannel": "Önceki kanal",
     "nextChannel": "Sonraki kanal",
-    "watchAgain": "Tekrar izle",
+    "watchAgain": "Yeniden izle",
     "otherChannels": "Diğer kanallar",
     "next": "Sıradaki  {{time}} · {{title}}",
     "connectionsWatching_one": "Tek bağlantıyı kullanan:",
@@ -122,9 +122,9 @@
     "notPlaying": "{{channel}} oynatılmıyor",
     "didntStart": "{{channel}} başlamadı",
     "olderTitle": "Canlı TV için sunucuda daha yeni bir Pley gerekiyor",
-    "olderMessage": "Bu sunucu canlı kanalları TV'nin kendi oynatıcısına gönderemiyor. Sunucudaki Pley'i güncelleyin, sonra tekrar deneyin.",
+    "olderMessage": "Bu sunucu canlı kanalları TV’nin kendi oynatıcısına gönderemiyor. Sunucudaki Pley’i güncelleyin, sonra tekrar deneyin.",
     "channelStopped": "{{channel}} durdu",
-    "playerSaid": "TV'nin oynatıcısının bildirdiği: {{detail}}",
+    "playerSaid": "TV’nin oynatıcısının bildirdiği: {{detail}}",
     "startedLate": "zamanında başlamadı",
     "streamEnded": "akış sona erdi",
     "stalled": "takıldı"

@@ -8,9 +8,9 @@
     "failed": "Canlı TV yüklenemedi",
     "retry": "Tekrar dene",
     "notAllowedTitle": "Canlı TV bu profile açık değil",
-    "notAllowedBody": "Bir yönetici Pley'in web uygulamasında Ayarlar → Canlı TV altından açabilir.",
+    "notAllowedBody": "Bir yönetici Pley’in web uygulamasında Ayarlar → Canlı TV altından açabilir.",
     "noneTitle": "Henüz kanal yok",
-    "noneBody": "Bir yönetici Pley'in web uygulamasında bir IPTV sağlayıcısı eklediğinde kanallar burada görünür.",
+    "noneBody": "Bir yönetici Pley’in web uygulamasında bir IPTV sağlayıcısı eklediğinde kanallar burada görünür.",
     "noMatch": "Bu grupta kanal yok.",
     "search": "Ara",
     "noMatchTitle": "Eşleşen kanal yok",
@@ -70,9 +70,9 @@
     "searchChannels": "Kanal ara",
     "live": "Canlı",
     "radio": "Yalnızca ses",
-    "hint": "▲▼ kanal değiştir · kanallar için OK · daha fazlası için OK tuşunu basılı tut",
+    "hint": "▲▼ kanal değiştir · kanallar için OK · daha fazlası için OK tuşunu basılı tutun",
     "retry": "Tekrar dene",
-    "watchAgain": "Tekrar izle",
+    "watchAgain": "Yeniden izle",
     "otherChannels": "Diğer kanallar",
     "backToGuide": "Yayın akışına dön",
     "noChannel": "{{number}} numaralı kanal yok",
@@ -80,8 +80,8 @@
     "someoneElse": "Başka biri",
     "people_one": "{{count}} kişi",
     "people_other": "{{count}} kişi",
-    "connectionsWatching_one": "Tek bağlantısını kullanan:",
-    "connectionsWatching_other": "{{count}} bağlantısını kullananlar:",
+    "connectionsWatching_one": "Tek bağlantıyı kullanan:",
+    "connectionsWatching_other": "{{count}} bağlantıyı kullananlar:",
     "takeOver": "Bunun yerine burada izle",
     "noneToTake": "Zaten izlenen bir kanala katılabilir ya da biri durdurulduğunda tekrar deneyebilirsiniz."
   },
@@ -103,10 +103,10 @@
     "unavailable": "{{channel}} oynatılmıyor",
     "didNotStart": "{{channel}} başlamadı",
     "olderTitle": "Canlı TV için sunucuda daha yeni bir Pley gerekiyor",
-    "olderBody": "Bu sunucu canlı kanalları TV'nin kendi oynatıcısına gönderemiyor. Sunucudaki Pley'i güncelleyip tekrar deneyin."
+    "olderBody": "Bu sunucu canlı kanalları TV’nin kendi oynatıcısına gönderemiyor. Sunucudaki Pley’i güncelleyip tekrar deneyin."
   },
   "engine": {
-    "said": "TV'nin oynatıcısı şunu söyledi: {{detail}}",
+    "said": "TV’nin oynatıcısı şunu söyledi: {{detail}}",
     "late": "zamanında başlamadı",
     "ended": "akış sona erdi",
     "stalled": "takıldı"

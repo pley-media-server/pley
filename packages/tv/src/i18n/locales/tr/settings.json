@@ -43,15 +43,15 @@
     "subtitles": "Altyazılar",
     "subtitleLanguage": "Altyazı dili",
     "sameAsAudio": "Ses diliyle aynı",
-    "changeOnWeb": "web'de değiştirin",
-    "readOnly": "Bu sunucu, uygulamanın bunları değiştirmesine izin vermiyor: web'de değiştirin",
+    "changeOnWeb": "web’de değiştirin",
+    "readOnly": "Bu sunucu, uygulamanın bunları değiştirmesine izin vermiyor: web’de değiştirin",
     "history": "İzleme geçmişi",
     "sortLibraries": "Kütüphaneleri sırala",
     "sortNeedsNewer": "Sunucuda daha yeni bir Pley gerekiyor",
     "yourOrder": "Sıralamanız, tüm cihazlarınızda",
     "alwaysStartAs": "Her zaman bu profille başla",
     "usedLast": "Son kullanılan profil",
-    "web": "Hesabınızı web'de yönetin",
+    "web": "Hesabınızı web’de yönetin",
     "webHint": "Ad, resim, parola, PIN, iki adımlı doğrulama, cihazlar ve uygulamalar"
   },
   "modes": {
@@ -84,16 +84,16 @@
     "detailsHint": "Bir videonun nasıl oynatıldığını (doğrudan, remux ya da dönüştürme) videonun üzerinde göster",
     "player": "Oynatıcı",
     "playerAuto": "Otomatik",
-    "playerAutoHint": "AVPlay; AVPlay'in bir dosyada ileri saramadığı yerde TV'nin web oynatıcısı",
+    "playerAutoHint": "AVPlay; AVPlay’in bir dosyada ileri saramadığı yerde TV’nin web oynatıcısı",
     "playerAvplay": "Yalnızca AVPlay",
-    "playerAvplayHint": "Her video için Samsung'un AVPlay'i, eskisi gibi"
+    "playerAvplayHint": "Her video için Samsung’un AVPlay’i, eskisi gibi"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus ve Atmos her zaman doğrudan aktarılır. Alıcınız destekliyorsa bunları açın; aksi halde Pley bunları dönüştürür.",
-    "truehd": "Dolby TrueHD'yi doğrudan aktar",
-    "truehdHint": "Yalnızca TV'den TrueHD alan bir alıcıyla",
-    "dts": "DTS'yi doğrudan aktar",
-    "dtsHint": "Yalnızca TV'den DTS alan bir alıcıyla"
+    "truehd": "Dolby TrueHD’yi doğrudan aktar",
+    "truehdHint": "Yalnızca TV’den TrueHD alan bir alıcıyla",
+    "dts": "DTS’yi doğrudan aktar",
+    "dtsHint": "Yalnızca TV’den DTS alan bir alıcıyla"
   },
   "display": {
     "size": "Altyazı boyutu",
@@ -109,13 +109,13 @@
     "font": "Altyazı yazı tipi",
     "fonts": {
       "default": "Varsayılan",
-      "serif": "Serif",
+      "serif": "Serifli",
       "mono": "Eş aralıklı",
       "casual": "Gündelik"
     },
     "position": "Altyazı konumu",
     "positions": {
-      "bottom": "Alt",
+      "bottom": "Altta",
       "raised": "Biraz yukarıda",
       "higher": "Daha yukarıda",
       "highest": "En yukarıda"
@@ -125,13 +125,13 @@
   },
   "server": {
     "none": "Sunucu yok",
-    "thisTv": "Bu TV'nin kullandığı sunucu",
+    "thisTv": "Bu TV’nin kullandığı sunucu",
     "switch": "Sunucu değiştir"
   },
   "diagnostics": {
     "title": "Tanılama",
     "open": "Tanılamayı aç",
-    "openHint": "Bu TV'nin neleri çözüp gösterdiği ve nedenleri",
+    "openHint": "Bu TV’nin neleri çözüp gösterdiği ve nedenleri",
     "app": "Uygulama",
     "model": "Model",
     "system": "Sistem",
@@ -146,9 +146,9 @@
     "line": "{{label}}: {{value}}",
     "thisTv": "Bu TV",
     "plays": "Neleri oynatır",
-    "checking": "Bu TV'nin neleri oynattığı kontrol ediliyor…",
-    "failed": "Bu TV'nin kontrolü başarısız oldu.",
-    "again": "Tekrar kontrol et",
+    "checking": "Bu TV’nin neleri oynattığı kontrol ediliyor…",
+    "failed": "Bu TV’nin kontrolü başarısız oldu.",
+    "again": "Yeniden kontrol et",
     "caps": {
       "tv": "TV: {{model}}",
       "tvFirmware": "TV: {{model}} (donanım yazılımı {{firmware}})",
@@ -171,14 +171,14 @@
     "credits": "Emeği geçenler"
   },
   "signOut": {
-    "intro": "Bu TV'de sunucudaki oturumu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir.",
-    "introServer": "Bu TV'de {{server}} sunucusundaki oturumu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir.",
+    "intro": "Bu TV’de sunucudaki oturumu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir.",
+    "introServer": "Bu TV’de {{server}} sunucusundaki oturumu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir.",
     "button": "Oturumu kapat",
     "title": "Oturum kapatılsın mı?",
     "body": "Bu TV, {{server}} sunucusundaki oturumu kapatır."
   },
   "web": {
-    "title": "Hesabınızı web'de yönetin",
+    "title": "Hesabınızı web’de yönetin",
     "body": "Kodu telefonunuzla tarayın ya da aynı ağdaki bir telefon veya bilgisayarda bu adrese gidin:"
   },
   "history": {
@@ -193,7 +193,7 @@
   },
   "theme": {
     "title": "Tema",
-    "hint": "Pley'in bu TV'de size nasıl göründüğü. Her profilin kendi teması olur.",
+    "hint": "Pley’in bu TV’de size nasıl göründüğü. Her profilin kendi teması olur.",
     "names": {
       "midnight": "Gece yarısı",
       "midday": "Öğle",
@@ -207,18 +207,18 @@
     },
     "about": {
       "midnight": "Işıklar kapalı, patlamış mısır hazır",
-      "midday": "Gece yarısı, ama brunch saati",
-      "starlight": "Şampanya var, akşamdan kalmalık yok",
+      "midday": "Gece yarısı, ama brunch saatinde",
+      "starlight": "Şampanya var, baş ağrısı yok",
       "twilight": "Gün batımı var, güneş yanığı yok",
       "moonlight": "Smokin modu",
       "nightshade": "Eğreltiotlarının arasında pusuda",
-      "greenlight": "Çimlere dokun, içeriden",
+      "greenlight": "Doğaya çıkın, evden çıkmadan",
       "sunshine": "Meyve suyu kutusu onaylı",
       "blacklight": "Renge sıfır ilgi"
     },
     "accent": {
       "title": "Vurgu rengi",
-      "hint": "Düğmeleri, bağlantıları ve diğer odak öğelerini etkiler.",
+      "hint": "Düğmeleri, bağlantıları ve öne çıkan diğer öğeleri etkiler.",
       "own": "Varsayılan",
       "names": {
         "sky": "Gökyüzü",

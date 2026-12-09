@@ -7,7 +7,7 @@
     "subtitles": "Altyazılar",
     "audio": "Ses",
     "quality": "Kalite",
-    "chapters": "Bölümler",
+    "chapters": "Sahneler",
     "info": "Bilgi",
     "speed": "Hız"
   },
@@ -33,8 +33,8 @@
   },
   "subtitles": {
     "off": "Kapalı",
-    "offToast": "Altyazılar kapalı",
-    "shown": "Altyazılar: {{track}}",
+    "offToast": "Altyazı kapalı",
+    "shown": "Altyazı: {{track}}",
     "failed": "Bu altyazılar yüklenemedi.",
     "sync": "Eşitleme",
     "syncHint": "OK sıfırlar"
@@ -51,25 +51,25 @@
       "huge": "Çok büyük"
     },
     "positions": {
-      "bottom": "Alt",
+      "bottom": "Altta",
       "raised": "Yükseltilmiş",
-      "higher": "Daha yüksek",
-      "highest": "En yüksek"
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
     },
     "backgrounds": {
       "none": "Yok",
       "darkBox": "Koyu kutu"
     },
     "fonts": {
-      "sansSerif": "Sans serif",
-      "serif": "Serif",
+      "sansSerif": "Serifsiz",
+      "serif": "Serifli",
       "monospace": "Eş aralıklı",
       "casual": "Gündelik"
     }
   },
   "audio": {
     "delay": "Ses gecikmesi",
-    "notOffered": "Bu TV'nin oynatıcısı {{chosen}} sunmuyor: {{playing}} çalıyor"
+    "notOffered": "Bu TV’nin oynatıcısı {{chosen}} sunmuyor: {{playing}} çalıyor"
   },
   "quality": {
     "original": "Orijinal",
@@ -112,7 +112,7 @@
     "subtitles": "Altyazılar",
     "speed": "Hız",
     "network": "TV ağ hızı",
-    "burnedIn": "Görüntüye gömülü",
+    "burnedIn": "Görüntüye işlenmiş",
     "toneMapped": "SDR ({{method}} ile ton eşlemeli)",
     "realTime": "{{speed}}× gerçek zaman",
     "realTimeReady": "{{speed}}× gerçek zaman · {{seconds}} sn hazır",
@@ -140,7 +140,7 @@
     "shown": "Gösterilen",
     "fromServerText": "Sunucudan metin",
     "fromServerPictures": "Sunucudan resimler",
-    "burnedInByServer": "Sunucu tarafından görüntüye gömülü",
+    "burnedInByServer": "Sunucu tarafından görüntüye işlenmiş",
     "convertsTo": "Dönüştürülen biçim",
     "bitrate": "Bit hızı",
     "decoder": "Kod çözücü",
@@ -161,8 +161,8 @@
   },
   "chapters": {
     "word": "Bölüm",
-    "numbered": "Bölüm {{number}}",
-    "named": "Bölüm {{number}} · {{name}}"
+    "numbered": "Sahne {{number}}",
+    "named": "Sahne {{number}} · {{name}}"
   },
   "spoken": {
     "position": "{{elapsed}}, toplam {{duration}}",
@@ -179,14 +179,14 @@
   },
   "cast": {
     "nothingToPlay": "Oynatılacak bir şey yok",
-    "switchFailed": "Kumandanın profiline geçilemedi",
-    "playingFrom": "Oynatılan cihaz: {{device}}",
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi",
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
     "anotherDevice": "başka bir cihaz"
   },
   "remote": {
     "paused": "Duraklatıldı",
     "playing": "Oynatılıyor",
-    "jumpedTo": "Atlandı: {{time}}",
+    "jumpedTo": "Atlanan konum: {{time}}",
     "audio": "Ses: {{track}}",
     "quality": "Kalite: {{quality}}"
   },
@@ -199,10 +199,10 @@
     "stuck": "Bu video bu cihazda oynatılmıyor: her seferinde aynı yerde duruyor.",
     "short": "Bu video, oynatılacağı noktadan önce bitiyor.",
     "stopped": "Oynatma durdu ve yeniden başlatılamadı.",
-    "network": "Sunucunun açık olduğundan ve bu cihazın onun ağında olduğundan emin olun.",
+    "network": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
     "failed": "Oynatma başarısız oldu ({{details}}).",
     "noFile": "Bu öğenin oynatılacak dosyası yok.",
-    "serverTooOld": "Bu sunucu bu TV'de oynatmak için çok eski: sunucuyu güncelleyin."
+    "serverTooOld": "Bu sunucu bu TV’de oynatmak için çok eski: sunucuyu güncelleyin."
   },
   "stopped": {
     "byAdmin": "Oynatma sunucunun yöneticisi tarafından durduruldu.",

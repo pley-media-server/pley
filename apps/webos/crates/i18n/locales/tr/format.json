@@ -124,7 +124,7 @@
     "transfer": "Aktarım",
     "matrix": "Matris",
     "bitrate": "Bit hızı",
-    "title": "Başlık",
+    "title": "Ad",
     "channels": "Kanallar",
     "sampleRate": "Örnekleme hızı",
     "language": "Dil",
@@ -139,7 +139,7 @@
     "dvProfile": "Profil {{profile}}",
     "noBaseLayer": "uyumlu temel katman yok",
     "baseLayer": "{{range}} uyumlu temel katman",
-    "fullLayer": "tam geliştirme katmanı",
-    "minimalLayer": "minimal geliştirme katmanı"
+    "fullLayer": "tam iyileştirme katmanı",
+    "minimalLayer": "minimal iyileştirme katmanı"
   }
 }

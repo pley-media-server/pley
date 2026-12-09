@@ -7,8 +7,8 @@
     "enterAddress": "Adres girin",
     "searchNetwork": "Bu ağda ara",
     "forgetHint": "Kayıtlı bir sunucuyu unutmak için üzerinde OK’e basılı tutun.",
-    "checkingRange": "{{subnet}}1-254 denetleniyor…",
-    "checkingNetwork": "Bu ağ denetleniyor…",
+    "checkingRange": "{{subnet}}1-254 kontrol ediliyor…",
+    "checkingNetwork": "Bu ağ kontrol ediliyor…",
     "looking": "Ağınızda Pley aranıyor…",
     "noneFound": "Sunucu bulunamadı. Bu TV’nin ve sunucunun aynı ağda olduğundan emin olun.",
     "forgetTitle": "{{name}} unutulsun mu?",
@@ -24,15 +24,15 @@
     "title": "Sunucunuzun adresini girin",
     "placeholder": "192.168.1.20 ya da pley.example.com",
     "connect": "Bağlan",
-    "checking": "Denetleniyor…",
+    "checking": "Kontrol ediliyor…",
     "port": "Varsayılan olarak {{port}} numaralı bağlantı noktası kullanılır."
   },
   "problem": {
-    "unencrypted": "{{address}} şifrelenmemiş: izledikleriniz yolda okunabilir. Varsa https adresini kullanın ya da yine de devam etmek için Bağlan’a tekrar basın."
+    "unencrypted": "{{address}} şifrelenmemiş: izledikleriniz yolda okunabilir. Varsa https adresini kullanın ya da yine de devam etmek için Bağlan’a yeniden basın."
   },
   "link": {
     "title": "Pley’de oturum açın",
-    "changeServer": "Sunucuyu değiştir",
+    "changeServer": "Sunucu değiştir",
     "scan": "Kodu telefonunuzla tarayın",
     "goTo": "ya da şu adrese gidin",
     "enterCode": "ve bu kodu girin",
@@ -42,7 +42,7 @@
     "scanCamera": "Telefonunuzun kamerasıyla tarayın",
     "gettingCode": "Kod alınıyor…",
     "waiting": "Onay bekleniyor…",
-    "retrying": "Sunucuya ulaşılamıyor. {{seconds}} sn sonra tekrar denenecek",
+    "retrying": "Sunucuya ulaşılamıyor. {{seconds}} sn sonra yeniden denenecek",
     "declined": "İstek reddedildi",
     "expired": "Kodun süresi doldu: yenisi için OK’e basın",
     "signedInAs": "Oturum açan: {{name}}",
