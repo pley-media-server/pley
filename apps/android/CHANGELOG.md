@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Turkish (Türkçe).
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
