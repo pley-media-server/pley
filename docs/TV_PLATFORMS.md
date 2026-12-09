@@ -450,7 +450,7 @@ also what waits for them, in red while some failed.
 
 ### Language
 
-The app is in English, French, Spanish, German, Polish and Chinese
+The app is in English, French, Spanish, German, Polish, Turkish and Chinese
 ([API.md](API.md#language)): the account's language, else the one picked on
 this TV, else the TV's, else the server's, else English. Simplified and
 Traditional Chinese are separate languages: a `zh-Hans` or plain `zh` tag
@@ -464,7 +464,7 @@ apps.
   by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it, Left and Right don't. OK opens a side panel:
   Automatic, with what that is on this TV (its language, else the
   server's, else English), then English, Français, Español, Deutsch,
-  Polski, 简体中文 and 繁體中文, the choice in force checked. A choice shows at once and is kept on the TV
+  Polski, Türkçe, 简体中文 and 繁體中文, the choice in force checked. A choice shows at once and is kept on the TV
   (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's
   own language comes first, and its Automatic is this choice.
 - **The TV's language:** what Tizen's system information says
@@ -485,7 +485,7 @@ apps.
 - **Settings → Profile → Language:** Automatic, with what that is on
   this TV: the one picked with the globe, else its language, or the
   server's on a TV in a language Pley doesn't have; then English, Français,
-  Español, Deutsch, Polski, 简体中文 and 繁體中文, each named in itself. A choice is the profile's on all its
+  Español, Deutsch, Polski, Türkçe, 简体中文 and 繁體中文, each named in itself. A choice is the profile's on all its
   devices (`PUT /api/me/language`). A Pley from before languages keeps no
   account's language (its `GET /api/server` names none, and the route
   answers 404 or 405): there the row is this TV's, as the globe picks it,
@@ -498,16 +498,19 @@ apps.
   their order from the TV's region, and dates and times follow Settings'
   Date format and Time format ([Dates and times](#dates-and-times)). The
   TVs' engines have no `Intl.PluralRules`: the plural forms of English,
-  French, Spanish, German and Polish are written in the app, as CLDR has
-  them (Polish has four: `one`, `few`, `many` and `other`; German counts as
-  English does); Chinese has only
+  French, Spanish, German, Polish and Turkish are written in the app, as
+  CLDR has them (Polish has four: `one`, `few`, `many` and `other`; German
+  and Turkish count as English does); Chinese has only
   `other`.
+- **Capitals:** the app capitalises a sentence's first letter, and puts a
+  reason inside a sentence with a small one, by the rules of the language
+  shown: Turkish's i is İ as a capital, and its I is ı as a small letter.
 - **Letters:** the app packages Roboto's Latin and Latin Extended subsets,
-  so Polish's ą, ę, ł, ś and ż are drawn in Roboto like the rest; Chinese
-  is drawn in the TV's own fonts.
+  so Polish's ą, ę, ł, ś and ż and Turkish's ğ, ş and İ are drawn in
+  Roboto like the rest; Chinese is drawn in the TV's own fonts.
 - **The words** are in `packages/tv/src/i18n/locales/<language>/<area>.json`,
   in the web app's format (`{{name}}`, `_one`, `_few`, `_many`, `_other`),
-  all seven languages in the app's script. A key is typed from the English
+  all eight languages in the app's script. A key is typed from the English
   files, so a wrong one fails the type check; English stands in for a word
   missing elsewhere, and the tests check every language has every word.
 
@@ -643,7 +646,7 @@ its packages into the SDK by hand and it runs on WHPX.
 |---|---|
 | `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)) |
 | `state.ts`, `platform.ts` | What the TV keeps (servers, sign-ins, settings, a per-install id, what requests are for the profile, the language shown last); what the app's shell provides |
-| `i18n/` | The words in English, French, Spanish, German, Polish and Chinese, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
+| `i18n/` | The words in English, French, Spanish, German, Polish, Turkish and Chinese, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
 | `requests.ts` | Requests' words and rules: badges, a title's one main action, the season picker, stages, what may be done to a request, the server's answers |
 | `ui/focus.ts`, `ui/input.ts`, `ui/keys.ts` | Focus, remote keys, a pointer and its wheel |
 | `ui/themes.ts`, `ui/theme.css` | The themes and accents from `packages/themes/themes.json`, as the app's colors; the styles that draw in them |

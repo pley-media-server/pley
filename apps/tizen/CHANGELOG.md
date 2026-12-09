@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley is also in Turkish, picked with the globe or under Settings →
+  Profile → Language.
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and

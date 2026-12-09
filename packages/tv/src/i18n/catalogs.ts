@@ -5,7 +5,7 @@
  * here and as a file in every language's folder; the test
  * (test/i18n.test.ts) fails on one left out.
  *
- * All seven languages are in the app's script, a TV app's files being on
+ * All eight languages are in the app's script, a TV app's files being on
  * the TV; the build writes them as strings for JSON.parse
  * (build/build-app.mjs), which the TVs' engines read faster than code.
  */
@@ -54,6 +54,15 @@ import plPlayer from "./locales/pl/player.json";
 import plRequests from "./locales/pl/requests.json";
 import plSettings from "./locales/pl/settings.json";
 import plShell from "./locales/pl/shell.json";
+import trBrowse from "./locales/tr/browse.json";
+import trCommon from "./locales/tr/common.json";
+import trFormat from "./locales/tr/format.json";
+import trLivetv from "./locales/tr/livetv.json";
+import trOnboarding from "./locales/tr/onboarding.json";
+import trPlayer from "./locales/tr/player.json";
+import trRequests from "./locales/tr/requests.json";
+import trSettings from "./locales/tr/settings.json";
+import trShell from "./locales/tr/shell.json";
 import zhCNBrowse from "./locales/zh-CN/browse.json";
 import zhCNCommon from "./locales/zh-CN/common.json";
 import zhCNFormat from "./locales/zh-CN/format.json";
@@ -162,12 +171,25 @@ const de: Words = {
   shell: deShell,
 };
 
-export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; "zh-CN": Words; "zh-TW": Words } = {
+const tr: Words = {
+  browse: trBrowse,
+  common: trCommon,
+  format: trFormat,
+  livetv: trLivetv,
+  onboarding: trOnboarding,
+  player: trPlayer,
+  requests: trRequests,
+  settings: trSettings,
+  shell: trShell,
+};
+
+export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; tr: Words; "zh-CN": Words; "zh-TW": Words } = {
   en,
   fr,
   es,
   de,
   pl,
+  tr,
   "zh-CN": zhCN,
   "zh-TW": zhTW,
 };
