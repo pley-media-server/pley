@@ -1931,9 +1931,8 @@ pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Durat
     let result = tokio::time::timeout(timeout, run).await;
     // The log is read only when FFmpeg ended by itself, and for a while.
     // Out of time, over the most kept or its output unreadable, it's
-    // stopped with what it started (the kill isn't waited on) and its log
-    // isn't waited for: a program it started may hold it open until that
-    // ends (never, if it hangs).
+    // stopped with what it started and its log isn't waited for: a program
+    // it started may hold it open until that ends (never, if it hangs).
     let stderr = if matches!(result, Ok(Ok(Some(_)))) {
         match tokio::time::timeout(CAPTURE_DRAIN_WAIT, &mut log).await {
             Ok(Ok(Ok(log))) => String::from_utf8_lossy(&log).trim().to_owned(),
@@ -1942,6 +1941,9 @@ pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Durat
     } else {
         tree.kill();
         let _ = child.start_kill();
+        // Its end is waited for, a while: until then, on Windows, the
+        // caller can't remove the files it wrote (a pass's `.part`).
+        let _ = tokio::time::timeout(CAPTURE_DRAIN_WAIT, child.wait()).await;
         String::new()
     };
     log.abort();
@@ -2278,15 +2280,38 @@ mod tests {
     #[tokio::test]
     async fn a_program_left_holding_the_output_doesnt_hold_up_a_capture() {
         // It ends at once, but what it started holds its output and log
-        // open for 10 s (on Windows, `ping` takes them however its own
+        // open for 30 s (on Windows, `ping` takes them however its own
         // output is sent).
         let dir = crate::testing::tempdir();
         let path =
-            program(dir.path(), "echo made\nsleep 10 &", "echo made\nstart /b ping -n 11 127.0.0.1 > nul\nexit /b 0");
+            program(dir.path(), "echo made\nsleep 30 &", "echo made\nstart /b ping -n 31 127.0.0.1 > nul\nexit /b 0");
         let started = Instant::now();
         let (out, _) = run_capture(crate::util::command(path), Duration::from_secs(30)).await.unwrap();
         assert_eq!(String::from_utf8_lossy(&out).trim(), "made");
-        assert!(started.elapsed() < Duration::from_secs(6), "{:?}", started.elapsed());
+        assert!(started.elapsed() < Duration::from_secs(15), "{:?}", started.elapsed());
+    }
+
+    /// A stopped capture has let go of what it wrote by the time it returns,
+    /// so its caller can remove it: on Windows a file a program still holds
+    /// can't be.
+    #[tokio::test]
+    async fn a_stopped_capture_has_let_go_of_its_files() {
+        let dir = crate::testing::tempdir();
+        let held = dir.path().join("held.part");
+        let cmd = if cfg!(windows) {
+            let mut cmd = crate::util::command("powershell");
+            let open = format!("$f = [IO.File]::Open('{}', 'Create'); Start-Sleep 30", held.display());
+            cmd.args(["-NoProfile", "-NonInteractive", "-Command", &open]);
+            cmd
+        } else {
+            let mut cmd = crate::util::command("sh");
+            cmd.args(["-c", &format!("exec sleep 30 > '{}'", held.display())]);
+            cmd
+        };
+        let result = run_capture(cmd, Duration::from_secs(5)).await;
+        assert!(matches!(result, Err(ApiError::Timeout(_))), "{result:?}");
+        assert!(held.exists(), "the program never opened the file");
+        std::fs::remove_file(&held).unwrap();
     }
 
     /// A stop takes what the program started with it. (Windows's job

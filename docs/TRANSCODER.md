@@ -925,7 +925,8 @@ N of them use the slowest that makes 2 N times real time alone.
   (the real FFmpeg behind a wrapper script): it leads a process group of its
   own on Unix and has a kill-on-close job object of its own on Windows. Once
   it ends by itself, the rest of its output and log is waited for 2 s at
-  most.
+  most; once stopped, its end is, so that on Windows the files it wrote can
+  be removed.
 - On shutdown (a signal, or stdin closed with `--exit-with-parent`) all jobs
   are stopped, then open requests get 5 s to finish.
 
