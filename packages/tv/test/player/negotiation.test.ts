@@ -2817,6 +2817,31 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
       c.close();
     });
 
+    it("names how both players failed the seek in the remux's request when <video> can't open the file there", async () => {
+      vi.useFakeTimers();
+      const w = world(item(file()), remuxed);
+      w.engine.switchable = true;
+      const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+      c.start();
+      await vi.advanceTimersByTimeAsync(50);
+      shown(w);
+      c.seekTo(1_200_000);
+      w.engine.listener?.seekFailed?.(1_200_000, false, "SEEK_ERROR_PLAYER_ERROR_INVALID_OPERATION");
+      w.engine.player = "video";
+      await vi.advanceTimersByTimeAsync(50);
+      expect(w.engine.switchedAt).toEqual([1_200_000]);
+      expect(w.requests.length).toBe(1);
+      w.engine.listener?.seekFailed?.(1_200_000, false, "VIDEO_NOT_OPENED");
+      await vi.advanceTimersByTimeAsync(50);
+      expect(w.requests.at(-1)).toMatchObject({
+        start_ms: 1_200_000,
+        mode: "remux",
+        fallback_reason: "seek_refused",
+        player_error: "SEEK_ERROR_PLAYER_ERROR_INVALID_OPERATION_THEN_VIDEO_NOT_OPENED",
+      });
+      c.close();
+    });
+
     it("doesn't take <video> failing to open the file after a newer seek for its refusal, and remuxes at the newer place", async () => {
       const { w, c } = await switched();
       c.seekTo(2_400_000);

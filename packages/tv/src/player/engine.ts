@@ -95,6 +95,16 @@ export function seekError(name: string): SeekFailure {
   return /^[A-Za-z][A-Za-z0-9_]{0,52}$/.test(name) ? `SEEK_ERROR_${name}` : "SEEK_ERROR";
 }
 
+/**
+ * One seek's failures on the TV's two players, the first's before the
+ * other's (`SEEK_ERROR_…_THEN_VIDEO_NOT_OPENED`): the log says why AVPlay
+ * gave it up as well as why <video> did. Cut to the 64 the server keeps.
+ */
+export function bothFailed(first: SeekFailure | null, then: SeekFailure | null): SeekFailure | null {
+  if (!first || !then) return first ?? then;
+  return `${first}_THEN_${then}`.slice(0, 64);
+}
+
 export interface EngineListener {
   status(status: EngineStatus): void;
   /** The first picture of a source shows. */

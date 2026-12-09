@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seekError } from "../../src/player/engine";
+import { bothFailed, seekError } from "../../src/player/engine";
 import { errorName, Recovery, type EngineError } from "../../src/player/recovery";
 
 const audio: EngineError = { kind: "unsupported", audio: true, container: false, detail: "audio" };
@@ -52,6 +52,14 @@ describe("a seek the TV's player failed, as the server's log says it", () => {
     expect(seekError("")).toBe("SEEK_ERROR");
     expect(seekError("E".repeat(53))).toHaveLength(64);
     expect(seekError("E".repeat(54))).toBe("SEEK_ERROR");
+  });
+
+  it("names both players' failures, AVPlay's first, within the 64 the server keeps", () => {
+    expect(bothFailed("SEEK_ERROR_InvalidStateError", "VIDEO_NOT_OPENED")).toBe("SEEK_ERROR_InvalidStateError_THEN_VIDEO_NOT_OPENED");
+    expect(bothFailed(null, "VIDEO_NOT_OPENED")).toBe("VIDEO_NOT_OPENED");
+    expect(bothFailed("SEEK_NOT_LANDED", null)).toBe("SEEK_NOT_LANDED");
+    expect(bothFailed(null, null)).toBe(null);
+    expect(bothFailed(seekError("E".repeat(53)), "SEEK_NOT_LANDED")).toHaveLength(64);
   });
 });
 

@@ -739,7 +739,9 @@ error for it (`SEEK_ERROR_…`), a seek AVPlay said it made, or never
 answered, that plays on elsewhere (`SEEK_NOT_LANDED`, `SEEK_UNANSWERED`),
 one still loading (`SEEK_STILL_LOADING`), `<video>` unable to open the
 file there (`VIDEO_NOT_OPENED`), or no try, as the TV remembers that kind
-of file refusing seeks (`SEEK_REMEMBERED`). When the TV hides the app, the
+of file refusing seeks (`SEEK_REMEMBERED`). When `<video>` fails a seek
+AVPlay refused, both are named, AVPlay's first
+(`SEEK_ERROR_…_THEN_VIDEO_NOT_OPENED`). When the TV hides the app, the
 session closes and reopens at the same place.
 
 AVPlay can say it is ready before it plays, and a seek in a stream can
