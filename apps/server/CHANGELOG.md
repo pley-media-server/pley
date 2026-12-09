@@ -11,7 +11,8 @@ describes how they are made.
 
 ### Added
 
-- Audiobook libraries sort by author, each author's books by series.
+- Audiobook libraries sort by author, each author's books by series, accents
+  and case aside in every language (Émile with Emile, before Zola).
 
 ### Changed
 
