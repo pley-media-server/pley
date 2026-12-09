@@ -2268,8 +2268,9 @@ How it works:
 
 ## Building and testing
 
-Requirements: a Mac with Xcode 16 or later. The apps use Apple's frameworks only: no Swift package is
-downloaded.
+Requirements: a Mac with Xcode 26 or later, whose SDKs have the iOS,
+tvOS and macOS 26 APIs the apps use where a device has them. The apps use
+Apple's frameworks only: no Swift package is downloaded.
 
 Signing lives in `Config/Signing.xcconfig`. Without an Apple account, the
 Mac app and simulator builds are signed to run on the building Mac only
@@ -2319,10 +2320,12 @@ From the repository root:
 ```sh
 # The packages' tests on the Mac. Outside Xcode the String Catalogs' plurals
 # and translations aren't applied, so the tests of the words in other
-# languages and of counts pass only on the simulators, below.
+# languages and of counts pass only through Xcode, below.
 swift test --package-path apps/apple/PleyKit
 
-# The same tests on the simulators (names from `xcrun simctl list devices available`)
+# The same tests through Xcode: on the Mac, as CI runs them, and on the
+# simulators (names from `xcrun simctl list devices available`)
+(cd apps/apple/PleyKit && xcodebuild test -scheme PleyKit-Package -destination 'platform=macOS' -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO)
 IOS_SIM="iPhone 17"; TV_SIM="Apple TV 4K (4th generation)"
 (cd apps/apple/PleyKit && xcodebuild test -scheme PleyKit-Package -destination "platform=iOS Simulator,name=$IOS_SIM" CODE_SIGNING_ALLOWED=NO)
 (cd apps/apple/PleyKit && xcodebuild test -scheme PleyKit-Package -destination "platform=tvOS Simulator,name=$TV_SIM" CODE_SIGNING_ALLOWED=NO)
@@ -2338,6 +2341,12 @@ xcodebuild -project apps/apple/Pley.xcodeproj -scheme Pley -destination "platfor
 xcrun simctl install booted /tmp/pley-dd/Build/Products/Debug-iphonesimulator/Pley.app
 xcrun simctl launch booted com.formandelement.pley
 ```
+
+CI (`.github/workflows/apple.yml`) checks the String Catalogs, runs the
+package's tests on the Mac through Xcode, one test at a time, and builds
+the three apps and their UI tests, unsigned, for every change to
+`apps/apple`. It doesn't run the UI tests: they walk the apps on
+simulators for a long time ([UI tests](#ui-tests)).
 
 The String Catalogs are checked by `scripts/check-strings.py`: every key
 has a French, a Spanish, a Simplified and a Traditional Chinese, a Polish
