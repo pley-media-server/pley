@@ -7,16 +7,18 @@ import SwiftUI
 /// there), Library (every title, sorted and filtered, in a grid read 100 at a
 /// time) and Collections (not for music). Its title is a menu of the
 /// profile's other libraries, which shows one instead (`ShellModel.switchLibrary`).
-/// A music library's Library tab lists its artists or its albums, chosen
-/// above the grid. Sort is a menu with the order beside it; the filters
-/// (watched, genre, year, resolution and dynamic range) are a sheet on
-/// iPhone and a menu on iPad and Mac, and Filter has a dot while one is on;
-/// More has Save as Smart Playlist. Sorted by title, a strip of letters down the side
-/// jumps through the grid. The page opens as it was left, or as See all asks.
+/// Sort is a menu with the order beside it; the filters (watched, genre,
+/// year, resolution and dynamic range) are a sheet on iPhone and a menu on
+/// iPad and Mac, and Filter has a dot while one is on; More has Save as
+/// Smart Playlist. Sorted by title, a strip of letters down the side jumps
+/// through the grid. The page opens as it was left, or as See all asks.
+/// A music library's Library tab lists Artists or Albums, and Make a Mix
+/// is in its toolbar while the server makes mixes.
 struct LibraryView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: LibraryModel
     @State private var filtering = false
+    @State private var mixing: MixRequest?
     private let layout = WideLayout()
 
     init(app: AppModel, libraryId: Int, view: String? = nil) {
@@ -50,6 +52,7 @@ struct LibraryView: View {
                 .presentationDetents([.medium, .large])
                 .sheetThemed()
             }
+            .sheet(item: $mixing) { request in MakeMixSheet(app: app, request: request) }
             .task { await model.load() }
             .reloads(app) { await model.reload() }
     }
@@ -89,19 +92,19 @@ struct LibraryView: View {
                 case .collections:
                     CollectionsGrid(app: app, model: model.collections)
                 case .library:
-                    if model.listings {
-                        Picker("Show", selection: Binding(get: { model.params.list }, set: { model.list($0) })) {
-                            ForEach(LibraryListing.allCases, id: \.self) { list in
-                                Text(list.title).tag(list)
+                    if model.offersShows {
+                        Picker("Show", selection: Binding(get: { model.params.shows }, set: { model.show($0) })) {
+                            ForEach(MusicShows.allCases, id: \.self) { shows in
+                                Text(shows.title).tag(shows)
                             }
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
-                        .frame(maxWidth: 280)
+                        .frame(maxWidth: 260)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Metrics.gutter(regular: layout.wide))
-                        .padding(.bottom, 8)
-                        .accessibilityIdentifier("library.listing.picker")
+                        .padding(.bottom, 6)
+                        .accessibilityIdentifier("library.shows")
                     }
                     Text(listing)
                         .font(.footnote)
@@ -146,6 +149,16 @@ struct LibraryView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        if model.state == .loaded, let mixes = model.mixes {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    mixing = MixRequest(info: mixes, libraryId: model.libraryId)
+                } label: {
+                    Label("Make a Mix", systemImage: "waveform")
+                }
+                .accessibilityIdentifier("library.mix")
+            }
+        }
         if model.state == .loaded, model.params.tab == .library {
             ToolbarItemGroup(placement: .primaryAction) {
                 Menu {

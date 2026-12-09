@@ -165,6 +165,47 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "comment" : "The player's queue: which entry plays, of how many (\"3 of 40\").",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld z %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 个，共 %2$lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 個，共 %2$lld 個"
+          }
+        }
+      }
+    },
     "All connections are in use" : {
       "comment" : "Live TV player's title: every tuner connection is in use.",
       "localizations" : {
@@ -694,6 +735,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %lld 集"
+          }
+        }
+      }
+    },
+    "Episodes" : {
+      "comment" : "The player's list of the season's episodes, to jump to one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épisodes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odcinki"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單集"
           }
         }
       }
@@ -1477,6 +1559,47 @@
         }
       }
     },
+    "Queue" : {
+      "comment" : "The player's list of a shuffle's, playlist's or collection's entries, to jump to one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warteschlange"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cola"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File d’attente"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolejka"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放队列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放佇列"
+          }
+        }
+      }
+    },
     "Reconnecting…" : {
       "comment" : "A notice while the server is out of reach.",
       "localizations" : {
@@ -1596,6 +1719,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %lld 季 第 %lld 集"
+          }
+        }
+      }
+    },
+    "Shuffle is now off. Episodes will play in order." : {
+      "comment" : "The player's notice as Shuffle is turned off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modo aleatorio está desactivado. Los episodios se reproducirán en orden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随机播放已关闭。剧集将按顺序播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨機播放已關閉。集數將依序播放。"
+          }
+        }
+      }
+    },
+    "Shuffle is now on. Episodes will play in a random order." : {
+      "comment" : "The player's notice as Shuffle is turned on while an episode plays.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随机播放已开启。剧集将以随机顺序播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨機播放已開啟。集數將以隨機順序播放。"
           }
         }
       }
@@ -2133,6 +2338,88 @@
         }
       }
     },
+    "This is the first episode" : {
+      "comment" : "The player: Previous on a show's first episode.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist die erste Folge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este es el primer episodio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le premier épisode"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To pierwszy odcinek"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是第一集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是第一集"
+          }
+        }
+      }
+    },
+    "This is the first one" : {
+      "comment" : "The player: Previous on a queue's first entry (a playlist, a collection, a shuffle).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist der erste Eintrag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este es el primero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le premier"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To pierwsza pozycja"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是第一个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是第一個"
+          }
+        }
+      }
+    },
     "This is the last episode" : {
       "comment" : "A notice at the end of the show's last episode.",
       "localizations" : {
@@ -2211,6 +2498,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此項目沒有可播放的檔案。"
+          }
+        }
+      }
+    },
+    "This show has no other episodes to shuffle." : {
+      "comment" : "The player: Shuffle on a show with one episode to play.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta serie no tiene otros episodios que mezclar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette série n’a pas d’autre épisode à mélanger."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten serial nie ma innych odcinków do odtwarzania losowego."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这部剧没有其他剧集可随机播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這部劇沒有其他集數可隨機播放。"
           }
         }
       }

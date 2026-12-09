@@ -117,7 +117,8 @@ def tile(base: str, item: dict, shape: str, quality: bool = False, bitrate: bool
     if count:
         li.setProperty("count", str(count))
         li.setProperty("countsize", str(min(len(str(count)), 3)))
-    elif words.state(item).get("watched"):
+    elif words.state(item).get("watched") and not words.in_progress(item):
+        # A rewatch stopped part way shows its bar, not the tick.
         li.setProperty("state", "watched")
     if quality:
         for key, _ in badges(item.get("media")):

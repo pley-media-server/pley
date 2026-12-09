@@ -38,8 +38,7 @@ public struct LibraryQuery: Hashable, Sendable {
     public func items(offset: Int, limit: Int) -> [URLQueryItem] {
         var out: [URLQueryItem] = []
         if let kind { out.append(URLQueryItem(name: "kind", value: kind)) }
-        out.append(URLQueryItem(name: "sort", value: sort))
-        out.append(URLQueryItem(name: "order", value: order))
+        out += [URLQueryItem(name: "sort", value: sort), URLQueryItem(name: "order", value: order)]
         if let watched { out.append(URLQueryItem(name: "watched", value: watched ? "true" : "false")) }
         if let genre { out.append(URLQueryItem(name: "genre", value: genre)) }
         if let year { out.append(URLQueryItem(name: "year", value: String(year))) }

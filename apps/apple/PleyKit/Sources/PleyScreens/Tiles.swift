@@ -74,7 +74,8 @@ public struct Tile: Identifiable, Hashable, Sendable {
         pictures = shape == .landscape ? Self.stills(item) : Self.posters(item)
         progress = inProgress ? Words.progress(item) : 0
         unwatched = item.kind == .show || item.kind == .season ? Words.unwatchedCount(item) : 0
-        watched = item.userState.watched && unwatched == 0
+        // A rewatch shows its progress, not the check.
+        watched = item.userState.watched && unwatched == 0 && !inProgress
         self.badges = badges
         let spoken = Words.tileSpoken(item)
         // The badges are read after the title: "Dune, 2021, 4K, DV".

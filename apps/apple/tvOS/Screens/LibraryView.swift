@@ -8,12 +8,12 @@ import SwiftUI
 /// which opens Libraries to put them in order) and Recommended,
 /// Library and Collections (not for music) across the top. Recommended has the rows of
 /// collections administrators put there. On Library a row of Artists and
-/// Albums (music), Sort, the order, Filter (watched, genre, year,
-/// resolution and dynamic range; with Clear while filtered) and, at the far
-/// end, Save as Smart Playlist; then the grid, read 100 titles at a time, with the
-/// letters down the right of the screen when sorted by title. The top of
-/// the page scrolls away with the titles, so the grid has the screen once
-/// the focus is in it.
+/// Albums (in a music library), Sort, the order, Filter (watched, genre,
+/// year, resolution and dynamic range; with Clear while filtered) and, at
+/// the far end, Save as Smart Playlist; then the grid, read 100 titles at a
+/// time, with the letters down the right of the screen when sorted by
+/// title. The top of the page scrolls away with the titles, so the grid has
+/// the screen once the focus is in it.
 /// Each row is a focus section, so up and down go from one to the next.
 struct LibraryView: View {
     @ObservedObject private var app: AppModel
@@ -167,16 +167,19 @@ struct LibraryView: View {
         }
     }
 
-    /// Artists and Albums (music), Sort, the order, Filter and Clear, and
-    /// Save as Smart Playlist at the far end.
+    /// Artists and Albums in a music library, Sort, the order, Filter and
+    /// Clear, and Save as Smart Playlist at the far end.
     private var controls: some View {
         HStack(spacing: 20) {
-            if model.listings {
-                ForEach(LibraryListing.allCases, id: \.self) { list in
-                    Button(list.title) { model.list(list) }
-                        .buttonStyle(PleyChipStyle(selected: model.params.list == list))
-                        .accessibilityAddTraits(model.params.list == list ? .isSelected : [])
-                        .accessibilityIdentifier("library.listing.\(list.rawValue)")
+            // The one listed filled, as the tab showing is.
+            if model.offersShows {
+                ForEach(MusicShows.allCases, id: \.self) { shows in
+                    Button { model.show(shows) } label: {
+                        Text(shows.title)
+                    }
+                    .buttonStyle(.pleyChip(selected: model.params.shows == shows))
+                    .accessibilityAddTraits(model.params.shows == shows ? .isSelected : [])
+                    .accessibilityIdentifier("library.shows.\(shows.rawValue)")
                 }
             }
             // tvOS gives a menu's button no accessibility label of its own,

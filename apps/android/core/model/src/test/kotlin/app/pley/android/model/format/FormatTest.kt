@@ -389,6 +389,18 @@ class FormatTest {
     }
 
     @Test
+    fun inProgress() {
+        val movie = item(durationMs = 6_000_000)
+        assertFalse(isInProgress(movie))
+        assertTrue(isInProgress(movie.copy(userState = UserState(positionMs = 600_000))))
+        // A video stopped part way through a rewatch is in progress: reaching 90 % clears the place.
+        assertTrue(isInProgress(movie.copy(userState = UserState(positionMs = 600_000, watched = true))))
+        assertFalse(isInProgress(movie.copy(userState = UserState(watched = true))))
+        // A book's part heard to its end is not, whatever place it keeps.
+        assertFalse(isInProgress(item(ItemKind.Part, durationMs = 6_000_000, userState = UserState(positionMs = 600_000, watched = true))))
+    }
+
+    @Test
     fun tileDescriptions() {
         val episode = item(
             ItemKind.Episode, "Glasshouse", grandparentTitle = "Driftline", parentIndex = 2, index = 5, durationMs = 3_480_000,

@@ -97,24 +97,6 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(params.valid(for: .shows) == params)
     }
 
-    @Test func aMusicLibraryListsItsArtistsOrItsAlbums() {
-        #expect(LibraryParams().list == .artists && LibraryParams().query.kind == nil)
-        let albums = LibraryParams(sort: .added).listing(.albums)
-        // Each list starts on its own default sort.
-        #expect(albums == LibraryParams(list: .albums))
-        #expect(albums.queryString == "list=albums")
-        #expect(albums.query.kind == "album")
-        #expect(LibraryParams.parse("tab=recommended&list=albums&sort=year")
-            == LibraryParams(tab: .recommended, list: .albums, sort: .year))
-        // Albums sort by year too, as the web's do; artists don't.
-        #expect(LibraryParams.sorts(for: .music, list: .albums) == [.title, .year, .added, .userRating, .lastPlayed])
-        #expect(LibraryParams(list: .albums, sort: .year).valid(for: .music).sort == .year)
-        #expect(LibraryParams(list: .artists, sort: .year).valid(for: .music).sort == .title)
-        // Only music lists albums.
-        #expect(LibraryParams(list: .albums, sort: .year).valid(for: .movies) == LibraryParams(sort: .year))
-        #expect(LibraryParams.parse("list=songs").list == .artists)
-    }
-
     @Test func anAudiobookLibrarySortsByAuthorAZ() {
         #expect(LibraryParams.sorts(for: .audiobooks) == [.title, .author, .year, .added])
         #expect(LibraryParams.sorts(for: .movies).contains(.author) == false)
@@ -399,15 +381,15 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(!model.params.filtered)
     }
 
-    @Test func aMusicLibraryListsItsAlbumsAndRemembersIt() async throws {
+    @Test func anAlbumIsListedWithItsArtistAndYear() async throws {
         let server = try await fixture()
         defer { server.stop() }
         let app = try await signedIn(server)
         let model = LibraryModel(app: app, libraryId: 3)
         await model.load()
-        #expect(model.listings && !model.filterable)
+        #expect(model.offersShows && !model.filterable)
         #expect(model.sorts == [.title, .added, .userRating, .lastPlayed])
-        model.list(.albums)
+        model.show(.albums)
         #expect(model.sorts.contains(.year))
         #expect(await eventually { model.grid?.total == 1 })
         let asked = try #require(server.requests("/api/libraries/3/items").last { $0.query["kind"] != nil })
@@ -417,12 +399,12 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
 
         let again = LibraryModel(app: app, libraryId: 3)
         await again.load()
-        #expect(again.params.list == .albums)
+        #expect(again.params.shows == .albums)
         // A movie library has no such choice.
         let movies = LibraryModel(app: app, libraryId: 1)
         await movies.load()
-        movies.list(.albums)
-        #expect(!movies.listings && movies.params.list == .artists)
+        movies.show(.albums)
+        #expect(!movies.offersShows && movies.params.shows == .artists)
     }
 
     @Test func librariesMoveAtOnceAndSaveInOrder() async throws {

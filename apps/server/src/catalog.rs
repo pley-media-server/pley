@@ -1337,6 +1337,13 @@ pub fn resume_point(position_ms: i64) -> i64 {
     if position_ms >= MIN_RESUME_MS { position_ms } else { 0 }
 }
 
+/// Where a player takes an item up, 0 for the start: a video's place even
+/// once watched (a rewatch stopped part way, as reaching 90 % clears it),
+/// anything else's until it is finished.
+pub fn place_ms(kind: &str, watched: bool, position_ms: i64) -> i64 {
+    if watched && !matches!(kind, "movie" | "episode" | "extra") { 0 } else { position_ms.max(0) }
+}
+
 /// What a progress report did besides keeping the place.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Recorded {
@@ -1620,12 +1627,12 @@ pub async fn set_watched(
 
 // ------------------------------------------------------------------ hubs
 
-/// Movies and episodes the user is part way through, newest first (not
-/// those of titles they took out of Continue Watching).
+/// Movies and episodes the user is part way through, a rewatch too, newest
+/// first (not those of titles they took out of Continue Watching).
 pub async fn in_progress(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<ItemRow>> {
     let scope = if library_id.is_some() { "AND i.library_id = ?" } else { "" };
     let sql = format!(
-        "{SUMMARY_SELECT} WHERE {VISIBLE} AND s.position_ms > 0 AND s.watched = 0 AND i.kind IN ('movie', 'episode') {scope}
+        "{SUMMARY_SELECT} WHERE {VISIBLE} AND s.position_ms > 0 AND i.kind IN ('movie', 'episode') {scope}
            AND NOT EXISTS (SELECT 1 FROM continue_watching_hidden h
                            WHERE h.user_id = (SELECT uid FROM me) AND h.item_id = COALESCE(i.grandparent_id, i.id))
          ORDER BY s.last_played_at DESC LIMIT ?"
@@ -1665,7 +1672,7 @@ async fn show_episodes(db: &Db, user_id: i64, show_id: i64) -> sqlx::Result<Vec<
 
 /// The episode to watch after the most recently watched one, unless it is
 /// part way through for the first time (Continue Watching has it already; a
-/// seen one rewatched part of the way plays from its start, as apps do).
+/// seen one part way through is there too, and comes next all the same).
 ///
 /// The one right after it when that one is unwatched. When it was seen
 /// before, it depends on what the user is doing:
@@ -1734,8 +1741,8 @@ async fn shows_episodes(db: &Db, user_id: i64, show_ids: &[i64]) -> sqlx::Result
     Ok(out)
 }
 
-/// "Next up" episodes for shows with recent activity: (episode id, activity time).
-pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<(i64, i64)>> {
+/// "Next up" episodes for shows with recent activity: (episode id, show id, activity time).
+pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<(i64, i64, i64)>> {
     // The user's plays newest first (an index), down to enough shows: a
     // show's first sighting is its latest activity.
     let scope = if library_id.is_some() { "AND e.library_id = ?" } else { "" };
@@ -1769,7 +1776,7 @@ pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64)
     let mut out = Vec::new();
     for (show_id, activity) in shows {
         if let Some(next) = episodes.get(&show_id).and_then(|e| next_after_last_watched(e)) {
-            out.push((next, activity));
+            out.push((next, show_id, activity));
             if out.len() as i64 >= limit {
                 break;
             }
@@ -1785,13 +1792,15 @@ pub async fn continue_watching(
     library_id: Option<i64>,
     limit: i64,
 ) -> sqlx::Result<Vec<ItemRow>> {
-    let mut entries: Vec<(i64, i64)> = in_progress(db, user_id, library_id, limit)
-        .await?
-        .into_iter()
-        .map(|r| (r.id, r.last_played_at.unwrap_or(0)))
-        .collect();
-    for (id, at) in next_up(db, user_id, library_id, limit).await? {
-        if !entries.iter().any(|(e, _)| *e == id) {
+    let started = in_progress(db, user_id, library_id, limit).await?;
+    // Shows and when an episode of theirs was left part way.
+    let started_shows: Vec<(i64, i64)> =
+        started.iter().filter_map(|r| Some((r.grandparent_id?, r.last_played_at.unwrap_or(0)))).collect();
+    let mut entries: Vec<(i64, i64)> = started.into_iter().map(|r| (r.id, r.last_played_at.unwrap_or(0))).collect();
+    for (id, show, at) in next_up(db, user_id, library_id, limit).await? {
+        // A show whose last play was left part way (a rewatch, say) shows that episode alone.
+        let left_last = started_shows.iter().any(|(s, played)| *s == show && *played >= at);
+        if !left_last && !entries.iter().any(|(e, _)| *e == id) {
             entries.push((id, at));
         }
     }
@@ -1807,7 +1816,7 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
     let (show_id, season_id) = match item.kind.as_str() {
         "show" => (item.id, None),
         "season" => (item.parent_id.unwrap_or_default(), Some(item.id)),
-        "audiobook" => return Ok(next_of(&book_parts(db, user_id, item.id).await?)),
+        "audiobook" => return Ok(next_of(&book_parts(db, user_id, item.id).await?, false)),
         _ => return Ok(None),
     };
     let mut episodes = show_episodes(db, user_id, show_id).await?;
@@ -1816,15 +1825,20 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
             sqlx::query_scalar("SELECT id FROM items WHERE parent_id = ?").bind(season).fetch_all(&db.read).await?;
         episodes.retain(|e| in_season.contains(&e.id));
     }
-    Ok(next_of(&episodes))
+    Ok(next_of(&episodes, true))
 }
 
 /// Of episodes or parts in order: the one part way through that was played
 /// last, else the one after the last finished, else the first not finished,
-/// else the first.
-fn next_of(episodes: &[EpisodeState]) -> Option<i64> {
-    let in_progress =
-        episodes.iter().filter(|e| e.position_ms > 0 && !e.watched).max_by_key(|e| e.last_played_at).map(|e| e.id);
+/// else the first. With `rewatches`, a seen one part way through counts while
+/// it is the last played: a scene seen again doesn't hold back what came after.
+fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
+    let latest = episodes.iter().filter_map(|e| e.last_played_at).max();
+    let in_progress = episodes
+        .iter()
+        .filter(|e| e.position_ms > 0 && (!e.watched || (rewatches && e.last_played_at == latest)))
+        .max_by_key(|e| e.last_played_at)
+        .map(|e| e.id);
     in_progress
         .or_else(|| next_after_last_watched(episodes))
         .or_else(|| episodes.iter().find(|e| !e.watched).map(|e| e.id))
@@ -2248,11 +2262,28 @@ mod tests {
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), ep(3, false, 0, None)];
         assert_eq!(next_after_last_watched(&eps), Some(3));
         // The episode right after was rewatched part of the way before: it
-        // still comes next (apps play a seen episode from its start).
+        // still comes next, and plays from its place.
         let mut stopped = seen(2, 1, 50);
         stopped.position_ms = 600_000;
         let eps = vec![seen(1, 2, 100), stopped, seen(3, 1, 3)];
         assert_eq!(next_after_last_watched(&eps), Some(2));
+    }
+
+    #[test]
+    fn a_rewatch_is_taken_up_while_it_is_the_last_played() {
+        // Seen through, then the first rewatched part way: the show's Play
+        // takes it up there.
+        let mut stopped = seen(1, 1, 100);
+        stopped.position_ms = 600_000;
+        let eps = vec![stopped, seen(2, 1, 20), ep(3, false, 0, None)];
+        assert_eq!(next_of(&eps, true), Some(1));
+        // A book's part heard to its end isn't taken up again.
+        assert_eq!(next_of(&eps, false), Some(3));
+        // An episode watched after it: on to the next one.
+        let mut scene = seen(2, 1, 100);
+        scene.position_ms = 600_000;
+        let eps = vec![seen(1, 1, 10), scene, seen(3, 1, 200), ep(4, false, 0, None)];
+        assert_eq!(next_of(&eps, true), Some(4));
     }
 
     #[test]

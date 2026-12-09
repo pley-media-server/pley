@@ -136,7 +136,7 @@ fun itemPage(input: PageInput): ItemPage {
     val kind = d.kind
     val video = kind == ItemKind.Movie || kind == ItemKind.Episode || kind == ItemKind.Extra
     val container = kind == ItemKind.Show || kind == ItemKind.Season
-    val resumable = video && !d.userState.watched && d.userState.positionMs > 0
+    val resumable = video && d.userState.positionMs > 0
     val primary = when {
         video && d.files.isEmpty() -> PrimaryAction(PrimaryAction.Kind.Unavailable)
         video && resumable -> PrimaryAction(
@@ -192,7 +192,7 @@ private fun containerPrimary(d: ItemDetail, onDeck: ItemSummary?, ownEpisodes: L
         }
         return PrimaryAction(if (nothing) PrimaryAction.Kind.Unavailable else PrimaryAction.Kind.Play)
     }
-    val resuming = onDeck.userState.positionMs > 0 && !onDeck.userState.watched
+    val resuming = onDeck.userState.positionMs > 0
     return PrimaryAction(
         kind = if (resuming) PrimaryAction.Kind.Resume else PrimaryAction.Kind.Play,
         episode = episodeLabel(onDeck, words).ifEmpty { null },

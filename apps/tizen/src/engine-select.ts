@@ -21,13 +21,33 @@ const ELEMENT_AUDIO = ["aac", "ac3", "eac3", "mp3", "flac", "opus"];
 const MAX_WIDTH = 1920;
 const MAX_HEIGHT = 1080;
 /**
- * At a seek AVPlay refused in a file, <video> is tried with HEVC up to 4K
- * before the server remuxes it: Jellyfin's player plays such files on
- * <video> on these TVs. A file it can't open there goes to the remux.
+ * At a seek AVPlay refused in a file, <video> is tried with HEVC up to 4K,
+ * in HDR too (`SEEK_HEVC_RANGES`), before the server remuxes it: Jellyfin's
+ * player plays such files on <video> on these TVs, and a remux on a set
+ * before 2020 converts the file's Dolby audio to AAC stereo (`caps.ts`).
+ * A file it can't open there goes to the remux.
  */
 const SEEK_HEVC_MAX_WIDTH = 3840;
 const SEEK_HEVC_MAX_HEIGHT = 2160;
 const HEVC = ["hevc", "h265", "hvc1", "hev1"];
+/**
+ * The HDR an HEVC file is tried on <video> with at a seek AVPlay refused:
+ * Samsung's <video> takes HDR10 and HLG from the stream itself, as AVPlay
+ * does (Jellyfin's player plays them there). HDR10+ shows as HDR10.
+ */
+const SEEK_HEVC_RANGES = ["sdr", "hdr10", "hdr10plus", "hlg"];
+/** Dolby Vision's profile 5, the one whose base layer isn't a picture a TV can show without it. */
+const DV_NO_BASE = 5;
+
+/**
+ * At a seek AVPlay refused, whether <video> shows `v`'s picture as AVPlay
+ * does: no Samsung TV shows Dolby Vision, so both show a Dolby Vision
+ * file's base layer (SDR, HDR10 or HLG), which every profile but 5 has.
+ */
+function seekRangeOnElement(v: NonNullable<EngineSource["video"]>): boolean {
+  if (v.dvProfile !== null) return v.dvProfile !== DV_NO_BASE;
+  return SEEK_HEVC_RANGES.indexOf(v.range) >= 0;
+}
 
 /**
  * Which of the TV's players plays `source`. A file played as it is goes to
@@ -37,7 +57,8 @@ const HEVC = ["hevc", "h265", "hvc1", "hev1"];
  * starts with in a codec the TV decodes. AVPlay plays the rest: streams
  * (HLS, live channels), 4K and 8K, HDR and Dolby Vision, which AVPlay
  * takes from the stream itself, and another audio track than the file's
- * own (<video> can't be told which).
+ * own (<video> can't be told which). `forSeek`: at a seek AVPlay refused,
+ * HEVC up to 4K goes to <video> in HDR too (`seekRangeOnElement`).
  */
 export function chooseEngine(source: EngineSource, preference: PlayerPreference, forSeek = false): EngineChoice {
   const avplay = (reason: string): EngineChoice => ({ engine: "avplay", reason });
@@ -49,7 +70,8 @@ export function chooseEngine(source: EngineSource, preference: PlayerPreference,
   const hevc = HEVC.indexOf(v.codec.toLowerCase()) >= 0;
   const [maxWidth, maxHeight] = forSeek && hevc ? [SEEK_HEVC_MAX_WIDTH, SEEK_HEVC_MAX_HEIGHT] : [MAX_WIDTH, MAX_HEIGHT];
   if ((v.width ?? 0) > maxWidth || (v.height ?? 0) > maxHeight) return avplay("above 1080p");
-  if (v.range !== "sdr" || v.dvProfile !== null) return avplay("hdr");
+  const sdr = v.range === "sdr" && v.dvProfile === null;
+  if (!sdr && !(forSeek && hevc && seekRangeOnElement(v))) return avplay("hdr");
   if (ELEMENT_VIDEO.indexOf(v.codec.toLowerCase()) < 0) return avplay("codec");
   if (!source.mime || ELEMENT_CONTAINERS.indexOf(source.mime) < 0) return avplay("container");
   if (source.audioDefault === false) return avplay("audio track");
@@ -167,7 +189,7 @@ export class SelectingEngine implements PlayerEngine {
       },
       error: (e) => mine() && this.onError(name, e),
       tracks: () => mine() && this.listener?.tracks(),
-      seekFailed: (t, slow) => mine() && this.listener?.seekFailed?.(t, slow),
+      seekFailed: (t, slow, how) => mine() && this.listener?.seekFailed?.(t, slow, how),
     });
     if (this.areaSet) engine.setArea?.(this.area);
     return engine;
@@ -192,7 +214,7 @@ export class SelectingEngine implements PlayerEngine {
       this.failedOnElement.push(kindOf(source));
       if (this.forSeek) {
         this.forSeek = false;
-        this.listener?.seekFailed?.(this.askedMs);
+        this.listener?.seekFailed?.(this.askedMs, false, "VIDEO_NOT_OPENED");
         return;
       }
       console.info("[engine] chosen", { engine: "avplay", reason: "video failed" });
@@ -325,5 +347,9 @@ export class SelectingEngine implements PlayerEngine {
 
   stats(): EngineStats | null {
     return this.active?.stats() ?? null;
+  }
+
+  hasVideo(): boolean | null {
+    return this.active?.hasVideo?.() ?? null;
   }
 }

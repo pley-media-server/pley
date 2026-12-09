@@ -733,7 +733,15 @@ and a 2019 set gives one now and then for a file that plays the next time:
 the web app's first in an item gets the session again as it was, before
 any audio is refused or the file converted. A session the recovery or a
 refused seek asks for tells the server why (`fallback_reason`,
-`player_error`), which its log shows. When the TV hides the app, the
+`player_error`), which its log shows. For a seek, `player_error` says how
+it failed (`SeekFailure` in `packages/tv/src/player/engine.ts`): AVPlay's
+error for it (`SEEK_ERROR_…`), a seek AVPlay said it made, or never
+answered, that plays on elsewhere (`SEEK_NOT_LANDED`, `SEEK_UNANSWERED`),
+one still loading (`SEEK_STILL_LOADING`), `<video>` unable to open the
+file there (`VIDEO_NOT_OPENED`), or no try, as the TV remembers that kind
+of file refusing seeks (`SEEK_REMEMBERED`). When `<video>` fails a seek
+AVPlay refused, both are named, AVPlay's first
+(`SEEK_ERROR_…_THEN_VIDEO_NOT_OPENED`). When the TV hides the app, the
 session closes and reopens at the same place.
 
 AVPlay can say it is ready before it plays, and a seek in a stream can
@@ -770,9 +778,12 @@ open before its first picture goes on with AVPlay at the same place, and
 that kind of file stays on AVPlay while the player is open; the session's
 stall clock starts again with AVPlay. Later sets play such files on
 AVPlay, as before. On any set, a seek AVPlay refuses in a file `<video>`
-takes (and in HEVC up to 4K in SDR, as Jellyfin plays it there) plays the
-same address on `<video>` at the place before a remux; one `<video>`
-can't open goes to the remux. What each player refuses is remembered
+takes (and in HEVC up to 4K, in SDR, HDR10, HDR10+, HLG or Dolby Vision
+with a base layer, every profile but 5, as Jellyfin plays it there) plays
+the same address on `<video>` at the place before a remux, with the
+file's own audio: a remux on a set before 2020 has AAC stereo. No Samsung
+TV shows Dolby Vision, so both players show such a file's base layer.
+One `<video>` can't open goes to the remux. What each player refuses is remembered
 apart. `<video>` takes a seek as made when it lands within 5 s of the
 place, or nearer it than where it was (a keyframe), or, for one shorter
 than 30 s, anywhere but where it was; one still fetching over a slow
