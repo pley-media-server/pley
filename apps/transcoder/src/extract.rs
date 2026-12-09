@@ -2278,9 +2278,11 @@ mod tests {
     #[tokio::test]
     async fn a_program_left_holding_the_output_doesnt_hold_up_a_capture() {
         // It ends at once, but what it started holds its output and log
-        // open for 10 s.
+        // open for 10 s (on Windows, `ping` takes them however its own
+        // output is sent).
         let dir = crate::testing::tempdir();
-        let path = program(dir.path(), "echo made\nsleep 10 &", "echo made\nstart /b ping -n 11 127.0.0.1\nexit /b 0");
+        let path =
+            program(dir.path(), "echo made\nsleep 10 &", "echo made\nstart /b ping -n 11 127.0.0.1 > nul\nexit /b 0");
         let started = Instant::now();
         let (out, _) = run_capture(crate::util::command(path), Duration::from_secs(30)).await.unwrap();
         assert_eq!(String::from_utf8_lossy(&out).trim(), "made");
