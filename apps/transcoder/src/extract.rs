@@ -1878,10 +1878,10 @@ const MAX_CAPTURE_LOG: usize = 1 << 20;
 /// pictures are tens of megabytes).
 const MAX_EXTRACTED: u64 = 512 << 20;
 
-/// How long a capture waits for the rest of FFmpeg's log once FFmpeg has
-/// ended by itself: what's left in the pipe comes at once, unless a program
-/// it started holds the log open.
-const CAPTURE_LOG_WAIT: Duration = Duration::from_secs(2);
+/// How long a capture waits for the rest of FFmpeg's output and log once
+/// FFmpeg has ended by itself: what's left in the pipes comes at once,
+/// unless a program it started holds them open.
+const CAPTURE_DRAIN_WAIT: Duration = Duration::from_secs(2);
 
 /// Run ffmpeg, returning stdout. Non-zero exit becomes `ApiError::Failed`;
 /// output past [`MAX_CAPTURE`] stops it.
@@ -1896,13 +1896,37 @@ pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Durat
         return Err(ApiError::Internal(anyhow::anyhow!("ffmpeg's output isn't piped")));
     };
     // The log is read on its own, so that a full pipe never holds ffmpeg up.
-    let mut log = tokio::spawn(read_capped(stderr, MAX_CAPTURE_LOG, true));
+    let mut log = tokio::spawn(async move {
+        let mut log = Vec::new();
+        read_capped(stderr, MAX_CAPTURE_LOG, true, &mut log).await.map(|_| log)
+    });
+    let mut out = Vec::new();
+    // Its output, its exit status and whether it wrote too much. FFmpeg's
+    // end is watched for alongside its output: a program it started (on
+    // Windows, any: it takes every handle FFmpeg can pass on) may hold the
+    // output open after it, and the output is then taken as it is.
     let run = async {
-        let (stdout, over) = read_capped(stdout, MAX_CAPTURE, false).await?;
-        if over {
-            return Ok((stdout, None));
-        }
-        child.wait().await.map(|status| (stdout, Some(status)))
+        let read = read_capped(stdout, MAX_CAPTURE, false, &mut out);
+        tokio::pin!(read);
+        let (status, over) = tokio::select! {
+            over = &mut read => (None, over?),
+            status = child.wait() => {
+                let status = status?;
+                tree.ended();
+                let over = tokio::time::timeout(CAPTURE_DRAIN_WAIT, &mut read).await.unwrap_or(Ok(false))?;
+                (Some(status), over)
+            }
+        };
+        let status = match (status, over) {
+            (_, true) => None,
+            (Some(status), false) => Some(status),
+            (None, false) => {
+                let status = child.wait().await?;
+                tree.ended();
+                Some(status)
+            }
+        };
+        Ok::<_, std::io::Error>(status)
     };
     let result = tokio::time::timeout(timeout, run).await;
     // The log is read only when FFmpeg ended by itself, and for a while.
@@ -1910,10 +1934,9 @@ pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Durat
     // stopped with what it started (the kill isn't waited on) and its log
     // isn't waited for: a program it started may hold it open until that
     // ends (never, if it hangs).
-    let stderr = if matches!(result, Ok(Ok((_, Some(_))))) {
-        tree.ended();
-        match tokio::time::timeout(CAPTURE_LOG_WAIT, &mut log).await {
-            Ok(Ok(Ok((log, _)))) => String::from_utf8_lossy(&log).trim().to_owned(),
+    let stderr = if matches!(result, Ok(Ok(Some(_)))) {
+        match tokio::time::timeout(CAPTURE_DRAIN_WAIT, &mut log).await {
+            Ok(Ok(Ok(log))) => String::from_utf8_lossy(&log).trim().to_owned(),
             _ => String::new(),
         }
     } else {
@@ -1922,7 +1945,7 @@ pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Durat
         String::new()
     };
     log.abort();
-    let (stdout, status) = result
+    let status = result
         .map_err(|_| ApiError::Timeout("ffmpeg took too long".into()))?
         .map_err(|e: std::io::Error| ApiError::Internal(e.into()))?;
     let Some(status) = status else {
@@ -1932,29 +1955,30 @@ pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Durat
         let message = stderr.lines().last().unwrap_or("ffmpeg failed").to_owned();
         return Err(ApiError::Failed(message));
     }
-    Ok((stdout, stderr))
+    Ok((out, stderr))
 }
 
-/// What `reader` gives, up to `max` bytes: and whether there was more, which
-/// is read and dropped with `drain`, else left (the writer is stopped).
+/// Reads `reader` into `kept`, up to `max` bytes: and says whether there was
+/// more, which is read and dropped with `drain`, else left (the writer is
+/// stopped). What was read stays in `kept` when this is dropped unfinished.
 async fn read_capped(
     mut reader: impl tokio::io::AsyncRead + Unpin,
     max: usize,
     drain: bool,
-) -> std::io::Result<(Vec<u8>, bool)> {
+    kept: &mut Vec<u8>,
+) -> std::io::Result<bool> {
     use tokio::io::AsyncReadExt;
-    let mut kept = Vec::new();
     let mut chunk = vec![0; 64 << 10];
     let mut over = false;
     loop {
         let n = reader.read(&mut chunk).await?;
         if n == 0 {
-            return Ok((kept, over));
+            return Ok(over);
         }
         if kept.len() + n > max {
             over = true;
             if !drain {
-                return Ok((kept, true));
+                return Ok(true);
             }
         } else {
             kept.extend_from_slice(&chunk[..n]);
@@ -2252,18 +2276,15 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_program_left_holding_the_log_doesnt_hold_up_a_capture() {
-        // It ends at once, but what it started holds its log open for 10 s.
+    async fn a_program_left_holding_the_output_doesnt_hold_up_a_capture() {
+        // It ends at once, but what it started holds its output and log
+        // open for 10 s.
         let dir = crate::testing::tempdir();
-        let path = program(
-            dir.path(),
-            "sleep 10 > /dev/null &\necho made",
-            "start /b ping -n 11 127.0.0.1 > nul\necho made\nexit /b 0",
-        );
+        let path = program(dir.path(), "echo made\nsleep 10 &", "echo made\nstart /b ping -n 11 127.0.0.1\nexit /b 0");
         let started = Instant::now();
         let (out, _) = run_capture(crate::util::command(path), Duration::from_secs(30)).await.unwrap();
         assert_eq!(String::from_utf8_lossy(&out).trim(), "made");
-        assert!(started.elapsed() < CAPTURE_LOG_WAIT + Duration::from_secs(3), "{:?}", started.elapsed());
+        assert!(started.elapsed() < Duration::from_secs(6), "{:?}", started.elapsed());
     }
 
     /// A stop takes what the program started with it. (Windows's job
