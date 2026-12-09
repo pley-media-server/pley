@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A movie's or a show's title logo (its name drawn as a picture) in
+     place of its name: on its page and Home's hero. It stands outside the
+     screen's column, over the slot node the screen keeps there in the
+     name's place, which it sizes (lib/TitleLogos.brs); textShown says
+     when the screen shows the name instead. With a logo, the slot waits
+     empty for up to 400 ms; a logo there by then fades in (150 ms). One
+     that takes longer shows the name at the slot's bottom, the slot kept
+     so nothing moves, until the logo comes and the two cross-fade (200
+     ms); one that fails gives the name back to the screen, and isn't
+     asked again until the app restarts. -->
+<component name="TitleLogo" extends="Group">
+    <interface>
+        <!-- { path: logo_url ("" for none), aspect: logo_aspect (0
+             unknown) }. -->
+        <field id="logo" type="assocarray" onChange="onLogo" />
+        <!-- The box it is drawn in, its bottom left at the name's. -->
+        <field id="maxWidth" type="integer" value="928" />
+        <field id="maxHeight" type="integer" value="144" />
+        <!-- The node in the screen's column it is drawn over (a Rectangle
+             of no color), sized to the logo. -->
+        <field id="slot" type="node" />
+        <!-- The screen's label for the name, whose words, font, color and
+             width it draws the name in while the logo is late. -->
+        <field id="label" type="node" />
+        <!-- Out: whether the screen shows the name, not the slot. -->
+        <field id="textShown" type="boolean" value="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/shared/TitleLogo.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/TitleLogos.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Themes.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/ThemeTable.brs" />
+    <children>
+        <Poster id="picture" loadDisplayMode="scaleToFit" opacity="0" />
+        <!-- The name in the slot while the logo is late. -->
+        <Label id="lateName" opacity="0" />
+        <Timer id="wait" duration="0.4" />
+        <Animation id="fade" duration="0.15" easeFunction="linear">
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 1]" fieldToInterp="picture.opacity" />
+        </Animation>
+        <!-- A late logo takes the name's place. -->
+        <Animation id="crossFade" duration="0.2" easeFunction="linear">
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 1]" fieldToInterp="picture.opacity" />
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[1, 0]" fieldToInterp="lateName.opacity" />
+        </Animation>
+    </children>
+</component>

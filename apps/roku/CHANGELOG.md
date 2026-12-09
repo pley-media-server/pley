@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A movie's or show's page and Home's hero show its title logo when it
+  has one, and an episode's its show's.
+
 ## [0.1.18] - 2026-12-06
 
 ### Added

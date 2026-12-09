@@ -536,3 +536,20 @@ sub test_content_action_chips()
     tkEqual(contentActionChips(["Play", "Now playing"], ["play", "nowPlaying"])[1].icon, "audio-lines", "the rail's Now Playing icon")
     tkEqual(contentActionChips(["Rename"], ["unknown"])[0].icon, "info")
 end sub
+
+sub test_content_details_carry_the_title_logo_of_their_heading()
+    movie = contentTestDetail()
+    tkEqual(contentDetail(movie, contentTestServer()).logo, "", "none without one")
+    movie.logo_url = "/api/items/12/images/logo?v=5"
+    movie.logo_aspect = ParseJson("3.2")
+    detail = contentDetail(movie, contentTestServer())
+    tkEqual(detail.logo, "/api/items/12/images/logo?v=5")
+    tkTrue(Abs(detail.logoAspect - 3.2) < 0.001)
+    movie.logo_aspect = invalid
+    tkEqual(contentDetail(movie, contentTestServer()).logoAspect, 0, "not measured yet")
+    episode = contentTestEpisode()
+    episode.logo_url = "/api/items/99/images/logo?v=5"
+    tkEqual(contentDetail(episode, contentTestServer()).logo, "/api/items/99/images/logo?v=5", "the show's, where its name is the heading")
+    episode.grandparent_title = invalid
+    tkEqual(contentDetail(episode, contentTestServer()).logo, "", "an episode's own title stays text")
+end sub

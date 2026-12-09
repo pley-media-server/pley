@@ -450,8 +450,9 @@ end function
 ' A title's details screen (a movie, an episode, a show or an extra): what
 ' it shows and which buttons it has. An episode's heading is its show's,
 ' its context "S1 E2 · Pilot" under it, as on Home's hero and Android TV's
-' page; a title to resume says its time left ("40 min left") under its
-' line. actions match buttons: "resume",
+' page; logo is the heading's title logo (logo_url, "" for none) and
+' logoAspect its width ÷ height (0 unknown). A title to resume says its
+' time left ("40 min left") under its line. actions match buttons: "resume",
 ' "start", "playNext" (a show's next episode, onDeck), "episodes",
 ' "watched", "unwatched", "tracks" (Audio and subtitles), "listAdd",
 ' "listRemove", "trailer" (trailerId's) and "more". More holds what is
@@ -487,6 +488,9 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
         end if
         context = parts.Join(" · ")
     end if
+    ' The logo of the title the heading names (an episode's is its show's).
+    logo = ""
+    if kind = "movie" or kind = "show" or (kind = "episode" and httpSentence(detail.grandparent_title) <> "") then logo = httpString(detail.logo_url)
     tagline = httpSentence(detail.tagline)
     state = httpObject(detail.user_state)
     position = 0
@@ -586,6 +590,8 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
         itemId: httpNumber(detail.id, 0),
         kind: kind,
         heading: heading,
+        logo: logo,
+        logoAspect: httpNumber(detail.logo_aspect, 0),
         context: context,
         line: line,
         timeLeft: timeLeft,

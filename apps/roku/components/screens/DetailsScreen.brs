@@ -8,6 +8,12 @@ sub init()
     m.column = m.top.findNode("column")
     m.text = m.top.findNode("text")
     m.heading = m.top.findNode("heading")
+    ' A title logo takes the heading's place (TitleLogo.xml).
+    m.headingSlot = m.top.findNode("headingSlot")
+    m.headingLogo = m.top.findNode("headingLogo")
+    m.headingLogo.slot = m.headingSlot
+    m.headingLogo.label = m.heading
+    m.headingLogo.observeField("textShown", "onHeadingLogo")
     m.context = m.top.findNode("context")
     m.line = m.top.findNode("line")
     m.left = m.top.findNode("left")
@@ -178,6 +184,7 @@ sub showDetail()
     m.detail = contentDetail(m.item, m.global.session.server, m.onDeck)
     m.message.visible = false
     m.heading.text = m.detail.heading
+    m.headingLogo.logo = { path: m.detail.logo, aspect: m.detail.logoAspect }
     m.context.text = m.detail.context
     ' Each answer (the on-deck one, a reload, a rating) draws the line and
     ' lays the words out again only when they changed.
@@ -238,9 +245,12 @@ sub showDetail()
 end sub
 
 ' The labels with text, one under the other, as Android TV's hero has
-' them: who made it and who is in it under the summary.
+' them: who made it and who is in it under the summary. The heading's
+' title logo, while it shows or loads (the heading drawn in its slot while
+' it is late), in the heading's place.
 sub layoutText()
     shown = [m.heading]
+    if not m.headingLogo.textShown then shown = [m.headingSlot]
     spacings = []
     for each part in [{ label: m.context, gap: 8 }, { label: m.line, gap: 20 }, { label: m.left, gap: 8 }, { label: m.genres, gap: 12 }, { label: m.tagline, gap: 28 }, { label: m.summary, gap: 20 }, { label: m.credits, gap: 16 }, { label: m.note, gap: 28 }]
         shows = false
@@ -262,6 +272,13 @@ sub layoutText()
     m.text.removeChildrenIndex(m.text.getChildCount(), 0)
     m.text.appendChildren(shown)
     m.text.itemSpacings = spacings
+end sub
+
+' The heading's title logo came, or failed: its name shows instead.
+sub onHeadingLogo()
+    if m.detail = invalid then return
+    layoutText()
+    if m.rows.visible then placeRows()
 end sub
 
 ' --- The rows ---
@@ -489,7 +506,7 @@ end sub
 sub focusRows(onRows as boolean)
     shown = 1.0
     if onRows then shown = 0.0
-    for each node in [m.column, m.poster, m.stage, m.stageLine]
+    for each node in [m.column, m.headingLogo, m.poster, m.stage, m.stageLine]
         node.opacity = shown
     end for
     m.infoBlock.visible = onRows

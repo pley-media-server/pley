@@ -24,13 +24,15 @@
     <children>
         <Poster id="backdrop" width="1920" height="1080" loadWidth="640" loadHeight="360" loadDisplayMode="scaleToZoom" opacity="0.15" />
         <!-- The title, the line under it and Play, one under the other
-             whatever the title takes (one line or two). -->
-        <LayoutGroup translation="[192, 64]" layoutDirection="vert" itemSpacings="[16, 40]">
+             whatever the title takes (one line or two). The show's title
+             logo, while it shows or loads, takes the title's place. -->
+        <LayoutGroup id="column" translation="[192, 64]" layoutDirection="vert" itemSpacings="[16, 40]">
             <Label id="title" width="460" wrap="true" maxLines="2" color="0xE9EBEFFF" />
             <Label id="meta" width="460" color="0xA1A9B6FF" />
             <!-- Play (or Resume) the next episode: Android TV's pill. -->
             <ChipRow id="play" look="buttons" pad="64" visible="false" />
         </LayoutGroup>
+        <TitleLogo id="titleLogo" translation="[192, 64]" maxWidth="460" maxHeight="144" />
         <QuickList id="seasons" translation="[168, 380]" itemComponentName="PanelRow" itemSize="[484, 64]" itemSpacing="[0, 4]" numRows="9" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
         <QuickList id="episodes" translation="[700, 64]" itemComponentName="EpisodeRow" itemSize="[1124, 196]" itemSpacing="[0, 16]" numRows="4" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
         <Label id="message" translation="[700, 400]" width="1124" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:SmallSystemFont" />

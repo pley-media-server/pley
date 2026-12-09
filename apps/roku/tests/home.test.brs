@@ -134,3 +134,18 @@ sub test_home_meta_parts_with_the_context()
     tkEqual(homeMetaParts(info, false), [{ text: "2021" }])
     tkEqual(homeMetaParts({ context: "", meta: "2019 · 2 h" }, true), [{ text: "2019 · 2 h" }], "a tile's words until its details come")
 end sub
+
+sub test_home_hero_carries_the_title_logo_of_its_title()
+    episode = homeTestEpisode()
+    episode.logo_url = "/api/items/1/images/logo?v=2"
+    episode.logo_aspect = 4
+    info = homeInfo(episode, "http://s", false)
+    tkEqual(info.logo, "/api/items/1/images/logo?v=2", "an episode's hero names its show")
+    tkEqual(info.logoAspect, 4)
+    movie = { id: 9, kind: "movie", title: "A movie", logo_url: "/api/items/9/images/logo?v=1", user_state: {} }
+    tkEqual(homeInfo(movie, "http://s", false).logo, "/api/items/9/images/logo?v=1")
+    tkEqual(homeInfo(movie, "http://s", false).logoAspect, 0, "not measured yet")
+    season = { id: 9, kind: "season", title: "Season 1", logo_url: "/api/items/1/images/logo?v=2", user_state: {} }
+    tkEqual(homeInfo(season, "http://s", false).logo, "", "a season's hero names the season")
+    tkEqual(homeInfo({ id: 9, kind: "movie", title: "A movie", user_state: {} }, "http://s", false).logo, "")
+end sub
