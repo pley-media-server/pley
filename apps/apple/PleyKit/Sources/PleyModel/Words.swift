@@ -445,10 +445,11 @@ public enum Words {
         return shown.formatted(.list(type: .and).locale(ShownLanguage.locale))
     }
 
-    /// Started, not finished and not marked watched: its resume point is worth showing.
+    /// Started and not finished, a video's rewatch too: its resume point is worth showing.
     public static func isInProgress(_ item: ItemSummary) -> Bool {
         guard let duration = item.durationMs else { return false }
-        return !item.userState.watched && item.userState.positionMs > 0 && item.userState.positionMs < duration
+        let video = [ItemKind.movie, .episode, .extra].contains(item.kind)
+        return (video || !item.userState.watched) && item.userState.positionMs > 0 && item.userState.positionMs < duration
     }
 
     /// How much of `item` has been played, 0 to 1.

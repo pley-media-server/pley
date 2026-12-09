@@ -390,8 +390,9 @@ pub fn item_node(
             if count > 0 {
                 node = node.attr("viewCount", count);
             }
-            if row.position_ms > 0 && !row.watched {
-                node = node.attr("viewOffset", row.position_ms);
+            let place = crate::catalog::place_ms(&row.kind, row.watched, row.position_ms);
+            if place > 0 {
+                node = node.attr("viewOffset", place);
             }
             if let Some(at) = row.last_played_at {
                 node = node.attr("lastViewedAt", at);

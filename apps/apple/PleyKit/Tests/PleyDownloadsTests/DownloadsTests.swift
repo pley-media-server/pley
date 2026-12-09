@@ -204,6 +204,16 @@ private func movie(_ server: FixtureServer, bytes: Int = 4_500, container: Strin
         #expect(DownloadPlanner.record(book, caps: nil, origin: "o", profileId: 2, quality: .original, now: Date()) == nil)
     }
 
+    @Test func aRewatchDownloadsWithItsPlace() {
+        var movie = ItemSummary(id: 101, libraryId: 1, kind: .movie, title: "Arrival")
+        movie.userState = UserState(positionMs: 600_000, watched: true)
+        var file = MediaFile(id: 41, path: "a.mp4", container: "mp4", durationMs: 6_000_000)
+        file.size = 50_000_000
+        let record = DownloadPlanner.record(ItemDetail(summary: movie, files: [file]), caps: nil, origin: "o",
+                                            profileId: 2, quality: .original, now: Date())
+        #expect(record?.positionMs == 600_000 && record?.watched == true)
+    }
+
     @Test func theNextEpisodeIsTheShowsNextDownloadedWhole() {
         func episode(_ id: Int, _ season: Int, _ number: Int, _ state: DownloadState = .done) -> DownloadRecord {
             DownloadRecord(origin: "o", profileId: 2, itemId: id, fileId: id, kind: .episode, title: "E\(id)", showId: 7,

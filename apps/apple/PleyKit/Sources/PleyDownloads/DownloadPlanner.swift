@@ -78,7 +78,7 @@ enum DownloadPlanner {
             seasonIndex: episode ? s.parentIndex : nil, episodeIndex: episode ? s.index : nil, year: s.year,
             durationMs: file.durationMs ?? detail.durationMs, container: file.container,
             sizeBytes: Int64(max(file.size, 0)), addedAt: now,
-            positionMs: detail.userState.watched ? 0 : detail.userState.positionMs,
+            positionMs: detail.userState.positionMs,
             watched: detail.userState.watched, maxHeight: target?.maxHeight, maxBitrateKbps: target?.maxBitrateKbps)
     }
 

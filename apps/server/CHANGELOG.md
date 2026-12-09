@@ -26,6 +26,8 @@ describes how they are made.
 
 ### Fixed
 
+- A movie or episode stopped part way through a rewatch is in Continue
+  Watching, and Play resumes it where it was left.
 - Live TV channels keep playing past their first minute on LG TVs.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
 

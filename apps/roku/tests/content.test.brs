@@ -35,6 +35,10 @@ sub test_content_movie_tiles_show_poster_year_and_progress()
     episode = contentTestEpisode()
     episode.user_state = { position_ms: 300000, watched: false }
     tkEqual(contentTile(episode, contentTestServer(), true).subtitle, "S1 E1 · 50 min left", "an episode keeps its number")
+    episode.user_state = { position_ms: 300000, watched: true }
+    rewatch = contentTile(episode, contentTestServer(), true)
+    tkEqual(rewatch.subtitle, "S1 E1 · 50 min left", "a rewatch stopped part way says what is left")
+    tkTrue(rewatch.progress > 0, "and shows its bar")
     tkEqual(tile.image, "http://nas:7539/api/items/12/images/poster?v=1729600000&w=220")
     tkEqual(tile.itemId, 12)
     tkEqual(tile.kind, "movie")
@@ -523,7 +527,8 @@ end sub
 sub test_content_episode_to_watch()
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.4, watched: false }, { progress: 0, watched: false }]), 1, "the one begun")
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: false }]), 1, "else the first not watched")
-    tkEqual(contentEpisodeToWatch([{ progress: 0.5, watched: true }, { progress: 0, watched: true }]), 0, "all watched: the first")
+    tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.5, watched: true }]), 1, "a rewatch begun")
+    tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: true }]), 0, "all watched: the first")
     tkEqual(contentEpisodeToWatch([]), 0)
 end sub
 

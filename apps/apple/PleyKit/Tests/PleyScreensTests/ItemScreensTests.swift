@@ -45,6 +45,11 @@ private let english = Locale(identifier: "en_US")
         #expect(page.primary.label == "Resume")
         #expect(page.fromStart)
         #expect(!page.watched && page.markable)
+        // Watched, then stopped part way through a rewatch: still Resume.
+        var rewatch = arrival
+        rewatch.summary.userState.watched = true
+        let again = ItemPage(PageInput(detail: rewatch, locale: english))
+        #expect(again.primary.kind == .resume && again.fromStart && again.watched)
         #expect(page.myList == false)
         #expect(page.userRating == 9 && page.rateable)
         #expect(page.tagline == "Why are they here?")

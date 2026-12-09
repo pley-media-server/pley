@@ -14,6 +14,11 @@ describes how they are made.
   has one, and an episode's or season's its show's; listings give skins
   the logo as Kodi's clearlogo.
 
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+
 ## [0.1.16] - 2026-12-06
 
 ### Added

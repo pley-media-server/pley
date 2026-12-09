@@ -7,7 +7,7 @@ public struct PlayRequest: Codable, Hashable, Sendable {
     public var itemId: Int
     /// The version (file) to play; `nil` lets the app pick the best one for this device.
     public var fileId: Int?
-    /// Where to start; `nil` resumes where the profile left off, unless it was watched.
+    /// Where to start; `nil` resumes where the profile left off.
     public var startMs: Int?
     /// Play from the start, whatever the resume point.
     public var fromStart: Bool

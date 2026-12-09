@@ -710,7 +710,7 @@ async fn next_up(
         let library = q.get("parentId").and_then(|p| jellyfin.ids.number(Kind::Library, p));
         let limit = q.number("limit").unwrap_or(20).clamp(1, 100);
         let next: Vec<i64> =
-            catalog::next_up(&state.db, user.id, library, limit).await?.into_iter().map(|(e, _)| e).collect();
+            catalog::next_up(&state.db, user.id, library, limit).await?.into_iter().map(|(e, _, _)| e).collect();
         catalog::items_by_ids(&state.db, user.id, &next).await?
     };
     let rows: Vec<ItemRow> = rows.into_iter().filter(|r| libs.iter().any(|l| l.id == r.library_id)).collect();

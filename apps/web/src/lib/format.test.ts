@@ -23,6 +23,7 @@ import {
   isPlayableVideo,
   mediaBadges,
   mediaLine,
+  playedFraction,
   progressFraction,
   resolutionLabel,
   seasonTitle,
@@ -453,6 +454,14 @@ describe("watch progress", () => {
     expect(progressFraction({ user_state: state(200_000), duration_ms: 120_000 })).toBe(1);
     expect(progressFraction({ user_state: state(30_000), duration_ms: null })).toBe(0);
     expect(progressFraction({ user_state: state(0), duration_ms: 120_000 })).toBe(0);
+  });
+
+  it("shows a rewatched video's place, not a finished book's", () => {
+    const watched = { position_ms: 30_000, watched: true, play_count: 1 };
+    expect(playedFraction({ kind: "movie", user_state: watched, duration_ms: 120_000 })).toBe(0.25);
+    expect(playedFraction({ kind: "episode", user_state: watched, duration_ms: 120_000 })).toBe(0.25);
+    expect(playedFraction({ kind: "part", user_state: watched, duration_ms: 120_000 })).toBe(0);
+    expect(playedFraction({ kind: "part", user_state: state(30_000), duration_ms: 120_000 })).toBe(0.25);
   });
 
   it("counts unwatched episodes", () => {

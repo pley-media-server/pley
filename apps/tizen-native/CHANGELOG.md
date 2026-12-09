@@ -13,6 +13,11 @@ describes how they are made.
 - A movie's or show's page and Home's hero show its title logo when it
   has one.
 
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+
 ## [0.1.19] - 2026-12-06
 
 ### Added
