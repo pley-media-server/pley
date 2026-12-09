@@ -44,6 +44,10 @@
     "background": "字幕背景",
     "font": "字幕字型",
     "position": "字幕位置",
+    "style": "樣式",
+    "sample": "字幕將顯示成這樣。",
+    "brightness": "字幕亮度",
+    "percent": "{{percent}}%",
     "sizes": {
       "small": "小",
       "normal": "正常",

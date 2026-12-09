@@ -917,14 +917,19 @@ and a held key runs faster the longer it's held), OK showing the
 controls, the scrubber with its chapters (Up while a seek waits opens
 them as a row of cards to go to) and the control row, the title
 for a few seconds as each item begins, text subtitles in Settings' look
-(the CAPTIONS key turns them off and on), picture subtitles (PGS, VobSub,
+(size, background, font, position and brightness, which dims their white
+to 85, 70 or 55 % for HDR and dark rooms; the CAPTIONS key turns them off
+and on), picture subtitles (PGS, VobSub,
 DVB) decoded from the server's `.mks` and drawn as the web app draws them
 (a whole one read in parts by its Cues, `Player/PictureRanges.cs`: the
 pictures from 30 s before the film to 5 minutes after it once its picture
 shows, the next as it plays on, those around a seek as it lands; one the
 server is still making, or without Cues, read whole), burned in by the
 server only when it can't make that file, the side
-panels (Subtitles with Sync and, for text subtitles, their look, Audio,
+panels (Subtitles with Sync and, for text subtitles, Style under it,
+which opens their look in the panel's place: a preview of a line at the
+size it shows over the item's backdrop, raised as it will be, and a row
+for each setting that Left and Right step, saved in Settings; Audio,
 Quality, Speed where the TV's player has other speeds, and Info,
 where the server's speed sits beside the TV's network speed: the fastest
 second of the last ten, from the bytes the TV's network received, since

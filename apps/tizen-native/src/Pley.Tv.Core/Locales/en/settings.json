@@ -90,6 +90,7 @@
     "subtitleBackground": "Subtitle background",
     "subtitleFont": "Subtitle font",
     "subtitlePosition": "Subtitle position",
+    "subtitleBrightness": "Subtitle brightness",
     "reduceMotion": "Reduce motion",
     "reduceMotionHint": "No zooming, sliding or fading: things change in place",
     "sizes": {

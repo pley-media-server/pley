@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using Pley.Tv.Core;
 using Pley.Tv.Core.Player;
 using Pley.Tv.Core.Ui;
 using Pley.Tv.Tizen.Kit;
@@ -12,36 +14,55 @@ namespace Pley.Tv.Tizen.Screens;
 
 /// <summary>
 /// The player's side panels (design spec §2.7; the Android app's TvPlayerPanels): Subtitles (with
-/// Sync while the subtitles can move, and their size, background, font and position), Audio,
-/// Quality, Chapters, Speed and Info, as <see cref="PlayerModel.Panel"/> lists them.
-/// 360 dp (Info 440 dp) from the right edge, full height, Surface2 with rounded left corners, over
-/// the scrim; it slides in. Focus starts on the current choice and stays inside; choosing closes
-/// the panel, but for the subtitles' look and Sync, which change what shows behind it, and Back
-/// closes it too. Sync's Left and Right move the subtitles, OK puts them back. Info reads its
-/// numbers once a second while it shows; Up and Down scroll it. The live player's Playback
-/// details are the same panel, read from its own model.
+/// Sync while the subtitles can move, and Style while they are text), Audio, Quality, Chapters,
+/// Speed and Info, as <see cref="PlayerModel.Panel"/> lists them.
+/// 360 dp (Info 440 dp, Style 480 dp) from the right edge, full height, Surface2 with rounded
+/// left corners, over the scrim; it slides in. Focus starts on the current choice and stays
+/// inside; choosing closes the panel, but for Sync, which changes what shows behind it, and Back
+/// closes it too. Sync's Left and Right move the subtitles, OK puts them back. Style opens the
+/// subtitles' look in the panel's place, the panel widening to it: a preview of the subtitles at
+/// their size over the item's backdrop, then a row per setting that Left and Right (and OK) step,
+/// saved at once and shown in the preview and behind the panel; Back comes back to Style. Info
+/// reads its numbers once a second while it shows; Up and Down scroll it. The live player's
+/// Playback details are the same panel, read from its own model.
 /// </summary>
 sealed class PlayerPanelSheet : Sheet
 {
     const float Inset = 24, InfoStep = 96;
+    /// <summary>The Style panel's preview: tall enough for two lines at the largest size, raised.</summary>
+    const float PreviewHeight = 184, PreviewInset = 14;
+    /// <summary>The preview's ground until the backdrop is in, or where there is none: dark to light, as a picture's range is.</summary>
+    static readonly Color PreviewDark = new Color(0.07f, 0.09f, 0.13f, 1), PreviewLight = new Color(0.66f, 0.69f, 0.73f, 1);
 
     readonly Shell shell;
-    /// <summary>The panel as it stands now.</summary>
-    readonly Func<PlayerPanel> read;
+    /// <summary>A panel as it stands now.</summary>
+    readonly Func<PlayerPanelKind, PlayerPanel> read;
     /// <summary>OK on a row: true when the panel stays open.</summary>
     readonly Func<PlayerRow, bool> choose;
     readonly Action<PlayerRow, int> step;
-    readonly float width;
-    readonly float inner;
+    readonly StyleKit? style;
     readonly View card;
+    readonly View hairline;
+    readonly View viewport;
     readonly View list = new View();
     readonly Timer? reader;
+    PlayerPanelKind kind;
+    float width;
+    float inner;
     float scroll;
     float bottom;
     bool gone;
+    /// <summary>The Style panel's preview, made the first time it opens and kept while the panel shows.</summary>
+    View? preview;
+    SubtitleView? previewText;
+    CancellationTokenSource? backdrop;
+    Animation? resize;
 
-    public PlayerPanelSheet(Shell shell, PlayerModel model, PlayerPanelKind kind)
-        : this(shell, () => model.Panel(kind), model.Choose, model.Step, kind == PlayerPanelKind.Info ? model.SetDetailsOpen : null)
+    /// <summary>What the Style panel's preview draws with: the subtitles' look now, the pictures and the item's backdrop.</summary>
+    public sealed record StyleKit(Func<Settings> Look, Images Images, IReadOnlyList<string> Backdrop);
+
+    public PlayerPanelSheet(Shell shell, PlayerModel model, PlayerPanelKind kind, StyleKit? style = null)
+        : this(shell, model.Panel, model.Choose, model.Step, kind == PlayerPanelKind.Info ? model.SetDetailsOpen : null, kind, style)
     {
     }
 
@@ -49,22 +70,26 @@ sealed class PlayerPanelSheet : Sheet
     /// Playback details read from <paramref name="read"/> (the live player's): nothing to choose.
     /// <paramref name="details"/> is told as they open and as they close.
     /// </summary>
-    public PlayerPanelSheet(Shell shell, Func<PlayerPanel> read, Action<bool> details) : this(shell, read, _ => true, (_, _) => { }, details)
+    public PlayerPanelSheet(Shell shell, Func<PlayerPanel> read, Action<bool> details)
+        : this(shell, _ => read(), _ => true, (_, _) => { }, details, PlayerPanelKind.Info, null)
     {
     }
 
     /// <param name="details">For Info: told as the details open and close, and the panel reads its numbers again each second.</param>
-    PlayerPanelSheet(Shell shell, Func<PlayerPanel> read, Func<PlayerRow, bool> choose, Action<PlayerRow, int> step, Action<bool>? details) : base("player-panel")
+    PlayerPanelSheet(Shell shell, Func<PlayerPanelKind, PlayerPanel> read, Func<PlayerRow, bool> choose, Action<PlayerRow, int> step, Action<bool>? details,
+        PlayerPanelKind kind, StyleKit? style) : base("player-panel")
     {
         this.shell = shell;
         this.read = read;
         this.choose = choose;
         this.step = step;
+        this.kind = kind;
+        this.style = style;
         // The details first, then the panel: a file played as it is has them at once, and the panel
         // showed "Asking the server…" for a second when made before them.
         details?.Invoke(true);
-        var panel = read();
-        width = panel.Wide ? PlayerPanel.InfoWidth : PlayerPanel.Width;
+        var panel = read(kind);
+        width = panel.PanelWidth;
         inner = width - Inset - PleyTv.SafeHorizontal;
         View.BackgroundColor = PleyColors.Scrim;
         card = new View
@@ -75,9 +100,10 @@ sealed class PlayerPanelSheet : Sheet
             CornerRadius = new Vector4(Ui.Dp(PleyShape.DialogRadius), 0, 0, Ui.Dp(PleyShape.DialogRadius)),
             ClippingMode = ClippingModeType.ClipChildren,
         };
-        // Level 2's hairline along the top.
-        card.Add(new View { Size = new Size(Ui.Dp(width), Ui.Dp(1)), BackgroundColor = PleyColors.Surface4 });
-        var viewport = new View
+        // Level 2's hairline along the top, as wide as the widest panel: the card clips it.
+        hairline = new View { Size = new Size(Ui.Dp(PlayerPanel.StyleWidth), Ui.Dp(1)), BackgroundColor = PleyColors.Surface4 };
+        card.Add(hairline);
+        viewport = new View
         {
             Position = new Position(Ui.Dp(Inset), Ui.Dp(PleyTv.SafeVertical)),
             Size = new Size(Ui.Dp(inner), Ui.Dp(Room)),
@@ -87,13 +113,20 @@ sealed class PlayerPanelSheet : Sheet
         card.Add(viewport);
         View.Add(card);
         Fill(panel, panel.Focus);
+        // Back from Style is back to Subtitles, on its Style row.
+        Back = () =>
+        {
+            if (gone || this.kind != PlayerPanelKind.SubtitleStyle) return false;
+            Open(PlayerPanelKind.Subtitles, p => Index(p, r => r.Action is PlayerRowAction.Open));
+            return true;
+        };
         if (details != null)
         {
             // Its numbers read again each second while it shows.
             reader = new Timer((uint)Readout.ReadMs);
             reader.Tick += (_, _) =>
             {
-                if (!gone) Fill(read(), -1);
+                if (!gone) Fill(read(this.kind), -1);
                 return !gone;
             };
             reader.Start();
@@ -102,6 +135,9 @@ sealed class PlayerPanelSheet : Sheet
         {
             gone = true;
             reader?.Stop();
+            resize?.Stop();
+            backdrop?.Cancel();
+            preview?.Dispose();
             details?.Invoke(false);
         };
     }
@@ -124,13 +160,43 @@ sealed class PlayerPanelSheet : Sheet
         if (!gone) shell.Pop(this);
     }
 
+    /// <summary>
+    /// The panel <paramref name="to"/> in this one's place, focus on the row <paramref name="focus"/>
+    /// picks: the card widens or narrows to it from its right edge as its rows fade in.
+    /// </summary>
+    void Open(PlayerPanelKind to, Func<PlayerPanel, int> focus)
+    {
+        kind = to;
+        var panel = read(to);
+        width = panel.PanelWidth;
+        inner = width - Inset - PleyTv.SafeHorizontal;
+        scroll = 0;
+        viewport.Size = new Size(Ui.Dp(inner), Ui.Dp(Room));
+        Fill(panel, focus(panel));
+        resize?.Stop();
+        resize = new Animation(PleyMotion.OverlayMs) { DefaultAlphaFunction = new AlphaFunction(AlphaFunction.BuiltinFunctions.EaseOut) };
+        resize.AnimateTo(card, "PositionX", Ui.Dp(PleyTv.CanvasWidth - width));
+        resize.AnimateTo(card, "SizeWidth", Ui.Dp(width));
+        list.Opacity = 0;
+        resize.AnimateTo(list, "Opacity", 1f);
+        resize.PlayHeld();
+    }
+
+    static int Index(PlayerPanel panel, Func<PlayerRow, bool> which)
+    {
+        for (var i = 0; i < panel.Rows.Count; i++)
+            if (which(panel.Rows[i])) return i;
+        return panel.Focus;
+    }
+
     /// <summary>Draws <paramref name="panel"/>, focus on the row at <paramref name="focus"/> (none: where the panel scrolls).</summary>
     void Fill(PlayerPanel panel, int focus)
     {
         foreach (var child in list.Children.ToList())
         {
             list.Remove(child);
-            child.Dispose();
+            // The preview stays made: its backdrop is in, and it changes in place.
+            if (child != preview) child.Dispose();
         }
         Root.Clear();
         bottom = 0;
@@ -156,10 +222,16 @@ sealed class PlayerPanelSheet : Sheet
                 case PlayerRowKind.Fact:
                     Fact(row);
                     break;
+                case PlayerRowKind.Preview:
+                    if (style == null) break;
+                    Place(Preview(row.Label), PreviewHeight, 0, 0);
+                    bottom += 12;
+                    break;
                 case PlayerRowKind.Step:
-                    var step = new StepRow(row, inner, d => Step(row, d, at), () => Choose(row, at));
-                    var stepItem = Item(step, step.SizeHeight / Ui.Scale, step.Item);
-                    if (at == focus) first = stepItem;
+                case PlayerRowKind.Open:
+                    var value = new ValueRow(row, inner, d => Step(row, d, at), () => Choose(row, at));
+                    var valueItem = Item(value, value.SizeHeight / Ui.Scale, value.Item);
+                    if (at == focus) first = valueItem;
                     break;
                 default:
                     var choice = new PanelChoice(row.Label, () => Choose(row, at), row.Icon, row.Supporting, row.Checked, width: inner);
@@ -186,6 +258,54 @@ sealed class PlayerPanelSheet : Sheet
         }
         ScrollTo(scroll);
         Tree.Focus(first ?? (FocusItem)Root.Children[0]);
+    }
+
+    /// <summary>
+    /// The Style panel's preview, as wide as the rows: <paramref name="sample"/> drawn by the
+    /// player's own subtitle view at the size it has over the video, over the item's backdrop
+    /// (a gradient while it comes, or where there is none). Made once; later only its look changes.
+    /// </summary>
+    View Preview(string sample)
+    {
+        var look = style!.Look();
+        if (preview != null)
+        {
+            previewText!.Restyle(look);
+            return preview;
+        }
+        preview = new View
+        {
+            Size = new Size(Ui.Dp(inner), Ui.Dp(PreviewHeight)),
+            CornerRadius = Ui.Dp(PleyShape.CardRadius),
+            ClippingMode = ClippingModeType.ClipChildren,
+            Background = Gradients.Diagonal(PreviewDark, PreviewLight),
+        };
+        var art = new ImageView
+        {
+            Size = preview.Size,
+            DesiredWidth = (int)Math.Round(Ui.Dp(inner)),
+            DesiredHeight = (int)Math.Round(Ui.Dp(PreviewHeight)),
+            FittingMode = FittingModeType.ScaleToFill,
+            Opacity = 0,
+        };
+        preview.Add(art);
+        if (style.Backdrop.Count > 0)
+        {
+            backdrop = new CancellationTokenSource();
+            style.Images.Load(style.Backdrop, inner, file =>
+            {
+                // The preview goes only with the panel.
+                if (gone || file == null) return;
+                art.ResourceUrl = file;
+                var fade = new Animation(PleyMotion.ImageFadeMs);
+                fade.AnimateTo(art, "Opacity", 1f);
+                fade.PlayHeld();
+            }, backdrop.Token);
+        }
+        previewText = new SubtitleView(look, inner, PreviewHeight, PreviewInset);
+        previewText.Show(new[] { new Cue(0, 0, new[] { new[] { new CueSpan(sample) } }) });
+        preview.Add(previewText);
+        return preview;
     }
 
     /// <summary>Places <paramref name="view"/> under what is there, <paramref name="height"/> dp tall.</summary>
@@ -236,60 +356,81 @@ sealed class PlayerPanelSheet : Sheet
         list.PositionY = -Ui.Dp(scroll);
     }
 
-    /// <summary>OK on a row: the model does what it says, and the panel closes or shows the change.</summary>
+    /// <summary>OK on a row: the model does what it says, and the panel closes, shows the change, or opens the panel the row names.</summary>
     void Choose(PlayerRow row, int index)
     {
         if (gone) return;
+        if (row.Action is PlayerRowAction.Open open)
+        {
+            Open(open.Kind, p => p.Focus);
+            return;
+        }
         if (!choose(row)) Close();
-        else Fill(read(), index);
+        else Fill(read(kind), index);
     }
 
     void Step(PlayerRow row, int direction, int index)
     {
         if (gone) return;
         step(row, direction);
-        Fill(read(), index);
+        Fill(read(kind), index);
     }
 
     /// <summary>
-    /// A row Left and Right step and OK resets (Sync): its label and what it does on the left, the
-    /// value between chevrons on the right; focused, an accent pill.
+    /// A row with its value on the right: a step row (Sync, the Style panel's) with Left and Right
+    /// stepping it and the value between chevrons, the chevron faded at an end it can't pass; or a
+    /// row that opens a panel (Style), its value muted before a chevron. The label, and Sync's hint
+    /// under it, are on the left; focused, an accent pill. A font's name is drawn in that font.
     /// </summary>
-    sealed class StepRow : View
+    sealed class ValueRow : View
     {
-        const float Pad = 16, Glyph = 20;
+        const float Pad = 16, Glyph = 20, EndAlpha = 0.3f;
 
+        readonly bool opens;
         readonly TextLabel label;
-        readonly TextLabel hint;
+        readonly TextLabel? hint;
         readonly TextLabel value;
-        readonly ImageView left;
+        readonly ImageView? left;
         readonly ImageView right;
+        /// <summary>Left or Right does nothing at this end: its chevron is faded.</summary>
+        readonly bool first, last;
 
-        public StepRow(PlayerRow row, float width, Action<int> step, Action reset)
+        public ValueRow(PlayerRow row, float width, Action<int> step, Action select)
         {
+            opens = row.Kind == PlayerRowKind.Open;
             Item = new FocusItem(row.Label)
             {
-                Selected = reset,
-                OwnKey = (key, down) =>
+                Selected = select,
+                OwnKey = opens ? null : (key, down) =>
                 {
                     if (key != "Left" && key != "Right") return false;
                     if (down) step(key == "Left" ? -1 : 1);
                     return true;
                 },
             };
-            value = Text.Label(row.Value ?? "", PleyType.Label, PleyColors.Fg);
+            value = Text.Label(row.Value ?? "", PleyType.Label, opens ? PleyColors.Muted : PleyColors.Fg);
+            if (row.Action is PlayerRowAction.SubtitleLook { Setting: SubtitleStyleSetting.Font } && row.Range is { } font && font.At < SubtitleStyle.Fonts.Count)
+                value.FontFamily = SubtitleView.Family(SubtitleStyle.Fonts[font.At]);
             var valueWidth = Text.Width(value);
-            var textWidth = width - 2 * Pad - Glyph - 12 - valueWidth - 12 - Glyph;
+            var textWidth = width - 2 * Pad - Glyph - 6 - valueWidth - 12 - (opens ? 0 : Glyph + 6);
             label = Text.Label(row.Label, PleyType.Label, PleyColors.Fg, width: textWidth);
-            hint = PanelColumn.Lines(row.Supporting ?? "", PleyType.Caption, PleyColors.Muted, textWidth, 2);
-            var height = Math.Max(PleyTv.ListRowHeight, 8 + PleyType.Label.Line + hint.SizeHeight / Ui.Scale + 8);
+            var textHeight = PleyType.Label.Line;
+            if (!string.IsNullOrEmpty(row.Supporting))
+            {
+                hint = PanelColumn.Lines(row.Supporting!, PleyType.Caption, PleyColors.Muted, textWidth, 2);
+                textHeight += hint.SizeHeight / Ui.Scale;
+            }
+            var height = Math.Max(PleyTv.ListRowHeight, 8 + textHeight + 8);
             Size = new Size(Ui.Dp(width), Ui.Dp(height));
             CornerRadius = Ui.Dp(PleyShape.ControlRadius);
-            var textTop = (height - PleyType.Label.Line - hint.SizeHeight / Ui.Scale) / 2;
+            var textTop = (height - textHeight) / 2;
             label.Position = new Position(Ui.Dp(Pad), Ui.Dp(textTop));
-            hint.Position = new Position(Ui.Dp(Pad), Ui.Dp(textTop + PleyType.Label.Line));
             Add(label);
-            Add(hint);
+            if (hint != null)
+            {
+                hint.Position = new Position(Ui.Dp(Pad), Ui.Dp(textTop + PleyType.Label.Line));
+                Add(hint);
+            }
             var x = width - Pad - Glyph;
             right = Icons.Icon("chevron-right", Glyph, PleyColors.Muted);
             right.Position = new Position(Ui.Dp(x), Ui.Dp((height - Glyph) / 2));
@@ -298,11 +439,17 @@ sealed class PlayerPanelSheet : Sheet
             value.Size = new Size(Ui.Dp(valueWidth), Ui.Dp(height));
             value.Position = new Position(Ui.Dp(x), 0);
             Add(value);
-            x -= 6 + Glyph;
-            left = Icons.Icon("chevron-left", Glyph, PleyColors.Muted);
-            left.Position = new Position(Ui.Dp(x), Ui.Dp((height - Glyph) / 2));
-            Add(left);
+            if (!opens)
+            {
+                x -= 6 + Glyph;
+                left = Icons.Icon("chevron-left", Glyph, PleyColors.Muted);
+                left.Position = new Position(Ui.Dp(x), Ui.Dp((height - Glyph) / 2));
+                Add(left);
+                first = row.Range?.First == true;
+                last = row.Range?.Last == true;
+            }
             Item.FocusChanged += Look;
+            Look(false);
         }
 
         public FocusItem Item { get; }
@@ -314,10 +461,14 @@ sealed class PlayerPanelSheet : Sheet
             var ink = focused ? PleyColors.OnAccent : PleyColors.Fg;
             var muted = focused ? PleyColors.OnAccent : PleyColors.Muted;
             label.TextColor = ink;
-            value.TextColor = ink;
-            hint.TextColor = muted;
-            left.Color = muted;
-            right.Color = muted;
+            value.TextColor = opens ? muted : ink;
+            if (hint != null) hint.TextColor = muted;
+            // At an end, its chevron fades: Left or Right does nothing there. The alpha is the
+            // color's, as a view's opacity is: set apart, the color would put it back.
+            if (left != null) left.Color = Faded(muted, first);
+            right.Color = Faded(muted, last);
         }
+
+        static Color Faded(Color color, bool faded) => faded ? new Color(color.R, color.G, color.B, color.A * EndAlpha) : color;
     }
 }

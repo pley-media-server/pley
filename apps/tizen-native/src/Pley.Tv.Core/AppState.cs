@@ -68,6 +68,9 @@ public sealed record Settings
     /// <summary>Subtitle positions offered: at the bottom, then raised by 5, 10 and 15 % of the video's height.</summary>
     public static readonly IReadOnlyList<float> SubtitleRaises = new[] { 0f, 0.05f, 0.1f, 0.15f };
 
+    /// <summary>Subtitle brightnesses offered: the text's white at 100, 85, 70 and 55 %.</summary>
+    public static readonly IReadOnlyList<float> SubtitleBrightnesses = new[] { 1f, 0.85f, 0.7f, 0.55f };
+
     /// <summary>
     /// The sound formats with a passthrough choice: Dolby Digital, Dolby Digital Plus, Atmos (in
     /// Dolby Digital Plus), TrueHD, DTS and DTS-HD.
@@ -87,6 +90,13 @@ public sealed record Settings
     public SubtitleFont SubtitleFont { get; init; } = SubtitleFont.Sans;
     /// <summary>How far text subtitles sit above the bottom, a share of the video's height: one of <see cref="SubtitleRaises"/>.</summary>
     public float SubtitleRaise { get; init; }
+    /// <summary>
+    /// How bright text subtitles' white is, one of <see cref="SubtitleBrightnesses"/>: dimmer is
+    /// easier on the eyes on an HDR TV or in a dark room. Settings saved before it, and a saved
+    /// value that isn't a number, read as 100 %.
+    /// </summary>
+    [JsonConverter(typeof(BrightnessJson))]
+    public float SubtitleBrightness { get; init; } = 1f;
     /// <summary>Up Next plays after its countdown.</summary>
     public bool AutoplayNext { get; init; } = true;
     /// <summary>The compact readout over the video while the controls are hidden.</summary>
@@ -99,11 +109,38 @@ public sealed record Settings
     /// <summary>A 24- or 12-hour clock, apart from the TV's: one of <see cref="DateFormats.Times"/>, Automatic (the TV's) until one is picked.</summary>
     public string TimeFormat { get; init; } = DateFormats.Automatic;
 
+    /// <summary>
+    /// The brightness offered nearest to <paramref name="value"/>, the brighter of two as near, as
+    /// the web TV app reads its own; 100 % for none.
+    /// </summary>
+    public static float NearestBrightness(float value)
+    {
+        var best = SubtitleBrightnesses[0];
+        foreach (var level in SubtitleBrightnesses)
+            if (Math.Abs(level - value) < Math.Abs(best - value) - 0.0001f) best = level;
+        return best;
+    }
+
+    /// <summary>A saved brightness: a number as it is, anything else (a string, true, null) the default.</summary>
+    sealed class BrightnessJson : JsonConverter<float>
+    {
+        public override bool HandleNull => true;
+
+        public override float Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number && reader.TryGetSingle(out var value)) return value;
+            reader.Skip();
+            return 1f;
+        }
+
+        public override void Write(Utf8JsonWriter writer, float value, JsonSerializerOptions options) => writer.WriteNumberValue(value);
+    }
+
     /// <summary>The passthrough choice for <paramref name="format"/> ("eac3"…).</summary>
     public PassthroughMode PassthroughOf(string format) => Passthrough.TryGetValue(format, out var mode) ? mode : PassthroughMode.Auto;
 
     /// <summary>
-    /// These settings as they may be: a size or a raise not offered is the nearest one offered, a
+    /// These settings as they may be: a size, a raise or a brightness not offered is the nearest one offered, a
     /// sound format not offered goes, a date or time format not offered is Automatic.
     /// </summary>
     public Settings Allowed() => this with
@@ -114,6 +151,7 @@ public sealed record Settings
             .ToDictionary(p => p.Key, p => p.Value),
         SubtitleSize = SubtitleSizes.OrderBy(s => Math.Abs(s - SubtitleSize)).First(),
         SubtitleRaise = SubtitleRaises.OrderBy(s => Math.Abs(s - SubtitleRaise)).First(),
+        SubtitleBrightness = NearestBrightness(SubtitleBrightness),
         DateFormat = DateFormats.DateOf(DateFormat),
         TimeFormat = DateFormats.TimeOf(TimeFormat),
     };

@@ -134,6 +134,29 @@ public class StateTests
     }
 
     [Fact]
+    public void Keeps_the_subtitles_brightness_and_reads_saves_without_it_as_full()
+    {
+        var store = new MemoryKeyValue();
+        var scheduler = new FakeScheduler();
+        var state = State(store, new FakeServer(), scheduler);
+        Assert.Equal(1f, state.Settings.Value.SubtitleBrightness);
+        state.UpdateSettings(s => s with { SubtitleBrightness = 0.7f });
+        Assert.Contains("\"subtitleBrightness\":0.7", store.Get("pley.settings"));
+        Assert.Equal(0.7f, State(store, new FakeServer(), scheduler).Settings.Value.SubtitleBrightness);
+        // Saved before brightness was a setting: 100 %, the rest as it was.
+        store.Set("pley.settings", "{\"quality\":\"original\",\"subtitleSize\":0.06}");
+        var old = State(store, new FakeServer(), scheduler).Settings.Value;
+        Assert.Equal((1f, 0.06f, "original"), (old.SubtitleBrightness, old.SubtitleSize, old.Quality));
+        // A level not offered is the nearest one offered.
+        store.Set("pley.settings", "{\"subtitleBrightness\":0.8}");
+        Assert.Equal(0.85f, State(store, new FakeServer(), scheduler).Settings.Value.SubtitleBrightness);
+        store.Set("pley.settings", "{\"subtitleBrightness\":7}");
+        Assert.Equal(1f, State(store, new FakeServer(), scheduler).Settings.Value.SubtitleBrightness);
+        store.Set("pley.settings", "{\"subtitleBrightness\":-1}");
+        Assert.Equal(0.55f, State(store, new FakeServer(), scheduler).Settings.Value.SubtitleBrightness);
+    }
+
+    [Fact]
     public async Task Shows_what_was_saved_for_each_profile_and_keeps_the_last_three()
     {
         var store = new MemoryKeyValue();

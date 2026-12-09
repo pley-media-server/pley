@@ -44,6 +44,10 @@
     "background": "Subtitle background",
     "font": "Subtitle font",
     "position": "Subtitle position",
+    "style": "Style",
+    "sample": "Subtitles will look like this.",
+    "brightness": "Subtitle brightness",
+    "percent": "{{percent}}%",
     "sizes": {
       "small": "Small",
       "normal": "Normal",

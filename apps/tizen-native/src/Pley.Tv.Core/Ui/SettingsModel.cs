@@ -104,6 +104,11 @@ public abstract record SettingPick
     {
         public override string RowKey => "row-subtitle-position";
     }
+
+    public sealed record SubtitleBrightness : SettingPick
+    {
+        public override string RowKey => "row-subtitle-brightness";
+    }
 }
 
 /// <summary>What selecting a row does.</summary>
@@ -401,6 +406,7 @@ public sealed class SettingsModel : IDisposable
                 items.Add(new SettingsItem.Row("row-subtitle-background", SettingsText.SubtitleBackground, new SettingAction.Pick(new SettingPick.SubtitleBackground()), SettingsText.BackgroundLabel(s.SubtitleBackground), "square"));
                 items.Add(new SettingsItem.Row("row-subtitle-font", SettingsText.SubtitleFont, new SettingAction.Pick(new SettingPick.SubtitleFont()), SettingsText.FontLabel(s.SubtitleFont), "pencil"));
                 items.Add(new SettingsItem.Row("row-subtitle-position", SettingsText.SubtitlePosition, new SettingAction.Pick(new SettingPick.SubtitleRaise()), SettingsText.RaiseLabel(s.SubtitleRaise), "arrow-up"));
+                items.Add(new SettingsItem.Row("row-subtitle-brightness", SettingsText.SubtitleBrightness, new SettingAction.Pick(new SettingPick.SubtitleBrightness()), SubtitleStyle.BrightnessLabel(s.SubtitleBrightness), "sun"));
                 items.Add(new SettingsItem.Row("row-reduce-motion", SettingsText.ReduceMotion, new SettingAction.Toggle(SettingSwitch.ReduceMotion), SettingsText.ReduceMotionHint, "sparkles", s.ReduceMotion));
                 break;
             case SettingsCategory.Appearance:
@@ -475,6 +481,8 @@ public sealed class SettingsModel : IDisposable
             SettingPick.SubtitleSize => (SettingsText.SubtitleSize, Settings.SubtitleSizes.Select(x => (SettingsText.SizeLabel(x), (string?)null)).ToList(), Math.Max(0, Index(Settings.SubtitleSizes, s.SubtitleSize))),
             SettingPick.SubtitleBackground => (SettingsText.SubtitleBackground, Backgrounds.Select(b => (SettingsText.BackgroundLabel(b), (string?)null)).ToList(), Index(Backgrounds, s.SubtitleBackground)),
             SettingPick.SubtitleFont => (SettingsText.SubtitleFont, Fonts.Select(x => (SettingsText.FontLabel(x), (string?)null)).ToList(), Math.Max(0, Index(Fonts, s.SubtitleFont))),
+            SettingPick.SubtitleBrightness => (SettingsText.SubtitleBrightness, Settings.SubtitleBrightnesses.Select(x => (SubtitleStyle.BrightnessLabel(x), (string?)null)).ToList(),
+                SubtitleStyle.IndexOf(s, SubtitleStyleSetting.Brightness)),
             _ => (SettingsText.SubtitlePosition, Settings.SubtitleRaises.Select(x => (SettingsText.RaiseLabel(x), (string?)null)).ToList(), Math.Max(0, Index(Settings.SubtitleRaises, s.SubtitleRaise))),
         };
         return new ChoicePanel(pick, p.Title, p.Choices.Select((c, n) => new SettingChoice(c.Label, c.Hint, n == p.Current)).ToList(), p.Current);
@@ -534,6 +542,9 @@ public sealed class SettingsModel : IDisposable
             case SettingPick.SubtitleRaise when index < Settings.SubtitleRaises.Count:
                 Update(s => s with { SubtitleRaise = Settings.SubtitleRaises[index] });
                 break;
+            case SettingPick.SubtitleBrightness when index < Settings.SubtitleBrightnesses.Count:
+                Update(s => s with { SubtitleBrightness = Settings.SubtitleBrightnesses[index] });
+                break;
         }
     }
 
@@ -562,14 +573,9 @@ public sealed class SettingsModel : IDisposable
 
     static readonly IReadOnlyList<PassthroughMode> Modes = new[] { PassthroughMode.Auto, PassthroughMode.On, PassthroughMode.Off };
 
-    static readonly IReadOnlyList<SubtitleBackground> Backgrounds = new[] { SubtitleBackground.None, SubtitleBackground.DarkBox };
+    static IReadOnlyList<SubtitleBackground> Backgrounds => SubtitleStyle.Backgrounds;
 
-    /// <summary>
-    /// The subtitle fonts. Android offers Casual only where the phone has a casual typeface; the
-    /// native app draws its subtitles in the TV's own fonts, which the screens decide on, so all
-    /// four are offered here.
-    /// </summary>
-    static readonly IReadOnlyList<SubtitleFont> Fonts = new[] { SubtitleFont.Sans, SubtitleFont.Serif, SubtitleFont.Monospace, SubtitleFont.Casual };
+    static IReadOnlyList<SubtitleFont> Fonts => SubtitleStyle.Fonts;
 
     static IReadOnlyList<(string, string?)> TrackChoices(string none) =>
         new[] { (none, (string?)null) }.Concat(TrackLanguages.All.Select(l => (l.Name, (string?)null))).ToList();
