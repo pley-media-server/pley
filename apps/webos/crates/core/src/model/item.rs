@@ -158,6 +158,10 @@ pub struct ItemSummary {
     pub backdrop_url: Option<String>,
     /// Episode stills and frame grabs (16:9); left out of library listings.
     pub thumb_url: Option<String>,
+    /// The title drawn as a picture (see-through); a season's or an episode's is its show's.
+    pub logo_url: Option<String>,
+    /// The logo's width ÷ height; none until the server has measured it.
+    pub logo_aspect: Option<f64>,
     #[serde(default, deserialize_with = "nd")]
     pub user_state: UserState,
     /// Shows and seasons: episodes; artists and albums: tracks.

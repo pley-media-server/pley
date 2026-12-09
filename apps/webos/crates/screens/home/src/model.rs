@@ -220,6 +220,17 @@ pub fn home_info(item: &ItemSummary, facts: Option<&Facts>) -> HomeInfo {
     }
 }
 
+/// The logo the hero draws in its title's place: a movie's or a show's own, an episode's show's
+/// where the hero names the show (a season's hero says its own name: no logo).
+pub fn hero_logo(item: &ItemSummary) -> Option<&str> {
+    let shows = match item.kind {
+        ItemKind::Movie | ItemKind::Show => true,
+        ItemKind::Episode => item.grandparent_title.as_ref().is_some_and(|t| !t.is_empty()),
+        _ => false,
+    };
+    item.logo_url.as_deref().filter(|u| shows && !u.is_empty())
+}
+
 /// What a tile says of an item (`tileModel`, Android's `ArtworkTileModel`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TileText {
@@ -744,5 +755,20 @@ mod tests {
         assert_eq!(grid_step(1, 3, 5, 3), Some(4));
         assert_eq!(grid_step(4, 3, 5, 3), None);
         assert_eq!(grid_step(4, -3, 5, 3), Some(1));
+    }
+
+    #[test]
+    fn the_hero_draws_the_logo_where_it_names_the_title_or_its_show() {
+        let logo = Some("/api/items/1/images/logo?v=50".to_string());
+        let with_logo = |kind| ItemSummary { logo_url: logo.clone(), ..item(1, kind, "Severance") };
+        assert_eq!(hero_logo(&with_logo(ItemKind::Movie)), logo.as_deref());
+        assert_eq!(hero_logo(&with_logo(ItemKind::Show)), logo.as_deref());
+        // A season's hero says the season's name; an episode's its show's, when it has it.
+        assert_eq!(hero_logo(&with_logo(ItemKind::Season)), None);
+        let episode = with_logo(ItemKind::Episode);
+        assert_eq!(hero_logo(&episode), None);
+        let episode = ItemSummary { grandparent_title: Some("Severance".into()), ..episode };
+        assert_eq!(hero_logo(&episode), logo.as_deref());
+        assert_eq!(hero_logo(&item(1, ItemKind::Movie, "Arrival")), None);
     }
 }

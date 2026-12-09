@@ -466,6 +466,19 @@ pub fn hero_title(d: &ItemDetail) -> String {
     show.filter(|t| !t.is_empty()).unwrap_or_else(|| own_title(d))
 }
 
+/// The logo the hero draws in its title's place: a movie's or a show's own, an episode's or a
+/// season's show's where the hero names the show.
+pub fn hero_logo(d: &ItemDetail) -> Option<&str> {
+    let names_show = |t: &Option<String>| t.as_ref().is_some_and(|t| !t.is_empty());
+    let shows = match d.kind {
+        ItemKind::Movie | ItemKind::Show => true,
+        ItemKind::Episode => names_show(&d.grandparent_title),
+        ItemKind::Season => names_show(&d.parent_title),
+        _ => false,
+    };
+    d.logo_url.as_deref().filter(|u| shows && !u.is_empty())
+}
+
 /// The title's own name: a season's "Season 2" when it has none.
 pub fn own_title(d: &ItemDetail) -> String {
     if d.kind == ItemKind::Season { season_title(Some(&d.title), d.index) } else { d.title.clone() }
@@ -830,5 +843,29 @@ mod tests {
         s.summary.index = Some(0);
         s.summary.parent_title = Some("Severance".into());
         assert_eq!((hero_title(&s), context_line(&s)), ("Severance".to_string(), Some("Specials".to_string())));
+    }
+
+    #[test]
+    fn the_hero_draws_the_logo_where_it_names_the_title_or_its_show() {
+        let logo = Some("/api/items/1/images/logo?v=50".to_string());
+        let mut d = ItemDetail::default();
+        d.summary.logo_url = logo.clone();
+        for kind in [ItemKind::Movie, ItemKind::Show] {
+            d.summary.kind = kind;
+            assert_eq!(hero_logo(&d), logo.as_deref(), "{kind:?}");
+        }
+        // An episode or a season with no show's name shows its own title: no logo beside it.
+        for kind in [ItemKind::Episode, ItemKind::Season, ItemKind::Extra] {
+            d.summary.kind = kind;
+            assert_eq!(hero_logo(&d), None, "{kind:?}");
+        }
+        d.summary.kind = ItemKind::Episode;
+        d.summary.grandparent_title = Some("Severance".into());
+        assert_eq!(hero_logo(&d), logo.as_deref());
+        d.summary.kind = ItemKind::Season;
+        d.summary.parent_title = Some("Severance".into());
+        assert_eq!(hero_logo(&d), logo.as_deref());
+        d.summary.logo_url = None;
+        assert_eq!(hero_logo(&d), None);
     }
 }

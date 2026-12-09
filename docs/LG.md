@@ -267,6 +267,29 @@ vertex gradients under the page, drawn on Mid- and High-tier TVs; a
 Low-tier TV draws the theme's plain page color. A title's picture fades
 into the page color, so a backdrop shows around pictures, not through them.
 
+### Title logos
+
+A movie's or show's page and Home's hero show its title logo, when the
+server has one, in place of the title's name: at the bottom left of the
+title's 72 dp box, at most the text column's 464 dp wide, sized so a square
+emblem and a long wordmark weigh about the same (`pley_kit::title_logo`,
+the formula every app shares). An episode's or a season's page shows its
+show's logo where it names the show, with the episode's or season's own
+line under it as text; Home's hero does the same for an episode. The info
+blocks, tiles, the player and Discover keep the text. The picture is asked
+for with the page's tone (`on=light` in a light theme, else `on=dark`), so
+the server turns a logo that would vanish on it around; nothing is drawn
+behind it.
+
+The plain title shows when there is no logo. While a logo loads its place
+stays empty, so nothing moves: one the TV already has shows at once, one
+that comes within 400 ms fades in, and after 400 ms the title shows as
+text until the logo comes and takes its place in one cross-fade (at once
+with Reduce motion or on a Low-tier TV). A logo that can't be had shows
+the text at once, and is not asked for again until the app starts again.
+Home asks for its hero's logo while focus is in the rows, so it is there
+when the hero comes back.
+
 ### Audio and subtitles
 
 - The server picks the audio track that this TV plays best in the
