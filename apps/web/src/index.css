@@ -775,8 +775,9 @@
 
 /*
  * Subtitles as pley draws them (player/SubtitleOverlay.tsx), as Plex does:
- * white, a little heavy, a dark outline all around and a soft shadow, no box
- * unless asked for. Sizes are shares of the player's height.
+ * white (or dimmer, when asked), a little heavy, a dark outline all around
+ * and a soft shadow, no box unless asked for. Sizes are shares of the
+ * player's height.
  */
 .subtitle-overlay {
   container-type: size;
@@ -787,7 +788,7 @@
   max-width: 100%;
   padding: 0.04em 0.28em;
   border-radius: 0.12em;
-  color: #fff;
+  color: var(--subtitle-color, #fff);
   font-family: var(--subtitle-font, var(--font-sans));
   font-weight: 600;
   line-height: 1.22;
@@ -809,6 +810,18 @@
 .subtitle-cue[data-background="box"] {
   background: rgb(0 0 0 / 0.66);
   text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.8);
+}
+
+/*
+ * The subtitle style's preview (player/SubtitleStyle.tsx) where there is no
+ * frame of the video to draw it over: dusk, from dark to light, so the
+ * outline, the box and the brightness show over both.
+ */
+.subtitle-preview {
+  background:
+    radial-gradient(90% 80% at 88% 100%, rgb(255 226 190 / 0.5), transparent 70%),
+    radial-gradient(70% 90% at 0% 0%, rgb(24 34 58 / 0.9), transparent 70%),
+    linear-gradient(100deg, #0a0e16 0%, #1c2940 34%, #52657f 64%, #b9c4d1 88%, #dfe5ec 100%);
 }
 
 /* The browser's own drawing, where it still draws them (iPhone fullscreen). */
@@ -834,4 +847,15 @@ video[data-subtitle-font="mono"]::cue {
 }
 video[data-subtitle-font="casual"]::cue {
   font-family: "Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive;
+}
+
+/* The brightness chosen (subtitleColor in player/subtitles.ts), where the browser draws them. */
+video[data-subtitle-brightness="85"]::cue {
+  color: #d9d9d9;
+}
+video[data-subtitle-brightness="70"]::cue {
+  color: #b3b3b3;
+}
+video[data-subtitle-brightness="55"]::cue {
+  color: #8c8c8c;
 }

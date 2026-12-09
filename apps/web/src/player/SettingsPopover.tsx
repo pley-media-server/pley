@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, Minus, Plus, Search, Settings2, Trash2, Upload } from "lucide-react";
 import { SUBTITLE_FILE_MAX, SUBTITLE_FILE_TYPES } from "@/api/subtitles";
@@ -9,17 +9,8 @@ import { useDismiss } from "@/lib/hooks";
 import { AddSubtitleFile, FindSubtitles, subtitleSearchUnavailable, type SubtitleSources } from "./FindSubtitles";
 import { AUTO, ORIGINAL, qualityLabel, type QualityOption } from "./quality";
 import { SPEEDS, speedLabel } from "./speed";
-import {
-  clampSubtitleOffset,
-  formatSubtitleOffset,
-  SUBTITLE_BACKGROUNDS,
-  SUBTITLE_FONTS,
-  SUBTITLE_OFFSET_MAX,
-  SUBTITLE_OFFSET_STEP,
-  SUBTITLE_POSITIONS,
-  SUBTITLE_SIZES,
-  type SubtitleStyle,
-} from "./subtitles";
+import { SubtitlePreview, SubtitleStyleChoices } from "./SubtitleStyle";
+import { clampSubtitleOffset, formatSubtitleOffset, SUBTITLE_OFFSET_MAX, SUBTITLE_OFFSET_STEP, type SubtitleStyle } from "./subtitles";
 
 /** The menu's panels; each but the first is titled `settings.panel.<panel>`. */
 type Panel = "root" | "quality" | "audio" | "subtitles" | "find" | "upload" | "style" | "speed" | "details";
@@ -74,11 +65,15 @@ function Action({ icon, hint, onClick, children }: { icon: ReactNode; hint?: str
   );
 }
 
-/** `extra`: said after the value, never cut off ("+0.5 s"). */
-function Nav({ label, value, extra, onClick }: { label: string; value?: string; extra?: string; onClick: () => void }) {
+/**
+ * A row that opens a panel (`opens`, which focus comes back to from it).
+ * `extra`: said after the value, never cut off ("+0.5 s").
+ */
+function Nav({ label, value, extra, opens, onClick }: { label: string; value?: string; extra?: string; opens?: Panel; onClick: () => void }) {
   return (
     <button
       type="button"
+      data-panel={opens}
       onClick={onClick}
       className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10"
     >
@@ -113,7 +108,6 @@ function SubtitleSync({ offset, onChange }: { offset: number; onChange: (offset:
   const step = (by: number) => onChange(clampSubtitleOffset(offset + by));
   return (
     <>
-      <div className="my-1 h-px bg-white/10" />
       <GroupLabel>{t("settings.timing")}</GroupLabel>
       <div className="flex items-center gap-2 px-4 py-1.5">
         <StepButton label={t("settings.earlier")} disabled={offset <= -SUBTITLE_OFFSET_MAX} onClick={() => step(-SUBTITLE_OFFSET_STEP)}>
@@ -162,6 +156,8 @@ export interface SettingsPopoverProps {
   /** How text subtitles look on this device: offered while the subtitles chosen are text. */
   subtitleStyle: SubtitleStyle;
   onSubtitleStyle: (style: SubtitleStyle) => void;
+  /** The video, whose frame the style's preview is drawn over. */
+  previewFrame?: () => HTMLVideoElement | null;
   /** Seconds subtitles are moved by (positive: later), for this file. */
   subtitleOffset: number;
   onSubtitleOffset: (offset: number) => void;
@@ -183,7 +179,7 @@ export function SettingsPopover(props: SettingsPopoverProps) {
   const { t } = useTranslation(["player", "common"]);
   const { open, setOpen, details, qualities, quality, originalHint, autoNow, autoWhy, onQuality } = props;
   const { audioStreams, audioIndex, onAudio, subtitleStreams, subtitleIndex, onSubtitle } = props;
-  const { subtitleStyle, onSubtitleStyle, subtitleOffset, onSubtitleOffset, picturesMovable, speed, onSpeed } = props;
+  const { subtitleStyle, onSubtitleStyle, previewFrame, subtitleOffset, onSubtitleOffset, picturesMovable, speed, onSpeed } = props;
   const { subtitleSources: sources, canDeleteSubtitle, onDeleteSubtitle, onSubtitleFileRefused } = props;
   const [panel, setPanel] = useState<Panel>("root");
   const [subtitleFile, setSubtitleFile] = useState<File | null>(null);
@@ -191,6 +187,7 @@ export function SettingsPopover(props: SettingsPopoverProps) {
   const [deleting, setDeleting] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   useDismiss(ref, open, () => {
     setOpen(false);
     setPanel("root");
@@ -202,8 +199,37 @@ export function SettingsPopover(props: SettingsPopoverProps) {
   const movableSub = currentSub && (currentSub.text_based !== false || picturesMovable) ? currentSub : undefined;
   // The style is for text: pictures keep their own look, and subtitles off have none.
   const styled = !!currentSub && currentSub.text_based !== false;
-  // Subtitle style goes back to the menu while it doesn't apply (C turned the subtitles off).
-  const view = panel === "style" && !styled ? "root" : panel;
+  // The style goes back to the subtitles while it doesn't apply (C turned them off).
+  const view = panel === "style" && !styled ? "subtitles" : panel;
+  // The row pressed to change panels is gone: focus goes to the new panel's
+  // first row (Back), or, coming back, to the row that opened the panel left.
+  const shown = useRef(view);
+  useLayoutEffect(() => {
+    const left = shown.current;
+    shown.current = view;
+    const list = menu.current;
+    if (left === view || !list) return;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !list.contains(focused)) return;
+    (list.querySelector<HTMLElement>(`[data-panel="${left}"]`) ?? list.querySelector<HTMLElement>("button"))?.focus();
+  }, [view]);
+  // The style is wider, for its preview at the subtitles' own size, yet no
+  // wider than the room left of the menu's right edge (on a phone, say).
+  const wide = view === "style";
+  useLayoutEffect(() => {
+    const list = menu.current;
+    const anchor = ref.current;
+    if (!wide || !list || !anchor) return;
+    const fit = () => {
+      list.style.width = `min(32rem, ${Math.max(0, anchor.getBoundingClientRect().right - 12)}px)`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      list.style.width = "";
+    };
+  }, [wide]);
   const original = qualityLabel(ORIGINAL);
   const picked = qualities.find((q) => q.id === quality);
   const qualityValue =
@@ -255,16 +281,23 @@ export function SettingsPopover(props: SettingsPopoverProps) {
       </button>
       {open ? (
         <div
+          ref={menu}
           role="menu"
-          className="absolute bottom-full right-0 mb-3 max-h-[60vh] w-80 animate-pop-in overflow-y-auto rounded-xl border border-white/10 bg-black/90 py-2 text-white shadow-2xl"
+          className={cn(
+            "absolute bottom-full right-0 mb-3 animate-pop-in overflow-y-auto rounded-xl border border-white/10 py-2 text-white shadow-2xl",
+            // The style is taller too (its width is set above), and lets less
+            // through: the subtitles behind it would show among its choices.
+            wide ? "max-h-[min(calc(100dvh-8rem),44rem)] bg-black/[0.96]" : "max-h-[60vh] w-80 bg-black/90",
+          )}
         >
           {view === "root" ? (
             <>
-              <Nav label={t("settings.panel.quality")} value={qualityValue} onClick={() => setPanel("quality")} />
+              <Nav label={t("settings.panel.quality")} value={qualityValue} opens="quality" onClick={() => setPanel("quality")} />
               {audioStreams.length > 1 ? (
                 <Nav
                   label={t("settings.panel.audio")}
                   value={currentAudio ? streamLabel(currentAudio) : t("settings.defaultAudio")}
+                  opens="audio"
                   onClick={() => setPanel("audio")}
                 />
               ) : null}
@@ -272,20 +305,14 @@ export function SettingsPopover(props: SettingsPopoverProps) {
                 label={t("settings.panel.subtitles")}
                 value={currentSub ? streamLabel(currentSub) : subtitleStreams.length ? t("settings.subtitlesOff") : t("common:states.none")}
                 extra={movableSub && subtitleOffset !== 0 ? formatSubtitleOffset(subtitleOffset) : undefined}
+                opens="subtitles"
                 onClick={() => setPanel("subtitles")}
               />
-              {styled ? (
-                <Nav
-                  label={t("settings.panel.style")}
-                  value={t(`settings.sizes.${subtitleStyle.size}`)}
-                  onClick={() => setPanel("style")}
-                />
-              ) : null}
-              <Nav label={t("settings.panel.speed")} value={speedLabel(speed)} onClick={() => setPanel("speed")} />
+              <Nav label={t("settings.panel.speed")} value={speedLabel(speed)} opens="speed" onClick={() => setPanel("speed")} />
               {details ? (
                 <>
                   <div className="my-1 h-px bg-white/10" />
-                  <Nav label={t("settings.panel.details")} onClick={() => setPanel("details")} />
+                  <Nav label={t("settings.panel.details")} opens="details" onClick={() => setPanel("details")} />
                 </>
               ) : null}
             </>
@@ -293,7 +320,7 @@ export function SettingsPopover(props: SettingsPopoverProps) {
             <>
               <button
                 type="button"
-                onClick={() => setPanel(panel === "find" || panel === "upload" ? "subtitles" : "root")}
+                onClick={() => setPanel(view === "find" || view === "upload" || view === "style" ? "subtitles" : "root")}
                 className="flex w-full items-center gap-2 px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/10"
               >
                 <ChevronLeft className="size-4" />
@@ -330,48 +357,10 @@ export function SettingsPopover(props: SettingsPopoverProps) {
                   ))
                 : null}
               {view === "style" ? (
-                <>
-                  <GroupLabel>{t("settings.style.size")}</GroupLabel>
-                  {SUBTITLE_SIZES.map((s) => (
-                    <Option
-                      key={s.id}
-                      selected={s.id === subtitleStyle.size}
-                      onClick={() => onSubtitleStyle({ ...subtitleStyle, size: s.id })}
-                    >
-                      {t(`settings.sizes.${s.id}`)}
-                    </Option>
-                  ))}
-                  <GroupLabel>{t("settings.style.background")}</GroupLabel>
-                  {SUBTITLE_BACKGROUNDS.map((b) => (
-                    <Option
-                      key={b.id}
-                      selected={b.id === subtitleStyle.background}
-                      onClick={() => onSubtitleStyle({ ...subtitleStyle, background: b.id })}
-                    >
-                      {t(`settings.backgrounds.${b.id}`)}
-                    </Option>
-                  ))}
-                  <GroupLabel>{t("settings.style.font")}</GroupLabel>
-                  {SUBTITLE_FONTS.map((f) => (
-                    <Option
-                      key={f.id}
-                      selected={f.id === subtitleStyle.font}
-                      onClick={() => onSubtitleStyle({ ...subtitleStyle, font: f.id })}
-                    >
-                      <span style={{ fontFamily: f.family }}>{t(`settings.fonts.${f.id}`)}</span>
-                    </Option>
-                  ))}
-                  <GroupLabel>{t("settings.style.position")}</GroupLabel>
-                  {SUBTITLE_POSITIONS.map((p) => (
-                    <Option
-                      key={p.id}
-                      selected={p.id === subtitleStyle.position}
-                      onClick={() => onSubtitleStyle({ ...subtitleStyle, position: p.id })}
-                    >
-                      {t(`settings.positions.${p.id}`)}
-                    </Option>
-                  ))}
-                </>
+                <div className="flex flex-col gap-4 px-3 pb-1.5 pt-1">
+                  <SubtitlePreview style={subtitleStyle} frame={previewFrame} />
+                  <SubtitleStyleChoices style={subtitleStyle} onChange={onSubtitleStyle} tone="player" />
+                </div>
               ) : null}
               {panel === "details" ? details : null}
               {panel === "find" && sources ? <FindSubtitles sources={sources} onDone={close} /> : null}
@@ -390,8 +379,19 @@ export function SettingsPopover(props: SettingsPopoverProps) {
                     </Option>
                   ))
                 : null}
-              {panel === "subtitles" ? (
+              {view === "subtitles" ? (
                 <>
+                  {/* Timing and style first, then the tracks: what is tuned while watching sits where the menu opens. */}
+                  {movableSub ? <SubtitleSync offset={subtitleOffset} onChange={onSubtitleOffset} /> : null}
+                  {styled ? (
+                    <Nav
+                      label={t("settings.panel.style")}
+                      value={t(`settings.sizes.${subtitleStyle.size}`)}
+                      opens="style"
+                      onClick={() => setPanel("style")}
+                    />
+                  ) : null}
+                  {movableSub || styled ? <div className="my-1 h-px bg-white/10" /> : null}
                   <Option
                     selected={subtitleIndex == null}
                     onClick={() => {
@@ -484,7 +484,6 @@ export function SettingsPopover(props: SettingsPopoverProps) {
                       />
                     </>
                   ) : null}
-                  {movableSub ? <SubtitleSync offset={subtitleOffset} onChange={onSubtitleOffset} /> : null}
                 </>
               ) : null}
             </>

@@ -108,7 +108,7 @@
       "subtitles": "Subtítulos",
       "find": "Buscar subtítulos",
       "upload": "Añadir archivo de subtítulos",
-      "style": "Estilo de subtítulos",
+      "style": "Estilo",
       "speed": "Velocidad",
       "details": "Detalles de reproducción"
     },
@@ -133,7 +133,9 @@
       "size": "Tamaño",
       "background": "Fondo",
       "font": "Fuente",
-      "position": "Posición"
+      "position": "Posición",
+      "brightness": "Brillo",
+      "sample": "Así se verán los subtítulos."
     },
     "sizes": {
       "small": "Pequeño",

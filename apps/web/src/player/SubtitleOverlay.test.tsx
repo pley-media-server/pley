@@ -66,6 +66,16 @@ describe("SubtitleOverlay", () => {
     expect(line().parentElement?.style.paddingBottom).toBe("max(22cqh, 7rem)");
   });
 
+  it("dims the text alone to the brightness chosen", () => {
+    const { rerender } = render(<SubtitleOverlay cues={[cue("Hi")]} lifted={false} style={DEFAULT_SUBTITLE_STYLE} />);
+    const holder = () => screen.getByText("Hi").parentElement?.parentElement;
+    expect(holder()?.style.getPropertyValue("--subtitle-color")).toBe("#ffffff");
+    rerender(<SubtitleOverlay cues={[cue("Hi")]} lifted={false} style={{ ...DEFAULT_SUBTITLE_STYLE, brightness: 70, background: "box" }} />);
+    expect(holder()?.style.getPropertyValue("--subtitle-color")).toBe("#b3b3b3");
+    // The box stays as it is.
+    expect(screen.getByText("Hi")).toHaveAttribute("data-background", "box");
+  });
+
   it("puts cues placed high at the top", () => {
     render(<SubtitleOverlay cues={[cue("SIGN", { line: 0 }), cue("Dialogue")]} lifted={false} style={DEFAULT_SUBTITLE_STYLE} />);
     const [top, bottom] = Array.from(screen.getByTestId("subtitles").firstElementChild?.children ?? []);

@@ -1,16 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
+import { setLanguage } from "@/i18n";
 import {
   clampSubtitleOffset,
   cueAtTop,
   cuesAt,
   DEFAULT_SUBTITLE_STYLE,
+  formatBrightness,
   formatSubtitleOffset,
   nextCueChange,
   parseVtt,
   storedSubtitleOffset,
   storeSubtitleOffset,
+  subtitleColor,
   subtitleFontSize,
   subtitleStyle,
+  subtitleTextStyle,
   type SubtitleCue,
 } from "./subtitles";
 
@@ -32,16 +36,47 @@ function cue(text: string, extra: Partial<SubtitleCue> = {}): SubtitleCue {
 
 describe("subtitle style", () => {
   it("comes back from storage, unknown values as the default", () => {
-    expect(subtitleStyle({ size: "large", background: "box", font: "mono", position: "raised" })).toEqual({
-      size: "large",
-      background: "box",
-      font: "mono",
-      position: "raised",
-    });
-    // Kept before fonts and positions were offered: those are the default.
+    const style = { size: "large", background: "box", font: "mono", position: "raised", brightness: 70 } as const;
+    expect(subtitleStyle(JSON.parse(JSON.stringify(style)))).toEqual(style);
+    // Kept before fonts, positions and brightness were offered: those are the default.
     expect(subtitleStyle({ size: "large", background: "box" })).toEqual({ ...DEFAULT_SUBTITLE_STYLE, size: "large", background: "box" });
-    expect(subtitleStyle({ size: "gigantic", background: 3, font: "wingdings", position: 9 })).toEqual(DEFAULT_SUBTITLE_STYLE);
+    expect(subtitleStyle({ size: "large", background: "box", font: "mono", position: "raised" }).brightness).toBe(100);
+    expect(subtitleStyle({ size: "gigantic", background: 3, font: "wingdings", position: 9, brightness: "dim" })).toEqual(
+      DEFAULT_SUBTITLE_STYLE,
+    );
     expect(subtitleStyle(null)).toEqual(DEFAULT_SUBTITLE_STYLE);
+  });
+
+  it("reads a brightness not offered as the nearest one", () => {
+    const brightness = (stored: unknown) => subtitleStyle({ brightness: stored }).brightness;
+    expect([100, 85, 70, 55].map(brightness)).toEqual([100, 85, 70, 55]);
+    expect(brightness(90)).toBe(85);
+    expect(brightness(95)).toBe(100);
+    expect(brightness(60)).toBe(55);
+    expect(brightness(10)).toBe(55);
+    expect(brightness(250)).toBe(100);
+    expect(brightness(Number.NaN)).toBe(100);
+    expect(brightness("85")).toBe(100);
+    expect(brightness(null)).toBe(100);
+  });
+
+  it("dims the text by its brightness: white times the level", () => {
+    expect(subtitleColor(100)).toBe("#ffffff");
+    expect(subtitleColor(85)).toBe("#d9d9d9");
+    expect(subtitleColor(70)).toBe("#b3b3b3");
+    expect(subtitleColor(55)).toBe("#8c8c8c");
+    expect(subtitleTextStyle({ ...DEFAULT_SUBTITLE_STYLE, brightness: 55 })).toMatchObject({ "--subtitle-color": "#8c8c8c" });
+  });
+
+  it("says the brightness as the language writes a percentage", async () => {
+    expect(formatBrightness(85)).toBe("85%");
+    await setLanguage("fr");
+    try {
+      // French puts a no-break space before the sign (narrow or not, by the browser's data).
+      expect(formatBrightness(85)).toMatch(/^85[\u00a0\u202f]%$/);
+    } finally {
+      await setLanguage("en");
+    }
   });
 
   it("sizes text as a share of the player's height, never unreadably small", () => {

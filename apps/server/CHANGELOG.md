@@ -12,6 +12,11 @@ describes how they are made.
 ### Added
 
 - Audiobook libraries sort by author, each author's books by series.
+- In the web player, Subtitles has a Style row under Timing. It opens a
+  view with a preview line drawn as the subtitles are, at their size, and
+  the choices side by side: size, background, font, position and the new
+  Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
+  dark rooms.
 
 ### Changed
 

@@ -1,23 +1,36 @@
 /**
  * How pley draws text subtitles (player/SubtitleOverlay.tsx): white, a little
  * heavy, with a dark outline and no box, as Plex does; in a size, with a
- * background, in a font and as high up as chosen on each device.
+ * background, in a font, as high up and as bright as chosen on each device.
  */
+import type { CSSProperties } from "react";
 import { currentLocale, t } from "@/i18n";
 
 export type SubtitleSize = "small" | "normal" | "large" | "huge";
 export type SubtitleBackground = "none" | "box";
 export type SubtitleFont = "sans" | "serif" | "mono" | "casual";
 export type SubtitlePosition = "bottom" | "raised" | "higher" | "highest";
+/** How bright the text is, in percent of white. */
+export type SubtitleBrightness = 100 | 85 | 70 | 55;
 
 export interface SubtitleStyle {
   size: SubtitleSize;
   background: SubtitleBackground;
   font: SubtitleFont;
   position: SubtitlePosition;
+  brightness: SubtitleBrightness;
 }
 
-export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = { size: "normal", background: "none", font: "sans", position: "bottom" };
+/** Where the style is kept on this device (as Plex keeps it per player). */
+export const SUBTITLE_STYLE_KEY = "pley.subtitleStyle";
+
+export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {
+  size: "normal",
+  background: "none",
+  font: "sans",
+  position: "bottom",
+  brightness: 100,
+};
 
 // The menu names each choice by its id, in the player's words (`settings.sizes.normal`).
 
@@ -47,6 +60,32 @@ export const SUBTITLE_POSITIONS: { id: SubtitlePosition; lift: number }[] = [
   { id: "higher", lift: 10 },
   { id: "highest", lift: 16 },
 ];
+
+/**
+ * The brightness levels offered: white, or dimmer for HDR screens and dark
+ * rooms, where white text glares. Only the text dims: its outline stays
+ * black and the box as it is.
+ */
+export const SUBTITLE_BRIGHTNESSES: { id: SubtitleBrightness }[] = [{ id: 100 }, { id: 85 }, { id: 70 }, { id: 55 }];
+
+/** The text's colour at `brightness`: white times the level (`#d9d9d9` at 85). */
+export function subtitleColor(brightness: SubtitleBrightness): string {
+  const channel = Math.round((255 * brightness) / 100)
+    .toString(16)
+    .padStart(2, "0");
+  return `#${channel}${channel}${channel}`;
+}
+
+/** `"85%"`, `"85 %"` in French: the level as the language writes a percentage. */
+export function formatBrightness(brightness: SubtitleBrightness): string {
+  return new Intl.NumberFormat(currentLocale(), { style: "percent" }).format(brightness / 100);
+}
+
+/** A stored brightness as one offered: the nearest level to a number, white for anything else. */
+function nearestBrightness(stored: unknown): SubtitleBrightness {
+  if (typeof stored !== "number" || !Number.isFinite(stored)) return DEFAULT_SUBTITLE_STYLE.brightness;
+  return SUBTITLE_BRIGHTNESSES.reduce((best, b) => (Math.abs(b.id - stored) < Math.abs(best.id - stored) ? b : best)).id;
+}
 
 /** The space under bottom subtitles, as a share of the player's height (%). */
 export const SUBTITLE_BOTTOM = 6;
@@ -79,6 +118,22 @@ export function subtitleStyle(stored: unknown): SubtitleStyle {
     position: SUBTITLE_POSITIONS.some((p) => p.id === value.position)
       ? (value.position as SubtitlePosition)
       : DEFAULT_SUBTITLE_STYLE.position,
+    // Kept before brightness was offered: white, as they were.
+    brightness: nearestBrightness(value.brightness),
+  };
+}
+
+/**
+ * The text's size, font and colour for `style`, set on what holds the lines
+ * (`SubtitleLine`): the overlay over the video and the style's preview draw
+ * them alike. The size is a share of the nearest size container's height,
+ * the player's.
+ */
+export function subtitleTextStyle(style: SubtitleStyle): CSSProperties {
+  return {
+    fontSize: subtitleFontSize(style.size),
+    ["--subtitle-font" as string]: subtitleFontFamily(style.font),
+    ["--subtitle-color" as string]: subtitleColor(style.brightness),
   };
 }
 

@@ -108,7 +108,7 @@
       "subtitles": "Subtitles",
       "find": "Find subtitles",
       "upload": "Add subtitle file",
-      "style": "Subtitle style",
+      "style": "Style",
       "speed": "Speed",
       "details": "Playback details"
     },
@@ -133,7 +133,9 @@
       "size": "Size",
       "background": "Background",
       "font": "Font",
-      "position": "Position"
+      "position": "Position",
+      "brightness": "Brightness",
+      "sample": "Subtitles will look like this."
     },
     "sizes": {
       "small": "Small",
