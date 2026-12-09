@@ -7,9 +7,10 @@ import SwiftUI
 /// show libraries, which switches to the one chosen, then Edit order,
 /// which opens Libraries to put them in order) and Recommended,
 /// Library and Collections (not for music) across the top. Recommended has the rows of
-/// collections administrators put there. On Library a row of Sort, the
-/// order, Filter (with Clear while filtered) and, at the far end, Save as
-/// Smart Playlist; then the grid, read 100 titles at a time, with the
+/// collections administrators put there. On Library a row of Artists and
+/// Albums (music), Sort, the order, Filter (watched, genre, year,
+/// resolution and dynamic range; with Clear while filtered) and, at the far
+/// end, Save as Smart Playlist; then the grid, read 100 titles at a time, with the
 /// letters down the right of the screen when sorted by title. The top of
 /// the page scrolls away with the titles, so the grid has the screen once
 /// the focus is in it.
@@ -166,9 +167,18 @@ struct LibraryView: View {
         }
     }
 
-    /// Sort, the order, Filter and Clear, and Save as Smart Playlist at the far end.
+    /// Artists and Albums (music), Sort, the order, Filter and Clear, and
+    /// Save as Smart Playlist at the far end.
     private var controls: some View {
         HStack(spacing: 20) {
+            if model.listings {
+                ForEach(LibraryListing.allCases, id: \.self) { list in
+                    Button(list.title) { model.list(list) }
+                        .buttonStyle(PleyChipStyle(selected: model.params.list == list))
+                        .accessibilityAddTraits(model.params.list == list ? .isSelected : [])
+                        .accessibilityIdentifier("library.listing.\(list.rawValue)")
+                }
+            }
             // tvOS gives a menu's button no accessibility label of its own,
             // whatever its label view shows: it is set here.
             Menu("Sort: \(model.params.sort.title)", systemImage: "arrow.up.arrow.down") {
@@ -213,6 +223,26 @@ struct LibraryView: View {
                                                           set: { model.filter(year: $0) })) {
                             Text("Any").tag(Int?.none)
                             ForEach(model.filters.years, id: \.self) { Text(String($0)).tag(Int?.some($0)) }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                    if !model.resolutions.isEmpty {
+                        Picker("Resolution", selection: Binding(get: { model.params.resolution },
+                                                                set: { model.filter(resolution: $0) })) {
+                            Text("Any").tag(ResolutionFilter?.none)
+                            ForEach(model.resolutions, id: \.self) {
+                                Text(verbatim: $0.label).tag(ResolutionFilter?.some($0))
+                            }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                    if !model.dynamicRanges.isEmpty {
+                        Picker("Dynamic range", selection: Binding(get: { model.params.dynamicRange },
+                                                                   set: { model.filter(dynamicRange: $0) })) {
+                            Text("Any").tag(DynamicRangeFilter?.none)
+                            ForEach(model.dynamicRanges, id: \.self) {
+                                Text(verbatim: $0.label).tag(DynamicRangeFilter?.some($0))
+                            }
                         }
                         .pickerStyle(.menu)
                     }

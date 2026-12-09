@@ -279,15 +279,24 @@ behind it.
   collections administrators put there), **Library** (every title, in a
   grid) and **Collections** (not for music). The grid reads 100 titles
   at a time, the page showing and the next once it is 70 % through, keeps at most 2,000
-  titles, and lets go of the pages furthest away. **Sort** offers the
+  titles, and lets go of the pages furthest away. A music library's
+  Library lists its **Artists** or its **Albums** (each album with its
+  artist and year), chosen above the grid (on Apple TV, the first two
+  buttons of the row); each list starts on its own default sort, and
+  albums sort by year too. **Sort** offers the
   library's sorts (title, year, date added, rating, your rating, release
   date, duration for movies, last played, bitrate), each with its own
   order and the other one beside it; sorted by bitrate, each title's
   second line is its file ("1080p · 6.6 Mbps · 50.4 GB"). **Filter**
-  (not for music or audiobooks): unwatched or watched, a genre, a year, and Clear, with
+  (not for music or audiobooks): unwatched or watched, a genre, a year, a
+  resolution (4K, 1080p, 720p, SD) and a dynamic range (Any HDR, HDR
+  including Dolby Vision and HDR+, Dolby Vision, HDR+, HLG, SDR), each
+  where the library has more than one to choose from, and Clear, with
   a dot on Filter while one is on; on iPhone a sheet, on iPad and Mac a menu, on Apple TV a menu in the row
-  of buttons. A line under the tabs says how the titles are listed ("Year,
-  descending · Unwatched"). Sorted by title, with more than 30 titles and
+  of buttons. Sorted by bitrate or filtered by resolution or dynamic
+  range, and nowhere else, posters carry their file's quality badges
+  ("4K", "DV", "HDR"), which VoiceOver reads after the title. A line under the tabs says how the titles are listed ("Year,
+  descending · Unwatched · 4K"). Sorted by title, with more than 30 titles and
   at most 2,000, the letters "#" and A to Z jump through the grid: down
   the side on iPhone, iPad and Mac (a tap or a drag; VoiceOver's "Jump to
   letter", swiped up and down), down the right of the screen on Apple TV,
