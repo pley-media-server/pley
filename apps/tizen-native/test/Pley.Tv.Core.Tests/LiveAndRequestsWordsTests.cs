@@ -118,6 +118,38 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
     }
 
     [Fact]
+    public void Live_TV_and_requests_read_in_Turkish()
+    {
+        Strings.Use("tr");
+        Assert.Equal("Canlı TV", LiveText.Title);
+        Assert.Equal("12 dk kaldı", LiveText.TimeLeft(FakeLive.Program(1, 0, 720, ""), 0));
+        Assert.Equal("1 sa 5 dk kaldı", LiveText.TimeLeft(FakeLive.Program(1, 0, 3900, ""), 0));
+        Assert.Equal("2 bağlantısını kullananlar:", LiveText.ConnectionsWatching(2));
+        Assert.Equal("TRT 1 oynatılmıyor", LiveText.TroubleTitle(new LiveTrouble(LiveTroubleKind.Unavailable, ""), "TRT 1"));
+        Assert.Equal("9 numaralı kanal yok", LiveText.NoChannel("9"));
+        Assert.Equal("S2 B14", new LiveProgram { Season = 2, Episode = 14 }.EpisodeLabel);
+        // The weekday last, as Turkish writes it.
+        var clock = new LiveClock(CultureInfo.GetCultureInfo("tr-TR"), TimeZoneInfo.Utc);
+        Assert.Equal("Bugün", clock.Day(Now + 3600, Now));
+        Assert.Equal("1 Kas Cmt", clock.Day(Now + 2 * Day, Now));
+
+        Assert.Equal("Sezonlar 1–2 ve özel bölümler", RequestText.Seasons(new[] { 0, 1, 2 }));
+        // The percent sign before the number.
+        Assert.Equal("İndiriliyor %42 · 20 dk sonra", texts.Pill(new StagePill.Downloading(0.42f, Now + 20 * 60, DownloadState.Downloading)));
+        Assert.Equal("3 saat sonra", texts.Until(Now + 3 * 3_600));
+        Assert.Equal("bugün saat 21:00", texts.DayOf(Now + 9 * 3_600));
+        Assert.Equal("Çıkış: 4 Kas", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
+        Assert.Equal("2 Oca 2026", texts.DayOf(1_767_355_200));
+        Assert.Equal(new[] { "2 film daha ve 5 sezon daha isteyebilirsiniz.", "Sınırlar: 7 günde 3 film ve 10 sezon." },
+            texts.Allowance(new Allowance(2, 5, 3, 10, null, null)));
+        Assert.Equal("“Severance”: Sezon 2 izlemeye hazır.",
+            RequestText.Notice(new RequestNotice.Ready(2, 47, "Severance", TitleKind.Show, 201, new[] { 2 }, false)));
+        Assert.Equal("Reddedildi: “Bize göre değil”. Tekrar isteyebileceğiniz zaman: 12 gün sonra.",
+            texts.Declined(new MainAction.Declined("Bize göre değil", Now + 12 * Day)));
+        Assert.Equal("3 istek sizi bekliyor, 1 tanesi gönderilemedi", RequestText.Count(new RequestsEntry(Requests: true, Manage: true, Badge: 3, Failed: 1)));
+    }
+
+    [Fact]
     public void Requests_read_in_Spanish()
     {
         Strings.Use("es");

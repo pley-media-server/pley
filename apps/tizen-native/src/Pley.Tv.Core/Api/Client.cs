@@ -78,7 +78,8 @@ public static class Errors
     {
         var t = text.Trim();
         if (t.Length == 0) return t;
-        var capital = char.ToUpperInvariant(t[0]) + t.Substring(1);
+        // In the language shown's capitals: Turkish's "iptal" starts "İptal", not "Iptal".
+        var capital = char.ToUpper(t[0], Strings.Culture) + t.Substring(1);
         return ".…!?".IndexOf(capital[capital.Length - 1]) >= 0 ? capital : capital + ".";
     }
 
@@ -363,7 +364,7 @@ public sealed class Api
     public Task<JsonElement?> SetTrackDefaults(string? audio, string? subtitle, string mode) =>
         Call("PUT", "/api/me/track-defaults", new Dictionary<string, object?> { ["audio_language"] = audio, ["subtitle_language"] = subtitle, ["subtitle_mode"] = mode });
 
-    /// <summary>The language the profile sees Pley in (scope play): "en", "fr", "es", "de", "pl", "zh-CN", "zh-TW", or null for the server's; the profile as GET /api/auth/me shows it.</summary>
+    /// <summary>The language the profile sees Pley in (scope play): "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", or null for the server's; the profile as GET /api/auth/me shows it.</summary>
     public Task<JsonElement?> SetLanguage(string? language) =>
         Call("PUT", "/api/me/language", new Dictionary<string, object?> { ["language"] = language });
 

@@ -59,6 +59,23 @@ public sealed class PlayerWordsTests : IDisposable
     }
 
     [Fact]
+    public void The_player_reads_in_Turkish_its_counts_in_two_forms_and_its_decimals_with_a_comma()
+    {
+        Strings.Use("tr");
+        Assert.Equal("Altyazılar", PlayerText.Subtitles);
+        Assert.Equal("Altyazılar: İngilizce (SRT)", PlayerText.SubtitlesToast("İngilizce (SRT)"));
+        Assert.Equal("Sıradaki · S1 · B2", SessionText.UpNext("S1 · B2"));
+        Assert.Equal("Oynatılan cihaz: başka bir cihaz", Casts.Banner(" "));
+        Assert.Equal("1 saat 2 dakika, toplam 0 saniye", PlayerText.Position(3_720_000, 0));
+        Assert.Equal("2 saat 1 saniye", PlayerText.Spoken(7_201_000));
+        Assert.Equal("+0,5 sn", SubtitleSync.Label(500));
+        Assert.Equal("1,25×", PlaybackSpeeds.Label(1.25));
+        Assert.Equal("Şimdi oynat (7)", PlayerText.PlayNowIn(7));
+        Assert.Equal("Bölüm 3 · Soygun", PlayerText.ChapterLine(new ChapterMark("Soygun", 0, 1, null), 2));
+        Assert.Equal("BÖLÜM 3", PlayerText.ChapterLine(new ChapterMark("BÖLÜM 3", 0, 1, null), 2));
+    }
+
+    [Fact]
     public void Counts_and_numbers_are_the_languages_own()
     {
         Strings.Use("fr");
