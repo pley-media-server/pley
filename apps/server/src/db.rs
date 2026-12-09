@@ -39,7 +39,9 @@ impl Db {
             .foreign_keys(true)
             .pragma("cache_size", "-32768")
             .pragma("mmap_size", "268435456")
-            .pragma("temp_store", "memory");
+            .pragma("temp_store", "memory")
+            // Names as people read them, beyond ASCII: `ORDER BY name COLLATE folded`.
+            .collation("folded", crate::util::compare_folded);
 
         let write = SqlitePoolOptions::new()
             .max_connections(1)

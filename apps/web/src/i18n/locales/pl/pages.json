@@ -491,6 +491,7 @@
     },
     "sorts": {
       "title": "Tytuł",
+      "author": "Autor",
       "year": "Rok",
       "added": "Data dodania",
       "rating": "Ocena",

@@ -13,6 +13,7 @@
     <string name="tv_library_sort_duration">Durée</string>
     <string name="tv_library_sort_last_played">Dernière lecture</string>
     <string name="tv_library_sort_bitrate">Débit</string>
+    <string name="tv_library_sort_author">Auteur</string>
     <string name="tv_library_sort_by">Trier par</string>
     <string name="tv_library_order">Ordre</string>
     <string name="tv_library_ascending">Croissant</string>

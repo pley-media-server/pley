@@ -456,6 +456,17 @@ pub fn sort_title(title: &str) -> String {
     lower
 }
 
+/// How names compare as they're sorted: case and accents aside, in any
+/// script, so "Émile" sits with "Emile", ahead of "Zadie" (SQLite's `lower()`
+/// and `NOCASE` fold ASCII alone). The database's `folded` collation
+/// ([`crate::db::Db::open`]).
+pub fn compare_folded(a: &str, b: &str) -> std::cmp::Ordering {
+    fn folded(s: &str) -> impl Iterator<Item = char> + '_ {
+        s.nfkd().filter(|c| !unicode_normalization::char::is_combining_mark(*c)).flat_map(char::to_lowercase)
+    }
+    folded(a).cmp(folded(b))
+}
+
 /// Deletes the files in the folders of `dir` older than `drop_after`, then
 /// the oldest while they take more than `max_bytes` (down to nine tenths of
 /// it): how many went. For caches of pictures (Live TV's, Discover's).
@@ -656,6 +667,15 @@ mod tests {
         assert_eq!(normalize_key("The.Office (US)!"), "the office us");
         assert_eq!(normalize_key("  Grey's Anatomy "), "greys anatomy");
         assert_eq!(normalize_key("Amélie"), "amélie");
+    }
+
+    #[test]
+    fn names_compare_folded_beyond_ascii() {
+        use std::cmp::Ordering::*;
+        assert_eq!(compare_folded("Émile Zola", "Zadie Smith"), Less);
+        assert_eq!(compare_folded("émile zola", "Emile Zola"), Equal);
+        assert_eq!(compare_folded("Ёлкин", "ёлкин"), Equal);
+        assert_eq!(compare_folded("Ann", "ann leckie"), Less);
     }
 
     #[test]

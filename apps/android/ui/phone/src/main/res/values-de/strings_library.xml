@@ -13,6 +13,7 @@
     <string name="library_sort_duration">Dauer</string>
     <string name="library_sort_last_played">Zuletzt abgespielt</string>
     <string name="library_sort_bitrate">Bitrate</string>
+    <string name="library_sort_author">Autor</string>
     <string name="library_sort_by">Sortieren nach</string>
     <string name="library_order">Reihenfolge</string>
     <string name="library_ascending">Aufsteigend</string>

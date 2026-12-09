@@ -1469,7 +1469,9 @@ export type LibrarySort =
   | "duration"
   | "last_played"
   | "user_rating"
-  | "bitrate";
+  | "bitrate"
+  /** An audiobook's first author, then its series in order. */
+  | "author";
 export type SortOrder = "asc" | "desc";
 
 export interface LibraryItemsQuery {

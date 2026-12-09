@@ -808,11 +808,12 @@ pub async fn extras(db: &Db, user_id: i64, parent_id: i64) -> sqlx::Result<Vec<I
     .await
 }
 
-/// An audiobook's first author as it sorts: case aside, and none for the
+/// An audiobook's first author as it sorts: case and accents aside (the
+/// `folded` collation, [`crate::util::compare_folded`]), and none for the
 /// scanner's Unknown Author (a book with no author tag or folder), so it
 /// sorts last with the books that have no author at all.
-const AUTHOR_SORT: &str =
-    "NULLIF(lower(CASE WHEN json_valid(i.authors) THEN json_extract(i.authors, '$[0]') END), 'unknown author')";
+const AUTHOR_SORT: &str = "NULLIF(CASE WHEN json_valid(i.authors) THEN json_extract(i.authors, '$[0]') END \
+     COLLATE folded, 'unknown author')";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SortKey {
@@ -911,7 +912,8 @@ impl SortKey {
         if self == SortKey::Author {
             // An author's books by series and their place in it, either way.
             return format!(
-                "({AUTHOR_SORT}) IS NULL, {AUTHOR_SORT} {dir}, i.series IS NULL, i.series COLLATE NOCASE ASC, \
+                "({AUTHOR_SORT}) IS NULL, {AUTHOR_SORT} COLLATE folded {dir}, i.series IS NULL, \
+                 i.series COLLATE folded ASC, \
                  i.series_index IS NULL, i.series_index ASC, i.sort_title ASC"
             );
         }
@@ -2454,7 +2456,7 @@ mod tests {
     #[tokio::test]
     async fn audiobooks_sort_by_author_then_series() {
         let dir = crate::testing::tempdir();
-        let db = db_with_movies(dir.path(), 7).await;
+        let db = db_with_movies(dir.path(), 10).await;
         for (id, authors, series, index) in [
             (1, Some(r#"["Zadie Smith"]"#), None, None),
             (2, Some(r#"["ann Leckie"]"#), Some("Imperial Radch"), Some(2.0)),
@@ -2463,6 +2465,9 @@ mod tests {
             (5, Some(r#"["Unknown Author"]"#), None, None),
             (6, Some(r#"["Ann Leckie"]"#), Some("Imperial Radch"), None),
             (7, Some("Ann Leckie"), None, None),
+            (8, Some(r#"["Émile Zola"]"#), None, None),
+            (9, Some(r#"["émile zola"]"#), Some("élan"), Some(2.0)),
+            (10, Some(r#"["Emile Zola"]"#), Some("Elan"), Some(1.0)),
         ] {
             sqlx::query("UPDATE items SET authors = ?, series = ?, series_index = ? WHERE id = ?")
                 .bind(authors)
@@ -2480,12 +2485,12 @@ mod tests {
                 library_items(&db, 1, &q).await.unwrap().0.iter().map(|r| r.id).collect::<Vec<_>>()
             }
         };
-        // The first author, case aside, then the series in order, a book
-        // without its place in it after those with one; no author (none,
-        // the scanner's Unknown Author, or authors that aren't JSON) last
-        // either way.
-        assert_eq!(order(false).await, vec![3, 2, 6, 1, 4, 5, 7]);
-        assert_eq!(order(true).await, vec![1, 3, 2, 6, 4, 5, 7]);
+        // The first author, case and accents aside (Émile before Zadie),
+        // then the series in order, likewise, a book without its place in it
+        // after those with one; no author (none, the scanner's Unknown
+        // Author, or authors that aren't JSON) last either way.
+        assert_eq!(order(false).await, vec![3, 2, 6, 10, 9, 8, 1, 4, 5, 7]);
+        assert_eq!(order(true).await, vec![1, 10, 9, 8, 3, 2, 6, 4, 5, 7]);
         assert_eq!(SortKey::parse("author"), Some(SortKey::Author));
     }
 
