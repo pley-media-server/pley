@@ -31,8 +31,6 @@
 1003-keep-one-dovi-metadata-buffer-in-tonemapx.patch
 0002-update-cuda-func-header.patch
 0004-add-cuda-tonemap-impl.patch
-0022-add-sub2video-option-to-subtitles-filter.patch
-0023-add-alphasrc-source-video-filter.patch
 0031-add-10bit-support-for-cuda-overlay.patch
 0032-add-hdr-metadata-for-nvenc-hevc-encoder.patch
 0043-add-format-option-to-vt-scale-filter.patch
@@ -45,5 +43,7 @@
 0063-videotoolbox-remove-opengl-compatability.patch
 0073-dont-return-ext-error-for-invalid-vt-frame.patch
 1004-add-subtitles-cuda-filter.patch
-1005-keep-sub2video-frames-through-gaps.patch
-1006-clip-colors-in-tonemap-videotoolbox-max-mode.patch
+1005-clip-colors-in-tonemap-videotoolbox-max-mode.patch
+1006-add-tonemap-lut-and-fused-tonemap-videotoolbox.patch
+1007-add-subtitles-videotoolbox-filter.patch
+1008-decode-asynchronously-with-videotoolbox.patch

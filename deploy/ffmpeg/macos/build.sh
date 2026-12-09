@@ -3,8 +3,8 @@
 # ../patches, its libraries built in from the release sources pinned below,
 # so that ffmpeg and ffprobe need nothing but macOS's own libraries. It
 # decodes, scales, tone maps (tonemap_videotoolbox, in Metal) and lays
-# subtitles on (overlay_videotoolbox) without frames leaving the GPU, and
-# encodes with VideoToolbox. The macOS app and archive carry it
+# subtitles on (subtitles_videotoolbox, overlay_videotoolbox) without frames
+# leaving the GPU, and encodes with VideoToolbox. The macOS app and archive carry it
 # (scripts/build.sh --ffmpeg); README.md says how it is published.
 #
 #   deploy/ffmpeg/macos/build.sh <out folder> [<work folder>]
@@ -233,7 +233,7 @@ for exe in ffmpeg ffprobe; do
         exit 1
     fi
 done
-for filter in tonemap_videotoolbox overlay_videotoolbox scale_vt bwdif_videotoolbox alphasrc subtitles tonemapx zscale; do
+for filter in tonemap_videotoolbox overlay_videotoolbox subtitles_videotoolbox scale_vt bwdif_videotoolbox subtitles tonemap_lut tonemapx zscale; do
     "$ff/ffmpeg" -hide_banner -filters 2> /dev/null | awk '{ print $2 }' | grep -qx "$filter" \
         || { echo "ffmpeg has no $filter" >&2; exit 1; }
 done

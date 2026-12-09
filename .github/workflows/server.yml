@@ -474,7 +474,7 @@ jobs:
           done
           test -s pley-ffmpeg/LICENSE.txt && test -s pley-ffmpeg/source/configuration.txt
           filters=$(pley-ffmpeg/bin/ffmpeg -hide_banner -filters)
-          for f in tonemap_videotoolbox overlay_videotoolbox alphasrc tonemapx subtitles; do
+          for f in tonemap_videotoolbox overlay_videotoolbox subtitles_videotoolbox tonemap_lut tonemapx subtitles; do
             grep -q " $f " <<< "$filters" || { echo "::error::no $f"; exit 1; }
           done
 
@@ -713,7 +713,7 @@ jobs:
             rkmpp=$(ff -h decoder=h264_rkmpp)
             grep -qw afbc <<<"$rkmpp" || fail "FFmpeg's h264_rkmpp decoder isn't jellyfin-ffmpeg's"
           fi
-          for name in "${hw_filters[@]}" libplacebo tonemap_opencl tonemapx zscale subtitles; do
+          for name in "${hw_filters[@]}" libplacebo tonemap_opencl tonemapx tonemap_lut zscale subtitles; do
             grep -qw "$name" <<<"$filters" || fail "FFmpeg has no $name filter"
           done
           # libsvtav1 and libvpx-vp9 make the clips that test GPU decoding of AV1 and VP9.

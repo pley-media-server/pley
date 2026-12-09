@@ -63,13 +63,14 @@ hwmap=derive_device=qsv:mode=write:reverse=1,format=qsv
 NVIDIA's GPUs and Macs get the same from their own filters. On an NVIDIA
 GPU, `tonemap_cuda` tone maps NVDEC's frames for NVENC, and
 `subtitles_cuda` and `overlay_cuda` lay subtitles on them. On a Mac,
-`scale_vt` makes 10-bit frames, `tonemap_videotoolbox` tone maps them in
-Metal, and `overlay_videotoolbox` lays subtitles on them, text drawn on
-`alphasrc`'s transparent frames by `subtitles` with `sub2video`:
+VideoToolbox decodes without waiting on each frame, `tonemap_videotoolbox`
+scales and tone maps its frames in one pass in Metal, through the same
+table that `tonemap_lut` tone maps with on the CPU, `subtitles_videotoolbox`
+draws text into them where they lie in memory the CPU and GPU share, and
+`overlay_videotoolbox` lays picture subtitles on them:
 
 ```
-scale_vt=w=1920:h=1080:format=p010,
-tonemap_videotoolbox=tonemap=bt2390:tonemap_mode=max:t=bt709:m=bt709:p=bt709:format=nv12
+tonemap_videotoolbox=w=1920:h=1080:lut=1:apply_dovi=0:t=bt709:m=bt709:p=bt709:r=tv:format=nv12
 ```
 
 [patches/series](patches/series) lists them in the order they apply. Each
@@ -93,11 +94,12 @@ and what changed when it was moved from FFmpeg 8.1 to 9.0.2.
 | 0002, 0004 | `tonemap_cuda`, tone mapping on an NVIDIA GPU with BT.2390 and Dolby Vision (`apply_dovi`) |
 | 0031, 0032 | NVIDIA: `overlay_cuda` over 10-bit frames, HDR10's metadata written by `hevc_nvenc` |
 | 1004 | Pley's own: `subtitles_cuda` burns text subtitles into CUDA frames, uploading only the few small regions libass drew, and only when they change |
-| 0022, 0023 | `subtitles` draws on transparent frames (`sub2video`) and `alphasrc` makes them, for text laid on a GPU's frames by its overlay filter |
-| 1005 | Pley's own: `sub2video` lets a blank frame through each second, so that a GPU's overlay doesn't wait out an hour between two lines before laying anything on |
-| 1006 | Pley's own: `tonemap_videotoolbox` clips colors outside BT.709 in its `max` and `rgb` modes, as `tonemap_cuda` and `tonemapx` do, where they came out above white |
 | 0043, 0044, 0046, 0049 | VideoToolbox on a Mac: `scale_vt` makes 10-bit frames, `tonemap_videotoolbox` tone maps them in Metal with BT.2390 and Dolby Vision, `overlay_videotoolbox` lays pictures on them, frames from memory are uploaded |
 | 0056, 0057, 0060, 0063, 0073 | VideoToolbox: `bwdif_videotoolbox`, 12-bit HEVC decoded, encoders that take the decoder's frames as they are, a frame that fails to decode dropped rather than ending the process |
+| 1005 | Pley's own: `tonemap_videotoolbox` clips colors outside BT.709 in its `max` and `rgb` modes, as `tonemap_cuda` and `tonemapx` do, where they came out above white |
+| 1006 | Pley's own: `tonemap_lut` tone maps HDR10 and HLG on the CPU by a 3D table of libplacebo's BT.2390 picture, scaling in the same pass; `tonemap_videotoolbox` scales as it tone maps (`w`, `h`) and applies the same table on the GPU (`lut=1`) |
+| 1007 | Pley's own: `subtitles_videotoolbox` burns text subtitles into VideoToolbox's frames in place, blending only the regions libass drew |
+| 1008 | Pley's own: VideoToolbox decodes asynchronously, the next frames submitted while the last decode, and each frame waited for only when it is output |
 
 Patches numbered from 1001 are Pley's own rather than jellyfin-ffmpeg's;
 they come after jellyfin-ffmpeg's in the series, which keeps each in the
