@@ -357,6 +357,20 @@ describe("a <video> engine", () => {
     expect(el.video.style.width).toBe("");
     engine.release();
   });
+
+  it("says whether the source has a picture once it knows the source's streams", () => {
+    const { engine, el } = setup();
+    let width = 0;
+    Object.defineProperty(el.video, "videoWidth", { get: () => width, configurable: true });
+    engine.prepare(source({ hls: true }), true);
+    // Not before the metadata: the element has no size yet either way.
+    expect(engine.hasVideo()).toBeNull();
+    el.ready(1);
+    expect(engine.hasVideo()).toBe(false);
+    width = 1920;
+    expect(engine.hasVideo()).toBe(true);
+    engine.release();
+  });
 });
 
 describe("the element's errors", () => {

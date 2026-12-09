@@ -326,4 +326,8 @@ export class SelectingEngine implements PlayerEngine {
   stats(): EngineStats | null {
     return this.active?.stats() ?? null;
   }
+
+  hasVideo(): boolean | null {
+    return this.active?.hasVideo?.() ?? null;
+  }
 }

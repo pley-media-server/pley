@@ -393,6 +393,13 @@ export class VideoEngine implements PlayerEngine {
     return { width: v.videoWidth, height: v.videoHeight, bufferedAheadMs: ahead > 0 ? ahead : 0 };
   }
 
+  /** The element has a size once it knows the source's streams (HAVE_METADATA), and none for sound alone. */
+  hasVideo(): boolean | null {
+    const v = this.video;
+    if (v.readyState < 1) return null;
+    return v.videoWidth > 0;
+  }
+
   protected set(status: EngineStatus): void {
     if (this.state === status) return;
     this.state = status;

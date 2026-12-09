@@ -657,6 +657,24 @@ export class AvplayEngine implements PlayerEngine {
     return null;
   }
 
+  /**
+   * A video stream in AVPlay's lists, whatever it says of its size: the
+   * size can be missing from a stream's details, or reading the streams
+   * can fail, on a channel that has its picture.
+   */
+  hasVideo(): boolean | null {
+    const listed: AvplayTrack[] = [];
+    for (const read of [() => this.player.getCurrentStreamInfo(), () => this.player.getTotalTrackInfo()]) {
+      try {
+        listed.push(...read());
+      } catch {
+        // The other list may say.
+      }
+    }
+    if (listed.some((s) => s.type === "VIDEO")) return true;
+    return listed.some((s) => s.type === "AUDIO") ? false : null;
+  }
+
   stats(): EngineStats | null {
     let streams: AvplayTrack[] = [];
     try {

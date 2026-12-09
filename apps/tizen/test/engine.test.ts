@@ -59,8 +59,8 @@ function fakeAvplay() {
       if (player.seek === "throw") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
       player.pendingSeek = { ok, err };
     },
-    getTotalTrackInfo: () => [],
-    getCurrentStreamInfo: () => [],
+    getTotalTrackInfo: (): AvplayTrack[] => [],
+    getCurrentStreamInfo: (): AvplayTrack[] => [],
   };
   /** Ends the seek in flight as `player.seek` says. */
   const endSeek = () => {
@@ -673,5 +673,34 @@ describe("AVPlay's seek still being made", () => {
     playing();
     engine.seekTo(1_200_000);
     expect(engine.seekPending()).toBe(false);
+  });
+});
+
+describe("AVPlay's picture", () => {
+  const track = (index: number, type: "VIDEO" | "AUDIO", extra: Record<string, string>) => ({ index, type, extra_info: JSON.stringify(extra) });
+
+  it("says a stream has a picture when AVPlay lists its video without a size", () => {
+    playing();
+    fake.avplay.getCurrentStreamInfo = () => [track(0, "VIDEO", { fourCC: "H264" }), track(1, "AUDIO", { fourCC: "mp4a" })];
+    expect(engine.stats()?.width).toBeUndefined();
+    expect(engine.hasVideo()).toBe(true);
+  });
+
+  it("says so from the whole list when the stream now playing can't be read", () => {
+    playing();
+    fake.avplay.getCurrentStreamInfo = () => {
+      throw new Error("not now");
+    };
+    fake.avplay.getTotalTrackInfo = () => [track(0, "VIDEO", {}), track(1, "AUDIO", {})];
+    expect(engine.stats()).toBeNull();
+    expect(engine.hasVideo()).toBe(true);
+  });
+
+  it("says a stream with sound alone has none, and nothing when AVPlay lists nothing", () => {
+    playing();
+    fake.avplay.getCurrentStreamInfo = () => [track(0, "AUDIO", { fourCC: "mp4a" })];
+    expect(engine.hasVideo()).toBe(false);
+    fake.avplay.getCurrentStreamInfo = () => [];
+    expect(engine.hasVideo()).toBeNull();
   });
 });

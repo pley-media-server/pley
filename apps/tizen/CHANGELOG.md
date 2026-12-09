@@ -12,6 +12,8 @@ describes how they are made.
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
+- Live TV no longer covers a channel's picture with the radio card when
+  the TV's player doesn't say how big the picture is.
 - On 2019 sets, rows scrolled up on Home, Discover, a library's Recommended
   tab and the other pages of rows are hidden above the focused one, where
   they stayed on screen over the text at the top.
