@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 
 /** The side panels (design spec §2.7). The chapters are cards over the scrubber instead ([TvChapterStrip]). */
-internal enum class PlayerPanel { Subtitles, Audio, Quality, Info, Speed, FindSubtitles }
+internal enum class PlayerPanel { Subtitles, Audio, Quality, Info, Speed, FindSubtitles, Style }
 
 /** What can be given focus in the player. */
 internal enum class PlayerFocus {
@@ -135,8 +135,13 @@ internal class TvPlayerUi {
         if (focused != PlayerFocus.UpNext && focused != PlayerFocus.Error) ask(then)
     }
 
+    /** The panel open before this one: back from Style, Subtitles focuses its Style row. */
+    var cameFrom: PlayerPanel? by mutableStateOf(null)
+        private set
+
     fun openPanel(panel: PlayerPanel) {
         closeChapters(refocus = false)
+        cameFrom = this.panel
         this.panel = panel
         lastPanel = panel
         ask(PlayerFocus.Panel)
@@ -199,7 +204,7 @@ internal class TvPlayerUi {
             PlayerPanel.Quality -> PlayerFocus.Quality
             PlayerPanel.Info -> PlayerFocus.Info
             PlayerPanel.Speed -> PlayerFocus.Speed
-            PlayerPanel.FindSubtitles -> PlayerFocus.Subtitles
+            PlayerPanel.FindSubtitles, PlayerPanel.Style -> PlayerFocus.Subtitles
         }
     }
 }

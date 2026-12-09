@@ -373,6 +373,7 @@ internal fun TvPlayerScreen(
                 controller.closeSubtitleSearch()
                 ui.openPanel(PlayerPanel.Subtitles)
             }
+            ui.panel == PlayerPanel.Style -> ui.openPanel(PlayerPanel.Subtitles)
             ui.panel != null -> ui.closePanel()
             state.value.upNextCard != null -> controller.cancelUpNext()
             ui.chapter != null -> ui.closeChapters()

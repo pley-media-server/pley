@@ -125,4 +125,5 @@
     <string name="diagnostics_show_frame_rate_hint">播放时在顶部显示：每秒帧数、最长帧和延迟帧</string>
     <string name="diagnostics_copy">复制</string>
     <string name="diagnostics_copied">已复制</string>
+    <string name="settings_subtitle_brightness">亮度</string>
 </resources>

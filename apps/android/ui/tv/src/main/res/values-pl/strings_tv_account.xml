@@ -133,4 +133,5 @@
     <string name="tv_diagnostics_probing">Sprawdzanie, co odtwarza ten telewizor…</string>
     <string name="tv_diagnostics_probe_failed">Nie udało się sprawdzić tego telewizora.</string>
     <string name="tv_diagnostics_probe_again">Sprawdź ponownie</string>
+    <string name="tv_settings_subtitle_brightness">Jasność napisów</string>
 </resources>

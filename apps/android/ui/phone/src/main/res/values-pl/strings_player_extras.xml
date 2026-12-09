@@ -12,4 +12,8 @@
     <string name="player_searching">Wyszukiwanie…</string>
     <string name="player_adding">Dodawanie…</string>
     <string name="player_stopped_title">Zatrzymano odtwarzanie</string>
+    <string name="player_style">Styl</string>
+    <string name="player_style_brightness">Jasność</string>
+    <string name="player_style_sample">Tak będą wyglądać napisy.</string>
+    <string name="player_sheet_back_subtitles">Wróć do napisów</string>
 </resources>

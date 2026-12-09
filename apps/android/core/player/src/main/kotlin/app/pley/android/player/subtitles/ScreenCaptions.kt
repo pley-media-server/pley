@@ -1,21 +1,44 @@
 package app.pley.android.player.subtitles
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.util.TypedValue
 import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -32,12 +55,13 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * How pley draws text subtitles (apps/web/src/player/subtitles.ts): white,
- * bold, a dark outline, no box, [textFraction] of the height they are drawn
- * in, in [font], [raise] of the height above the bottom. When the system's
- * captions are on (Settings → Accessibility → Captions), their style and
- * size win, unless [custom]: the person chose pley's own size, background
- * or font (design spec §7). The position applies either way.
+ * How Pley draws text subtitles (apps/web/src/player/subtitles.ts): white
+ * dimmed to [brightness], bold, a dark outline, no box, [textFraction] of
+ * the height they are drawn in, in [font], [raise] of the height above the
+ * bottom. When the system's captions are on (Settings → Accessibility →
+ * Captions), their style and size win, unless [custom]: the person chose
+ * Pley's own size, background, font or brightness (design spec §7). The
+ * position applies either way.
  */
 @Immutable
 data class CaptionLook(
@@ -45,15 +69,20 @@ data class CaptionLook(
     val textFraction: Float = DEFAULT_FRACTION,
     /** A box of 66 % black behind the text. */
     val box: Boolean = false,
-    /** pley's own size, background or font were chosen: they apply even with the system's captions on. */
+    /** Pley's own size, background, font or brightness were chosen: they apply even with the system's captions on. */
     val custom: Boolean = false,
     val font: SubtitleFont = SubtitleFont.Sans,
     /** How far above the bottom, as a share of the height: one of [Settings.SUBTITLE_RAISES]. */
     val raise: Float = 0f,
+    /** The text's white dimmed to this share: one of [Settings.SUBTITLE_BRIGHTNESSES]. */
+    val brightness: Float = 1f,
 ) {
+    /** The text's colour: white at [brightness]. */
+    val textColor: Int get() = (brightness.coerceIn(0f, 1f) * 255).roundToInt().let { Color.rgb(it, it, it) }
+
     @OptIn(UnstableApi::class)
     internal fun captionStyle(): CaptionStyleCompat = CaptionStyleCompat(
-        Color.WHITE,
+        textColor,
         if (box) BOX_COLOR else Color.TRANSPARENT,
         Color.TRANSPARENT,
         CaptionStyleCompat.EDGE_TYPE_OUTLINE,
@@ -68,7 +97,7 @@ data class CaptionLook(
         /** 66 % black. */
         const val BOX_COLOR = 0xA8000000.toInt()
 
-        /** How subtitles look with [settings] (Settings → Subtitles): the size nearest theirs, and pley's own style once any was chosen. */
+        /** How subtitles look with [settings] (Settings → Subtitles): the size nearest theirs, and Pley's own style once any was chosen. */
         fun of(settings: Settings): CaptionLook {
             val defaults = Settings()
             return CaptionLook(
@@ -76,9 +105,11 @@ data class CaptionLook(
                 box = settings.subtitleBackground == SubtitleBackground.DarkBox,
                 custom = settings.subtitleSize != defaults.subtitleSize ||
                     settings.subtitleBackground != defaults.subtitleBackground ||
-                    settings.subtitleFont != defaults.subtitleFont,
+                    settings.subtitleFont != defaults.subtitleFont ||
+                    settings.subtitleBrightness != defaults.subtitleBrightness,
                 font = settings.subtitleFont,
                 raise = Settings.SUBTITLE_RAISES.minBy { abs(it - settings.subtitleRaise) },
+                brightness = Settings.SUBTITLE_BRIGHTNESSES.minBy { abs(it - settings.subtitleBrightness) },
             )
         }
 
@@ -181,15 +212,7 @@ fun ScreenCaptions(
             val bottom = padding + if (pictures) 0 else (look.raise * h).roundToInt()
             val inside = h - bottom - top
             val scale = if (inside in 1 until h) h.toFloat() / inside else 1f
-            val manager = view.context.getSystemService(CaptioningManager::class.java)
-            if (system.value && !look.custom && manager != null) {
-                view.setUserDefaultStyle()
-                view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * manager.fontScale * scale)
-            } else {
-                view.setStyle(look.captionStyle())
-                view.setFractionalTextSize(look.textFraction * scale)
-            }
-            view.setApplyEmbeddedFontSizes(false)
+            view.applyLook(look, system.value) { fraction -> view.setFractionalTextSize(fraction * scale) }
             // Media3 leaves cues on the last line at the very bottom: the view's own padding lifts all of them.
             if (view.paddingBottom != bottom || view.paddingTop != top || view.paddingLeft != side) view.setPadding(side, top, side, bottom)
             val showing = serverCues.value + engineCues.value
@@ -197,6 +220,101 @@ fun ScreenCaptions(
         },
     )
 }
+
+/**
+ * Styles the view as [look] says, or as the system's captions do while
+ * they're on ([system]) and nothing of Pley's own was chosen; [size] sets
+ * the text's size from its share of the height.
+ */
+@OptIn(UnstableApi::class)
+private fun SubtitleView.applyLook(look: CaptionLook, system: Boolean, size: (Float) -> Unit) {
+    val manager = context.getSystemService(CaptioningManager::class.java)
+    if (system && !look.custom && manager != null) {
+        setUserDefaultStyle()
+        size(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * manager.fontScale)
+    } else {
+        setStyle(look.captionStyle())
+        size(look.textFraction)
+    }
+    setApplyEmbeddedFontSizes(false)
+}
+
+/**
+ * [text] as a subtitle looks with [look] on a screen [screenHeight] tall:
+ * drawn by the same view as [ScreenCaptions], at the size and height above
+ * the bottom it takes there, so a style is judged as it will show. The box
+ * is the bottom of that screen, as tall as the line needs where it stands
+ * (it grows and shrinks smoothly as the size or position change): [frame]
+ * (the picture at the playhead) fills it, cropped from the bottom as the
+ * screen would show it, else a dusk-like gradient, dark above and light
+ * below, where the outline, the box and the brightness all tell. The line
+ * stands [bottomPadding] up (the room the player keeps under its
+ * subtitles), raised by the look's position, and wraps as it would.
+ * Without [animate] (reduced motion) the box takes its new height at once.
+ */
+@OptIn(UnstableApi::class)
+@Composable
+fun CaptionPreview(
+    text: String,
+    look: CaptionLook,
+    screenHeight: Dp,
+    bottomPadding: Dp,
+    frame: Bitmap?,
+    modifier: Modifier = Modifier,
+    sidePadding: Dp = 16.dp,
+    animate: Boolean = true,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val screen = with(density) { screenHeight.toPx() }
+    val bottom = with(density) { bottomPadding.toPx() } + look.raise * screen
+    val side = with(density) { sidePadding.roundToPx() }
+    val system = remember(context) { systemCaptionsOn(context) }
+    val fontScale = remember(context) { context.getSystemService(CaptioningManager::class.java)?.fontScale ?: 1f }
+    // The share of the height the text takes: the system's while its captions win, as on screen.
+    val fraction = if (system && !look.custom) SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * fontScale else look.textFraction
+    val cue = remember(text) { listOf(Cue.Builder().setText(text).build()) }
+    val picture = remember(frame) { frame?.asImageBitmap() }
+    val measurer = rememberTextMeasurer()
+    val family = remember(look.font) { FontFamily(CaptionLook.typeface(look.font)) }
+    BoxWithConstraints(modifier) {
+        val textPx = fraction * screen
+        val lines = remember(text, textPx, family, constraints.maxWidth) {
+            measurer.measure(
+                text,
+                TextStyle(fontSize = with(density) { textPx.toSp() }, fontFamily = family, fontWeight = FontWeight.Bold),
+                constraints = Constraints(maxWidth = (constraints.maxWidth - 2 * side).coerceAtLeast(1)),
+            ).size.height
+        }
+        // The line, its outline or box around it, and as much air above as the line is tall.
+        val wanted = with(density) { (bottom + lines + textPx * 1.25f).toDp() } + 16.dp
+        val height by animateDpAsState(wanted, if (animate) PreviewMotion else snap(), label = "captionPreview")
+        Box(Modifier.fillMaxWidth().height(height).drawBehind { if (picture == null) drawRect(PreviewBackdrop) }) {
+            if (picture != null) {
+                Image(picture, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.BottomCenter, modifier = Modifier.matchParentSize())
+            }
+            AndroidView(
+                factory = { SubtitleView(it) },
+                modifier = Modifier.matchParentSize(),
+                update = { view ->
+                    view.applyLook(look, system) { view.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, it * screen) }
+                    view.setPadding(side, 0, side, bottom.roundToInt())
+                    view.setCues(cue)
+                },
+            )
+        }
+    }
+}
+
+/** The preview's height follows the style quickly, as the sheets and panels move. */
+private val PreviewMotion = tween<Dp>(200, easing = FastOutSlowInEasing)
+
+/** A dusk over a lit street: subtitles show their outline above, and the box and brightness below. */
+private val PreviewBackdrop = Brush.verticalGradient(
+    0f to ComposeColor(0xFF1D2733),
+    0.55f to ComposeColor(0xFF52606B),
+    1f to ComposeColor(0xFFB9AE9C),
+)
 
 /** Whether the system's captions are on. */
 private fun systemCaptionsOn(context: Context): Boolean =

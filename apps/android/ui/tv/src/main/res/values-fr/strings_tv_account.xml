@@ -132,4 +132,5 @@
     <string name="tv_diagnostics_probing">Vérification de ce que cette TV lit…</string>
     <string name="tv_diagnostics_probe_failed">La vérification de cette TV a échoué.</string>
     <string name="tv_diagnostics_probe_again">Vérifier à nouveau</string>
+    <string name="tv_settings_subtitle_brightness">Luminosité des sous-titres</string>
 </resources>

@@ -10,6 +10,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pley.android.designsystem.PleyColors
@@ -68,6 +69,8 @@ fun PleyChip(
  * chosen one in [primaryContainer][PleyColors.PrimaryContainer] with
  * [accentBright][PleyColors.AccentBright], the rest on the page, edged in
  * [control][PleyColors.Control]. Screen readers hear a radio group.
+ * [fonts] draws each option in its own font; without [checks] the chosen
+ * one shows by its fill alone, which leaves narrow segments their room.
  */
 @Composable
 fun SegmentedControl(
@@ -75,6 +78,8 @@ fun SegmentedControl(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    fonts: List<FontFamily?>? = null,
+    checks: Boolean = true,
 ) {
     SingleChoiceSegmentedButtonRow(modifier) {
         options.forEachIndexed { index, option ->
@@ -82,6 +87,7 @@ fun SegmentedControl(
                 selected = index == selected,
                 onClick = { onSelect(index) },
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                icon = { if (checks) SegmentedButtonDefaults.Icon(index == selected) },
                 colors = SegmentedButtonDefaults.colors(
                     activeContainerColor = PleyColors.PrimaryContainer,
                     activeContentColor = PleyColors.AccentBright,
@@ -90,7 +96,15 @@ fun SegmentedControl(
                     inactiveContentColor = PleyColors.Fg,
                     inactiveBorderColor = PleyColors.Control,
                 ),
-                label = { Text(option, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    Text(
+                        option,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontFamily = fonts?.getOrNull(index),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
         }
     }

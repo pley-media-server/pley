@@ -41,6 +41,7 @@ import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.player.subtitles.CaptionLook
 import app.pley.android.screens.PleyKey
+import app.pley.android.screens.R as ScreensR
 import app.pley.android.screens.downloads.DownloadsViewModel
 import app.pley.android.screens.settings.DateTimeLabels
 import app.pley.android.screens.settings.LanguageUiState
@@ -58,10 +59,10 @@ import app.pley.android.ui.phone.account.versionOf
 import app.pley.android.ui.phone.kit.ConfirmDialog
 import app.pley.android.ui.phone.kit.PleySheet
 import app.pley.android.ui.phone.kit.PleyTopAppBar
+import app.pley.android.ui.phone.player.PlayerLook
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 import app.pley.android.ui.phone.shell.LocalPhoneShell
 import app.pley.android.ui.phone.theme.LocalPhoneMetrics
-import app.pley.android.screens.R as ScreensR
 
 /**
  * This phone's settings (design spec §4.8; P5-ACCOUNT): the account's
@@ -230,6 +231,13 @@ internal fun SettingsScreen() {
                         icon = PleyIcons.ArrowUp,
                         onClick = { sheet = Sheet.SubtitleRaise },
                     )
+                    RowDivider()
+                    SettingsRow(
+                        stringResource(R.string.settings_subtitle_brightness),
+                        value = PlayerLook.brightnessLabel(s.subtitleBrightness, shownLocale()),
+                        icon = PleyIcons.Sun,
+                        onClick = { sheet = Sheet.SubtitleBrightness },
+                    )
                 }
             }
             item(key = "appearance") {
@@ -333,6 +341,7 @@ private enum class Sheet {
     SubtitleBackground,
     SubtitleFont,
     SubtitleRaise,
+    SubtitleBrightness,
     GridDensity,
     Licences,
 }
@@ -423,6 +432,16 @@ private fun SettingsSheet(
             onPick = model::setSubtitleRaise,
             onDismiss = onDismiss,
         )
+        Sheet.SubtitleBrightness -> {
+            val locale = shownLocale()
+            ChoiceSheet(
+                title = stringResource(R.string.settings_subtitle_brightness),
+                choices = Settings.SUBTITLE_BRIGHTNESSES.map { Choice(it, PlayerLook.brightnessLabel(it, locale)) },
+                selected = s.subtitleBrightness,
+                onPick = model::setSubtitleBrightness,
+                onDismiss = onDismiss,
+            )
+        }
         Sheet.GridDensity -> ChoiceSheet(
             title = stringResource(R.string.settings_grid_density),
             choices = GridDensity.entries.map { Choice(it, stringResource(densityLabel(it))) },

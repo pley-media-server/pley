@@ -6,25 +6,25 @@ import android.view.KeyEvent as AndroidKeyEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.getBoundsInRoot
-import app.pley.android.player.subtitles.CaptionLook
-import kotlin.math.roundToInt
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.pressKey
 import app.pley.android.model.Marker
 import app.pley.android.model.MarkerKind
@@ -36,6 +36,7 @@ import app.pley.android.player.QualityChoice
 import app.pley.android.player.TrackChoice
 import app.pley.android.player.UpNextUi
 import app.pley.android.player.engine.TAG_VIDEO_SHUTTER
+import app.pley.android.player.subtitles.CaptionLook
 import app.pley.android.testing.player.engine.FakePlayerEngine
 import app.pley.android.testing.player.session.FakePlaybackController
 import app.pley.android.ui.tv.kit.KeyRepeatGate
@@ -47,6 +48,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.roundToInt
 
 /**
  * The TV player with the remote's keys: Center, Left and Right with the
@@ -675,7 +677,7 @@ class TvPlayerScreenTest {
     }
 
     @Test
-    fun `the Subtitles panel sets their size and background, and stays open`() {
+    fun `Style sits above the tracks, its rows step and save, and Back returns to it`() {
         val controller = playing { it.copy(subtitles = listOf(TrackChoice(null, "Off", false), TrackChoice(3, "English (SRT)", true)), subtitleStyled = true) }
         val chosen = mutableListOf<CaptionLook>()
         compose.setContent {
@@ -687,22 +689,36 @@ class TvPlayerScreenTest {
         toSubtitles()
         press(Key.DirectionCenter)
         compose.onNodeWithTag(TAG_PANEL).assertExists()
-        // From English (SRT), the subtitles chosen: Small, Normal, then Large.
-        press(Key.DirectionDown, times = 3)
-        compose.onNodeWithText("Large").assertIsFocused()
+        // From English (SRT), the subtitles chosen: up past Off to Style, which says the size.
+        press(Key.DirectionUp, times = 2)
+        compose.onNodeWithTag(TAG_STYLE_ROW).assertIsFocused()
+        compose.onNode(hasTestTag(TAG_STYLE_ROW) and hasText("Normal", substring = true)).assertExists()
         press(Key.DirectionCenter)
-        assertEquals(listOf(CaptionLook(textFraction = 0.06f)), chosen)
+        compose.onNodeWithTag(TAG_STYLE_PANEL).assertExists()
+        focusedOn(TAG_STYLE_SIZE)
+        // Right makes them larger, and the panel stays.
+        press(Key.DirectionRight)
+        assertEquals(listOf(CaptionLook(textFraction = 0.06f, custom = true)), chosen)
+        compose.onNodeWithTag(TAG_STYLE_PANEL).assertExists()
+        // Down to Brightness (Background, Font, Position between); Left at the first brightness goes no further.
+        press(Key.DirectionDown, times = 4)
+        focusedOn(TAG_STYLE_BRIGHTNESS)
+        press(Key.DirectionLeft)
+        assertEquals(1, chosen.size)
+        // Right dims them, and OK moves on: each step builds on the last, before the settings answer.
+        press(Key.DirectionRight)
+        assertEquals(CaptionLook(textFraction = 0.06f, brightness = 0.85f, custom = true), chosen.last())
+        press(Key.DirectionCenter)
+        assertEquals(CaptionLook(textFraction = 0.06f, brightness = 0.7f, custom = true), chosen.last())
         assertTrue(controller.calls("selectSubtitle").isEmpty())
-        compose.onNodeWithTag(TAG_PANEL).assertExists()
-        // Then Huge, None and Dark box (headings don't take focus).
-        press(Key.DirectionDown, times = 3)
-        compose.onNodeWithText("Dark box").assertIsFocused()
-        press(Key.DirectionCenter)
-        assertEquals(CaptionLook(box = true), chosen.last())
+        // Back: Subtitles again, on the Style row.
+        back()
+        compose.onNodeWithTag(TAG_STYLE_PANEL).assertDoesNotExist()
+        compose.onNodeWithTag(TAG_STYLE_ROW).assertIsFocused()
     }
 
     @Test
-    fun `the Subtitles panel has no style while the subtitles are off or pictures`() {
+    fun `the Subtitles panel has no Style while the subtitles are off or pictures`() {
         val controller = playing { it.copy(subtitles = it.subtitles + TrackChoice(4, "French (PGS)", false)) }
         compose.setContent {
             TvTheme {
@@ -713,14 +729,22 @@ class TvPlayerScreenTest {
         toSubtitles()
         press(Key.DirectionCenter)
         compose.onNodeWithTag(TAG_PANEL).assertExists()
-        compose.onNodeWithText("Subtitle size").assertDoesNotExist()
+        compose.onNodeWithTag(TAG_STYLE_ROW).assertDoesNotExist()
         controller.update { it.copy(subtitles = it.subtitles.map { t -> t.copy(selected = t.index == 4L) }) }
         compose.waitForIdle()
-        compose.onNodeWithText("Subtitle size").assertDoesNotExist()
+        compose.onNodeWithTag(TAG_STYLE_ROW).assertDoesNotExist()
         // Text: the style is there.
         controller.update { it.copy(subtitles = it.subtitles.map { t -> t.copy(selected = t.index == 3L) }, subtitleStyled = true) }
         compose.waitForIdle()
-        compose.onNodeWithText("Subtitle size").assertExists()
+        compose.onNodeWithTag(TAG_STYLE_ROW).assertExists()
+        // Open, it goes back to Subtitles once the subtitles chosen are pictures.
+        compose.onNodeWithTag(TAG_STYLE_ROW).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TAG_STYLE_PANEL).assertExists()
+        controller.update { it.copy(subtitles = it.subtitles.map { t -> t.copy(selected = t.index == 4L) }, subtitleStyled = false) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TAG_STYLE_PANEL).assertDoesNotExist()
+        compose.onNodeWithText("French (PGS)").assertExists()
     }
 
     @Test

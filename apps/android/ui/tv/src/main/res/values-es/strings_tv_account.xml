@@ -132,4 +132,5 @@
     <string name="tv_diagnostics_probing">Comprobando lo que reproduce esta TV…</string>
     <string name="tv_diagnostics_probe_failed">La comprobación de esta TV falló.</string>
     <string name="tv_diagnostics_probe_again">Volver a comprobar</string>
+    <string name="tv_settings_subtitle_brightness">Brillo de los subtítulos</string>
 </resources>
