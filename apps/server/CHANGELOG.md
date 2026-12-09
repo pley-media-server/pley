@@ -12,9 +12,15 @@ describes how they are made.
 ### Added
 
 - The Mac app for Apple silicon brings its own FFmpeg, so Homebrew's isn't
-  needed: it decodes, tone maps HDR and encodes on the Mac's GPU.
+  needed: it decodes, tone maps HDR, burns in subtitles and encodes on the
+  Mac's GPU.
 - On NVIDIA GPUs, burned-in subtitles stay on the GPU from decoding to
   encoding, and so does HDR made SDR where libplacebo doesn't tone map it.
+
+### Changed
+
+- HDR made SDR on the processor or on a Mac's GPU looks as it does with
+  libplacebo, with more detail in highlights and truer colors.
 
 ## [0.1.23] - 2026-12-06
 

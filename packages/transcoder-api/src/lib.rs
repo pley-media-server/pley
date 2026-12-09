@@ -469,7 +469,8 @@ pub enum Tonemapper {
     Libplacebo,
     /// GPU via OpenCL (`tonemap_opencl`).
     Opencl,
-    /// The CPU's tone mapper: FFmpeg's `tonemapx` where it has it
+    /// The CPU's tone mapper: Pley's FFmpeg's `tonemap_lut` where it has it
+    /// ([`Capabilities::tonemap_lut`]), else FFmpeg's `tonemapx`
     /// ([`Capabilities::tonemapx`]), else zimg (`zscale` + `tonemap`). The
     /// name stays, for the settings and servers that know it.
     Zscale,
@@ -715,9 +716,9 @@ pub struct Capabilities {
     /// (`overlay_videotoolbox`). A start-up test.
     #[serde(default)]
     pub vt_overlay: bool,
-    /// Metal lays text subtitles on VideoToolbox's frames, drawn by libass
-    /// on a transparent picture (`alphasrc`, `subtitles`' `alpha` and
-    /// `sub2video`, Pley's FFmpeg). A start-up test.
+    /// libass draws text subtitles on VideoToolbox's frames in their own
+    /// memory, which the CPU shares with the GPU (`subtitles_videotoolbox`,
+    /// Pley's FFmpeg). A start-up test.
     #[serde(default)]
     pub vt_subtitles: bool,
     /// OpenCL tone maps Dolby Vision by its own metadata between FFmpeg's
@@ -821,6 +822,12 @@ pub struct Capabilities {
     /// fraction of the time zimg's chain takes. Older transcoders use zimg's.
     #[serde(default)]
     pub tonemapx: bool,
+    /// The CPU's tone mapper is Pley's FFmpeg's `tonemap_lut`, which passed
+    /// a start-up test: libplacebo's picture (BT.2390 in IPT, its gamut
+    /// mapping) from a table, scaled in the same pass. It reads no Dolby
+    /// Vision metadata: profile 5 stays with `tonemapx`.
+    #[serde(default)]
+    pub tonemap_lut: bool,
     /// AMF encoders get frames FFmpeg uploaded to the AMD GPU (Direct3D 11)
     /// rather than frames in system memory, which AMF copies over itself
     /// several times slower (Windows).
@@ -1506,6 +1513,10 @@ pub struct VideoPlan {
     /// `tonemap` still says `zscale`, which older servers know.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tonemapx: bool,
+    /// The CPU's tone mapper is Pley's FFmpeg's `tonemap_lut`
+    /// ([`Capabilities::tonemap_lut`]); `tonemap` still says `zscale`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_lut: bool,
     /// What libplacebo does of its work (`tonemap` libplacebo only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tonemap_quality: Option<TonemapQuality>,
@@ -1541,7 +1552,8 @@ impl VideoPlan {
     }
 
     /// The filter that tone maps, by its name in the FFmpeg command:
-    /// `tonemapx` where the CPU's tone mapper is it rather than zimg's chain
+    /// `tonemap_lut` or `tonemapx` where the CPU's tone mapper is one of
+    /// them rather than zimg's chain
     /// (`tonemap` says `zscale` for both), `vpp_qsv`, `tonemap_cuda` or
     /// `tonemap_videotoolbox` where a GPU's own does (`tonemap` is `None`
     /// then).
@@ -1553,6 +1565,7 @@ impl VideoPlan {
             _ => self.tonemap,
         };
         mapper.map(|t| match t {
+            Tonemapper::Zscale if self.tonemap_lut => "tonemap_lut",
             Tonemapper::Zscale if self.tonemapx => "tonemapx",
             t => t.as_str(),
         })

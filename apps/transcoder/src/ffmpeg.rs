@@ -24,7 +24,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 35;
+const DETECTION_REVISION: u32 = 36;
 
 /// Why Dolby Vision profile 5 plays with off colors: no tone mapper chosen
 /// applies its reshaping.
@@ -358,7 +358,11 @@ fn tonemapper_names(caps: &Capabilities) -> String {
         caps.cuda_tonemap.then_some(Tonemapper::Cuda),
         caps.vt_tonemap.then_some(Tonemapper::Videotoolbox),
     ];
-    let name = |t: Tonemapper| if t == Tonemapper::Zscale && caps.tonemapx { "tonemapx" } else { t.as_str() };
+    let name = |t: Tonemapper| match t {
+        Tonemapper::Zscale if caps.tonemap_lut => "tonemap_lut",
+        Tonemapper::Zscale if caps.tonemapx => "tonemapx",
+        t => t.as_str(),
+    };
     caps.tonemappers.iter().copied().chain(own.into_iter().flatten()).map(name).collect::<Vec<_>>().join(", ")
 }
 
@@ -612,6 +616,15 @@ fn libplacebo_test_graph() -> String {
 async fn test_tonemapx(ffmpeg: &Path) -> bool {
     let planar = format!("{HDR_TAGS},format=yuv420p10le,{}", crate::plan::tonemapx(Some(1000), false, false));
     let p010 = format!("{HDR_TAGS},format=p010le,{}", crate::plan::tonemapx(None, true, true));
+    let (planar, p010) = tokio::join!(test_filter(ffmpeg, &[], &planar), test_filter(ffmpeg, &[], &p010));
+    planar && p010
+}
+
+/// Whether Pley's FFmpeg's `tonemap_lut` tone maps as transcodes run it:
+/// from planar frames at their size, and from P010 into NV12, scaled.
+async fn test_tonemap_lut(ffmpeg: &Path) -> bool {
+    let planar = format!("{HDR_TAGS},format=yuv420p10le,{}", crate::plan::tonemap_lut(None, false));
+    let p010 = format!("{HDR_TAGS},format=p010le,{}", crate::plan::tonemap_lut(Some((80, 60)), true));
     let (planar, p010) = tokio::join!(test_filter(ffmpeg, &[], &planar), test_filter(ffmpeg, &[], &p010));
     planar && p010
 }
@@ -1024,6 +1037,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         test_filter(ffmpeg, &[], &vf).await
     };
     let tonemapx_test = async { has("tonemapx") && test_tonemapx(ffmpeg).await };
+    let tonemap_lut_test = async { has("tonemap_lut") && test_tonemap_lut(ffmpeg).await };
     // Whether -readrate works, and -readrate_catchup with it (FFmpeg 8).
     let readrate_test = async {
         let reads = |catchup: &'static [&'static str]| {
@@ -1057,7 +1071,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         encoder_results,
         (libplacebo, libplacebo_on_gpu),
         opencl,
-        (zscale, tonemapx),
+        (zscale, tonemapx, tonemap_lut),
         (readrate, catchup),
         relative,
         amf_upload,
@@ -1065,7 +1079,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         encoder_tests,
         libplacebo_test,
         opencl_test,
-        async { tokio::join!(zscale_test, tonemapx_test) },
+        async { tokio::join!(zscale_test, tonemapx_test, tonemap_lut_test) },
         readrate_test,
         test_segment_semantics(ffmpeg),
         amf_upload_test,
@@ -1105,6 +1119,8 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         }
     }
     caps.tonemapx = tonemapx;
+    // Only beside tonemapx, which profile 5 and NVIDIA's GPU still need.
+    caps.tonemap_lut = tonemapx && tonemap_lut;
     caps.dolby_vision = libplacebo || reshapes_on_the_cpu(&caps);
     caps.placebo_software = libplacebo && !libplacebo_on_gpu;
     // FFmpeg 7.1 (Debian 13's) has no `shader_cache`, and a graph naming
@@ -1707,7 +1723,7 @@ async fn detect_gpu_pipelines(
         "hevc10",
         &VT_DECODE,
         None,
-        format!("[0:0]{HDR_TAGS},{}[vout]", crate::plan::vt_tonemap(160, 120, curve)),
+        format!("[0:0]{HDR_TAGS},{}[vout]", crate::plan::vt_tonemap(160, 120, crate::plan::VT_LUT)),
     );
     let vt_overlay_test = own_gpu_test(
         HwAccel::Videotoolbox,
@@ -1721,15 +1737,11 @@ async fn detect_gpu_pipelines(
     );
     let vt_subtitles_test = own_gpu_test(
         HwAccel::Videotoolbox,
-        if subtitles_ok { &["overlay_videotoolbox", "alphasrc"] } else { &["no subtitles file"] },
+        if subtitles_ok { &["subtitles_videotoolbox"] } else { &["no subtitles file"] },
         "h264",
-        &vt_upload,
+        &VT_DECODE,
         None,
-        format!(
-            "alphasrc=s=160x120:r=25,format=bgra,subtitles=filename={subtitles_path}:alpha=1:sub2video=1,\
-             hwupload[subs];[0:0]scale_vt=w=160:h=120:format=nv12[base];\
-             [base][subs]overlay_videotoolbox=eof_action=pass:repeatlast=0[vout]"
-        ),
+        format!("[0:0]scale_vt=w=160:h=120:format=nv12,subtitles_videotoolbox=filename={subtitles_path}[vout]"),
     );
     let (cuda_tonemap, cuda_overlay, cuda_subtitles, vt_tonemap, vt_overlay, vt_subtitles) = tokio::join!(
         cuda_tonemap_test,

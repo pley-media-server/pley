@@ -199,7 +199,7 @@ before using what it names:
 | `ffmpeg_available`, `ffprobe_available`, `ffmpeg_path`, `ffprobe_path`, `ffmpeg_version` | the binaries found |
 | `encoders` | video encoders that passed a test encode, best first; `main10` on HEVC ones that passed in 10 bits too; `reorder_frames` on hardware ones, the frames each shows a keyframe after it decodes it ([Encoders](#encoders)) |
 | `hwaccels` | decoding hwaccels `ffmpeg -hwaccels` reports |
-| `tonemappers` | working tone mappers, best first: `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemapx` where `tonemapx` is true, else zimg's) |
+| `tonemappers` | working tone mappers, best first: `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemap_lut` where `tonemap_lut` is true, else `tonemapx` where `tonemapx` is true, else zimg's) |
 | `dolby_vision` | Dolby Vision profile 5 renders with correct colors (needs libplacebo, or Pley's FFmpeg's `tonemapx`) |
 | `vulkan_decode` | codecs the GPU decodes straight into Vulkan memory, for libplacebo |
 | `vulkan_encode` | `h264_vulkan` encodes libplacebo's output on the GPU |
@@ -212,6 +212,7 @@ before using what it names:
 | `placebo_fallback_peak` | libplacebo takes `fallback_peak` (Pley's FFmpeg): HDR10 without metadata of its brightness is tone mapped from 1000 cd/m² ([Tone mapping](#tone-mapping)) |
 | `opencl_bt2390` | `tonemap_opencl` has BT.2390 (pley-ffmpeg, jellyfin-ffmpeg), and is given it ([Tone mapping](#tone-mapping)) |
 | `tonemapx` | the CPU tone maps with `tonemapx` (pley-ffmpeg, jellyfin-ffmpeg), which passed its start-up test, rather than zimg ([Tone mapping](#tone-mapping)) |
+| `tonemap_lut` | the CPU tone maps with pley-ffmpeg's `tonemap_lut`, which passed its start-up test, rather than `tonemapx`, but for Dolby Vision profile 5 ([Tone mapping](#tone-mapping)) |
 | `tonemap_speed?` | `{high, balanced, fast}`: frames a second libplacebo tone maps 4K to 4K at each quality ([libplacebo quality](#libplacebo-quality)) |
 | `placebo_software` | libplacebo runs on a CPU's Vulkan (Mesa's llvmpipe), where no GPU is: it tone maps at `fast` ([libplacebo quality](#libplacebo-quality)) |
 | `amf_upload` | FFmpeg uploads AMF's frames to the AMD GPU ([AMF on Windows](#amf-on-windows)) |
@@ -220,9 +221,9 @@ before using what it names:
 | `rockchip_chip_unknown` | Rockchip's MPP can't read the device tree it tells the chip by, which a container hides: it has H.264 and none of HEVC, VP9 or AV1 ([Rockchip](#rockchip)) |
 | `subtitle_burn_image`, `subtitle_burn_text` | picture and text subtitles can be burned in |
 | `qsv_overlay` | Quick Sync lays picture subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
-| `cuda_tonemap`, `vt_tonemap` | NVIDIA's GPU (`tonemap_cuda`) or the Mac's (`tonemap_videotoolbox`, in Metal) tone maps HDR10 its decoder decoded into its H.264 encoder (pley-ffmpeg, jellyfin-ffmpeg; [On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs)) |
+| `cuda_tonemap`, `vt_tonemap` | NVIDIA's GPU (`tonemap_cuda`) or the Mac's (`tonemap_videotoolbox`, in Metal) tone maps HDR10 its decoder decoded into its H.264 encoder (NVIDIA's in pley-ffmpeg and jellyfin-ffmpeg, the Mac's in pley-ffmpeg, which scales it in the same pass by its table; [On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs)) |
 | `cuda_overlay`, `vt_overlay` | NVIDIA's GPU (`overlay_cuda`) or the Mac's (`overlay_videotoolbox`) lays picture subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
-| `cuda_subtitles`, `vt_subtitles` | NVIDIA's GPU (pley-ffmpeg's `subtitles_cuda`) or the Mac's (`alphasrc`, `subtitles` and `overlay_videotoolbox`) lays text subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
+| `cuda_subtitles`, `vt_subtitles` | NVIDIA's GPU (pley-ffmpeg's `subtitles_cuda`) or the Mac's (pley-ffmpeg's `subtitles_videotoolbox`) lays text subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
 | `readrate`, `readrate_catchup` | `-readrate` and `-readrate_catchup` work ([Throttling](#throttling)) |
 | `chromaprint` | `POST /v1/fingerprint` works |
 | `hls_master_playlist` | jobs have `master.m3u8`, and remuxes honor `dolby_vision` and `strip_hdr10plus` |
@@ -309,8 +310,8 @@ each sheet holds `columns × rows` of them, left to right, top to bottom.
 
 - Only keyframes are decoded, but the whole file is read: a set takes as
   long as its disk or share takes to give it. HDR and Dolby Vision are tone
-  mapped with libplacebo when available, else on the CPU, with `tonemapx`
-  as transcodes are where FFmpeg has it.
+  mapped with libplacebo when available, else on the CPU, with `tonemap_lut`
+  or `tonemapx` as transcodes are where FFmpeg has them.
 - Up to `trickplay_runs` sets are made at once (`--max-previews`); further
   requests wait their turn. Like other background work, sets wait for and
   pause through playback starts, transcodes and reads of a player's
@@ -474,7 +475,7 @@ variants, segment_format}`. See [How HLS jobs work](#how-hls-jobs-work).
 |---|---|---|
 | `hwaccel` | `auto` | `auto`, `none`, `nvenc`, `qsv`, `amf`, `vaapi`, `videotoolbox`, `rkmpp` or `vulkan` |
 | `hardware_decoding` | on | decode on the GPU paired with the encoder |
-| `tonemap` | `auto` | `auto`, `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemapx`, or zimg's) or `none` |
+| `tonemap` | `auto` | `auto`, `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemap_lut`, `tonemapx` or zimg's) or `none` |
 | `preset` | `veryfast` | x264 preset for software encodes, or `auto`: picked and changed by the transcoder from the speed it measures and how far ahead of the player the job is ([The automatic preset](#the-automatic-preset)) |
 | `throttle` | on | hold FFmpeg to real time after a burst ([Throttling](#throttling)) |
 | `in_memory` | on | keep segments in memory when possible ([Segments in memory](#segments-in-memory)) |
@@ -1295,7 +1296,7 @@ available tone mapper:
 |---|---|---|---|
 | 1 | `libplacebo` | GPU (Vulkan) | Applies Dolby Vision RPU reshaping, so **profile 5** has correct colors. |
 | 2 | `tonemap_opencl` | GPU (OpenCL) | |
-| 3 | `tonemapx`, else `zscale` + `tonemap` (zimg) | CPU | Scales to the output size first. Named `zscale` in settings and capabilities. |
+| 3 | `tonemap_lut`, else `tonemapx`, else `zscale` + `tonemap` (zimg) | CPU | Scales in the same pass (`tonemap_lut`) or to the output size first. Named `zscale` in settings and capabilities. |
 
 - With Vulkan on the CPU only (Mesa's llvmpipe), libplacebo comes last; only
   profile 5 picks it, at `fast` ([libplacebo quality](#libplacebo-quality)),
@@ -1334,7 +1335,31 @@ available tone mapper:
   and HDR10+ whose frames carry no mastering display is tone mapped there from
   1000 cd/m² too (`peak=10`, in 100 cd/m²), as libplacebo does it; a
   stream with content light levels alone is taken for 1000 cd/m² as well.
-- On the CPU, `tonemapx` (pley-ffmpeg's and jellyfin-ffmpeg's, Jellyfin's
+- On the CPU, pley-ffmpeg's `tonemap_lut` tone maps where it passed its
+  start-up test (`tonemap_lut`), but for Dolby Vision profile 5, which it
+  can't reshape. It makes libplacebo's BT.2390 picture, by a 65×65×65
+  table of the whole conversion from YCbCr to YCbCr, built when the
+  stream starts and again when its metadata changes, read trilinearly for
+  each pixel: the same table the Mac's GPU reads
+  ([On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs)). It
+  reads the HDR10 metadata itself, as libplacebo does: the mastering
+  display's peak, else MaxCLL, else 1000 cd/m², and the mastering
+  display's primaries; HLG is tone mapped as libplacebo does it. It
+  scales in the same pass (`w`, `h`), from planar frames or from the
+  P010 a GPU scaled. Against libplacebo, on nine scenes in PQ and HLG
+  (mastered at 1000 and 4000 cd/m², in P3, without metadata), its luma
+  came within 51 to 62 dB (PSNR); `tonemapx`'s within 16 to 37, its
+  highlights and saturated colors furthest off. It runs a little faster
+  than `tonemapx`: 4K HDR10 made 1080p at 520 frames a second on an M4
+  Pro, against `tonemapx`'s 495 behind a separate scaler, with less CPU
+  time (19.7 s against 20.3). The video plan says `tonemap_lut: true`, its
+  `tonemap` staying `zscale`. Each process:
+  ```
+  tonemap_lut=[w=1920:h=1080:]format=yuv420p
+  ```
+  It writes NV12 (`format=nv12`) from the P010 a GPU scaled, for the
+  GPU's encoder.
+- Otherwise `tonemapx` (pley-ffmpeg's and jellyfin-ffmpeg's, Jellyfin's
   CPU tone mapper) tone maps where it passed its start-up test
   (`tonemapx`), from planar frames and from P010; zimg's chain otherwise.
   It works on 10-bit 4:2:0 frames in NEON, SSE4.2 or AVX2 on every filter
@@ -1459,7 +1484,9 @@ NVIDIA's GPU and a Mac's have tone mappers of their own in pley-ffmpeg
 ([deploy/ffmpeg](../deploy/ffmpeg/README.md)) and jellyfin-ffmpeg:
 `tonemap_cuda` and `tonemap_videotoolbox`, which runs in Metal. Where its
 start-up test passed (`cuda_tonemap`, `vt_tonemap`: a 10-bit HEVC clip
-tagged HDR10, from the GPU's decoder through it into its H.264 encoder),
+tagged HDR10, from the GPU's decoder through it into its H.264 encoder;
+the Mac's with pley-ffmpeg's scaling and table, which jellyfin-ffmpeg's
+lacks, so there the CPU tone maps),
 HDR made SDR in Automatic goes from the decoder through the scaler and the
 tone mapper into the encoder without a frame leaving the GPU (status
 `tonemap_cuda: true` or `tonemap_videotoolbox: true`, `pipeline: gpu`),
@@ -1481,22 +1508,35 @@ profile 7's enhancement layer too. Where:
   failed before its first frame.
 
 ```
-scale_vt=w=1920:h=1080:format=p010,
-tonemap_videotoolbox=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0:t=bt709:m=bt709:p=bt709:format=nv12
+tonemap_videotoolbox=w=1920:h=1080:lut=1:apply_dovi=0:t=bt709:m=bt709:p=bt709:r=tv:format=nv12
 ```
 
-NVIDIA's is the same with `scale_cuda=…:format=p010le` and `tonemap_cuda`.
-The curve is BT.2390 without desaturation, by the stream's metadata and
-the brightest channel (`tonemap_mode=max`), as `tonemapx`'s is, so that
-renditions made on the CPU and the GPU agree: on an M4 Pro, a 4K HDR10
-clip came out within 4 code values of `tonemapx`'s average brightness,
-where the tone mappers' own default (`itp`) was 7 brighter with saturated
-colors shifted. Colors outside BT.709 are compressed toward it on the GPU
-and clipped on the CPU, which is most of what still differs.
-Dolby Vision's metadata is read only for profile 5, which has no picture
-without it (`apply_dovi` is left on for it and turned off for the rest),
-as the CPU does; HDR10 without metadata of its brightness is tone mapped
-from 1000 cd/m² (`peak=100`, in tens of cd/m²).
+On a Mac it scales and tone maps in one pass (`w`, `h`, pley-ffmpeg's):
+`scale_vt` before it cost a fifth of the frame rate, the GPU waited on
+twice a frame. It reads `tonemap_lut`'s table (`lut=1`), so the picture is
+libplacebo's, and the CPU's where it takes over: against libplacebo, on
+the scenes `tonemap_lut` was measured on, the GPU's luma came within 51 to
+62 dB, within 0.3 dB of the CPU's on each. The table is read
+trilinearly in floats, not by the texture unit, whose coarser weights
+left an HLG scene 2 dB further off. pley-ffmpeg's VideoToolbox
+decoder doesn't wait on each frame before taking the next, bit for bit
+the same pictures; after a frame that fails to decode it waits on each for
+a while, as FFmpeg's does, though a damaged stream can lose a few more
+frames before its next keyframe. On an M4 Pro, 4K HDR10 made 1080p decoded
+at 698 frames a second, against 334 waiting on each, and tone mapped at
+669 (626 with text drawn on), encoded by `h264_videotoolbox` at 228, which
+is then what holds it back.
+
+NVIDIA's is `scale_cuda=…:format=p010le` and
+`tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0`: BT.2390
+without desaturation, by the stream's metadata and the brightest channel,
+as `tonemapx`'s is, so that renditions made on the CPU there and on the
+GPU agree. Dolby Vision profile 5, whose metadata the table doesn't read,
+gets that curve on the Mac too, `apply_dovi` left on for it to be
+reshaped; other Dolby Vision is tone mapped from its base layer, its
+metadata unread, as the CPU does. HDR10 without metadata of its brightness
+is tone mapped from 1000 cd/m² (`peak=100` on NVIDIA's, in tens of
+cd/m²).
 
 #### Sharing the GPU
 
@@ -1709,9 +1749,9 @@ video is encoded in HEVC Main 10 instead of being tone mapped.
 ### Frame grabs
 
 `/v1/thumbnail` with `hdr` tone maps Dolby Vision profile 5 through
-libplacebo and other HDR on the CPU, scaled first and tone mapped by
-`tonemapx` as transcodes are (profile 5 too, without libplacebo), or by
-zimg. If tone mapping fails (a Vulkan device that went away, say), the
+libplacebo and other HDR on the CPU as transcodes are: by `tonemap_lut`,
+or scaled first and tone mapped by `tonemapx` (profile 5 too, without
+libplacebo), or by zimg. If tone mapping fails (a Vulkan device that went away, say), the
 frame is grabbed as it is.
 
 ### Subtitle burn-in
@@ -1749,14 +1789,14 @@ frame is grabbed as it is.
   pley-ffmpeg's `subtitles_cuda` renders with libass and uploads only the
   few small regions it drew, and only when they change, which the GPU
   blends into each frame they are on; frames without text pass through
-  untouched. On a Mac, only where its GPU tone maps: `subtitles` draws on
-  `alphasrc`'s transparent frames (`sub2video`, which drops the blank ones
-  between lines but lets one through each second, so that the overlay
-  doesn't wait out a long gap), uploaded and laid on by
-  `overlay_videotoolbox`. libass draws a whole frame there, uploaded at
-  every frame, so over SDR it cost more of the CPU than drawing on frames
-  brought to memory (4.3 s to 1.7 s for a minute of 1080p on an M4 Pro):
-  SDR keeps the CPU's way.
+  untouched. On a Mac, pley-ffmpeg's `subtitles_videotoolbox` renders with
+  libass too and blends the regions it drew into VideoToolbox's frames
+  where they lie, in the memory the CPU and the GPU share, so nothing is
+  uploaded: over SDR and over HDR its GPU tone maps. A minute of 1080p
+  with text took 1.6 s of the CPU, against 2.3 s with the frames brought
+  to memory and drawn on there, on an M4 Pro. The frames come from `scale_vt` into NV12 (`format=nv12`), or
+  from the tone mapper; its text is placed at the source's size
+  (`original_size`), as on the CPU.
 - Text is drawn with the fonts attached to the file, read from a Matroska
   file's attachments while the track is extracted and kept in
   `subtitles/<file key>.fonts/` (256 MB at most per file). Subtitle files
