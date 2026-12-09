@@ -16,6 +16,8 @@ describes how they are made.
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
 
 On phones and tablets:
 
