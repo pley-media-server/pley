@@ -44,7 +44,7 @@ struct LanguageTests {
     }
 
     @Test func theFixtureIsRead() {
-        #expect(Self.fixture.pickLanguage.count == 20 && Self.fixture.pickLanguageWithChoice.count == 12)
+        #expect(Self.fixture.pickLanguage.count == 24 && Self.fixture.pickLanguageWithChoice.count == 14)
     }
 
     @Test func tagsPleyHas() {
