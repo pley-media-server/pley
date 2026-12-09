@@ -2,7 +2,8 @@
 // a fake pley server on 127.0.0.1 (scripts/fixture-server.mjs), and walks
 // it with the remote: sign in with the TV code and its QR code on a server
 // that requires two-step sign-in, Home, a title's details, the player and
-// subtitles picked in its controls' panels, the Options key, a library's grid, its A
+// subtitles picked in its controls' panels (text drawn by the app, its
+// Style view), the Options key, a library's grid, its A
 // to Z and the pages a jump passes over, a sort by bitrate and a filter
 // by resolution with their quality badges, filters saved as a smart
 // playlist, a library's collections by category and filtered by one,
@@ -489,9 +490,10 @@ async function walk() {
   shoot("player");
   // The controls (Down: on Play/Pause), as the Android TV player's: the row
   // is Chapters, Previous, Play/Pause, Next, Subtitles, Quality and Info
-  // (rowButton). Subtitles' panel ends with Subtitle sync and Find
-  // subtitles…; sync's right moves the subtitles later, and Back closes
-  // it, the stream opening again with its text track moved.
+  // (rowButton). Subtitles' panel starts with Subtitle sync (no Style: the
+  // subtitles are pictures) and ends with Find subtitles…; sync's right
+  // moves the subtitles later, and Back closes it, the stream opening
+  // again with its text track moved.
   await press("down");
   await sleep(300);
   shoot("player-controls");
@@ -499,8 +501,7 @@ async function walk() {
   await press("select");
   await sleep(300);
   shoot("player-subtitles");
-  await press("down", 10); // Find subtitles…, the last
-  await press("up"); // Subtitle sync
+  await press("up", 10); // Subtitle sync, the first
   await press("select");
   await press("right", 3);
   sync.label = await drawnWithin(2500, syncDrawn);
@@ -548,12 +549,40 @@ async function walk() {
   const streamsBefore = fixture.streams.length;
   await rowButton(4);
   await press("select");
-  await press("up", 10); // Off
-  await press("down"); // English (SRT)
+  await press("up", 10); // Subtitle sync
+  await press("down", 2); // Off, then English (SRT)
   await press("select");
   await waitFor(/^PUT \/api\/items\/103\/streams$/, since, "the subtitles picked in the player's panel, saved");
   await waitFor(/^POST \/api\/playback$/, since, "the stream opened again with the subtitles picked");
   menuTracks.picked = fixture.streams.slice(streamsBefore).some((s) => s.item === 103 && s.subtitle_index === 3);
+  // Text the app draws: its WebVTT asked for, its lines over the video.
+  // Subtitles' panel has Style under Subtitle sync: its preview, then its
+  // rows, Right stepping the size up, and the brightness down to 55 %,
+  // each kept on the Roku at once; Back to Subtitles, on Style.
+  await waitFor(/^GET \/api\/files\/7103\/subtitles\/3\.vtt$/, since, "the text subtitles' cues, for the player to draw");
+  await settle();
+  shoot("player-text-subtitles");
+  await rowButton(4);
+  await press("select");
+  await press("up", 10); // Subtitle sync
+  await press("down"); // Style
+  await sleep(300);
+  shoot("player-subtitles-style");
+  await press("select");
+  await sleep(500);
+  shoot("player-style");
+  await press("right"); // Size: Large
+  await press("down", 3); // Brightness
+  await press("right", 3); // 55 %
+  await press("up", 2); // Background
+  await press("select"); // Dark box, as OK steps on
+  await sleep(500);
+  shoot("player-style-changed");
+  await press("back"); // Subtitles, on Style
+  await sleep(300);
+  shoot("player-subtitles-after-style");
+  await press("back"); // the controls, on Subtitles
+  await press("back"); // hidden
   since = mark();
   await press("back"); // stopped, then the session closed
   await waitFor(/^DELETE \/api\/playback\//, since, "closing the session");
@@ -1337,13 +1366,25 @@ async function walk() {
   await press("down", 5);
   await press("select");
   await settle();
+  // Its Subtitle brightness, after Autoplay and the subtitles' size,
+  // background and position: 55 % as the player's Style view left it,
+  // then 70 % chosen, kept on the Roku.
+  await press("down", 5);
+  await press("select");
+  await sleep(500);
+  shoot("settings-subtitle-brightness");
+  await press("up"); // 70 %
+  await press("select");
+  await settle();
+  shoot("settings-subtitles");
   // Profile's Watch history, after Switch profile, Audio language,
-  // Subtitles and Language: its plays; Back to Settings.
+  // Subtitles, Language, Date format and Time format: its plays; Back to
+  // Settings.
   await press("left");
   await press("up");
   await press("select"); // Profile's rows
   since = mark();
-  await press("down", 4);
+  await press("down", 6);
   await press("select");
   await waitFor(/^GET \/api\/history\?/, since, "the watch history");
   shoot("history");
@@ -1618,6 +1659,14 @@ const checks = [
   ],
   ["kept Anna as the profile to always start as", registry !== null && /startAs\.http[^"]*","1"/.test(JSON.stringify([...registry]))],
   ["showed subtitle sync", sync.label],
+  ["drew text subtitles itself, their WebVTT asked for with the token", fixture.subtitleTracks.includes("/api/files/7103/subtitles/3.vtt")],
+  [
+    "kept the subtitles' style chosen in the player (Large, a dark box) and Settings (70 %) on the Roku",
+    registry !== null &&
+      /playback\.subtitleSize","large"/.test(JSON.stringify([...registry])) &&
+      /playback\.subtitleBackground","box"/.test(JSON.stringify([...registry])) &&
+      /playback\.subtitleBrightness","70"/.test(JSON.stringify([...registry])),
+  ],
   ["showed Diagnostics and the open-source licenses from Settings", pages.diagnostics && pages.licences],
   ["showed the playback's details", asked(/^GET \/api\/playback\/s\d+$/)],
   ["saved Movies after TV Shows, every library in the order", fixture.orders.some((ids) => JSON.stringify(ids) === "[2,1,3]")],

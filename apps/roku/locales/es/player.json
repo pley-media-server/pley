@@ -220,5 +220,29 @@
     "chapter": "Capítulo {{number}}",
     "chapterNamed": "Capítulo {{number}} · {{name}}",
     "chapterWord": "Capítulo"
+  },
+  "style": {
+    "title": "Estilo",
+    "size": "Tamaño",
+    "background": "Fondo",
+    "position": "Posición",
+    "brightness": "Brillo",
+    "sample": "Así se verán los subtítulos.",
+    "sizes": {
+      "small": "Pequeño",
+      "normal": "Normal",
+      "large": "Grande",
+      "largest": "Muy grande"
+    },
+    "backgrounds": {
+      "none": "Ninguno",
+      "box": "Recuadro oscuro"
+    },
+    "positions": {
+      "bottom": "Abajo",
+      "raised": "Un poco más arriba",
+      "higher": "Más arriba",
+      "highest": "Aún más arriba"
+    }
   }
 }

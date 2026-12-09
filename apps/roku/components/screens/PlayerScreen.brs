@@ -10,7 +10,8 @@
 ' are off): the scrubber, which Left and Right seek with (Seeker.brs), and
 ' the buttons, whose panels have the file's subtitles (every track,
 ' pictures too, with subtitle sync for text ones or pictures drawn here,
-' SubtitleSync.brs, and Find subtitles…), its audio, Quality, its
+' SubtitleSync.brs, their Style, SubtitleStyle.brs, and Find subtitles…),
+' its audio, Quality, its
 ' chapters and the playback's details (Details.brs). Subtitles (or audio)
 ' the person picks are remembered on the server
 ' for the show or the movie (Tracks.brs), so the next episode starts with
@@ -21,7 +22,9 @@
 ' stream again lower where it was once it stopped anyway
 ' (AutoQuality.brs). PGS subtitles are drawn over the video from
 ' the server's pictures (Pictures.brs), so the file plays as it is; the
-' server burns them in only where it can't make those.
+' server burns them in only where it can't make those. Text subtitles are
+' drawn here too, in the style chosen (SubtitleCues.brs), unless the app's
+' font lacks their script: those the Roku draws.
 
 sub init()
     m.c = uiPlayerColors()
@@ -199,6 +202,35 @@ sub init()
     m.picturesTimer = m.top.findNode("picturesTimer")
     m.picturesTimer.duration = picAgainMs() / 1000
     m.picturesTimer.observeField("fire", "askPictures")
+    ' Text subtitles drawn here (SubtitleCues.brs): the track (-1 none), its
+    ' address on the server, its cues once they came, which answer is
+    ' awaited, what was drawn last, and the tracks found to be the Roku's to
+    ' draw (their script isn't the app's font's), by address. The position
+    ' read last and when (clock ms), to time the cues between readings.
+    m.texts = m.top.findNode("texts")
+    m.textIndex = -1
+    m.textPath = ""
+    m.textCues = invalid
+    m.textAsk = 0
+    m.textWaiting = false
+    m.textDrawn = ""
+    m.textRoku = {}
+    m.positionAt = 0
+    m.textTimer = m.top.findNode("textTimer")
+    m.textTimer.observeField("fire", "onTextTimer")
+    m.textAskTimer = m.top.findNode("textAskTimer")
+    m.textAskTimer.observeField("fire", "askText")
+    ' What the caption mode was set to for this playback (On, or Off while
+    ' the app draws), to put back only that.
+    m.captionSet = ""
+    ' The Style view's preview, and where the panel's list stands outside it.
+    m.stylePreview = m.top.findNode("stylePreview")
+    m.previewText = m.top.findNode("previewText")
+    m.previewBackdrop = m.top.findNode("previewBackdrop")
+    m.previewBackdrop.setHttpAgent(m.top.getScene().getHttpAgent())
+    m.listAt = m.menuList.translation
+    m.listRows = m.menuList.numRows
+    loadStyle()
     m.top.findNode("syncTitle").text = t("player.menu.sync")
     m.top.findNode("syncHint").text = t("player.sync.hint")
     ' Done, then Reset.
@@ -473,6 +505,7 @@ sub open(itemId as dynamic, startMs as integer, item as dynamic, mode as string)
     m.tracksFrom = -1
     endQuiet()
     stopPictures()
+    stopText()
     m.sync.visible = false
     closeMenu()
     hideSkip()
@@ -685,13 +718,22 @@ sub begin()
     m.audioShown = -2
     m.audioPlaying = tracksAudioPlaying(m.info, contentFile(m.item, m.info.file_id))
     m.tracksFrom = -1
-    showStream(stream, syncTrackUrl(stream.subtitle, m.syncMs))
-    fillControls()
-    if stream.subtitle <> ""
-        captionsOn()
+    ' Text subtitles are drawn here, the Roku's own captions off meanwhile;
+    ' a track the app's font can't draw is the Roku's, as before.
+    drawn = textPath(stream.subtitle)
+    if drawn <> ""
+        showStream(stream, "")
+        captionsOff()
+        startText(m.subtitleShown, drawn)
     else
-        captionsBack()
+        showStream(stream, syncTrackUrl(stream.subtitle, m.syncMs))
+        if stream.subtitle <> ""
+            captionsOn()
+        else
+            captionsBack()
+        end if
     end if
+    fillControls()
     m.video.control = "play"
     m.keys.setFocus(true)
     m.lastReportAt = m.clock.TotalMilliseconds()
@@ -931,8 +973,9 @@ end sub
 sub stepSync(byMs as integer)
     m.syncMs = syncClamp(m.syncMs + byMs)
     m.syncValue.text = syncLabel(m.syncMs)
-    ' Pictures drawn here move at once.
+    ' Pictures and text drawn here move at once.
     drawPictures()
+    drawText()
 end sub
 
 sub onSyncButton(event as object)
@@ -945,14 +988,14 @@ end sub
 
 ' Done or Back: a new offset is remembered for the file, and the stream
 ' opens again where it was, its text tracks moved by the server. Pictures
-' drawn here moved already: the stream plays on.
+' or text drawn here moved already: the stream plays on.
 sub closeSync()
     if not m.sync.visible then return
     m.sync.visible = false
     m.keys.setFocus(true)
     if m.syncMs = m.syncWas then return
     syncRemember(syncSection(), m.syncKey, m.syncMs)
-    if m.pictureIndex < 0 then reopen()
+    if m.pictureIndex < 0 and m.textIndex < 0 then reopen()
 end sub
 
 ' The stream again from where it is: the same session and address, the
@@ -976,15 +1019,25 @@ end sub
 ' Roku shows a subtitle track only while captions are on, a setting of
 ' the whole Roku: the subtitles pley picks turn them on for its playback,
 ' and they go back as they were after, unless the person changed them
-' meanwhile.
+' meanwhile. While the app draws the subtitles, they are off, so the
+' Roku's don't show as well.
 sub captionsOn()
+    captionsTo("On")
+end sub
+
+sub captionsOff()
+    captionsTo("Off")
+end sub
+
+sub captionsTo(mode as string)
     if m.captionMode = invalid then m.captionMode = m.video.globalCaptionMode
-    m.video.globalCaptionMode = "On"
+    m.captionSet = mode
+    m.video.globalCaptionMode = mode
 end sub
 
 sub captionsBack()
     if m.captionMode = invalid then return
-    if m.video.globalCaptionMode = "On" then m.video.globalCaptionMode = m.captionMode
+    if m.video.globalCaptionMode = m.captionSet then m.video.globalCaptionMode = m.captionMode
     m.captionMode = invalid
 end sub
 
@@ -998,11 +1051,12 @@ sub onTracks()
     mode = httpString(m.video.globalCaptionMode)
     subtitle = tracksSubtitleShown(mode, httpString(m.video.currentSubtitleTrack), m.info.subtitles, m.global.session.server)
     settled = m.tracksFrom >= 0 and m.clock.TotalMilliseconds() >= m.tracksFrom
-    ' Roku's options can't name pictures drawn here: captions on without a
-    ' text track leave them be; turned off by the person, they go.
+    ' Roku's options can't name pictures or text drawn here: captions on
+    ' (or off, as the app turns them while it draws) without a text track
+    ' leave them be; turned off by the person, they go.
     turnedOff = settled and LCase(mode) = "off" and LCase(m.captionModeSeen) <> "off"
     m.captionModeSeen = mode
-    if m.pictureIndex >= 0 and subtitle = -1 and not turnedOff then subtitle = -2
+    if (m.pictureIndex >= 0 or m.textIndex >= 0) and subtitle = -1 and not turnedOff then subtitle = -2
     ' A converted stream has one audio track; a file played as it is, all.
     audio = -2
     if not httpTrue(m.info.hls) then audio = tracksAudioShown(m.video.availableAudioTracks, tracksTrackId(m.video.currentAudioTrack), file)
@@ -1040,6 +1094,8 @@ sub saveTracks(file as dynamic, subtitlePicked as boolean, audioPicked as boolea
         end if
         file.selected_subtitle = body.subtitle_index
     end if
+    ' The Roku's own pick shows instead of text drawn here.
+    if subtitlePicked and m.textIndex >= 0 and subtitle <> m.textIndex then stopText()
     if subtitlePicked and m.pictureIndex >= 0 and subtitle <> m.pictureIndex
         stopPictures()
         ' A sync changed meanwhile moved the pictures alone: the text track
@@ -1071,6 +1127,7 @@ sub onState(event as object)
     state = event.getData()
     watchState(state)
     drawPictures()
+    drawText()
     ' The playhead is read again from now: a pause, or a seek's wait, isn't
     ' time it should have moved in. The last reading stays, so a seek made
     ' here (Skip intro, Chapters) moves the next one away from it.
@@ -1131,6 +1188,7 @@ sub onPosition(event as object)
     if seconds = invalid then return
     m.positionMs = Int(seconds * 1000)
     now = m.clock.TotalMilliseconds()
+    m.positionAt = now
     if m.watch <> invalid then aqPosition(m.watch, now, m.positionMs)
     if m.positionMs <> m.stillAt
         m.stillAt = m.positionMs
@@ -1153,6 +1211,7 @@ sub onPosition(event as object)
     updateSkip()
     followPictures()
     drawPictures()
+    drawText()
 end sub
 
 ' Skip Intro or Skip Credits while the playhead is in one and the video
@@ -1237,8 +1296,10 @@ sub seekTo(targetMs as integer)
     if last > 0 and target > last then target = last
     if target < 0 then target = 0
     m.positionMs = target
+    m.positionAt = m.clock.TotalMilliseconds()
     m.controls.positionMs = target
     m.video.seek = target / 1000
+    drawText()
 end sub
 
 ' POST /api/items/{id}/progress for the current session. Stopped, the
@@ -1334,6 +1395,7 @@ sub finish()
     m.toastTimer.control = "stop"
     m.toast.visible = false
     stopPictures()
+    stopText()
     stopPreviews()
     hideControls()
     m.holdKey = ""
@@ -1357,6 +1419,7 @@ end sub
 sub stopped(data as dynamic)
     m.tracksFrom = -1
     stopPictures()
+    stopText()
     m.sessionId = ""
     m.video.control = "stop"
     lines = playerStoppedMessage(data).Split(Chr(10))
@@ -1590,6 +1653,7 @@ sub showUpNext()
     m.nextLine.text = m.next.line
     m.upNext.visible = true
     liftPictures()
+    drawText()
     m.nextButtons.focusButton = 0
     m.nextButtons.setFocus(true)
     ' Turned off in Settings, the next episode waits for Play now.
@@ -1604,6 +1668,7 @@ sub hideUpNext()
     m.countdownTimer.control = "stop"
     m.upNext.visible = false
     liftPictures()
+    drawText()
 end sub
 
 ' A picture subtitle Up Next's card would cover rises to end above it
@@ -1702,6 +1767,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if m.remoteQuiet then endQuiet()
     if m.holdKey <> "" and key <> m.holdKey then endHold()
     if m.menu.visible
+        ' Style's rows step their setting.
+        if m.menuKind = "style" and (key = "left" or key = "right")
+            delta = 1
+            if key = "left" then delta = -1
+            stepStyle(delta, false)
+            return true
+        end if
         if key = "back" or key = "left"
             menuBack()
             return true
@@ -1930,6 +2002,7 @@ sub showControls(focus as string)
     placeSkip()
     ' Past its 8 s, Skip comes back with them, Up from the scrubber away.
     updateSkip()
+    drawText()
 end sub
 
 sub hideControls()
@@ -1944,6 +2017,7 @@ sub hideControls()
     placeSkip()
     updateSkip()
     if m.skip.visible then m.skip.setFocus(true)
+    drawText()
 end sub
 
 ' Whatever seek is on its way ends: a held key, the presses waiting, the
@@ -2264,10 +2338,13 @@ sub openPanel(kind as string, button as string)
     end if
 end sub
 
-' Back in a panel: from Find subtitles' steps to Subtitles, else closed.
+' Back in a panel: from Find subtitles' steps to Subtitles, from Style to
+' Subtitles on its row, else closed.
 sub menuBack()
     kind = m.menuKind
-    if kind = "finding" or kind = "found" or kind = "adding"
+    if kind = "style"
+        openTracks("subtitles", "style")
+    else if kind = "finding" or kind = "found" or kind = "adding"
         openTracks("subtitles")
     else if kind = "findLanguage"
         findSubtitles()
@@ -2279,6 +2356,7 @@ end sub
 ' The panel goes; the controls come back on the button that opened it.
 sub closeMenu()
     if not m.menu.visible then return
+    leaveStyle()
     m.menu.visible = false
     m.menuKind = ""
     m.detailsTimer.control = "stop"
@@ -2323,9 +2401,11 @@ function qualityShown() as string
 end function
 
 ' The file's subtitles (Off first) or audio (Automatic first), as on the
-' title's page, the one playing checked. Subtitles end with Subtitle sync
-' (for text subtitles, or pictures drawn here) and Find subtitles….
-sub openTracks(kind as string)
+' title's page, the one playing checked and focused (or the row focus
+' names: "style"). Subtitles start with Subtitle sync (for text subtitles,
+' or pictures drawn here) and Style (for text drawn here), as on Android
+' TV, and end with Find subtitles….
+sub openTracks(kind as string, focus = "" as string)
     tracks = mediaTracks(playingFile())
     m.menuKind = kind
     if kind = "audio"
@@ -2345,16 +2425,30 @@ sub openTracks(kind as string)
     if list.labels.Count() = 0 then current = -1
     m.trackCurrent = invalid
     if current >= 0 then m.trackCurrent = list.values[current]
+    focusAt = -1
     if kind = "subtitles"
-        if m.textTracks > 0 or m.pictureIndex >= 0
-            items.Push({ title: t("player.menu.syncNow", { offset: syncLabel(m.syncMs) }) })
-            values.Push("sync")
-        end if
+        lead = []
+        leadValues = []
+        for each extra in subPanelExtras(m.textTracks, m.pictureIndex, m.textIndex)
+            if extra = "sync"
+                lead.Push({ title: t("player.menu.syncNow", { offset: syncLabel(m.syncMs) }) })
+            else
+                lead.Push({ title: t("player.style.title"), value: subValueLabel("size", m.style.size), opens: true })
+            end if
+            if extra = focus then focusAt = leadValues.Count()
+            leadValues.Push(extra)
+        end for
+        if current >= 0 then current = current + lead.Count()
+        lead.Append(items)
+        items = lead
+        leadValues.Append(values)
+        values = leadValues
         items.Push({ title: t("player.menu.find") })
         values.Push("find")
     end if
     m.menuValues = values
     showMenuChoices(items, current)
+    if focusAt >= 0 then m.menuList.jumpToItem = focusAt
 end sub
 
 ' A track picked in the panel, or by the user's remote, is saved for the
@@ -2430,6 +2524,7 @@ end sub
 ' The panel's rows, the choice made (current, -1 for none) checked and
 ' focused.
 sub showMenuChoices(items as object, current as integer)
+    leaveStyle()
     ' In the player's colors (PanelRow's dark).
     for i = 0 to items.Count() - 1
         items[i].checked = i = current
@@ -2465,11 +2560,17 @@ sub onMenuChoice(event as object)
     end if
     if at < 0 or at >= m.menuValues.Count() then return
     value = m.menuValues[at]
+    if kind = "style"
+        stepStyle(1, true)
+        return
+    end if
     if kind = "subtitles" and GetInterface(value, "ifString") <> invalid
         if value = "sync"
             m.menuButton = ""
             closeMenu()
             openSync()
+        else if value = "style"
+            openStyle()
         else
             findSubtitles()
         end if
@@ -2517,6 +2618,7 @@ sub openDetails()
     m.menuFacts.fromTop = true
     m.detailsShown = ""
     showDetails(invalid)
+    leaveStyle()
     m.menuList.visible = false
     m.menuText.visible = false
     m.menuFacts.visible = true
@@ -2558,7 +2660,7 @@ sub showDetails(live as dynamic)
     end if
     details = detPlayback(m.info, playingFile(), m.audioPlaying, live, m.positionMs)
     lines = detSheet(details)
-    if m.pictureIndex >= 0 then lines.Push({ kind: "note", text: t("player.details.picturesDrawn") })
+    if m.pictureIndex >= 0 or m.textIndex >= 0 then lines.Push({ kind: "note", text: t("player.details.picturesDrawn") })
     if m.watch <> invalid and aqLowered(m.watch) then lines.Push({ kind: "note", text: t("player.details.qualityLowered", { quality: qualityShown() }) })
     ' Asked again every 2 s: laid out again only when something changed.
     shown = FormatJson(lines)
@@ -2735,6 +2837,251 @@ sub onPictureLoad(event as object)
     if frame.opacity > 0 then m.pictureShown = -2
 end sub
 
+' --- Text subtitles drawn here (SubtitleCues.brs, SubtitleStyle.brs) ---
+
+' The subtitles' style as kept on this Roku, what it draws, and what tells
+' it apart from another.
+sub loadStyle()
+    m.style = subStyleHere(playbackSection())
+    m.textLook = subLook(m.style)
+    m.styleKey = FormatJson(m.style)
+end sub
+
+' The server's path of a text track the app draws (url, as the stream
+' names it); "" for one it leaves to the Roku: none, one on another
+' server, or one whose script the app's font lacks.
+function textPath(url as string) as string
+    server = m.global.session.server
+    if url = "" or server = "" or Left(url, Len(server)) <> server then return ""
+    path = Mid(url, Len(server) + 1)
+    if Left(path, 1) <> "/" or m.textRoku.DoesExist(path) then return ""
+    return path
+end function
+
+' The track at index drawn here from now: its cues asked for, the position
+' read every half second and the cues timed between readings.
+sub startText(index as integer, path as string)
+    stopText()
+    if index < 0 then return
+    m.textIndex = index
+    m.textPath = path
+    if m.pictureIndex < 0 then m.video.notificationInterval = 0.5
+    askText()
+end sub
+
+sub stopText()
+    m.textIndex = -1
+    m.textPath = ""
+    m.textCues = invalid
+    ' An answer on its way is for a track no longer drawn.
+    m.textAsk = m.textAsk + 1
+    m.textWaiting = false
+    m.textTimer.control = "stop"
+    m.textAskTimer.control = "stop"
+    m.textDrawn = ""
+    m.texts.draw = { cues: [] }
+    if m.pictureIndex < 0 then m.video.notificationInterval = 1
+end sub
+
+' The track's cues, read by the API task: one request at a time, again a
+' few seconds after one that wasn't whole or didn't come.
+sub askText()
+    if m.textIndex < 0 or m.textWaiting then return
+    m.textAskTimer.control = "stop"
+    m.textWaiting = true
+    uiRequest({ method: "GET", path: m.textPath, build: "cues", ask: m.textAsk, timeoutMs: 30000 }, "onTextCues")
+end sub
+
+' A server busy or out of reach is asked again; one that refuses the track,
+' or a track in a script the app's font lacks, leaves it to the Roku.
+sub onTextCues(event as object)
+    if event.getRoSGNode().spec.ask <> m.textAsk then return
+    m.textWaiting = false
+    answer = event.getData()
+    if answer.error = "signed_out" then return
+    if not answer.ok
+        if answer.error = "network" or answer.status = 429 or answer.status = 503
+            m.textAskTimer.control = "start"
+        else
+            textToRoku()
+        end if
+        return
+    end if
+    data = answer.data
+    if not data.drawable
+        textToRoku()
+        return
+    end if
+    m.textCues = data.cues
+    m.textDrawn = ""
+    drawText()
+    ' A track still being read out of its file: the rest a little later.
+    if not data.complete then m.textAskTimer.control = "start"
+end sub
+
+' The track is the Roku's to draw from now on, as before Pley drew text:
+' its captions on and the track given to the Video node, or the stream
+' opened again with it where the stream's tracks don't have it as it is.
+sub textToRoku()
+    path = m.textPath
+    if path = "" then return
+    m.textRoku[path] = true
+    stopText()
+    url = m.global.session.server + path
+    captionsOn()
+    given = syncTrackUrl(url, m.streamSyncMs)
+    if m.syncMs = m.streamSyncMs and streamHasTrack(given)
+        m.video.subtitleTrack = given
+    else
+        reopen(url)
+    end if
+end sub
+
+function streamHasTrack(trackName as string) as boolean
+    content = m.video.content
+    if content = invalid then return false
+    for each track in httpArray(content.subtitleTracks)
+        if GetInterface(track, "ifAssociativeArray") <> invalid and httpString(track.TrackName) = trackName then return true
+    end for
+    return false
+end function
+
+' What shows now of the text drawn here, in the style chosen: drawn again
+' only when it changes, and the next change timed while the video plays.
+' Paused, the line stays; at the end, or saying what went wrong, none.
+sub drawText()
+    m.textTimer.control = "stop"
+    if m.textIndex < 0 or m.textCues = invalid then return
+    state = m.video.state
+    position = textPosition()
+    active = subActive(m.textCues, position, m.syncMs)
+    shown = active.shown
+    if state = "finished" or state = "stopped" or state = "error" or m.notice.visible then shown = []
+    bottom = textBottom()
+    drawn = FormatJson(shown) + "|" + bottom.ToStr() + "|" + m.styleKey
+    if drawn <> m.textDrawn
+        m.textDrawn = drawn
+        cues = []
+        for each at in shown
+            cue = m.textCues[at]
+            cues.Push({ lines: cue.lines, top: cue.top })
+        end for
+        m.texts.draw = { cues: cues, look: m.textLook, width: 1920, bottom: bottom, maxWidth: 1728 }
+    end if
+    if state = "playing" and active.nextMs >= 0
+        wait = active.nextMs - position
+        if wait < 20 then wait = 20
+        m.textTimer.duration = wait / 1000
+        m.textTimer.control = "start"
+    end if
+end sub
+
+sub onTextTimer()
+    drawText()
+end sub
+
+' Where the video is now: the position read last, and the time played
+' since while it plays.
+function textPosition() as integer
+    position = m.positionMs
+    if m.video.state = "playing" and m.positionAt > 0
+        since = m.clock.TotalMilliseconds() - m.positionAt
+        if since > 1500 then since = 1500
+        if since > 0 then position = position + since
+    end if
+    return position
+end function
+
+' The y the bottom lines end at: as high as the style puts them, above the
+' scrubber's times while the controls show, and above Up Next's card.
+function textBottom() as integer
+    bottom = 1080 - m.textLook.margin - m.textLook.lift
+    if m.controls.shown and bottom > 770 then bottom = 770
+    if m.upNext.visible
+        card = m.upNext.translation[1] - 24
+        if bottom > card then bottom = card
+    end if
+    return bottom
+end function
+
+' --- The subtitles' Style (SubtitleStyle.brs) ---
+
+' Style, from Subtitles, as on Android TV: the sample line as the player
+' draws it, then a row for each setting, Left and Right stepping it (OK
+' too, on from the last to the first), each change kept at once and shown
+' in the preview and on the video behind.
+sub openStyle()
+    m.menuKind = "style"
+    m.menuTitle.text = t("player.style.title")
+    items = []
+    for each row in subStyleRows(m.style)
+        items.Push({ title: row.title, value: row.value, choices: row.choices, stepper: true, first: row.first, last: row.last, dark: true })
+    end for
+    m.menuValues = subKinds()
+    m.menuText.visible = false
+    m.menuFacts.visible = false
+    m.menuHint.text = ""
+    m.menuList.translation = [m.listAt[0], 514]
+    m.menuList.numRows = items.Count()
+    m.menuList.content = nodesContent(items)
+    m.menuList.jumpToItem = 0
+    m.menuList.visible = true
+    showPreview()
+    m.stylePreview.visible = true
+    m.menuList.setFocus(true)
+end sub
+
+' The panel's list back where it is outside Style.
+sub leaveStyle()
+    if not m.stylePreview.visible then return
+    m.stylePreview.visible = false
+    m.menuList.translation = m.listAt
+    m.menuList.numRows = m.listRows
+end sub
+
+' The sample line in the preview, at the size it has on the screen and as
+' high as the position puts it in a frame 342 px high.
+sub showPreview()
+    uri = previewBackdrop()
+    if m.previewBackdrop.uri <> uri then m.previewBackdrop.uri = uri
+    look = subLook(m.style, 342)
+    m.previewText.draw = { cues: [{ lines: [t("player.style.sample")], top: false }], look: look, width: 608, bottom: 342 - look.margin - look.lift, maxWidth: 560 }
+end sub
+
+' The title's picture the preview stands on: an episode's still, a movie's
+' backdrop; "" for none, the gradient under it showing.
+function previewBackdrop() as string
+    if m.item = invalid then return ""
+    order = ["backdrop_url", "thumb_url"]
+    if httpString(m.item.kind) = "episode" then order = ["thumb_url", "backdrop_url"]
+    for each key in order
+        uri = urlImage(m.global.session.server, m.item[key], 608)
+        if uri <> "" then return uri
+    end for
+    return ""
+end function
+
+' The focused row's setting one step on (delta 1) or back (-1), kept on
+' this Roku (Settings shows it), its row, the preview and the subtitles
+' showing drawn again.
+sub stepStyle(delta as integer, wrap as boolean)
+    at = m.menuList.itemFocused
+    kinds = subKinds()
+    if at < 0 or at >= kinds.Count() then return
+    kind = kinds[at]
+    value = subStep(kind, m.style[kind], delta, wrap)
+    if value = m.style[kind] then return
+    subStyleSet(playbackSection(), kind, value)
+    loadStyle()
+    row = m.menuList.content.getChild(at)
+    ends = subEnds(kind, m.style[kind])
+    row.first = ends.first
+    row.last = ends.last
+    row.value = subValueLabel(kind, m.style[kind])
+    showPreview()
+    drawText()
+end sub
+
 ' --- Find subtitles… (SubtitleSearch.brs) ---
 
 ' The server's results for the file playing, in the person's subtitle
@@ -2764,6 +3111,7 @@ sub openFindLanguages()
 end sub
 
 sub showMenuText(text as string)
+    leaveStyle()
     m.menuText.text = text
     m.menuList.visible = false
     m.menuFacts.visible = false
@@ -2786,6 +3134,7 @@ sub onSubtitlesFound(event as object)
     for each result in m.found
         items.Push({ title: result.label, description: result.hint, dark: true })
     end for
+    leaveStyle()
     m.menuList.content = nodesContent(items)
     if m.found.Count() > 0
         m.menuList.jumpToItem = 1
@@ -2849,6 +3198,13 @@ sub onSubtitlesAdded(event as object)
     end if
     url = httpString(track.url)
     if Left(url, 1) = "/" then url = m.global.session.server + url
+    ' Drawn here, it shows as soon as it comes, the stream playing on.
+    drawn = textPath(url)
+    if drawn <> ""
+        captionsOff()
+        startText(index, drawn)
+        return
+    end if
     captionsOn()
     reopen(syncTrackUrl(url, m.syncMs))
 end sub

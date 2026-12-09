@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text subtitles as the app draws them (SubtitleStyle.brs's subLook),
+     over the video in the player and in its Style view's preview alike:
+     bold white words (or as bright as chosen) in Roboto with a black
+     outline, or on a dark box, centered, each line as wide as its words,
+     at the bottom (as high as chosen) or at the top for a cue placed there.
+     draw is { cues: [{ lines, top }], look, width, bottom, maxWidth }: the
+     area's width, the y the bottom lines end at, and how wide a line may
+     be before it wraps. -->
+<component name="SubtitleText" extends="Group">
+    <interface>
+        <field id="draw" type="assocarray" onChange="onDraw" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/items/SubtitleText.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Url.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Http.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/SubtitleCues.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
+    <children>
+        <Label id="measure" opacity="0" />
+    </children>
+</component>

@@ -460,9 +460,26 @@ sub apiCallAnswered(job as object, status as integer, body as string, headers as
         apiLiveAnswered(job, answer)
         return
     end if
+    if job.build = "cues"
+        ' A text subtitle track the player draws, read here: a film's
+        ' WebVTT runs to a hundred KB or more (SubtitleCues.brs). One still
+        ' being read out of its file says so, to be asked for again.
+        if answer.ok then answer.data = subCuesRead(body, apiHeader(headers, "x-pley-complete") <> "0")
+        apiAnswer(job.request, answer)
+        return
+    end if
     if answer.ok and job.build <> "" then apiBuild(job, answer)
     apiAnswer(job.request, answer)
 end sub
+
+' A header of an answer, by its name in lower case; "" without it.
+function apiHeader(headers as dynamic, name as string) as string
+    if GetInterface(headers, "ifAssociativeArray") = invalid then return ""
+    for each key in headers
+        if LCase(key) = name then return httpString(headers[key])
+    end for
+    return ""
+end function
 
 function apiAbandoned(request as dynamic) as boolean
     if request = invalid then return false

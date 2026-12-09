@@ -4,7 +4,8 @@ Roboto and the Roku's own font have no Chinese characters, so the Roku app
 draws Chinese in Noto Sans SC and TC (OFL-1.1, google/fonts ofl/notosanssc
 and ofl/notosanstc), cut to what it needs: each script's font gets its own
 language's words (apps/roku/locales/zh-CN, zh-TW), the characters the code
-writes itself, both languages' names, and printable ASCII and Latin-1, as
+writes itself, both languages' names, printable ASCII and Latin-1, and the
+music notes subtitles draw in it, as
 static weights 400, 500 and 700 (Roboto's regular, medium and bold).
 Noto Sans TC lacks the 简 of 简体中文, which the language list shows in
 Traditional Chinese too: the TC font takes a character it lacks from the
@@ -59,6 +60,9 @@ for path in glob.glob(os.path.join(app, 'components', '**', '*.brs'), recursive=
         code.update(c for c in f.read() if ord(c) > 0x2E7F)
 base = {chr(c) for c in range(0x20, 0x7F)} | {chr(c) for c in range(0xA0, 0x100)}
 base |= set('简体中文繁體中文') | set('，。、：；！？「」『』（）《》〈〉…—·％　')
+# The music notes of songs' subtitle lines, which Roboto lacks: the player
+# draws such a line in Noto Sans SC (SubtitleCues.brs's subHasNotes).
+base |= set('♪♫')
 
 
 def borrow(font, donor, chars):

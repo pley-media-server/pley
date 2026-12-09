@@ -97,5 +97,11 @@
         "amber": "Bernstein"
       }
     }
+  },
+  "subtitleStyle": {
+    "size": "Untertitelgröße",
+    "background": "Untertitelhintergrund",
+    "position": "Untertitelposition",
+    "brightness": "Untertitelhelligkeit"
   }
 }
