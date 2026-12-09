@@ -69,6 +69,26 @@ describe("a page of sections", () => {
     expect(el("tile7")).toBeNull();
   });
 
+  it("once scrolled, cuts off what goes above the clip line with a box that starts there", () => {
+    const { root, focus, el } = setup();
+    const box = () => root.firstElementChild as HTMLElement;
+    const content = () => box().firstElementChild as HTMLElement;
+    // At its top the page shows whole.
+    expect(box().style.top).toBe("0px");
+    expect(box().style.overflow).toBe("");
+    act(() => void focus.focus(el("tile1")));
+    // Not clip-path: a 2019 Samsung set's engine leaves the scrolling content unclipped by it.
+    expect(box().getAttribute("style")).not.toContain("clip-path");
+    expect(box().style.top).toBe("160px");
+    expect(box().style.overflow).toBe("hidden");
+    // The content stays where it was on the screen.
+    expect(content().style.top).toBe("-160px");
+    act(() => void focus.focus(el("hero/play")));
+    expect(box().style.top).toBe("0px");
+    expect(box().style.overflow).toBe("");
+    expect(content().style.top).toBe("0px");
+  });
+
   it("goes to a section the page asks for, drawn, at once when the jump is longer than a screen", () => {
     const { focus, scroll, el, rerender } = setup();
     for (let i = 0; i < 6; i++) act(() => void focus.focus(el(`tile${i}`)));

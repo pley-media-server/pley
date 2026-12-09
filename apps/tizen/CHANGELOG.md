@@ -12,6 +12,9 @@ describes how they are made.
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
+- On 2019 sets, rows scrolled up on Home, Discover, a library's Recommended
+  tab and the other pages of rows are hidden above the focused one, where
+  they stayed on screen over the text at the top.
 
 ## [0.1.21] - 2026-12-06
 

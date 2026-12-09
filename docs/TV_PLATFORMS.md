@@ -669,7 +669,9 @@ fonts; the first screen drawn from saved data before any network; compiled
 for Chrome 56 with small polyfills; laid out at 960×540 and zoomed to the
 TV's graphics plane. Only `transform` and `opacity` animate, rows and grids
 draw only what is near the screen, and focus resting 400 ms on a title
-prefetches what playing it needs.
+prefetches what playing it needs. What scrolls out of view is cut off by a
+box with `overflow: hidden`, never `clip-path`, which a 2019 set's engine
+doesn't apply to content that moves.
 
 ### What a Samsung TV plays
 
