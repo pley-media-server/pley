@@ -6497,13 +6497,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演职人员"
+            "value" : "工作人员"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演職人員"
+            "value" : "工作人員"
           }
         }
       }
