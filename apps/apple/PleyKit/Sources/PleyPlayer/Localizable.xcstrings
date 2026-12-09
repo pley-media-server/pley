@@ -216,6 +216,12 @@
             "value" : "%1$lld z %2$lld"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -866,6 +872,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odcinki"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölümler"
           }
         },
         "zh-Hans" : {
@@ -1802,6 +1814,12 @@
             "value" : "Kolejka"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıra"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1984,6 +2002,12 @@
             "value" : "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karıştırma kapalı. Bölümler sırayla oynatılacak."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2023,6 +2047,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karıştırma açık. Bölümler rastgele sırayla oynatılacak."
           }
         },
         "zh-Hans" : {
@@ -2677,6 +2707,12 @@
             "value" : "To pierwszy odcinek"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ilk bölüm"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2716,6 +2752,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To pierwsza pozycja"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ilk öğe"
           }
         },
         "zh-Hans" : {
@@ -2851,6 +2893,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ten serial nie ma innych odcinków do odtwarzania losowego."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu dizide karıştırılacak başka bölüm yok."
           }
         },
         "zh-Hans" : {

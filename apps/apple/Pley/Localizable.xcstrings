@@ -1283,6 +1283,12 @@
             "value" : "Długa nocna jazda samochodem"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gece uzun bir araba yolculuğu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4896,6 +4902,12 @@
             "value" : "Znajdź wykonawcę"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sanatçı bul"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6273,6 +6285,12 @@
             "value" : "Długość"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Süre"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6737,6 +6755,12 @@
             "value" : "Utwórz miks"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miks oluştur"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6778,6 +6802,12 @@
             "value" : "Utwórz"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oluştur"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6817,6 +6847,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tworzenie miksu…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miks oluşturuluyor…"
           }
         },
         "zh-Hans" : {
@@ -8082,6 +8118,12 @@
             "value" : "Brak programu TV dla tego kanału"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kanalın yayın akışı yok"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8121,6 +8163,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak informacji o tej porze"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu saat için bilgi yok"
           }
         },
         "zh-Hans" : {
@@ -9480,6 +9528,12 @@
             "value" : "Opcjonalnie. Do usługi AI trafiają tylko te słowa oraz tytuły, albumy i wykonawcy utworów."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsteğe bağlı. Yapay zekâ hizmetine yalnızca bu sözcükler ile parçaların adları, albümleri ve sanatçıları gönderilir."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9987,6 +10041,24 @@
             }
           }
         },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bir sanatçı seçin"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En fazla %lld sanatçı seçin"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -10179,6 +10251,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwórz poprzedni"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öncekini oynat"
           }
         },
         "zh-Hans" : {
@@ -11536,6 +11614,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldır: %@"
           }
         },
         "zh-Hans" : {
@@ -15666,6 +15750,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Na jaką okazję?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miks ne için?"
           }
         },
         "zh-Hans" : {

@@ -1387,6 +1387,24 @@
             }
           }
         },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld parça"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld parça"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -5624,6 +5642,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld utworu"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld parça"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld parça"
                 }
               }
             }
@@ -11749,6 +11785,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się utworzyć miksu: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miks oluşturulamadı: %@"
           }
         },
         "zh-Hans" : {
@@ -23374,6 +23416,12 @@
             "value" : "Wybierz maksymalnie pięciu wykonawców. Usługa AI wybiera i układa utwory tych oraz najbardziej do nich podobnych wykonawców, wyłącznie z twojej biblioteki, a miks trafia do twoich playlist."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En fazla beş sanatçı seçin. Bir yapay zekâ hizmeti, yalnızca kütüphanenizden, bu sanatçıların ve onlara en çok benzeyen sanatçıların parçalarını seçip sıralar; miks çalma listelerinize eklenir."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23413,6 +23461,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wybierz maksymalnie pięciu wykonawców. Pley miesza ich utwory z utworami najbardziej podobnych do nich wykonawców i zapisuje miks w twoich playlistach."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En fazla beş sanatçı seçin. Pley onların parçalarını onlara en çok benzeyen sanatçıların parçalarıyla karıştırır ve miksi çalma listelerinizde saklar."
           }
         },
         "zh-Hans" : {

@@ -639,6 +639,12 @@
             "value" : "Odcinki"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölümler"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -866,6 +872,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Następny"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki"
           }
         },
         "zh-Hans" : {
@@ -1097,6 +1109,12 @@
             "value" : "Poprzedni"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1230,6 +1248,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Losowo"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karıştır"
           }
         },
         "zh-Hans" : {
