@@ -260,6 +260,8 @@ def meta_piece(line: int, i: int) -> tuple:
 # Home (TvHome): the hero at rest, the info block over the rows, the rows.
 HOME_HERO = 2010
 HOME_TITLE, HOME_CONTEXT, HOME_META, HOME_LEFT, HOME_SUMMARY = 2011, 2012, 2100, 2014, 2015
+# The title's logo in its name's place, while it has one (titlelogos.py).
+HOME_LOGO = 2013
 HOME_BUTTONS = 2016
 HOME_BUTTONS_BOX = 2030  # the group around them, which the window moves
 HOME_PLAY, HOME_FROM_START, HOME_INFO, HOME_WATCHED, HOME_UNWATCHED = 2017, 2018, 2019, 2020, 2021
@@ -295,6 +297,7 @@ DASHES_END = DASHES_BOX[2] - CHEVRON - DASH_GAP
 # An item's page (TvItemScreen).
 ITEM_HERO = 3010
 ITEM_TITLE, ITEM_CONTEXT, ITEM_META, ITEM_LEFT, ITEM_GENRES, ITEM_SUMMARY, ITEM_CREDITS = 3011, 3012, 3100, 3014, 3015, 3016, 3017
+ITEM_LOGO = 3013
 ITEM_BUTTONS = 3018
 ITEM_BUTTONS_BOX = 3030
 ITEM_PLAY, ITEM_FROM_START, ITEM_WATCHED, ITEM_UNWATCHED = 3019, 3020, 3021, 3022

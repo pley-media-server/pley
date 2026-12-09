@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A movie's or show's page and Home's hero show its title logo when it
+  has one, and an episode's or season's its show's; listings give skins
+  the logo as Kodi's clearlogo.
+
 ## [0.1.16] - 2026-12-06
 
 ### Added

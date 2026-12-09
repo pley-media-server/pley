@@ -530,6 +530,10 @@
           <top>104</top>
           <width>928</width>
           <height>164</height>
+          <visible>String.IsEmpty(Window.Property(pley.home.logo))</visible>
+          <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!String.IsEmpty(Window.Property(pley.home.logo.late))">Hidden</animation>
+          <animation effect="fade" start="100" end="0" time="150">Hidden</animation>
           <font>font_MainMenu</font>
           <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
           <align>left</align>
@@ -537,6 +541,18 @@
           <wrapmultiline>true</wrapmultiline>
           <scroll>false</scroll>
           <label />
+        </control>
+        <control type="image" id="2013">
+          <left>192</left>
+          <top>104</top>
+          <width>928</width>
+          <height>164</height>
+          <visible>!String.IsEmpty(Window.Property(pley.home.logo))</visible>
+          <animation effect="fade" start="0" end="100" time="200" condition="!String.IsEmpty(Window.Property(pley.home.logo.late))">Visible</animation>
+          <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="150">Hidden</animation>
+          <texture>$INFO[Window.Property(pley.home.logo)]</texture>
+          <aspectratio align="left" aligny="bottom">keep</aspectratio>
         </control>
         <control type="label" id="2012">
           <left>192</left>
@@ -12332,6 +12348,10 @@
           <top>104</top>
           <width>928</width>
           <height>164</height>
+          <visible>String.IsEmpty(Window.Property(pley.item.logo))</visible>
+          <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!String.IsEmpty(Window.Property(pley.item.logo.late))">Hidden</animation>
+          <animation effect="fade" start="100" end="0" time="150">Hidden</animation>
           <font>font_MainMenu</font>
           <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
           <align>left</align>
@@ -12339,6 +12359,18 @@
           <wrapmultiline>true</wrapmultiline>
           <scroll>false</scroll>
           <label />
+        </control>
+        <control type="image" id="3013">
+          <left>192</left>
+          <top>104</top>
+          <width>928</width>
+          <height>164</height>
+          <visible>!String.IsEmpty(Window.Property(pley.item.logo))</visible>
+          <animation effect="fade" start="0" end="100" time="200" condition="!String.IsEmpty(Window.Property(pley.item.logo.late))">Visible</animation>
+          <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="150">Hidden</animation>
+          <texture>$INFO[Window.Property(pley.item.logo)]</texture>
+          <aspectratio align="left" aligny="bottom">keep</aspectratio>
         </control>
         <control type="label" id="3012">
           <left>192</left>
