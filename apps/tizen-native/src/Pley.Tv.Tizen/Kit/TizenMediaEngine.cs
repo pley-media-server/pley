@@ -497,7 +497,7 @@ sealed class TizenMediaEngine : IVideoEngine
         {
             // No picture, or not known yet: the stream says when it is.
         }
-        var hasVideo = HasPicture(p);
+        var hasVideo = HasPicture(p, width, height);
 #if PROFILE
         try
         {
@@ -1120,12 +1120,11 @@ sealed class TizenMediaEngine : IVideoEngine
 
     /// <summary>
     /// The player's video codec says there is a picture (it is null without one), as <see cref="StreamKinds.HasPicture"/>
-    /// decides: its size may be 0 on a channel that has its picture.
+    /// decides: its size, read already (0 when not given), may be 0 on a channel that has its picture.
     /// </summary>
-    static bool? HasPicture(Media.Player p)
+    static bool? HasPicture(Media.Player p, int width, int height)
     {
         string? videoCodec = null;
-        int width = 0, height = 0;
         try
         {
             videoCodec = p.StreamInfo.GetVideoCodec();
@@ -1133,16 +1132,6 @@ sealed class TizenMediaEngine : IVideoEngine
         catch (Exception)
         {
             // Not known: the size may say.
-        }
-        try
-        {
-            var size = p.StreamInfo.GetVideoProperties().Size;
-            width = size.Width;
-            height = size.Height;
-        }
-        catch (Exception)
-        {
-            // No video stream, or not known.
         }
         var sound = false;
         try
