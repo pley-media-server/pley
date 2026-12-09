@@ -14,6 +14,8 @@ describes how they are made.
 
 ### Fixed
 
+- Live TV's group search finds a name with a dotless ı ("IŞIK" finds
+  "Işıklar"), as it already found one with a dotted İ.
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
 
