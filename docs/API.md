@@ -2061,7 +2061,8 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 ### Continue Watching
 
 Continue Watching holds the movies and episodes the user is part way
-through, plus the *next up* episode of each show they've watched lately.
+through, a rewatch too, plus the *next up* episode of each show they've
+watched lately.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
 is in progress.
 
@@ -2076,8 +2077,10 @@ that one is unwatched. When it was seen before:
 - **Otherwise** (a gap filled, or one favorite seen again): the first
   unwatched episode after it, where the user had got to.
 
-A seen episode stopped part way stays out of the in-progress rows (apps
-play a seen episode from its start), and can still be next up.
+A place (`user_state.position_ms` above 0) is always an unfinished play:
+reaching 90 % clears it. Apps resume a video there whether or not it is
+watched. A seen episode part way through stands for its show (its Play,
+in place of next up) while it is the show's last play.
 
 **Continue Listening** (`continue_listening` on Home and in an audiobook
 library's hubs) holds the audiobooks the user is part way through, the
@@ -4338,7 +4341,7 @@ would.
   channel (`channel_id`, below), or a movie or an episode,
   as `item_id`, with `start_ms`, `audio_index` and `subtitle_index` as
   above (without `start_ms` it starts where Play would: the resume
-  point, or the beginning once watched); `profile_id`, if given, is the
+  point, a rewatch's too); `profile_id`, if given, is the
   caller's own. It answers `204` once the device plays. A cast not
   playing within 3 minutes is stopped and answers `cast_failed`, so a
   client (and a reverse proxy before Pley) waits longer than that, 4

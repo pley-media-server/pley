@@ -1125,7 +1125,7 @@ pauses as any other. Apple TV runs the same rule.
 
 **Resume.** An item left part way starts where the profile left off,
 exactly (AVPlayer seeks with no tolerance before it plays; a conversion
-starts producing there). Watched items, and Play from start, start at 0.
+starts producing there), a rewatch too. Play from start starts at 0.
 
 **Skip Intro and Skip Credits** come from the item's markers for the file
 playing (the server finds them from chapters, shared audio or the
@@ -1165,7 +1165,7 @@ Cancel hides the card. With Play the next episode automatically off
 itself. Playing the next one ends this session first
 (`stopped` where it got to, then `DELETE`: at 90 % or more the server
 marks it watched), then starts the next one on the same player from its
-resume point, or from the start if it was watched, with the quality chosen
+resume point, if it has one, with the quality chosen
 (Automatic starting from what the server knows of the network). Movies
 have none; Play Next on the last episode says "This is the last episode".
 

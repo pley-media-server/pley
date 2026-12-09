@@ -407,10 +407,14 @@ export function progressFraction(positionMs: number, durationMs: number | null |
   return Math.max(0, Math.min(1, positionMs / durationMs));
 }
 
-/** An item's resume point is worth showing: started, not finished, not marked watched. */
+/**
+ * An item's resume point is worth showing: started and not finished, a
+ * video's rewatch too (a place is always an unfinished play).
+ */
 export function isInProgress(item: ItemSummary): boolean {
   const d = item.duration_ms;
-  return !!d && !item.user_state.watched && item.user_state.position_ms > 0 && item.user_state.position_ms < d;
+  const p = item.user_state.position_ms;
+  return !!d && (isPlayableVideo(item.kind) || !item.user_state.watched) && p > 0 && p < d;
 }
 
 /** Episodes of a show or season not watched yet; 0 for other kinds. */

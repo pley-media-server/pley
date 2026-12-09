@@ -528,6 +528,15 @@ export function progressFraction(item: Pick<ItemSummary, "user_state" | "duratio
   return Math.min(1, Math.max(0, pos / item.duration_ms));
 }
 
+/**
+ * How far a tile shows an item played. A video's place shows on a rewatch
+ * too: a place is always an unfinished play. Anything else's shows only
+ * until it's finished.
+ */
+export function playedFraction(item: Pick<ItemSummary, "kind" | "user_state" | "duration_ms">): number {
+  return isPlayableVideo(item) || !item.user_state.watched ? progressFraction(item) : 0;
+}
+
 export function unwatchedCount(item: ItemSummary): number {
   if (item.leaf_count == null) return 0;
   return Math.max(0, item.leaf_count - (item.viewed_leaf_count ?? 0));

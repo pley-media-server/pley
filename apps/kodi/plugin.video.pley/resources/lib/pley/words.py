@@ -121,11 +121,18 @@ def state(item: dict) -> dict:
     return item.get("user_state") or {}
 
 
+# What is heard keeps its own rule: a part heard to its end isn't in progress.
+HEARD = ("track", "audiobook", "part")
+
+
 def in_progress(item: dict) -> bool:
-    """Started, not finished, not marked watched."""
+    """Started, not finished. A watched video with a place is a rewatch
+    stopped part way (the server clears the place at 90 %)."""
     length = item.get("duration_ms")
     position = state(item).get("position_ms") or 0
-    return bool(length) and not state(item).get("watched") and 0 < position < length
+    if item.get("kind") in HEARD and state(item).get("watched"):
+        return False
+    return bool(length) and 0 < position < length
 
 
 def progress(item: dict) -> float:

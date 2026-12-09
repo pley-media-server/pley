@@ -500,7 +500,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   const hasNext = isEpisode || !!queue;
   const findNext = () => (queue ? nextInQueue(qc, queue) : fetchNext(qc, item.id));
   const nextUrl = (next: ItemSummary) => {
-    const at = next.user_state.watched ? 0 : next.user_state.position_ms;
+    const at = next.user_state.position_ms;
     return queue ? queuePlayUrl(queue.queue, queue.index + 1, next.id, at) : playUrl(next.id, { startMs: at });
   };
   // Bonus material belongs to its movie or show.

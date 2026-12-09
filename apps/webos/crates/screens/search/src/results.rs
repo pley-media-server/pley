@@ -273,7 +273,8 @@ pub fn item_tile(item: &ItemSummary, kind: TileKind, resolve: Resolve) -> Result
         art: paths.iter().filter_map(|p| resolve(p, kind)).collect(),
         mark: Some(item.kind.mark_glyph()),
         progress: in_progress.then(|| progress_fraction(item.user_state.position_ms, item.duration_ms)),
-        watched: item.user_state.watched && unwatched == 0,
+        // A rewatch stopped part way shows its bar, not the tick.
+        watched: item.user_state.watched && unwatched == 0 && !in_progress,
         unwatched: unwatched.clamp(0, i64::from(u32::MAX)) as u32,
         opens: opens(item),
     }

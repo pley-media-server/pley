@@ -10,6 +10,9 @@ describes how they are made.
 
 ### Fixed
 
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+
 On phones and tablets:
 
 - In Simplified and Traditional Chinese, a title's Cast row is named for its actors.

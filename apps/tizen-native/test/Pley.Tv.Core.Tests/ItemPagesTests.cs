@@ -42,11 +42,14 @@ public class ItemPagesTests
     }
 
     [Fact]
-    public void A_watched_movie_plays_again_rather_than_resuming()
+    public void A_watched_movie_plays_again_and_resumes_a_rewatch_stopped_part_way()
     {
-        var p = Page(Movie(positionMs: 3_480_000, watched: true));
-        Assert.Equal(PrimaryKind.Play, p.Primary.Kind);
-        Assert.True(p.Watched);
+        var again = Page(Movie(watched: true));
+        Assert.Equal(PrimaryKind.Play, again.Primary.Kind);
+        Assert.True(again.Watched);
+        var rewatch = Page(Movie(positionMs: 3_480_000, watched: true));
+        Assert.Equal(PrimaryKind.Resume, rewatch.Primary.Kind);
+        Assert.True(rewatch.Watched);
     }
 
     [Fact]

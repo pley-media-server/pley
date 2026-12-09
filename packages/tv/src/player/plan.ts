@@ -43,10 +43,10 @@ export function chooseFile(item: ItemDetail, requested: number | null | undefine
   return best ?? item.files[0] ?? null;
 }
 
-/** Where to start: as asked, else from the start when asked or watched, else the resume point. */
+/** Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too). */
 export function startMs(item: ItemDetail, req: PlayRequest): number {
   if (req.startMs != null) return Math.max(0, req.startMs);
-  if (req.fromStart || item.user_state.watched) return 0;
+  if (req.fromStart) return 0;
   return Math.max(0, item.user_state.position_ms);
 }
 
