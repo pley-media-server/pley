@@ -213,15 +213,15 @@
       "title": "Tema",
       "hint": "Pley'in bu cihazda sizin için görünümü. Her profil kendi temasını saklar.",
       "names": {
-        "midnight": "Gece Yarısı",
+        "midnight": "Gece yarısı",
         "midday": "Öğle",
-        "starlight": "Yıldız Işığı",
+        "starlight": "Yıldız ışığı",
         "twilight": "Alacakaranlık",
-        "moonlight": "Ay Işığı",
-        "nightshade": "Gece Gölgesi",
-        "greenlight": "Yeşil Işık",
-        "sunshine": "Gün Işığı",
-        "blacklight": "Kara Işık"
+        "moonlight": "Ay ışığı",
+        "nightshade": "Gece gölgesi",
+        "greenlight": "Yeşil ışık",
+        "sunshine": "Güneş ışığı",
+        "blacklight": "Kara ışık"
       },
       "about": {
         "midnight": "Işıklar kapalı, patlamış mısır hazır",
