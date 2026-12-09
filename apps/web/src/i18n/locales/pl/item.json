@@ -138,7 +138,8 @@
       "thumb": "Wybierz miniaturę…",
       "poster": "Wybierz plakat…",
       "cover": "Wybierz okładkę…",
-      "backdrop": "Wybierz tło…"
+      "backdrop": "Wybierz tło…",
+      "logo": "Wybierz logo tytułu…"
     },
     "details": {
       "title": "Edytuj szczegóły",
@@ -192,7 +193,8 @@
         "poster": "Wybierz plakat",
         "cover": "Wybierz okładkę",
         "backdrop": "Wybierz tło",
-        "thumb": "Wybierz miniaturę"
+        "thumb": "Wybierz miniaturę",
+        "logo": "Wybierz logo tytułu"
       },
       "reset": "Użyj automatycznej grafiki",
       "resetDone": "Przywrócono automatyczną grafikę",

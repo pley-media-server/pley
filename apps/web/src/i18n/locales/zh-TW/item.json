@@ -99,7 +99,8 @@
       "thumb": "選擇縮圖…",
       "poster": "選擇海報…",
       "cover": "選擇封面…",
-      "backdrop": "選擇背景圖…"
+      "backdrop": "選擇背景圖…",
+      "logo": "選擇標題標誌…"
     },
     "details": {
       "title": "編輯詳情",
@@ -153,7 +154,8 @@
         "poster": "選擇海報",
         "cover": "選擇封面",
         "backdrop": "選擇背景圖",
-        "thumb": "選擇縮圖"
+        "thumb": "選擇縮圖",
+        "logo": "選擇標題標誌"
       },
       "reset": "使用自動封面",
       "resetDone": "已還原自動封面",

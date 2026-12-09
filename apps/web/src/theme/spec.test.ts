@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import css from "../index.css?raw";
 import written from "../../../../packages/themes/themes.json?raw";
-import { ACCENTS, THEMES } from ".";
+import { ACCENTS, THEMES, themeTone, type Theme } from ".";
 import { colorOf, themeSpec } from "./spec";
 
 const spec = themeSpec(css, THEMES, ACCENTS);
@@ -24,6 +24,10 @@ describe("the themes every app draws", () => {
       sunshine: ["light", "midnight"],
       blacklight: ["dark", null],
     });
+  });
+
+  it("give the page's tone, which title logos are asked for, as each theme's kind", () => {
+    for (const { id, kind } of spec.themes) expect(themeTone(id as Theme)).toBe(kind);
   });
 
   it("let an accent replace a theme's accent and logo, but Sunshine's logo and Blacklight's states", () => {

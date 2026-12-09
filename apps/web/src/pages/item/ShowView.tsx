@@ -6,6 +6,7 @@ import { CardSkeleton, MediaCard } from "@/components/cards";
 import { PartOfCollections } from "@/components/lists/PartOfCollections";
 import { PlayOn } from "@/components/PlayOn";
 import { StarRating } from "@/components/StarRating";
+import { HEADER_LOGO, TitleLogo } from "@/components/TitleLogo";
 import { Button, SectionTitle } from "@/components/ui";
 import { episodeLabel } from "@/lib/format";
 import { useElementWidth } from "@/lib/hooks";
@@ -52,7 +53,9 @@ export function ShowView({ item }: { item: ItemDetail }) {
           <ItemArt item={item} aspect="poster" width={256} />
         </div>
         <div className="min-w-0 flex-1 space-y-4">
-          <h1 className="text-3xl font-bold leading-tight tracking-tight text-balance sm:text-4xl">{item.title}</h1>
+          <h1 className="text-3xl font-bold leading-tight tracking-tight text-balance sm:text-4xl">
+            <TitleLogo url={item.logo_url} aspect={item.logo_aspect} title={item.title} place={HEADER_LOGO} />
+          </h1>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <MetaLine
               parts={[

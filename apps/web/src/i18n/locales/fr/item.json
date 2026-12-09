@@ -125,7 +125,8 @@
       "thumb": "Choisir la miniature…",
       "poster": "Choisir l’affiche…",
       "cover": "Choisir la couverture…",
-      "backdrop": "Choisir l’arrière-plan…"
+      "backdrop": "Choisir l’arrière-plan…",
+      "logo": "Choisir le logo du titre…"
     },
     "details": {
       "title": "Modifier les détails",
@@ -179,7 +180,8 @@
         "poster": "Choisir l’affiche",
         "cover": "Choisir la couverture",
         "backdrop": "Choisir l’arrière-plan",
-        "thumb": "Choisir la miniature"
+        "thumb": "Choisir la miniature",
+        "logo": "Choisir le logo du titre"
       },
       "reset": "Utiliser l’illustration automatique",
       "resetDone": "Illustration automatique rétablie",

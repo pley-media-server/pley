@@ -17,7 +17,8 @@ import { systemName, writtenCountry } from "@/lib/access";
 import { sameLabels } from "@/lib/labels";
 import { itemUrl } from "@/lib/urls";
 
-type ArtworkKind = "poster" | "backdrop" | "thumb";
+/** The pictures an administrator picks; a logo is a movie's or show's title drawn as a picture. */
+type ArtworkKind = "poster" | "backdrop" | "thumb" | "logo";
 
 interface MatchCandidate {
   tmdb_id: number;
@@ -63,7 +64,13 @@ export function editActions(item: ItemDetail): { dialog: EditDialog; label: stri
   if (item.kind === "movie" || item.kind === "show" || book) actions.push({ dialog: "match", label: label("match"), icon: <Search /> });
   // A book's only picture is its cover.
   const artwork: ArtworkKind[] =
-    item.kind === "episode" ? ["thumb"] : item.kind === "season" || book ? ["poster"] : ["poster", "backdrop"];
+    item.kind === "episode"
+      ? ["thumb"]
+      : item.kind === "season" || book
+        ? ["poster"]
+        : item.kind === "movie" || item.kind === "show"
+          ? ["poster", "backdrop", "logo"]
+          : ["poster", "backdrop"];
   for (const kind of artwork) actions.push({ dialog: kind, label: label(kind), icon: <ImageUp /> });
   return actions;
 }
@@ -666,6 +673,7 @@ function ArtworkGrid({
   onPick: (url: string) => void;
 }): ReactNode {
   const poster = kind === "poster";
+  const logo = kind === "logo";
   return (
     <div
       className={cn(
@@ -679,16 +687,31 @@ function ArtworkGrid({
           type="button"
           disabled={disabled}
           onClick={() => onPick(o.url)}
-          className="group relative overflow-hidden rounded-md bg-surface-3 ring-1 ring-fg/5 transition hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent"
+          className={cn(
+            "group relative overflow-hidden rounded-md bg-surface-3 ring-1 ring-fg/5 transition hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent",
+            // A logo is see-through, white or black: a checker of two mid-tones between the theme's words and page shows either, in every theme.
+            logo &&
+              "bg-[image:repeating-conic-gradient(color-mix(in_oklab,var(--color-fg)_40%,var(--color-bg))_0_25%,color-mix(in_oklab,var(--color-fg)_55%,var(--color-bg))_0_50%)] bg-[length:16px_16px]",
+          )}
         >
           <img
             src={o.preview_url}
             alt=""
             loading="lazy"
-            className={cn("w-full object-cover", square ? "aspect-square" : poster ? "aspect-[2/3]" : "aspect-video")}
+            className={cn(
+              "w-full",
+              logo ? "object-contain p-4" : "object-cover",
+              square ? "aspect-square" : poster ? "aspect-[2/3]" : "aspect-video",
+            )}
           />
           {o.width > 0 ? (
-            <span className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60 px-1.5 py-0.5 text-[10px] text-white/85 opacity-0 transition-opacity group-hover:opacity-100">
+            <span
+              className={cn(
+                "absolute inset-x-0 bottom-0 flex justify-between px-1.5 py-0.5 text-[10px] opacity-0 transition-opacity group-hover:opacity-100",
+                // Over a picture, white on black; over a logo's checker, the theme's own colors.
+                logo ? "bg-bg/80 text-fg" : "bg-black/60 text-white/85",
+              )}
+            >
               <span>{o.language?.toUpperCase() ?? "—"}</span>
               <span>
                 {o.width}×{o.height}

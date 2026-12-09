@@ -57,7 +57,7 @@
       "musicToggle": "来自 MusicBrainz 的音乐元数据",
       "testMusicBrainz": "测试 MusicBrainz",
       "fanartKey": "fanart.tv API 密钥",
-      "fanartKeyHint": "艺人图片和背景图（MusicBrainz 没有）。可在 <a>fanart.tv/get-an-api-key</a> 免费获取个人密钥。艺人文件夹中的图片优先。",
+      "fanartKeyHint": "艺人图片和背景图（MusicBrainz 没有），以及电影和剧集来源缺少的标题标志。可在 <a>fanart.tv/get-an-api-key</a> 免费获取个人密钥。艺人文件夹中的图片优先。",
       "testFanart": "测试 fanart.tv 密钥",
       "books": "有声书元数据",
       "booksHint": "简介、年份和封面来自 <openlibrary>Open Library</openlibrary>，按书名和作者查找。文件带有 Audible ASIN（Libation 和 OpenAudible 会写入）的书，还会从 <audnexus>Audnexus</audnexus> 获取朗读者、系列和类型。文件中的标签优先。无需密钥。",
@@ -68,7 +68,7 @@
       "nfoToggle": "读取 NFO 文件",
       "language": "标题和简介",
       "languageHint": "适用于 TMDB 和 TheTVDB。TVmaze 仅提供英文。",
-      "attribution": "本产品使用 TMDB API，但未获得 TMDB 的认可或认证。剧集元数据来自 <tvdb>TheTVDB</tvdb>。TVmaze 的剧集数据采用 <license>CC BY-SA</license> 许可；MusicBrainz 的音乐数据和 Open Library 的有声书数据属于公有领域；Audnexus 的有声书数据和封面以及 fanart.tv 的艺人图片归其所有者所有。"
+      "attribution": "本产品使用 TMDB API，但未获得 TMDB 的认可或认证。剧集元数据来自 <tvdb>TheTVDB</tvdb>。TVmaze 的剧集数据采用 <license>CC BY-SA</license> 许可；MusicBrainz 的音乐数据和 Open Library 的有声书数据属于公有领域；Audnexus 的有声书数据和封面以及 fanart.tv 的艺人图片和标题标志归其所有者所有。"
     },
     "subtitles": {
       "title": "字幕",
