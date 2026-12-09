@@ -37,7 +37,7 @@ sealed class HomeScreen : ShellPage
     readonly View hero = new View();
     readonly Redrawn heroText;
     /// <summary>What the hero says, as last drawn: the same again isn't drawn again.</summary>
-    (string, string, HomeMeta, string, bool, string, bool, bool, string?) heroShown;
+    (string, string, HomeMeta, string, bool, string, bool, bool, string?, string?) heroShown;
     readonly ButtonRow heroButtons;
     readonly ButtonView resume;
     readonly RoundButton fromStart;
@@ -284,6 +284,7 @@ sealed class HomeScreen : ShellPage
         featured = s.Featured;
         if (featured.Count > 0) ShowHero(featured[turn % featured.Count].Info, featured[turn % featured.Count].Label);
         else if (s.Hero != null) ShowHero(s.Hero, null);
+        ComeNext();
         if (SameRows(s.Rows, shownRows)) { }
         else if (SameItems(s.Rows, shownRows) && rowViews.Count == s.Rows.Count) UpdateRows(s);
         else ShowRows(s);
@@ -384,10 +385,20 @@ sealed class HomeScreen : ShellPage
         turn = (turn + 1) % featured.Count;
         turnFrom = Clock.ElapsedMilliseconds;
         ShowHero(featured[turn].Info, featured[turn].Label);
+        ComeNext();
         FollowFocus();
         // Its buttons may not be the last one's (From start): focus starts again on Play.
         if (focusPlay) Tree.Focus(resume.Item);
         return true;
+    }
+
+    /// <summary>The next featured title's backdrop and logo, ahead of its turn: it is shown whole, never beside the last one's.</summary>
+    void ComeNext()
+    {
+        if (featured.Count < 2 || model.State.Value is not HomeState.Ready ready) return;
+        var next = featured[(turn + 1) % featured.Count].Info.Item;
+        images.Load(HomeRules.Backdrop(next, ready.Origin), BackdropView.WidthDp, _ => { });
+        if (TitleLogo.HeroAddress(next, ready.Origin, Ui.Scale, PleyColors.Now.Palette.Dark) is { } logo) images.LoadAddress(logo, _ => { });
     }
 
     /// <summary>
@@ -400,7 +411,7 @@ sealed class HomeScreen : ShellPage
     void ShowHero(HomeInfo h, string? label)
     {
         if (heroInfo == h && heroShown.Item9 == label) return;
-        var said = (h.Title, h.Context, h.Meta, h.Summary, h.InProgress, h.TimeLeft, h.Watched, h.InList, label);
+        var said = (h.Title, h.Context, h.Meta, h.Summary, h.InProgress, h.TimeLeft, h.Watched, h.InList, label, h.Item.LogoUrl);
         var same = heroInfo != null && said.Equals(heroShown);
         heroInfo = h;
         if (same)
@@ -410,16 +421,17 @@ sealed class HomeScreen : ShellPage
         }
         heroShown = said;
         var text = heroText.Next();
-        var title = Text.Label(h.Title, PleyType.HeroTitle, PleyColors.Fg, maxLines: 2, width: TextColumn);
-        title.VerticalAlignment = VerticalAlignment.Bottom;
-        title.SizeHeight = Ui.Dp(TitleBox);
+        // The title's name, or its logo (an episode's is its show's, as the name is).
+        var title = new TitleLogoView(images, h.Title, h.Item, (model.State.Value as HomeState.Ready)?.Origin ?? "", Shell.ReduceMotion);
         text.Add(title);
         if (label != null)
         {
-            // Why it is there, 12 dp above the title's first line (one line or two).
-            var lines = Math.Min(Ui.Dp(TitleBox), title.GetHeightForWidth(Ui.Dp(TextColumn)));
+            // Why it is there, 12 dp above the title's first line (one line or two) or its logo.
             var why = Text.Label(label.ToUpperInvariant(), PleyType.Label, new Color(PleyColors.Fg.R, PleyColors.Fg.G, PleyColors.Fg.B, 0.85f), width: TextColumn);
-            why.PositionY = Ui.Dp(TitleBox - 12 - PleyType.Label.Line) - lines;
+            // The title calls only while it is drawn; the label goes with it.
+            void Place() => why.PositionY = title.TopPx - Ui.Dp(12 + PleyType.Label.Line);
+            Place();
+            title.Moved = Place;
             text.Add(why);
         }
         float y = TitleBox;
