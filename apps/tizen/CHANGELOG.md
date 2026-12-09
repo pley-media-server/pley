@@ -28,6 +28,9 @@ describes how they are made.
   its tile shows how far it got.
 - Live TV no longer covers a channel's picture with the radio card when
   the TV's player doesn't say how big the picture is.
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE"), and in Turkish a subtitle titled "İNGİLİZCE SDH" is listed
+  as "İngilizce – SDH".
 
 ## [0.1.21] - 2026-12-06
 

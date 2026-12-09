@@ -136,6 +136,18 @@ export function smallFirst(text: string): string {
   return text.charAt(0).toLocaleLowerCase(shown.value) + text.slice(1);
 }
 
+/**
+ * `text` in small letters with Turkish's dotted and dotless i alike, for
+ * finding words whatever their case and the language they are in:
+ * "İSTANBUL", "Istanbul" and "ıstanbul" are all "istanbul". `toLowerCase`
+ * alone makes "İ" an "i" with a dot above, which a typed "i" doesn't find,
+ * and a keyboard without "ı" or "İ" types "i" or "I". It is as long as
+ * `text`, so where a word is in it is where it is in `text`.
+ */
+export function caseless(text: string): string {
+  return text.replace(/[İı]/g, "i").toLowerCase();
+}
+
 // ---- counting
 
 export type PluralForm = "one" | "few" | "many" | "other";
