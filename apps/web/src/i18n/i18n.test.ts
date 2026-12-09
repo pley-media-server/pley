@@ -175,6 +175,25 @@ describe("pickLanguage", () => {
     }
   });
 
+  it("writes dates and numbers the Turkish way in Turkish, the percent sign first", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["tr-TR", "en-US"], configurable: true });
+    try {
+      await setLanguage("tr");
+      expect(currentLocale()).toBe("tr-TR");
+      expect(document.documentElement.lang).toBe("tr");
+      expect(formatDate("2023-04-01")).toBe("1 Nis 2023");
+      // A decimal comma, thousands grouped by a dot, and "%50".
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
+      expect((1234).toLocaleString(currentLocale())).toBe("1.234");
+      expect(i18n.t("requests.download.progress", { percent: 50 })).toBe("İndiriliyor: %50");
+      expect(i18n.t("format.episodes", { count: 1 })).toBe("1 bölüm");
+      expect(i18n.t("format.episodes", { count: 5 })).toBe("5 bölüm");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
   it("loads the words pages bring with them in a language shown later too", async () => {
     // The test setup asked for them, as the settings' route does; French doesn't have them yet.
     i18n.removeResourceBundle("fr", "settings");
@@ -197,6 +216,9 @@ describe("pickLanguage", () => {
     expect(supportedLanguage("de-AT")).toBe("de");
     expect(supportedLanguage("de_CH")).toBe("de");
     expect(languageMark("de")).toBe("DE");
+    expect(supportedLanguage("tr-TR")).toBe("tr");
+    expect(supportedLanguage("TR_cy")).toBe("tr");
+    expect(languageMark("tr")).toBe("TR");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });
