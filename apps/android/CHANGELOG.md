@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+On phones and tablets:
+
+- A show's season menu is wide enough for its seasons, rather than writing
+  each one a letter a line under its episode count.
+
 ## [0.1.26] - 2026-12-09
 
 ### Fixed

@@ -377,6 +377,9 @@ private val FIELD_HEIGHT = 56.dp
 /** Where the gap for a select's label starts along its top edge. */
 private val NOTCH_START = 12.dp
 
+/** The text size above which the season menu puts a season's episode count under its title. */
+private const val STACKED_FONT_SCALE = 1.3f
+
 /**
  * The season picker over the episode list (design spec §3.4, §4.4): a
  * tonal pill opening the show's seasons, with "8 episodes" at the right.
@@ -404,12 +407,33 @@ internal fun SeasonPicker(seasons: SeasonsSection, actions: PageActions, modifie
                     Spacer(Modifier.width(8.dp))
                     Icon(PleyIcons.ChevronDown, contentDescription = choose, size = 20.dp, tint = PleyColors.Fg)
                 }
-                ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = PleyColors.Surface2) {
+                // As wide as its seasons and their counts, not as the pill: a menu as narrow as
+                // "Season 2" wrapped each title a letter a line under its count. A menu is 280 dp
+                // at most, so in large text the count goes under the title, which keeps the width.
+                val stacked = LocalDensity.current.fontScale > STACKED_FONT_SCALE
+                ExposedDropdownMenu(
+                    expanded = open,
+                    onDismissRequest = { open = false },
+                    matchAnchorWidth = false,
+                    containerColor = PleyColors.Surface2,
+                ) {
                     CarSizedWindow {
                         seasons.seasons.forEach { season ->
+                            val count: (@Composable () -> Unit)? = season.episodes?.let {
+                                { Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = PleyColors.Muted) }
+                            }
                             DropdownMenuItem(
-                                text = { Text(season.title, style = MaterialTheme.typography.bodyLarge) },
-                                trailingIcon = season.episodes?.let { { Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = PleyColors.Muted) } },
+                                text = {
+                                    if (stacked && count != null) {
+                                        Column {
+                                            Text(season.title, style = MaterialTheme.typography.bodyLarge)
+                                            count()
+                                        }
+                                    } else {
+                                        Text(season.title, style = MaterialTheme.typography.bodyLarge)
+                                    }
+                                },
+                                trailingIcon = count.takeUnless { stacked },
                                 leadingIcon = {
                                     Box(Modifier.size(20.dp)) {
                                         if (season.id == seasons.selected) Icon(PleyIcons.Check, contentDescription = null, size = 20.dp, tint = PleyColors.Accent)
