@@ -20,6 +20,11 @@ const STILL_DOWNLOADS: usize = 4;
 pub struct ShowMeta {
     pub title: String,
     pub original_title: Option<String>,
+    /// ISO 639-1, when the source says.
+    pub original_language: Option<String>,
+    /// Its title logos; `None` from a source that has none to give (TVmaze),
+    /// which leaves a logo found elsewhere.
+    pub logos: Option<Vec<crate::logos::Candidate>>,
     pub summary: Option<String>,
     pub year: Option<i64>,
     /// First air date, `YYYY-MM-DD`.
@@ -70,6 +75,18 @@ impl ShowMeta {
 
     pub fn episode(&self, season: i64, number: i64) -> Option<&EpisodeMeta> {
         self.episodes.iter().find(|e| e.season == season && e.number == number)
+    }
+
+    /// What the show's title logo is picked from, its logos taken.
+    pub fn logo_offer(&mut self) -> crate::logos::Offer {
+        let logos = self.logos.take();
+        crate::logos::Offer {
+            complete: logos.is_some(),
+            title: self.title.clone(),
+            original_title: self.original_title.clone(),
+            original_language: self.original_language.clone(),
+            logos: logos.unwrap_or_default(),
+        }
     }
 }
 

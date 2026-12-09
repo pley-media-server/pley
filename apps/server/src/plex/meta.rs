@@ -484,7 +484,16 @@ pub fn item_node(
         }
     }
 
-    // Children elements.
+    // Children elements. The title logo, as Plex lists it: a movie's or
+    // show's own, a season's or an episode's show's.
+    if let Some(logo) = plex_image(summary.logo_url.as_deref(), "clearLogo") {
+        let alt = match kind {
+            "season" => row.parent_title.as_deref(),
+            "episode" => row.grandparent_title.as_deref(),
+            _ => Some(row.title.as_str()),
+        };
+        node.push(Node::new("Image").opt("alt", alt).attr("type", "clearLogo").attr("url", logo));
+    }
     if detail.media && is_leaf(kind) {
         for file in files {
             let previews = extras.is_some_and(|e| e.previews.contains(&file.id));

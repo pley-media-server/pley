@@ -12,6 +12,11 @@ describes how they are made.
 ### Added
 
 - Audiobook libraries sort by author, each author's books by series.
+- A movie's or show's page and Home's banner show its title logo when it
+  has one; an administrator picks another with Choose title logo. Logos
+  come from TMDB, else TheTVDB or fanart.tv (with its key), and a
+  `clearlogo.png` beside the media wins over them; Plex and Jellyfin apps
+  and tools see and set them too.
 
 ### Changed
 

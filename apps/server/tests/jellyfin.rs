@@ -613,6 +613,28 @@ async fn pictures_and_matches_through_the_editing_endpoints() {
     assert_eq!(jf_upload(app, &indexed, &manager, "image/png", big.into_bytes()).await, StatusCode::NO_CONTENT);
     assert_eq!(as_manager(Method::DELETE, indexed, None).await.status, StatusCode::NO_CONTENT);
 
+    // A show's title logo: its Logo, its episodes' parent's, see-through.
+    let (show, pilot) = (app.jf_item(w.show), app.jf_item(w.pilot));
+    let mut logo = Vec::new();
+    image::RgbaImage::from_fn(30, 10, |x, _| image::Rgba([240, 200, 0, if x < 15 { 255 } else { 0 }]))
+        .write_to(&mut std::io::Cursor::new(&mut logo), image::ImageFormat::Png)
+        .unwrap();
+    let logo_uri = format!("/Items/{show}/Images/Logo");
+    assert_eq!(jf_upload(app, &logo_uri, &manager, "image/png", logo.clone()).await, StatusCode::NO_CONTENT);
+    let pilots = format!("/Items/{pilot}/Images/Logo");
+    assert_eq!(jf_upload(app, &pilots, &manager, "image/png", logo).await, StatusCode::BAD_REQUEST, "the show's");
+    let tag = app.jf_json(&format!("/Items/{show}"), admin).await["ImageTags"]["Logo"].clone();
+    assert!(tag.is_string(), "{tag}");
+    let episode = app.jf_json(&format!("/Items/{pilot}"), admin).await;
+    assert_eq!((&episode["ParentLogoItemId"], &episode["ParentLogoImageTag"]), (&json!(show), &tag));
+    assert_eq!(episode["ImageTags"].get("Logo"), None);
+    let served = app.jf(Method::GET, &format!("{logo_uri}?tag={}", tag.as_str().unwrap()), admin, None).await;
+    assert_eq!(served.status, StatusCode::OK);
+    assert_eq!(served.headers["content-type"], "image/png");
+    assert_eq!(app.jf(Method::GET, &pilots, admin, None).await.status, StatusCode::OK, "the show's, for an episode");
+    assert_eq!(as_manager(Method::DELETE, logo_uri, None).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(app.jf_json(&format!("/Items/{show}"), admin).await["ImageTags"].get("Logo"), None);
+
     // Without a TMDB key: no pictures to choose from, nor matches.
     let remote = as_manager(Method::GET, format!("/Items/{film}/RemoteImages?type=Primary"), None).await;
     assert_eq!(remote.body, json!({"Images": [], "TotalRecordCount": 0, "Providers": []}));

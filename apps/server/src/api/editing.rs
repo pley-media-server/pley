@@ -71,7 +71,7 @@ pub async fn edit(
             }
             _ => return Err(AppError::bad_request(format!("unsupported value for '{field}'"))),
         };
-        if matches!(field.as_str(), "poster" | "backdrop" | "thumb") {
+        if matches!(field.as_str(), "poster" | "backdrop" | "thumb" | "logo") {
             return Err(AppError::bad_request("use the artwork endpoints to change pictures"));
         }
         if overrides::BOOK_FIELDS.contains(&field.as_str()) && row.kind != "audiobook" {
@@ -233,9 +233,14 @@ pub async fn rematch(
     Ok(Json(detail(&state, user.id, id).await?))
 }
 
-fn artwork_kind(kind: &str) -> ApiResult<&str> {
+/// Artwork `kind` of an item of `item_kind`, as its column is named: a
+/// poster, a backdrop, a thumbnail, or a movie's or show's title logo.
+fn artwork_kind(item_kind: &str, kind: &str) -> ApiResult<&'static str> {
     match kind {
-        "poster" | "backdrop" | "thumb" => Ok(kind),
+        "poster" => Ok("poster"),
+        "backdrop" => Ok("backdrop"),
+        "thumb" => Ok("thumb"),
+        "logo" if matches!(item_kind, "movie" | "show") => Ok("logo"),
         _ => Err(AppError::not_found("unknown artwork kind")),
     }
 }
@@ -246,7 +251,7 @@ pub async fn artwork_options(
     Path((id, kind)): Path<(i64, String)>,
 ) -> ApiResult<Json<Vec<ArtworkCandidate>>> {
     let row = item_or_404(&state, user.id, id).await?;
-    let kind = artwork_kind(&kind)?;
+    let kind = artwork_kind(&row.kind, &kind)?;
     if row.kind == "audiobook" {
         // A book's only picture is its cover.
         if kind != "poster" {
@@ -273,17 +278,18 @@ pub async fn choose_artwork(
     Json(body): Json<ChooseArtwork>,
 ) -> ApiResult<Json<ItemDetail>> {
     let row = item_or_404(&state, user.id, id).await?;
-    let kind = artwork_kind(&kind)?;
+    let kind = artwork_kind(&row.kind, &kind)?;
     let bytes = state.metadata.download_artwork(&body.url).await.map_err(|e| AppError::bad_request(e.to_string()))?;
-    let blob = store_picture(&state, bytes.into()).await?;
-    overrides::set(&state.db, id, &[(kind.to_owned(), Some(blob))]).await?;
+    let blob = store_artwork(&state, kind, bytes.into()).await?;
+    set_artwork(&state, id, kind, blob).await?;
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
     Ok(Json(detail(&state, user.id, id).await?))
 }
 
 const UPLOAD_MAX_BYTES: usize = 25 * 1024 * 1024;
 
-/// Upload a picture (raw body) as the item's poster, backdrop or thumbnail.
+/// Upload a picture (raw body) as the item's poster, backdrop, thumbnail or
+/// title logo.
 pub async fn upload_artwork(
     State(state): State<AppState>,
     AdminUser(user): AdminUser,
@@ -291,11 +297,62 @@ pub async fn upload_artwork(
     body: Bytes,
 ) -> ApiResult<Json<ItemDetail>> {
     let row = item_or_404(&state, user.id, id).await?;
-    let kind = artwork_kind(&kind)?.to_owned();
-    let blob = store_picture(&state, body).await?;
-    overrides::set(&state.db, id, &[(kind, Some(blob))]).await?;
+    let kind = artwork_kind(&row.kind, &kind)?;
+    let blob = store_artwork(&state, kind, body).await?;
+    set_artwork(&state, id, kind, blob).await?;
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
     Ok(Json(detail(&state, user.id, id).await?))
+}
+
+/// Picture `blob` chosen by hand as item `id`'s artwork `kind`. A title logo
+/// is measured at once, for apps to make room for it.
+pub(crate) async fn set_artwork(state: &AppState, id: i64, kind: &str, blob: String) -> ApiResult<()> {
+    overrides::set(&state.db, id, &[(kind.to_owned(), Some(blob))]).await?;
+    if kind == "logo" {
+        crate::logos::measure(&state.db, &state.store, Some(id)).await;
+    }
+    Ok(())
+}
+
+/// Stores a picture chosen or uploaded as artwork `kind`: a title logo as
+/// [`store_logo`] does, any other as [`store_picture`] does.
+pub(crate) async fn store_artwork(state: &AppState, kind: &str, body: Bytes) -> ApiResult<String> {
+    if kind == "logo" { store_logo(state, body).await } else { store_picture(state, body).await }
+}
+
+/// Logos are stored at most this wide: twice the widest any app draws one.
+const LOGO_MAX_WIDTH: u32 = 1920;
+
+/// Stores an uploaded title logo, re-encoded: a PNG while any of it is
+/// see-through, as a logo is drawn over pictures, else a JPEG. Wider ones
+/// are scaled down to [`LOGO_MAX_WIDTH`]. Returns its reference.
+async fn store_logo(state: &AppState, body: Bytes) -> ApiResult<String> {
+    if body.is_empty() || body.len() > UPLOAD_MAX_BYTES {
+        return Err(AppError::bad_request("pictures must be smaller than 25 MB"));
+    }
+    let _decoding = crate::images::UPLOAD_DECODES.acquire().await.map_err(|e| AppError::Internal(e.into()))?;
+    let (bytes, ext) = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, &'static str), AppError> {
+        let img =
+            crate::images::decode(&body).map_err(|_| AppError::bad_request("that file is not a supported picture"))?;
+        let img = if img.width() > LOGO_MAX_WIDTH {
+            img.resize(LOGO_MAX_WIDTH, u32::MAX, image::imageops::FilterType::Lanczos3)
+        } else {
+            img
+        };
+        let mut out = Vec::new();
+        let encoded = if crate::images::see_through(&img) {
+            img.to_rgba8().write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).map(|()| "png")
+        } else {
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 92)
+                .encode_image(&img.to_rgb8())
+                .map(|()| "jpg")
+        };
+        let ext = encoded.map_err(|e| AppError::Internal(anyhow::anyhow!("encoding picture: {e}")))?;
+        Ok((out, ext))
+    })
+    .await
+    .map_err(|e| AppError::Internal(e.into()))??;
+    state.store.put(&bytes, ext).await.map_err(|e| AppError::Internal(e.into()))
 }
 
 /// Stores an uploaded picture, re-encoded as JPEG: only real pictures get
@@ -340,14 +397,13 @@ pub async fn reset_artwork(
     Path((id, kind)): Path<(i64, String)>,
 ) -> ApiResult<StatusCode> {
     let row = item_or_404(&state, user.id, id).await?;
-    let kind = artwork_kind(&kind)?;
-    reset_picture(&state, id, &row.kind, row.library_id, kind).await?;
+    reset_picture(&state, id, &row.kind, row.library_id, &kind).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Picture `kind` (poster, backdrop or thumb) of item `id`, of `item_kind`
-/// in library `library_id`, goes back to the automatic one: the file's own
-/// or the metadata source's, found again after the answer.
+/// Picture `kind` (poster, backdrop, thumb or logo) of item `id`, of
+/// `item_kind` in library `library_id`, goes back to the automatic one: the
+/// file's own or the metadata source's, found again after the answer.
 pub(crate) async fn reset_picture(
     state: &AppState,
     id: i64,
@@ -355,10 +411,12 @@ pub(crate) async fn reset_picture(
     library_id: i64,
     kind: &str,
 ) -> ApiResult<()> {
-    let kind = artwork_kind(kind)?;
+    let kind = artwork_kind(item_kind, kind)?;
     overrides::set(&state.db, id, &[(kind.to_owned(), None)]).await?;
-    // `kind` is one of three column names.
-    sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE items SET {kind} = NULL, updated_at = ? WHERE id = ?")))
+    // `kind` is one of four column names. A title logo is looked for again
+    // (`logo_at`): by the refresh, else by the next scan's.
+    let again = if kind == "logo" { ", logo_at = NULL" } else { "" };
+    sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE items SET {kind} = NULL{again}, updated_at = ? WHERE id = ?")))
         .bind(now())
         .bind(id)
         .execute(&state.db.write)

@@ -1196,6 +1196,9 @@ impl Scanner {
         // Scanning rewrites titles of unmatched items and local artwork; NFO
         // files win, and hand edits over them.
         crate::overrides::apply_library(&self.db, library_id).await?;
+        // Title logos that came from local files or hand edits just now get
+        // their shape, for apps to make room for them.
+        crate::logos::measure(&self.db, &self.store, None).await;
         writing += phase.elapsed();
         self.events.send(ServerEvent::LibraryChanged { library_id });
         phases.write = writing;
@@ -2434,7 +2437,7 @@ fn subtitle_changes(files: Vec<(i64, PathBuf, String)>, sidecars: &Sidecars) -> 
 /// library `?1` (of those in the JSON array `?2` only, unless it's null).
 /// An audiobook's file is its first part's.
 const ARTWORK_ROWS: &str = concat!(
-    "SELECT i.id, i.kind, i.path, i.idx, i.poster, i.backdrop, i.thumb, p.path AS parent_path,
+    "SELECT i.id, i.kind, i.path, i.idx, i.poster, i.backdrop, i.thumb, i.logo, p.path AS parent_path,
         CASE WHEN i.kind = 'audiobook'
              THEN (SELECT f.path FROM media_files f JOIN items c ON c.id = f.item_id
                    WHERE c.parent_id = i.id ORDER BY ",
@@ -2455,6 +2458,7 @@ struct ArtworkRow {
     poster: Option<String>,
     backdrop: Option<String>,
     thumb: Option<String>,
+    logo: Option<String>,
     parent_path: Option<String>,
     file_path: Option<String>,
 }
@@ -2468,21 +2472,26 @@ struct ArtworkChange {
     poster: Swap,
     backdrop: Swap,
     thumb: Swap,
+    logo: Swap,
 }
 
 impl ArtworkChange {
     async fn save(&self, conn: &mut SqliteConnection, now: i64) -> sqlx::Result<()> {
+        // A local title logo that went leaves the title's logo to be looked
+        // for again online (`logo_at`).
         let mut query = sqlx::query(
             "UPDATE items SET
-                poster = CASE WHEN ? AND poster IS ? THEN ? ELSE poster END,
-                backdrop = CASE WHEN ? AND backdrop IS ? THEN ? ELSE backdrop END,
-                thumb = CASE WHEN ? AND thumb IS ? THEN ? ELSE thumb END,
-                updated_at = ?
-             WHERE id = ?",
+                poster = CASE WHEN ?1 AND poster IS ?2 THEN ?3 ELSE poster END,
+                backdrop = CASE WHEN ?4 AND backdrop IS ?5 THEN ?6 ELSE backdrop END,
+                thumb = CASE WHEN ?7 AND thumb IS ?8 THEN ?9 ELSE thumb END,
+                logo = CASE WHEN ?10 AND logo IS ?11 THEN ?12 ELSE logo END,
+                logo_at = CASE WHEN ?10 AND logo IS ?11 AND ?12 IS NULL THEN NULL ELSE logo_at END,
+                updated_at = ?13
+             WHERE id = ?14",
         );
         // Each picture only changes if it is still what the scan saw: an edit
         // or a metadata refresh meanwhile wins.
-        for swap in [&self.poster, &self.backdrop, &self.thumb] {
+        for swap in [&self.poster, &self.backdrop, &self.thumb, &self.logo] {
             let (before, after) = swap.clone().unwrap_or_default();
             query = query.bind(swap.is_some()).bind(before).bind(after);
         }
@@ -2589,6 +2598,18 @@ fn artwork_changes(rows: Vec<ArtworkRow>, sidecars: &Sidecars, covers: &dyn Fn(&
             }
             _ => (None, None, None),
         };
+        // A title logo, Kodi's `clearlogo.png`: only a picture that can be
+        // see-through.
+        let logo_in =
+            |dir: &str, bases: &[String]| sidecars.see_through_image(Path::new(dir), bases).map(|path| path_str(&path));
+        let logo = match row.kind.as_str() {
+            "movie" => file_dir
+                .as_deref()
+                .and_then(|dir| logo_in(dir, &file_stem_bases(&["-clearlogo", "-logo"])))
+                .or_else(|| row.path.as_deref().and_then(|p| logo_in(p, &strings(&["clearlogo", "logo"])))),
+            "show" => row.path.as_deref().and_then(|p| logo_in(p, &strings(&["clearlogo", "logo"]))),
+            _ => None,
+        };
 
         // An audiobook's local pictures are only the ones found for it: one
         // its folder gave it before the folder was found to be another
@@ -2616,8 +2637,9 @@ fn artwork_changes(rows: Vec<ArtworkRow>, sidecars: &Sidecars, covers: &dyn Fn(&
             poster: decide(&row.poster, poster),
             backdrop: decide(&row.backdrop, backdrop),
             thumb: decide(&row.thumb, thumb),
+            logo: decide(&row.logo, logo),
         };
-        if change.poster.is_some() || change.backdrop.is_some() || change.thumb.is_some() {
+        if change.poster.is_some() || change.backdrop.is_some() || change.thumb.is_some() || change.logo.is_some() {
             changes.push(change);
         }
     }

@@ -453,10 +453,17 @@ async fn refresh(
 }
 
 /// Pley's picture kind for Jellyfin's image type of an item: a poster is
-/// `Primary` (an episode's still), a backdrop `Backdrop`, a frame `Thumb`.
+/// `Primary` (an episode's still), a backdrop `Backdrop`, a frame `Thumb`,
+/// a movie's or show's title logo `Logo`.
 fn picture_kind(row: &ItemRow, image: &str) -> JfResult<&'static str> {
-    super::items::artwork_kind(&row.kind, &image.to_ascii_lowercase())
-        .ok_or_else(|| JfError::BadRequest(format!("Pley keeps no {image} pictures")))
+    match super::items::artwork_kind(&row.kind, &image.to_ascii_lowercase()) {
+        // A season's or an episode's is its show's.
+        Some("logo") if !matches!(row.kind.as_str(), "movie" | "show") => {
+            Err(JfError::BadRequest("only movies and shows have a title logo".into()))
+        }
+        Some(kind) => Ok(kind),
+        None => Err(JfError::BadRequest(format!("Pley keeps no {image} pictures"))),
+    }
 }
 
 /// The item `id` whose pictures are changed: a title. A playlist shows its
@@ -521,6 +528,7 @@ async fn remote_images(
         let jellyfin_type = match image.to_ascii_lowercase().as_str() {
             "backdrop" => "Backdrop",
             "thumb" => "Thumb",
+            "logo" => "Logo",
             _ => "Primary",
         };
         let found =
@@ -548,7 +556,7 @@ async fn remote_images(
 #[serde(rename_all = "PascalCase")]
 struct ImageProviderInfo {
     name: &'static str,
-    supported_images: [&'static str; 3],
+    supported_images: [&'static str; 4],
 }
 
 /// `GET /Items/{id}/RemoteImages/Providers`: TMDB, while it has a key.
@@ -562,14 +570,14 @@ async fn image_providers(
     let providers = state
         .metadata
         .tmdb_enabled()
-        .then_some(ImageProviderInfo { name: TMDB, supported_images: ["Primary", "Backdrop", "Thumb"] });
+        .then_some(ImageProviderInfo { name: TMDB, supported_images: ["Primary", "Backdrop", "Thumb", "Logo"] });
     Ok(Json(providers.into_iter().collect()))
 }
 
 /// Sets picture `kind` of `row` to the stored picture `blob`, kept through
 /// refreshes, as Pley's editor does.
 async fn set_picture(state: &AppState, row: &ItemRow, kind: &str, blob: String) -> JfResult<StatusCode> {
-    overrides::set(&state.db, row.id, &[(kind.to_owned(), Some(blob))]).await?;
+    crate::api::editing::set_artwork(state, row.id, kind, blob).await?;
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
     Ok(StatusCode::NO_CONTENT)
 }
@@ -588,7 +596,7 @@ async fn download_image(
     let kind = picture_kind(&row, q.get("type").unwrap_or("Primary"))?;
     let url = q.get("imageUrl").ok_or_else(|| JfError::BadRequest("name the picture (imageUrl)".into()))?;
     let bytes = state.metadata.download_artwork(url).await.map_err(|e| JfError::BadRequest(e.to_string()))?;
-    let blob = crate::api::editing::store_picture(&state, bytes.into()).await?;
+    let blob = crate::api::editing::store_artwork(&state, kind, bytes.into()).await?;
     set_picture(&state, &row, kind, blob).await
 }
 
@@ -613,7 +621,7 @@ async fn upload_image(
 ) -> JfResult<StatusCode> {
     let row = picture_item(&state, &jellyfin, &user, &id).await?;
     let kind = picture_kind(&row, &image)?;
-    let blob = crate::api::editing::store_picture(&state, picture_bytes(&body)).await?;
+    let blob = crate::api::editing::store_artwork(&state, kind, picture_bytes(&body)).await?;
     set_picture(&state, &row, kind, blob).await
 }
 

@@ -118,6 +118,13 @@ its console window, or signing out.
   artist's folder (`artist.jpg`, `folder.jpg`, `fanart.jpg`) win. Saving a
   key looks up again the artists MusicBrainz knows that miss a picture or
   background. When fanart.tv doesn't answer, the next scan asks it again.
+- Movies and shows get their title logo, the title drawn as a picture that
+  apps show in place of the plain title, from TMDB, or TheTVDB for shows it
+  describes. With a fanart.tv key, a title they have none for gets
+  fanart.tv's. Only a logo in the metadata language, one without words, or
+  one in the original language for a title shown by its original name is
+  taken; otherwise apps show the plain title. A `clearlogo.png` beside the
+  title wins (see [API.md](API.md#title-logos)).
 - Audiobooks are looked up on Open Library by their title and writer, for
   a summary, year and cover. Books whose files carry an Audible ASIN tag
   (`asin`, as Libation and OpenAudible write it) are looked up by it on
@@ -135,7 +142,8 @@ data from TVmaze is licensed
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). TV metadata
 from TheTVDB; please consider adding missing information or subscribing.
 Music data from MusicBrainz is public domain (CC0); covers from the Cover Art
-Archive and artists' pictures from fanart.tv belong to their owners. Open
+Archive, and artists' pictures and title logos from fanart.tv, belong to
+their owners. Open
 Library's data is public domain (CC0); audiobook data and covers from Audnexus
 belong to their owners.
 

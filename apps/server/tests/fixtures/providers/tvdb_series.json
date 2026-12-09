@@ -88,6 +88,42 @@
         "score": 200,
         "width": 758,
         "height": 140
+      },
+      {
+        "id": 70007,
+        "image": "https://artworks.thetvdb.com/banners/v4/series/290001/clearlogo/fra.png",
+        "language": "fra",
+        "type": 23,
+        "score": 90,
+        "width": 800,
+        "height": 310
+      },
+      {
+        "id": 70008,
+        "image": "https://artworks.thetvdb.com/banners/v4/series/290001/clearlogo/eng.png",
+        "language": "eng",
+        "type": 23,
+        "score": 40,
+        "width": 800,
+        "height": 310
+      },
+      {
+        "id": 70009,
+        "image": "https://artworks.thetvdb.com/banners/v4/series/290001/clearlogo/textless.png",
+        "language": null,
+        "type": 23,
+        "score": 60,
+        "width": 760,
+        "height": 300
+      },
+      {
+        "id": 70010,
+        "image": "https://artworks.thetvdb.com/banners/v4/series/290001/clearart/eng.png",
+        "language": "eng",
+        "type": 22,
+        "score": 99,
+        "width": 1000,
+        "height": 562
       }
     ],
     "companies": [

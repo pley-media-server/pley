@@ -12,6 +12,7 @@ use crate::auth::{AdminUser, AuthUser};
 use crate::catalog::{self, ItemDetail, ItemRow, ItemSummary};
 use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
+use crate::images::On;
 use crate::library::scanner::remux_candidate;
 use crate::state::AppState;
 use crate::streams;
@@ -427,6 +428,7 @@ struct ArtworkPaths {
     poster: Option<String>,
     backdrop: Option<String>,
     thumb: Option<String>,
+    logo: Option<String>,
     parent_id: Option<i64>,
 }
 
@@ -437,19 +439,22 @@ pub async fn image(
     Query(query): Query<HashMap<String, String>>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
-    if !matches!(kind.as_str(), "poster" | "backdrop" | "thumb") {
+    if !matches!(kind.as_str(), "poster" | "backdrop" | "thumb" | "logo") {
         return Err(AppError::not_found("unknown image kind"));
     }
     if !catalog::is_visible(&state.db, user.id, id).await? {
         return Err(AppError::not_found(format!("item {id} not found")));
     }
     let width = query.get("w").and_then(|w| w.parse::<u32>().ok()).filter(|w| *w > 0);
-    artwork(&state, id, &kind, width, query.contains_key("v"), &headers).await
+    // The tone of the app's theme, for a title logo: dark unless it says.
+    let on = query.get("on").and_then(|on| On::parse(on)).unwrap_or(On::Dark);
+    artwork_on(&state, id, &kind, width, on, query.contains_key("v"), &headers).await
 }
 
-/// An item's `poster`, `backdrop` or `thumb` at `width` (or as it is), for a
-/// caller that checked it may be seen; `versioned`: asked for at an address
-/// that changes with the artwork.
+/// An item's `poster`, `backdrop`, `thumb` or `logo` at `width` (or as it
+/// is), for a caller that checked it may be seen; `versioned`: asked for at
+/// an address that changes with the artwork. A logo is made to show on a
+/// dark screen, as apps that can't say otherwise have.
 pub(crate) async fn artwork(
     state: &AppState,
     id: i64,
@@ -458,8 +463,25 @@ pub(crate) async fn artwork(
     versioned: bool,
     headers: &HeaderMap,
 ) -> ApiResult<Response> {
+    artwork_on(state, id, kind, width, On::Dark, versioned, headers).await
+}
+
+/// As [`artwork`], a logo made to show on a screen of tone `on`.
+async fn artwork_on(
+    state: &AppState,
+    id: i64,
+    kind: &str,
+    width: Option<u32>,
+    on: On,
+    versioned: bool,
+    headers: &HeaderMap,
+) -> ApiResult<Response> {
     let path = resolve_artwork(state, id, kind).await?;
-    let image = state.images.load(&path, width).await?;
+    let image = if kind == "logo" {
+        state.images.load_toned(&path, width, on).await?
+    } else {
+        state.images.load(&path, width).await?
+    };
     if headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()) == Some(image.etag.as_str()) {
         return Ok(StatusCode::NOT_MODIFIED.into_response());
     }
@@ -480,7 +502,7 @@ pub(crate) async fn resolve_artwork(state: &AppState, id: i64, kind: &str) -> Ap
     let mut current = id;
     for _ in 0..3 {
         let row: ArtworkPaths =
-            sqlx::query_as("SELECT kind, poster, backdrop, thumb, parent_id FROM items WHERE id = ?")
+            sqlx::query_as("SELECT kind, poster, backdrop, thumb, logo, parent_id FROM items WHERE id = ?")
                 .bind(current)
                 .fetch_optional(&state.db.read)
                 .await?
@@ -488,7 +510,9 @@ pub(crate) async fn resolve_artwork(state: &AppState, id: i64, kind: &str) -> Ap
         let existing = match kind {
             "poster" => row.poster.clone(),
             "backdrop" => row.backdrop.clone(),
-            _ => row.thumb.clone(),
+            "thumb" => row.thumb.clone(),
+            "logo" => row.logo.clone(),
+            _ => return Err(AppError::not_found("unknown image kind")),
         };
         if let Some(path) = existing.and_then(|r| state.store.path(&r)).filter(|p| p.is_file()) {
             return Ok(path);
@@ -507,7 +531,11 @@ pub(crate) async fn resolve_artwork(state: &AppState, id: i64, kind: &str) -> Ap
                 }
                 return Err(AppError::not_found("no artwork"));
             }
-            ("poster", "season" | "episode" | "track" | "part" | "extra") | ("backdrop", _) => match row.parent_id {
+            // A season or an episode shows its show's title logo; an extra
+            // has a title of its own.
+            ("poster", "season" | "episode" | "track" | "part" | "extra")
+            | ("backdrop", _)
+            | ("logo", "season" | "episode") => match row.parent_id {
                 Some(parent) => current = parent,
                 None => break,
             },

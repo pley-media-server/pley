@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use anyhow::{Context, bail};
 use futures::StreamExt;
+use parking_lot::Mutex;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -50,8 +51,11 @@ macro_rules! undescribed_episode {
 /// update, say) goes through them over a few scans, without asking a
 /// source for all of them at once.
 pub(crate) const LOOKED_UP_AGAIN: i64 = 50;
+/// Title logos looked for after a scan, of titles matched before logos were
+/// fetched: a large library gets them over a few scans.
+const LOGOS_BACKFILLED: i64 = 500;
 use crate::people;
-use crate::providers::{Endpoints, ProviderError, Providers, TvSource};
+use crate::providers::{Endpoints, ProviderError, Providers, TvSource, fanart};
 use crate::settings::SettingsStore;
 use crate::store::{self, Store};
 use crate::util::{composed, normalize_key, now, sort_title};
@@ -142,6 +146,25 @@ struct Images {
     backdrops: Vec<ImageInfo>,
     #[serde(default)]
     stills: Vec<ImageInfo>,
+    #[serde(default)]
+    logos: Vec<ImageInfo>,
+}
+
+impl Images {
+    /// The title logos, as PNGs.
+    fn logo_candidates(&self) -> Vec<crate::logos::Candidate> {
+        self.logos
+            .iter()
+            .map(|i| crate::logos::Candidate {
+                url: crate::logos::tmdb_url(IMAGES, &i.file_path),
+                language: i.iso_639_1.clone(),
+                region: None,
+                width: i.width,
+                votes: i.vote_average,
+                vector: i.file_path.ends_with(".svg"),
+            })
+            .collect()
+    }
 }
 
 #[derive(Deserialize)]
@@ -165,6 +188,7 @@ struct Named {
 struct MovieDetails {
     title: Option<String>,
     original_title: Option<String>,
+    original_language: Option<String>,
     overview: Option<String>,
     tagline: Option<String>,
     vote_average: Option<f64>,
@@ -181,6 +205,7 @@ struct MovieDetails {
     credits: Option<people::Credits>,
     #[serde(default)]
     belongs_to_collection: Option<crate::collections::TmdbCollection>,
+    images: Option<Images>,
 }
 
 #[derive(Deserialize)]
@@ -206,6 +231,7 @@ struct Certification {
 struct TvDetails {
     name: Option<String>,
     original_name: Option<String>,
+    original_language: Option<String>,
     overview: Option<String>,
     tagline: Option<String>,
     vote_average: Option<f64>,
@@ -221,6 +247,19 @@ struct TvDetails {
     aggregate_credits: Option<people::AggregateCredits>,
     #[serde(default)]
     created_by: Vec<people::Creator>,
+    images: Option<Images>,
+}
+
+/// What a title logo is picked from (backfill): a movie's or show's titles,
+/// its original language and its pictures.
+#[derive(Deserialize)]
+struct LogoDetails {
+    #[serde(alias = "name")]
+    title: Option<String>,
+    #[serde(alias = "original_name")]
+    original_title: Option<String>,
+    original_language: Option<String>,
+    images: Option<Images>,
 }
 
 /// Just the credits of a show (backfill).
@@ -469,13 +508,15 @@ impl MetadataAgent {
         }
         let total = items.len() as u64;
         if total == 0 {
+            self.backfill_logos(lib.id).await;
             return Ok(());
         }
         tracing::info!("fetching metadata for {total} {kind}s in library {}", lib.name);
         let mut done = 0u64;
+        let fanart = &self.providers.fanart_pass();
         let mut stream = futures::stream::iter(items.into_iter().map(|item| async move {
             let id = item.id;
-            let result = self.refresh_candidate(item).await;
+            let result = self.refresh_candidate(item, fanart).await;
             // Written here rather than in the loop below: while the loop
             // waits, the stream is not polled, and another refresh in it may
             // hold the (single) write connection.
@@ -507,6 +548,7 @@ impl MetadataAgent {
             }
         }
         self.backfill_credits(Some(lib.id)).await;
+        self.backfill_logos(lib.id).await;
         Ok(())
     }
 
@@ -584,6 +626,132 @@ impl MetadataAgent {
                 Ok(()) | Err(TmdbError::NotFound) => {}
                 Err(TmdbError::Unauthorized) => return,
                 Err(TmdbError::Other(err)) => tracing::debug!("cast and crew of item {id} failed: {err:#}"),
+            }
+        }
+    }
+
+    /// Title logos of movies and shows matched before logos were fetched, or
+    /// to be looked for again (a source didn't answer, the title changed):
+    /// one request each to their source (and fanart.tv's when none fits),
+    /// the newest first, [`LOGOS_BACKFILLED`] a scan. Not those whose logo
+    /// was chosen by hand or is a local file, which no source changes.
+    pub async fn backfill_logos(&self, library_id: i64) {
+        // Movies and shows from TMDB, shows from TheTVDB; TVmaze has no logos.
+        let tmdb = self.tmdb_enabled();
+        let shows_from = match self.providers.tv_source() {
+            Some(TvSource::Tmdb) if tmdb => "tmdb",
+            Some(TvSource::Tvdb) => "tvdb",
+            _ => "",
+        };
+        if !tmdb && shows_from.is_empty() {
+            return;
+        }
+        let _running = self.backfill.lock().await;
+        let items: Vec<(i64, String, Option<i64>, String)> = match sqlx::query_as(
+            "SELECT id, kind, tmdb_id, title FROM items
+             WHERE library_id = ?1 AND logo_at IS NULL AND metadata_at > 0 AND metadata_locked = 0
+               AND (logo IS NULL OR logo LIKE 'blob:%')
+               AND NOT EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = items.id AND o.field = 'logo')
+               AND ((kind = 'movie' AND ?2 AND tmdb_id IS NOT NULL)
+                 OR (kind = 'show' AND ((?3 = 'tmdb' AND tmdb_id IS NOT NULL) OR (?3 = 'tvdb' AND tvdb_id IS NOT NULL))))
+             ORDER BY added_at DESC LIMIT ?4",
+        )
+        .bind(library_id)
+        .bind(tmdb)
+        .bind(shows_from)
+        .bind(LOGOS_BACKFILLED)
+        .fetch_all(&self.db.read)
+        .await
+        {
+            Ok(items) => items,
+            Err(err) => {
+                tracing::warn!("title logos backfill: {err}");
+                return;
+            }
+        };
+        if items.is_empty() {
+            return;
+        }
+        tracing::info!("looking for the title logos of {} items", items.len());
+        let language = self.logo_language();
+        let languages = self.image_languages();
+        let fanart = &self.providers.fanart_pass();
+        let mut stream = futures::stream::iter(items.into_iter().map(|(id, kind, tmdb_id, title)| {
+            let (language, languages) = (&language, &languages);
+            async move {
+                let offer = match (kind.as_str(), tmdb_id) {
+                    ("show", _) if shows_from == "tvdb" => self.providers.show_logos(id).await.map_err(TmdbError::from),
+                    (_, Some(tmdb_id)) => {
+                        let path = if kind == "movie" { format!("/movie/{tmdb_id}") } else { format!("/tv/{tmdb_id}") };
+                        let query =
+                            [("append_to_response", "images".into()), ("include_image_language", languages.clone())];
+                        match self.get::<LogoDetails>(&path, &query).await {
+                            Ok(details) => Ok(self.logo_offer(&path, details, &title).await),
+                            Err(err) => Err(err),
+                        }
+                    }
+                    _ => Err(TmdbError::NotFound),
+                };
+                let result = match offer {
+                    Ok(mut offer) => {
+                        self.fanart_logos(id, &mut offer, fanart).await;
+                        crate::logos::settle(&self.db, &self.store, id, language, &offer)
+                            .await
+                            .map_err(TmdbError::Other)
+                    }
+                    Err(err) => Err(err),
+                };
+                // Gone from its source: nothing to look for until it is
+                // matched again. Written here, while the stream is polled
+                // (see `refresh_library`).
+                if matches!(result, Err(TmdbError::NotFound)) {
+                    let _ = sqlx::query("UPDATE items SET logo_at = ? WHERE id = ?")
+                        .bind(now())
+                        .bind(id)
+                        .execute(&self.db.write)
+                        .await;
+                }
+                (id, result)
+            }
+        }))
+        .buffer_unordered(LOOKUPS);
+        while let Some((id, result)) = stream.next().await {
+            match result {
+                Ok(()) | Err(TmdbError::NotFound) => {}
+                Err(TmdbError::Unauthorized) => return,
+                Err(TmdbError::Other(err)) => tracing::debug!("title logo of item {id} failed: {err:#}"),
+            }
+        }
+    }
+
+    /// fanart.tv's title logos added to `offer` for movie or show `item_id`
+    /// when none of its own fits the title the item shows: one request,
+    /// asked in `pass` (with fanart.tv's key, when one is set).
+    async fn fanart_logos(&self, item_id: i64, offer: &mut crate::logos::Offer, pass: &Mutex<fanart::Pass>) {
+        let item = match crate::logos::automatic(&self.db, item_id).await {
+            Ok(Some(item)) => item,
+            Ok(None) => return,
+            Err(err) => {
+                tracing::debug!("title logo of item {item_id}: {err}");
+                return;
+            }
+        };
+        // No logo stands for a title other than the source's (edited by hand
+        // or by an NFO file), and one that fits is enough.
+        if normalize_key(&item.title) != normalize_key(&offer.title)
+            || crate::logos::pick(offer, &self.logo_language(), &item.title).is_some()
+        {
+            return;
+        }
+        let title = match item.kind.as_str() {
+            "movie" => item.tmdb_id.map(fanart::TitleId::Movie),
+            _ => item.tvdb_id.map(fanart::TitleId::Show),
+        };
+        if let Some(title) = title {
+            match self.providers.fanart_logos(pass, title).await {
+                Some(logos) => offer.logos.extend(logos),
+                // A logo of fanart.tv's that fits may be there still.
+                None => offer.complete = false,
             }
         }
     }
@@ -689,25 +857,89 @@ impl MetadataAgent {
         .await?;
         let Some(item) = item else { return Ok(false) };
         let movie = item.kind == "movie";
-        self.refresh_candidate(item).await.map_err(|e| anyhow::anyhow!(e.to_string()))?;
+        let fanart = self.providers.fanart_pass();
+        self.refresh_candidate(item, &fanart).await.map_err(|e| anyhow::anyhow!(e.to_string()))?;
         Ok(movie)
     }
 
-    async fn refresh_candidate(&self, item: Candidate) -> Result<(), TmdbError> {
+    /// Fetch `item`'s metadata, fanart.tv asked in `fanart` for a title logo
+    /// its source has none for.
+    async fn refresh_candidate(&self, item: Candidate, fanart: &Mutex<fanart::Pass>) -> Result<(), TmdbError> {
         let id = item.id;
-        match item.kind.as_str() {
+        let logo = match item.kind.as_str() {
             "movie" => self.refresh_movie(&item).await?,
             "show" => match self.providers.tv_source() {
-                Some(source @ (TvSource::Tvmaze | TvSource::Tvdb)) => self.providers.refresh_show(source, id).await?,
+                Some(source @ (TvSource::Tvmaze | TvSource::Tvdb)) => {
+                    Some(self.providers.refresh_show(source, id).await?)
+                }
                 _ => self.refresh_show(&item).await?,
             },
-            "artist" | "album" => self.providers.refresh_music_item(id).await?,
-            "audiobook" => self.providers.refresh_book_item(id).await?,
+            "artist" | "album" => {
+                self.providers.refresh_music_item(id).await?;
+                None
+            }
+            "audiobook" => {
+                self.providers.refresh_book_item(id).await?;
+                None
+            }
             _ => return Ok(()),
-        }
+        };
         // NFO files win over whatever was just fetched, and hand edits over
         // them.
-        crate::overrides::apply_tree(&self.db, id).await.map_err(|e| TmdbError::Other(e.into()))
+        crate::overrides::apply_tree(&self.db, id).await.map_err(|e| TmdbError::Other(e.into()))?;
+        // The logo last: it stands for the title the item shows after them.
+        if let Some(mut offer) = logo {
+            self.fanart_logos(id, &mut offer, fanart).await;
+            crate::logos::settle(&self.db, &self.store, id, &self.logo_language(), &offer)
+                .await
+                .map_err(TmdbError::Other)?;
+        }
+        Ok(())
+    }
+
+    /// The metadata language as a title logo is picked for it, with its
+    /// region (`zh-TW`): see [`crate::logos::ranked`].
+    fn logo_language(&self) -> String {
+        self.settings.get().metadata_language.clone()
+    }
+
+    /// The metadata language as pictures are tagged with it (`fr` for `fr-FR`).
+    fn image_language(&self) -> String {
+        self.settings.get().metadata_language.split(['-', '_']).next().unwrap_or("en").to_owned()
+    }
+
+    /// The languages pictures are asked for in: the metadata language's,
+    /// English and none. Without them TMDB answers only the request's.
+    fn image_languages(&self) -> String {
+        format!("{},en,null", self.image_language())
+    }
+
+    /// What a title logo is picked from for TMDB title `path` (`/movie/{id}`,
+    /// `/tv/{id}`), with the logos already fetched. Logos in the original
+    /// language are asked for only when none of those fit and the original
+    /// title is the one shown: one more request, rarely.
+    async fn logo_offer(&self, path: &str, details: LogoDetails, fallback_title: &str) -> crate::logos::Offer {
+        let title = details.title.filter(|t| !t.is_empty()).unwrap_or_else(|| fallback_title.to_owned());
+        let mut offer = crate::logos::Offer {
+            complete: true,
+            original_title: details.original_title.filter(|o| !o.is_empty() && *o != title),
+            title,
+            original_language: details.original_language.filter(|l| !l.is_empty()),
+            logos: details.images.as_ref().map(Images::logo_candidates).unwrap_or_default(),
+        };
+        let language = self.image_language();
+        if crate::logos::pick(&offer, &self.logo_language(), &offer.title).is_none()
+            && let Some(original) = crate::logos::wants_original(&offer, &[&language, "en"])
+        {
+            match self.get::<Images>(&format!("{path}/images"), &[("include_image_language", original)]).await {
+                Ok(more) => offer.logos.extend(more.logo_candidates()),
+                Err(err) => {
+                    tracing::debug!("logos of {path} in its original language: {err}");
+                    offer.complete = false;
+                }
+            }
+        }
+        offer
     }
 
     /// TMDB results for a title, best first ("Fix match").
@@ -848,7 +1080,7 @@ impl MetadataAgent {
         self.providers.book_covers(item_id).await
     }
 
-    /// Posters, backdrops or episode stills TMDB has for an item.
+    /// Posters, backdrops, episode stills or title logos TMDB has for an item.
     pub async fn artwork_candidates(&self, item_id: i64, kind: &str) -> anyhow::Result<Vec<ArtworkCandidate>> {
         #[allow(clippy::type_complexity)]
         let row: Option<(String, Option<i64>, Option<i64>, Option<i64>, Option<i64>)> = sqlx::query_as(
@@ -894,14 +1126,24 @@ impl MetadataAgent {
             "poster" => images.posters,
             "backdrop" => images.backdrops,
             "thumb" => images.stills,
+            "logo" if matches!(item_kind.as_str(), "movie" | "show") => images.logos,
             _ => bail!("unknown artwork kind"),
         };
-        let preview = if kind == "poster" { "w342" } else { "w780" };
+        let preview = match kind {
+            "poster" => "w342",
+            "logo" => "w300",
+            _ => "w780",
+        };
         let mut out: Vec<ArtworkCandidate> = list
             .into_iter()
             .map(|i| ArtworkCandidate {
-                url: format!("{IMAGES}/original{}", i.file_path),
-                preview_url: format!("{IMAGES}/{preview}{}", i.file_path),
+                // TMDB's SVG logos as PNGs: Pley serves no SVG.
+                url: crate::logos::tmdb_url(IMAGES, &i.file_path),
+                preview_url: crate::logos::tmdb_url(IMAGES, &i.file_path).replacen(
+                    "/original/",
+                    &format!("/{preview}/"),
+                    1,
+                ),
                 width: i.width,
                 height: i.height,
                 language: i.iso_639_1,
@@ -1039,7 +1281,7 @@ impl MetadataAgent {
         Ok(best_match(&results.results, title, year))
     }
 
-    async fn refresh_movie(&self, item: &Candidate) -> Result<(), TmdbError> {
+    async fn refresh_movie(&self, item: &Candidate) -> Result<Option<crate::logos::Offer>, TmdbError> {
         let tmdb_id = match item.tmdb_id {
             Some(id) => id,
             None => {
@@ -1053,8 +1295,15 @@ impl MetadataAgent {
                 }
             }
         };
-        let details: MovieDetails =
-            self.get(&format!("/movie/{tmdb_id}"), &[("append_to_response", "release_dates,credits".into())]).await?;
+        let mut details: MovieDetails = self
+            .get(
+                &format!("/movie/{tmdb_id}"),
+                &[
+                    ("append_to_response", "release_dates,credits,images".into()),
+                    ("include_image_language", self.image_languages()),
+                ],
+            )
+            .await?;
         let region = self.region();
         // The region's certification, else the US's, with its country.
         let (certification, country) = details
@@ -1073,6 +1322,13 @@ impl MetadataAgent {
         let poster = self.artwork(item.poster.as_deref(), details.poster_path.as_deref(), "w780").await;
         let backdrop = self.artwork(item.backdrop.as_deref(), details.backdrop_path.as_deref(), "w1280").await;
         let title = details.title.clone().unwrap_or_else(|| item.title.clone());
+        let logo = LogoDetails {
+            title: Some(title.clone()),
+            original_title: details.original_title.clone(),
+            original_language: details.original_language.take(),
+            images: details.images.take(),
+        };
+        let logo = self.logo_offer(&format!("/movie/{tmdb_id}"), logo, &title).await;
         let genres: Vec<String> = details.genres.iter().map(|g| g.name.clone()).collect();
         let age = certification
             .as_deref()
@@ -1120,10 +1376,10 @@ impl MetadataAgent {
         if let Err(err) = crate::collections::link_tmdb(&self.db, &self.store, item.id, collection).await {
             tracing::warn!("collection of item {} not updated: {err:#}", item.id);
         }
-        Ok(())
+        Ok(Some(logo))
     }
 
-    async fn refresh_show(&self, item: &Candidate) -> Result<(), TmdbError> {
+    async fn refresh_show(&self, item: &Candidate) -> Result<Option<crate::logos::Offer>, TmdbError> {
         let tmdb_id = match item.tmdb_id {
             Some(id) => id,
             None => match self.find_show(item).await? {
@@ -1131,10 +1387,13 @@ impl MetadataAgent {
                 None => self.search(true, &item.title, item.year).await?.ok_or(TmdbError::NotFound)?,
             },
         };
-        let details: TvDetails = self
+        let mut details: TvDetails = self
             .get(
                 &format!("/tv/{tmdb_id}"),
-                &[("append_to_response", "external_ids,content_ratings,aggregate_credits".into())],
+                &[
+                    ("append_to_response", "external_ids,content_ratings,aggregate_credits,images".into()),
+                    ("include_image_language", self.image_languages()),
+                ],
             )
             .await?;
         let region = self.region();
@@ -1153,6 +1412,13 @@ impl MetadataAgent {
         let poster = self.artwork(item.poster.as_deref(), details.poster_path.as_deref(), "w780").await;
         let backdrop = self.artwork(item.backdrop.as_deref(), details.backdrop_path.as_deref(), "w1280").await;
         let title = details.name.clone().unwrap_or_else(|| item.title.clone());
+        let logo = LogoDetails {
+            title: Some(title.clone()),
+            original_title: details.original_name.clone(),
+            original_language: details.original_language.take(),
+            images: details.images.take(),
+        };
+        let logo = self.logo_offer(&format!("/tv/{tmdb_id}"), logo, &title).await;
         let genres: Vec<String> = details.genres.iter().map(|g| g.name.clone()).collect();
         let age = rating.as_deref().and_then(|r| crate::ratings::age(country.as_deref(), crate::ratings::Kind::Tv, r));
         sqlx::query(sqlx::AssertSqlSafe(format!(
@@ -1289,7 +1555,7 @@ impl MetadataAgent {
             .execute(&self.db.write)
             .await
             .map_err(|e| TmdbError::Other(e.into()))?;
-        Ok(())
+        Ok(Some(logo))
     }
 
     /// The TMDB picture `remote` as a stored reference, unless the item has

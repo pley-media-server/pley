@@ -2663,46 +2663,9 @@ fn made_fit(bytes: &[u8]) -> anyhow::Result<Option<Vec<u8>>> {
 }
 
 /// A logo drawn dark on nothing (black lettering, a navy badge) is lost on
-/// the apps' dark screens: its lightness is turned around, black becoming
-/// white and navy light blue, colors keeping their hue. `None` for any
-/// other logo: one on a background of its own already shows.
+/// the apps' dark screens: made light ([`crate::images::toned`]).
 fn lightened(img: &image::DynamicImage) -> Option<image::RgbaImage> {
-    if !img.color().has_alpha() {
-        return None;
-    }
-    let mut rgba = img.to_rgba8();
-    // Judged on a small copy: as cheap whatever the logo's size.
-    let sample = image::imageops::thumbnail(&rgba, 64, 64);
-    let (mut clear, mut solid, mut dark) = (0usize, 0usize, 0usize);
-    for p in sample.pixels() {
-        match p[3] {
-            0..32 => clear += 1,
-            32..160 => {}
-            _ => {
-                solid += 1;
-                // Dim and with no bright channel: a strong red isn't dark on black.
-                let luma = 0.2126 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.0722 * f32::from(p[2]);
-                if luma < 0.3 * 255.0 && p[0].max(p[1]).max(p[2]) < 140 {
-                    dark += 1;
-                }
-            }
-        }
-    }
-    let total = sample.pixels().len();
-    // A tenth of it see-through, and most of what shows dark.
-    if clear * 10 < total || solid == 0 || dark * 10 < solid * 7 {
-        return None;
-    }
-    for p in rgba.pixels_mut() {
-        // Lightness turned around with hue and saturation kept: each channel
-        // moves by 255 − max − min (HSL keeps its chroma).
-        let (max, min) = (p[0].max(p[1]).max(p[2]), p[0].min(p[1]).min(p[2]));
-        let shift = 255 - i16::from(max) - i16::from(min);
-        for c in &mut p.0[..3] {
-            *c = (i16::from(*c) + shift).clamp(0, 255) as u8;
-        }
-    }
-    Some(rgba)
+    crate::images::toned(img, crate::images::On::Dark)
 }
 
 struct Listed {

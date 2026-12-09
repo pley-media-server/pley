@@ -290,6 +290,10 @@ pub struct Item {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parent_thumb_image_tag: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent_logo_item_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent_logo_image_tag: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub primary_image_aspect_ratio: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
@@ -713,6 +717,19 @@ pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
     {
         item.parent_thumb_item_id = Some(item_id(show));
         item.parent_thumb_image_tag = Some(tag(row.grandparent_updated_at.unwrap_or(0)));
+    }
+    // The title logo: a movie's or show's own, a season's or an episode's
+    // show's.
+    match row.logo_of {
+        Some(owner) if owner == row.id => {
+            item.image_tags.insert("Logo", own_tag.clone());
+        }
+        Some(owner) => {
+            let version = if Some(owner) == row.parent_id { row.parent_updated_at } else { row.grandparent_updated_at };
+            item.parent_logo_item_id = Some(item_id(owner));
+            item.parent_logo_image_tag = Some(tag(version.unwrap_or(0)));
+        }
+        None => {}
     }
     item.primary_image_aspect_ratio = Some(match kind {
         "episode" | "extra" => 16.0 / 9.0,

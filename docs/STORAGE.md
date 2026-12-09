@@ -29,13 +29,15 @@ are only read, never moved or changed.
   logs/pley.log         the server log, then pley.log.1 to .3 (10 MB each)
 ```
 
-- **Pictures** (downloaded artwork, uploads, embedded album covers, people's
-  photos) are stored once however many items use them. The database refers
-  to them as `blob:<sha256>.<ext>`, never by absolute path, so you can move
-  or remount the data folder (Docker). Downloads remember their URL, so a
-  refresh that finds the same URL reuses the stored copy. Local artwork
-  (`poster.jpg`, `fanart.jpg`, `cover.jpg`, …) is referenced by its path and
-  always wins.
+- **Pictures** (downloaded artwork and title logos, uploads, embedded album
+  covers, people's photos) are stored once however many items use them. The
+  database refers to them as `blob:<sha256>.<ext>`, never by absolute path,
+  so you can move or remount the data folder (Docker). Downloads remember
+  their URL, so a refresh that finds the same URL reuses the stored copy.
+  Local artwork (`poster.jpg`, `fanart.jpg`, `cover.jpg`, `clearlogo.png`,
+  …) is referenced by its path and wins over a download. A title logo is
+  kept as a PNG while it is see-through, and the database keeps its width
+  over its height beside it (`logo_aspect`).
 - **Generated files** are named by the media file's fingerprint (its
   OpenSubtitles hash: size plus a checksum of its first and last 64 KiB), so
   they follow a file that is moved or renamed. A changed file gets a new one.

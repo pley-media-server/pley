@@ -461,7 +461,8 @@ impl Store {
         let queries = [
             "SELECT poster FROM items WHERE poster LIKE 'blob:%'
              UNION SELECT backdrop FROM items WHERE backdrop LIKE 'blob:%'
-             UNION SELECT thumb FROM items WHERE thumb LIKE 'blob:%'",
+             UNION SELECT thumb FROM items WHERE thumb LIKE 'blob:%'
+             UNION SELECT logo FROM items WHERE logo LIKE 'blob:%'",
             "SELECT value FROM item_overrides WHERE value LIKE 'blob:%'",
             "SELECT poster FROM collections WHERE poster LIKE 'blob:%'
              UNION SELECT backdrop FROM collections WHERE backdrop LIKE 'blob:%'

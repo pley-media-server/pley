@@ -469,11 +469,12 @@ async fn collection_named(state: &AppState, library_id: i64, title: &str) -> sql
 }
 
 /// The override field of the picture a path names (`posters`, `poster`, …).
-/// Themes, logos and square art, which Pley keeps none of, answer `400`.
+/// Themes and square art, which Pley keeps none of, answer `400`.
 fn artwork_field(name: &str) -> PlexResult<&'static str> {
     match name {
         "posters" | "poster" | "thumbs" | "thumb" => Ok("poster"),
         "arts" | "art" => Ok("backdrop"),
+        "clearLogos" | "clearLogo" => Ok("logo"),
         _ => match pictures::unkept(name) {
             Some(what) => Err(PlexError::BadRequest(format!("Pley keeps no {what}"))),
             None => Err(PlexError::NotFound),
@@ -487,22 +488,26 @@ struct Target {
     library_id: i64,
     /// An episode's poster is its still, as Plex shows it.
     episode: bool,
+    /// A movie or a show, which alone have a title logo.
+    titled: bool,
 }
 
 /// What `key` names, for a picture. Playlists show their first entry's
 /// picture and keep none of their own.
 async fn picture_target(state: &AppState, user: &AuthUser, key: i64) -> PlexResult<Target> {
     let target = Key::of(key);
-    let (library_id, episode) = match target {
+    let (library_id, kind) = match target {
         Key::Item(id) => {
             let row: (i64, String) = sqlx::query_as("SELECT library_id, kind FROM items WHERE id = ?")
                 .bind(id)
                 .fetch_optional(&state.db.read)
                 .await?
                 .ok_or(PlexError::NotFound)?;
-            (row.0, row.1 == "episode")
+            row
         }
-        Key::Collection(id) => (collections::library_of(&state.db, id).await?.ok_or(PlexError::NotFound)?, false),
+        Key::Collection(id) => {
+            (collections::library_of(&state.db, id).await?.ok_or(PlexError::NotFound)?, "collection".to_owned())
+        }
         Key::Playlist(id) => {
             crate::playlists::get_rows(&state.db, user, id).await?.ok_or(PlexError::NotFound)?;
             return Err(PlexError::BadRequest(
@@ -511,7 +516,20 @@ async fn picture_target(state: &AppState, user: &AuthUser, key: i64) -> PlexResu
         }
     };
     super::reachable(state, user, library_id).await?;
-    Ok(Target { key: target, library_id, episode })
+    Ok(Target {
+        key: target,
+        library_id,
+        episode: kind == "episode",
+        titled: matches!(kind.as_str(), "movie" | "show"),
+    })
+}
+
+/// `target` takes a picture of `field`: a title logo goes on a movie or show.
+fn takes(target: &Target, field: &str) -> PlexResult<()> {
+    if field == "logo" && !target.titled {
+        return Err(PlexError::BadRequest("only movies and shows have a title logo".into()));
+    }
+    Ok(())
 }
 
 /// `POST /library/metadata/{key}/posters` (or `/arts`): the body as the
@@ -528,13 +546,14 @@ pub async fn upload_artwork(
         return Err(PlexError::NotFound);
     }
     let target = picture_target(&state, &admin, key).await?;
+    takes(&target, field)?;
     let body = match params.get("url").filter(|u| !u.is_empty()) {
         Some(url) => {
             state.metadata.download_artwork(url).await.map_err(|e| PlexError::BadRequest(e.to_string()))?.into()
         }
         None => body,
     };
-    let blob = crate::api::editing::store_picture(&state, body).await.map_err(PlexError::from)?;
+    let blob = crate::api::editing::store_artwork(&state, field, body).await.map_err(PlexError::from)?;
     set_artwork_blob(&state, &target, field, blob).await
 }
 
@@ -553,7 +572,12 @@ pub async fn choose_artwork(
     }
     let url = params.get("url").filter(|u| !u.is_empty()).ok_or(PlexError::BadRequest("`url` is missing".into()))?;
     let target = picture_target(&state, &admin, key).await?;
-    let kind = if field == "poster" { pictures::Kind::Poster } else { pictures::Kind::Art };
+    takes(&target, field)?;
+    let kind = match field {
+        "poster" => pictures::Kind::Poster,
+        "logo" => pictures::Kind::Logo,
+        _ => pictures::Kind::Art,
+    };
     match pictures::is_current(&state, &admin, key, kind, url).await? {
         Some(true) => return Ok(StatusCode::OK),
         Some(false) => {
@@ -562,7 +586,7 @@ pub async fn choose_artwork(
         None => {}
     }
     let bytes = state.metadata.download_artwork(url).await.map_err(|e| PlexError::BadRequest(e.to_string()))?;
-    let blob = crate::api::editing::store_picture(&state, bytes.into()).await.map_err(PlexError::from)?;
+    let blob = crate::api::editing::store_artwork(&state, field, bytes.into()).await.map_err(PlexError::from)?;
     set_artwork_blob(&state, &target, field, blob).await
 }
 
@@ -583,7 +607,7 @@ async fn set_artwork_blob(state: &AppState, target: &Target, field: &str, blob: 
     match target.key {
         Key::Item(id) => {
             let field = if field == "poster" && target.episode { "thumb" } else { field };
-            overrides::set(&state.db, id, &[(field.to_owned(), Some(blob))]).await?
+            crate::api::editing::set_artwork(state, id, field, blob).await?
         }
         // A poster set this way is the collection's own, as one uploaded in
         // Pley is.

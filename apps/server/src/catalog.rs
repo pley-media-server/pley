@@ -66,6 +66,12 @@ SELECT i.id, i.library_id, i.kind, i.title, i.sort_title, i.year, i.idx, i.disc,
        p.updated_at AS parent_updated_at,
        COALESCE(gp.poster IS NOT NULL, 0) AS grandparent_has_poster, COALESCE(gp.backdrop IS NOT NULL, 0) AS grandparent_has_backdrop,
        gp.updated_at AS grandparent_updated_at,
+       CASE WHEN i.logo IS NOT NULL THEN i.id
+            WHEN i.kind = 'season' AND p.logo IS NOT NULL THEN p.id
+            WHEN i.kind = 'episode' AND gp.logo IS NOT NULL THEN gp.id END AS logo_of,
+       CASE WHEN i.logo IS NOT NULL THEN i.logo_aspect
+            WHEN i.kind = 'season' AND p.logo IS NOT NULL THEN p.logo_aspect
+            WHEN i.kind = 'episode' AND gp.logo IS NOT NULL THEN gp.logo_aspect END AS logo_aspect,
        COALESCE(s.position_ms, 0) AS position_ms, COALESCE(s.watched, 0) AS watched,
        COALESCE(s.play_count, 0) AS play_count, s.last_played_at, s.rating AS user_rating,
        i.leaf_count, i.child_count, i.authors,
@@ -116,6 +122,11 @@ pub struct ItemRow {
     pub grandparent_has_poster: bool,
     pub grandparent_has_backdrop: bool,
     pub grandparent_updated_at: Option<i64>,
+    /// The item whose title logo this one shows: its own, or a season's or
+    /// an episode's show's.
+    pub logo_of: Option<i64>,
+    /// That logo's width over its height, once measured (0: unknown).
+    pub logo_aspect: Option<f64>,
     pub position_ms: i64,
     pub watched: bool,
     pub play_count: i64,
@@ -176,6 +187,14 @@ pub struct ItemSummary {
     pub backdrop_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thumb_url: Option<String>,
+    /// The title drawn as a picture (a movie's or show's; a season's or an
+    /// episode's show's), shown in place of the plain title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub logo_url: Option<String>,
+    /// The logo's width over its height, for room to be made for it before
+    /// it loads; absent until it is measured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub logo_aspect: Option<f64>,
     pub user_state: UserState,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub leaf_count: Option<i64>,
@@ -579,6 +598,18 @@ impl ItemRow {
             None
         };
         let thumb_url = matches!(self.kind.as_str(), "movie" | "episode" | "extra").then(|| own("thumb"));
+        let logo_url = self.logo_of.and_then(|of| {
+            let version = if of == self.id {
+                Some(self.updated_at)
+            } else if Some(of) == self.parent_id {
+                self.parent_updated_at
+            } else if Some(of) == self.grandparent_id {
+                self.grandparent_updated_at
+            } else {
+                None
+            };
+            Some(image_url(of, "logo", version?))
+        });
         let watched = match self.kind.as_str() {
             "show" | "season" | "audiobook" => {
                 let leaves = self.leaf_count.unwrap_or(0);
@@ -605,6 +636,8 @@ impl ItemRow {
             poster_url,
             backdrop_url,
             thumb_url,
+            logo_aspect: logo_url.is_some().then_some(self.logo_aspect).flatten().filter(|a| *a > 0.0),
+            logo_url,
             user_state: UserState {
                 position_ms: self.position_ms,
                 watched,
@@ -2178,6 +2211,8 @@ impl ItemRow {
             grandparent_has_poster: false,
             grandparent_has_backdrop: false,
             grandparent_updated_at: None,
+            logo_of: None,
+            logo_aspect: None,
             position_ms: 0,
             watched: false,
             play_count: 0,
@@ -2303,6 +2338,25 @@ mod tests {
         track.parent_id = Some(5);
         assert_eq!(track.to_summary().poster_url.as_deref(), Some("/api/items/5/images/poster?v=0"));
         assert_eq!(ItemRow::test_row(7, "artist", "Daft Punk").to_summary().poster_url, None);
+    }
+
+    #[test]
+    fn episodes_and_seasons_show_their_shows_title_logo() {
+        let mut show = ItemRow::test_row(1, "show", "Lost");
+        show.updated_at = 50;
+        assert_eq!(show.to_summary().logo_url, None);
+        (show.logo_of, show.logo_aspect) = (Some(1), Some(3.2));
+        let summary = show.to_summary();
+        assert_eq!(summary.logo_url.as_deref(), Some("/api/items/1/images/logo?v=50"));
+        assert_eq!(summary.logo_aspect, Some(3.2));
+        // An episode points at its show's, so one cached picture serves them all.
+        let mut episode = ItemRow::test_row(3, "episode", "Pilot");
+        (episode.parent_id, episode.grandparent_id) = (Some(2), Some(1));
+        (episode.parent_updated_at, episode.grandparent_updated_at) = (Some(60), Some(50));
+        (episode.logo_of, episode.logo_aspect) = (Some(1), Some(0.0));
+        let summary = episode.to_summary();
+        assert_eq!(summary.logo_url.as_deref(), Some("/api/items/1/images/logo?v=50"));
+        assert_eq!(summary.logo_aspect, None, "not measured: unknown");
     }
 
     #[test]

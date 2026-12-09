@@ -398,7 +398,7 @@ them.
 |---|---|
 | Server | `/`, `/identity`, `/servers`, `/accounts` (listed, never changed; to a token with `activity` every account but disabled ones, to others their own), `/myplex/account`, `/system`, `/prefs`, `/:/prefs` (`PUT` answers `403`: no token changes the server's settings), `/media/providers`, `/:/websockets/notifications`; `/clients`, `/devices`, `/activities`, `/butler` and `/updater/status` answer empty containers |
 | Sections | `/library`, `/library/sections` (`allowSync="1"` for a token with `manage`: Kometa takes a section without it for a read-only token), `/library/sections/{id}`, `…/all`, `…/albums`, `…/recentlyAdded` (newest first, by pages: a TV section's episodes, as Plex lists them, and with `type=2` its shows with the newest episodes, dated by them), `…/onDeck`, `…/search`, `…/firstCharacter`, `…/collections`, `…/{genre,year,decade,contentRating,studio,actor,director,writer,producer,label}` (filter choices), `…/prefs` (no settings; `PUT` answers `403`), `…/refresh` and `/library/sections/all/refresh` (`manage`; a section's `?path=` scans only that title's folder, see [Which tools work](#which-tools-work)); `…/emptyTrash` and `…/analyze` are accepted and change nothing |
-| Items | `/library/metadata/{id}` (up to 5,000 comma-separated ids, more than 500 by pages with `X-Plex-Container-Start` and `-Size`; a collection's or playlist's key answers as `/library/collections/{key}` or `/playlists/{key}` does, and `…/children`, its pictures and `…/refresh` reach it too), `…/extras` (trailers and other bonus material as `clip`s with the API's `extraType` and `subtype`), `…/children`, `…/allLeaves`, `…/grandchildren`, `…/related` ("More Like This" hub), `…/similar` (the same items), `…/thumb[/{version}]`, `…/art[/{version}]`, `…/posters` and `…/arts` (the picture shown, a `Photo` named `upload://…` when it was set by hand and `metadata://…` when it is the metadata agent's), `…/file?url=` (the picture a `Photo` names), `…/themes`, `…/clearLogos` and `…/squareArts` (none), `…/refresh` (`manage`) |
+| Items | `/library/metadata/{id}` (up to 5,000 comma-separated ids, more than 500 by pages with `X-Plex-Container-Start` and `-Size`; a collection's or playlist's key answers as `/library/collections/{key}` or `/playlists/{key}` does, and `…/children`, its pictures and `…/refresh` reach it too), `…/extras` (trailers and other bonus material as `clip`s with the API's `extraType` and `subtype`), `…/children`, `…/allLeaves`, `…/grandchildren`, `…/related` ("More Like This" hub), `…/similar` (the same items), `…/thumb[/{version}]`, `…/art[/{version}]`, `…/clearLogo[/{version}]` (the title logo, a season's and an episode's their show's; details name it in an `Image` of `type="clearLogo"`, as Plex does), `…/posters`, `…/arts` and `…/clearLogos` (the picture shown, a `Photo` named `upload://…` when it was set by hand and `metadata://…` when it is the metadata agent's), `…/file?url=` (the picture a `Photo` names), `…/themes` and `…/squareArts` (none), `…/refresh` (`manage`) |
 | Lists | `/library/all`, `/library/onDeck`, `/library/recentlyAdded` (newest first: a TV library's new episodes by their seasons, among the other libraries' newest titles, as Plex lists them; a season goes by when it was added, so an episode added to an older season is in its section's list, not here), `/hubs`, `/hubs/sections/{id}`, `/hubs/continueWatching/items`, `/hubs/sections/{id}/continueWatching/items`, `/hubs/sections/{id}/manage` (see [Hubs](#hubs)), `/hubs/home/recentlyAdded` (`type` and `sectionID` pick a kind and a section; a show is there by its newest episode and carries that episode's `addedAt`, as in Plex, so Tautulli's newsletter, which keeps what was added since it last ran, takes in a show with a new episode), `/hubs/search`, `/search`, `PUT /actions/removeFromContinueWatching?ratingKey=` (the movie, or the episode's show, leaves the user's Continue Watching until it is played again, as `DELETE /api/continue-watching/{id}`) |
 | Collections | `/library/sections/{id}/collections` (also `…/all?type=18`), `/library/collections/{id}` (`includePreferences=1`), `…/children`, `…/{thumb,art,composite}[/{version}]`, `PUT …/prefs`, `PUT …/items/{item}/move?after=`, `PUT …/refresh` (changes nothing: a collection has no metadata of its own to fetch); changes under [Editing](#editing). Pley's own four collections in each library (Recently Added and the like) aren't listed: they stand for Plex's built-in rows |
 | Playlists | `GET`/`POST /playlists` (`?type=&title=&uri=…/library/metadata/1,2`, or `smart=1&uri=…/library/sections/{id}/all?…` for a smart playlist of that listing; `?smart=0\|1` filters the list), `GET`/`PUT` (`?title.value=` or `?title=`)/`DELETE /playlists/{id}`, `GET`/`PUT /playlists/{id}/items` (`?uri=`), `DELETE /playlists/{id}/items/{playlistItemID}`, `PUT …/{playlistItemID}/move?after=`, `/playlists/{id}/composite/{version}` |
@@ -439,15 +439,17 @@ does:
 - Anything else answers `400` naming it, and nothing of that request is
   applied: the critic and audience ratings (Pley shows TMDB's), cast and
   crew, countries and other tags, added dates and editions.
-- Posters and backgrounds: `POST /library/metadata/{id}/posters` (or
-  `/arts`) with the picture as the body, or `?url=` and
-  `PUT /library/metadata/{id}/poster?url=` (or `/art`) with an HTTPS address
+- Posters, backgrounds and title logos: `POST /library/metadata/{id}/posters`
+  (or `/arts`, `/clearLogos`) with the picture as the body, or `?url=` and
+  `PUT /library/metadata/{id}/poster?url=` (or `/art`, `/clearLogo`) with an HTTPS address
   on TMDB, TheTVDB, TVmaze, the Cover Art Archive, fanart.tv
   (`assets.fanart.tv`), ThePosterDB or GitHub's raw files
   (`raw.githubusercontent.com`, where Kometa's own images are). Other
   addresses answer `400`, so the server is never sent into its own network.
   Either way the picture (25 MB at most) is re-encoded, keeping none of the
-  file's metadata but Kometa's overlay mark. A collection's key sets the
+  file's metadata but Kometa's overlay mark (a see-through logo stays a
+  PNG). Title logos are movies' and shows' alone: another kind's answers
+  `400`. A collection's key sets the
   collection's; a playlist's answers `400`, as a playlist shows its first
   entry's picture. An episode's poster is its
   still, as Plex shows it. Pley keeps one picture of each kind, the one
@@ -622,7 +624,7 @@ playback and sessions, editing, collections, playlists and play queues.
   search or history, and edits none of them.
 - Accounts: they are listed, never made, changed or deleted.
 - Collection modes (`collectionMode`): Pley has none.
-- Theme music, logos and square art: changes answer `400`.
+- Theme music and square art: changes answer `400`.
 - Artwork from addresses on other hosts (upload the file instead), and
   per-item preferences (`/prefs`).
 - Filters on descendants (`episode.title` on shows) and on `hdr`, `dovi`,
@@ -954,9 +956,9 @@ is an administrator, but edits nothing without `manage` too.
   `ProductionLocations`) answers `400` naming it, and nothing of that
   request is applied. Ids change by Fix Match. Other fields, read-only in
   Jellyfin too, are left as they are.
-- Titles' pictures (`Primary`, `Backdrop`, `Thumb`; an episode's
-  `Primary` is its still; collections' are set through the
-  Plex-compatible API): `GET /Items/{id}/RemoteImages?type=` lists TMDB's
+- Titles' pictures (`Primary`, `Backdrop`, `Thumb`, and a movie's or
+  show's `Logo`, its title logo; an episode's `Primary` is its still;
+  collections' are set through the Plex-compatible API): `GET /Items/{id}/RemoteImages?type=` lists TMDB's
   (none without a TMDB key), `POST /Items/{id}/RemoteImages/Download?type=&imageUrl=`
   takes one of them, or a picture on another host Pley takes pictures from
   ([Editing](#editing); others answer `400`), and
@@ -1002,7 +1004,7 @@ monitor Pley's address and the token as its API key.
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
 | Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |
-| Pictures | `GET|HEAD /Items/{id}/Images/{type}[/0]` (`Primary`, `Backdrop`, `Thumb`; `maxWidth`, `fillWidth`, `width`, `tag`) |
+| Pictures | `GET|HEAD /Items/{id}/Images/{type}[/0]` (`Primary`, `Backdrop`, `Thumb`, `Logo`: a season's and an episode's are their show's, named by `ParentLogoItemId` and `ParentLogoImageTag`; `maxWidth`, `fillWidth`, `width`, `tag`) |
 | Watch state | `POST|DELETE /UserPlayedItems/{id}`, `/UserFavoriteItems/{id}`, `/UserItems/{id}/Rating`; `GET|POST /UserItems/{id}/UserData`, and the `/Users/{id}/…` forms |
 | Playback | `GET|POST /Items/{id}/PlaybackInfo`, `/Videos/{id}/stream[.{container}]`, `/Audio/{id}/stream`, `/Audio/{id}/universal`, `/Items/{id}/Download`, `/Videos/{id}/master.m3u8`, `/Audio/{id}/master.m3u8`, `/Videos/{id}/{source}/Subtitles/{index}[/{ticks}]/Stream.{vtt|srt}`, `/Videos/{id}/Trickplay/{width}/{n}.jpg`, `/Videos/{id}/Trickplay/{width}/tiles.m3u8`, `DELETE /Videos/ActiveEncodings`, `/MediaSegments/{id}` |
 | Reports | `POST /Sessions/Playing`, `/Sessions/Playing/Progress`, `/Sessions/Playing/Stopped`, `/Sessions/Playing/Ping`; `GET /Sessions` (everyone's with `activity`, none otherwise) |
