@@ -50,14 +50,21 @@ def executebuiltin(command, wait=False):
     builtins.append(command)
 
 
-# Kodi's own settings, by name, as Settings.GetSettingValue answers them.
+# Kodi's own settings, by name, as Settings.GetSettingValue answers them;
+# what Settings.SetSettingValue was given, in order, changes them.
 setting_values = {}
+settings_set = []
 
 
 def executeJSONRPC(request):
     asked = json.loads(request)
     if asked.get("method") == "Settings.GetSettingValue":
         return json.dumps({"result": {"value": setting_values.get(asked["params"]["setting"])}})
+    if asked.get("method") == "Settings.SetSettingValue":
+        name, value = asked["params"]["setting"], asked["params"]["value"]
+        settings_set.append((name, value))
+        setting_values[name] = value
+        return json.dumps({"result": True})
     return '{"result": {"value": null}}'
 
 

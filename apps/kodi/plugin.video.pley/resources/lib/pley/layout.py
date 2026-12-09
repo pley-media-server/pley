@@ -436,6 +436,65 @@ def accent_chip_width(name_width: float) -> int:
     return int(round(20 + 40 + 16 + name_width + 28))
 
 
+# Subtitle style (subtitlestyle.py), a dialog of its own so that it opens
+# over Pley's window, Kodi's settings or a video alike. On top, the stage:
+# the foot of a picture, where the sample line sits as Kodi will draw
+# subtitles there; under it the title, its hint, a row of chips for each
+# setting, and the note on picture subtitles at the foot.
+STYLE_WINDOW = "pley-style.xml"
+STYLE_STAGE = 400  # the stage's height: Huge at Highest fits with room
+STYLE_STAGE_ART = 5010  # the playing title's backdrop, over the gradient
+STYLE_LINE = 5020  # the sample line's group, zoomed to the size in use
+STYLE_BOX = 5021
+# The words, and the outline's eight copies around them, in the regular
+# font and in the bold one (Kodi's Bold and Bold italic styles).
+STYLE_OUTLINE = tuple(range(5022, 5030))
+STYLE_FILL = 5030
+STYLE_OUTLINE_BOLD = tuple(range(5032, 5040))
+STYLE_FILL_BOLD = 5040
+STYLE_TITLE, STYLE_HINT, STYLE_NOTE = 5001, 5002, 5003
+STYLE_TITLE_TOP = STYLE_STAGE + 28
+STYLE_HINT_TOP = STYLE_TITLE_TOP + 68
+STYLE_ROWS_TOP = STYLE_TITLE_TOP + 132
+STYLE_ROW_PITCH = 100
+STYLE_CHIPS_X = GUTTER + 336  # after the rows' names, the longest included
+STYLE_CHIP = 76
+STYLE_ROWS = ("size", "background", "position", "brightness")
+STYLE_CHOICES = 4  # the most a row has
+# The sample line's words are drawn at this size and zoomed to the size in
+# use: Estuary has no font at each size Kodi draws subtitles in.
+STYLE_LINE_FONT, STYLE_LINE_BOLD, STYLE_LINE_EM = "font60", "font_MainMenu", 60
+STYLE_LINE_HEIGHT = 80  # Kodi's box: 1.15 lines of DejaVu Sans, 1.34 em
+# Home properties the line's XML reads: its words' colors, the outline's,
+# the shadow's, and "1" for the bold words.
+STYLE_COLORS = "pley.style.%s"
+
+
+def style_row(row: int) -> tuple:
+    """Row `row`'s group, its name, and its chips' grouplist."""
+    base = 5100 + row * 100
+    return base, base + 1, base + 2
+
+
+def style_chip(row: int, i: int) -> tuple:
+    """Chip `i` of row `row`: its group, button, fill, edge, focus ring,
+    words (in fg, and in on-accent for the one in use), and the swatch and
+    the swatch's edge (Brightness's)."""
+    base = 5110 + row * 100 + i * 10
+    return tuple(range(base, base + 9))
+
+
+def style_words_x(swatch: bool) -> int:
+    """Where a chip's words start: after 28, or after the swatch as on an
+    accent chip."""
+    return 20 + 40 + 16 if swatch else 28
+
+
+def style_chip_width(name_width: float, swatch: bool) -> int:
+    """A chip as wide as its words, with 28 after them."""
+    return int(round(style_words_x(swatch) + name_width + 28))
+
+
 # Signing in (signin.py, TvLinkScreen): the code in two halves, the steps
 # (the first only with a QR code, which the server draws), the QR code, and
 # a third note when the server requires two-step sign-in.

@@ -160,14 +160,55 @@ Tracks follow the profile, not Kodi's language settings.
   searches in the profile's subtitle language (not Kodi's), and the one
   you pick is added on the server and saved as the profile's choice.
 
-The add-on adds no controls to Kodi's player and changes none of Kodi's
-settings. Use Kodi's own:
+The add-on adds no controls to Kodi's player, and changes none of Kodi's
+settings but the subtitle style you pick. Use Kodi's own:
 
 - **Speed:** Play speed in the player's settings (0.8× to 1.5×). Kodi
   offers it only with Settings → Player → Videos → Sync playback to display
   on.
 - **Audio offset:** the player's audio settings.
-- **Subtitle look:** Settings → Player → Language.
+- **Subtitle font, colors and outline:** Settings → Player → Subtitles, at
+  Kodi's Expert settings level.
+
+### Subtitle style
+
+**Subtitle style** is in the profile's menu, under Audio and subtitles, and
+in the add-on's settings (Playback). Its page shows a line of subtitles over
+the foot of a picture (over a video, the video itself), as big and as high
+as Kodi draws them, and the choices of Pley's other apps:
+
+- **Size:** Small, Normal, Large, Huge.
+- **Background:** None (an outline) or Dark box.
+- **Position:** Bottom, Raised, Higher, Highest.
+- **Brightness:** 100 %, 85 %, 70 %, 55 %. It dims the words only (white at
+  85 % is `D9D9D9`), for HDR screens and dark rooms where white glares.
+
+A pick shows at once, and the page stays open. Up and Down land on the
+choice in use in the row above or below.
+
+- **Kodi's own settings:** Kodi draws subtitles itself, so the choices are
+  its settings on this Kodi (Settings → Player → Subtitles, which Kodi
+  shows at its Expert settings level): they hold for everything it plays,
+  and a change on either page shows on the other. The page writes a
+  setting only when you pick another choice: a value of your own that none
+  of them matches stays until you do. The sizes are Kodi's 32, 40, 50 and
+  64 (its own 42 is Normal), Dark box is its Box, and brightness its text
+  color, a color of your own keeping its hue.
+- **Positions** are Kodi's vertical margin, from its own 4.95 % (Bottom) to
+  14.95 %; a line kept at the top comes back to the foot. Kodi places
+  WebVTT, which text subtitles reach it as, by WebVTT's own rules unless
+  its Override styles covers positions, so Raised and above turn that on
+  too (Disabled becomes Positions, Styles becomes Styles and positions),
+  and the subtitles showing are opened again for it to take. It moves
+  styled subtitles (ASS) Kodi plays from other sources to the margin too.
+- **Not in the player's menu:** Kodi's player menus are Kodi's, and an
+  add-on can't add a row under Subtitle offset. Over a video, a key mapped
+  in Kodi's keymap to `RunPlugin(plugin://plugin.video.pley/?route=subtitle_style)`
+  opens the page there, the video under the sample line, and a pick
+  changes the video's subtitles at once.
+- **No Font:** Pley's fonts aren't Kodi's; Kodi's own setting chooses it.
+  The preview is drawn in the skin's font, widened to the width of Kodi's.
+- Picture subtitles (PGS, VobSub) keep their own look.
 
 ### Quality
 
@@ -659,8 +700,10 @@ window.
   does, at their drawn width.
 - **Discovery:** a broadcast of `pley?` to UDP port 7539
   (`discovery.py`, answered by `apps/server/src/discovery.rs`).
-- **The window:** one window (`window.py`) holds every screen.
-  `apps/kodi/skin.py` writes its XML from `resources/lib/pley/layout.py`;
+- **The window:** one window (`window.py`) holds every screen; Subtitle
+  style (`subtitlestyle.py`) is a dialog of its own, so it opens over the
+  window, Kodi's settings or a video alike.
+  `apps/kodi/skin.py` writes their XML from `resources/lib/pley/layout.py`;
   run `python apps/kodi/skin.py` after changing the layout, or the tests
   fail. `bun scripts/render-kodi-skin.mjs` renders its pictures from the
   Android app's icons, and `bun scripts/render-icons.mjs` the add-on's icon

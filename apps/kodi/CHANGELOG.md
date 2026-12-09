@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Subtitle style, in the profile's menu and the add-on's settings: size,
+  background, position and a new brightness, with a preview, saved in
+  Kodi's own subtitle settings.
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and

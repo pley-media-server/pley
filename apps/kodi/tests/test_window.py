@@ -6,7 +6,7 @@ import unittest
 
 import support  # noqa: F401
 from pley import layout as L
-from pley import window
+from pley import subtitlestyle, window
 
 BASE = "http://127.0.0.1:5000/s"
 EPISODE = {
@@ -843,16 +843,30 @@ class WindowTest(unittest.TestCase):
         window.kodi.xbmcaddon.settings["server_name"] = "Living room"
         self.addCleanup(window.kodi.xbmcaddon.settings.pop, "server_name", None)
         requests_off(self)
-        # The profile's menu: Choose a server, Audio and subtitles, Profile
-        # language, Appearance, Sign out.
-        with Dialogs(picks=[4], yes=[False]) as asked:
+        # The profile's menu: Choose a server, Audio and subtitles, Subtitle
+        # style, Profile language, Appearance, Sign out.
+        with Dialogs(picks=[5], yes=[False]) as asked:
             win.account()
         # Short: the question, the server, and Sign out to say yes.
         self.assertEqual(asked.asked, [("Sign out?", "You'll be signed out of Living room.", window.T("cancel"), window.T("sign_out"))])
         self.assertEqual(left, [])
-        with Dialogs(picks=[4], yes=[True]):
+        with Dialogs(picks=[5], yes=[True]):
             win.account()
         self.assertEqual(left, ["sign_out"])
+
+    def test_the_profiles_menu_opens_subtitle_style_over_the_page(self):
+        win = FakeWindow()
+        win.libraries = []
+        requests_off(self)
+        opened = []
+        real = subtitlestyle.open_page
+        subtitlestyle.open_page = lambda: opened.append(True)
+        self.addCleanup(setattr, subtitlestyle, "open_page", real)
+        # Under Audio and subtitles.
+        with Dialogs(picks=[2]) as asked:
+            win.account()
+        self.assertEqual(asked.shown[0][0][1:3], [window.T("tracks"), window.T("subtitle_style")])
+        self.assertEqual(opened, [True])
 
     def test_the_rail_fits_every_library_above_settings(self):
         # Entries 80 tall and 8 apart (the other TV apps' 40 and 4), nine of them over Settings.
@@ -1065,7 +1079,7 @@ class WindowTest(unittest.TestCase):
         red = "[COLOR %s](3)[/COLOR]" % window.requests.RED
         self.assertEqual(asked.shown[0][0], [
             window.T("discover"), window.T("requests_page") + " " + red, window.T("choose_server"), window.T("tracks"),
-            window.T("profile_language"), window.T("appearance"), window.T("sign_out"),
+            window.T("subtitle_style"), window.T("profile_language"), window.T("appearance"), window.T("sign_out"),
         ])
         # Kodi's own list of them, once the window has closed.
         self.assertEqual((left, win.listing), (["listing"], "plugin://plugin.video.pley/?route=requests"))
