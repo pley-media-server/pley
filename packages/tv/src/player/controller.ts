@@ -147,6 +147,8 @@ export interface PlayerState {
   pausedByRemote: boolean;
   subtitleOffsetMs: number;
   subtitleSync: boolean;
+  /** Text subtitles are on: their look (the Style panel) applies. Pictures keep their own, and Off has none. */
+  subtitleStyled: boolean;
   /** How fast it plays (1: normal), for this title; `speeds`: what the TV's player plays at, empty when only normal. */
   speed: number;
   speeds: readonly number[];
@@ -199,6 +201,7 @@ const initial = (): PlayerState => ({
   pausedByRemote: false,
   subtitleOffsetMs: 0,
   subtitleSync: false,
+  subtitleStyled: false,
   speed: 1,
   speeds: [],
   stoppedByServer: false,
@@ -446,6 +449,11 @@ export class PlaybackController {
       onFailed: () => this.notice(t("player.toasts.subtitlesNotLoaded")),
       onPicturesUnavailable: () => this.picturesFailed(),
     });
+  }
+
+  /** The item playing, as the server described it; `null` until it has. */
+  get playingItem(): ItemDetail | null {
+    return this.item;
   }
 
   get engine(): PlayerEngine | null {
@@ -2231,6 +2239,7 @@ export class PlaybackController {
       qualities,
       quality: auto ? automaticAt(autoNow) : this.quality.label,
       subtitleSync: syncable,
+      subtitleStyled: !!sub && !isPicture(sub),
       subtitleOffsetMs: this.offset,
     });
   }

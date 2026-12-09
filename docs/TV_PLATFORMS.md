@@ -87,10 +87,19 @@ until it has, asks "Who's watching?". What differs:
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on
   the TV.
-- **Settings → Subtitles and display:** size, background, font and
-  position (raised 5, 10 or 16 % of the height). A font is offered only if
-  the TV has a face for it. They are for text subtitles: picture subtitles
-  keep their own look.
+- **Subtitle style:** size, background, font, position (raised 5, 10 or
+  16 % of the height) and brightness (the text at 100, 85, 70 or 55 % of
+  white, for HDR sets and dark rooms; the outline and the box stay black).
+  A font is offered only if the TV has a face for it. They are for text
+  subtitles: picture subtitles keep their own look. Settings → Subtitles
+  and display has them, and so does the player: under Sync in its
+  Subtitles panel, while text subtitles are on, a Style row (saying the
+  size) opens the Style panel, with a sample line drawn as the player
+  draws subtitles, at their size, over the title's backdrop (or a
+  gradient), then a row per choice that Left and Right step through (OK
+  steps on too). Each step is saved at once, for Settings and every later
+  playback, and the subtitles behind the panel change with it; Back goes
+  to Subtitles.
 - **Pley draws every subtitle itself:** AVPlay takes external files from
   local paths only. Picture subtitles (PGS, VobSub, DVB) are decoded from
   the server's `.mks` onto a canvas.

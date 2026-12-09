@@ -8,6 +8,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The player's Subtitles panel has a Style row that opens a Style panel:
+  a preview of the subtitles as they will look, and their size,
+  background, font, position and a new brightness (100, 85, 70 or 55 %)
+  to step through with Left and Right. Settings → Subtitles and display
+  has the brightness too.
+
 ### Changed
 
 - When a seek in a video played as it is starts a new session instead,

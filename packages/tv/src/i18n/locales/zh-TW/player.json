@@ -171,6 +171,13 @@
     "firstFrame": "第一個影格"
   },
   "subtitleStyle": {
+    "title": "樣式",
+    "size": "大小",
+    "background": "背景",
+    "font": "字型",
+    "position": "位置",
+    "brightness": "亮度",
+    "sample": "字幕將顯示成這樣。",
     "fonts": {
       "default": "預設",
       "serif": "襯線",

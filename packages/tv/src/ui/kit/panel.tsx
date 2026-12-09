@@ -57,13 +57,15 @@ export function useTrap(): (el: HTMLElement | null) => void {
 /**
  * A side panel (TvSidePanel): 360 wide at the right, sliding in over a
  * scrim, focus trapped inside; Back, or the pointer's click outside it,
- * closes it and focus goes back to what opened it.
+ * closes it and focus goes back to what opened it. One that takes another's
+ * place (`instant`: Subtitles' Style, and back) is there at once, so the
+ * scrim doesn't fade out and in between them.
  */
-export function SidePanel(p: { onClose: () => void; children: ComponentChildren; wide?: boolean; label?: string }) {
+export function SidePanel(p: { onClose: () => void; children: ComponentChildren; wide?: boolean; label?: string; instant?: boolean }) {
   const ui = useUi();
   const trap = useTrap();
   const inner = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(!!p.instant);
   useLayoutEffect(() => {
     const off = ui.input.push((key, e) => {
       if (key === "back") {

@@ -1,14 +1,51 @@
 /**
- * How text subtitles look on the TV (Settings → Display), past their size
- * and background: a font, and how high above the bottom they sit (the
- * web's player/subtitles.ts offers the same). Fonts are the TV's own: one
- * is offered only when the TV has a face for it that differs from the
- * app's (`fontsHere`).
+ * How text subtitles look on the TV (Settings → Subtitles and display, and
+ * the player's Style panel): their size and background, a font, how high
+ * above the bottom they sit (the web's player/subtitles.ts offers the
+ * same), and how bright their text is. Fonts are the TV's own: one is
+ * offered only when the TV has a face for it that differs from the app's
+ * (`fontsHere`).
  */
-import { t } from "../i18n";
+import { formatNumber, t } from "../i18n";
 
+export type SubtitleSize = "small" | "normal" | "large" | "largest";
 export type SubtitleFont = "default" | "serif" | "mono" | "casual";
 export type SubtitlePosition = "bottom" | "raised" | "higher" | "highest";
+/** The text's fill, in % of white. */
+export type SubtitleBrightness = 100 | 85 | 70 | 55;
+
+export const SUBTITLE_SIZES: readonly SubtitleSize[] = ["small", "normal", "large", "largest"];
+
+/** A size's name, as Settings and the Style row say it: "Medium". */
+export function sizeName(size: SubtitleSize): string {
+  return t(`settings.display.sizes.${SUBTITLE_SIZES.indexOf(size) >= 0 ? size : "normal"}`);
+}
+
+/** Dimmer text for HDR sets and dark rooms, where white subtitles glare; brightest first. */
+export const SUBTITLE_BRIGHTNESS: readonly SubtitleBrightness[] = [100, 85, 70, 55];
+
+/**
+ * A saved brightness as one offered: the nearest level (the brighter of
+ * two as near); full for anything that isn't a number, as settings saved
+ * before brightness have none.
+ */
+export function brightnessOf(saved: unknown): SubtitleBrightness {
+  if (typeof saved !== "number" || !isFinite(saved)) return 100;
+  let best: SubtitleBrightness = 100;
+  for (const level of SUBTITLE_BRIGHTNESS) if (Math.abs(saved - level) < Math.abs(saved - best)) best = level;
+  return best;
+}
+
+/** The text's fill at `level`: white times the level ("#d9d9d9" at 85 %). The outline and the box keep their black. */
+export function brightnessColor(level: SubtitleBrightness): string {
+  const v = Math.round((255 * level) / 100).toString(16);
+  return `#${v}${v}${v}`;
+}
+
+/** "85%", "85 %" (French): the level as the language shown writes a percentage. */
+export function brightnessLabel(level: SubtitleBrightness): string {
+  return formatNumber(level / 100, { style: "percent" });
+}
 
 /** A font as Settings offers it; its `label` is read in the language shown. */
 function font(id: SubtitleFont, family: string): { id: SubtitleFont; readonly label: string; family: string } {

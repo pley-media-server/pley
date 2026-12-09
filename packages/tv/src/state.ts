@@ -12,16 +12,18 @@ import type { Platform, PlayerChoice, Probe } from "./platform";
 import { CAST_SWITCH_WAIT_MS, receiverQuery } from "./player/cast";
 import { Reporter } from "./player/reporter";
 import { isSummary, newsKeys, newsText, readyNews, readyText, statusFromRequest, titleKey } from "./requests";
-import type { SubtitleFont, SubtitlePosition } from "./subs/style";
+import { brightnessOf, type SubtitleBrightness, type SubtitleFont, type SubtitlePosition, type SubtitleSize } from "./subs/style";
 import { OffsetStore } from "./subs/sync";
 import { MIDNIGHT, PICK_KEYS, shownPick, type AccentId, type ProfileOf, type ThemePick, type ThemeId } from "./ui/themes";
 
 /** What a person sets on this TV (Settings). */
 export interface Settings {
-  subtitleSize: "small" | "normal" | "large" | "largest";
+  subtitleSize: SubtitleSize;
   subtitleBox: boolean;
   subtitleFont: SubtitleFont;
   subtitlePosition: SubtitlePosition;
+  /** The text's fill in % of white: 100 until dimmed. */
+  subtitleBrightness: SubtitleBrightness;
   /** Up Next plays after its 10 s countdown. */
   autoplayNext: boolean;
   reduceMotion: boolean;
@@ -46,6 +48,7 @@ const DEFAULT_SETTINGS: Settings = {
   subtitleBox: false,
   subtitleFont: "default",
   subtitlePosition: "bottom",
+  subtitleBrightness: 100,
   autoplayNext: true,
   reduceMotion: false,
   playbackDetails: false,
@@ -328,7 +331,14 @@ export class AppState {
     const kept = readJson<Partial<Settings>>(this.store, SETTINGS_KEY) ?? {};
     // Original was the default before Automatic, and was saved along with any other setting: unless picked, it is Automatic now.
     if (kept.quality === "original" && this.store.get(QUALITY_PICKED_KEY) !== "1") delete kept.quality;
-    this.settings.value = { ...DEFAULT_SETTINGS, ...kept, dateFormat: dateFormatOf(kept.dateFormat), timeFormat: timeFormatOf(kept.timeFormat) };
+    this.settings.value = {
+      ...DEFAULT_SETTINGS,
+      ...kept,
+      // Settings saved before brightness read as full; a level not offered, as the nearest one.
+      subtitleBrightness: brightnessOf(kept.subtitleBrightness),
+      dateFormat: dateFormatOf(kept.dateFormat),
+      timeFormat: timeFormatOf(kept.timeFormat),
+    };
     setRegion(() => this.platform.region?.());
     setDateTimeFormats(this.settings.value.dateFormat, this.settings.value.timeFormat);
     const server = this.store.get(SERVER_KEY);

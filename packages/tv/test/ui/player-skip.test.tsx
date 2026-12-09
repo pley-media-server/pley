@@ -49,6 +49,7 @@ const IN_INTRO: PlayerState = {
   pausedByRemote: false,
   subtitleOffsetMs: 0,
   subtitleSync: false,
+  subtitleStyled: false,
   speed: 1,
   speeds: [],
   stoppedByServer: false,

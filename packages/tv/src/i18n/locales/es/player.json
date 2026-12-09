@@ -173,6 +173,13 @@
     "firstFrame": "Primera imagen"
   },
   "subtitleStyle": {
+    "title": "Estilo",
+    "size": "Tamaño",
+    "background": "Fondo",
+    "font": "Fuente",
+    "position": "Posición",
+    "brightness": "Brillo",
+    "sample": "Así se verán los subtítulos.",
     "fonts": {
       "default": "Predeterminada",
       "serif": "Serif",

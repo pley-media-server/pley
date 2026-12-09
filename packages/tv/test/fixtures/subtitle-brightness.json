@@ -1,0 +1,22 @@
+{
+  "levels": [
+    { "level": 100, "color": "#ffffff" },
+    { "level": 85, "color": "#d9d9d9" },
+    { "level": 70, "color": "#b3b3b3" },
+    { "level": 55, "color": "#8c8c8c" }
+  ],
+  "saved": [
+    { "saved": 100, "level": 100 },
+    { "saved": 85, "level": 85 },
+    { "saved": 70, "level": 70 },
+    { "saved": 55, "level": 55 },
+    { "saved": 90, "level": 85 },
+    { "saved": 92.5, "level": 100 },
+    { "saved": 60, "level": 55 },
+    { "saved": 0, "level": 55 },
+    { "saved": 150, "level": 100 },
+    { "saved": null, "level": 100 },
+    { "saved": "85", "level": 100 },
+    { "saved": true, "level": 100 }
+  ]
+}

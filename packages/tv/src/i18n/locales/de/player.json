@@ -172,6 +172,13 @@
     "firstFrame": "Erstes Bild"
   },
   "subtitleStyle": {
+    "title": "Stil",
+    "size": "Größe",
+    "background": "Hintergrund",
+    "font": "Schrift",
+    "position": "Position",
+    "brightness": "Helligkeit",
+    "sample": "So sehen die Untertitel aus.",
     "fonts": {
       "default": "Standard",
       "serif": "Mit Serifen",

@@ -171,6 +171,13 @@
     "firstFrame": "首帧"
   },
   "subtitleStyle": {
+    "title": "样式",
+    "size": "大小",
+    "background": "背景",
+    "font": "字体",
+    "position": "位置",
+    "brightness": "亮度",
+    "sample": "字幕将显示成这样。",
     "fonts": {
       "default": "默认",
       "serif": "衬线",
