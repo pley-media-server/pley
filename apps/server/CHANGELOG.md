@@ -29,6 +29,8 @@ describes how they are made.
 - Live TV channels keep playing past their first minute on LG TVs.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
 - A subtitle track or cover whose FFmpeg hangs is given up on when its time runs out, rather than never.
+- In the web app, Live TV's group search, and the one in Live TV's settings,
+  find a name with a dotted İ ("türkiye" finds "TÜRKİYE").
 
 ## [0.1.23] - 2026-12-06
 
