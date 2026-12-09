@@ -6,8 +6,8 @@ use pley_base::Icon;
 use pley_core::model::{QUALITY_PRESETS, SubtitleMode, TrackDefaults, quality_preset};
 use pley_core::requests::tmdb_notice;
 use pley_core::store::{
-    PassthroughChoice, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize,
-    ThemePick,
+    PassthroughChoice, PassthroughFormat, Settings, SubtitleBackground, SubtitleBrightness, SubtitleFont,
+    SubtitlePosition, SubtitleSize, ThemePick,
 };
 use pley_i18n::{DateForm, DateFormat, Language, TimeFormat, t};
 use pley_shell::SettingsSection;
@@ -401,6 +401,12 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
                 s.subtitle_position.label(),
                 RowAction::Choose(Picking::Position),
             ));
+            row(Row::new(
+                Some(Icon::Sun),
+                t!("settings.display.subtitleBrightness"),
+                s.subtitle_brightness.label(),
+                RowAction::Choose(Picking::Brightness),
+            ));
             row(switch(
                 Icon::Sparkles,
                 t!("settings.display.reduceMotion"),
@@ -580,6 +586,7 @@ pub enum Picking {
     Background,
     Font,
     Position,
+    Brightness,
 }
 
 /// What a choice sets.
@@ -599,6 +606,7 @@ pub enum Value {
     Background(SubtitleBackground),
     Font(SubtitleFont),
     Position(SubtitlePosition),
+    Brightness(SubtitleBrightness),
 }
 
 /// One choice of a side panel.
@@ -714,6 +722,11 @@ pub fn panel(p: Picking, f: &Facts, fonts: &[SubtitleFont]) -> Panel {
             SubtitlePosition::ALL.iter().map(|v| Choice::new(v.label(), Value::Position(*v))).collect(),
             Value::Position(s.subtitle_position),
         ),
+        Picking::Brightness => (
+            t!("settings.display.subtitleBrightness"),
+            SubtitleBrightness::ALL.iter().map(|v| Choice::new(v.label(), Value::Brightness(*v))).collect(),
+            Value::Brightness(s.subtitle_brightness),
+        ),
     };
     let current = choices.iter().position(|c| c.value == current).unwrap_or(0);
     Panel { title: title.into(), choices, current }
@@ -739,6 +752,7 @@ pub fn apply_setting(s: &mut Settings, value: &Value) -> bool {
         Value::Background(v) => s.subtitle_background = *v,
         Value::Font(v) => s.subtitle_font = *v,
         Value::Position(v) => s.subtitle_position = *v,
+        Value::Brightness(v) => s.subtitle_brightness = *v,
         Value::DateFormat(v) => s.date_format = *v,
         Value::TimeFormat(v) => s.time_format = *v,
         _ => return false,
@@ -957,7 +971,14 @@ mod tests {
         assert_eq!(labels(&audio), ["Pass through Dolby TrueHD", "Pass through DTS"]);
         assert_eq!(first_row(&audio), Some(1));
         let display = items(SettingsSection::SubtitlesAndDisplay, &f);
-        let expected = ["Subtitle size", "Subtitle background", "Subtitle font", "Subtitle position", "Reduce motion"];
+        let expected = [
+            "Subtitle size",
+            "Subtitle background",
+            "Subtitle font",
+            "Subtitle position",
+            "Subtitle brightness",
+            "Reduce motion",
+        ];
         assert_eq!(labels(&display), expected);
         assert_eq!(labels(&items(SettingsSection::Server, &f)), ["192.168.1.20:7539", "Switch server"]);
         let sign_out = items(SettingsSection::SignOut, &f);
@@ -973,7 +994,7 @@ mod tests {
     fn rows_carry_the_android_apps_icons() {
         let f = alex();
         let icons = |c| rows(&items(c, &f)).iter().map(|r| r.icon).collect::<Vec<_>>();
-        let display = [Icon::Captions, Icon::Square, Icon::Pencil, Icon::ArrowUp, Icon::Sparkles].map(Some);
+        let display = [Icon::Captions, Icon::Square, Icon::Pencil, Icon::ArrowUp, Icon::Sun, Icon::Sparkles].map(Some);
         assert_eq!(icons(SettingsSection::SubtitlesAndDisplay), display);
         // Theme and Accent, as on every TV app (docs/THEMES.md).
         assert_eq!(icons(SettingsSection::Appearance), [Some(Icon::Palette), Some(Icon::Droplet)]);
@@ -1079,7 +1100,23 @@ mod tests {
         assert!(apply_setting(&mut s, &Value::Position(SubtitlePosition::ALL[2])));
         assert_eq!((s.quality.as_str(), s.subtitle_size), ("8m", SubtitleSize::Large));
         assert_eq!(s.subtitle_position, SubtitlePosition::ALL[2]);
+        assert!(apply_setting(&mut s, &Value::Brightness(SubtitleBrightness::ALL[3])));
+        assert_eq!(s.subtitle_brightness.percent(), 55);
         assert!(!apply_setting(&mut s, &Value::Mode(SubtitleMode::Off)));
+    }
+
+    #[test]
+    fn brightness_offers_its_four_levels_on_the_one_in_force() {
+        let mut f = alex();
+        f.settings.subtitle_brightness = SubtitleBrightness::ALL[2];
+        let display = items(SettingsSection::SubtitlesAndDisplay, &f);
+        let row = rows(&display).into_iter().find(|r| r.label == "Subtitle brightness").cloned();
+        assert_eq!(row.map(|r| (r.value, r.action)), Some(("70%".into(), RowAction::Choose(Picking::Brightness))));
+        let levels = panel(Picking::Brightness, &f, &[]);
+        assert_eq!(levels.title, "Subtitle brightness");
+        let labels: Vec<&str> = levels.choices.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(labels, ["100%", "85%", "70%", "55%"]);
+        assert_eq!(levels.current, 2);
     }
 
     #[test]
@@ -1124,7 +1161,7 @@ mod tests {
         pley_i18n::with_language(Language::Es, || {
             let display = items(SettingsSection::SubtitlesAndDisplay, &f);
             let values: Vec<&str> = rows(&display).iter().map(|r| r.value.as_str()).collect();
-            assert_eq!(values[..4], ["Normal", "Ninguno", "Sans serif", "Abajo"]);
+            assert_eq!(values[..5], ["Normal", "Ninguno", "Sans serif", "Abajo", "100\u{A0}%"]);
             let sizes = panel(Picking::Size, &f, &[]);
             assert_eq!(sizes.title, "Tamaño de los subtítulos");
             assert_eq!(sizes.choices.last().map(|c| c.label.as_str()), Some("Muy grande"));

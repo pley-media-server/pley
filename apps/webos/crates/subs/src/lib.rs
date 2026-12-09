@@ -20,8 +20,8 @@ pub use picture::{
 };
 pub use presenter::{Fetch, PictureAnswer, Presenter, Shown, TrackKind, Trouble};
 pub use style::{
-    CueBox, CueGroup, Outline, SubtitleFont, SubtitlePosition, SubtitleSettings, SubtitleSize, TextLayer, cue_align,
-    cue_group, fonts_here, picture_rect,
+    CueBox, CueGroup, Outline, SubtitleBrightness, SubtitleFont, SubtitlePosition, SubtitleSettings, SubtitleSize,
+    TextLayer, cue_align, cue_group, fonts_here, picture_rect,
 };
 pub use sync::{OffsetBook, SYNC_MAX_MS, SYNC_STEP_MS, clamp_offset, format_offset};
 pub use vtt::{CueAlign, CueIndex, CueLine, Span, TextCue, parse_vtt};

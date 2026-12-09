@@ -78,6 +78,7 @@
     "subtitleBackground": "Fond des sous-titres",
     "subtitleFont": "Police des sous-titres",
     "subtitlePosition": "Position des sous-titres",
+    "subtitleBrightness": "Luminosité des sous-titres",
     "reduceMotion": "Réduire les animations",
     "reduceMotionHint": "Ni zoom, ni glissement, ni fondu : tout change sur place",
     "sizes": {

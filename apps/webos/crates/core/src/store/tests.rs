@@ -200,6 +200,37 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
     assert_eq!(s.time_format, pley_i18n::TimeFormat::Hours24);
 }
 
+#[test]
+fn subtitle_brightness_is_kept_as_its_percent_and_reads_back_as_the_nearest_level() {
+    let s = store("store-brightness");
+    let mut settings = Settings::default();
+    assert_eq!(settings.subtitle_brightness, SubtitleBrightness::FULL);
+    let levels: Vec<u8> = SubtitleBrightness::ALL.iter().map(|b| b.percent()).collect();
+    assert_eq!(levels, [100, 85, 70, 55]);
+    settings.subtitle_brightness = SubtitleBrightness::ALL[2];
+    settings.save(&s).unwrap();
+    assert_eq!(s.get::<serde_json::Value>(keys::SETTINGS).unwrap(), serde_json::json!({"subtitle_brightness": 70}));
+    assert_eq!(Settings::load(&s), settings);
+    // Settings saved before brightness was offered read as 100 %; a level this version doesn't
+    // offer as the nearest; anything else as 100 %, the rest of the look kept.
+    let read = |v: serde_json::Value| Settings::from_json(&v).subtitle_brightness.percent();
+    assert_eq!(read(serde_json::json!({"subtitle_size": "large"})), 100);
+    assert_eq!(read(serde_json::json!({"subtitle_brightness": 90})), 85);
+    assert_eq!(read(serde_json::json!({"subtitle_brightness": 61.5})), 55);
+    assert_eq!(read(serde_json::json!({"subtitle_brightness": 0})), 55);
+    assert_eq!(read(serde_json::json!({"subtitle_brightness": "dim"})), 100);
+    let dim = Settings::from_json(&serde_json::json!({"subtitle_brightness": "dim", "subtitle_size": "large"}));
+    assert_eq!(dim.subtitle_size, SubtitleSize::Large);
+}
+
+#[test]
+fn subtitle_brightness_is_named_as_the_language_writes_a_percent() {
+    assert_eq!(SubtitleBrightness::ALL[1].label(), "85%");
+    pley_i18n::with_language(pley_i18n::Language::Fr, || {
+        assert_eq!(SubtitleBrightness::ALL[1].label(), "85\u{A0}%");
+    });
+}
+
 /// Each profile's theme is kept apart, by server and profile, by the ids of the theme and accent.
 #[test]
 fn each_profile_keeps_its_own_theme() {

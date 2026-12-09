@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The player's Subtitles panel has a Style row under Sync: it opens a live
+  preview of the subtitles over the title's backdrop, with their size,
+  background, font, position and a new brightness, which dims the text
+  for HDR TVs and dark rooms. Settings has Subtitle brightness too.
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and

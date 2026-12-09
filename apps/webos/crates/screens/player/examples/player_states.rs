@@ -94,6 +94,15 @@ fn states() -> Vec<State> {
         ),
         state("subtitles-picture", |p, _| p.shown = picture(), "up wait:400"),
         state("subtitles-panel", |p, _| p.state.subtitle_sync = true, "down right right ok wait:400"),
+        // From English: Off, then Style. No backdrop here: the preview's gradient.
+        state(
+            "style-panel",
+            |p, _| {
+                p.shown = cues();
+                p.state.subtitle_sync = true;
+            },
+            "down right right ok wait:400 up up ok wait:400",
+        ),
         state("find", find, "down right right ok wait:300 down down ok wait:400"),
         state("audio-panel", |_, _| {}, "audio wait:400"),
         state("quality", quality, "down right right right right ok wait:400"),
@@ -348,7 +357,7 @@ impl Shooter {
         let mut list = DisplayList::default();
         self.renderer.prepare(&mut self.images);
         let input = FrameInput { time: pley_base::time::now(), events };
-        let env = FrameEnv { settings, hours24: true, unix_now: 1_700_000_000.0 };
+        let env = FrameEnv { settings, hours24: true, unix_now: 1_700_000_000.0, backdrop: &[] };
         let redraw = {
             let mut ui = Ui::new(ui_state, &mut list, &*self.engine, &mut self.images, self.renderer.scale(), &input);
             view.frame(&mut ui, p, &env);
