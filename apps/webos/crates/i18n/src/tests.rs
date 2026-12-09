@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use crate::numbers::{group, write_decimal};
+use crate::numbers::{group, write_decimal, write_percent};
 use crate::{
     CATALOGS, Language, catalog, count, fill, of_system, pick, plural, plural_forms, supported, t, with_language,
 };
@@ -269,6 +269,16 @@ fn numbers_are_grouped_as_each_language_writes_them() {
     assert_eq!(group(Language::De, -1234567), "-1.234.567");
     assert_eq!(write_decimal(Language::De, 7.4, 1), "7,4");
     assert_eq!(write_decimal(Language::De, 12345.5, 1), "12.345,5");
+}
+
+#[test]
+fn percents_are_written_as_each_language_writes_them() {
+    for language in Language::ALL {
+        let spaced = matches!(language, Language::Fr | Language::Es | Language::De);
+        assert_eq!(write_percent(language, 85), if spaced { "85\u{A0}%" } else { "85%" }, "{language:?}");
+    }
+    assert_eq!(write_percent(Language::De, 100), "100\u{A0}%");
+    assert_eq!(write_percent(Language::Pl, 55), "55%");
 }
 
 #[test]

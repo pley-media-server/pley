@@ -108,7 +108,7 @@
       "subtitles": "Sous-titres",
       "find": "Trouver des sous-titres",
       "upload": "Ajouter un fichier de sous-titres",
-      "style": "Style des sous-titres",
+      "style": "Style",
       "speed": "Vitesse",
       "details": "Détails de lecture"
     },
@@ -133,7 +133,9 @@
       "size": "Taille",
       "background": "Fond",
       "font": "Police",
-      "position": "Position"
+      "position": "Position",
+      "brightness": "Luminosité",
+      "sample": "Les sous-titres ressembleront à ceci."
     },
     "sizes": {
       "small": "Petite",

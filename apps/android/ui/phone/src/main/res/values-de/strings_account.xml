@@ -111,4 +111,5 @@
     <string name="diagnostics_show_frame_rate_hint">Oben, während sich etwas bewegt: Bilder pro Sekunde, das längste Bild und verspätete Bilder</string>
     <string name="diagnostics_copy">Kopieren</string>
     <string name="diagnostics_copied">Kopiert</string>
+    <string name="settings_subtitle_brightness">Helligkeit</string>
 </resources>

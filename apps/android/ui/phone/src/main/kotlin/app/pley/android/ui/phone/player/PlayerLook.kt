@@ -9,6 +9,7 @@ import app.pley.android.designsystem.theme.PleyPalette
 import app.pley.android.model.PlaybackMethod
 import app.pley.android.player.ChapterMark
 import app.pley.android.player.subtitles.CaptionLook
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 
@@ -48,13 +49,32 @@ object PlayerLook {
     /** Which of [subtitleRaises] [raise] is (the nearest). */
     fun raiseIndex(raise: Float): Int = subtitleRaises.indices.minBy { abs(subtitleRaises[it] - raise) }
 
+    /** The brightnesses offered, as shares of white. */
+    val subtitleBrightnesses: List<Float> get() = Settings.SUBTITLE_BRIGHTNESSES
+
+    /** Which of [subtitleBrightnesses] [brightness] is (the nearest). */
+    fun brightnessIndex(brightness: Float): Int = subtitleBrightnesses.indices.minBy { abs(subtitleBrightnesses[it] - brightness) }
+
     /** The style the sheet shows for [settings]. */
     fun subtitleChoice(settings: Settings): SubtitleChoice = SubtitleChoice(
         sizeIndex = sizeIndex(settings.subtitleSize),
         box = settings.subtitleBackground == SubtitleBackground.DarkBox,
         font = settings.subtitleFont,
         raiseIndex = raiseIndex(settings.subtitleRaise),
+        brightnessIndex = brightnessIndex(settings.subtitleBrightness),
     )
+
+    /** [settings] with the sheet's [choice] of style: what is saved, and what the preview draws. */
+    fun withChoice(settings: Settings, choice: SubtitleChoice): Settings = settings.copy(
+        subtitleSize = subtitleSizes[choice.sizeIndex.coerceIn(0, subtitleSizes.lastIndex)],
+        subtitleBackground = if (choice.box) SubtitleBackground.DarkBox else SubtitleBackground.None,
+        subtitleFont = choice.font,
+        subtitleRaise = subtitleRaises[choice.raiseIndex.coerceIn(0, subtitleRaises.lastIndex)],
+        subtitleBrightness = subtitleBrightnesses[choice.brightnessIndex.coerceIn(0, subtitleBrightnesses.lastIndex)],
+    )
+
+    /** "85 %": a brightness as the language writes a percentage. */
+    fun brightnessLabel(brightness: Float, locale: Locale): String = NumberFormat.getPercentInstance(locale).format(brightness.toDouble())
 
     /** "1:02:03" or "4:05", in every language. */
     fun clock(ms: Long): String {

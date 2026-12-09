@@ -108,7 +108,7 @@
       "subtitles": "字幕",
       "find": "查找字幕",
       "upload": "添加字幕文件",
-      "style": "字幕样式",
+      "style": "样式",
       "speed": "速度",
       "details": "播放详情"
     },
@@ -133,7 +133,9 @@
       "size": "大小",
       "background": "背景",
       "font": "字体",
-      "position": "位置"
+      "position": "位置",
+      "brightness": "亮度",
+      "sample": "字幕将显示成这样。"
     },
     "sizes": {
       "small": "小",

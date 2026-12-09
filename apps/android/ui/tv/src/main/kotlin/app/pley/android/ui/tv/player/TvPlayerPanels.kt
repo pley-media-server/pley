@@ -1,7 +1,9 @@
 package app.pley.android.ui.tv.player
 
+import android.graphics.Bitmap
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -27,8 +30,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +46,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.pley.android.data.Settings
 import app.pley.android.data.SubtitleFont
@@ -61,6 +69,9 @@ import app.pley.android.player.PlayerUiState
 import app.pley.android.player.SubtitleSearchUi
 import app.pley.android.player.engine.EngineState
 import app.pley.android.player.subtitles.CaptionLook
+import app.pley.android.player.subtitles.CaptionPreview
+import app.pley.android.player.subtitles.chosen
+import app.pley.android.player.subtitles.rememberStyleDraft
 import app.pley.android.ui.tv.R
 import app.pley.android.ui.tv.item.FactLine
 import app.pley.android.ui.tv.item.MediaFacts
@@ -69,16 +80,17 @@ import app.pley.android.ui.tv.item.PanelRow
 import app.pley.android.ui.tv.kit.focusRow
 import app.pley.android.ui.tv.settings.fontLabel
 import app.pley.android.ui.tv.settings.raiseLabel
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
-import kotlinx.coroutines.launch
 
 /**
  * The player's side panels (design spec §2.7): Subtitles (with Sync while
- * the subtitles chosen can move, Find subtitles… while the file streams
- * from the server, and their size, background, font and position while
- * they are text, when [onSubtitleStyle] saves them), Find subtitles' results, Audio (with the
- * audio delay), Quality, Speed and Info. 360 dp (Info 440 dp) from the right edge, full height, surface2
+ * the subtitles chosen can move, then Style while they are text, when
+ * [onSubtitleStyle] saves it, and Find subtitles… while the file streams
+ * from the server), Style, Find subtitles' results, Audio (with the audio
+ * delay), Quality, Speed and Info. 360 dp (Info and Style 440 dp) from the right edge, full height, surface2
  * with 16 dp left corners. It slides in on its own layer over 200 ms (in
  * place with reduced motion) and the scrim behind it fades by its color
  * while drawing, so no layer covers the video. Focus starts on the current
@@ -104,7 +116,7 @@ internal fun BoxScope.TvPlayerPanels(
     Box(
         Modifier
             .align(Alignment.CenterEnd)
-            .width(if (panel == PlayerPanel.Info) INFO_WIDTH else PANEL_WIDTH)
+            .width(if (panel == PlayerPanel.Info || panel == PlayerPanel.Style) INFO_WIDTH else PANEL_WIDTH)
             .fillMaxHeight()
             .graphicsLayer { translationX = (1f - shown) * size.width }
             .clip(RoundedCornerShape(topStart = PleyShape.DialogRadius, bottomStart = PleyShape.DialogRadius))
@@ -120,7 +132,8 @@ internal fun BoxScope.TvPlayerPanels(
     ) {
         when (panel) {
             PlayerPanel.Info -> InfoPanel(state, engine, ui)
-            else -> ChoicePanel(panel, state, ui, controller, captionLook, onSubtitleStyle)
+            PlayerPanel.Style -> if (onSubtitleStyle != null) StylePanel(state, ui, controller, captionLook, onSubtitleStyle)
+            else -> ChoicePanel(panel, state, ui, controller, onSubtitleStyle != null, captionLook)
         }
     }
 }
@@ -132,8 +145,8 @@ private fun ChoicePanel(
     state: State<PlayerUiState>,
     ui: TvPlayerUi,
     controller: PlaybackController,
-    captionLook: CaptionLook,
-    onSubtitleStyle: ((CaptionLook) -> Unit)?,
+    styleSaved: Boolean,
+    captionLook: CaptionLook = CaptionLook(),
 ) {
     val s by remember(state) { derivedStateOf { PanelData.of(state.value) } }
     val focus = ui.requester(PlayerFocus.Panel)
@@ -145,20 +158,13 @@ private fun ChoicePanel(
             PlayerPanel.Info -> R.string.tv_player_info_title
             PlayerPanel.Speed -> R.string.tv_player_speed
             PlayerPanel.FindSubtitles -> R.string.tv_player_find_subtitles
+            PlayerPanel.Style -> R.string.tv_player_subtitle_style
         },
     )
     val original = stringResource(R.string.tv_player_play_original)
     val originalHint = stringResource(R.string.tv_player_play_original_hint)
-    val style = SubtitleStyleTexts(
-        size = stringResource(R.string.tv_settings_subtitle_size),
-        sizes = SubtitleSizeLabels.map { stringResource(it) },
-        background = stringResource(R.string.tv_settings_subtitle_background),
-        backgrounds = listOf(stringResource(R.string.tv_settings_background_none), stringResource(R.string.tv_settings_background_box)),
-        font = stringResource(R.string.tv_settings_subtitle_font),
-        fonts = CaptionLook.fonts().map { it to stringResource(fontLabel(it)) },
-        position = stringResource(R.string.tv_settings_subtitle_position),
-        positions = Settings.SUBTITLE_RAISES.map { stringResource(raiseLabel(it)) },
-    )
+    val styleLabel = stringResource(R.string.tv_player_style)
+    val sizeNow = stringResource(SubtitleSizeLabels[sizeIndex(captionLook.textFraction)])
     val findSubtitles = stringResource(R.string.tv_player_find_subtitles)
     val searching = stringResource(R.string.tv_player_searching)
     val adding = stringResource(R.string.tv_player_adding)
@@ -193,9 +199,25 @@ private fun ChoicePanel(
                 if (s.subtitleSync) {
                     item(key = "sync") { SyncRow(s.subtitleOffsetMs, onChange = { controller.setSubtitleOffset(it) }) }
                 }
+                // Pictures keep their own look, and subtitles off have none.
+                val styleRow = styleSaved && s.subtitleStyled
+                // Back from Style: focus returns to its row.
+                val backFromStyle = styleRow && ui.cameFrom == PlayerPanel.Style
+                if (styleRow) {
+                    item(key = "style") {
+                        PanelRow(
+                            styleLabel,
+                            onClick = { ui.openPanel(PlayerPanel.Style) },
+                            icon = PleyIcons.SlidersHorizontal,
+                            supporting = sizeNow,
+                            focusRequester = if (backFromStyle) focus else null,
+                            modifier = Modifier.testTag(TAG_STYLE_ROW),
+                        )
+                    }
+                }
                 choices(
                     s.subtitles.map { Row(it.label, it.selected, null) },
-                    focus,
+                    focus.takeUnless { backFromStyle },
                 ) { i ->
                     controller.selectSubtitle(s.subtitles[i].index)
                     ui.closePanel()
@@ -213,8 +235,6 @@ private fun ChoicePanel(
                         )
                     }
                 }
-                // Pictures keep their own look, and subtitles off have none.
-                if (onSubtitleStyle != null && s.subtitleStyled) subtitleStyle(captionLook, style, onSubtitleStyle)
             }
             PlayerPanel.FindSubtitles -> when (val search = s.subtitleSearch) {
                 null, SubtitleSearchUi.Searching -> item(key = "searching") { PanelNote(searching, Modifier.focusRequester(focus).focusable()) }
@@ -257,24 +277,12 @@ private fun ChoicePanel(
                     ui.closePanel()
                 }
             }
-            PlayerPanel.Info -> Unit
+            PlayerPanel.Info, PlayerPanel.Style -> Unit
         }
     }
 }
 
 private data class Row(val label: String, val checked: Boolean, val supporting: String?)
-
-/** The words of the subtitles' size, background, font and position rows. */
-private class SubtitleStyleTexts(
-    val size: String,
-    val sizes: List<String>,
-    val background: String,
-    val backgrounds: List<String>,
-    val font: String,
-    val fonts: List<Pair<SubtitleFont, String>>,
-    val position: String,
-    val positions: List<String>,
-)
 
 /** Small, Normal, Large and Huge: [Settings.SUBTITLE_SIZES]'s names. */
 private val SubtitleSizeLabels = listOf(
@@ -284,34 +292,124 @@ private val SubtitleSizeLabels = listOf(
     R.string.tv_settings_size_largest,
 )
 
+/** Which of [Settings.SUBTITLE_SIZES] [fraction] is (the nearest). */
+private fun sizeIndex(fraction: Float): Int = Settings.SUBTITLE_SIZES.indices.minBy { abs(Settings.SUBTITLE_SIZES[it] - fraction) }
+
 /**
- * The subtitles' size and background under the tracks, as Settings has
- * them (and saved there): choosing keeps the panel open, and the
- * subtitles change behind it.
+ * Style, opened from Subtitles' Style row: the subtitles' look over the
+ * picture at the playhead (a gradient until the seek previews are made),
+ * at the size and height they take on this screen, held above its rows:
+ * size, background, font (each named in its own), position and
+ * brightness. Left and Right step a row, OK moves it on (round again
+ * after the last). They are Settings' own, saved for every video ([onStyle]),
+ * and the subtitles behind the panel change too. Should the subtitles
+ * stop being text (the next episode's are pictures), Subtitles comes back.
  */
-private fun LazyListScope.subtitleStyle(look: CaptionLook, texts: SubtitleStyleTexts, onStyle: (CaptionLook) -> Unit) {
-    val size = Settings.SUBTITLE_SIZES.indices.minBy { abs(Settings.SUBTITLE_SIZES[it] - look.textFraction) }
-    item(key = "size") { PanelHeading(texts.size) }
-    itemsIndexed(texts.sizes, key = { i, _ -> "size-$i" }) { i, label ->
-        PanelRow(label, onClick = { onStyle(look.copy(textFraction = Settings.SUBTITLE_SIZES[i])) }, checked = i == size)
+@Composable
+private fun StylePanel(state: State<PlayerUiState>, ui: TvPlayerUi, controller: PlaybackController, look: CaptionLook, onStyle: (CaptionLook) -> Unit) {
+    val styled by remember(state) { derivedStateOf { state.value.subtitleStyled } }
+    LaunchedEffect(styled) {
+        if (!styled && ui.panel == PlayerPanel.Style) ui.openPanel(PlayerPanel.Subtitles)
     }
-    item(key = "background") { PanelHeading(texts.background) }
-    itemsIndexed(texts.backgrounds, key = { i, _ -> "background-$i" }) { i, label ->
-        PanelRow(label, onClick = { onStyle(look.copy(box = i == 1)) }, checked = look.box == (i == 1))
+    val thumbnails by remember(state) { derivedStateOf { state.value.hasThumbnails } }
+    var frame by remember { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(thumbnails) {
+        if (thumbnails) frame = controller.thumbnail(state.value.positionMs) ?: frame
     }
-    item(key = "font") { PanelHeading(texts.font) }
-    itemsIndexed(texts.fonts, key = { _, (font, _) -> "font-$font" }) { _, (font, label) ->
-        PanelRow(label, onClick = { onStyle(look.copy(font = font)) }, checked = look.font == font)
+    val focus = ui.requester(PlayerFocus.Panel)
+    LaunchedEffect(ui.panel) {
+        if (ui.panel == PlayerPanel.Style) {
+            withFrameNanos { }
+            runCatching { focus.requestFocus() }
+        }
     }
-    val raise = Settings.SUBTITLE_RAISES.indices.minBy { abs(Settings.SUBTITLE_RAISES[it] - look.raise) }
-    item(key = "position") { PanelHeading(texts.position) }
-    itemsIndexed(texts.positions, key = { i, _ -> "position-$i" }) { i, label ->
-        PanelRow(label, onClick = { onStyle(look.copy(raise = Settings.SUBTITLE_RAISES[i])) }, checked = i == raise)
+    // Steps build on the last one, not on the settings' answer: a held key's steps all count.
+    val draft = rememberStyleDraft(look, same = { a, b -> a.copy(custom = false) == b.copy(custom = false) }, save = onStyle)
+    val shown = draft.value
+    fun pick(next: CaptionLook) = draft.pick(next.chosen())
+    val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val locale = shownLocale()
+    val fonts = remember { CaptionLook.fonts() }
+    Column(Modifier.fillMaxSize().testTag(TAG_STYLE_PANEL)) {
+        PanelTitle(stringResource(R.string.tv_player_subtitle_style))
+        CaptionPreview(
+            text = stringResource(R.string.tv_player_style_sample),
+            look = shown,
+            screenHeight = screen,
+            bottomPadding = SUBTITLES_BOTTOM - TvSafeArea.Vertical,
+            frame = frame,
+            animate = !reducedMotion(),
+            modifier = Modifier
+                .padding(start = 16.dp, top = 4.dp, bottom = 12.dp)
+                .fillMaxWidth()
+                .clip(PleyShape.Dialog)
+                .border(PleyElevation.Level2Hairline, PleyColors.Control, PleyShape.Dialog)
+                .clearAndSetSemantics {},
+        )
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+            StyleRow(
+                stringResource(R.string.tv_player_style_size),
+                SubtitleSizeLabels.map { stringResource(it) },
+                sizeIndex(shown.textFraction),
+                TAG_STYLE_SIZE,
+                Modifier.focusRequester(focus),
+            ) { pick(shown.copy(textFraction = Settings.SUBTITLE_SIZES[it])) }
+            StyleRow(
+                stringResource(R.string.tv_player_style_background),
+                listOf(stringResource(R.string.tv_settings_background_none), stringResource(R.string.tv_settings_background_box)),
+                if (shown.box) 1 else 0,
+                TAG_STYLE_BACKGROUND,
+            ) { pick(shown.copy(box = it == 1)) }
+            StyleRow(
+                stringResource(R.string.tv_player_style_font),
+                fonts.map { stringResource(fontLabel(it)) },
+                fonts.indexOf(shown.font).coerceAtLeast(0),
+                TAG_STYLE_FONT,
+                fonts = remember(fonts) { fonts.map { FontFamily(CaptionLook.typeface(it)) } },
+            ) { pick(shown.copy(font = fonts[it])) }
+            StyleRow(
+                stringResource(R.string.tv_player_style_position),
+                Settings.SUBTITLE_RAISES.map { stringResource(raiseLabel(it)) },
+                Settings.SUBTITLE_RAISES.indices.minBy { abs(Settings.SUBTITLE_RAISES[it] - shown.raise) },
+                TAG_STYLE_POSITION,
+            ) { pick(shown.copy(raise = Settings.SUBTITLE_RAISES[it])) }
+            StyleRow(
+                stringResource(R.string.tv_player_style_brightness),
+                Settings.SUBTITLE_BRIGHTNESSES.map { brightnessLabel(it, locale) },
+                Settings.SUBTITLE_BRIGHTNESSES.indices.minBy { abs(Settings.SUBTITLE_BRIGHTNESSES[it] - shown.brightness) },
+                TAG_STYLE_BRIGHTNESS,
+            ) { pick(shown.copy(brightness = Settings.SUBTITLE_BRIGHTNESSES[it])) }
+        }
     }
 }
 
-/** Rows of [rows]; the checked one (or the first) takes [focus]. */
-private fun LazyListScope.choices(rows: List<Row>, focus: FocusRequester, onChoose: (Int) -> Unit) {
+/** One of Style's settings: Left and Right step through [labels] (no further than the ends), OK moves on and round. */
+@Composable
+private fun StyleRow(
+    title: String,
+    labels: List<String>,
+    index: Int,
+    tag: String,
+    modifier: Modifier = Modifier,
+    fonts: List<FontFamily>? = null,
+    onPick: (Int) -> Unit,
+) = StepRow(
+    title = title,
+    hint = null,
+    value = labels[index],
+    onStep = { step -> (index + step).takeIf { it in labels.indices }?.let(onPick) },
+    onReset = { onPick((index + 1) % labels.size) },
+    tag = tag,
+    modifier = modifier,
+    valueFont = fonts?.getOrNull(index),
+    canStep = { (index + it) in labels.indices },
+)
+
+/** "85 %": a brightness as the language writes a percentage. */
+internal fun brightnessLabel(brightness: Float, locale: Locale): String = NumberFormat.getPercentInstance(locale).format(brightness.toDouble())
+
+/** Rows of [rows]; the checked one (or the first) takes [focus], where given. */
+private fun LazyListScope.choices(rows: List<Row>, focus: FocusRequester?, onChoose: (Int) -> Unit) {
     val first = rows.indexOfFirst { it.checked }.takeIf { it >= 0 } ?: 0
     itemsIndexed(rows, key = { i, _ -> "row-$i" }) { i, row ->
         PanelRow(
@@ -455,3 +553,10 @@ internal val INFO_WIDTH = 440.dp
 private val INFO_LABEL_WIDTH = 112.dp
 
 internal const val TAG_PANEL = "pley.tv.player.panel"
+internal const val TAG_STYLE_ROW = "pley.tv.player.styleRow"
+internal const val TAG_STYLE_PANEL = "pley.tv.player.style"
+internal const val TAG_STYLE_SIZE = "pley.tv.player.style.size"
+internal const val TAG_STYLE_BACKGROUND = "pley.tv.player.style.background"
+internal const val TAG_STYLE_FONT = "pley.tv.player.style.font"
+internal const val TAG_STYLE_POSITION = "pley.tv.player.style.position"
+internal const val TAG_STYLE_BRIGHTNESS = "pley.tv.player.style.brightness"

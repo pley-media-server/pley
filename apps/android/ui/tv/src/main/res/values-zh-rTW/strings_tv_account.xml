@@ -149,4 +149,5 @@
     <string name="tv_diagnostics_probing">正在檢查這臺電視的播放能力…</string>
     <string name="tv_diagnostics_probe_failed">對這臺電視的檢查失敗。</string>
     <string name="tv_diagnostics_probe_again">重新檢查</string>
+    <string name="tv_settings_subtitle_brightness">字幕亮度</string>
 </resources>

@@ -111,4 +111,5 @@
     <string name="diagnostics_show_frame_rate_hint">U góry, gdy coś się porusza: klatki na sekundę, najdłuższa klatka i spóźnione klatki</string>
     <string name="diagnostics_copy">Kopiuj</string>
     <string name="diagnostics_copied">Skopiowano</string>
+    <string name="settings_subtitle_brightness">Jasność</string>
 </resources>

@@ -1,3 +1,4 @@
+import { useComputed } from "@preact/signals";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { formatClock, formatTimeOfDay } from "../../format/format";
 import { storedMemory } from "../../player/autoquality";
@@ -123,8 +124,8 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
   const s = c.state.value;
   // The clock ticks twice a second: what follows it (the times, the scrubber) reads it itself, so the rest isn't drawn again.
   const clockNow = () => c.clock.peek();
-  const shown = c.subs.value;
-  const settings = app.settings.value;
+  // Only the setting this screen draws by: the subtitles' look changes (each step in the Style panel) redraw them alone.
+  const playbackDetails = useComputed(() => app.settings.value.playbackDetails).value;
   const [controls, setControls] = useState(false);
   const [panel, setPanel] = useState<PlayerPanel | null>(null);
   const [toast, setToast] = useState<{ text: string; ms: number; n: number; error: boolean } | null>(null);
@@ -475,16 +476,22 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
   const skipAloneRef = useRef(skipAlone);
   skipAloneRef.current = skipAlone;
 
-  const openPanel = (which: PlayerPanel) => setPanel(which);
+  // The panel before this one, while one opens another (Subtitles' Style, and back): where focus goes back to.
+  const panelFrom = useRef<PlayerPanel | null>(null);
+  const openPanel = (which: PlayerPanel) => {
+    panelFrom.current = panel;
+    setPanel(which);
+  };
   const closePanel = () => {
     const opener = panel;
+    panelFrom.current = null;
     setPanel(null);
-    if (opener) focusFid(opener === "find" ? "subtitles" : opener);
+    if (opener) focusFid(opener === "find" || opener === "style" ? "subtitles" : opener);
   };
 
   const target = seeker.target;
   const engineStats = () => c.engine?.stats() ?? null;
-  const readoutShown = settings.playbackDetails && !controls && !panel && !s.upNext && !error;
+  const readoutShown = playbackDetails && !controls && !panel && !s.upNext && !error;
   return (
     <div class="player">
       <div
@@ -495,8 +502,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
       />
       {/* Under the subtitles, so they stay clear over it. */}
       <div class={`player-scrim${controls ? " in" : ""}`} />
-      {shown.picture && <PictureSubtitles frame={shown.picture} />}
-      {shown.cues.length > 0 && <TextSubtitles cues={shown.cues} size={settings.subtitleSize} box={settings.subtitleBox} font={settings.subtitleFont} position={settings.subtitlePosition} lifted={controls} />}
+      <PlayerSubtitles controller={c} lifted={controls} />
       <F class="video-holder" fid="video" disabled={controls} label={t("player.controls.video")} />
       <div class={`player-controls${controls ? " in" : ""}`} aria-hidden={!controls}>
         <div class="player-top">
@@ -568,6 +574,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
       {panel && (
         <PlayerPanels
           panel={panel}
+          from={panelFrom.current}
           state={s}
           controller={c}
           positionMs={clockNow().positionMs}
@@ -824,4 +831,30 @@ function PlayNowButton(p: { left: number | null; reduced: boolean; onPlay: () =>
 function playNowLabel(left: number | null, reduced: boolean): string {
   if (left === null) return t("player.upNext.playNow");
   return t(reduced ? "player.upNext.nextIn" : "player.upNext.playNowIn", { seconds: left });
+}
+
+/**
+ * What the controller shows of the subtitles, in the look Settings and the
+ * Style panel keep: drawn on their own, so a new line or a changed look
+ * redraws only them.
+ */
+function PlayerSubtitles(p: { controller: PlaybackController; lifted: boolean }) {
+  const settings = useApp().settings.value;
+  const shown = p.controller.subs.value;
+  return (
+    <>
+      {shown.picture && <PictureSubtitles frame={shown.picture} />}
+      {shown.cues.length > 0 && (
+        <TextSubtitles
+          cues={shown.cues}
+          size={settings.subtitleSize}
+          box={settings.subtitleBox}
+          font={settings.subtitleFont}
+          position={settings.subtitlePosition}
+          brightness={settings.subtitleBrightness}
+          lifted={p.lifted}
+        />
+      )}
+    </>
+  );
 }

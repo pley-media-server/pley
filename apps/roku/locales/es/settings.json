@@ -97,5 +97,11 @@
         "amber": "Ámbar"
       }
     }
+  },
+  "subtitleStyle": {
+    "size": "Tamaño de los subtítulos",
+    "background": "Fondo de los subtítulos",
+    "position": "Posición de los subtítulos",
+    "brightness": "Brillo de los subtítulos"
   }
 }

@@ -44,6 +44,10 @@
     "background": "Tło napisów",
     "font": "Czcionka napisów",
     "position": "Położenie napisów",
+    "style": "Styl",
+    "sample": "Tak będą wyglądać napisy.",
+    "brightness": "Jasność napisów",
+    "percent": "{{percent}}%",
     "sizes": {
       "small": "Mały",
       "normal": "Normalny",

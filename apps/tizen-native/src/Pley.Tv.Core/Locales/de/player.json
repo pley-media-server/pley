@@ -44,6 +44,10 @@
     "background": "Untertitelhintergrund",
     "font": "Untertitelschrift",
     "position": "Untertitelposition",
+    "style": "Stil",
+    "sample": "So sehen die Untertitel aus.",
+    "brightness": "Untertitelhelligkeit",
+    "percent": "{{percent}} %",
     "sizes": {
       "small": "Klein",
       "normal": "Normal",

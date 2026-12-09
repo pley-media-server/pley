@@ -44,6 +44,10 @@
     "background": "Fondo de los subtítulos",
     "font": "Fuente de los subtítulos",
     "position": "Posición de los subtítulos",
+    "style": "Estilo",
+    "sample": "Así se verán los subtítulos.",
+    "brightness": "Brillo de los subtítulos",
+    "percent": "{{percent}} %",
     "sizes": {
       "small": "Pequeño",
       "normal": "Normal",

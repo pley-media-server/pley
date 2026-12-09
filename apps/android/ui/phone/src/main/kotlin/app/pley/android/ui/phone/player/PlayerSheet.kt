@@ -1,5 +1,6 @@
 package app.pley.android.ui.phone.player
 
+import android.graphics.Bitmap
 import android.os.Build
 import android.view.Display
 import androidx.compose.animation.AnimatedVisibility
@@ -9,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -52,14 +54,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.pley.android.data.Settings
 import app.pley.android.data.SubtitleFont
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyElevation
@@ -80,37 +87,41 @@ import app.pley.android.player.SubtitleSearchUi
 import app.pley.android.player.engine.EngineState
 import app.pley.android.player.engine.PlaybackStats
 import app.pley.android.player.subtitles.CaptionLook
+import app.pley.android.player.subtitles.CaptionPreview
 import app.pley.android.player.subtitles.SubtitleSync
+import app.pley.android.player.subtitles.rememberStyleDraft
 import app.pley.android.ui.phone.R
 import app.pley.android.ui.phone.kit.DelayedSpinner
 import app.pley.android.ui.phone.kit.PleyIconButton
+import app.pley.android.ui.phone.kit.SegmentedControl
 import app.pley.android.ui.phone.settings.fontLabel
 import app.pley.android.ui.phone.settings.raiseLabel
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-/** The subtitle style chosen on this device: one of the four sizes, the dark box, the font and how far up. */
+/** The subtitle style chosen on this device: one of the four sizes, the dark box, the font, how far up and how bright. */
 data class SubtitleChoice(
     val sizeIndex: Int = 1,
     val box: Boolean = false,
     val font: SubtitleFont = SubtitleFont.Sans,
     val raiseIndex: Int = 0,
+    val brightnessIndex: Int = 0,
 )
 
 /**
  * The player's sheet (design spec §3.4 in the player's window, so the
- * system bars stay hidden): Settings with Quality, Audio, Subtitles,
- * Subtitle style, Speed and Playback details, each also opened straight
- * from the bottom row, and Chapters. Subtitles has Sync while the
- * subtitles chosen can move, and Find subtitles… while the file streams
- * from the server; Subtitle style shows while the subtitles chosen are
- * text; Audio has the audio delay. [surface2][PleyColors.Surface2], 20 dp top
+ * system bars stay hidden): Settings with Quality, Audio, Subtitles, Speed
+ * and Playback details, each also opened straight from the bottom row, and
+ * Chapters. Subtitles has Sync while the subtitles chosen can move, then
+ * Style while they are text (its page previews the style over the picture
+ * playing), and Find subtitles… while the file streams from the server;
+ * Audio has the audio delay. [surface2][PleyColors.Surface2], 20 dp top
  * corners, over a 60 % scrim that closes it.
  */
 @Composable
 internal fun BoxScope.PlayerSheet(state: PlayerScreenState, style: SubtitleChoice, onStyle: (SubtitleChoice) -> Unit) {
     val page = state.sheet
-    // Subtitle style stops applying while open (the next episode's subtitles are pictures): back to Settings.
+    // Style stops applying while open (the next episode's subtitles are pictures): back to Subtitles.
     val styleGone = page == SheetPage.Style && !state.subtitleStyled
     LaunchedEffect(styleGone) {
         if (styleGone) state.back()
@@ -176,12 +187,12 @@ internal fun BoxScope.SheetFrame(open: Boolean, onClose: () -> Unit, content: @C
     }
 }
 
-/** A sheet's heading: Back where [onBack] leads somewhere, the page's [title], and Close. */
+/** A sheet's heading: Back where [onBack] leads somewhere (said as [backTo]), the page's [title], and Close. */
 @Composable
-internal fun SheetTitle(title: String, onBack: (() -> Unit)?, onClose: () -> Unit) {
+internal fun SheetTitle(title: String, onBack: (() -> Unit)?, onClose: () -> Unit, backTo: String = stringResource(R.string.player_sheet_back)) {
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            PleyIconButton(PleyIcons.ChevronLeft, stringResource(R.string.player_sheet_back), onClick = onBack)
+            PleyIconButton(PleyIcons.ChevronLeft, backTo, onClick = onBack)
         } else {
             Spacer(Modifier.width(16.dp))
         }
@@ -211,15 +222,25 @@ private fun ColumnScope.SheetContent(page: SheetPage, state: PlayerScreenState, 
             SheetPage.FindSubtitles -> R.string.player_find_subtitles
         },
     )
-    val inside = (state.sheetRoot == SheetPage.Settings && page != SheetPage.Settings) || page == SheetPage.FindSubtitles
-    SheetTitle(title, onBack = if (inside) state::back else null, onClose = state::closeSheet)
+    val inside = (state.sheetRoot == SheetPage.Settings && page != SheetPage.Settings) ||
+        page == SheetPage.FindSubtitles ||
+        page == SheetPage.Style
+    // Search and Style go back to Subtitles; the rest to Settings.
+    val backTo = stringResource(
+        if (page == SheetPage.FindSubtitles || page == SheetPage.Style) R.string.player_sheet_back_subtitles else R.string.player_sheet_back,
+    )
+    SheetTitle(title, onBack = if (inside) state::back else null, onClose = state::closeSheet, backTo = backTo)
     if (page == SheetPage.Chapters) {
         ChaptersPage(state)
         return
     }
+    if (page == SheetPage.Style) {
+        StylePage(state, style, onStyle)
+        return
+    }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
         when (page) {
-            SheetPage.Settings -> SettingsPage(state, style)
+            SheetPage.Settings -> SettingsPage(state)
             SheetPage.Quality -> QualityPage(state)
             SheetPage.Audio -> {
                 AudioDelayControl(state.audioDelayMs, onChange = state.controller::setAudioDelay)
@@ -232,6 +253,10 @@ private fun ColumnScope.SheetContent(page: SheetPage, state: PlayerScreenState, 
             }
             SheetPage.Subtitles -> {
                 if (state.subtitleSync) SyncControl(state.subtitleOffsetMs, onChange = state.controller::setSubtitleOffset)
+                // Only while the subtitles chosen are text: pictures keep their own look.
+                if (state.subtitleStyled) {
+                    NavRow(PleyIcons.SlidersHorizontal, stringResource(R.string.player_style), sizeLabel(style.sizeIndex)) { state.open(SheetPage.Style) }
+                }
                 state.subtitles.forEach { track ->
                     OptionRow(track.selected, track.label) {
                         state.controller.selectSubtitle(track.index)
@@ -244,7 +269,7 @@ private fun ColumnScope.SheetContent(page: SheetPage, state: PlayerScreenState, 
             }
             SheetPage.Speed -> SpeedPage(state)
             SheetPage.FindSubtitles -> FindSubtitlesPage(state)
-            SheetPage.Style -> StylePage(style, onStyle)
+            SheetPage.Style -> Unit
             SheetPage.Details -> DetailsPage(state)
             SheetPage.Chapters -> Unit
         }
@@ -252,7 +277,7 @@ private fun ColumnScope.SheetContent(page: SheetPage, state: PlayerScreenState, 
 }
 
 @Composable
-private fun SettingsPage(state: PlayerScreenState, style: SubtitleChoice) {
+private fun SettingsPage(state: PlayerScreenState) {
     if (state.canPlayOriginal) {
         ActionRow(PleyIcons.RotateCcw, stringResource(R.string.player_play_original)) {
             state.controller.playOriginal()
@@ -276,10 +301,6 @@ private fun SettingsPage(state: PlayerScreenState, style: SubtitleChoice) {
         ?: state.subtitles.firstOrNull { it.selected }?.label ?: stringResource(R.string.player_none)
     NavRow(PleyIcons.Captions, stringResource(R.string.player_subtitles), subtitle, enabled = state.subtitles.isNotEmpty() || state.canFindSubtitles) {
         state.open(SheetPage.Subtitles)
-    }
-    // Only while the subtitles chosen are text: pictures keep their own look.
-    if (state.subtitleStyled) {
-        NavRow(PleyIcons.SlidersHorizontal, stringResource(R.string.player_subtitle_style), sizeLabel(style.sizeIndex)) { state.open(SheetPage.Style) }
     }
     NavRow(PleyIcons.FastForward, stringResource(R.string.player_speed), PlaybackSpeeds.label(state.speed, shownLocale())) { state.open(SheetPage.Speed) }
     NavRow(PleyIcons.Info, stringResource(R.string.player_details), state.method.orEmpty()) { state.open(SheetPage.Details) }
@@ -360,23 +381,83 @@ private fun sizeLabel(index: Int): String = stringResource(
     },
 )
 
+/**
+ * Style: the subtitles' look over the picture playing, at the size and
+ * height they take on this screen, held above the choices so each change
+ * shows as it is made: size, background, font (each drawn in its own),
+ * position and brightness. They are Settings → Subtitles' own, saved for
+ * every video; the subtitles behind the sheet change too.
+ */
 @Composable
-private fun StylePage(style: SubtitleChoice, onStyle: (SubtitleChoice) -> Unit) {
-    GroupLabel(stringResource(R.string.player_size))
-    PlayerLook.subtitleSizes.indices.forEach { i ->
-        OptionRow(style.sizeIndex == i, sizeLabel(i)) { onStyle(style.copy(sizeIndex = i)) }
+private fun ColumnScope.StylePage(state: PlayerScreenState, saved: SubtitleChoice, onStyle: (SubtitleChoice) -> Unit) {
+    // Taps build on the last one, not on the settings' answer: quick taps all count.
+    val draft = rememberStyleDraft(saved, save = onStyle)
+    val style = draft.value
+    val choose = draft::pick
+    val locale = shownLocale()
+    val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    // The picture where the playhead is, behind the sample line; a gradient until the seek previews are made.
+    var frame by remember { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(state.hasThumbnails) {
+        if (state.hasThumbnails) frame = state.controller.thumbnail(state.livePosition()) ?: frame
     }
-    GroupLabel(stringResource(R.string.player_background))
-    OptionRow(!style.box, stringResource(R.string.player_background_none)) { onStyle(style.copy(box = false)) }
-    OptionRow(style.box, stringResource(R.string.player_background_box)) { onStyle(style.copy(box = true)) }
-    GroupLabel(stringResource(R.string.settings_subtitle_font))
-    CaptionLook.fonts().forEach { font ->
-        OptionRow(style.font == font, stringResource(fontLabel(font))) { onStyle(style.copy(font = font)) }
+    val look = remember(style) { CaptionLook.of(PlayerLook.withChoice(Settings(), style)) }
+    CaptionPreview(
+        text = stringResource(R.string.player_style_sample),
+        look = look,
+        screenHeight = screen,
+        bottomPadding = CAPTION_MARGIN,
+        frame = frame,
+        animate = !reducedMotion(),
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .padding(top = 4.dp, bottom = 8.dp)
+            .fillMaxWidth()
+            .clip(PleyShape.Dialog)
+            .border(PleyElevation.Level2Hairline, PleyColors.Control, PleyShape.Dialog)
+            .testTag(TAG_STYLE_PREVIEW)
+            .clearAndSetSemantics {},
+    )
+    Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        StyleChoice(stringResource(R.string.player_size), PlayerLook.subtitleSizes.indices.map { sizeLabel(it) }, style.sizeIndex) {
+            choose(style.copy(sizeIndex = it))
+        }
+        StyleChoice(
+            stringResource(R.string.player_background),
+            listOf(stringResource(R.string.player_background_none), stringResource(R.string.player_background_box)),
+            if (style.box) 1 else 0,
+        ) { choose(style.copy(box = it == 1)) }
+        val fonts = remember { CaptionLook.fonts() }
+        val families = remember(fonts) { fonts.map { FontFamily(CaptionLook.typeface(it)) } }
+        StyleChoice(
+            stringResource(R.string.settings_subtitle_font),
+            fonts.map { stringResource(fontLabel(it)) },
+            fonts.indexOf(style.font).coerceAtLeast(0),
+            fonts = families,
+        ) { choose(style.copy(font = fonts[it])) }
+        StyleChoice(stringResource(R.string.settings_subtitle_position), PlayerLook.subtitleRaises.map { stringResource(raiseLabel(it)) }, style.raiseIndex) {
+            choose(style.copy(raiseIndex = it))
+        }
+        StyleChoice(
+            stringResource(R.string.player_style_brightness),
+            PlayerLook.subtitleBrightnesses.map { PlayerLook.brightnessLabel(it, locale) },
+            style.brightnessIndex,
+        ) { choose(style.copy(brightnessIndex = it)) }
     }
-    GroupLabel(stringResource(R.string.settings_subtitle_position))
-    PlayerLook.subtitleRaises.forEachIndexed { i, raise ->
-        OptionRow(style.raiseIndex == i, stringResource(raiseLabel(raise))) { onStyle(style.copy(raiseIndex = i)) }
-    }
+}
+
+/** One of Style's settings: its name, and its choices side by side. */
+@Composable
+private fun StyleChoice(label: String, options: List<String>, selected: Int, fonts: List<FontFamily?>? = null, onSelect: (Int) -> Unit) {
+    GroupLabel(label)
+    SegmentedControl(
+        options = options,
+        selected = selected,
+        onSelect = onSelect,
+        fonts = fonts,
+        checks = false,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).semantics { contentDescription = label },
+    )
 }
 
 /**
@@ -605,3 +686,6 @@ private fun OptionRow(selected: Boolean, label: String, hint: String? = null, en
         }
     }
 }
+
+/** Style's preview, for tests. */
+internal const val TAG_STYLE_PREVIEW = "pley.player.stylePreview"

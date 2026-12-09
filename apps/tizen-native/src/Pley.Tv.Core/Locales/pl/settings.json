@@ -90,6 +90,7 @@
     "subtitleBackground": "Tło napisów",
     "subtitleFont": "Czcionka napisów",
     "subtitlePosition": "Położenie napisów",
+    "subtitleBrightness": "Jasność napisów",
     "reduceMotion": "Ogranicz ruch",
     "reduceMotionHint": "Bez powiększania, przesuwania i przenikania: elementy zmieniają się w miejscu",
     "sizes": {

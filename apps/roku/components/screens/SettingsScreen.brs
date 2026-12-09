@@ -12,7 +12,9 @@
 ' three) and shows before the server answers, put back if it refuses. A
 ' server or sign-in that doesn't let apps change them says to change them
 ' on the web. Quality is this Roku's own (AutoQuality.brs), kept in its
-' registry, and so is "Always start as" (Profiles.brs), offered when the
+' registry, and so are the subtitles' size, background, position and
+' brightness (SubtitleStyle.brs), which the player's Style view changes
+' too, and "Always start as" (Profiles.brs), offered when the
 ' household has more than one profile. Language is the account's on a
 ' server that keeps one (PUT /api/me/language), else this Roku's, as the
 ' globe picks it (I18n.brs's i18nRow); a new one draws the screen again in
@@ -316,6 +318,12 @@ sub fillPane(category as string)
         autoplay.trailing = "switch"
         autoplay.checked = playerAutoplay(playbackSection())
         rows.Push(autoplay)
+        ' The subtitles' look, as the player's Style view has it.
+        style = subStyleHere(playbackSection())
+        icons = { size: "captions", background: "square", position: "arrow-up", brightness: "sun" }
+        for each kind in subKinds()
+            rows.Push(settingRow("style-" + kind, subKindLabel(kind, true), subValueLabel(kind, style[kind]), icons[kind]))
+        end for
     else if category = "appearance"
         ' This Roku's, for the profile: no server needed. Each opens the
         ' Appearance page, the accent's on the accents.
@@ -390,6 +398,11 @@ sub onRow(event as object)
     end if
     if chosen = "language"
         openLanguages()
+        return
+    end if
+    if Left(chosen, 6) = "style-"
+        say("")
+        showChoices(chosen, subSettingChoices(Mid(chosen, 7), subStyleHere(playbackSection())))
         return
     end if
     if chosen = "dateFormat" or chosen = "timeFormat"
@@ -565,6 +578,11 @@ sub onChoice(event as object)
     end if
     if m.choiceKind = "startAs"
         profSetStartAs(startAsSection(), m.global.session.server, m.choice.values[at])
+        showPane()
+        return
+    end if
+    if Left(m.choiceKind, 6) = "style-"
+        subStyleSet(playbackSection(), Mid(m.choiceKind, 7), m.choice.values[at])
         showPane()
         return
     end if

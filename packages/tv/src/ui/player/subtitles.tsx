@@ -1,12 +1,23 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
 import type { Settings } from "../../state";
-import { fontFamily, liftPx } from "../../subs/style";
+import { brightnessColor, fontFamily, liftPx, type SubtitleBrightness, type SubtitleFont, type SubtitleSize } from "../../subs/style";
 import type { PictureFrame } from "pley-picture-subtitles/pictures";
 import type { Cue } from "../../subs/vtt";
 import { useUi } from "../context";
 
 /** Subtitle text height as a share of the screen's (the Android app's sizes). */
-const SIZES: Record<Settings["subtitleSize"], number> = { small: 0.038, normal: 0.048, large: 0.06, largest: 0.076 };
+const SIZES: Record<SubtitleSize, number> = { small: 0.038, normal: 0.048, large: 0.06, largest: 0.076 };
+
+/** The text's own style (its size in canvas px, font and fill), for the player's subtitles and the Style panel's sample alike. */
+export function textStyle(size: SubtitleSize, font: SubtitleFont = "default", brightness: SubtitleBrightness = 100): string {
+  const px = Math.round(540 * (SIZES[size] ?? SIZES.normal) * 10) / 10;
+  return `font-size:${px}px;font-family:${fontFamily(font)};color:${brightnessColor(brightness)}`;
+}
+
+/** A cue's text: white (or as bright as chosen) with a black outline, or on a dark box. */
+export function cueClass(box: boolean): string {
+  return box ? "cue boxed" : "cue";
+}
 
 /** Whether a cue asks to sit near the top (WebVTT line 0–3, or under 50 %). */
 function onTop(c: Cue): boolean {
@@ -16,9 +27,9 @@ function onTop(c: Cue): boolean {
 
 /**
  * Text subtitles over the whole screen: white bold text with a black
- * outline (or a dark box), in the font chosen, at the bottom or as far
- * above it as chosen, lifted above the controls while they show; cues
- * placed at the top stay there.
+ * outline (or a dark box), in the font and brightness chosen, at the
+ * bottom or as far above it as chosen, lifted above the controls while
+ * they show; cues placed at the top stay there.
  */
 export function TextSubtitles(p: {
   cues: Cue[];
@@ -27,9 +38,9 @@ export function TextSubtitles(p: {
   lifted: boolean;
   font?: Settings["subtitleFont"];
   position?: Settings["subtitlePosition"];
+  brightness?: SubtitleBrightness;
 }) {
   if (!p.cues.length) return null;
-  const px = Math.round(540 * SIZES[p.size] * 10) / 10;
   const under = 40 + liftPx(p.position ?? "bottom");
   const bottom = p.cues.filter((c) => !onTop(c));
   const top = p.cues.filter(onTop);
@@ -37,12 +48,12 @@ export function TextSubtitles(p: {
     const align = c.align === "start" || c.align === "left" ? "left" : c.align === "end" || c.align === "right" ? "right" : "center";
     return (
       <div key={`${c.startMs}-${i}`} class="cue-line" style={`text-align:${align}`}>
-        <span class={`cue${p.box ? " boxed" : ""}`} dangerouslySetInnerHTML={{ __html: c.html }} />
+        <span class={cueClass(p.box)} dangerouslySetInnerHTML={{ __html: c.html }} />
       </div>
     );
   };
   return (
-    <div class="subtitles" style={`font-size:${px}px;font-family:${fontFamily(p.font ?? "default")};padding:27px 48px ${p.lifted ? Math.max(153, under) : under}px 48px`} aria-live="off">
+    <div class="subtitles" style={`${textStyle(p.size, p.font, p.brightness)};padding:27px 48px ${p.lifted ? Math.max(153, under) : under}px 48px`} aria-live="off">
       <div class="cues-top">{top.map(cue)}</div>
       <div class="cues-bottom">{bottom.map(cue)}</div>
     </div>

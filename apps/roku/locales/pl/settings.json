@@ -97,5 +97,11 @@
         "amber": "Bursztyn"
       }
     }
+  },
+  "subtitleStyle": {
+    "size": "Rozmiar napisów",
+    "background": "Tło napisów",
+    "position": "Położenie napisów",
+    "brightness": "Jasność napisów"
   }
 }

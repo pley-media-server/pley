@@ -1,13 +1,26 @@
-import { useLayoutEffect, useRef } from "react";
-import {
-  cueAtTop,
-  SUBTITLE_BOTTOM,
-  subtitleFontFamily,
-  subtitleFontSize,
-  subtitleLift,
-  type SubtitleCue,
-  type SubtitleStyle,
-} from "./subtitles";
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
+import { cueAtTop, SUBTITLE_BOTTOM, subtitleLift, subtitleTextStyle, type SubtitleCue, type SubtitleStyle } from "./subtitles";
+
+/**
+ * One line of text subtitles, drawn as the `.subtitle-cue` rules say, in the
+ * size, font and colour its holder sets (`subtitleTextStyle`). The style's
+ * preview draws its sample with it too, so it looks as the subtitles will.
+ */
+export function SubtitleLine({
+  background,
+  ref,
+  children,
+}: {
+  background: SubtitleStyle["background"];
+  ref?: Ref<HTMLSpanElement>;
+  children?: ReactNode;
+}) {
+  return (
+    <span ref={ref} className="subtitle-cue" data-background={background}>
+      {children}
+    </span>
+  );
+}
 
 function Cue({ cue, background }: { cue: SubtitleCue; background: SubtitleStyle["background"] }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -16,13 +29,13 @@ function Cue({ cue, background }: { cue: SubtitleCue; background: SubtitleStyle[
     // bold, voices): no markup from the file itself reaches the page.
     ref.current?.replaceChildren(cue.getCueAsHTML());
   }, [cue]);
-  return <span ref={ref} className="subtitle-cue" data-background={background} />;
+  return <SubtitleLine ref={ref} background={background} />;
 }
 
 /**
  * Text subtitles over the video, drawn by pley rather than the browser:
- * white with a dark outline, sized to the player, in the font chosen, at
- * the bottom or as far above it as chosen (above the controls while they
+ * white (or as dim as chosen) with a dark outline, sized to the player, in
+ * the font chosen, at the bottom or as far above it as chosen (above the controls while they
  * show), or at the top for cues placed there.
  */
 export function SubtitleOverlay({ cues, lifted, style }: { cues: SubtitleCue[]; lifted: boolean; style: SubtitleStyle }) {
@@ -36,7 +49,7 @@ export function SubtitleOverlay({ cues, lifted, style }: { cues: SubtitleCue[]; 
     <div className="subtitle-overlay pointer-events-none absolute inset-0" data-testid="subtitles">
       <div
         className="absolute inset-0 flex flex-col justify-between"
-        style={{ fontSize: subtitleFontSize(style.size), ["--subtitle-font" as string]: subtitleFontFamily(style.font) }}
+        style={subtitleTextStyle(style)}
       >
         <div className="flex flex-col items-center gap-[0.15em] px-[6%] pt-[5cqh]">{lines(top)}</div>
         <div

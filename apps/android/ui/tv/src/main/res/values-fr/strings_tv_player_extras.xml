@@ -8,4 +8,12 @@
     <string name="tv_player_searching">Recherche…</string>
     <string name="tv_player_adding">Ajout…</string>
     <string name="tv_player_stopped_title">Lecture arrêtée</string>
+    <string name="tv_player_style">Style</string>
+    <string name="tv_player_style_brightness">Luminosité</string>
+    <string name="tv_player_style_sample">Les sous-titres ressembleront à ceci.</string>
+    <string name="tv_player_subtitle_style">Style des sous-titres</string>
+    <string name="tv_player_style_size">Taille</string>
+    <string name="tv_player_style_background">Fond</string>
+    <string name="tv_player_style_font">Police</string>
+    <string name="tv_player_style_position">Position</string>
 </resources>

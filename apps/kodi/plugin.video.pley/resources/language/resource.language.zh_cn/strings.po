@@ -2506,6 +2506,104 @@ msgctxt "#30887"
 msgid "Play"
 msgstr "播放"
 
+msgctxt "#30890"
+msgid "Subtitle style"
+msgstr "字幕样式"
+
+#. Subtitle style: how big the words are
+msgctxt "#30891"
+msgid "Size"
+msgstr "字号"
+
+#. Subtitle style: an outline, or a box behind the words
+msgctxt "#30892"
+msgid "Background"
+msgstr "背景"
+
+#. Subtitle style: how high the words sit
+msgctxt "#30893"
+msgid "Position"
+msgstr "位置"
+
+#. Subtitle style: how bright the words are
+msgctxt "#30894"
+msgid "Brightness"
+msgstr "亮度"
+
+#. A subtitle size
+msgctxt "#30895"
+msgid "Small"
+msgstr "小"
+
+#. A subtitle size
+msgctxt "#30896"
+msgid "Normal"
+msgstr "正常"
+
+#. A subtitle size
+msgctxt "#30897"
+msgid "Large"
+msgstr "大"
+
+#. A subtitle size
+msgctxt "#30898"
+msgid "Huge"
+msgstr "超大"
+
+#. A subtitle background: none, an outline only
+msgctxt "#30899"
+msgid "None"
+msgstr "无"
+
+#. A subtitle background
+msgctxt "#30900"
+msgid "Dark box"
+msgstr "深色底框"
+
+#. A subtitle position
+msgctxt "#30901"
+msgid "Bottom"
+msgstr "底部"
+
+#. A subtitle position
+msgctxt "#30902"
+msgid "Raised"
+msgstr "略高"
+
+#. A subtitle position
+msgctxt "#30903"
+msgid "Higher"
+msgstr "较高"
+
+#. A subtitle position
+msgctxt "#30904"
+msgid "Highest"
+msgstr "最高"
+
+#. A subtitle brightness: 85%
+msgctxt "#30905"
+msgid "%s%%"
+msgstr "%s%%"
+
+#. The subtitle style's sample line
+msgctxt "#30906"
+msgid "Subtitles will look like this."
+msgstr "字幕将显示成这样。"
+
+#. After the subtitle style's title
+msgctxt "#30907"
+msgid "Kodi's own subtitle settings: they apply to everything Kodi plays."
+msgstr "Kodi 自己的字幕设置：适用于 Kodi 播放的所有内容。"
+
+msgctxt "#30908"
+msgid "Picture subtitles keep their own look."
+msgstr "图形字幕保持原有样式。"
+
+#. The subtitle style's description in the add-on's settings
+msgctxt "#30909"
+msgid "Size, background, position and brightness of Kodi's subtitles, with a preview."
+msgstr "Kodi 字幕的字号、背景、位置和亮度，附带预览。"
+
 #. Named in itself, the same in every language
 msgctxt "#30608"
 msgid "简体中文"

@@ -11,11 +11,13 @@ namespace Pley.Tv.Tizen.Screens;
 
 /// <summary>
 /// Text subtitles over the video (the Android app's ScreenCaptions, for the server's cues): white
-/// and bold with a dark outline, or on a box of 66 % black, in the size, face and position
-/// Settings → Subtitles gives them. The size is a share of the screen's height; the text stays in
-/// the TV's safe area, a cue without a line at the bottom, its last line 40 dp above the edge
-/// (raised as Settings says), the next one above it; a cue's line, position, alignment and size
-/// place it as WebVTT says. While the controls show, the text glides up above them, with them.
+/// (dimmed by Settings' brightness) and bold with a dark outline, or on a box of 66 % black, in
+/// the size, face and position Settings → Subtitles gives them. The size is a share of the
+/// screen's height; the text stays in the TV's safe area, a cue without a line at the bottom, its
+/// last line 40 dp above the edge (raised as Settings says), the next one above it; a cue's line,
+/// position, alignment and size place it as WebVTT says. While the controls show, the text glides
+/// up above them, with them. The Style panel's preview is one of these too, a box of its own size
+/// with the text at the size it has over the video.
 /// </summary>
 sealed class SubtitleView : View
 {
@@ -27,14 +29,35 @@ sealed class SubtitleView : View
     static readonly Color BoxColor = new Color(0, 0, 0, 0xA8 / 255f);
 
     readonly View layer = new View();
+    /// <summary>The box the text is kept in, and the last line's distance from the bottom, in dp.</summary>
+    readonly float width, height, insetX, insetY, bottom;
     IReadOnlyList<Cue> cues = new Cue[0];
     Settings look;
     Animation? glide;
 
-    public SubtitleView(Settings look)
+    /// <summary>Over the whole screen, kept in the TV's safe area.</summary>
+    public SubtitleView(Settings look) : this(look, PleyTv.CanvasWidth, PleyTv.CanvasHeight, PleyTv.SafeHorizontal, PleyTv.SafeVertical, Bottom)
+    {
+    }
+
+    /// <summary>
+    /// A preview <paramref name="widthDp"/> × <paramref name="heightDp"/>: the text kept
+    /// <paramref name="insetDp"/> in from its edges, its last line that far above the bottom, then
+    /// raised as on the screen.
+    /// </summary>
+    public SubtitleView(Settings look, float widthDp, float heightDp, float insetDp) : this(look, widthDp, heightDp, insetDp, insetDp, insetDp)
+    {
+    }
+
+    SubtitleView(Settings look, float width, float height, float insetX, float insetY, float bottom)
     {
         this.look = look;
-        Size = new Size(Ui.Dp(PleyTv.CanvasWidth), Ui.Dp(PleyTv.CanvasHeight));
+        this.width = width;
+        this.height = height;
+        this.insetX = insetX;
+        this.insetY = insetY;
+        this.bottom = bottom;
+        Size = new Size(Ui.Dp(width), Ui.Dp(height));
         layer.Size = Size;
         Add(layer);
     }
@@ -52,7 +75,8 @@ sealed class SubtitleView : View
     {
         if (Disposed) return;
         var same = settings.SubtitleSize == look.SubtitleSize && settings.SubtitleBackground == look.SubtitleBackground
-            && settings.SubtitleFont == look.SubtitleFont && settings.SubtitleRaise == look.SubtitleRaise;
+            && settings.SubtitleFont == look.SubtitleFont && settings.SubtitleRaise == look.SubtitleRaise
+            && settings.SubtitleBrightness == look.SubtitleBrightness;
         look = settings;
         if (!same) Draw();
     }
@@ -68,7 +92,7 @@ sealed class SubtitleView : View
     }
 
     /// <summary>The face a font setting names: Roboto for sans serif, the TV's own for the rest.</summary>
-    static string Family(SubtitleFont font) => font switch
+    public static string Family(SubtitleFont font) => font switch
     {
         SubtitleFont.Serif => "serif",
         SubtitleFont.Monospace => "monospace",
@@ -84,13 +108,15 @@ sealed class SubtitleView : View
             child.Dispose();
         }
         if (cues.Count == 0) return;
-        var height = Ui.Dp(PleyTv.CanvasHeight);
-        var px = look.SubtitleSize * height;
+        // The size and the raise are shares of the screen's height, a preview's too.
+        var screen = Ui.Dp(PleyTv.CanvasHeight);
+        var height = Ui.Dp(this.height);
+        var px = look.SubtitleSize * screen;
         var line = px * 1.25f;
-        var safeLeft = Ui.Dp(PleyTv.SafeHorizontal);
-        var safeWidth = Ui.Dp(PleyTv.CanvasWidth - 2 * PleyTv.SafeHorizontal);
-        var safeTop = Ui.Dp(PleyTv.SafeVertical);
-        var floor = height - Ui.Dp(Bottom) - look.SubtitleRaise * height;
+        var safeLeft = Ui.Dp(insetX);
+        var safeWidth = Ui.Dp(width - 2 * insetX);
+        var safeTop = Ui.Dp(insetY);
+        var floor = height - Ui.Dp(bottom) - look.SubtitleRaise * screen;
         var stack = floor;
         foreach (var cue in cues)
         {
@@ -128,6 +154,13 @@ sealed class SubtitleView : View
         }
     }
 
+    /// <summary>The text's white at <paramref name="brightness"/> (<see cref="SubtitleStyle.Fill"/>): the outline and the box stay as they are.</summary>
+    static Color Fill(float brightness)
+    {
+        var c = SubtitleStyle.Fill(brightness) / 255f;
+        return new Color(c, c, c, 1);
+    }
+
     /// <summary>One cue's text, as wide as its longest line (<paramref name="room"/> at most), on its box when Settings has one.</summary>
     View Box(Cue cue, float px, float room)
     {
@@ -139,7 +172,7 @@ sealed class SubtitleView : View
             EnableMarkup = true,
             Text = cue.Markup(),
             PixelSize = px,
-            TextColor = Color.White,
+            TextColor = Fill(look.SubtitleBrightness),
             FontFamily = Family(look.SubtitleFont),
             FontStyle = Text.Weight(PleyType.Bold),
             MultiLine = true,

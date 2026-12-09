@@ -78,6 +78,7 @@
     "subtitleBackground": "字幕背景",
     "subtitleFont": "字幕字型",
     "subtitlePosition": "字幕位置",
+    "subtitleBrightness": "字幕亮度",
     "reduceMotion": "減少動態效果",
     "reduceMotionHint": "無縮放、滑動或淡入淡出：內容原地變化",
     "sizes": {

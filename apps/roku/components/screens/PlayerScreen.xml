@@ -3,8 +3,8 @@
      Android TV player's: PlayerControls), the picture subtitles the app
      draws, the title as each item begins, Skip Intro and Skip Credits, Up
      Next before the end of an episode (and at its end), the side panels
-     the controls' buttons open (Subtitles with Subtitle sync and Find
-     subtitles…, Audio, Quality, Chapters, Info), Automatic's notice of a
+     the controls' buttons open (Subtitles with Subtitle sync, Style and
+     Find subtitles…, Audio, Quality, Chapters, Info), Automatic's notice of a
      lower quality and the user's remote's of what it did, "Reconnecting…"
      while the server is out of reach, and what went wrong when it did. -->
 <component name="PlayerScreen" extends="Group">
@@ -42,6 +42,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Media.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/SubtitleSearch.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pictures.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/SubtitleCues.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/SubtitleStyle.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Seeker.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x000000FF" />
@@ -55,6 +57,9 @@
                 <Poster id="pictureA" opacity="0" loadDisplayMode="scaleToFit" />
                 <Poster id="pictureB" opacity="0" loadDisplayMode="scaleToFit" />
             </Group>
+            <!-- Text subtitles the app draws (SubtitleCues.brs), in the
+                 style chosen (SubtitleStyle.brs), where pictures go. -->
+            <SubtitleText id="texts" />
             <!-- In the Video node, as Roku's own controls are: drawn
                  elsewhere, some Rokus put them under the picture. -->
             <PlayerControls id="controls" />
@@ -99,6 +104,22 @@
             <Group id="menuPanel">
                 <Poster translation="[1200, 0]" width="720" height="1080" uri="pkg:/images/ui/panel.9.png" blendColor="0x12151AFA" />
                 <Label id="menuTitle" translation="[1256, 72]" width="608" maxLines="1" color="0xE9EBEFFF" />
+                <!-- The Style view's preview: the sample line as the player
+                     draws it, at its size on the screen, where the position
+                     puts it in a frame a third of the screen's height, over
+                     the title's backdrop or, until it comes, a dark to
+                     light gradient. Its rows (menuList) go under it. -->
+                <Group id="stylePreview" translation="[1256, 140]" visible="false">
+                    <Group clippingRect="[0, 0, 608, 342]">
+                        <Rectangle width="608" height="342" color="0x10151DFF" />
+                        <Poster width="608" height="342" uri="pkg:/images/ui/fade-down.png" blendColor="0x8F9CB2FF" />
+                        <Poster id="previewBackdrop" width="608" height="342" loadWidth="608" loadHeight="342" loadDisplayMode="scaleToZoom" />
+                        <SubtitleText id="previewText" />
+                    </Group>
+                    <!-- Its corners rounded in the panel's color, and its edge. -->
+                    <Poster id="previewCorners" width="608" height="342" uri="pkg:/images/ui/cut12.9.png" blendColor="0x12151AFF" />
+                    <Poster id="previewEdge" width="608" height="342" uri="pkg:/images/ui/frame12.9.png" blendColor="0xE9EBEF33" />
+                </Group>
                 <QuickList id="menuList" translation="[1256, 152]" itemComponentName="PanelRow" itemSize="[608, 88]" itemSpacing="[0, 4]" numRows="8" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
                 <Label id="menuText" translation="[1256, 152]" width="608" wrap="true" maxLines="20" lineSpacing="8" color="0xE9EBEFFF" visible="false" />
                 <!-- The playback's details: each row's label and value. -->
@@ -147,6 +168,10 @@
         <Timer id="pausedTimer" repeat="true" />
         <!-- A picture subtitle track not whole yet, asked for again. -->
         <Timer id="picturesTimer" duration="3" />
+        <!-- Text subtitles drawn here: the next change of what shows, and a
+             track not whole yet (or not come) asked for again. -->
+        <Timer id="textTimer" />
+        <Timer id="textAskTimer" duration="3" />
         <!-- Automatic's look at the playback, once a second while it plays. -->
         <Timer id="autoTimer" duration="1" repeat="true" />
         <!-- The title's banner as an item begins. -->

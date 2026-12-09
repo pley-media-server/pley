@@ -252,10 +252,11 @@ pub fn switch(ui: &mut Ui, id: Id, track: Rect, on: bool, focus: f32) {
     ui.fill(Rect::new(x, track.y + (track.h - d) / 2.0, d, d), mix(rest_thumb, focus_thumb, focus), d / 2.0);
 }
 
-/// A step row (`TvPlayerExtras.kt`): Sync and Audio delay. A title in
-/// `Tv.Label` with a hint under it ("OK resets", or why it can't move), then a chevron, the value
-/// ("+0.5 s") and a chevron. Left and Right step on every press that gets through the repeat gate,
-/// so a held key keeps stepping; OK resets. Focused, the whole row is Accent.
+/// A step row (`TvPlayerExtras.kt`): Sync, Audio delay and the subtitle style's settings. A title
+/// in `Tv.Label` with a hint under it ("OK resets", or why it can't move; none for a style), then a
+/// chevron, the value ("+0.5 s") and a chevron. Left and Right step on every press that gets
+/// through the repeat gate, so a held key keeps stepping; OK resets (a style's steps on). Focused,
+/// the whole row is Accent.
 #[derive(Clone, Copy, Debug)]
 pub struct Stepper<'a> {
     title: &'a str,
@@ -263,6 +264,7 @@ pub struct Stepper<'a> {
     hint: &'a str,
     can_down: bool,
     can_up: bool,
+    value_style: Option<&'a TextStyle>,
 }
 
 /// What a step row did this frame.
@@ -278,7 +280,7 @@ pub struct StepperResponse {
 impl<'a> Stepper<'a> {
     /// A step row titled `title` showing `value`.
     pub fn new(title: &'a str, value: &'a str) -> Stepper<'a> {
-        Stepper { title, value, hint: t!("common.stepper.okResets"), can_down: true, can_up: true }
+        Stepper { title, value, hint: t!("common.stepper.okResets"), can_down: true, can_up: true, value_style: None }
     }
 
     /// The line under the title.
@@ -291,10 +293,17 @@ impl<'a> Stepper<'a> {
         Stepper { can_down, can_up, ..self }
     }
 
+    /// The value in `style` rather than `Tv.Label` (a font's name in its own face).
+    pub fn value_style(self, style: &'a TextStyle) -> Stepper<'a> {
+        Stepper { value_style: Some(style), ..self }
+    }
+
     /// Draws the row from `at`, `width` wide.
     pub fn show(&self, ui: &mut Ui, id: Id, at: Point, width: f32) -> StepperResponse {
         let pad = 16.0;
-        let value_w = ui.measure(self.value, &theme::LABEL, &free_line()).w + 12.0;
+        let label = theme::LABEL;
+        let value_style = self.value_style.unwrap_or(&label);
+        let value_w = ui.measure(self.value, value_style, &free_line()).w + 12.0;
         let controls = 2.0 * theme::ICON_SIZE + value_w;
         let text_w = (width - 2.0 * pad - controls - LEAD_GAP).max(1.0);
         let title = ui.layout(self.title, &theme::LABEL, &TextOpts::line(text_w));
@@ -329,7 +338,7 @@ impl<'a> Stepper<'a> {
         let dim = |on: bool, c: Color| if on { c } else { c.alpha(theme::DISABLED_ALPHA) };
         ui.icon(Rect::new(x, icon_y, theme::ICON_SIZE, theme::ICON_SIZE), Icon::ChevronLeft, dim(self.can_down, fg));
         x += theme::ICON_SIZE;
-        let value = ui.layout(self.value, &theme::LABEL, &free_line());
+        let value = ui.layout(self.value, value_style, &free_line());
         text_mid(ui, x + 6.0, rect.y, rect.h, value, fg);
         x += value_w;
         ui.icon(Rect::new(x, icon_y, theme::ICON_SIZE, theme::ICON_SIZE), Icon::ChevronRight, dim(self.can_up, fg));

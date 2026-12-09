@@ -1484,6 +1484,8 @@ fn picture_subtitles_are_asked_for_from_where_the_player_is_and_at_once_from_a_s
     w.settle();
     let asks = w.fake.subtitle_asks();
     assert_eq!(asks.len(), 1, "{asks:?}");
+    // Drawn here, it moves with Sync but keeps its own look: no Style.
+    assert!(w.c.state().subtitle_sync && !w.c.state().subtitle_styled);
     assert!(at > 0 && asks[0].ends_with(&format!("/subtitles/3.mks?at={at}")), "{at} {asks:?}");
     // A seek asks at once from where it went, not 3 s after the last answer.
     w.c.seek_to(90_000);

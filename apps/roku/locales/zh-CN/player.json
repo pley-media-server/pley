@@ -218,5 +218,29 @@
     "chapter": "第 {{number}} 章",
     "chapterNamed": "第 {{number}} 章 · {{name}}",
     "chapterWord": "章"
+  },
+  "style": {
+    "title": "样式",
+    "size": "大小",
+    "background": "背景",
+    "position": "位置",
+    "brightness": "亮度",
+    "sample": "字幕将显示成这样。",
+    "sizes": {
+      "small": "小",
+      "normal": "正常",
+      "large": "大",
+      "largest": "超大"
+    },
+    "backgrounds": {
+      "none": "无",
+      "box": "深色底框"
+    },
+    "positions": {
+      "bottom": "底部",
+      "raised": "略高",
+      "higher": "较高",
+      "highest": "最高"
+    }
   }
 }

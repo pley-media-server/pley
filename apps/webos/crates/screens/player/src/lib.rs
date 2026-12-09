@@ -23,8 +23,11 @@ mod view;
 
 use std::sync::Arc;
 
+use pley_base::ImageRequest;
 use pley_core::Device;
+use pley_core::model::ItemDetail;
 use pley_i18n::t;
+use pley_kit::SidePanel;
 use pley_player::{PlaybackController, SavedPlayback};
 use pley_shell::{AppCx, AppEvent, Chrome, PlayQueue, PlayRequest, Route, Screen};
 use pley_ui::Ui;
@@ -66,6 +69,20 @@ pub fn player_request(r: &PlayRequest) -> pley_player::PlayRequest {
     }
 }
 
+/// The server's addresses for the backdrop of `item`, first choice first: its own, else its show's
+/// or season's, as a title's page picks it.
+fn backdrop_paths(item: &ItemDetail) -> Vec<String> {
+    let s = &item.summary;
+    let of = |id: Option<i64>| id.map(|id| format!("/api/items/{id}/images/backdrop"));
+    let mut out: Vec<String> = Vec::new();
+    for path in [s.backdrop_url.clone(), of(s.grandparent_id), of(s.parent_id)].into_iter().flatten() {
+        if !path.is_empty() && !out.contains(&path) {
+            out.push(path);
+        }
+    }
+    out
+}
+
 /// The video player page (`TvPlayerScreen.kt`; the TV app's `ui/player/player.tsx`): one
 /// playback, made on the first frame (a factory may be asked for a screen it then drops), let go
 /// while the TV hides the app and made again where it was when it shows.
@@ -79,6 +96,8 @@ pub struct PlayerScreen {
     device: Option<Arc<dyn Device>>,
     /// The TV's screen saver is kept away (while the video plays).
     awake: bool,
+    /// The item playing and its backdrop's addresses, for the Style panel's preview.
+    backdrop: Option<(i64, Vec<ImageRequest>)>,
 }
 
 impl PlayerScreen {
@@ -92,6 +111,7 @@ impl PlayerScreen {
             started: false,
             device: None,
             awake: false,
+            backdrop: None,
         }
     }
 
@@ -180,8 +200,16 @@ impl Screen for PlayerScreen {
         }
         let Some(p) = self.playback.as_mut() else { return };
         let hours24 = cx.clock_24h();
+        if let Some(item) = p.item()
+            && self.backdrop.as_ref().is_none_or(|(id, _)| *id != item.summary.id)
+        {
+            let width = ui.image_px(SidePanel::WIDTH);
+            let art = backdrop_paths(item).iter().filter_map(|path| cx.image(path, width)).collect();
+            self.backdrop = Some((item.summary.id, art));
+        }
         let out = {
-            let env = FrameEnv { settings: cx.settings(), hours24, unix_now: clock::unix_now_f64() };
+            let backdrop = self.backdrop.as_ref().map_or(&[][..], |(_, art)| art.as_slice());
+            let env = FrameEnv { settings: cx.settings(), hours24, unix_now: clock::unix_now_f64(), backdrop };
             self.view.frame(ui, p, &env)
         };
         let awake = keeps_awake(&p.state().phase, p.wants_to_play());

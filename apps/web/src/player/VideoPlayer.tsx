@@ -82,6 +82,7 @@ import {
   storedSubtitleOffset,
   storeSubtitleOffset,
   SUBTITLE_BOTTOM,
+  SUBTITLE_STYLE_KEY,
   subtitleLift,
   subtitleStyle,
   type SubtitleCue,
@@ -463,7 +464,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [methodHover, setMethodHover] = useState(false);
   // How subtitles look, chosen on each device (as Plex keeps it per player).
-  const [storedSubtitleStyle, setSubtitleStyle] = useLocalStorage<SubtitleStyle>("pley.subtitleStyle", DEFAULT_SUBTITLE_STYLE);
+  const [storedSubtitleStyle, setSubtitleStyle] = useLocalStorage<SubtitleStyle>(SUBTITLE_STYLE_KEY, DEFAULT_SUBTITLE_STYLE);
   const subStyle = subtitleStyle(storedSubtitleStyle);
   /** The subtitles showing now (drawn by SubtitleOverlay). */
   const [cues, setCues] = useState<SubtitleCue[]>([]);
@@ -1950,7 +1951,12 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     <div
       ref={containerRef}
       data-dark
-      className={cn("fixed inset-0 z-50 select-none overflow-hidden bg-black text-white", !showControls && "cursor-none")}
+      // A size container, so the subtitle style's preview in the menu sizes
+      // its sample by the player's height, as the subtitles are.
+      className={cn(
+        "fixed inset-0 z-50 select-none overflow-hidden bg-black text-white [container-type:size]",
+        !showControls && "cursor-none",
+      )}
       onPointerMove={(e) => {
         if (e.pointerType === "mouse") poke();
       }}
@@ -1965,6 +1971,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
         playsInline
         preload="auto"
         data-subtitle-font={subStyle.font}
+        data-subtitle-brightness={subStyle.brightness}
         onPointerDown={(e) => {
           pointerType.current = e.pointerType;
         }}
@@ -2213,6 +2220,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
             onSubtitle={changeSubtitle}
             subtitleStyle={subStyle}
             onSubtitleStyle={setSubtitleStyle}
+            previewFrame={() => videoRef.current}
             subtitleOffset={subtitleOffset}
             onSubtitleOffset={changeSubtitleOffset}
             picturesMovable={drawnPictureIndex !== null}

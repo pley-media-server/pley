@@ -115,6 +115,8 @@ class SettingsViewModel(
 
     fun setSubtitleRaise(raise: Float) = update { it.copy(subtitleRaise = raise) }
 
+    fun setSubtitleBrightness(brightness: Float) = update { it.copy(subtitleBrightness = brightness) }
+
     fun setAutoplayNext(on: Boolean) = update { it.copy(autoplayNext = on) }
 
     fun setPrivateTab(on: Boolean) = update { it.copy(privateSignInTab = on) }

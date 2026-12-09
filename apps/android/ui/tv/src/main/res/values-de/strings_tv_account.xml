@@ -131,4 +131,5 @@
     <string name="tv_diagnostics_probing">Prüfe, was dieser Fernseher abspielt…</string>
     <string name="tv_diagnostics_probe_failed">Die Prüfung dieses Fernsehers ist fehlgeschlagen.</string>
     <string name="tv_diagnostics_probe_again">Erneut prüfen</string>
+    <string name="tv_settings_subtitle_brightness">Untertitelhelligkeit</string>
 </resources>

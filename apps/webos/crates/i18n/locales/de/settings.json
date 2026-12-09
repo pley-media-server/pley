@@ -78,6 +78,7 @@
     "subtitleBackground": "Untertitelhintergrund",
     "subtitleFont": "Untertitelschrift",
     "subtitlePosition": "Untertitelposition",
+    "subtitleBrightness": "Untertitelhelligkeit",
     "reduceMotion": "Bewegung reduzieren",
     "reduceMotionHint": "Kein Zoomen, Gleiten oder Überblenden: Alles ändert sich an Ort und Stelle",
     "sizes": {

@@ -736,6 +736,16 @@ class Plugin(asking.Asking):
             api.ApiError,
         )
 
+    def route_subtitle_style(self) -> None:
+        """Subtitle style (from the add-on's settings): Kodi's subtitle
+        settings on Pley's page, over what is on screen. Outside Pley's
+        window it is drawn in the theme shown last."""
+        from . import subtitlestyle, themes
+
+        if not kodi.get_property(kodi.WINDOW_OPEN):
+            themes.show_last()
+        subtitlestyle.open_page()
+
     def route_language(self) -> None:
         """Profile language (from the add-on's settings): the profile's own,
         on all its devices (this device's on a server from before
@@ -1054,6 +1064,7 @@ ACTIONS = (
     "my_list",
     "settings",
     "tracks",
+    "subtitle_style",
     "language",
     "appearance",
     "profiles",

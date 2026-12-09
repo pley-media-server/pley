@@ -697,6 +697,7 @@ class Window(xbmcgui.WindowXML):
             actions.append((T("switch_profile"), self.switch_profile))
         actions.append((T("choose_server"), lambda: self.leave_for("choose_server")))
         actions.append((T("tracks"), self.track_defaults))
+        actions.append((T("subtitle_style"), self.subtitle_style))
         actions.append((T("profile_language"), self.profile_language))
         actions.append((T("appearance"), self.appearance))
         if len(self.libraries) > 1:
@@ -750,6 +751,13 @@ class Window(xbmcgui.WindowXML):
             self.toast(words, 6 if error else 3.5)
 
         self.me = tracks.edit_defaults(self.session.client, me, select, say, T, api.ApiError)
+
+    def subtitle_style(self) -> None:
+        """Subtitle style, over the page: Kodi's own subtitle settings, which
+        the page reads and writes (subtitlestyle.py)."""
+        from . import subtitlestyle
+
+        subtitlestyle.open_page()
 
     def profile_language(self) -> None:
         """The profile's own language, on all its devices (this device's on a

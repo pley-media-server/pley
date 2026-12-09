@@ -1,0 +1,1613 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by apps/kodi/skin.py from resources/lib/pley/layout.py: edit those, not this. -->
+<window>
+  <defaultcontrol always="false">5111</defaultcontrol>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>400</top>
+      <width>1920</width>
+      <height>680</height>
+      <texture colordiffuse="$INFO[Window(Home).Property(pley.color.bg)]">pley-white.png</texture>
+    </control>
+    <control type="group">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>400</height>
+      <control type="group">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>400</height>
+        <visible>!Window.IsVisible(fullscreenvideo)</visible>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>400</height>
+          <texture colordiffuse="FFC4CAD2">pley-white.png</texture>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>400</height>
+          <texture colordiffuse="FF0C0F14">fade-left.png</texture>
+        </control>
+        <control type="image" id="5010">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>400</height>
+          <texture>$INFO[Player.Art(fanart)]</texture>
+          <aspectratio aligny="bottom">scale</aspectratio>
+        </control>
+      </control>
+      <control type="group" id="5020">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>400</height>
+        <control type="image" id="5021">
+          <left>0</left>
+          <top>320</top>
+          <width>0</width>
+          <height>80</height>
+          <texture colordiffuse="$INFO[Window(Home).Property(pley.style.box)]">pley-white.png</texture>
+        </control>
+        <control type="group">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>400</height>
+          <visible>!!String.IsEmpty(Window(Home).Property(pley.style.bold))</visible>
+          <control type="label" id="5022">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5023">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5024">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5025">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5026">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5027">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5028">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5029">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5030">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font60</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.fill)]</textcolor>
+            <shadowcolor>$INFO[Window(Home).Property(pley.style.shadow)]</shadowcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>400</height>
+          <visible>!String.IsEmpty(Window(Home).Property(pley.style.bold))</visible>
+          <control type="label" id="5032">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5033">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5034">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5035">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5036">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5037">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5038">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5039">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.outline)]</textcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5040">
+            <left>0</left>
+            <top>320</top>
+            <width>1920</width>
+            <height>80</height>
+            <font>font_MainMenu</font>
+            <textcolor>$INFO[Window(Home).Property(pley.style.fill)]</textcolor>
+            <shadowcolor>$INFO[Window(Home).Property(pley.style.shadow)]</shadowcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>398</top>
+        <width>1920</width>
+        <height>2</height>
+        <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]">pley-white.png</texture>
+      </control>
+    </control>
+    <control type="label" id="5001">
+      <left>192</left>
+      <top>428</top>
+      <width>1632</width>
+      <height>68</height>
+      <font>font52_title</font>
+      <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <label />
+    </control>
+    <control type="label" id="5002">
+      <left>192</left>
+      <top>496</top>
+      <width>1632</width>
+      <height>40</height>
+      <font>font27</font>
+      <textcolor>$INFO[Window(Home).Property(pley.color.muted)]</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <label />
+    </control>
+    <control type="group" id="5100">
+      <left>0</left>
+      <top>560</top>
+      <width>1920</width>
+      <height>76</height>
+      <control type="label" id="5101">
+        <left>192</left>
+        <top>0</top>
+        <width>312</width>
+        <height>76</height>
+        <font>font13</font>
+        <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+        <align>left</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <label />
+      </control>
+      <control type="grouplist" id="5102">
+        <left>528</left>
+        <top>0</top>
+        <width>1296</width>
+        <height>76</height>
+        <orientation>horizontal</orientation>
+        <itemgap>20</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="group" id="5110">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5112">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5113">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5111)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5111">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onright>5120</onright>
+          </control>
+          <control type="image" id="5114">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5111)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5115">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5116">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5120">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5122">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5123">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5121)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5121">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5110</onleft>
+            <onright>5130</onright>
+          </control>
+          <control type="image" id="5124">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5121)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5125">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5126">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5130">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5132">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5133">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5131)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5131">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5120</onleft>
+            <onright>5140</onright>
+          </control>
+          <control type="image" id="5134">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5131)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5135">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5136">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5140">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5142">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5143">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5141)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5141">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5130</onleft>
+          </control>
+          <control type="image" id="5144">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5141)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5145">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5146">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+      </control>
+    </control>
+    <control type="group" id="5200">
+      <left>0</left>
+      <top>660</top>
+      <width>1920</width>
+      <height>76</height>
+      <control type="label" id="5201">
+        <left>192</left>
+        <top>0</top>
+        <width>312</width>
+        <height>76</height>
+        <font>font13</font>
+        <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+        <align>left</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <label />
+      </control>
+      <control type="grouplist" id="5202">
+        <left>528</left>
+        <top>0</top>
+        <width>1296</width>
+        <height>76</height>
+        <orientation>horizontal</orientation>
+        <itemgap>20</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="group" id="5210">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5212">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5213">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5211)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5211">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onright>5220</onright>
+          </control>
+          <control type="image" id="5214">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5211)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5215">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5216">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5220">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5222">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5223">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5221)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5221">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5210</onleft>
+            <onright>5230</onright>
+          </control>
+          <control type="image" id="5224">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5221)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5225">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5226">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5230">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5232">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5233">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5231)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5231">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5220</onleft>
+            <onright>5240</onright>
+          </control>
+          <control type="image" id="5234">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5231)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5235">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5236">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5240">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5242">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5243">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5241)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5241">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5230</onleft>
+          </control>
+          <control type="image" id="5244">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5241)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5245">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5246">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+      </control>
+    </control>
+    <control type="group" id="5300">
+      <left>0</left>
+      <top>760</top>
+      <width>1920</width>
+      <height>76</height>
+      <control type="label" id="5301">
+        <left>192</left>
+        <top>0</top>
+        <width>312</width>
+        <height>76</height>
+        <font>font13</font>
+        <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+        <align>left</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <label />
+      </control>
+      <control type="grouplist" id="5302">
+        <left>528</left>
+        <top>0</top>
+        <width>1296</width>
+        <height>76</height>
+        <orientation>horizontal</orientation>
+        <itemgap>20</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="group" id="5310">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5312">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5313">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5311)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5311">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onright>5320</onright>
+          </control>
+          <control type="image" id="5314">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5311)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5315">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5316">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5320">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5322">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5323">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5321)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5321">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5310</onleft>
+            <onright>5330</onright>
+          </control>
+          <control type="image" id="5324">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5321)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5325">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5326">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5330">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5332">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5333">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5331)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5331">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5320</onleft>
+            <onright>5340</onright>
+          </control>
+          <control type="image" id="5334">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5331)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5335">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5336">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+        <control type="group" id="5340">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5342">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5343">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5341)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5341">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5330</onleft>
+          </control>
+          <control type="image" id="5344">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5341)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5345">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5346">
+            <left>28</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+        </control>
+      </control>
+    </control>
+    <control type="group" id="5400">
+      <left>0</left>
+      <top>860</top>
+      <width>1920</width>
+      <height>76</height>
+      <control type="label" id="5401">
+        <left>192</left>
+        <top>0</top>
+        <width>312</width>
+        <height>76</height>
+        <font>font13</font>
+        <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+        <align>left</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <label />
+      </control>
+      <control type="grouplist" id="5402">
+        <left>528</left>
+        <top>0</top>
+        <width>1296</width>
+        <height>76</height>
+        <orientation>horizontal</orientation>
+        <itemgap>20</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="group" id="5410">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5412">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5413">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5411)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5411">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onright>5420</onright>
+          </control>
+          <control type="image" id="5414">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5411)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5415">
+            <left>76</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5416">
+            <left>76</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="image" id="5417">
+            <left>20</left>
+            <top>18</top>
+            <width>40</width>
+            <height>40</height>
+            <texture>circle.png</texture>
+          </control>
+          <control type="image" id="5418">
+            <left>20</left>
+            <top>18</top>
+            <width>40</width>
+            <height>40</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-20)]">edge-circle.png</texture>
+          </control>
+        </control>
+        <control type="group" id="5420">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5422">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5423">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5421)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5421">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5410</onleft>
+            <onright>5430</onright>
+          </control>
+          <control type="image" id="5424">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5421)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5425">
+            <left>76</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5426">
+            <left>76</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="image" id="5427">
+            <left>20</left>
+            <top>18</top>
+            <width>40</width>
+            <height>40</height>
+            <texture>circle.png</texture>
+          </control>
+          <control type="image" id="5428">
+            <left>20</left>
+            <top>18</top>
+            <width>40</width>
+            <height>40</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-20)]">edge-circle.png</texture>
+          </control>
+        </control>
+        <control type="group" id="5430">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5432">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5433">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5431)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5431">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5420</onleft>
+            <onright>5440</onright>
+          </control>
+          <control type="image" id="5434">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5431)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5435">
+            <left>76</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5436">
+            <left>76</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="image" id="5437">
+            <left>20</left>
+            <top>18</top>
+            <width>40</width>
+            <height>40</height>
+            <texture>circle.png</texture>
+          </control>
+          <control type="image" id="5438">
+            <left>20</left>
+            <top>18</top>
+            <width>40</width>
+            <height>40</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-20)]">edge-circle.png</texture>
+          </control>
+        </control>
+        <control type="group" id="5440">
+          <top>0</top>
+          <width>200</width>
+          <height>76</height>
+          <control type="image" id="5442">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]" border="38,0,38,0">capsule.png</texture>
+          </control>
+          <control type="image" id="5443">
+            <left>0</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <visible>!Control.HasFocus(5441)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.border)]" border="38,0,38,0">capsule-edge.png</texture>
+          </control>
+          <control type="button" id="5441">
+            <left>0</left>
+            <top>0</top>
+            <height>76</height>
+            <texturefocus />
+            <texturenofocus />
+            <font>font27</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <focusedcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</focusedcolor>
+            <disabledcolor>$INFO[Window(Home).Property(pley.color.fg)]</disabledcolor>
+            <align>center</align>
+            <aligny>center</aligny>
+            <textoffsetx>40</textoffsetx>
+            <label />
+            <width>200</width>
+            <onleft>5430</onleft>
+          </control>
+          <control type="image" id="5444">
+            <left>-12</left>
+            <top>-12</top>
+            <width>224</width>
+            <height>100</height>
+            <visible>Control.HasFocus(5441)</visible>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]" border="50,0,50,0">capsule-ring.png</texture>
+          </control>
+          <control type="label" id="5445">
+            <left>76</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="label" id="5446">
+            <left>76</left>
+            <top>0</top>
+            <width>200</width>
+            <height>76</height>
+            <font>font13</font>
+            <textcolor>$INFO[Window(Home).Property(pley.color.accent-fg)]</textcolor>
+            <align>left</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <label />
+          </control>
+          <control type="image" id="5447">
+            <left>20</left>
+            <top>18</top>
+            <width>40</width>
+            <height>40</height>
+            <texture>circle.png</texture>
+          </control>
+          <control type="image" id="5448">
+            <left>20</left>
+            <top>18</top>
+            <width>40</width>
+            <height>40</height>
+            <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg-20)]">edge-circle.png</texture>
+          </control>
+        </control>
+      </control>
+    </control>
+    <control type="label" id="5003">
+      <left>192</left>
+      <top>986</top>
+      <width>1632</width>
+      <height>40</height>
+      <font>font27</font>
+      <textcolor>$INFO[Window(Home).Property(pley.color.subtle)]</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <label />
+    </control>
+  </controls>
+</window>

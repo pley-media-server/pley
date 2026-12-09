@@ -172,6 +172,13 @@
     "firstFrame": "First frame"
   },
   "subtitleStyle": {
+    "title": "Style",
+    "size": "Size",
+    "background": "Background",
+    "font": "Font",
+    "position": "Position",
+    "brightness": "Brightness",
+    "sample": "Subtitles will look like this.",
     "fonts": {
       "default": "Default",
       "serif": "Serif",

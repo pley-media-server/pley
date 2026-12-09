@@ -97,5 +97,11 @@
         "amber": "琥珀"
       }
     }
+  },
+  "subtitleStyle": {
+    "size": "字幕大小",
+    "background": "字幕背景",
+    "position": "字幕位置",
+    "brightness": "字幕亮度"
   }
 }

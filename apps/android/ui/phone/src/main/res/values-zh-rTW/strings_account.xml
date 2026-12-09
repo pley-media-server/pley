@@ -125,4 +125,5 @@
     <string name="diagnostics_show_frame_rate_hint">播放時在頂部顯示：每秒影格數、最長影格和延遲影格</string>
     <string name="diagnostics_copy">複製</string>
     <string name="diagnostics_copied">已複製</string>
+    <string name="settings_subtitle_brightness">亮度</string>
 </resources>

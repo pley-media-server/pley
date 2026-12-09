@@ -5,11 +5,11 @@
 //! Playback details, Skip and Up Next, the seek badge, the buffering ring, the panels, the error
 //! and the toast.
 
-use pley_base::{Color, Icon, Key, KeyEvent, Point, Rect};
+use pley_base::{Color, Icon, ImageRequest, Key, KeyEvent, Point, Rect};
 use pley_core::Settings;
 use pley_core::format::FactBlock;
 use pley_core::model::SubtitleResult;
-use pley_core::store::{SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize};
+use pley_core::store::{SubtitleBackground, SubtitleBrightness, SubtitleFont, SubtitlePosition, SubtitleSize};
 use pley_i18n::t;
 use pley_kit::feedback::{BUFFERING_DELAY, HANDOFF_DELAY};
 use pley_kit::{ListState, LoadingRing, Message, MessageStyle, SidePanel, inert};
@@ -49,6 +49,9 @@ pub struct FrameEnv<'a> {
     pub hours24: bool,
     /// Seconds since 1970, now, for the clock.
     pub unix_now: f64,
+    /// The title's backdrop, first choice first, behind the Style panel's preview (none: a
+    /// gradient).
+    pub backdrop: &'a [ImageRequest],
 }
 
 /// What a frame asks of the app.
@@ -60,13 +63,14 @@ pub struct Out {
     pub style: Option<Style>,
 }
 
-/// A choice of the subtitle look made in the Subtitles panel.
+/// A choice of the subtitle look made in the Style panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
     Size(SubtitleSize),
     Background(SubtitleBackground),
     Font(SubtitleFont),
     Position(SubtitlePosition),
+    Brightness(SubtitleBrightness),
 }
 
 impl Style {
@@ -77,6 +81,7 @@ impl Style {
             Style::Background(v) => settings.subtitle_background = v,
             Style::Font(v) => settings.subtitle_font = v,
             Style::Position(v) => settings.subtitle_position = v,
+            Style::Brightness(v) => settings.subtitle_brightness = v,
         }
     }
 }
@@ -183,6 +188,8 @@ enum Fresh {
     Initial,
     /// On Find subtitles…, coming back from the search.
     Find,
+    /// On Style, coming back from the look.
+    Style,
 }
 
 /// What was done this frame, carried out once drawing lets go of the playback.
@@ -388,13 +395,18 @@ impl PlayerView {
         self.panel.is_some()
     }
 
-    /// Back, in the Android app's order: the search back to Subtitles, a panel closes, Up Next
-    /// is canceled, the controls hide; otherwise the player leaves (false).
+    /// Back, in the Android app's order: the search and the look back to Subtitles, a panel
+    /// closes, Up Next is canceled, the controls hide; otherwise the player leaves (false).
     pub fn back(&mut self, p: &mut dyn Playback) -> bool {
         match self.panel {
             Some(Panel::Find) => {
                 self.panel = Some(Panel::Subtitles);
                 self.fresh = Some(Fresh::Find);
+                return true;
+            }
+            Some(Panel::Style) => {
+                self.panel = Some(Panel::Subtitles);
+                self.fresh = Some(Fresh::Style);
                 return true;
             }
             Some(panel) => {
@@ -574,6 +586,12 @@ impl PlayerView {
         if added && self.panel == Some(Panel::Find) {
             self.panel = None;
             self.ask = Some(Target::Button(Btn::Subtitles));
+        }
+        // The look is for text: subtitles turned off (the subtitles key) or a picture track take
+        // the Style panel back to Subtitles.
+        if self.panel == Some(Panel::Style) && !p.state().subtitle_styled {
+            self.panel = Some(Panel::Subtitles);
+            self.fresh = Some(Fresh::Initial);
         }
         if let Some(e) = failed {
             if self.seen.adding {
@@ -1168,7 +1186,7 @@ impl PlayerView {
     fn draw_panels(&mut self, ui: &mut Ui, p: &dyn Playback, env: &FrameEnv, ids: &Ids, acts: &mut Vec<Act>) {
         let s = p.state();
         let narrow = self.panel.filter(|k| *k != Panel::Info);
-        if narrow == Some(Panel::Subtitles) && self.fonts.is_none() {
+        if matches!(narrow, Some(Panel::Subtitles | Panel::Style)) && self.fonts.is_none() {
             self.fonts = Some(subtitles::fonts_offered(ui));
         }
         // The open panel's rows are made each frame (what they say can change); a panel sliding
@@ -1196,13 +1214,14 @@ impl PlayerView {
             if let Some(f) = fresh {
                 let at = match f {
                     Fresh::Find => rows.iter().position(|r| matches!(r, Row::Choice { pick: Pick::Find, .. })),
+                    Fresh::Style => rows.iter().position(|r| matches!(r, Row::Style(_))),
                     Fresh::Initial => None,
                 }
                 .unwrap_or_else(|| panels::initial(rows));
                 *list = ListState::at(at);
                 ui.request_focus(list_id.with(at as u64));
             }
-            answer = Some(panels::draw(ui, list_id, area, rows, list));
+            answer = Some(panels::draw(ui, list_id, area, rows, list, env.backdrop));
         });
         if narrow.is_none() && r.progress <= 0.0 {
             self.last_narrow = None;
@@ -1319,6 +1338,7 @@ impl PlayerView {
     fn pick(&mut self, p: &mut dyn Playback, pick: Pick, out: &mut Out) {
         match &pick {
             Pick::Subtitle(i) => p.select_subtitle(*i),
+            Pick::Style => self.open(Panel::Style),
             Pick::Find => {
                 self.open(Panel::Find);
                 p.find_subtitles();
@@ -1327,6 +1347,7 @@ impl PlayerView {
             Pick::Background(v) => out.style = Some(Style::Background(*v)),
             Pick::Font(v) => out.style = Some(Style::Font(*v)),
             Pick::Position(v) => out.style = Some(Style::Position(*v)),
+            Pick::Brightness(v) => out.style = Some(Style::Brightness(*v)),
             Pick::Result(n) => {
                 if let Some(r) = self.found.get(*n).cloned() {
                     self.add_failed = None;

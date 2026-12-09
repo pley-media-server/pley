@@ -118,6 +118,7 @@ public static class SettingsText
     public static string SubtitleBackground => Strings.T("settings.display.subtitleBackground");
     public static string SubtitleFont => Strings.T("settings.display.subtitleFont");
     public static string SubtitlePosition => Strings.T("settings.display.subtitlePosition");
+    public static string SubtitleBrightness => Strings.T("settings.display.subtitleBrightness");
 
     // Server, Diagnostics, About.
     public static string ServerValue => Strings.T("settings.server.value");

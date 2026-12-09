@@ -207,6 +207,10 @@
       "color": "颜色",
       "colorNamed": "颜色 {{color}}"
     },
+    "subtitleStyle": {
+      "title": "字幕样式",
+      "hint": "此设备上播放器中文本字幕的外观，所有配置文件通用。"
+    },
     "theme": {
       "title": "主题",
       "hint": "你在此设备上看到的 Pley 外观。每个配置文件各自保存。",

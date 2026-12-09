@@ -119,6 +119,7 @@
       "higher": "较高",
       "highest": "最高"
     },
+    "brightness": "字幕亮度",
     "motion": "减少动态效果",
     "motionHint": "不缩放、不滑动、不淡入淡出：内容原地变化"
   },

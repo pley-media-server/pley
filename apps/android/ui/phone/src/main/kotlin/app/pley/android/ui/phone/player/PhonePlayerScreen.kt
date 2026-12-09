@@ -309,7 +309,7 @@ private fun PlayerEffects(state: PlayerScreenState, picture: PictureState, toast
 }
 
 /** Between text subtitles and the bottom of the screen. */
-private val CAPTION_MARGIN = 20.dp
+internal val CAPTION_MARGIN = 20.dp
 
 /** How often the playhead is read while the controls show. */
 private const val PLAYHEAD_MS = 250L

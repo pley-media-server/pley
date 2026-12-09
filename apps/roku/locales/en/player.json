@@ -219,5 +219,29 @@
     "chapter": "Chapter {{number}}",
     "chapterNamed": "Chapter {{number}} · {{name}}",
     "chapterWord": "Chapter"
+  },
+  "style": {
+    "title": "Style",
+    "size": "Size",
+    "background": "Background",
+    "position": "Position",
+    "brightness": "Brightness",
+    "sample": "Subtitles will look like this.",
+    "sizes": {
+      "small": "Small",
+      "normal": "Normal",
+      "large": "Large",
+      "largest": "Huge"
+    },
+    "backgrounds": {
+      "none": "None",
+      "box": "Dark box"
+    },
+    "positions": {
+      "bottom": "Bottom",
+      "raised": "Raised",
+      "higher": "Higher",
+      "highest": "Highest"
+    }
   }
 }

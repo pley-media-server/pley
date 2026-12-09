@@ -8,6 +8,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Subtitles in the player has a Style row under Sync, which opens the
+  subtitles' look: a preview at their real size over the backdrop, and
+  their size, background, font, position and new brightness, stepped
+  with Left and Right. Settings → Subtitles and display has the
+  brightness too.
+
 ## [0.1.20] - 2026-12-09
 
 ### Fixed

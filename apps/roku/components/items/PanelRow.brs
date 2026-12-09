@@ -5,12 +5,14 @@ sub init()
     m.note = m.top.findNode("note")
     m.value = m.top.findNode("value")
     m.check = m.top.findNode("check")
+    m.before = m.top.findNode("before")
     m.fill = m.top.findNode("fill")
     m.name.font = uiType("label")
     m.note.font = uiType("caption")
     m.value.font = uiType("caption")
     m.content = invalid
     m.opens = false
+    m.stepper = false
     m.rowWidth = 608
     m.rowHeight = 88
 end sub
@@ -32,6 +34,12 @@ sub onContent()
     entry = m.top.itemContent
     if entry = invalid then return
     m.c = uiItemColors(entry)
+    ' A stepper's value changes in place, as Left and Right step it.
+    if m.content = invalid or not m.content.isSameNode(entry)
+        if m.content <> invalid and m.stepper then m.content.unobserveFieldScoped("value")
+        m.stepper = entry.hasField("stepper") and entry.stepper = true
+        if m.stepper then entry.observeFieldScoped("value", "onStepped")
+    end if
     m.content = entry
     m.name.text = entry.title
     ' 简体中文 and 繁體中文 among the languages, in a font that has them.
@@ -50,7 +58,9 @@ sub onContent()
     m.opens = entry.hasField("opens") and entry.opens = true
     arrow = ""
     if entry.hasField("arrow") then arrow = entry.arrow
-    if arrow = "up"
+    if m.stepper
+        m.check.uri = "pkg:/images/ui/icon-chevron-right-40.png"
+    else if arrow = "up"
         m.check.uri = "pkg:/images/ui/icon-arrow-up-narrow-wide-40.png"
     else if arrow = "down"
         m.check.uri = "pkg:/images/ui/icon-arrow-down-wide-narrow-40.png"
@@ -59,7 +69,16 @@ sub onContent()
     else
         m.check.uri = "pkg:/images/ui/icon-check-40.png"
     end if
-    m.check.visible = arrow <> "" or m.opens or (entry.hasField("checked") and entry.checked = true)
+    m.check.visible = arrow <> "" or m.opens or m.stepper or (entry.hasField("checked") and entry.checked = true)
+    m.before.visible = m.stepper
+    placeWords()
+    onFocus()
+end sub
+
+' A stepper's new value, its chevrons with it.
+sub onStepped()
+    if m.content = invalid then return
+    m.value.text = m.content.value
     placeWords()
     onFocus()
 end sub
@@ -80,6 +99,19 @@ sub placeWords()
     if not m.value.visible then return
     right = m.rowWidth - 32
     if m.check.visible then right = m.rowWidth - 88
+    if m.stepper
+        ' The value centered between the chevrons, as far apart as the
+        ' widest of its choices needs, so they stay put as it steps.
+        valueWidth = stepperWidth()
+        right = m.rowWidth - 76
+        m.value.translation = [right - valueWidth, 0]
+        m.value.width = valueWidth
+        m.value.horizAlign = "center"
+        m.before.translation = [right - valueWidth - 44, (m.rowHeight - 40) / 2]
+        m.name.width = right - valueWidth - 44 - 24 - 32
+        return
+    end if
+    m.value.horizAlign = "right"
     m.value.width = 0
     valueWidth = Int(m.value.boundingRect().width) + 2
     ' The name keeps a third of the row, a long value cut short instead.
@@ -90,10 +122,47 @@ sub placeWords()
     m.name.width = right - valueWidth - 24 - 32
 end sub
 
+' The widest of a stepper's choices (its content's choices, else its
+' value), as the value's label draws them.
+function stepperWidth() as integer
+    shown = m.value.text
+    choices = [shown]
+    if m.content <> invalid and m.content.hasField("choices") and GetInterface(m.content.choices, "ifArray") <> invalid then choices = m.content.choices
+    widest = 0
+    m.value.width = 0
+    for each choice in choices
+        m.value.text = choice
+        width = Int(m.value.boundingRect().width) + 2
+        if width > widest then widest = width
+    end for
+    m.value.text = shown
+    return widest
+end function
+
 sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus
     m.fill.visible = focused
     m.fill.blendColor = m.c.accent
+    if m.stepper
+        ' The value in the words' color, the chevrons quieter, one at its
+        ' end quieter still.
+        m.name.color = m.c.fg
+        m.value.color = m.c.fg
+        chevrons = m.c.subtle
+        if focused
+            m.name.color = m.c.accentFg
+            m.value.color = m.c.accentFg
+            chevrons = m.c.accentFg
+        end if
+        m.before.blendColor = chevrons
+        m.check.blendColor = chevrons
+        m.before.opacity = 1
+        m.check.opacity = 1
+        if m.content <> invalid and m.content.hasField("first") and m.content.first = true then m.before.opacity = 0.3
+        if m.content <> invalid and m.content.hasField("last") and m.content.last = true then m.check.opacity = 0.3
+        return
+    end if
+    m.check.opacity = 1
     if focused
         m.name.color = m.c.accentFg
         m.note.color = themeAlpha(m.c.accentFg, "CC")

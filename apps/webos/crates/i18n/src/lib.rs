@@ -36,7 +36,7 @@ pub use dates::{
     with_dates,
 };
 pub use languages::{Language, of_device, of_system, pick, supported};
-pub use numbers::{decimal, number};
+pub use numbers::{decimal, number, percent};
 pub use pley_i18n_macros::t;
 
 include!(concat!(env!("OUT_DIR"), "/catalogs.rs"));

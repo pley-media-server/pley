@@ -20,6 +20,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Player.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pictures.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/SubtitleCues.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Home.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pages.brs" />

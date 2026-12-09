@@ -178,9 +178,10 @@ public class PlayerModelTests
         Assert.Single(h.Source.Bodies);
         Assert.False(h.LastBody.ContainsKey("subtitle_index"));
         Assert.True(h.State.SubtitleSync);
-        // They move with Sync but keep their own look: the panel has none to choose.
+        // They move with Sync but keep their own look: the panel has no Style row.
         Assert.False(h.State.SubtitleStyled);
-        Assert.DoesNotContain(h.Model.Panel(PlayerPanelKind.Subtitles).Rows, r => r.Kind == PlayerRowKind.Heading);
+        Assert.Equal(PlayerRowKind.Step, h.Model.Panel(PlayerPanelKind.Subtitles).Rows[0].Kind);
+        Assert.DoesNotContain(h.Model.Panel(PlayerPanelKind.Subtitles).Rows, r => r.Kind == PlayerRowKind.Open);
         Assert.Null(h.Model.Picture.Value);
         h.Play(1_000);
         var frame = h.Model.Picture.Value!;
@@ -1039,7 +1040,7 @@ public class PlayerPanelTests
     readonly PlayerHarness h = new PlayerHarness();
 
     [Fact]
-    public void The_subtitles_panel_ticks_the_current_track_with_sync_above_and_the_look_below()
+    public void The_subtitles_panel_ticks_the_current_track_under_sync_and_style()
     {
         h.Add(PlayerHarness.Movie());
         h.Source.Vtt[ItemKit.Origin + "/api/files/10/subtitles/3.vtt"] = new SubtitleText("WEBVTT\n", Complete: true);
@@ -1047,12 +1048,14 @@ public class PlayerPanelTests
         var panel = h.Model.Panel(PlayerPanelKind.Subtitles);
         Assert.Equal("Subtitles", panel.Title);
         Assert.Equal(new PlayerRow(PlayerRowKind.Step, "Sync", Supporting: "OK resets", Value: "0.0 s", Action: new PlayerRowAction.SubtitleSync()), panel.Rows[0]);
-        Assert.Equal(new[] { "Off", "English (SRT)", "French (PGS)" }, panel.Rows.Skip(1).Take(3).Select(r => r.Label));
-        // Focus starts on the track playing.
-        Assert.Equal(2, panel.Focus);
-        Assert.True(panel.Rows[2].Checked);
-        Assert.Equal(new[] { "Subtitle size", "Subtitle background", "Subtitle font", "Subtitle position" }, panel.Rows.Where(r => r.Kind == PlayerRowKind.Heading).Select(r => r.Label));
-        Assert.Equal("Normal", panel.Rows.First(r => r.Action is PlayerRowAction.SubtitleSize && r.Checked).Label);
+        // Style sits under Sync, saying the size, and opens the look's own panel.
+        Assert.Equal(new PlayerRow(PlayerRowKind.Open, "Style", Value: "Normal", Action: new PlayerRowAction.Open(PlayerPanelKind.SubtitleStyle)), panel.Rows[1]);
+        Assert.Equal(new[] { "Off", "English (SRT)", "French (PGS)" }, panel.Rows.Skip(2).Select(r => r.Label));
+        // Focus starts on the track playing; the look is no longer inline.
+        Assert.Equal(3, panel.Focus);
+        Assert.True(panel.Rows[3].Checked);
+        Assert.DoesNotContain(panel.Rows, r => r.Kind == PlayerRowKind.Heading);
+        Assert.True(h.Model.Choose(panel.Rows[1]));
 
         // Sync steps 0.1 s, OK puts it back; both keep the panel open.
         h.Model.Step(panel.Rows[0], 1);
@@ -1060,16 +1063,59 @@ public class PlayerPanelTests
         Assert.Equal("+0.2 s", h.Model.Panel(PlayerPanelKind.Subtitles).Rows[0].Value);
         Assert.True(h.Model.Choose(panel.Rows[0]));
         Assert.Equal(0, h.State.SubtitleOffsetMs);
-        // The look is saved in Settings, the panel stays.
-        Assert.True(h.Model.Choose(panel.Rows.First(r => r.Label == "Huge")));
-        Assert.Equal(0.076f, h.Source.Settings.SubtitleSize);
-        Assert.True(h.Model.Choose(panel.Rows.First(r => r.Label == "Dark box")));
-        Assert.Equal(SubtitleBackground.DarkBox, h.Source.Settings.SubtitleBackground);
         // A track closes it.
-        Assert.False(h.Model.Choose(panel.Rows[1]));
+        Assert.False(h.Model.Choose(panel.Rows[2]));
         Assert.Null(h.State.Subtitles.Single(t => t.Selected).Index);
         // Off, there is nothing to style.
-        Assert.DoesNotContain(h.Model.Panel(PlayerPanelKind.Subtitles).Rows, r => r.Kind == PlayerRowKind.Heading);
+        Assert.DoesNotContain(h.Model.Panel(PlayerPanelKind.Subtitles).Rows, r => r.Kind == PlayerRowKind.Open);
+    }
+
+    [Fact]
+    public void The_style_panel_previews_the_look_and_steps_each_setting_into_settings()
+    {
+        h.Add(PlayerHarness.Movie());
+        h.Source.Vtt[ItemKit.Origin + "/api/files/10/subtitles/3.vtt"] = new SubtitleText("WEBVTT\n", Complete: true);
+        h.Start(new PlayRequest(1, 0, true, SubtitleIndex: 3));
+        var panel = h.Model.Panel(PlayerPanelKind.SubtitleStyle);
+        Assert.Equal(("Style", PlayerPanel.StyleWidth), (panel.Title, panel.PanelWidth));
+        // The preview first, its sample line, then a step row a setting, focus on the first.
+        Assert.Equal(new PlayerRow(PlayerRowKind.Preview, "Subtitles will look like this."), panel.Rows[0]);
+        Assert.Equal(1, panel.Focus);
+        Assert.Equal(
+            new[] { ("Subtitle size", "Normal"), ("Subtitle background", "None"), ("Subtitle font", "Sans serif"), ("Subtitle position", "Bottom"), ("Subtitle brightness", "100%") },
+            panel.Rows.Skip(1).Select(r => (r.Label, r.Value ?? "")));
+        Assert.All(panel.Rows.Skip(1), r => Assert.Equal(PlayerRowKind.Step, r.Kind));
+        Assert.Equal(new PlayerStepRange(1, 4), panel.Rows[1].Range);
+        Assert.True(panel.Rows[5].Range!.First);
+
+        StyleRow(SubtitleStyleSetting.Size, 1);
+        StyleRow(SubtitleStyleSetting.Size, 1);
+        Assert.Equal(0.076f, h.Source.Settings.SubtitleSize);
+        // Right stops at the last, Left at the first; OK goes round.
+        StyleRow(SubtitleStyleSetting.Size, 1);
+        Assert.Equal(0.076f, h.Source.Settings.SubtitleSize);
+        Assert.True(h.Model.Choose(Row(SubtitleStyleSetting.Size)));
+        Assert.Equal(0.038f, h.Source.Settings.SubtitleSize);
+        StyleRow(SubtitleStyleSetting.Size, -1);
+        Assert.Equal(0.038f, h.Source.Settings.SubtitleSize);
+        StyleRow(SubtitleStyleSetting.Background, 1);
+        Assert.Equal(SubtitleBackground.DarkBox, h.Source.Settings.SubtitleBackground);
+        StyleRow(SubtitleStyleSetting.Font, 1);
+        Assert.Equal(SubtitleFont.Serif, h.Source.Settings.SubtitleFont);
+        StyleRow(SubtitleStyleSetting.Position, 1);
+        Assert.Equal(0.05f, h.Source.Settings.SubtitleRaise);
+        StyleRow(SubtitleStyleSetting.Brightness, 1);
+        StyleRow(SubtitleStyleSetting.Brightness, 1);
+        StyleRow(SubtitleStyleSetting.Brightness, 1);
+        Assert.Equal(0.55f, h.Source.Settings.SubtitleBrightness);
+        // The rows say what was chosen, and Subtitles' Style row the size.
+        Assert.Equal(new[] { "Small", "Dark box", "Serif", "Raised", "55%" }, h.Model.Panel(PlayerPanelKind.SubtitleStyle).Rows.Skip(1).Select(r => r.Value));
+        Assert.True(Row(SubtitleStyleSetting.Brightness).Range!.Last);
+        Assert.Equal("Small", h.Model.Panel(PlayerPanelKind.Subtitles).Rows[1].Value);
+
+        PlayerRow Row(SubtitleStyleSetting setting) =>
+            h.Model.Panel(PlayerPanelKind.SubtitleStyle).Rows.Single(r => r.Action is PlayerRowAction.SubtitleLook l && l.Setting == setting);
+        void StyleRow(SubtitleStyleSetting setting, int direction) => h.Model.Step(Row(setting), direction);
     }
 
     [Fact]

@@ -9,6 +9,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- In the web player, Subtitles has a Style row under Timing. It opens a
+  view with a preview line drawn as the subtitles are, at their size, and
+  the choices side by side: size, background, font, position and the new
+  Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
+  dark rooms. Account → Appearance has the same choices.
+
 ## [0.1.24] - 2026-12-09
 
 ### Added

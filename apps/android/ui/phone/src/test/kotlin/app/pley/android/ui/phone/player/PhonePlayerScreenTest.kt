@@ -1,6 +1,10 @@
 package app.pley.android.ui.phone.player
 
 import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -431,20 +435,58 @@ class PhonePlayerScreenTest {
     }
 
     @Test
-    fun subtitleStyleShowsOnlyWhileTheSubtitlesChosenAreText() {
+    fun styleSitsUnderSyncAndPreviewsTheChoicesItSaves() {
+        val fake = FakePlaybackController(playing())
+        val chosen = mutableListOf<SubtitleChoice>()
+        compose.setContent {
+            PhoneTheme {
+                var style by remember { mutableStateOf(SubtitleChoice()) }
+                PhonePlayerScreen(fake, host, PictureState(), CaptionLook(), style, {
+                    chosen += it
+                    style = it
+                }, inPip = false)
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Subtitles").performClick()
+        compose.waitForIdle()
+        // Style comes before the tracks, and says the size now.
+        val style = compose.onNode(hasText("Style") and hasText("Normal"))
+        val track = compose.onNodeWithText("English (SRT)")
+        assertTrue(style.fetchSemanticsNode().boundsInRoot.top < track.fetchSemanticsNode().boundsInRoot.top)
+        style.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TAG_STYLE_PREVIEW, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Large").performClick()
+        compose.onNodeWithText("55%").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(SubtitleChoice(sizeIndex = 2, brightnessIndex = 3), chosen.last())
+        // Choosing keeps the page open; Back goes to Subtitles.
+        compose.onNodeWithTag(TAG_STYLE_PREVIEW, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Back to subtitles").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Style") and hasText("Large")).assertIsDisplayed()
+    }
+
+    @Test
+    fun styleShowsOnlyWhileTheSubtitlesChosenAreText() {
         val fake = FakePlaybackController(playing())
         show(fake)
+        // Settings has no style of its own any more: it lives under Subtitles.
         compose.onNodeWithContentDescription("Playback settings").performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Subtitle style") and hasText("Normal")).performScrollTo().performClick()
+        assertEquals(0, compose.onAllNodesWithTextCount("Subtitle style"))
+        compose.onNode(hasText("Subtitles") and hasText("English (SRT)")).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Style") and hasText("Normal")).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Large").assertIsDisplayed()
-        // The next episode starts with pictures: they keep their own look, and the sheet goes back to Settings.
+        // The next episode starts with pictures: they keep their own look, and the sheet goes back to Subtitles.
         fake.update { it.copy(subtitles = it.subtitles.map { t -> t.copy(selected = t.index == 4L) }, subtitleStyled = false) }
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodesWithTextCount("Large"))
-        assertEquals(0, compose.onAllNodesWithTextCount("Subtitle style"))
-        compose.onNode(hasText("Quality") and hasText("Original")).assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithTextCount("Style"))
+        compose.onNodeWithText("French (PGS)").assertIsDisplayed()
     }
 
     @Test

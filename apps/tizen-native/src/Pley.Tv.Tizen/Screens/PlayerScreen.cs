@@ -560,7 +560,7 @@ sealed class PlayerScreen : Sheet
     void OpenPanel(PlayerPanelKind kind)
     {
         if (gone || panel != null) return;
-        var sheet = new PlayerPanelSheet(shell, model, kind);
+        var sheet = new PlayerPanelSheet(shell, model, kind, new PlayerPanelSheet.StyleKit(() => state.Settings.Value, images, model.Backdrop));
         panel = sheet;
         sheet.Gone += () =>
         {

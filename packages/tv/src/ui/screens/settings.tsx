@@ -10,7 +10,7 @@ import { currentLanguage, LANGUAGES as APP_LANGUAGES, pickLanguage, supportedLan
 import type { PlayerChoice, Probe } from "../../platform";
 import { AUTO, ORIGINAL, PRESETS, presetById } from "../../player/quality";
 import type { AppState, Settings } from "../../state";
-import { fontsHere, SUBTITLE_FONTS, SUBTITLE_POSITIONS } from "../../subs/style";
+import { brightnessLabel, fontsHere, sizeName, SUBTITLE_BRIGHTNESS, SUBTITLE_FONTS, SUBTITLE_POSITIONS, SUBTITLE_SIZES } from "../../subs/style";
 import { useUi } from "../context";
 import { Art, artCandidates } from "../kit/art";
 import { ProfileAvatar } from "../kit/avatar";
@@ -58,8 +58,6 @@ function trackLanguages(): Choice<string>[] {
 
 /** The subtitle modes, their words in `settings.modes`. */
 const SUBTITLE_MODES: SubtitleMode[] = ["off", "forced", "foreign", "always"];
-
-const SIZES: Settings["subtitleSize"][] = ["small", "normal", "large", "largest"];
 
 interface Choice<T> {
   value: T;
@@ -433,12 +431,12 @@ export function SettingsScreen(p: { entry: Entry }) {
           fid="row-size"
           icon="captions"
           label={t("settings.display.size")}
-          value={t(`settings.display.sizes.${SIZES.indexOf(settings.subtitleSize) >= 0 ? settings.subtitleSize : "normal"}`)}
+          value={sizeName(settings.subtitleSize)}
           onSelect={() =>
             choose(
               "row-size",
               t("settings.display.size"),
-              SIZES.map((s) => ({ value: s, label: t(`settings.display.sizes.${s}`) })),
+              SUBTITLE_SIZES.map((s) => ({ value: s, label: sizeName(s) })),
               settings.subtitleSize,
               (v) => setting({ subtitleSize: v }),
             )
@@ -498,6 +496,24 @@ export function SettingsScreen(p: { entry: Entry }) {
               SUBTITLE_POSITIONS.map((p) => ({ value: p.id, label: positionName(p.id) })),
               settings.subtitlePosition,
               (v) => setting({ subtitlePosition: v as Settings["subtitlePosition"] }),
+            )
+          }
+        />,
+      );
+      rows.push(
+        <SettingRow
+          key="brightness"
+          fid="row-brightness"
+          icon="captions"
+          label={t("settings.display.brightness")}
+          value={brightnessLabel(settings.subtitleBrightness)}
+          onSelect={() =>
+            choose(
+              "row-brightness",
+              t("settings.display.brightness"),
+              SUBTITLE_BRIGHTNESS.map((b) => ({ value: b, label: brightnessLabel(b) })),
+              settings.subtitleBrightness,
+              (v) => setting({ subtitleBrightness: v }),
             )
           }
         />,

@@ -93,24 +93,109 @@ describe("SettingsPopover", () => {
     text_based: true,
   };
 
-  it("styles text subtitles: their size, background, font and position", async () => {
+  it("has a Style row under the subtitles' timing, at the top of Subtitles, not in the menu's top", async () => {
+    const user = userEvent.setup();
+    renderPopover({ subtitleStreams: [english], subtitleIndex: 3 });
+    expect(screen.queryByRole("button", { name: /Style/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Subtitles/ }));
+    const style = screen.getByRole("button", { name: /^Style\s*Normal/ });
+    const reset = screen.getByRole("button", { name: "Reset" });
+    const off = screen.getByRole("menuitemradio", { name: "Off" });
+    expect(reset.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(style.compareDocumentPosition(off) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("styles text subtitles in the Style view, with a preview, and stays open", async () => {
     const user = userEvent.setup();
     const props = renderPopover({ subtitleStreams: [english], subtitleIndex: 3 });
-    await user.click(screen.getByRole("button", { name: /Subtitle style\s*Normal/ }));
-    await user.click(screen.getByRole("menuitemradio", { name: "Large" }));
-    expect(props.onSubtitleStyle).toHaveBeenCalledWith({ ...DEFAULT_SUBTITLE_STYLE, size: "large" });
-    await user.click(screen.getByRole("menuitemradio", { name: "Dark box" }));
-    expect(props.onSubtitleStyle).toHaveBeenCalledWith({ ...DEFAULT_SUBTITLE_STYLE, background: "box" });
-    expect(screen.getAllByRole("menuitemradio").map((o) => o.textContent)).toEqual([
+    await user.click(screen.getByRole("button", { name: /Subtitles/ }));
+    await user.click(screen.getByRole("button", { name: /^Style/ }));
+    expect(screen.getByTestId("subtitle-preview")).toHaveTextContent("Subtitles will look like this.");
+    expect(screen.getAllByRole("radiogroup").map((g) => g.getAttribute("aria-labelledby") && g.ownerDocument.getElementById(g.getAttribute("aria-labelledby")!)?.textContent)).toEqual([
+      "Size",
+      "Background",
+      "Font",
+      "Position",
+      "Brightness",
+    ]);
+    expect(screen.getAllByRole("radio").map((o) => o.closest("label")?.textContent)).toEqual([
       ...["Small", "Normal", "Large", "Huge"],
       ...["None", "Dark box"],
       ...["Default", "Serif", "Monospace", "Casual"],
       ...["Bottom", "A little higher", "Higher", "Highest"],
+      ...["100%", "85%", "70%", "55%"],
     ]);
-    await user.click(screen.getByRole("menuitemradio", { name: "Serif" }));
-    expect(props.onSubtitleStyle).toHaveBeenCalledWith({ ...DEFAULT_SUBTITLE_STYLE, font: "serif" });
-    await user.click(screen.getByRole("menuitemradio", { name: "Higher" }));
-    expect(props.onSubtitleStyle).toHaveBeenCalledWith({ ...DEFAULT_SUBTITLE_STYLE, position: "higher" });
+    expect(screen.getByRole("radio", { name: "Normal" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "100%" })).toBeChecked();
+
+    await user.click(screen.getByRole("radio", { name: "Large" }));
+    expect(props.onSubtitleStyle).toHaveBeenLastCalledWith({ ...DEFAULT_SUBTITLE_STYLE, size: "large" });
+    await user.click(screen.getByRole("radio", { name: "Dark box" }));
+    expect(props.onSubtitleStyle).toHaveBeenLastCalledWith({ ...DEFAULT_SUBTITLE_STYLE, background: "box" });
+    await user.click(screen.getByRole("radio", { name: "Serif" }));
+    expect(props.onSubtitleStyle).toHaveBeenLastCalledWith({ ...DEFAULT_SUBTITLE_STYLE, font: "serif" });
+    await user.click(screen.getByRole("radio", { name: "Higher" }));
+    expect(props.onSubtitleStyle).toHaveBeenLastCalledWith({ ...DEFAULT_SUBTITLE_STYLE, position: "higher" });
+    await user.click(screen.getByRole("radio", { name: "55%" }));
+    expect(props.onSubtitleStyle).toHaveBeenLastCalledWith({ ...DEFAULT_SUBTITLE_STYLE, brightness: 55 });
+    expect(props.setOpen).not.toHaveBeenCalled();
+    expect(screen.getByTestId("subtitle-preview")).toBeInTheDocument();
+  });
+
+  it("shows the style chosen in the preview and the choices", async () => {
+    const user = userEvent.setup();
+    const style = { ...DEFAULT_SUBTITLE_STYLE, size: "large", background: "box", brightness: 55 } as const;
+    renderPopover({ subtitleStreams: [english], subtitleIndex: 3, subtitleStyle: style });
+    await user.click(screen.getByRole("button", { name: /Subtitles/ }));
+    await user.click(screen.getByRole("button", { name: /^Style\s*Large/ }));
+    const line = screen.getByText("Subtitles will look like this.");
+    expect(line).toHaveClass("subtitle-cue");
+    expect(line).toHaveAttribute("data-background", "box");
+    expect(line.parentElement?.style.getPropertyValue("--subtitle-color")).toBe("#8c8c8c");
+    expect(line.parentElement?.style.fontSize).toBe("clamp(15px, 6cqh, 96px)");
+    expect(screen.getByRole("radio", { name: "55%" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Dark box" })).toBeChecked();
+  });
+
+  it("is used from the keyboard: the arrow keys choose, and focus follows the panels", async () => {
+    const user = userEvent.setup();
+    const props = renderPopover({ subtitleStreams: [english], subtitleIndex: 3 });
+    await user.click(screen.getByRole("button", { name: /Subtitles/ }));
+    expect(screen.getByRole("button", { name: "Subtitles" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: /^Style/ }));
+    expect(screen.getByRole("button", { name: "Style" })).toHaveFocus();
+    screen.getByRole("radio", { name: "Normal" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(props.onSubtitleStyle).toHaveBeenLastCalledWith({ ...DEFAULT_SUBTITLE_STYLE, size: "large" });
+    // Back to the subtitles, on the row that opened the style.
+    await user.click(screen.getByRole("button", { name: "Style" }));
+    expect(screen.getByRole("button", { name: /^Style\s*Normal/ })).toHaveFocus();
+  });
+
+  it("offers a style only while text subtitles show: pictures keep their own look", async () => {
+    const user = userEvent.setup();
+    const pgs: MediaStream = { ...english, index: 4, codec: "hdmv_pgs_subtitle", text_based: false };
+    const { rerender } = renderPopover({ subtitleStreams: [english, pgs], picturesMovable: true });
+    await user.click(screen.getByRole("button", { name: /Subtitles/ }));
+    // Off: nothing to style.
+    expect(screen.queryByRole("button", { name: /^Style/ })).not.toBeInTheDocument();
+    rerender({ subtitleIndex: 4, picturesMovable: true });
+    expect(screen.queryByRole("button", { name: /^Style/ })).not.toBeInTheDocument();
+    // Pictures the player draws still move.
+    expect(screen.getByText("Timing")).toBeInTheDocument();
+    rerender({ subtitleIndex: 3 });
+    expect(screen.getByRole("button", { name: /^Style\s*Normal/ })).toBeInTheDocument();
+  });
+
+  it("goes back to the subtitles from the style when they go off", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPopover({ subtitleStreams: [english], subtitleIndex: 3 });
+    await user.click(screen.getByRole("button", { name: /Subtitles/ }));
+    await user.click(screen.getByRole("button", { name: /^Style/ }));
+    expect(screen.getByRole("radio", { name: "Large" })).toBeInTheDocument();
+    rerender({ subtitleIndex: null });
+    expect(screen.queryByRole("radio", { name: "Large" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Off" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("plays faster or slower, from half to twice the speed", async () => {
@@ -122,27 +207,6 @@ describe("SettingsPopover", () => {
     await user.click(screen.getByRole("menuitemradio", { name: "Normal" }));
     expect(props.onSpeed).toHaveBeenCalledWith(1);
     expect(props.setOpen).toHaveBeenCalledWith(false);
-  });
-
-  it("offers a style only while text subtitles show: pictures keep their own look", () => {
-    const pgs: MediaStream = { ...english, index: 4, codec: "hdmv_pgs_subtitle", text_based: false };
-    const { rerender } = renderPopover({ subtitleStreams: [english, pgs] });
-    // Off: nothing to style.
-    expect(screen.queryByRole("button", { name: /Subtitle style/ })).not.toBeInTheDocument();
-    rerender({ subtitleIndex: 4 });
-    expect(screen.queryByRole("button", { name: /Subtitle style/ })).not.toBeInTheDocument();
-    rerender({ subtitleIndex: 3 });
-    expect(screen.getByRole("button", { name: /Subtitle style\s*Normal/ })).toBeInTheDocument();
-  });
-
-  it("goes back to the menu from the style when the subtitles go off", async () => {
-    const user = userEvent.setup();
-    const { rerender } = renderPopover({ subtitleStreams: [english], subtitleIndex: 3 });
-    await user.click(screen.getByRole("button", { name: /Subtitle style/ }));
-    expect(screen.getByRole("menuitemradio", { name: "Large" })).toBeInTheDocument();
-    rerender({ subtitleIndex: null });
-    expect(screen.queryByRole("menuitemradio", { name: "Large" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Subtitles\s*Off/ })).toBeInTheDocument();
   });
 
   it("moves text subtitles earlier or later, 0.1 s at a time", async () => {

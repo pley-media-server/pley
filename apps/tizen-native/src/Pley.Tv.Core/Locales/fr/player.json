@@ -44,6 +44,10 @@
     "background": "Fond des sous-titres",
     "font": "Police des sous-titres",
     "position": "Position des sous-titres",
+    "style": "Style",
+    "sample": "Les sous-titres ressembleront à ceci.",
+    "brightness": "Luminosité des sous-titres",
+    "percent": "{{percent}} %",
     "sizes": {
       "small": "Petite",
       "normal": "Normale",

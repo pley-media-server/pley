@@ -15,23 +15,30 @@ public enum PlayerPanelKind
     /// <summary>Playback details: the readout, which Up and Down scroll; nothing to choose.</summary>
     Info,
     Speed,
+    /// <summary>The subtitles' look, opened from Subtitles' Style row: a preview over the rows that step it.</summary>
+    SubtitleStyle,
 }
 
 public enum PlayerRowKind
 {
-    /// <summary>A muted heading over the rows after it: "Subtitle size", "Video".</summary>
+    /// <summary>A muted heading over the rows after it: "Video".</summary>
     Heading,
     /// <summary>A muted sentence, not focusable: why it plays lower, "Asking the server…".</summary>
     Note,
     /// <summary>A row OK chooses (<see cref="PlayerModel.Choose"/>), ticked when it is the current choice.</summary>
     Choice,
     /// <summary>
-    /// A value Left and Right step (<see cref="PlayerModel.Step"/>) and OK resets: Sync. Its
-    /// <see cref="PlayerRow.Value"/> shows between chevrons, its <see cref="PlayerRow.Supporting"/> under the label.
+    /// A value Left and Right step (<see cref="PlayerModel.Step"/>): Sync, which OK resets, and the
+    /// Style panel's rows, which OK steps on. Its <see cref="PlayerRow.Value"/> shows between
+    /// chevrons, its <see cref="PlayerRow.Supporting"/> under the label.
     /// </summary>
     Step,
     /// <summary>A line of the readout: a muted label and its value.</summary>
     Fact,
+    /// <summary>A row OK opens another panel with (Style): its value, muted, before a chevron.</summary>
+    Open,
+    /// <summary>The subtitles as they will show, its <see cref="PlayerRow.Label"/> the sample line: drawn by the player's own subtitle view.</summary>
+    Preview,
 }
 
 /// <summary>What choosing a row does.</summary>
@@ -46,27 +53,44 @@ public abstract record PlayerRowAction
     public sealed record Speed(double Rate) : PlayerRowAction;
     /// <summary>The Sync row: Left and Right move the subtitles 0.1 s, OK puts them back.</summary>
     public sealed record SubtitleSync : PlayerRowAction;
-    public sealed record SubtitleSize(float Size) : PlayerRowAction;
-    public sealed record SubtitleBackground(Core.SubtitleBackground Background) : PlayerRowAction;
-    public sealed record SubtitleFont(Core.SubtitleFont Font) : PlayerRowAction;
-    public sealed record SubtitleRaise(float Raise) : PlayerRowAction;
+    /// <summary>A row of the Style panel: Left and Right step its setting, OK steps on and goes round.</summary>
+    public sealed record SubtitleLook(SubtitleStyleSetting Setting) : PlayerRowAction;
+    /// <summary>Opens the panel <paramref name="Kind"/> in this one's place; Back comes back.</summary>
+    public sealed record Open(PlayerPanelKind Kind) : PlayerRowAction;
+}
+
+/// <summary>Where a step row's value is among its <paramref name="Count"/> choices: none before the first, none after the last.</summary>
+public sealed record PlayerStepRange(int At, int Count)
+{
+    public bool First => At <= 0;
+    public bool Last => At >= Count - 1;
 }
 
 /// <summary>A row of a player panel.</summary>
 /// <param name="Supporting">The line under the label: a quality's hint, a chapter's time, Sync's "OK resets".</param>
 /// <param name="Value">A step row's value ("+0.5 s"), or a fact's.</param>
 /// <param name="Icon">Lucide's name: "rotate-ccw" for Play original.</param>
-public sealed record PlayerRow(PlayerRowKind Kind, string Label, bool Checked = false, string? Supporting = null, string? Value = null, string? Icon = null, PlayerRowAction? Action = null);
+/// <param name="Range">A Style row's place among its choices; null for Sync, which has no ends to show.</param>
+public sealed record PlayerRow(PlayerRowKind Kind, string Label, bool Checked = false, string? Supporting = null, string? Value = null, string? Icon = null, PlayerRowAction? Action = null, PlayerStepRange? Range = null);
 
 /// <summary>
 /// A player panel: its title, its rows, and the row focus starts on (the current choice, else the
-/// first choice). 360 dp wide, Info 440 dp with a 112 dp label column.
+/// first choice). 360 dp wide, Info 440 dp with a 112 dp label column, Style 480 dp, for its
+/// preview to show the subtitles at their size on a line as long as a short subtitle's.
 /// </summary>
 public sealed record PlayerPanel(PlayerPanelKind Kind, string Title, IReadOnlyList<PlayerRow> Rows, int Focus)
 {
-    public const float Width = 360, InfoWidth = 440, InfoLabelWidth = 112;
+    public const float Width = 360, InfoWidth = 440, InfoLabelWidth = 112, StyleWidth = 480;
 
     public bool Wide => Kind == PlayerPanelKind.Info;
+
+    /// <summary>The panel's width in dp.</summary>
+    public float PanelWidth => Kind switch
+    {
+        PlayerPanelKind.Info => InfoWidth,
+        PlayerPanelKind.SubtitleStyle => StyleWidth,
+        _ => Width,
+    };
 }
 
 /// <summary>What the control row offers beyond playing and seeking (the Android app's RowOptions).</summary>
@@ -87,7 +111,7 @@ public sealed record RowOptions(bool PreviousNext, bool Subtitles, bool Audio, b
 /// <summary>
 /// The player's panels as data (the Android app's TvPlayerPanels): what each lists, what is
 /// ticked, and where focus starts. Choosing closes the panel, but for the subtitles' look and the
-/// Sync row, which change what shows behind it.
+/// Sync row, which change what shows behind it, and the Style row, which opens the look's panel.
 /// </summary>
 public static class PlayerPanels
 {
@@ -133,16 +157,16 @@ public static class PlayerPanels
         PlayerPanelKind.Quality => PlayerText.Quality,
         PlayerPanelKind.Chapters => PlayerText.Chapters,
         PlayerPanelKind.Info => PlayerText.InfoTitle,
+        PlayerPanelKind.SubtitleStyle => SubtitleStyle.Title,
         _ => PlayerText.Speed,
     };
 
     /// <summary>
     /// The panel <paramref name="kind"/> for <paramref name="state"/>, the playhead at
     /// <paramref name="positionMs"/> (the chapter playing is ticked). The subtitles' look is
-    /// <paramref name="settings"/>'; <paramref name="fonts"/> the fonts this TV has (every one without).
-    /// Info lists <paramref name="readout"/>'s sections.
+    /// <paramref name="settings"/>'. Info lists <paramref name="readout"/>'s sections.
     /// </summary>
-    public static PlayerPanel Build(PlayerPanelKind kind, PlayerState state, long positionMs, Settings settings, ReadoutInput? readout = null, IReadOnlyList<Core.SubtitleFont>? fonts = null)
+    public static PlayerPanel Build(PlayerPanelKind kind, PlayerState state, long positionMs, Settings settings, ReadoutInput? readout = null)
     {
         var rows = new List<PlayerRow>();
         int? focus = null;
@@ -159,9 +183,18 @@ public static class PlayerPanels
             case PlayerPanelKind.Subtitles:
                 if (state.SubtitleSync)
                     rows.Add(new PlayerRow(PlayerRowKind.Step, PlayerText.Sync, Supporting: PlayerText.SyncHint, Value: Player.SubtitleSync.Label(state.SubtitleOffsetMs), Action: new PlayerRowAction.SubtitleSync()));
+                // Under Sync, the look's own panel. Pictures keep their own look, and subtitles off have none.
+                if (state.SubtitleStyled)
+                    rows.Add(new PlayerRow(PlayerRowKind.Open, SubtitleStyle.Title, Value: SubtitleStyle.Value(settings, SubtitleStyleSetting.Size),
+                        Action: new PlayerRowAction.Open(PlayerPanelKind.SubtitleStyle)));
                 Choices(state.Subtitles.Select(t => new PlayerRow(PlayerRowKind.Choice, t.Label, t.Selected, Action: new PlayerRowAction.Subtitle(t.Index))));
-                // Pictures keep their own look, and subtitles off have none.
-                if (state.SubtitleStyled) Look(rows, settings, fonts);
+                break;
+            case PlayerPanelKind.SubtitleStyle:
+                rows.Add(new PlayerRow(PlayerRowKind.Preview, SubtitleStyle.Sample));
+                focus = rows.Count;
+                foreach (var setting in SubtitleStyle.All)
+                    rows.Add(new PlayerRow(PlayerRowKind.Step, SubtitleStyle.Name(setting), Value: SubtitleStyle.Value(settings, setting),
+                        Action: new PlayerRowAction.SubtitleLook(setting), Range: new PlayerStepRange(SubtitleStyle.IndexOf(settings, setting), SubtitleStyle.Count(setting))));
                 break;
             case PlayerPanelKind.Audio:
                 Choices(state.Audio.Where(t => t.Index != null).Select(t => new PlayerRow(PlayerRowKind.Choice, t.Label, t.Selected, Action: new PlayerRowAction.Audio(t.Index!.Value))));
@@ -200,34 +233,5 @@ public static class PlayerPanels
             rows.AddRange(section.Facts.Select(f => new PlayerRow(PlayerRowKind.Fact, f.Label, Value: f.Value)));
         }
         return new PlayerPanel(PlayerPanelKind.Info, Title(PlayerPanelKind.Info), rows, 0);
-    }
-
-    /// <summary>The subtitles' size, background, font and position under the tracks while they are text, as Settings has them (and saved there).</summary>
-    static void Look(List<PlayerRow> rows, Settings settings, IReadOnlyList<Core.SubtitleFont>? fonts)
-    {
-        var sizes = Settings.SubtitleSizes;
-        var size = Nearest(sizes, settings.SubtitleSize);
-        var sizeLabels = SizeLabels;
-        rows.Add(new PlayerRow(PlayerRowKind.Heading, SubtitleSize));
-        rows.AddRange(sizes.Select((s, i) => new PlayerRow(PlayerRowKind.Choice, sizeLabels[i], i == size, Action: new PlayerRowAction.SubtitleSize(s))));
-        rows.Add(new PlayerRow(PlayerRowKind.Heading, SubtitleBackground));
-        foreach (var background in new[] { Core.SubtitleBackground.None, Core.SubtitleBackground.DarkBox })
-            rows.Add(new PlayerRow(PlayerRowKind.Choice, BackgroundLabel(background), settings.SubtitleBackground == background, Action: new PlayerRowAction.SubtitleBackground(background)));
-        rows.Add(new PlayerRow(PlayerRowKind.Heading, SubtitleFont));
-        foreach (var font in fonts ?? (IReadOnlyList<Core.SubtitleFont>)Enum.GetValues(typeof(Core.SubtitleFont)).Cast<Core.SubtitleFont>().ToList())
-            rows.Add(new PlayerRow(PlayerRowKind.Choice, FontLabel(font), settings.SubtitleFont == font, Action: new PlayerRowAction.SubtitleFont(font)));
-        var raises = Settings.SubtitleRaises;
-        var raise = Nearest(raises, settings.SubtitleRaise);
-        var positionLabels = PositionLabels;
-        rows.Add(new PlayerRow(PlayerRowKind.Heading, SubtitlePosition));
-        rows.AddRange(raises.Select((r, i) => new PlayerRow(PlayerRowKind.Choice, positionLabels[i], i == raise, Action: new PlayerRowAction.SubtitleRaise(r))));
-    }
-
-    static int Nearest(IReadOnlyList<float> values, float value)
-    {
-        var best = 0;
-        for (var i = 1; i < values.Count; i++)
-            if (Math.Abs(values[i] - value) < Math.Abs(values[best] - value)) best = i;
-        return best;
     }
 }

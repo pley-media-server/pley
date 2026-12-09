@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The player's Subtitles menu has a Style view with a preview of the
+  subtitles at their size, and a Brightness choice that dims their text.
+  Account → Appearance has the same choices.
+
 ## [0.1.14] - 2026-12-06
 
 ### Added

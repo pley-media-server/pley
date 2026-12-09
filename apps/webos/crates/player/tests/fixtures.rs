@@ -131,7 +131,7 @@ fn text_subtitles_that_come_in_part_are_asked_again_and_show_whole() {
     let mut run = Run::new(&server, req);
     run.c.start();
     run.settle();
-    assert!(run.c.state().subtitle_sync);
+    assert!(run.c.state().subtitle_sync && run.c.state().subtitle_styled);
     run.advance(SIM_LOAD_MS + 5_000);
     let shown: Vec<String> = run.c.subtitles().text.iter().map(|c| c.plain_text()).collect();
     assert!(shown.iter().any(|t| t.contains("The end credits.")), "{shown:?}");

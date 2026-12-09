@@ -93,7 +93,7 @@ const ICONS_40 = [
   "star", "chevron-right", "chevron-left", "arrow-up-narrow-wide", "arrow-down-wide-narrow", "sliders-horizontal",
   "skip-forward", "skip-back", "x", "clock", "calendar-days", "user-round", "users", "image", "library-big",
   "tv-minimal", "arrow-right", "arrow-up-down", "globe", "history", "activity", "log-out", "server", "plus", "pencil", "square",
-  "app-window", "arrow-left", "palette", "droplet", "trash-2",
+  "app-window", "arrow-left", "palette", "droplet", "trash-2", "arrow-up", "sun",
 ];
 for (const name of ICONS_40) add(`icon-${name}-40.png`, 40, 40, icon(name, 40, "#ffffff"));
 for (const name of ["skip-back", "skip-forward"]) add(`icon-${name}-48.png`, 48, 48, icon(name, 48, "#ffffff"));
@@ -116,6 +116,17 @@ ninePatch("panel.9.png", 80, 80, 32, `<rect width="80" height="80" fill="#ffffff
 
 // The edge of the seek preview: 2 px, corners 8, white for fg at 20 %.
 ninePatch("frame.9.png", 32, 32, 8, `<rect x="1" y="1" width="30" height="30" rx="7" fill="none" stroke="#ffffff" stroke-width="2"/>`);
+// The subtitle Style view's preview, a card with corners of 12: what is
+// outside its corners, to tint in the panel's color over the square
+// picture, and its edge, 2 px.
+ninePatch(
+  "cut12.9.png",
+  48,
+  48,
+  12,
+  `<path fill-rule="evenodd" fill="#ffffff" d="M0 0H48V48H0Z M12 0H36A12 12 0 0 1 48 12V36A12 12 0 0 1 36 48H12A12 12 0 0 1 0 36V12A12 12 0 0 1 12 0Z"/>`,
+);
+ninePatch("frame12.9.png", 48, 48, 12, `<rect x="1" y="1" width="46" height="46" rx="11" fill="none" stroke="#ffffff" stroke-width="2"/>`);
 
 // The scrubber's thumb: 20 px in fg; focused, 24 px (this one again) with
 // an accent-hover ring 4 px out, 4 px wide (36 across).

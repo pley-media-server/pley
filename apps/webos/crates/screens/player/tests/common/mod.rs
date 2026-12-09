@@ -82,6 +82,7 @@ impl Fake {
             track(Some(3), "English (SRT)", true),
             track(Some(4), "French (PGS)", false),
         ];
+        f.state.subtitle_styled = true;
         f.state.chapters = vec![
             chapter(0, 240_000, Some("Intro")),
             chapter(240_000, 960_000, Some("Part 1")),
@@ -202,6 +203,9 @@ impl Playback for Fake {
         for t in &mut self.state.subtitles {
             t.selected = t.index == index;
         }
+        // The stand-in's picture tracks are the PGS ones.
+        let on = self.state.subtitles.iter().find(|t| t.selected && t.index.is_some());
+        self.state.subtitle_styled = on.is_some_and(|t| !t.label.contains("PGS"));
         self.record(Call::Subtitle(index));
     }
 

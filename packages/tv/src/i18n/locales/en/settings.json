@@ -119,6 +119,7 @@
       "higher": "Higher",
       "highest": "Highest"
     },
+    "brightness": "Subtitle brightness",
     "motion": "Reduce motion",
     "motionHint": "No zooming, sliding or fading: things change in place"
   },

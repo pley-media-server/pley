@@ -1,32 +1,35 @@
 //! The player's side panels (`TvPlayerPanels.kt`, `TvPlayerExtras.kt`; the TV app's
-//! `ui/player/panels.tsx`): Subtitles (with Sync, Find subtitles… and the style choices), Find
-//! subtitles, Audio, Quality, Speed, and Info (Playback details). Each is a list of rows built
-//! from the player's state, drawn in a kit `SidePanel` and scrolled by a kit `List`.
+//! `ui/player/panels.tsx`): Subtitles (with Sync, Style and Find subtitles…), Style (a preview
+//! of the subtitles' look over the title's backdrop, then a step row for each of its settings),
+//! Find subtitles, Audio, Quality, Speed, and Info (Playback details). Each is a list of rows
+//! built from the player's state, drawn in a kit `SidePanel` and scrolled by a kit `List`.
 
-use pley_base::{Icon, Key, Point, Rect, TextOpts};
+use pley_base::{Icon, ImageRequest, Key, Point, Rect, TextOpts, TextStyle};
 use pley_core::Settings;
 use pley_core::format::{Fact, FactBlock, media_facts, stream_block};
 use pley_core::format::{channels_label, codec_label, format_bitrate};
 use pley_core::media::EngineStats;
 use pley_core::model::SubtitleResult;
-use pley_core::store::{SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize};
+use pley_core::store::{SubtitleBackground, SubtitleBrightness, SubtitleFont, SubtitlePosition, SubtitleSize};
 use pley_i18n::t;
-use pley_kit::{Heading, List, ListRow, ListState, Stepper, Trailing};
+use pley_kit::{Heading, List, ListRow, ListState, SidePanel, Stepper, Trailing};
 use pley_player::PlayerState;
 use pley_player::controller::SubtitleSearch;
 use pley_player::details::{SubtitleDelivery, burned_in};
 use pley_player::live::LiveDetails;
-use pley_subs::{SYNC_MAX_MS, format_offset};
+use pley_subs::{SYNC_MAX_MS, SubtitleSettings, format_offset};
 use pley_ui::theme;
-use pley_ui::{Dirs, FocusOpts, Id, Response, Ui};
+use pley_ui::{Dirs, FocusOpts, Id, Motion, Response, Ui};
 
 use crate::controls::{Btn, register};
-use crate::text;
+use crate::{subtitles, text};
 
 /// A panel of the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Panel {
     Subtitles,
+    /// The subtitles' look, opened from Subtitles' Style row.
+    Style,
     Find,
     Audio,
     Quality,
@@ -38,7 +41,7 @@ impl Panel {
     /// The control row's button it opens from, where focus goes back when it closes.
     pub fn button(self) -> Btn {
         match self {
-            Panel::Subtitles | Panel::Find => Btn::Subtitles,
+            Panel::Subtitles | Panel::Style | Panel::Find => Btn::Subtitles,
             Panel::Audio => Btn::Audio,
             Panel::Quality => Btn::Quality,
             Panel::Speed => Btn::Speed,
@@ -63,11 +66,14 @@ impl Panel {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pick {
     Subtitle(Option<i64>),
+    /// Opens the Style panel.
+    Style,
     Find,
     Size(SubtitleSize),
     Background(SubtitleBackground),
     Font(SubtitleFont),
     Position(SubtitlePosition),
+    Brightness(SubtitleBrightness),
     Result(usize),
     Audio(i64),
     PlayOriginal,
@@ -76,13 +82,57 @@ pub enum Pick {
 }
 
 impl Pick {
-    /// Choosing it leaves the panel open: the subtitle look's choices, and the search's rows
+    /// Choosing it leaves the panel open: Style and the look's choices in it, and the search's rows
     /// (the panel closes once the subtitles are added).
     pub fn keeps_open(&self) -> bool {
         matches!(
             self,
-            Pick::Size(_) | Pick::Background(_) | Pick::Font(_) | Pick::Position(_) | Pick::Find | Pick::Result(_)
+            Pick::Style
+                | Pick::Size(_)
+                | Pick::Background(_)
+                | Pick::Font(_)
+                | Pick::Position(_)
+                | Pick::Brightness(_)
+                | Pick::Find
+                | Pick::Result(_)
         )
+    }
+}
+
+/// A setting of the subtitles' look in the Style panel: its choices in order and the one in force,
+/// stepped through with Left and Right (and OK, on round to the first).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Step {
+    pub title: &'static str,
+    /// What each choice sets, and its name.
+    pub choices: Vec<(Pick, String)>,
+    /// The choice in force.
+    pub at: usize,
+}
+
+impl Step {
+    fn new<T: Copy + PartialEq>(
+        title: &'static str,
+        values: impl IntoIterator<Item = T>,
+        current: T,
+        pick: impl Fn(T) -> Pick,
+        label: impl Fn(T) -> String,
+    ) -> Step {
+        let values: Vec<T> = values.into_iter().collect();
+        let at = values.iter().position(|v| *v == current).unwrap_or(0);
+        Step { title, choices: values.into_iter().map(|v| (pick(v), label(v))).collect(), at }
+    }
+
+    /// The choice `step` presses away (−1 Left, +1 Right), held at the ends; OK (`wrap`) goes on
+    /// round to the first after the last. `None` when that is the one in force.
+    pub fn stepped(&self, step: i32, wrap: bool) -> Option<&Pick> {
+        let n = self.choices.len();
+        if n == 0 {
+            return None;
+        }
+        let to =
+            if wrap { (self.at + 1) % n } else { (self.at as i64 + i64::from(step)).clamp(0, n as i64 - 1) as usize };
+        (to != self.at).then(|| &self.choices[to].0)
     }
 }
 
@@ -90,10 +140,16 @@ impl Pick {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Row {
     Title(String),
-    Heading(String),
     Note(String),
     /// The subtitle Sync row, with its value.
     Sync(i32),
+    /// Subtitles' Style row, with the size in force.
+    Style(String),
+    /// The Style panel's preview of the look: under the panel's title, across the whole panel,
+    /// never scrolled.
+    Preview(SubtitleSettings),
+    /// A setting of the look, in the Style panel.
+    Step(Step),
     Choice {
         pick: Pick,
         label: String,
@@ -129,7 +185,7 @@ impl Row {
 
     /// Whether focus can land on it.
     fn focusable(&self) -> bool {
-        matches!(self, Row::Sync(_) | Row::Choice { enabled: true, .. })
+        matches!(self, Row::Sync(_) | Row::Style(_) | Row::Step(_) | Row::Choice { enabled: true, .. })
     }
 
     fn checked(&self) -> bool {
@@ -161,6 +217,10 @@ pub fn rows(panel: Panel, i: &PanelInput) -> Vec<Row> {
             if s.subtitle_sync {
                 out.push(Row::Sync(s.subtitle_offset_ms));
             }
+            // Pictures keep their own look, and subtitles off have none.
+            if s.subtitle_styled {
+                out.push(Row::Style(i.settings.subtitle_size.label().into()));
+            }
             for t in &s.subtitles {
                 let mut r = Row::choice(Pick::Subtitle(t.index), &t.label, t.selected);
                 if t.burn_in {
@@ -173,25 +233,47 @@ pub fn rows(panel: Panel, i: &PanelInput) -> Vec<Row> {
             if i.can_find {
                 out.push(Row::choice(Pick::Find, t!("player.subtitles.find"), false).icon(Icon::Search));
             }
+        }
+        Panel::Style => {
             let set = i.settings;
-            out.push(Row::Heading(t!("player.subtitles.size").into()));
-            out.extend(
-                SubtitleSize::ALL.iter().map(|v| Row::choice(Pick::Size(*v), v.label(), *v == set.subtitle_size)),
-            );
-            out.push(Row::Heading(t!("player.subtitles.background").into()));
-            out.extend(
-                SubtitleBackground::ALL
-                    .iter()
-                    .map(|v| Row::choice(Pick::Background(*v), v.label(), *v == set.subtitle_background)),
-            );
-            out.push(Row::Heading(t!("player.subtitles.font").into()));
-            out.extend(i.fonts.iter().map(|v| Row::choice(Pick::Font(*v), v.label(), *v == set.subtitle_font)));
-            out.push(Row::Heading(t!("player.subtitles.position").into()));
-            out.extend(
-                SubtitlePosition::ALL
-                    .iter()
-                    .map(|v| Row::choice(Pick::Position(*v), v.label(), *v == set.subtitle_position)),
-            );
+            out.push(Row::Title(t!("player.subtitles.style").into()));
+            out.push(Row::Preview(subtitles::look_of(set)));
+            out.push(Row::Step(Step::new(
+                t!("player.subtitles.size"),
+                SubtitleSize::ALL,
+                set.subtitle_size,
+                Pick::Size,
+                |v| v.label().into(),
+            )));
+            out.push(Row::Step(Step::new(
+                t!("player.subtitles.background"),
+                SubtitleBackground::ALL,
+                set.subtitle_background,
+                Pick::Background,
+                |v| v.label().into(),
+            )));
+            // The faces this TV has, and the one in force even if it no longer has it; no row when
+            // the TV has the default alone.
+            let fonts = SubtitleFont::ALL.into_iter().filter(|v| i.fonts.contains(v) || *v == set.subtitle_font);
+            let fonts: Vec<SubtitleFont> = fonts.collect();
+            if fonts.len() > 1 {
+                let title = t!("player.subtitles.font");
+                out.push(Row::Step(Step::new(title, fonts, set.subtitle_font, Pick::Font, |v| v.label().into())));
+            }
+            out.push(Row::Step(Step::new(
+                t!("player.subtitles.position"),
+                SubtitlePosition::ALL,
+                set.subtitle_position,
+                Pick::Position,
+                |v| v.label().into(),
+            )));
+            out.push(Row::Step(Step::new(
+                t!("player.subtitles.brightness"),
+                SubtitleBrightness::ALL,
+                set.subtitle_brightness,
+                Pick::Brightness,
+                SubtitleBrightness::label,
+            )));
         }
         Panel::Find => {
             out.push(Row::Title(t!("player.subtitles.find").into()));
@@ -275,14 +357,7 @@ pub fn initial(rows: &[Row]) -> usize {
     if let (None, Some(f)) = (first_track, find) {
         return f;
     }
-    // The track or the choice in force, before the subtitle look's choices further down.
-    let checked = rows.iter().position(|r| {
-        r.checked()
-            && !matches!(
-                r,
-                Row::Choice { pick: Pick::Size(_) | Pick::Background(_) | Pick::Font(_) | Pick::Position(_), .. }
-            )
-    });
+    let checked = rows.iter().position(Row::checked);
     checked.or_else(|| rows.iter().position(Row::focusable)).unwrap_or(0)
 }
 
@@ -298,9 +373,12 @@ pub struct PanelAnswer {
 fn row_height(ui: &Ui, row: &Row, width: f32) -> f32 {
     match row {
         Row::Title(t) => Heading::PanelTitle.height(ui, t, width),
-        Row::Heading(t) => Heading::Section.height(ui, t, width),
         Row::Note(t) => Heading::Note.height(ui, t, width),
         Row::Sync(_) => (theme::LABEL.line_height + theme::CAPTION.line_height + 16.0).max(theme::LIST_ROW_HEIGHT),
+        Row::Style(size) => style_row(size).height(ui, width),
+        // Drawn above the list ([`draw`]), so it takes no room in it.
+        Row::Preview(_) => 0.0,
+        Row::Step(_) => (theme::LABEL.line_height + 16.0).max(theme::LIST_ROW_HEIGHT),
         Row::Choice { label, hint, icon, checked, .. } => list_row(label, hint, *icon, *checked).height(ui, width),
     }
 }
@@ -313,27 +391,66 @@ fn list_row<'a>(label: &'a str, hint: &'a str, icon: Option<Icon>, checked: bool
     r
 }
 
-/// Draws `rows` in the panel's content `area`, scrolled by `state`; `list` names the list.
-pub fn draw(ui: &mut Ui, list: Id, area: Rect, rows: &[Row], state: &mut ListState) -> PanelAnswer {
+fn style_row(size: &str) -> ListRow<'_> {
+    ListRow::new(t!("player.subtitles.style")).trailing(Trailing::Value(size))
+}
+
+/// Between the Style panel's preview and its first row.
+const PREVIEW_GAP: f32 = 8.0;
+/// Between a list's rows ([`List::new`]'s).
+const LIST_GAP: f32 = 2.0;
+
+/// Draws `rows` in the panel's content `area`, scrolled by `state`; `list` names the list. A
+/// preview, and the title above it, stay at the top, the preview across the whole panel, over the
+/// title's backdrop (`art`), and the list scrolls under them.
+pub fn draw(
+    ui: &mut Ui,
+    list: Id,
+    area: Rect,
+    rows: &[Row],
+    state: &mut ListState,
+    art: &[ImageRequest],
+) -> PanelAnswer {
     let mut answer = PanelAnswer::default();
     if let Some(i) = rows.iter().position(Row::focusable).map(|_| state.index.min(rows.len() - 1)) {
         ui.initial_focus(list.with(i as u64));
     }
-    List::new(area).show(
+    let head = rows.iter().position(|r| matches!(r, Row::Preview(_))).map_or(0, |p| p + 1);
+    let mut y = area.y;
+    for row in &rows[..head] {
+        match row {
+            Row::Title(t) => y += Heading::PanelTitle.show(ui, t, Point::new(area.x, y), area.w),
+            Row::Preview(look) => {
+                // As tall as the sample needs, leaving the rows under it room to show whole; a
+                // change of font or language eases it to its new height.
+                let rows_h: f32 = rows[head..].iter().map(|r| row_height(ui, r, area.w) + LIST_GAP).sum();
+                let most = area.bottom() - y - PREVIEW_GAP - rows_h;
+                // Edge to edge: the sample wraps as little as it can.
+                let (x, w) = (area.x - SidePanel::PAD_START, SidePanel::WIDTH);
+                let h = subtitles::preview_height(ui, look, w, most);
+                let h = ui.animate(list.with("preview"), h, Motion::FOCUS);
+                subtitles::preview(ui, Rect::new(x, y, w, h), look, art);
+                y += h + PREVIEW_GAP;
+            }
+            _ => {}
+        }
+    }
+    let view = Rect::new(area.x, y, area.w, (area.bottom() - y).max(0.0));
+    List::new(view).show(
         ui,
         list,
         state,
         rows.len(),
-        |ui, i| row_height(ui, &rows[i], area.w),
+        |ui, i| if i < head { 0.0 } else { row_height(ui, &rows[i], area.w) },
         |ui, slot| {
+            if slot.index < head {
+                return;
+            }
             let at = Point::new(slot.rect.x, slot.rect.y);
             let w = slot.rect.w;
             match &rows[slot.index] {
                 Row::Title(t) => {
                     Heading::PanelTitle.show(ui, t, at, w);
-                }
-                Row::Heading(t) => {
-                    Heading::Section.show(ui, t, at, w);
                 }
                 Row::Note(t) => {
                     Heading::Note.show(ui, t, at, w);
@@ -348,6 +465,31 @@ pub fn draw(ui: &mut Ui, list: Id, area: Rect, rows: &[Row], state: &mut ListSta
                         answer.sync = Some(r.step);
                     }
                     answer.sync_reset |= r.reset;
+                }
+                Row::Style(size) => {
+                    if style_row(size).show(ui, slot.id, at, w).activated {
+                        answer.pick = Some(Pick::Style);
+                    }
+                }
+                Row::Preview(_) => {}
+                Row::Step(step) => {
+                    let value = step.choices.get(step.at).map_or("", |(_, l)| l.as_str());
+                    // A font's name in its own face.
+                    let face = match step.choices.get(step.at) {
+                        Some((Pick::Font(f), _)) => {
+                            Some(TextStyle { family: subtitles::font_of(*f).family(), ..theme::LABEL })
+                        }
+                        _ => None,
+                    };
+                    let mut stepper =
+                        Stepper::new(step.title, value).hint("").limits(step.at > 0, step.at + 1 < step.choices.len());
+                    if let Some(face) = &face {
+                        stepper = stepper.value_style(face);
+                    }
+                    let r = stepper.show(ui, slot.id, at, w);
+                    if let Some(pick) = step.stepped(r.step, r.reset) {
+                        answer.pick = Some(pick.clone());
+                    }
                 }
                 Row::Choice { pick, label, hint, checked, icon, enabled } => {
                     let r = list_row(label, hint, *icon, *checked).enabled(*enabled).show(ui, slot.id, at, w);
@@ -640,36 +782,91 @@ mod tests {
     }
 
     #[test]
-    fn subtitles_offer_sync_tracks_search_and_the_look() {
+    fn subtitles_offer_sync_then_style_then_the_tracks_and_search() {
         let mut s = PlayerState {
             subtitle_sync: true,
+            subtitle_styled: true,
             subtitle_offset_ms: 500,
             subtitles: vec![track(None, "Off", false), track(Some(2), "English (SRT)", true)],
             ..PlayerState::default()
         };
-        let settings = Settings::default();
+        let settings = Settings { subtitle_size: SubtitleSize::Large, ..Settings::default() };
         let fonts = [SubtitleFont::Sans, SubtitleFont::Serif, SubtitleFont::Monospace];
         let r = rows(Panel::Subtitles, &input(&s, &settings, &fonts));
         assert_eq!(r[0], Row::Title("Subtitles".into()));
         assert_eq!(r[1], Row::Sync(500));
-        assert!(matches!(&r[3], Row::Choice { pick: Pick::Subtitle(Some(2)), checked: true, .. }));
-        assert!(matches!(&r[4], Row::Choice { pick: Pick::Find, icon: Some(Icon::Search), .. }));
-        assert_eq!(r[5], Row::Heading("Subtitle size".into()));
-        let labels: Vec<String> = r
-            .iter()
-            .filter_map(|r| match r {
-                Row::Choice { pick: Pick::Font(_), label, .. } => Some(label.clone()),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(labels, ["Sans serif", "Serif", "Monospace"]);
-        // Focus starts on the track playing, not on the look's choices.
-        assert_eq!(initial(&r), 3);
+        // Style comes under Sync, saying the size in force; the look's choices are in its panel.
+        assert_eq!(r[2], Row::Style("Large".into()));
+        assert!(matches!(&r[4], Row::Choice { pick: Pick::Subtitle(Some(2)), checked: true, .. }));
+        assert!(matches!(&r[5], Row::Choice { pick: Pick::Find, icon: Some(Icon::Search), .. }));
+        assert_eq!(r.len(), 6);
+        // Focus starts on the track playing.
+        assert_eq!(initial(&r), 4);
+        // Pictures keep their own look, and subtitles off have none: no Style.
+        s.subtitle_styled = false;
+        let r = rows(Panel::Subtitles, &input(&s, &settings, &fonts));
+        assert!(!r.iter().any(|r| matches!(r, Row::Style(_))), "{r:?}");
         // Without tracks, on Find subtitles….
         s.subtitles.clear();
         s.subtitle_sync = false;
         let r = rows(Panel::Subtitles, &input(&s, &settings, &fonts));
         assert!(matches!(&r[initial(&r)], Row::Choice { pick: Pick::Find, .. }));
+    }
+
+    fn steps(r: &[Row]) -> Vec<(&'static str, Vec<String>, usize)> {
+        r.iter()
+            .filter_map(|r| match r {
+                Row::Step(s) => Some((s.title, s.choices.iter().map(|(_, l)| l.clone()).collect(), s.at)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn style_previews_the_look_then_steps_through_each_setting() {
+        let s = PlayerState { subtitle_styled: true, ..PlayerState::default() };
+        let settings = Settings {
+            subtitle_background: SubtitleBackground::DarkBox,
+            subtitle_brightness: SubtitleBrightness::ALL[3],
+            ..Settings::default()
+        };
+        let fonts = [SubtitleFont::Sans, SubtitleFont::Serif, SubtitleFont::Monospace];
+        let r = rows(Panel::Style, &input(&s, &settings, &fonts));
+        assert_eq!(r[0], Row::Title("Style".into()));
+        assert_eq!(r[1], Row::Preview(subtitles::look_of(&settings)));
+        let all = steps(&r);
+        let titles: Vec<&str> = all.iter().map(|s| s.0).collect();
+        assert_eq!(titles, ["Size", "Background", "Font", "Position", "Brightness"]);
+        assert_eq!(all[0].1, ["Small", "Normal", "Large", "Huge"]);
+        assert_eq!((all[1].1.clone(), all[1].2), (vec!["None".to_string(), "Dark box".to_string()], 1));
+        assert_eq!(all[2].1, ["Sans serif", "Serif", "Monospace"]);
+        assert_eq!(all[3].1, ["Bottom", "Raised", "Higher", "Highest"]);
+        assert_eq!((all[4].1.clone(), all[4].2), (["100%", "85%", "70%", "55%"].map(String::from).to_vec(), 3));
+        // Focus starts on Size.
+        assert_eq!(initial(&r), 2);
+        // A TV with the default face alone has no Font row, unless another is in force.
+        let r = rows(Panel::Style, &input(&s, &settings, &[SubtitleFont::Sans]));
+        assert!(!steps(&r).iter().any(|s| s.0 == "Font"));
+        let casual = Settings { subtitle_font: SubtitleFont::Casual, ..Settings::default() };
+        let r = rows(Panel::Style, &input(&s, &casual, &[SubtitleFont::Sans]));
+        let font = steps(&r).into_iter().find(|s| s.0 == "Font").unwrap();
+        assert_eq!((font.1, font.2), (vec!["Sans serif".to_string(), "Casual".to_string()], 1));
+        // Brightness in the language's own way.
+        pley_i18n::with_language(pley_i18n::Language::Fr, || {
+            let r = rows(Panel::Style, &input(&s, &settings, &fonts));
+            let last = steps(&r).pop().unwrap();
+            assert_eq!((last.0, last.1[1].as_str()), ("Luminosité", "85\u{A0}%"));
+        });
+    }
+
+    #[test]
+    fn a_step_holds_at_the_ends_and_ok_goes_round() {
+        let step = Step::new("Size", SubtitleSize::ALL, SubtitleSize::Huge, Pick::Size, |v| v.label().into());
+        assert_eq!(step.stepped(-1, false), Some(&Pick::Size(SubtitleSize::Large)));
+        assert_eq!(step.stepped(1, false), None);
+        assert_eq!(step.stepped(0, true), Some(&Pick::Size(SubtitleSize::Small)));
+        assert_eq!(step.stepped(-5, false), Some(&Pick::Size(SubtitleSize::Small)));
+        assert_eq!(step.stepped(0, false), None);
     }
 
     #[test]

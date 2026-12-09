@@ -173,6 +173,13 @@
     "firstFrame": "Première image"
   },
   "subtitleStyle": {
+    "title": "Style",
+    "size": "Taille",
+    "background": "Fond",
+    "font": "Police",
+    "position": "Position",
+    "brightness": "Luminosité",
+    "sample": "Les sous-titres ressembleront à ceci.",
     "fonts": {
       "default": "Par défaut",
       "serif": "Serif",

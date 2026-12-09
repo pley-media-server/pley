@@ -4,7 +4,9 @@
      track's details), and a check at the right on the choice made (a sort's
      order, its arrow). A row that opens another list (opens) has a
      chevron there instead, and the choice it holds (value) muted before
-     it, as Android TV's library panels.
+     it, as Android TV's library panels. A stepper (the Style view's
+     settings, as Android TV's Sync row) has its value between Lucide's
+     chevrons, Left and Right stepping it; a chevron fades at its end.
      Focused, it fills with the accent itself (square), the words and the
      check dark on it: at once, where a list's sliding focus lagged, and
      with room either side of the words. As wide and tall as the list's
@@ -28,5 +30,6 @@
         <Label id="note" translation="[32, 48]" width="488" maxLines="1" color="0xA1A9B6FF" visible="false" />
         <Label id="value" height="88" vertAlign="center" horizAlign="right" maxLines="1" color="0xA1A9B6FF" visible="false" />
         <Poster id="check" translation="[536, 24]" width="40" height="40" uri="pkg:/images/ui/icon-check-40.png" blendColor="0x38BDF8FF" visible="false" />
+        <Poster id="before" width="40" height="40" uri="pkg:/images/ui/icon-chevron-left-40.png" visible="false" />
     </children>
 </component>

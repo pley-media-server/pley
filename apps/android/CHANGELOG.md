@@ -8,6 +8,17 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Subtitle brightness, in Settings and in the player: 100, 85, 70 or 55 %,
+  softer on HDR screens and in a dark room.
+
+### Changed
+
+- Subtitle style moved to Style, under Sync in the player's subtitle menu.
+  It opens with a live preview of the subtitles over the scene playing, at
+  their real size and height, and every change is saved for every video.
+
 ## [0.1.26] - 2026-12-09
 
 ### Fixed

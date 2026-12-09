@@ -7,7 +7,7 @@ use common::{Call, Fake, chapter};
 use pley_base::{Cmd, Icon, Key, Point, Rect};
 use pley_core::Settings;
 use pley_core::model::{MediaStream, PlaybackMethod, StreamKind, SubtitleResult};
-use pley_core::store::SubtitleSize;
+use pley_core::store::{SubtitleBackground, SubtitleBrightness, SubtitleSize};
 use pley_player::Phase;
 use pley_player::controller::{SubtitleSearch, UpNextCard};
 use pley_player::details::{DetailRow, PlaybackDetails, SubtitleDelivery, reconnecting};
@@ -36,13 +36,13 @@ impl Player {
 
     fn run(&mut self, steps: &[Step]) -> Vec<Frame> {
         let Player { h, view, p, settings, outs } = self;
-        let env = pley_player_ui::FrameEnv { settings, hours24: true, unix_now: 1_700_000_000.0 };
+        let env = pley_player_ui::FrameEnv { settings, hours24: true, unix_now: 1_700_000_000.0, backdrop: &[] };
         h.run(steps, &mut |ui| outs.push(view.frame(ui, p, &env)))
     }
 
     fn idle(&mut self) -> Frame {
         let Player { h, view, p, settings, outs } = self;
-        let env = pley_player_ui::FrameEnv { settings, hours24: true, unix_now: 1_700_000_000.0 };
+        let env = pley_player_ui::FrameEnv { settings, hours24: true, unix_now: 1_700_000_000.0, backdrop: &[] };
         h.idle(&mut |ui| outs.push(view.frame(ui, p, &env)))
     }
 
@@ -57,7 +57,7 @@ impl Player {
     /// What has focus, as the last frames settled it.
     fn focus(&mut self) -> Option<Target> {
         let Player { h, view, p, settings, outs } = self;
-        let env = pley_player_ui::FrameEnv { settings, hours24: true, unix_now: 1_700_000_000.0 };
+        let env = pley_player_ui::FrameEnv { settings, hours24: true, unix_now: 1_700_000_000.0, backdrop: &[] };
         let mut focus = None;
         h.idle(&mut |ui| {
             focus = view.focus(ui);
@@ -364,7 +364,7 @@ fn the_audio_key_opens_audio_and_back_returns_to_its_button() {
 }
 
 #[test]
-fn choosing_a_subtitle_track_closes_the_panel_and_the_look_keeps_it_open() {
+fn choosing_a_subtitle_track_closes_the_panel() {
     let mut pl = Player::new(Fake::episode());
     pl.open_row_at(Btn::Subtitles);
     pl.press(Key::Ok);
@@ -377,16 +377,120 @@ fn choosing_a_subtitle_track_closes_the_panel_and_the_look_keeps_it_open() {
     assert_eq!(pl.view.panel(), None);
     pl.wait(0.3);
     assert_eq!(pl.focus(), Some(Target::Button(Btn::Subtitles)));
+}
 
-    // The look's choices keep the panel open and go to the settings. Focus starts on French now;
-    // then Find subtitles…, past the size heading, Small, Normal and Large.
+/// A text cue showing whatever the time.
+fn shown_cue(text: &str) -> pley_subs::Shown {
+    let cues = pley_subs::parse_vtt(&format!("WEBVTT\n\n00:00.000 --> 99:00.000\n{text}\n"));
+    pley_subs::Shown { text: cues.into_iter().map(std::sync::Arc::new).collect(), pictures: Vec::new(), key: 1 }
+}
+
+/// Opens Subtitles, then Style from its row (from English, the track playing: Off, then Style).
+fn open_style(pl: &mut Player) {
+    pl.open_row_at(Btn::Subtitles);
     pl.press(Key::Ok);
     pl.wait(0.3);
+    pl.press(Key::Up);
+    pl.press(Key::Up);
+    pl.press(Key::Ok);
+    pl.wait(0.3);
+    assert_eq!(pl.view.panel(), Some(Panel::Style));
+}
+
+/// The look chosen last, put in the settings as the app does.
+fn keep_style(pl: &mut Player) -> Option<Style> {
+    let style = pl.outs.drain(..).filter_map(|o| o.style).next_back();
+    if let Some(s) = style {
+        s.apply(&mut pl.settings);
+    }
+    style
+}
+
+#[test]
+fn style_opens_under_sync_and_its_steps_save_the_look_and_keep_it_open() {
+    let mut pl = Player::new(Fake::episode());
+    pl.p.state.subtitle_sync = true;
+    pl.open_row_at(Btn::Subtitles);
+    pl.press(Key::Ok);
+    pl.wait(0.3);
+    let texts = pl.texts();
+    let at = |t: &str| texts.iter().position(|x| x == t);
+    assert!(at("Sync") < at("Style") && at("Style") < at("Off"), "{texts:?}");
+    assert!(texts.contains(&"Normal".to_string()), "Style says the size: {texts:?}");
+    // From English: Off, then Style.
+    pl.press(Key::Up);
+    pl.press(Key::Up);
+    pl.press(Key::Ok);
+    pl.wait(0.3);
+    assert_eq!(pl.view.panel(), Some(Panel::Style));
+    assert_eq!(pl.focus(), Some(Target::Panel));
+    let texts = pl.texts();
+    for t in ["Style", "Subtitles will look like this.", "Size", "Background", "Position", "Brightness", "100%"] {
+        assert!(texts.contains(&t.to_string()), "{t}: {texts:?}");
+    }
+    pl.outs.clear();
+    // Size first: Right steps up, Left down, held at the ends.
+    pl.press(Key::Right);
+    assert_eq!(keep_style(&mut pl), Some(Style::Size(SubtitleSize::Large)));
+    pl.press(Key::Right);
+    assert_eq!(keep_style(&mut pl), Some(Style::Size(SubtitleSize::Huge)));
+    pl.press(Key::Right);
+    assert_eq!(keep_style(&mut pl), None, "Huge is the last");
+    // OK steps on too, round to the first.
+    pl.press(Key::Ok);
+    assert_eq!(keep_style(&mut pl), Some(Style::Size(SubtitleSize::Small)));
+    // Background, then down to Brightness, the last row.
+    pl.press(Key::Down);
+    pl.press(Key::Right);
+    assert_eq!(keep_style(&mut pl), Some(Style::Background(SubtitleBackground::DarkBox)));
     for _ in 0..4 {
         pl.press(Key::Down);
     }
+    let mut levels = Vec::new();
+    for _ in 0..3 {
+        pl.press(Key::Right);
+        levels.extend(keep_style(&mut pl));
+    }
+    let dimmer = SubtitleBrightness::ALL[1..].iter().map(|b| Style::Brightness(*b)).collect::<Vec<_>>();
+    assert_eq!(levels, dimmer);
+    assert_eq!(pl.settings.subtitle_brightness.percent(), 55);
+    assert!(pl.texts().contains(&"55%".to_string()));
+    assert_eq!(pl.view.panel(), Some(Panel::Style), "choosing keeps it open");
+    // The subtitles behind change at once: the dimmed white of 55 %.
+    pl.p.shown = shown_cue("Behind");
+    let frame = pl.idle();
+    let fill = frame.list.cmds.iter().rev().find_map(|c| match c {
+        Cmd::Text { layout, color, .. } if &*layout.text == "Behind" => Some(*color),
+        _ => None,
+    });
+    assert_eq!(fill, Some(pley_base::Color::rgb(0x8C8C8C)));
+    // Back: Subtitles again, on Style.
+    assert!(pl.back());
+    assert_eq!(pl.view.panel(), Some(Panel::Subtitles));
+    pl.wait(0.3);
     pl.press(Key::Ok);
-    assert_eq!(pl.outs.iter().rev().find_map(|o| o.style), Some(Style::Size(SubtitleSize::Large)));
+    assert_eq!(pl.view.panel(), Some(Panel::Style));
+}
+
+#[test]
+fn style_isnt_offered_for_picture_subtitles_and_closes_when_they_come_on() {
+    let mut pl = Player::new(Fake::episode());
+    pl.p.select_subtitle(Some(4));
+    pl.p.calls.clear();
+    pl.open_row_at(Btn::Subtitles);
+    pl.press(Key::Ok);
+    pl.wait(0.3);
+    assert!(!pl.shows("Style"));
+    // Off has no look either.
+    pl.p.select_subtitle(None);
+    assert!(!pl.shows("Style"));
+    assert!(pl.back());
+
+    // The subtitles key turning them off while Style is open takes it back to Subtitles.
+    let mut pl = Player::new(Fake::episode());
+    open_style(&mut pl);
+    pl.press(Key::Subtitles);
+    pl.idle();
     assert_eq!(pl.view.panel(), Some(Panel::Subtitles));
 }
 
@@ -808,7 +912,8 @@ fn sync_steps_a_tenth_of_a_second_and_ok_puts_it_back() {
     pl.open_row_at(Btn::Subtitles);
     pl.press(Key::Ok);
     pl.wait(0.3);
-    // From English: Off, then Sync.
+    // From English: Off, Style, then Sync.
+    pl.press(Key::Up);
     pl.press(Key::Up);
     pl.press(Key::Up);
     pl.press(Key::Right);
