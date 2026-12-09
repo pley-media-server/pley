@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Turkish, with dates, numbers and counts written the Turkish way, and
+  capitals with Turkish's dotted İ.
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
