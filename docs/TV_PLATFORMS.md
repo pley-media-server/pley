@@ -502,7 +502,7 @@ apps.
   CLDR has them (Polish has four: `one`, `few`, `many` and `other`; German
   and Turkish count as English does); Chinese has only
   `other`.
-- **Capitals:** the app capitalises a sentence's first letter, and puts a
+- **Capitals:** the app capitalizes a sentence's first letter, and puts a
   reason inside a sentence with a small one, by the rules of the language
   shown: Turkish's i is İ as a capital, and its I is ı as a small letter.
 - **Letters:** the app packages Roboto's Latin and Latin Extended subsets,

@@ -264,7 +264,7 @@ public enum Words {
         else { return english }
         // French, Spanish and Polish write languages in lower case ("allemand", "niemiecki"); a name on its
         // own starts with a capital, as German's and Turkish's always do. The shown locale's rules make
-        // it: Turkish capitalises "i" as "İ".
+        // it: Turkish capitalizes "i" as "İ".
         return found.prefix(1).uppercased(with: locale) + found.dropFirst()
     }
 

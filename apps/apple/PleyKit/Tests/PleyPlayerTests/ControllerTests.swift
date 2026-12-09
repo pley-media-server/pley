@@ -451,7 +451,7 @@ struct ControllerTests {
     }
 }
 
-/// The player's failures read as sentences, capitalised in the language shown.
+/// The player's failures read as sentences, capitalized in the language shown.
 @Suite
 @MainActor
 struct PlayerSentenceTests {
