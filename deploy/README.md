@@ -32,8 +32,9 @@ account exists, anyone with the code can claim the server.
   | Windows | `%LOCALAPPDATA%\pley` (`%ProgramData%\pley` for the service) |
   | Docker | `/config` in the container |
 
-- **FFmpeg and ffprobe**, version 9 recommended. The Docker image and the
-  Windows installer bring FFmpeg 9, and the Synology package uses
+- **FFmpeg and ffprobe**, version 9 recommended. The Docker image, the
+  Windows installer and the Mac app for Apple silicon bring FFmpeg 9, and
+  the Synology package uses
   SynoCommunity's; elsewhere Pley takes them from `PATH`, or `--ffmpeg` and
   `--ffprobe`. The FFmpeg build decides what Pley can do with a GPU.
 
@@ -137,11 +138,14 @@ and `PLEY_FFPROBE=…` in the unit.
 
 Pley for the Mac is PleyServer, an app in the menu bar.
 
-1. Install FFmpeg with `brew install ffmpeg-full` (plain `ffmpeg` lacks
-   tone mapping and subtitle burn-in). Pley finds Homebrew's by itself.
-2. Download `pley-server-<version>-macos-<arch>.dmg` (`arm64` for Apple
+1. Download `pley-server-<version>-macos-<arch>.dmg` (`arm64` for Apple
    silicon, `x86_64` for Intel), open it, and drag PleyServer to
    Applications.
+2. On an Intel Mac, install FFmpeg with `brew install ffmpeg-full` (plain
+   `ffmpeg` lacks tone mapping and subtitle burn-in); Pley finds
+   Homebrew's by itself. The app for Apple silicon brings its own:
+   pley-ffmpeg's macOS build ([ffmpeg/README.md](ffmpeg/README.md)), which
+   decodes, tone maps HDR and encodes on the Mac's GPU.
 3. Open PleyServer. It isn't signed yet, so macOS refuses it at first:
    click **Done**, then **Open Anyway** in **System Settings → Privacy &
    Security** (on macOS 14 and older, Control-click it and choose
@@ -169,7 +173,9 @@ rm ~/Library/LaunchAgents/pley.server.plist
 ### From the archive (launchd)
 
 The `.tar.gz` holds the same programs, for a Mac you set up yourself
-([launchd/pley.plist](launchd/pley.plist)):
+([launchd/pley.plist](launchd/pley.plist)). On Apple silicon it also holds
+`ffmpeg` and `ffprobe` (with their license and sources in `pley-ffmpeg`):
+copy them beside `pley-transcoder` too, and skip Homebrew's.
 
 ```sh
 brew install ffmpeg-full

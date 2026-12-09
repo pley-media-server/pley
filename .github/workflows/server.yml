@@ -380,6 +380,104 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # pley-ffmpeg's macOS build, for Apple silicon, which the arm64 app and
+  # archive carry: published from master by the FFmpeg workflow as the
+  # Windows build is (`tag.sh macos`). A release takes the published one,
+  # and waits for it; elsewhere a recipe not yet published is built on a Mac
+  # (macos-ffmpeg-build), so a change that breaks it fails before it
+  # reaches master.
+  macos-ffmpeg:
+    name: macOS FFmpeg
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read # see whether it is published, before it is public
+    outputs:
+      published: ${{ steps.ffmpeg.outputs.published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Published?
+        id: ffmpeg
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repository=pley-media-server/pley-ffmpeg-macos
+          tag=$(sh deploy/ffmpeg/tag.sh macos)
+          token=$(curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" "https://ghcr.io/token?scope=repository:$repository:pull" | jq -r .token)
+          accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
+          if curl -fsSI -o /dev/null -H "Authorization: Bearer $token" -H "Accept: $accept" \
+            "https://ghcr.io/v2/$repository/manifests/$tag"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "ghcr.io/$repository:$tag is published"
+          fi
+      - if: inputs.release && steps.ffmpeg.outputs.published != 'true'
+        run: |
+          echo "::error::pley-ffmpeg-macos:$(sh deploy/ffmpeg/tag.sh macos) isn't published: let the FFmpeg workflow finish on master, or run it"
+          exit 1
+      # This recipe's build exactly: its own commit as the fallback. It was
+      # checked on a Mac when it was built (macos-ffmpeg-build, the FFmpeg
+      # workflow).
+      - if: inputs.release
+        name: Take the published build
+        shell: pwsh
+        run: ./scripts/pley-ffmpeg.ps1 -Platform macos -Destination pley-ffmpeg -Fallback $env:GITHUB_SHA
+      - if: inputs.release
+        name: Check it
+        run: |
+          for exe in ffmpeg ffprobe; do
+            file "pley-ffmpeg/bin/$exe" | grep -q 'Mach-O 64-bit.*arm64' || { echo "::error::no $exe"; exit 1; }
+          done
+          test -s pley-ffmpeg/LICENSE.txt && test -s pley-ffmpeg/source/configuration.txt
+          tar -C pley-ffmpeg -cf pley-ffmpeg-macos.tar .
+      - if: inputs.release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-ffmpeg
+          path: pley-ffmpeg-macos.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  macos-ffmpeg-build:
+    name: macOS FFmpeg (build)
+    needs: macos-ffmpeg
+    if: ${{ !inputs.release && needs.macos-ffmpeg.outputs.published != 'true' }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # What the runner lacks: one it has from elsewhere (cmake, say) stays.
+      - name: Tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          for pair in nasm:nasm pkg-config:pkgconf meson:meson ninja:ninja cmake:cmake autoreconf:autoconf automake:automake glibtoolize:libtool; do
+            command -v "${pair%%:*}" >/dev/null || brew install "${pair#*:}"
+          done
+          xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+      - name: Build it
+        run: sh deploy/ffmpeg/macos/build.sh pley-ffmpeg
+      # Apple silicon's, needing nothing but macOS's own libraries, with
+      # Metal's filters.
+      - name: Check it
+        run: |
+          for exe in ffmpeg ffprobe; do
+            file "pley-ffmpeg/bin/$exe" | grep -q 'Mach-O 64-bit executable arm64' || { echo "::error::no $exe"; exit 1; }
+            if otool -L "pley-ffmpeg/bin/$exe" | tail -n +2 | grep -Ev '^\s*(/usr/lib/|/System/Library/)'; then
+              echo "::error::$exe needs a library that isn't macOS's own"; exit 1
+            fi
+          done
+          test -s pley-ffmpeg/LICENSE.txt && test -s pley-ffmpeg/source/configuration.txt
+          filters=$(pley-ffmpeg/bin/ffmpeg -hide_banner -filters)
+          for f in tonemap_videotoolbox overlay_videotoolbox alphasrc tonemapx subtitles; do
+            grep -q " $f " <<< "$filters" || { echo "::error::no $f"; exit 1; }
+          done
+
   synology-package:
     name: Synology package
     runs-on: ubuntu-latest
@@ -436,6 +534,11 @@ jobs:
           cp /usr/bin/true "$release/pley-transcoder"
           cp LICENSE "$release/LICENSE.txt"
           cp LICENSING.md README.md pley.example.toml "$release/"
+          # pley-ffmpeg as build.sh --ffmpeg lays it out, stood in for.
+          cp /usr/bin/true "$release/ffmpeg"
+          cp /usr/bin/true "$release/ffprobe"
+          mkdir -p "$release/pley-ffmpeg/source"
+          cp LICENSE "$release/pley-ffmpeg/LICENSE.txt"
           ./scripts/build-app.sh "$release"
       - name: Check the app
         run: |
@@ -444,7 +547,7 @@ jobs:
           hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mounted" "$dmg"
           app="$mounted/PleyServer.app"
           [ -L "$mounted/Applications" ] || { echo "::error::$dmg has no link to Applications"; exit 1; }
-          for f in MacOS/pley MacOS/pley-transcoder Info.plist PkgInfo Resources/pley.icns Resources/LICENSE.txt; do
+          for f in MacOS/pley MacOS/pley-transcoder MacOS/ffmpeg MacOS/ffprobe Info.plist PkgInfo Resources/pley.icns Resources/LICENSE.txt Resources/pley-ffmpeg/LICENSE.txt; do
             [ -e "$app/Contents/$f" ] || { echo "::error::PleyServer.app lacks $f"; exit 1; }
           done
           plist="$app/Contents/Info.plist"
@@ -829,7 +932,7 @@ jobs:
   build:
     name: Build (${{ matrix.target }})
     if: inputs.release
-    needs: [web, web-dist, rust, msrv, windows-installer, licenses]
+    needs: [web, web-dist, rust, msrv, windows-installer, licenses, macos-ffmpeg]
     strategy:
       fail-fast: false
       matrix:
@@ -868,11 +971,25 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: ./scripts/build.ps1 -SkipWeb -Target $env:TARGET -Archive
+      # The FFmpeg Apple silicon's app and archive carry (the macos-ffmpeg
+      # job). Intel Macs run Homebrew's.
+      - if: matrix.target == 'aarch64-apple-darwin'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-ffmpeg
+          path: ${{ runner.temp }}
       - name: Build (Linux, macOS)
         if: runner.os != 'Windows'
         env:
           TARGET: ${{ matrix.target }}
-        run: ./scripts/build.sh --skip-web --target "$TARGET" --archive
+        run: |
+          ffmpeg=()
+          if [ "$TARGET" = aarch64-apple-darwin ]; then
+            mkdir "$RUNNER_TEMP/pley-ffmpeg"
+            tar -C "$RUNNER_TEMP/pley-ffmpeg" -xf "$RUNNER_TEMP/pley-ffmpeg-macos.tar"
+            ffmpeg=(--ffmpeg "$RUNNER_TEMP/pley-ffmpeg")
+          fi
+          ./scripts/build.sh --skip-web --target "$TARGET" "${ffmpeg[@]}" --archive
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.target }}

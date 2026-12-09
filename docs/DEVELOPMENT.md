@@ -44,15 +44,18 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
   ([LG.md](LG.md#the-tv-build)); its tests and simulator need only Rust.
 - FFmpeg and ffprobe on `PATH` or configured, version 9 recommended (6.1
   or newer throttles transcodes). Prefer pley-ffmpeg, the FFmpeg Pley
-  ships in the Docker image and the Windows installer: FFmpeg 9 with
-  libplacebo, the hardware encoders and patches for Intel GPUs, which
+  ships in the Docker image, the Windows installer and the Mac app for
+  Apple silicon: FFmpeg 9 with the hardware encoders and patches for
+  Intel's and NVIDIA's GPUs and Macs, which
   [deploy/ffmpeg](../deploy/ffmpeg/README.md) builds.
   `scripts/pley-ffmpeg.ps1 -Platform windows -Destination <folder>` puts
-  its Windows build in a folder, whose `bin` goes on `PATH`; its Linux build
-  (`-Platform linux`) runs on Debian 13 only. Elsewhere, a build with
-  NVENC, QSV, AMF or VAAPI and libplacebo: jellyfin-ffmpeg or the
-  distribution's on Linux, Homebrew's `ffmpeg-full` on macOS
-  ([deploy/README.md](../deploy/README.md)).
+  its Windows build in a folder, whose `bin` goes on `PATH`, and
+  `-Platform macos` its macOS build (`deploy/ffmpeg/macos/build.sh` builds
+  it on a Mac); its Linux build (`-Platform linux`) runs on Debian 13
+  only. On macOS the transcoder runs the `ffmpeg` beside it first, then
+  Homebrew's `ffmpeg-full`, then the one on `PATH`. Elsewhere, a build
+  with NVENC, QSV, AMF or VAAPI and libplacebo: jellyfin-ffmpeg or the
+  distribution's on Linux ([deploy/README.md](../deploy/README.md)).
 
 ## Running from source
 
