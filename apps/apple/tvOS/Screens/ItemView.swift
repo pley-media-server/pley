@@ -111,11 +111,15 @@ struct ItemView: View {
                     .font(.headline)
                     .foregroundStyle(.secondary)
             }
-            Text(page.title)
-                .font(.system(size: 64, weight: .bold))
-                .lineLimit(2)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("item.title")
+            // A movie's or show's logo in place of its title, where it has one.
+            TitleLogoView(app: app, logo: TitleLogo(page.item, dark: !palette.light), title: page.title,
+                          maxWidth: 720, maxHeight: 200) {
+                Text(page.title)
+                    .font(.system(size: 64, weight: .bold))
+                    .lineLimit(2)
+            }
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("item.title")
             meta(page)
             if let pill = model.requestBlock?.pill {
                 StagePillView(pill: pill)

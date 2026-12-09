@@ -245,6 +245,25 @@ private func fixture() async throws -> FixtureServer {
         #expect(fetches.withLock { $0 } == 2)
     }
 
+    @Test func aCachedPictureIsThereAtOnceAndAMissIsRememberedUntilTheCacheEmpties() async throws {
+        let loader = ImageLoader { _, _ in FixtureImages.make(width: 300, height: 100) }
+        let path = "/api/items/1/images/logo?v=50&on=dark"
+        let other = "/api/items/2/images/logo?v=1&on=dark"
+        #expect(loader.cached(path: path, widthPx: 320) == nil)
+        _ = try await loader.image(path: path, widthPx: 320)
+        #expect(loader.cached(path: path, widthPx: 320) != nil)
+        // Another width is another picture.
+        #expect(loader.cached(path: path, widthPx: 640) == nil)
+        #expect(!loader.missed(path: other))
+        loader.miss(path: other)
+        #expect(loader.missed(path: other))
+        #expect(!loader.missed(path: "/api/items/2/images/logo?v=1&on=light"))
+        // Another server's pictures can share these paths.
+        await loader.empty()
+        #expect(loader.cached(path: path, widthPx: 320) == nil)
+        #expect(!loader.missed(path: other))
+    }
+
     @Test func theBudgetFollowsTheDevicesMemory() {
         // The iPad 5th generation: 2 GB.
         #expect(ImageLoader.budget(physicalMemory: 2 << 30, appleTV: false) == 32 << 20)

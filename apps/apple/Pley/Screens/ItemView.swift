@@ -161,11 +161,15 @@ struct ItemView: View {
             if let context = page.context {
                 breadcrumb(context)
             }
-            Text(page.title)
-                .font(.title.bold())
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("item.title")
+            // A movie's or show's logo in place of its title, where it has one.
+            TitleLogoView(app: app, logo: TitleLogo(page.item, dark: !palette.light), title: page.title,
+                          maxWidth: layout.wide ? 420 : 300, maxHeight: layout.wide ? 132 : 96) {
+                Text(page.title)
+                    .font(.title.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("item.title")
             if let episode = page.context?.episodeLongLabel {
                 Text(episode).font(.subheadline).mutedText()
             }

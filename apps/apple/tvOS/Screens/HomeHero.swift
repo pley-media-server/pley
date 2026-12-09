@@ -1,3 +1,4 @@
+import PleyData
 import PleyModel
 import PleyPlayerViews
 import PleyScreens
@@ -17,7 +18,10 @@ enum HomeHeroButton: Hashable {
 /// turns to the next title, and Left from Play goes to the rail; it turns
 /// by itself every 9 s while it shows, except under Reduce Motion. Once the focus goes down to the rows, the banner
 /// gives its room to the info block and its words hide, but its buttons
-/// stay where they are, so up from the first row comes back to it.
+/// stay where they are, so up from the first row comes back to it. A
+/// title with a logo shows it in place of its title in words, and the
+/// next title's backdrop and logo are fetched while one shows, so a turn
+/// shows them at once.
 struct HomeHero: View {
     let app: AppModel
     let titles: [FeaturedTitle]
@@ -30,6 +34,9 @@ struct HomeHero: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The theme, whose background the words' shadow is.
     @Environment(\.palette) private var palette
+    @Environment(\.displayScale) private var displayScale
+    /// As `TitleLogoView` grows the logo's box with the text.
+    @ScaledMetric(relativeTo: .title) private var textScale: CGFloat = 1
 
     init(app: AppModel, titles: [FeaturedTitle], index: Binding<Int>, shows: Bool,
          focus: FocusState<HomeHeroButton?>.Binding) {
@@ -73,6 +80,7 @@ struct HomeHero: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Motion.animation(.easeInOut(duration: 0.35), reduced: reduceMotion), value: index)
         .task(id: "\(index) \(shows) \(titles.map(\.id))") { await turnLater() }
+        .task(id: "\(index) \(titles.map(\.id))") { await prefetchNext() }
         .focusSection()
         .accessibilityIdentifier("home.hero")
     }
@@ -84,10 +92,13 @@ struct HomeHero: View {
                 .textCase(.uppercase)
                 .tracking(4)
                 .foregroundStyle(palette[.fg].opacity(0.85))
-            Text(title.info.title)
-                .font(.system(size: 76, weight: .bold))
-                .lineLimit(2)
-                .minimumScaleFactor(0.6)
+            TitleLogoView(app: app, logo: logo(title), title: title.info.title, maxWidth: Self.logoBox.width,
+                          maxHeight: Self.logoBox.height) {
+                Text(title.info.title)
+                    .font(.system(size: 76, weight: .bold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
+            }
             if !title.info.parts.isEmpty {
                 FactsLine(parts: title.info.parts)
             }
@@ -106,6 +117,29 @@ struct HomeHero: View {
         .transition(.opacity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("home.hero.title")
+    }
+
+    /// The box a title's logo is drawn in.
+    private static let logoBox = CGSize(width: 720, height: 200)
+
+    /// `title`'s logo (an episode's show's, as its show's name is the title here), for the theme's
+    /// background, which the backdrop fades into behind the words.
+    private func logo(_ title: FeaturedTitle) -> TitleLogo? {
+        TitleLogo(title.item, dark: !palette.light, show: title.info.namesShow)
+    }
+
+    /// The next title's logo and backdrop (Home's, as wide as the screen,
+    /// so at the widest a backdrop is asked for).
+    private func prefetchNext() async {
+        guard titles.count > 1 else { return }
+        let next = titles[(min(index, titles.count - 1) + 1) % titles.count]
+        if let logo = logo(next) {
+            let want = logo.want(maxWidth: Self.logoBox.width, maxHeight: Self.logoBox.height, textScale: textScale,
+                                 displayScale: displayScale)
+            _ = try? await app.images.image(path: want.path, widthPx: want.pixels)
+        }
+        guard !Task.isCancelled, !next.backdrop.isEmpty else { return }
+        _ = try? await app.images.image(path: next.backdrop, widthPx: ImageLoader.deviceBackdropLimit)
     }
 
     private func buttons(_ title: FeaturedTitle) -> some View {

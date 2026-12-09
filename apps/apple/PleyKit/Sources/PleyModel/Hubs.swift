@@ -129,6 +129,11 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
     public var backdropUrl: String?
     /// Episode stills and video frame grabs (16:9).
     public var thumbUrl: String?
+    /// A movie's or show's title drawn as a picture (a season's and an
+    /// episode's is its show's): see-through, from about 1:1 to 8:1.
+    public var logoUrl: String?
+    /// The logo's width ÷ height; `nil` until the server has measured it.
+    public var logoAspect: Double?
     public var userState: UserState
     /// Shows and seasons: episodes; artists and albums: tracks.
     public var leafCount: Int?
@@ -176,6 +181,8 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
         posterUrl = try c.decodeIfPresent(String.self, forKey: .posterUrl)
         backdropUrl = try c.decodeIfPresent(String.self, forKey: .backdropUrl)
         thumbUrl = try c.decodeIfPresent(String.self, forKey: .thumbUrl)
+        logoUrl = try c.decodeIfPresent(String.self, forKey: .logoUrl)
+        logoAspect = try c.decodeIfPresent(Double.self, forKey: .logoAspect)
         userState = try c.value(.userState, or: UserState())
         leafCount = try c.decodeIfPresent(Int.self, forKey: .leafCount)
         viewedLeafCount = try c.decodeIfPresent(Int.self, forKey: .viewedLeafCount)
