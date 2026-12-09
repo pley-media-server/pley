@@ -290,6 +290,36 @@ private let english = Locale(identifier: "en_US")
         #expect(model.page?.seasons?.selected == 206)
     }
 
+    @Test func aShowsShufflePlaysItsEpisodesInTheServersRandomOrder() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        // Two episodes of show 201 the test server lists (in order, and "shuffled" backwards).
+        for number in 1...2 {
+            var episode = FixtureServer.Playable(itemId: 2200 + number, fileId: 22000 + number, title: "Episode \(number)")
+            episode.episode = (show: "The Show", season: 1, number: number)
+            episode.showId = 201
+            server.addPlayable(episode)
+        }
+        let app = try await signedIn(server)
+        let model = ItemModel(app: app, itemId: 201)
+        await model.load()
+        #expect(model.canShuffle)
+        let request = try #require(await model.shuffleRequest())
+        #expect(request.itemId == 2202)
+        #expect(request.queue == PlayQueue(kind: .shuffle, id: 201, itemIds: [2202, 2201]))
+        #expect(server.requests("/api/items/201/episodes").contains { $0.query["shuffle"] == "true" })
+        // A server from before shuffling has no Shuffle.
+        server.withoutEpisodes()
+        let old = ItemModel(app: app, itemId: 201)
+        await old.load()
+        #expect(!old.canShuffle)
+        // A movie has none either.
+        let movie = ItemModel(app: app, itemId: 101)
+        await movie.load()
+        let none = await movie.shuffleRequest()
+        #expect(!movie.canShuffle && none == nil)
+    }
+
     @Test func extrasAndTracksSendThePageElsewhere() async throws {
         let server = try await fixture()
         defer { server.stop() }

@@ -10,7 +10,9 @@ import PleyNetwork
 /// newest first; Playlists are all of its playlists, music and video alike
 /// (a video one marked so), with New playlist; Artists are the first music
 /// library's, the most recently played first; then each music library's
-/// own page. A part with nothing in it is left out.
+/// own page. A part with nothing in it is left out. Make a Mix sits beside
+/// New playlist while the server makes mixes (`GET /api/mixes`) and there is
+/// a music library to make one from.
 ///
 /// While the profile has an audiobook library, a Music | Audiobooks switch
 /// tops it. Audiobooks: Continue Listening (the books part way through,
@@ -62,6 +64,8 @@ public final class ListenModel: ObservableObject {
     @Published public private(set) var artists: [Tile] = []
     /// The profile's music libraries, in its order.
     @Published public private(set) var libraries: [Library] = []
+    /// What making a mix offers; `nil` when the server makes none or there is no music.
+    @Published public private(set) var mixes: MixInfo?
     public let playlists: PlaylistsModel
 
     public static var failedTitle: String { localized("Couldn't load your music") }
@@ -147,6 +151,8 @@ public final class ListenModel: ObservableObject {
         async let books: Void = loadBooks()
         async let lists: Void = playlists.load()
         async let history = try? api.history(offset: 0, limit: Self.historyLimit)
+        let musical = !libraries.isEmpty && !app.offline
+        async let info: MixInfo? = musical ? (try? await api.mixInfo()) : nil
         var found: [ItemSummary] = []
         if let first = libraries.first {
             let query = LibraryQuery(sort: LibrarySort.lastPlayed.rawValue, order: "desc")
@@ -155,6 +161,7 @@ public final class ListenModel: ObservableObject {
         let plays = await history
         _ = await lists
         _ = await books
+        mixes = await info
         recent = Self.recentAlbums(plays?.entries ?? []).map { Tile($0, shape: .square) }
         artists = found.filter { $0.kind == .artist }.map { Tile($0, shape: .square) }
         if plays == nil && libraries.isEmpty && playlists.cards.isEmpty, case .failed(let why) = playlists.state {

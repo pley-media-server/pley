@@ -8,8 +8,17 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- When a seek in a video played as it is starts a new session instead,
+  the server's log says how the TV's player failed it.
+
 ### Fixed
 
+- A skip or a resume part way through a 4K HDR or Dolby Vision video
+  played as it is on a 2019 or older TV keeps the video's own sound
+  (Dolby, 5.1) where the TV's player can seek in it, rather than
+  converting it to stereo for the rest of the video.
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
 - Live TV no longer covers a channel's picture with the radio card when
