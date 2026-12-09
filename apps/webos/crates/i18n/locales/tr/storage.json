@@ -1,0 +1,18 @@
+{
+  "title": "USB sürücü",
+  "noDrive": {
+    "title": "USB sürücü yok",
+    "body": "Videolarını burada oynatmak için TV’ye bir USB sürücü takın."
+  },
+  "unreadable": {
+    "title": "Bu klasör okunamıyor",
+    "body": "Sürücü çıkarılmış olabilir."
+  },
+  "empty": {
+    "title": "Burada oynatılacak bir şey yok",
+    "body": "Bu klasörde video ya da klasör yok."
+  },
+  "space": "Boş: {{free}} / {{total}}",
+  "up": "Üst klasör",
+  "resumesAt": "{{kind}} · {{time}} konumundan devam eder"
+}
