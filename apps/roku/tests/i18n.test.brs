@@ -254,6 +254,17 @@ sub test_i18n_a_sentence_ends_with_its_scripts_full_stop()
     tkEqual(i18nEndSentence(""), "")
 end sub
 
+' Sentences follow Chinese's and Japanese's full stops with no space, the
+' rest with one.
+sub test_i18n_sentences_follow_a_cjk_full_stop_with_no_space()
+    tkEqual(i18nJoinSentences("この動画はこのRokuでは再生できません。", "コーデックに対応していません。"), "この動画はこのRokuでは再生できません。コーデックに対応していません。")
+    tkEqual(i18nJoinSentences("请求已关闭！", "稍后再试。"), "请求已关闭！稍后再试。")
+    tkEqual(i18nJoinSentences("This video doesn't play on this Roku.", "Its codec isn't supported."), "This video doesn't play on this Roku. Its codec isn't supported.")
+    tkEqual(i18nJoinSentences("Disk full.", "後でもう一度お試しください。"), "Disk full. 後でもう一度お試しください。")
+    tkEqual(i18nJoinSentences("", "稍后再试。"), "稍后再试。")
+    tkEqual(i18nJoinSentences("Requests are off.", ""), "Requests are off.")
+end sub
+
 sub test_i18n_the_package_words_are_read_in_the_language_shown()
     tkEqual(t("common.actions.cancel"), "Cancel")
     i18nUse("fr")

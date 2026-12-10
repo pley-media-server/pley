@@ -168,6 +168,16 @@ function i18nEndSentence(text as string) as string
     return text + "."
 end function
 
+' Two sentences one after the other, an empty one left out: a space
+' between them, but none after Chinese's or Japanese's "。", "！" or "？",
+' which those languages write with no space after them.
+function i18nJoinSentences(first as string, second as string) as string
+    if first = "" then return second
+    if second = "" then return first
+    if Instr(1, "。！？", Right(first, 1)) > 0 then return first + second
+    return first + " " + second
+end function
+
 ' A language's name in itself: "English", "Français", "Español",
 ' "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語". The Chinese
 ' keys need quotes: a hyphen in a BrightScript name would read as a minus.
