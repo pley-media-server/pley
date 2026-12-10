@@ -13,7 +13,8 @@ describes how they are made.
 
 - Korean (`ko`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
-  in Settings → General, or let Pley follow your device's language.
+  in Settings → General, or let Pley follow your device's language. On a Mac
+  in Korean, the Mac app asks in Korean to reach the local network.
 
 ### Fixed
 
