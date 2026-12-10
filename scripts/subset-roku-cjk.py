@@ -8,14 +8,21 @@ language's words (apps/roku/locales/zh-CN, zh-TW, ko), the characters the
 code writes itself, the Chinese languages' names, and printable ASCII and
 Latin-1, as static weights 400, 500 and 700 (Roboto's regular, medium and
 bold). Only the KR font takes Hangul: the language list draws 한국어 in it
-in every language. In Korean every label is drawn in it, the server's
-titles, people, channels and profiles too, so it also takes the 2,350
-Hangul syllables and 51 Hangul letters of KS X 1001 (the EUC-KR set,
-which holds what Korean text is written with); the Chinese fonts keep to
-the app's own words, and a Chinese title outside them shows empty boxes. Noto Sans TC lacks the 简 of 简体中文, and Noto Sans KR
+in every language. Noto Sans TC lacks the 简 of 简体中文, and Noto Sans KR
 the 简, which the language list shows in their languages too: those fonts
 take a character they lack from the SC font of their weight, the same
 design.
+
+Korean draws everything in Noto Sans KR, the server's words too: titles,
+people, channels and profiles. Its cut also has the 2,350 Hangul syllables
+and 51 Hangul letters of KS X 1001 (ks_x_1001_hangul: the EUC-KR set,
+which holds what Korean text is written with); the Chinese fonts keep to
+the app's own words, and a Chinese title outside them shows empty boxes.
+That cut is about 0.45 MB a weight, and Roku takes a package of up to
+4 MB: Korean has one weight, 500 (Medium), which the app draws regular,
+medium and bold Korean in, and keeps only the features a shaper applies to
+horizontal text, not the alternates (vertical, full-, half- and
+proportional-width forms) that would add some 350 glyphs.
 
   pip install fonttools
   python scripts/subset-roku-cjk.py <dir with NotoSansSC[wght].ttf, NotoSansTC[wght].ttf and NotoSansKR[wght].ttf>
@@ -107,15 +114,20 @@ def borrow(font, donor, chars):
     return lacking
 
 
+# The features HarfBuzz applies to horizontal text by default.
+HORIZONTAL = ['ccmp', 'locl', 'mark', 'mkmk', 'rlig', 'calt', 'clig', 'liga', 'rclt', 'kern', 'curs', 'dist']
+
 # SC first: TC and KR borrow from the SC font of their weight.
 for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('KR', 'ko')]:
     chars = base | code | chars_of(language)
+    weights = (400, 500, 700)
     if script == 'KR':
         chars |= ks_x_1001_hangul()
+        weights = (500,)
     else:
         chars = {c for c in chars if not hangul(c)}
     source = os.path.join(fonts, f'NotoSans{script}[wght].ttf')
-    for weight in (400, 500, 700):
+    for weight in weights:
         font = TTFont(source)
         # Named for its weight ("Noto Sans SC Bold", the bold bits set), not
         # all for the variable font's default (Thin): a renderer that finds
@@ -123,7 +135,7 @@ for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('KR', 'ko')]:
         # alike.
         static = instancer.instantiateVariableFont(font, {'wght': weight}, updateFontNames=True)
         options = subset.Options()
-        options.layout_features = ['*']
+        options.layout_features = HORIZONTAL if script == 'KR' else ['*']
         options.name_IDs = ['*']
         options.notdef_outline = True
         subsetter = subset.Subsetter(options)

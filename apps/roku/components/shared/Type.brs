@@ -11,7 +11,8 @@ end function
 ' Sans SC or TC and for Korean Noto Sans KR, which have its characters
 ' where Roboto and the Roku's own font have none (fonts/, cut by
 ' scripts/subset-roku-cjk.py: Chinese to the app's words, Korean to all of
-' KS X 1001's Hangul, for the server's titles and names too).
+' KS X 1001's Hangul, for the server's titles and names too, in one weight,
+' Medium: i18nFontFile).
 function uiFontFamily() as string
     return i18nFontFamily(i18nLanguage())
 end function
@@ -22,8 +23,7 @@ function uiFontOf(family as string, weight as string, size as integer) as object
     font = m.uiFonts[key]
     if font <> invalid then return font
     font = CreateObject("roSGNode", "Font")
-    files = { regular: "400", medium: "500", bold: "700" }
-    font.uri = "pkg:/fonts/" + family + "-" + files[weight] + ".ttf"
+    font.uri = "pkg:/fonts/" + i18nFontFile(family, weight) + ".ttf"
     font.size = size
     m.uiFonts[key] = font
     return font

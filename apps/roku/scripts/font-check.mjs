@@ -8,13 +8,14 @@
 // font has the Hangul the code writes too, as 한국어, which the list draws
 // in it in every language, and KS X 1001's 2,350 Hangul syllables and 51
 // letters, for the server's titles, people, channels and profiles, which
-// Korean draws in it too. scripts/test.mjs runs it before the unit tests.
+// Korean draws in it too, in its one weight (noto-kr-500). scripts/test.mjs
+// runs it before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const FONTS = { "zh-CN": "noto-sc", "zh-TW": "noto-tc", ko: "noto-kr" };
-const WEIGHTS = [400, 500, 700];
+const WEIGHTS = { "zh-CN": [400, 500, 700], "zh-TW": [400, 500, 700], ko: [500] };
 
 /** The characters a TrueType font draws, by its Unicode cmap (formats 4 and 12). */
 export function fontCharacters(file) {
@@ -110,7 +111,7 @@ export function checkFonts(root) {
         for (const c of text) if (c >= " ") wanted.add(c);
       }
     }
-    for (const weight of WEIGHTS) {
+    for (const weight of WEIGHTS[language]) {
       const name = `${family}-${weight}.ttf`;
       const has = fontCharacters(join(root, "fonts", name));
       const lacking = [...wanted].filter((c) => !has.has(c.codePointAt(0))).sort();

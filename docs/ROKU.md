@@ -1282,8 +1282,13 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   show in full when the app is in Korean; a rare syllable outside the set shows as an empty
   box. The Chinese cuts have only the app's own words, so a Chinese title, name or channel
   from the server shows empty boxes for the characters the app doesn't use itself: the whole
-  Chinese sets don't fit in the 4 MB a Roku takes for a side-loaded app, which is about
-  3.6 MB with the Korean cut in all three weights. Noto Sans TC
+  Chinese sets don't fit in the 4 MB a Roku takes for a side-loaded app. Each weight of
+  the Korean cut takes about 0.23 MB of the package, so Korean has one weight, Medium (`noto-kr-500.ttf`),
+  for its regular, medium and bold text (`i18nFontFile`), and only the features a shaper
+  applies to horizontal text: Korean titles have no bold, and their sizes still set them
+  apart. The font check (`scripts/font-check.mjs`, run by the tests) asks each Chinese font,
+  in its three weights, and the Korean one for every character of its language's words and
+  the code's, and the Korean one for KS X 1001's Hangul too. Noto Sans TC
   and KR lack the 简 of 简体中文, which their cuts take from Noto Sans SC. A language's name in
   Chinese or Korean, as in the language list, takes Noto in any language: Noto Sans KR for
   Hangul, which only it has, Noto Sans SC for Chinese. The scene
