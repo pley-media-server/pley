@@ -311,8 +311,14 @@ fn numbered_profile(profile: Option<&str>) -> Option<i64> {
     profile?.strip_prefix("Profile ")?.trim().parse().ok()
 }
 
+/// The depth a VP9 or AV1 codec string names: the probe's, else 10 bits
+/// for HDR and for VP9's profiles 2 and 3, which are 10 bits at least, else
+/// 8. ffprobe gives no depth for a VP9 stream it decoded no frame of, while
+/// its parser still gives the profile, and the file's tags the range.
 fn bit_depth(src: &MediaStream) -> i64 {
-    src.bit_depth.filter(|b| (8..=16).contains(b)).unwrap_or(8)
+    let deep = src.dynamic_range().is_hdr()
+        || (src.codec == "vp9" && matches!(numbered_profile(src.profile.as_deref()), Some(2 | 3)));
+    src.bit_depth.filter(|b| (8..=16).contains(b)).unwrap_or(if deep { 10 } else { 8 })
 }
 
 /// The first of `levels` (each with its largest picture and samples per
@@ -662,6 +668,18 @@ mod tests {
         assert_eq!(av1_codec(&stream("av1", "Main", Some(13), 10), 3840, 2160), "av01.0.13M.10");
         assert_eq!(av1_codec(&stream("av1", "High", None, 8), 3840, 2160), "av01.1.12M.08");
         assert_eq!(av1_codec(&stream("av1", "Professional", Some(-99), 12), 1280, 720), "av01.2.05M.12");
+        // A depth ffprobe didn't give (it decoded no frame of a VP9 stream):
+        // HDR, and VP9's profile 2, are no 8-bit video.
+        let unknown = |codec: &str, profile: &str, range: DynamicRange| MediaStream {
+            bit_depth: None,
+            dynamic_range: Some(range),
+            ..stream(codec, profile, None, 8)
+        };
+        assert_eq!(vp9_codec(&unknown("vp9", "Profile 2", DynamicRange::Hdr10), 3840, 2160), "vp09.02.50.10");
+        assert_eq!(vp9_codec(&unknown("vp9", "Profile 2", DynamicRange::Sdr), 3840, 2160), "vp09.02.50.10");
+        assert_eq!(vp9_codec(&unknown("vp9", "Profile 0", DynamicRange::Sdr), 1920, 1080), "vp09.00.40.08");
+        assert_eq!(av1_codec(&unknown("av1", "Main", DynamicRange::Hlg), 3840, 2160), "av01.0.12M.10");
+        assert_eq!(av1_codec(&unknown("av1", "Main", DynamicRange::Sdr), 3840, 2160), "av01.0.12M.08");
 
         // In a master playlist, copied.
         let mut m = media(DynamicRange::Sdr, None);
