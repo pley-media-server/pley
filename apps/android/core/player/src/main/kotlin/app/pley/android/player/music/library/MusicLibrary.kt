@@ -913,9 +913,10 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 
 /**
  * The name in a request that says it is a playlist, as people put it in
- * English, French, Spanish, German and Polish ("my Night Drive playlist",
- * "la playlist Night Drive", "mi lista Night Drive", "moją playlistę Night
- * Drive", "meine Playlist Night Drive"); `null` when [said] doesn't.
+ * English, French, Spanish, German, Polish and Turkish ("my Night Drive
+ * playlist", "la playlist Night Drive", "mi lista Night Drive", "moją
+ * playlistę Night Drive", "meine Playlist Night Drive", "Night Drive adlı
+ * çalma listemi"); `null` when [said] doesn't.
  */
 internal fun playlistNamed(said: String): String? {
     val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return null
@@ -925,13 +926,17 @@ internal fun playlistNamed(said: String): String? {
 /**
  * The words for a playlist, longest first, and a possessive or article said
  * before them. Polish says the word as the sentence needs it: "playlistę"
- * after "włącz", "playlisty" after "posłuchaj".
+ * after "włącz", "playlisty" after "posłuchaj"; Turkish puts the word after
+ * the name, with its ending ("çalma listemi" after "çal"), and may name it
+ * with "adlı" or "isimli" ("called") between them.
  */
 private const val PLAYLIST_WORDS =
     "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista odtwarzania|listę odtwarzania|" +
-        "listy odtwarzania|wiedergabeliste|playlistę|playlista|playlisty|lista|listę|listy"
-private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die"
+        "listy odtwarzania|wiedergabeliste|çalma listesini|çalma listesi|çalma listemi|çalma listem|" +
+        "oynatma listesini|oynatma listesi|oynatma listemi|oynatma listem|playlistimi|playlistim|" +
+        "playlistę|playlista|playlisty|listesini|listesi|listemi|listem|lista|listę|listy"
+private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim"
 private val PLAYLIST_SAID = Regex(
-    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?) (?:$PLAYLIST_WORDS))$",
+    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?) (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),
 )

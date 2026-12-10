@@ -930,7 +930,7 @@ private struct RemotePlayingControls: View {
 struct PlayOnMenu: View {
     @ObservedObject var remote: RemoteModel
     let target: CastTarget
-    /// "Shuffle on…" in it too (an album, an artist, a playlist).
+    /// "Shuffle on…" in it too (an album, an artist, a playlist, a show or a season).
     var shuffle = false
     /// Its accessibility identifier: "album" makes "album.playOn".
     var prefix = "item"

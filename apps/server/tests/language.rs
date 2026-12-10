@@ -28,6 +28,7 @@ async fn home_is_in_the_accounts_then_the_devices_then_the_servers_language() {
     assert_eq!(home(&app, &bob, Some("es-MX,es;q=0.9,en;q=0.5")).await, ["Añadido recientemente en Movies"]);
     assert_eq!(home(&app, &bob, Some("pl-PL,pl;q=0.9,en;q=0.5")).await, ["Ostatnio dodane: Movies"]);
     assert_eq!(home(&app, &bob, Some("de-AT,de;q=0.9,en;q=0.5")).await, ["Zuletzt hinzugefügt in Movies"]);
+    assert_eq!(home(&app, &bob, Some("tr-TR,tr;q=0.9,en;q=0.5")).await, ["Son eklenenler: Movies"]);
     assert_eq!(home(&app, &bob, Some("it-IT,it;q=0.9")).await, ["Recently Added in Movies"]);
     assert_eq!(home(&app, &bob, None).await, ["Recently Added in Movies"]);
     let status = app.get_from("127.0.0.1:50000", "/api/server", &[]).await;
@@ -69,6 +70,10 @@ async fn home_is_in_the_accounts_then_the_devices_then_the_servers_language() {
     assert_eq!(polish.status, StatusCode::OK, "{}", polish.text());
     assert_eq!(polish.body["language"], json!("pl"));
     assert_eq!(home(&app, &bob, Some("en")).await, ["Ostatnio dodane: Movies"]);
+    let turkish = app.put("/api/me/language", &bob_app, json!({"language": "tr"})).await;
+    assert_eq!(turkish.status, StatusCode::OK, "{}", turkish.text());
+    assert_eq!(turkish.body["language"], json!("tr"));
+    assert_eq!(home(&app, &bob, Some("en")).await, ["Son eklenenler: Movies"]);
     // An account's language is one of the server's codes, not a tag that names it.
     for tag in ["zh-Hant", "pl-PL"] {
         assert_eq!(

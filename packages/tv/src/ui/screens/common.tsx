@@ -4,7 +4,7 @@ import { errorMessage, unreachable, unreachableReason } from "../../api/client";
 import type { ItemDetail, ItemSummary } from "../../api/types";
 import { SignedOutError } from "../../auth/tokens";
 import { formatRuntime, localDecimal, qualityBadges } from "../../format/format";
-import { t } from "../../i18n";
+import { capitalFirst, t } from "../../i18n";
 import { Cancel, NetworkError } from "../../net/transport";
 import type { AppState } from "../../state";
 import { useUi } from "../context";
@@ -26,7 +26,7 @@ export function useApp(): AppState {
 export function sentence(text: string): string {
   const t = text.trim();
   if (!t) return t;
-  const s = t.charAt(0).toUpperCase() + t.slice(1);
+  const s = capitalFirst(t);
   return /[.…!?]$/.test(s) ? s : `${s}.`;
 }
 

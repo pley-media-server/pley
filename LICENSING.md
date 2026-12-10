@@ -107,27 +107,27 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
   carries no Mali GPU driver: Arm's libmali, under Arm's own license,
   stays the host's, which `compose.mali.yaml` mounts into the container
   for OpenCL; Pley doesn't distribute it.
-- **The Windows installer** carries pley-ffmpeg's Windows build
+- **The Windows archives and installers** carry pley-ffmpeg's Windows build
   ([deploy/ffmpeg](deploy/ffmpeg/README.md)): the same FFmpeg and patches as
   the Docker image's, with its libraries built in (`--enable-gpl
   --enable-version3`, so GPLv3). It comes with its `LICENSE.txt`,
-  `README.txt` and source, which the installer carries in `ffmpeg\source`:
+  `README.txt` and source, which both carry in `ffmpeg\source`:
   FFmpeg's release source, the patches and the script that builds it, its
   configuration, and the libraries built in with their versions and the
   image they come from (BtbN/FFmpeg-Builds, whose scripts name each
   library's source; libzvbi's source, which the script builds itself, is
   there too, and libplacebo's (LGPL), rebuilt with a patch of Pley's under
-  its license). Whoever distributes the installer must also offer that source
-  (GPLv3 §6; <https://ffmpeg.org/legal.html>), which the installer does.
-  An installer can be built with another FFmpeg
-  ([deploy/windows/README.md](deploy/windows/README.md)), with that build's
-  license and source; or ship without FFmpeg and let users install it: the
-  transcoder finds it on `PATH` or via `--ffmpeg`/`--ffprobe`.
+  its license). Whoever distributes the archive or the installer must also
+  offer that source (GPLv3 §6; <https://ffmpeg.org/legal.html>), which each
+  does by carrying it. An archive or installer can be built with another
+  FFmpeg ([deploy/windows/README.md](deploy/windows/README.md)), with that
+  build's license and source; or ship without FFmpeg and let users install
+  it: the transcoder finds it on `PATH` or via `--ffmpeg`/`--ffprobe`.
 - **The Synology package** carries no FFmpeg: it runs the one in
   SynoCommunity's `ffmpeg7` or `ffmpeg8` package, which the user installs
   from SynoCommunity's package source under that package's own license
   ([deploy/synology/README.md](deploy/synology/README.md)).
-- **The other server archives** don't contain FFmpeg.
+- **The Linux and macOS archives** don't contain FFmpeg.
 
 ## What keeps it this way
 

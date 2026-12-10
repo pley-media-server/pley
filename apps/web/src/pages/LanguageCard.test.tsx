@@ -57,6 +57,26 @@ describe("LanguageCard", () => {
     expect(await screen.findByText("Language")).toBeInTheDocument();
   });
 
+  it("lists Turkish by its own name, and shows Pley in it", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/server": () => server,
+      "PATCH /api/me": (req) => ({ ...testUser, ...(req.body as Partial<User>) }),
+    });
+    const { client } = renderWithProviders(
+      <>
+        <LanguageSync />
+        <LanguageCard />
+      </>,
+    );
+    client.setQueryData(["me"], testUser);
+
+    await user.selectOptions(screen.getByLabelText("Language"), "Türkçe");
+    await waitFor(() => expect(requests.at(-1)?.body).toEqual({ language: "tr" }));
+    expect(await screen.findByText("Dil")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("tr");
+  });
+
   it("keeps the language of the last visit until the server has answered, where the browser's isn't Pley's", async () => {
     browserIn("it-IT");
     await setLanguage("fr");

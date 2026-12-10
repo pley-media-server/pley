@@ -711,4 +711,10 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
         #expect(asSentence("Waiting…") == "Waiting…")
         #expect(asSentence("") == "")
     }
+
+    /// The capital is the language's: Turkish writes "i" as "İ", English as "I".
+    @Test func aSentenceTakesItsLanguagesCapital() {
+        #expect(asSentence("indirme kaydedilemedi", locale: Locale(identifier: "tr")) == "İndirme kaydedilemedi.")
+        #expect(asSentence("it may need an update", locale: Locale(identifier: "en")) == "It may need an update.")
+    }
 }

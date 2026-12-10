@@ -48,6 +48,8 @@ class LanguageTest {
         assertEquals(Language.French, signedIn(null, server = "fr").wanted(italian))
         assertEquals(Language.French, signedIn(null, server = null).wanted(french))
         assertEquals(Language.English, signedIn(null, server = null).wanted(italian))
+        assertEquals(Language.Turkish, signedIn("tr", server = "fr").wanted(french))
+        assertEquals(Language.Turkish, signedIn(null, server = "tr").wanted(italian))
         // A code Pley doesn't have counts as none.
         assertEquals(Language.French, signedIn("it", server = "fr").wanted(italian))
         assertEquals(Language.French, signedIn("pt", server = "xx").wanted(french))

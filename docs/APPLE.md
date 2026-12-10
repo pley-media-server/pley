@@ -137,7 +137,7 @@ Return opens the one with the focus and ⌘↩ plays it.
 | View | Show or Hide Sidebar, and the toolbar's own | ⌃⌘S |
 | Playback | Play "Title": the tile with the focus, or the title page showing, in a player window | ⌘↩ |
 | Playback | Channel Up, Channel Down (the Live TV window that is key) | ⌘↑, ⌘↓ |
-| Playback | Play or Pause, Back and Forward 10 Seconds, Skip Intro, Play Next, Quality, Audio, Subtitles, Find Subtitles…, Subtitle Sync, Subtitle Style, Speed, Chapters (the player window that is key) | |
+| Playback | Play or Pause, Back and Forward 10 Seconds, Skip Intro, Play Next, Play Previous, Shuffle, Episodes, Quality, Audio, Subtitles, Find Subtitles…, Subtitle Sync, Subtitle Style, Speed, Chapters (the player window that is key) | |
 | Playback | Play Music or Pause Music, Next Track, Previous Track (while music has a queue and no player window is key) | ⌘→, ⌘← |
 | Playback | Now Playing (music's window) | |
 | Window | Now Playing | ⌥⌘P |
@@ -277,7 +277,12 @@ behind it.
   own section, that library's section).
   **Recommended** (its rows: Continue Watching, then the
   collections administrators put there), **Library** (every title, in a
-  grid) and **Collections** (not for music). The grid reads 100 titles
+  grid) and **Collections** (not for music). A music library's Library
+  tab lists its **Artists** or its **Albums** (each with its artist
+  under it), chosen above the grid and kept with the sort; albums sort by
+  title, year, date added, your rating or last played. A server that
+  doesn't list a library's albums (`kind=album`, docs/API.md) answers
+  with its artists, and the choice goes. The grid reads 100 titles
   at a time, the page showing and the next once it is 70 % through, keeps at most 2,000
   titles, and lets go of the pages furthest away. **Sort** offers the
   library's sorts (title, year, date added, rating, your rating, release
@@ -363,8 +368,8 @@ behind it.
   - **Language** (first on iPhone and iPad, the General tab on the Mac,
     under the profile on Apple TV): the account's language, Automatic
     ("Automatic (Français)": the language it stands for here, named in
-    itself) or English, Français, Español, Deutsch, Polski, 简体中文,
-    繁體中文, saved on the server for every device it signs in on
+    itself) or English, Français, Español, Deutsch, Polski, Türkçe,
+    简体中文, 繁體中文, saved on the server for every device it signs in on
     ([Languages](#languages)).
   - **Date format** and **Time format** (right after Language): how dates
     and times are written on this device, apart from the language, each
@@ -439,8 +444,13 @@ behind it.
   season plays its next episode: "Play S1 · E3"), **From start** when
   part played, **Play on…** while another of the profile's devices takes
   it (iPhone, iPad and Mac, [Remote control](#remote-control)),
-  **Watched**, **My List** (movies and shows), **Trailer** when there is
-  one, and **More** with the rest of the title's actions.
+  **Watched**, **Shuffle** for a show or a season with more than one
+  episode to play (its episodes in a random order, each once: a show's
+  without its Specials, as the server picks them,
+  `GET /api/items/{id}/episodes?shuffle=true`; on a server without that
+  route it doesn't show), **My List** (movies and shows), **Trailer**
+  when there is one, and **More** with the rest of the title's actions.
+  Shuffle comes after Watched, as on the web and Android.
   The profile's own rating, in half stars: a tap on iPhone, iPad and Mac
   (the left half of a star for a half star; a scroll that starts on the
   stars only scrolls), the arrow keys and Delete on the Mac, one
@@ -476,8 +486,8 @@ behind it.
     title's column (but one column at the accessibility text sizes), and
     the rows across below.
   - **Apple TV**: the backdrop fills the screen behind the title, its
-    facts, summary and a row of buttons (Play, From start, Watched, My
-    List, Trailer, the rating, the version, Audio and Subtitles, More);
+    facts, summary and a row of buttons (Play, From start, Watched,
+    Shuffle, My List, Trailer, the rating, the version, Audio and Subtitles, More);
     below come the seasons as a row of buttons (and Open Season), the
     episodes as a row of cards, then extras, cast, More Like This, and
     details with Media info. Play/Pause on an episode's card plays it.
@@ -498,6 +508,17 @@ behind it.
   track plays the album from it; the track playing shows a speaker in
   place of its number (VoiceOver says "playing" or "paused"), and
   choosing it pauses or plays on. [Music](#music) says how it plays.
+- **Make a Mix** (on iPhone, iPad and Mac; in a music library's toolbar,
+  and on iPhone beside New Playlist in Listen): up to five of the
+  library's artists, picked from all of them, which a search narrows,
+  each picked one a chip that puts it back; 25, 50 or 100 songs; and,
+  when an AI service makes the server's mixes, what the mix is for ("A
+  long drive at night"), the only words of it sent to the service. The
+  server mixes their songs with those of the artists most like them and
+  keeps the mix as one of the profile's playlists, which opens, with a
+  note saying its title and how many songs it holds. From Listen, with
+  several music libraries, the sheet picks the library too. A server
+  without mixes (`GET /api/mixes` answers `404`) doesn't offer it.
 - **Collections**: a library's collections in grids under their
   categories (Highlights, Other, Box sets, an administrator's own), in
   the order the server lists them (a server older than categories
@@ -517,8 +538,8 @@ behind it.
 - **Listen** (the iPhone's and Apple TV's tab, in place of Playlists):
   Recently Played, the albums of the profile's latest tracks in History,
   newest first, 12 at most; the profile's playlists, music and video
-  alike, a video one marked Video, with New Playlist first (and on
-  iPhone in the toolbar); Artists, the first music library's, the most
+  alike, a video one marked Video, with New Playlist and Make a Mix
+  first (New Playlist on iPhone in the toolbar too); Artists, the first music library's, the most
   recently played first, with See all opening the library; then each
   music library, opening its page. A part with nothing in it is left
   out. When the profile has an audiobook library, the iPhone's Listen
@@ -1174,7 +1195,24 @@ queue's titles in order (at most 5,000) and where it is, and Up Next
 follows each title with the next in the queue, movies included, read
 fresh from the server (`GET /api/items/{id}`) at the same moment. Its
 card says "Up next" with the title. At the queue's end nothing plays
-next.
+next. A show's or a season's Shuffle plays as a queue too.
+
+**Episodes, Previous and Shuffle.** While an episode, or a queue's title,
+plays, the player's Episodes menu (first in the Options menu on iPhone
+and iPad and in the player's menu on the Mac, in Apple TV's transport
+bar, and in the Mac's Playback menu) has
+**Previous**, **Next** and **Shuffle**, then the season's episodes, or
+the queue's titles around the one playing ("3 of 40", read a page at a
+time with `GET /api/items?ids=`), the one playing checked and those a
+queue played dimmed; a pick plays it where it was left. Previous plays
+the queue's title before this one, or the show's episode before this one
+in its order (`GET /api/items/{id}/episodes`), and says "This is the
+first episode" (or "This is the first one" in a queue) when there is
+none. Shuffle, for an episode played by itself or in its show's shuffle,
+turned on plays the show's other episodes in a random order after this
+one; turned off, the next episodes in order; it plays on either way. On
+a server without those routes there is no Shuffle or Previous, and the
+queue has no list.
 
 **Chapters** from the file are listed with their start times, the one
 playing marked, and jump there. On Apple TV they are the player's chapter
@@ -1700,8 +1738,8 @@ channel's menu in the guide and the cards, beside a program's Watch
 now, and in the live player's overlay). It shows while another device's
 app takes that (`casts`: `item` for titles, music and playlists, `live`
 for channels), and lists those devices as the remote does, with what each
-plays now. An album's, an artist's and a playlist's has **Shuffle on…**
-in it. Choosing a device sends `POST /api/remote/devices/{id}/cast` with
+plays now. An album's, an artist's, a playlist's, a show's and a
+season's has **Shuffle on…** in it. Choosing a device sends `POST /api/remote/devices/{id}/cast` with
 the title (a movie or an episode from where its Play starts it here, its
 resume point, with the tracks the page's pickers show for the version
 shown: `audio_index` when an audio track was picked rather than
@@ -1758,7 +1796,9 @@ episode from the remote's `start_ms` (else its resume point), with the
 cast's `audio_index` and `subtitle_index` in place of the profile's saved
 choices for that play only (nothing is saved; a track its file doesn't
 have, of another version, leaves the saved choice), a show or a season
-its next episode (On Deck), a track its album from it, an album, an
+its next episode (On Deck), or with `shuffle` its episodes in a random
+order, as its page's Shuffle (its next episode on a server that can't
+shuffle), a track its album from it, an album, an
 artist or a playlist what it holds, in order or shuffled, and a channel
 live: the live player opens on it, or, when it is open already, tunes it
 as its Channels list does. What played is replaced. "Playing from
@@ -1786,7 +1826,7 @@ says neither.
 
 | What plays | Obeys | How |
 |---|---|---|
-| A movie or an episode | Play, Pause, Seek, Skip; Next for an episode, or a title of a collection or playlist with one after it; Audio where the file has several audio tracks, and Subtitles where it has any; Quality | A seek stops at the start and 250 ms before the end; a skip counts from where it is; Next plays what Up Next would; Audio and Subtitles change as the player's own menus do, saved for the movie or show (a track AVPlayer can't switch, or picture subtitles to burn in, start a session beside the one playing); Quality picks as the Quality menu does, kept for this kind of network (another quality starts a session beside the one playing); the one playing already is said again |
+| A movie or an episode | Play, Pause, Seek, Skip; Next and Previous for an episode, or a title of a collection, playlist or shuffle; Audio where the file has several audio tracks, and Subtitles where it has any; Quality | A seek stops at the start and 250 ms before the end; a skip counts from where it is; Next plays what Up Next would, Previous what the player's Previous would, and either with nothing there does nothing; Audio and Subtitles change as the player's own menus do, saved for the movie or show (a track AVPlayer can't switch, or picture subtitles to burn in, start a session beside the one playing); Quality picks as the Quality menu does, kept for this kind of network (another quality starts a session beside the one playing); the one playing already is said again |
 | Music | Play, Pause, Seek, Skip, Next, Previous | Previous does as Now Playing's: the track again after 3 seconds of it, the one before otherwise; Next at the end of the queue does nothing |
 | Live TV | Next, Previous | Channel up and down, through the category the player was opened in, round at its ends. No pause or seek: the live player can't go back in a channel |
 
@@ -2158,8 +2198,8 @@ another drops it.
 
 ## Languages
 
-Pley for Apple is in English, French, Spanish, German, Polish, and
-Simplified and Traditional Chinese, as the web app and the Android app are, and
+Pley for Apple is in English, French, Spanish, German, Polish, Turkish,
+and Simplified and Traditional Chinese, as the web app and the Android app are, and
 says a thing the way they do. Apple's catalogs name the two Chineses `zh-Hans`
 and `zh-Hant`; the account's language goes to the server as `zh-CN` and
 `zh-TW`.
@@ -2210,7 +2250,7 @@ them the next time they open.
 `packages/tv/test/fixtures/date-format.json`.
 
 The globe, before signing in, shows the language by its short mark ("EN",
-"FR", "ES", "DE", "PL", "简", "繁"), small and out of the way: at the top left of
+"FR", "ES", "DE", "PL", "TR", "简", "繁"), small and out of the way: at the top left of
 the servers and the sign-in on iPhone and iPad, in the toolbar on the Mac;
 on Apple TV at the bottom right of the servers, on Add a server's line,
 and at the top right of the code screen, on its title's line. Its menu
@@ -2226,13 +2266,14 @@ language.
 How it works:
 
 - **Words** are in String Catalogs (`Localizable.xcstrings`), English the
-  source and the key, with French, Spanish, German, Polish and both
-  Chineses: one for each app target (`Pley/`, `tvOS/`, `TopShelf/`) and one
+  source and the key, with French, Spanish, German, Polish, Turkish and
+  both Chineses: one for each app target (`Pley/`, `tvOS/`, `TopShelf/`) and one
   for each PleyKit module with words, which `Package.swift` processes and its code
   finds in `Bundle.module`. Counts use the catalogs' plural variations:
   French and Spanish have `one`, `many` and `other`; Chinese has only
   `other`; Polish has `one`, `few` (2–4, 22–24…), `many` (5–21, 25–31…)
-  and `other` (fractions); German has `one` and `other`, as English does.
+  and `other` (fractions); German and Turkish have `one` and `other`, as
+  English does.
 - **The language shown** is decided by `AppModel` (`language`, `locale`)
   with `Language.pick`'s order, tested against the Samsung apps' and the
   Android app's fixture (`packages/tv/test/fixtures/language.json`), and
@@ -2258,10 +2299,10 @@ How it works:
   and a separator, are `Text(verbatim:)`, so they aren't catalog keys.
 - **Top Shelf** reads the language the app saved with its row.
 - **The check**, `scripts/check-strings.py`, fails on a catalog entry
-  without its French, Spanish, German, Polish or Chinese, a missing plural
-  form (the forms each language needs: `one`, `many`, `other` for French
-  and Spanish, only `other` for Chinese, `one`, `few`, `many`, `other` for
-  Polish, `one` and `other` for German),
+  without its French, Spanish, German, Polish, Turkish or Chinese, a
+  missing plural form (the forms each language needs: `one`, `many`,
+  `other` for French and Spanish, only `other` for Chinese, `one`, `few`,
+  `many`, `other` for Polish, `one` and `other` for German and Turkish),
   placeholders that differ from the English, or a stale entry; given the
   three app builds, also on a word in the code that no catalog has, or a
   catalog key no code uses ([Building and testing](#building-and-testing)).
@@ -2349,10 +2390,11 @@ the three apps and their UI tests, unsigned, for every change to
 simulators for a long time ([UI tests](#ui-tests)).
 
 The String Catalogs are checked by `scripts/check-strings.py`: every key
-has a French, a Spanish, a Simplified and a Traditional Chinese, a Polish
-and a German translation, every plural form each language needs (`one`,
-`many`, `other` for French and Spanish, only `other` for Chinese, `one`,
-`few`, `many`, `other` for Polish, `one` and `other` for German) and the
+has a French, a Spanish, a Simplified and a Traditional Chinese, a Polish,
+a German and a Turkish translation, every plural form each language needs
+(`one`, `many`, `other` for French and Spanish, only `other` for Chinese,
+`one`, `few`, `many`, `other` for Polish, `one` and `other` for German and
+Turkish) and the
 same placeholders as the English, and no entry is stale. Given the derived
 data of the three app builds, it also compares the catalogs with the
 strings the compiler found in the code, so a word without its translation,
@@ -2664,7 +2706,7 @@ PleyKit's modules, each depending only on those before it:
 | `PleySubtitles` | Subtitles the app draws: the WebVTT reader, text cues by time, the subtitle sync and its offsets, the server's tracks read with `X-Pley-Complete`, and a port of `packages/picture-subtitles` (the Matroska reader, the PGS, VobSub and DVB decoders, and the pictures by time) |
 | `PleyPlayer` | Playing: the play request's rules, sessions on the server and their reports (in order, on the app's queue), the reports kept for later, the recovery rules, the Quality menu and Automatic (`Qualities`, `AutoQuality`, `StruggleMeter`, `NetworkStart`, the remembered choices and ceilings, `StreamWarmer`), skips, Up Next and the queues of collections and playlists, and the audio tracks (`Markers`, `CreditsGate`, `NextUp`, `PlayQueue`, `TrackChoices`), the subtitles' choice and schedule, the playback controller, the AVPlayer engine behind a protocol the tests replace, the Mac player's keys, Live TV (`LivePlayback`, with the `AVLiveEngine` behind a protocol), music (`MusicPlayback`, `MusicQueue`, the `AVMusicOutput` behind a protocol), the system's Now Playing and remote commands (`NowPlayingCenter`, `SystemNowPlaying`) and the audio session (`AudioSessionController`) |
 | `PleyDownloads` | Downloads (iPhone, iPad and Mac): `Downloads` (the screens' `DownloadsService` and the player's `LocalMedia`), `DownloadStore` (the folders and `index.json`), `DownloadPlanner` (the rules), `DownloadRunner` (one download at a time, conversions, pieces), `PieceTransfer` (the background `URLSession`) and `NetworkGate` (Wi-Fi or mobile data, from `NWPathMonitor`) |
-| `PleyPlayerViews` | The system's player around the controller on each platform (`PlayerSurface`: AVPlayerViewController on iPhone, iPad and Apple TV, AVPlayerView on the Mac), its menus (Quality, Audio, Subtitles and their sync, Find Subtitles…, Speed, Chapters, Details), Picture in Picture's keeper (`PictureInPictureKeeper`), Live TV's video (`LiveVideoSurface`, an `AVPlayerLayer`) and its Details (`LiveDetails`), the subtitles drawn over the video in the system's caption style with the app's overrides (`SubtitleLayer`, `CaptionStyle`), Apple TV's contextual actions and chapter markers, and the AirPlay button (`RoutePicker`) |
+| `PleyPlayerViews` | The system's player around the controller on each platform (`PlayerSurface`: AVPlayerViewController on iPhone, iPad and Apple TV, AVPlayerView on the Mac), its menus (Episodes, Quality, Audio, Subtitles and their sync, Find Subtitles…, Speed, Chapters, Details), Picture in Picture's keeper (`PictureInPictureKeeper`), Live TV's video (`LiveVideoSurface`, an `AVPlayerLayer`) and its Details (`LiveDetails`), the subtitles drawn over the video in the system's caption style with the app's overrides (`SubtitleLayer`, `CaptionStyle`), Apple TV's contextual actions and chapter markers, and the AirPlay button (`RoutePicker`) |
 | `PleyScreens` | What the screens show and do, shared by both apps without any views: what fills the window (`AppModel.root`), the signed-in sections and their navigation, sheet and toast, and what the Mac's View menu and Reload act on (`ShellModel`), what Play (⌘↩) plays (`PlayTarget`), the servers, signing in (with the QR code, from Core Image), profiles, Home and its tiles (`Tile`, the Android app's rules), a title's actions (`ItemActions`, `ItemActionsModel`), the libraries and their order (`LibrariesModel`), a library's page (`LibraryModel`, `LibraryParams` with the web's query, `LibraryGrid`, `AlphaIndex`), Me, a title's page (`ItemPage`, the Android app's `itemPage`, and `ItemModel`), a person's page (`PersonModel`), music's pages (`ArtistModel`, `AlbumModel`), Now Playing's words (`NowPlayingModel`), Live TV (`LiveTvModel`, `LivePlayerModel`, `ChannelPaging`, and `LiveTvRules` and `GuideLayout`, the Android app's rules), Find Subtitles… (`SubtitleSearchModel`), requests (`DiscoverModel`, `DiscoverResultsModel`, `DiscoverTitleModel`, `RequestsListModel`, the cards' words in `RequestCards`, the actions and Approve… in `RequestActions`, and `RequestRules`, the Android app's), collections (`CollectionsModel`, `CollectionModel`), playlists (`PlaylistsModel`, `PlaylistModel`, `AddToPlaylistModel`, `NewPlaylistModel`), smart filters in words (`SmartFilter`, the Android app's), the remote (`RemoteModel`), managing the server (`AdminModel` and `AdminAccess` in `AdminKit`, `DashboardModel`, `LibrariesAdminModel`, `LibraryAdminModel`, `FolderBrowser`, `UsersAdminModel`, `UserAdminModel`, `NewUserModel`, `InvitationsModel`, `NewInvitationModel`, and who sees what in `AccessRules`, the Android app's), search (`SearchModel`), Me's track defaults (`MeModel`), Downloads (`DownloadsModel`), History (`HistoryModel`), Settings, Diagnostics and About (`SettingsModel`, `DiagnosticsModel`, `AboutModel`), Apple TV's start (`StartGate`) and its Top Shelf row (`TopShelfWriter`), as `ObservableObject`s; `AppModel` also owns the one playback at a time, music, the system's Now Playing, the device's caps, the session reports and the reports kept for later, one set per server and profile |
 | `PleyTesting` | What the tests share: the fixtures, a fixture server (real HTTP on 127.0.0.1, with a household, the sign-in endpoints, tokens and the server's proofs, playback sessions with keyed media, libraries with watch marks, My List and orders that change, collections and playlists, Live TV's lineup and guide, music to play, downloads and conversions, subtitle search, requests and Discover from the Android app's fixtures (`FixtureServer+Requests`), managing the server (`FixtureServer+Admin`), an event stream the tests push to, and a journal of the requests it got), small MP4 files made at test time with AVAssetWriter, and the administrator's side of the end-to-end checks |
 | `pley-apple-check` | A command-line tool, on the Mac only, that signs in to a real server ([A server to test against](#a-server-to-test-against)), or prints this Mac's caps report (`--print-caps`) |

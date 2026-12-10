@@ -13,7 +13,7 @@ import type {
   TitleStatus,
 } from "./api/types";
 import { dayAndTime, formatRuntime, relativeTime, shortDate, timeUntil } from "./format/format";
-import { t } from "./i18n";
+import { capitalFirst, t } from "./i18n";
 import type { PageKey } from "./ui/shell/navigator";
 
 /*
@@ -834,6 +834,6 @@ export function askRefusal(p: RequestsProblem, kind: TitleKind, limits: { movies
 function tidy(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return trimmed;
-  const s = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  const s = capitalFirst(trimmed);
   return /[.…!?]$/.test(s) ? s : `${s}.`;
 }

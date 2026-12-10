@@ -93,6 +93,8 @@ public final class FixtureServer: Sendable {
         public var dynamicRange = "sdr"
         /// An episode's show's id, when the test needs one (the next downloaded episode).
         public var showId: Int?
+        /// An episode's season's id, when the test needs one (a season's shuffle).
+        public var seasonId: Int?
         /// An audiobook's part: its book and its place in it; `nil` for a movie or an episode.
         public var book: (id: Int, title: String, index: Int)?
 
@@ -206,6 +208,8 @@ public final class FixtureServer: Sendable {
         var wrongPins: [Int: Int] = [:]
         var lockedPins: Set<Int> = []
         var playables: [Int: Playable] = [:]
+        /// A server from before shuffling: no `/api/items/{id}/episodes` or `/api/items?ids=`.
+        var noEpisodes = false
         var lists = Lists()
         var sessions: [String: PlaySession] = [:]
         var progress: [ProgressRecord] = []
@@ -461,6 +465,11 @@ public final class FixtureServer: Sendable {
     /// Plays `playable` from now on: its details, sessions and keyed media.
     public func addPlayable(_ playable: Playable) {
         state.withLock { $0.playables[playable.itemId] = playable }
+    }
+
+    /// Answers as a server from before shuffling: `404` to a show's episodes and to items by id.
+    public func withoutEpisodes() {
+        state.withLock { $0.noEpisodes = true }
     }
 
     /// Plays the album All Melody's three tracks (303, 304 and 305) from
@@ -821,6 +830,25 @@ public final class FixtureServer: Sendable {
             }
         case ("GET", 4, "items") where parts[3] == "on-deck":
             return withToken(&s, request, scope: "library") { _, _ in json(200, ["item": NSNull()]) }
+        case ("GET", 4, "items") where parts[3] == "episodes":
+            // A show's or a season's episodes, in order, or "shuffled": the order backwards, so a test knows it.
+            guard let show = Int(parts[2]),
+                  s.playables.values.contains(where: { $0.showId == show || $0.seasonId == show }) else {
+                return nil
+            }
+            guard !s.noEpisodes else { return notFound(request.path) }
+            return withToken(&s, request, scope: "library") { s, _ in
+                let order = s.playables.values.filter { $0.showId == show || $0.seasonId == show }
+                    .sorted { ($0.episode?.season ?? 0, $0.episode?.number ?? 0) < ($1.episode?.season ?? 0, $1.episode?.number ?? 0) }
+                    .map(\.itemId)
+                return json(200, ["ids": request.query["shuffle"] == "true" ? Array(order.reversed()) : order])
+            }
+        case ("GET", 2, "items"):
+            guard !s.noEpisodes else { return notFound(request.path) }
+            return withToken(&s, request, scope: "library") { s, _ in
+                let ids = (request.query["ids"] ?? "").split(separator: ",").compactMap { Int($0) }
+                return json(200, ["items": ids.compactMap { s.playables[$0].map(summary(_:)) }])
+            }
         case ("POST", 4, "items") where parts[3] == "progress":
             guard let id = Int(parts[2]) else { return nil }
             return withToken(&s, request, scope: "play") { s, _ in
@@ -1005,6 +1033,7 @@ public final class FixtureServer: Sendable {
             out["parent_title"] = "Season \(episode.season)"
             out["grandparent_title"] = episode.show
             if let show = p.showId { out["grandparent_id"] = show }
+            if let season = p.seasonId { out["parent_id"] = season }
             out["thumb_url"] = "/api/items/\(p.itemId)/images/thumb"
         } else if let book = p.book {
             out["parent_id"] = book.id

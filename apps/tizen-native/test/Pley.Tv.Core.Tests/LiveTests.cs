@@ -115,6 +115,14 @@ public class LiveRulesTests
     }
 
     [Fact]
+    public void A_search_takes_Turkish_dotted_and_dotless_i_as_one_letter()
+    {
+        var groups = new[] { Group("TR| İSTANBUL", "TR", "İSTANBUL", 3), Group("TR| Işıklar", "TR", "Işıklar", 2) };
+        Assert.Equal(new[] { "TR| İSTANBUL" }, LiveRules.FoundGroups(groups, "istanbul").Select(g => g.Name));
+        Assert.Equal(new[] { "TR| Işıklar" }, LiveRules.FoundGroups(groups, "IŞIK").Select(g => g.Name));
+    }
+
+    [Fact]
     public void What_is_on_and_next_follow_the_clock()
     {
         var now = FakeLive.Program(1, 100, 200, "Now");
@@ -579,6 +587,34 @@ public class LivePlayerTests
         engine.HasVideo = false;
         scheduler.Advance(LivePlayback.PictureCheckMs);
         Assert.True(p.State.Value.AudioOnly);
+    }
+
+    [Fact]
+    public void A_player_that_cant_say_whether_a_channel_has_a_picture_shows_it_without_the_radio_card()
+    {
+        var p = Playback();
+        p.Tune(1);
+        var engine = Assert.Single(engines);
+        engine.HasVideo = null;
+        engine.Start();
+        scheduler.Advance(LivePlayback.PictureCheckMs);
+        Assert.True(p.State.Value.Playing);
+        Assert.False(p.State.Value.AudioOnly);
+    }
+
+    [Fact]
+    public void A_video_stream_is_a_picture_whatever_the_player_says_of_its_size()
+    {
+        // Issue 432's channel: H.264 named, its size left out.
+        Assert.True(StreamKinds.HasPicture("h264", 0, 0, hasSound: true));
+        Assert.True(StreamKinds.HasPicture("h264", 1920, 1080, hasSound: true));
+        // A size without a codec's name is a picture too.
+        Assert.True(StreamKinds.HasPicture(null, 1280, 720, hasSound: false));
+        // Radio: sound and no video.
+        Assert.False(StreamKinds.HasPicture(null, 0, 0, hasSound: true));
+        Assert.False(StreamKinds.HasPicture("", 0, 0, hasSound: true));
+        // A player that can't read its streams says neither, and the picture stays.
+        Assert.Null(StreamKinds.HasPicture(null, 0, 0, hasSound: false));
     }
 
     const string Relayed = "http://127.0.0.1:5000/r/stream.ts";

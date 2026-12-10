@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Turkish, for the server picker, downloads and notifications.
+
 ## [0.1.14] - 2026-12-06
 
 ### Added

@@ -7,8 +7,9 @@ import SwiftUI
 /// show libraries, which switches to the one chosen, then Edit order,
 /// which opens Libraries to put them in order) and Recommended,
 /// Library and Collections (not for music) across the top. Recommended has the rows of
-/// collections administrators put there. On Library a row of Sort, the
-/// order, Filter (with Clear while filtered) and, at the far end, Save as
+/// collections administrators put there. On Library a row of Artists and
+/// Albums (in a music library), Sort, the order, Filter (with Clear while
+/// filtered) and, at the far end, Save as
 /// Smart Playlist; then the grid, read 100 titles at a time, with the
 /// letters down the right of the screen when sorted by title. The top of
 /// the page scrolls away with the titles, so the grid has the screen once
@@ -166,9 +167,21 @@ struct LibraryView: View {
         }
     }
 
-    /// Sort, the order, Filter and Clear, and Save as Smart Playlist at the far end.
+    /// Artists and Albums in a music library, Sort, the order, Filter and
+    /// Clear, and Save as Smart Playlist at the far end.
     private var controls: some View {
         HStack(spacing: 20) {
+            // The one listed filled, as the tab showing is.
+            if model.offersShows {
+                ForEach(MusicShows.allCases, id: \.self) { shows in
+                    Button { model.show(shows) } label: {
+                        Text(shows.title)
+                    }
+                    .buttonStyle(.pleyChip(selected: model.params.shows == shows))
+                    .accessibilityAddTraits(model.params.shows == shows ? .isSelected : [])
+                    .accessibilityIdentifier("library.shows.\(shows.rawValue)")
+                }
+            }
             // tvOS gives a menu's button no accessibility label of its own,
             // whatever its label view shows: it is set here.
             Menu("Sort: \(model.params.sort.title)", systemImage: "arrow.up.arrow.down") {

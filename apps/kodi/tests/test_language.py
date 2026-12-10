@@ -18,7 +18,7 @@ import support
 import xbmc
 import xbmcaddon
 import xbmcgui
-from pley import api, i18n, kodi, language, livetv, words
+from pley import api, i18n, kodi, language, livetv, profiles, window, words
 from pley import layout as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -39,7 +39,7 @@ class CatalogTest(unittest.TestCase):
     def test_every_language_has_every_word_with_the_same_values(self):
         english = catalog("en")
         self.assertGreater(len(english), 400)
-        for language_ in ("fr", "es", "de", "pl", "zh-CN", "zh-TW"):
+        for language_ in ("fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"):
             found = catalog(language_)
             self.assertEqual(sorted(found), sorted(english), language_)
             for id_, text in found.items():
@@ -56,7 +56,7 @@ class CatalogTest(unittest.TestCase):
                 return re.findall(r'msgctxt "(#\d+)"\nmsgid "(.*)"', f.read())
 
         english = entries("en")
-        for language_ in ("fr", "es", "de", "pl", "zh-CN", "zh-TW"):
+        for language_ in ("fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"):
             self.assertEqual(entries(language_), english, language_)
         with open(os.path.join(i18n.ROOT, i18n.FOLDERS["en"], "strings.po"), encoding="utf-8") as f:
             self.assertNotRegex(f.read(), r'msgstr "[^"]', "English's words are its msgids")
@@ -86,8 +86,9 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(english[many], english[other], name)
             for language_ in ("fr", "es"):
                 self.assertEqual(catalog(language_)[few], catalog(language_)[other], "%s: %s" % (language_, name))
-            german = catalog("de")
-            self.assertEqual({german[few], german[many]}, {german[other]}, "de: %s" % name)
+            for language_ in ("de", "tr"):
+                found = catalog(language_)
+                self.assertEqual({found[few], found[many]}, {found[other]}, "%s: %s" % (language_, name))
             for language_ in ("zh-CN", "zh-TW"):
                 found = catalog(language_)
                 self.assertEqual({found[one], found[few], found[many]}, {found[other]}, "%s: %s" % (language_, name))
@@ -157,6 +158,16 @@ class CatalogTest(unittest.TestCase):
             self.assertNotIn("”", text, "de #%d closes a quote as Polish does (“): %s" % (id_, text))
             self.assertEqual(text.count("„"), text.count("“"), "de #%d: %s" % (id_, text))
             self.assertIsNone(re.search(r"[ \u00a0][:;?!]", text), "de #%d has a space before its mark: %s" % (id_, text))
+
+    def test_turkish_quotes_and_punctuates_its_own_way(self):
+        for id_, text in catalog("tr").items():
+            self.assertNotIn("'", text, "tr #%d has a straight apostrophe (’): %s" % (id_, text))
+            self.assertNotIn("...", text, "tr #%d has three dots (…): %s" % (id_, text))
+            self.assertEqual(text.count("“"), text.count("”"), "tr #%d: %s" % (id_, text))
+            self.assertIsNone(re.search(r"[ \u00a0][:;?!]", text), "tr #%d has a space before its mark: %s" % (id_, text))
+            # A suffix follows a word's sounds, which a value's aren't known:
+            # never one on a value ("%s’de"), the sentence says it another way.
+            self.assertIsNone(re.search(r"(%[sd]|\})[’'-]?\w", text), "tr #%d has a suffix on a value: %s" % (id_, text))
 
     def test_spanish_opens_its_questions_and_exclamations(self):
         for id_, text in catalog("es").items():
@@ -245,6 +256,9 @@ class PickTest(unittest.TestCase):
         self.assertEqual(i18n.supported("de"), "de")
         self.assertEqual(i18n.supported("de-AT"), "de")
         self.assertEqual(i18n.supported("de_CH"), "de")
+        self.assertEqual(i18n.supported("tr"), "tr")
+        self.assertEqual(i18n.supported("tr-TR"), "tr")
+        self.assertEqual(i18n.supported("TR_cy"), "tr")
         self.assertIsNone(i18n.supported("it-IT"))
         self.assertIsNone(i18n.supported("auto"))
         self.assertIsNone(i18n.supported(""))
@@ -267,6 +281,7 @@ class FormsTest(unittest.TestCase):
         self.assertEqual([i18n.plural_form("pl", n) for n in (0, 4, 14, 104, 112, 1_000_000)], ["many", "few", "many", "few", "many", "many"])
         self.assertEqual(i18n.plural_form("pl", 3.0), "few", "a whole number, though a float")
         self.assertEqual([i18n.plural_form("de", n) for n in (0, 1, 1.5, 2, 1_000_000)], ["other", "one", "other", "other", "other"])
+        self.assertEqual([i18n.plural_form("tr", n) for n in (0, 1, 1.5, 2, 1_000_000)], ["other", "one", "other", "other", "other"])
 
     def test_numbers_as_each_language_writes_them(self):
         self.assertEqual(i18n.number(12345, "en"), "12,345")
@@ -288,6 +303,15 @@ class FormsTest(unittest.TestCase):
         self.assertEqual(i18n.number(1234, "de"), "1.234", "German groups from four digits")
         self.assertEqual(i18n.number(1234567, "de"), "1.234.567")
         self.assertEqual(i18n.decimal(7.43, 1, "de"), "7,4")
+        self.assertEqual(i18n.number(1234, "tr"), "1.234", "Turkish groups from four digits")
+        self.assertEqual(i18n.number(1234567, "tr"), "1.234.567")
+        self.assertEqual(i18n.decimal(7.43, 1, "tr"), "7,4")
+
+    def test_capitals_as_each_language_writes_them(self):
+        self.assertEqual(i18n.upper("Yeni: Filmler", "tr"), "YENİ: FİLMLER", "Turkish's dotted İ")
+        self.assertEqual(i18n.upper("En yüksek puanlı", "tr"), "EN YÜKSEK PUANLI", "and its dotless I")
+        self.assertEqual(i18n.upper("New in Films", "en"), "NEW IN FILMS")
+        self.assertEqual(i18n.upper("Neu in Filme", "de"), "NEU IN FILME")
 
 
 class Shown(unittest.TestCase):
@@ -415,6 +439,34 @@ class LanguageTest(Shown):
         self.assertEqual(words.episode_label(1, 3), "S1 · F3")
         self.assertEqual(words.runtime(112 * 60_000), "1 Std. 52 Min.")
 
+    def test_turkish_counts_as_english_does_and_writes_its_own_dates_and_numbers(self):
+        self.show(account="tr")
+        self.assertEqual(kodi.text("sign_out"), "Oturumu kapat")
+        # A noun after a number stays singular: one and other are the same.
+        self.assertEqual([kodi.count("movies", n) for n in (0, 1, 2)], ["0 film", "1 film", "2 film"])
+        self.assertEqual(kodi.count("movies", 12345), "12.345 film")
+        self.assertEqual(kodi.counted("count_of_movies", 25) % ("12", "25"), "12/25 film")
+        self.assertEqual([words.stars(v) for v in (1, 2, 3, 10)], ["½ yıldız", "1 yıldız", "1½ yıldız", "5 yıldız"])
+        self.assertEqual(words.date("2026-05-13"), "13 May 2026")
+        self.assertEqual(words.date("2026-08-30"), "30 Ağu 2026")
+        self.assertEqual(words.rating(7.43), "7,4")
+        self.assertEqual(words.size(24_000_000_000), "22,4 GB")
+        self.assertEqual(words.episode_label(1, 3), "S1 · B3")
+        self.assertEqual(words.runtime(112 * 60_000), "1 sa 52 dk")
+        self.assertEqual(words.seasons_label([0, 1, 2]), "Sezon 1–2 ve özel bölümler")
+        now = 1_800_000_000
+        self.assertEqual([words.relative(now + h * 3600, now) for h in (1, 5)], ["1 saat sonra", "5 saat sonra"])
+        self.assertEqual(words.relative(now - 3 * words.DAY, now), "3 gün önce")
+
+    def test_turkish_capitals_keep_the_dotted_i(self):
+        self.show(account="tr")
+        label = window.featured_label({"item": {"library_id": 1}}, [{"id": 1, "name": "Filmler"}])
+        self.assertEqual(kodi.upper(label), "YENİ: FİLMLER")
+        self.assertEqual(profiles.sentence("istek bulunamadı"), "İstek bulunamadı.")
+        self.show(account="en")
+        self.assertEqual(kodi.upper("New in films"), "NEW IN FILMS")
+        self.assertEqual(profiles.sentence("item not found"), "Item not found.")
+
     def test_the_windows_words_change_with_it(self):
         self.addCleanup(xbmcgui.Window.properties.clear)
         xbmcgui.Window.properties.clear()
@@ -457,7 +509,7 @@ class LanguageTest(Shown):
         self.addCleanup(xbmc.region.clear)
         at = time.mktime((2026, 12, 5, 21, 5, 0, 0, 0, -1))
         xbmc.region.update({"time": "%I:%M:%S %p", "meridiem": "AM/PM"})
-        for language in ("en", "fr", "zh-CN", "pl"):
+        for language in ("en", "fr", "zh-CN", "pl", "tr"):
             self.show(kodi_language="en", choice=language)
             self.assertEqual(livetv.clock(at), "9:05 PM", language)
         xbmc.region["time"] = "%H:%M:%S"
@@ -480,6 +532,10 @@ class LanguageTest(Shown):
         self.assertEqual(words.date("2026-12-05"), "5. Dez. 2026", "German's own way, in a region that puts the month first")
         self.assertEqual(words.day("2026-12-05", at), "5. Dez.")
         self.assertEqual(livetv.day(time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1)), at), "Mi., 9. Dez.")
+        self.show(choice="tr")
+        self.assertEqual(words.date("2026-12-05"), "5 Ara 2026", "Turkish's own way, in a region that puts the month first")
+        self.assertEqual(words.day("2026-12-05", at), "5 Ara")
+        self.assertEqual(livetv.day(time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1)), at), "9 Ara Çar")
         xbmc.region["time"] = "%H:%M:%S"
         self.assertEqual(livetv.clock(at), "21:05")
 
@@ -512,7 +568,7 @@ class ProfileLanguageTest(Shown):
         self.show(kodi_language="fr")
         self.assertEqual(
             [label for _, label in language.choices()],
-            ["Automatique (Français)", "English", "Français", "Español", "Deutsch", "Polski", "简体中文", "繁體中文"],
+            ["Automatique (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文"],
         )
 
     def test_a_choice_is_saved_and_shown(self):
@@ -535,9 +591,9 @@ class ProfileLanguageTest(Shown):
 
     def test_the_chinese_choices_can_be_picked(self):
         self.show()
-        self.assertEqual([value for value, _ in language.choices()][6:8], ["zh-CN", "zh-TW"])
+        self.assertEqual([value for value, _ in language.choices()][7:9], ["zh-CN", "zh-TW"])
         client = self.Client()
-        found, asked, _ = self.choose(client, 7)
+        found, asked, _ = self.choose(client, 8)
         self.assertEqual(asked[0][2], 0)
         self.assertEqual(client.puts, [("/api/me/language", {"language": "zh-TW"})])
         self.assertEqual(found["language"], "zh-TW")
@@ -558,6 +614,17 @@ class ProfileLanguageTest(Shown):
         self.assertEqual(client.puts, [("/api/me/language", {"language": "de"})])
         self.assertEqual(kodi.language(), "de")
         self.assertEqual(self.show(kodi_language="de", region="AT"), "de", "Kodi in German")
+
+    def test_turkish_comes_after_polish_and_can_be_picked(self):
+        self.show()
+        self.assertEqual(language.choices()[6], ("tr", "Türkçe"))
+        client = self.Client()
+        found, _, _ = self.choose(client, 6)
+        self.assertEqual(client.puts, [("/api/me/language", {"language": "tr"})])
+        self.assertEqual(found["language"], "tr")
+        self.assertEqual(kodi.language(), "tr")
+        self.assertEqual(kodi.text("settings"), "Ayarlar")
+        self.assertEqual(self.show(kodi_language="tr", region="TR"), "tr", "Kodi in Turkish")
 
     def test_the_one_in_force_changes_nothing(self):
         client = self.Client()
