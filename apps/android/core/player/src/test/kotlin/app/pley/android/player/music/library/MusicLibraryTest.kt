@@ -626,6 +626,12 @@ class MusicLibraryTest {
         assertEquals("Yol Şarkıları", playlistNamed("Yol Şarkıları isimli oynatma listemi"))
         assertEquals("Night Drive", playlistNamed("Night Drive Çalma Listesi"))
         assertEquals("road trip", playlistNamed("road trip playlistimi"))
+        // Korean says the word after the name too, with or without its ending, and "called" as an ending on the name.
+        assertEquals("Night Drive", playlistNamed("내 Night Drive 재생목록"))
+        assertEquals("Night Drive", playlistNamed("Night Drive 플레이리스트를"))
+        assertEquals("드라이브 음악", playlistNamed("나의 드라이브 음악 재생 목록을"))
+        assertEquals("Night Drive", playlistNamed("Night Drive라는 재생목록"))
+        assertEquals("여행 음악", playlistNamed("여행 음악이라는 플레이리스트"))
         // Not a playlist said: nothing to take from it, a name with the word inside it included.
         assertNull(playlistNamed("Night Drive"))
         assertNull(playlistNamed("Setlists"))

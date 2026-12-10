@@ -164,5 +164,8 @@ class LiveDetailsTest {
         assertEquals("Geçmeli video, aşamalı videoya dönüştürülür.", why("tr", NotAsSent.Interlaced))
         assertEquals("Bu cihaz HEVC 10 bit video oynatamıyor.", why("tr", NotAsSent.Video))
         assertEquals("Bu cihaz EAC3 ses oynatamıyor.", why("tr", NotAsSent.Audio))
+        assertEquals("인터레이스 비디오를 프로그레시브로 바꿉니다.", why("ko", NotAsSent.Interlaced))
+        assertEquals("이 기기는 HEVC 10비트 비디오를 재생하지 못합니다.", why("ko", NotAsSent.Video))
+        assertEquals("이 기기는 EAC3 오디오를 재생하지 못합니다.", why("ko", NotAsSent.Audio))
     }
 }

@@ -913,10 +913,10 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 
 /**
  * The name in a request that says it is a playlist, as people put it in
- * English, French, Spanish, German, Polish and Turkish ("my Night Drive
- * playlist", "la playlist Night Drive", "mi lista Night Drive", "moją
+ * English, French, Spanish, German, Polish, Turkish and Korean ("my Night
+ * Drive playlist", "la playlist Night Drive", "mi lista Night Drive", "moją
  * playlistę Night Drive", "meine Playlist Night Drive", "Night Drive adlı
- * çalma listemi"); `null` when [said] doesn't.
+ * çalma listemi", "내 Night Drive 재생목록"); `null` when [said] doesn't.
  */
 internal fun playlistNamed(said: String): String? {
     val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return null
@@ -928,15 +928,18 @@ internal fun playlistNamed(said: String): String? {
  * before them. Polish says the word as the sentence needs it: "playlistę"
  * after "włącz", "playlisty" after "posłuchaj"; Turkish puts the word after
  * the name, with its ending ("çalma listemi" after "çal"), and may name it
- * with "adlı" or "isimli" ("called") between them.
+ * with "adlı" or "isimli" ("called") between them. Korean puts the word
+ * after the name too, maybe with its object ending ("재생목록을"), and says
+ * "called" as an ending on the name ("Night Drive라는 재생목록").
  */
 private const val PLAYLIST_WORDS =
     "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista odtwarzania|listę odtwarzania|" +
         "listy odtwarzania|wiedergabeliste|çalma listesini|çalma listesi|çalma listemi|çalma listem|" +
         "oynatma listesini|oynatma listesi|oynatma listemi|oynatma listem|playlistimi|playlistim|" +
-        "playlistę|playlista|playlisty|listesini|listesi|listemi|listem|lista|listę|listy"
-private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim"
+        "playlistę|playlista|playlisty|listesini|listesi|listemi|listem|lista|listę|listy|" +
+        "플레이리스트를|플레이리스트|재생 목록을|재생 목록|재생목록을|재생목록"
+private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim|나의|내"
 private val PLAYLIST_SAID = Regex(
-    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?) (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
+    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?)(?:이?라는)? (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),
 )

@@ -168,6 +168,9 @@ class DateTimeWriter(
     private val english = locale.language == "en"
     private val chinese = locale.language == "zh"
 
+    // Chinese and Korean put a day and its time side by side, without a comma.
+    private val noComma = chinese || locale.language == "ko"
+
     // Other languages' month and weekday names, made once for each writer: a guide or a list writes many.
     private val shortMonth by lazy { DateTimeFormatter.ofPattern("MMM", locale) }
     private val longMonth by lazy { DateTimeFormatter.ofPattern("MMMM", locale) }
@@ -214,8 +217,8 @@ class DateTimeWriter(
     /** The time of day of unix milliseconds [ms]. */
     fun timeOfMillis(ms: Long, seconds: Boolean = false): String = time(Instant.ofEpochMilli(ms).atZone(zone).toLocalTime(), seconds)
 
-    /** A day and a time of unix seconds [ts]: "Dec 5, 2026, 9:05 PM" ("2026年12月5日 21:05"). */
-    fun dateTime(ts: Long): String = date(ts, DateForm.Full) + (if (chinese) " " else ", ") + time(ts)
+    /** A day and a time of unix seconds [ts]: "Dec 5, 2026, 9:05 PM" ("2026年12月5日 21:05", "2026년 12월 5일 오후 9:05"). */
+    fun dateTime(ts: Long): String = date(ts, DateForm.Full) + (if (noComma) " " else ", ") + time(ts)
 
     private val DateForm.withYear get() = this == DateForm.Full || this == DateForm.Long
 
