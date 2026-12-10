@@ -29,9 +29,9 @@ describes how they are made.
 
 ### Fixed
 
-- HDR whose brightest pixel is SDR's white (203 cd/m², as in SDR video
-  made HDR10) is made SDR without black specks on the GPU, or a black
-  picture on the processor.
+- HDR no brighter than SDR's white (203 cd/m², as SDR video made HDR10 is)
+  is made SDR without black specks on the GPU, or a black picture on the
+  processor.
 - More HDR video is decoded on the GPU, and is transcoded for players that
   play no 10-bit video.
 - On a Rockchip board, a software encoder taking over from the chip's starts

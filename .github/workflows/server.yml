@@ -698,7 +698,10 @@ jobs:
           hwaccels=$(ff -hwaccels) filters=$(ff -filters) encoders=$(ff -encoders) decoders=$(ff -decoders)
           hw=(vaapi vulkan opencl) hw_filters=(scale_vaapi) hw_encoders=(h264_vaapi hevc_vaapi)
           if [ "$ARCH" = amd64 ]; then
-            hw+=(cuda qsv) hw_filters+=(scale_cuda vpp_qsv) hw_encoders+=(h264_nvenc hevc_nvenc h264_qsv hevc_qsv)
+            # NVIDIA's own tone mapping and subtitles (patches 0004 and 1004):
+            # without them its transcodes take the CPU's, as before them.
+            hw+=(cuda qsv) hw_filters+=(scale_cuda vpp_qsv tonemap_cuda overlay_cuda subtitles_cuda)
+            hw_encoders+=(h264_nvenc hevc_nvenc h264_qsv hevc_qsv)
           else
             hw+=(rkmpp) hw_filters+=(scale_rkrga) hw_encoders+=(h264_rkmpp hevc_rkmpp)
           fi
@@ -764,6 +767,14 @@ jobs:
           ff -i hdr10.mkv -vf "scale=1280:720:flags=bicubic,format=p010le,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv:peak=400:apply_dovi=0:format=nv12,format=nv12" \
             -c:v libx264 -preset veryfast -f hls -hls_time 2 -hls_segment_filename 'tonemapx-p010-%d.ts' tonemapx-p010.m3u8 ||
             fail "tonemapx didn't tone map P010"
+          # BT.2390 told a peak at SDR's white, or just below it (patch 1009): the
+          # picture left as it is, where the curve made it black.
+          for peak in 20.3 20; do
+            ff -i hdr10.mkv -vf "scale=640:360:flags=bicubic,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv:peak=$peak:apply_dovi=0:format=yuv420p,signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG:file=yavg-$peak.txt" \
+              -frames:v 1 -f null - || fail "tonemapx didn't tone map with a peak of $peak"
+            yavg=$(sed -n 's/.*YAVG=//p' "$work/yavg-$peak.txt" | head -1)
+            awk -v y="$yavg" 'BEGIN { exit !(y > 30) }' || fail "tonemapx made a peak of $peak black (average luma $yavg)"
+          done
           printf '1\n00:00:00,000 --> 00:00:03,000\nPley\n' > "$work/sub.srt"
           ff -f lavfi -i color=black:s=640x360:d=3 -vf subtitles=sub.srt -c:v libx264 -preset veryfast subs.mp4 ||
             fail "subtitles weren't burned in"

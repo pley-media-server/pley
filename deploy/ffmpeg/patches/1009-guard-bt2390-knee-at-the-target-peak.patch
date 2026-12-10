@@ -7,8 +7,11 @@ tonemap_cuda, tonemap_opencl, tonemap_videotoolbox and tonemapx divide by
 target's (HDR10 whose brightest pixel is 203 cd/m², SDR's white in PQ, as
 SDR made HDR10 is), and mix() carries the curve's NaN into the picture
 even where it picks the signal: black specks on the GPUs, a black picture
-from tonemapx. The curve is taken only above a knee below 1, as
-libplacebo and tonemap_lut take it; every other picture is unchanged.
+from tonemapx. Below that peak, ks is above 1 and the curve, taken for
+the pixels above the peak, came out black in tonemapx too. The curve is
+taken only above a knee below 1, as libplacebo and tonemap_lut take it:
+a source no brighter than the target is left as it is, and a brighter
+one is mapped as before.
 
 Under FFmpeg's licence (LGPL 2.1 or later), as the files it changes.
 ---
