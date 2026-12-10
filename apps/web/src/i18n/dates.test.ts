@@ -210,6 +210,18 @@ describe("dates in the other languages", () => {
     expect(writeTime(new Date(2026, 11, 5, 21, 5), true)).toBe("21:05");
   });
 
+  it("writes Japanese's Automatic as Japanese does, year first, and its month as a number", async () => {
+    await setLanguage("ja");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("2026年12月5日");
+    expect(writeDate(day("2026-12-05"), "short", "auto")).toBe("12月5日");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12月5日(土)");
+    // A format picked writes the month as Japanese names it: "12月", not Intl's bare "12".
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");
+    expect(writeDate(day("2026-12-05"), "full", "ymd")).toBe("2026-12-05");
+    expect(writeTime(new Date(2026, 11, 5, 21, 5), false)).toBe("午後9:05");
+    expect(writeTime(new Date(2026, 11, 5, 21, 5), true)).toBe("21:05");
+  });
+
   it("names the month as a date says it", async () => {
     await setLanguage("fr");
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 décembre 2026");

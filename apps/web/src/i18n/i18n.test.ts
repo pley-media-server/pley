@@ -194,6 +194,26 @@ describe("pickLanguage", () => {
     }
   });
 
+  it("writes dates and numbers the Japanese way in Japanese, with one form for every count", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["ja-JP", "en-US"], configurable: true });
+    try {
+      await setLanguage("ja");
+      expect(currentLocale()).toBe("ja-JP");
+      expect(document.documentElement.lang).toBe("ja");
+      expect(formatDate("2023-04-01")).toBe("2023年4月1日");
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1.5 MB");
+      expect((1234).toLocaleString(currentLocale())).toBe("1,234");
+      expect(i18n.t("requests.download.progress", { percent: 50 })).toBe("ダウンロード中 50%");
+      // A counter after the number, the same for one and for many.
+      expect(i18n.t("format.episodes", { count: 1 })).toBe("1話");
+      expect(i18n.t("format.episodes", { count: 5 })).toBe("5話");
+      expect(i18n.t("format.seasons", { count: 1234 })).toBe("1,234シーズン");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
   it("loads the words pages bring with them in a language shown later too", async () => {
     // The test setup asked for them, as the settings' route does; French doesn't have them yet.
     i18n.removeResourceBundle("fr", "settings");
@@ -219,6 +239,10 @@ describe("pickLanguage", () => {
     expect(supportedLanguage("tr-TR")).toBe("tr");
     expect(supportedLanguage("TR_cy")).toBe("tr");
     expect(languageMark("tr")).toBe("TR");
+    expect(supportedLanguage("ja")).toBe("ja");
+    expect(supportedLanguage("ja-JP")).toBe("ja");
+    expect(supportedLanguage("JA_jp")).toBe("ja");
+    expect(languageMark("ja")).toBe("JA");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });

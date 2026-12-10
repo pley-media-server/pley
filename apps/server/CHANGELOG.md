@@ -9,6 +9,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Japanese (`ja`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page, named 日本語 in the language
+  lists. Pick it on your Account page or in Settings → General, or let Pley
+  follow your device's language. Dates are written the Japanese way
+  (2026年12月10日, 午後3:05).
+
 ## [0.1.25] - 2026-12-10
 
 ### Added
