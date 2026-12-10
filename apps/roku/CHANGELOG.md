@@ -24,6 +24,8 @@ describes how they are made.
 - A message about requests in Chinese ends in "。", not ".".
 - In Chinese, why a video can't play and what you may still ask for follow
   "。" with no space.
+- A forced subtitle track whose name says so in Chinese or Japanese ("中文（强制）")
+  isn't called forced a second time.
 
 ## [0.1.20] - 2026-12-10
 
