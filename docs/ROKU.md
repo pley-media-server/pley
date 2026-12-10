@@ -1275,8 +1275,15 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   Android TV app's sizes doubled (`components/shared/Type.brs`), which has
   every German, Polish and Turkish letter too (ğ, ı, İ, ş among them);
   Chinese in Noto Sans SC or TC and Korean in Noto Sans KR, which Roboto and the Roku's own
-  font lack, cut to the app's characters by `scripts/subset-roku-cjk.py` (run again when the
-  Chinese or Korean words change: the tests say when a font lacks a character). Noto Sans TC
+  font lack, cut by `scripts/subset-roku-cjk.py` (run again when the Chinese or Korean words
+  change: the tests say when a font lacks a character). The Korean cut has the app's own
+  characters and every Hangul syllable and letter of KS X 1001 (2,350 syllables, 51 letters),
+  the set Korean is written in, so the server's titles, people, channels and profile names
+  show in full when the app is in Korean; a rare syllable outside the set shows as an empty
+  box. The Chinese cuts have only the app's own words, so a Chinese title, name or channel
+  from the server shows empty boxes for the characters the app doesn't use itself: the whole
+  Chinese sets don't fit in the 4 MB a Roku takes for a side-loaded app, which is about
+  3.6 MB with the Korean cut in all three weights. Noto Sans TC
   and KR lack the 简 of 简体中文, which their cuts take from Noto Sans SC. A language's name in
   Chinese or Korean, as in the language list, takes Noto in any language: Noto Sans KR for
   Hangul, which only it has, Noto Sans SC for Chinese. The scene

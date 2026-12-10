@@ -9,8 +9,9 @@ end function
 
 ' The family the language shown is drawn in: Roboto, or for Chinese Noto
 ' Sans SC or TC and for Korean Noto Sans KR, which have its characters
-' where Roboto and the Roku's own font have none (fonts/, cut to the app's
-' words by scripts/subset-roku-cjk.py).
+' where Roboto and the Roku's own font have none (fonts/, cut by
+' scripts/subset-roku-cjk.py: Chinese to the app's words, Korean to all of
+' KS X 1001's Hangul, for the server's titles and names too).
 function uiFontFamily() as string
     return i18nFontFamily(i18nLanguage())
 end function

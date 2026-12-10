@@ -8,7 +8,11 @@ language's words (apps/roku/locales/zh-CN, zh-TW, ko), the characters the
 code writes itself, the Chinese languages' names, and printable ASCII and
 Latin-1, as static weights 400, 500 and 700 (Roboto's regular, medium and
 bold). Only the KR font takes Hangul: the language list draws 한국어 in it
-in every language. Noto Sans TC lacks the 简 of 简体中文, and Noto Sans KR
+in every language. In Korean every label is drawn in it, the server's
+titles, people, channels and profiles too, so it also takes the 2,350
+Hangul syllables and 51 Hangul letters of KS X 1001 (the EUC-KR set,
+which holds what Korean text is written with); the Chinese fonts keep to
+the app's own words, and a Chinese title outside them shows empty boxes. Noto Sans TC lacks the 简 of 简体中文, and Noto Sans KR
 the 简, which the language list shows in their languages too: those fonts
 take a character they lack from the SC font of their weight, the same
 design.
@@ -70,6 +74,15 @@ base = {chr(c) for c in range(0x20, 0x7F)} | {chr(c) for c in range(0xA0, 0x100)
 base |= set('简体中文繁體中文') | set('，。、：；！？「」『』（）《》〈〉…—·％　')
 
 
+def ks_x_1001_hangul():
+    """KS X 1001's Hangul: its 51 letters (row 0xA4) and 2,350 syllables
+    (rows 0xB0 to 0xC8), read through EUC-KR."""
+    letters = {bytes([0xA4, c]).decode('euc_kr') for c in range(0xA1, 0xD4)}
+    syllables = {bytes([r, c]).decode('euc_kr') for r in range(0xB0, 0xC9) for c in range(0xA1, 0xFF)}
+    assert len(letters) == 51 and len(syllables) == 2350
+    return letters | syllables
+
+
 def borrow(font, donor, chars):
     """Gives font the glyphs of the characters it lacks that donor draws (a
     font of the same design, weight and units); returns those characters."""
@@ -97,7 +110,9 @@ def borrow(font, donor, chars):
 # SC first: TC and KR borrow from the SC font of their weight.
 for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('KR', 'ko')]:
     chars = base | code | chars_of(language)
-    if script != 'KR':
+    if script == 'KR':
+        chars |= ks_x_1001_hangul()
+    else:
         chars = {c for c in chars if not hangul(c)}
     source = os.path.join(fonts, f'NotoSans{script}[wght].ttf')
     for weight in (400, 500, 700):

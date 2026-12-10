@@ -6,7 +6,9 @@
 // has every character of its language's words and every Chinese character
 // the code writes, as the language list's 简体中文 and 繁體中文; the Korean
 // font has the Hangul the code writes too, as 한국어, which the list draws
-// in it in every language. scripts/test.mjs runs it before the unit tests.
+// in it in every language, and KS X 1001's 2,350 Hangul syllables and 51
+// letters, for the server's titles, people, channels and profiles, which
+// Korean draws in it too. scripts/test.mjs runs it before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -76,6 +78,15 @@ function strings(value, out) {
 /** Whether a character is Korean's: its syllables or its letters (jamo). */
 const isHangul = (at) => (at >= 0xac00 && at <= 0xd7ff) || (at >= 0x1100 && at <= 0x11ff) || (at >= 0x3130 && at <= 0x318f);
 
+/** KS X 1001's Hangul, the EUC-KR set: its 51 letters (row 0xA4) and 2,350 syllables (rows 0xB0 to 0xC8). */
+export function ksX1001Hangul() {
+  const euc = new TextDecoder("euc-kr");
+  const out = [];
+  for (let c = 0xa1; c <= 0xd3; c++) out.push(euc.decode(Uint8Array.of(0xa4, c)));
+  for (let r = 0xb0; r <= 0xc8; r++) for (let c = 0xa1; c <= 0xfe; c++) out.push(euc.decode(Uint8Array.of(r, c)));
+  return out;
+}
+
 /** What each Chinese and Korean font lacks, as problems ([] when they have it all). */
 export function checkFonts(root) {
   // The code's Chinese in components/**/*.brs: CJK's characters and
@@ -93,7 +104,7 @@ export function checkFonts(root) {
   }
   const problems = [];
   for (const [language, family] of Object.entries(FONTS)) {
-    const wanted = new Set(language === "ko" ? [...code, ...hangul] : code);
+    const wanted = new Set(language === "ko" ? [...code, ...hangul, ...ksX1001Hangul()] : code);
     for (const file of files(join(root, "locales", language), (name) => name.endsWith(".json"))) {
       for (const text of strings(JSON.parse(readFileSync(file, "utf8")), [])) {
         for (const c of text) if (c >= " ") wanted.add(c);
