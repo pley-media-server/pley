@@ -22,6 +22,12 @@
             "value" : "un code PIN compte 4 à 8 chiffres"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN은 4~8자리 숫자입니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce n’est pas une adresse de serveur"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 주소가 아닙니다"
           }
         },
         "pl" : {
@@ -116,6 +128,12 @@
             "value" : "le trousseau ne peut pas être lu tant que cet appareil n’est pas déverrouillé (erreur %@)"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기의 잠금을 해제해야 키체인을 읽을 수 있습니다 (오류 %@)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161,6 +179,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse vient d’un autre serveur que celui auquel vous vous connectez : réessayez"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인한 서버가 아닌 다른 서버에서 응답이 왔습니다. 다시 시도하세요"
           }
         },
         "pl" : {
@@ -210,6 +234,12 @@
             "value" : "la réponse ne concernait pas cette connexion : réessayez"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 로그인에 대한 응답이 아닙니다. 다시 시도하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -255,6 +285,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le code a expiré : demandez-en un nouveau"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드가 만료되었습니다. 새 코드를 받으세요"
           }
         },
         "pl" : {
@@ -304,6 +340,12 @@
             "value" : "le serveur a accordé plus que ce que demande cette application : session fermée"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 앱이 요청한 것보다 많은 권한을 허용해 로그아웃했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -349,6 +391,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur n’a pas pu répondre (HTTP %@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 응답할 수 없습니다 (HTTP %@)"
           }
         },
         "pl" : {
@@ -398,6 +446,12 @@
             "value" : "le serveur a refusé : %@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 거부했습니다: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -443,6 +497,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur a refusé : réessayez"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 거부했습니다. 다시 시도하세요"
           }
         },
         "pl" : {
@@ -492,6 +552,12 @@
             "value" : "le serveur n’a envoyé aucun code : réessayez"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 코드를 보내지 않았습니다. 다시 시도하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -537,6 +603,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse du serveur est illisible : réessayez"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버의 응답을 읽을 수 없습니다. 다시 시도하세요"
           }
         },
         "pl" : {
@@ -586,6 +658,12 @@
             "value" : "la page de connexion n’a pas pu s’ouvrir"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인 페이지를 열 수 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -631,6 +709,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la connexion a pris trop de temps : réessayez"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인 시간이 너무 오래 걸렸습니다. 다시 시도하세요"
           }
         },
         "pl" : {
@@ -680,6 +764,12 @@
             "value" : "la connexion a été annulée"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인이 취소되었습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -725,6 +815,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette version de Pley ne peut pas utiliser le trousseau : elle n’est pas signée (erreur %@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Pley 빌드는 서명되지 않아 키체인을 사용할 수 없습니다 (오류 %@)"
           }
         },
         "pl" : {
@@ -774,6 +870,12 @@
             "value" : "ce code ne fonctionne plus : demandez-en un nouveau"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 코드는 더 이상 사용할 수 없습니다. 새 코드를 받으세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -819,6 +921,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le trousseau de cet appareil ne peut pas être utilisé (erreur %@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기의 키체인을 사용할 수 없습니다 (오류 %@)"
           }
         },
         "pl" : {
@@ -868,6 +976,12 @@
             "value" : "ce profil demande son mot de passe : reconnectez-vous pour l’utiliser"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로필에는 비밀번호가 필요합니다. 사용하려면 다시 로그인하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -913,6 +1027,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce profil demande son mot de passe : reconnectez-vous avec un code et choisissez-le à ce moment-là"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로필에는 비밀번호가 필요합니다. 코드로 다시 로그인하고 거기서 이 프로필을 선택하세요"
           }
         },
         "pl" : {
@@ -962,6 +1082,12 @@
             "value" : "le code PIN de ce profil est bloqué après trop d’essais incorrects. Son propriétaire ou un administrateur peut le réinitialiser"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로필의 PIN은 너무 많이 틀려 잠겼습니다. 프로필 소유자나 관리자가 재설정할 수 있습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1007,6 +1133,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur a répondu depuis une adresse qui n’est pas sur votre réseau, sans chiffrement : votre session a été fermée pour protéger votre connexion"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버가 내 네트워크에 없는 주소에서 암호화 없이 응답했습니다. 로그인 정보를 보호하기 위해 로그아웃했습니다"
           }
         },
         "pl" : {
@@ -1056,6 +1188,12 @@
             "value" : "ce serveur se présente comme %@ : ouvrez-le par cette adresse, ou vérifiez que le proxy placé devant lui transmet Host"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버가 알려 준 주소는 %@입니다. 그 주소로 열거나 서버 앞의 프록시가 Host를 전달하는지 확인하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1101,6 +1239,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur ne peut pas vérifier les codes PIN"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버는 PIN을 확인할 수 없습니다"
           }
         },
         "pl" : {
@@ -1150,6 +1294,12 @@
             "value" : "ce serveur ne permet pas encore de se connecter avec un code : mettez-le à jour, ou connectez-vous avec votre navigateur"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버는 아직 코드로 로그인할 수 없습니다. 서버를 업데이트하거나 브라우저로 로그인하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1195,6 +1345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur envoie les applications à une autre adresse pour se connecter : Pley ne le fait pas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버는 앱이 다른 주소에서 로그인하도록 보내지만 Pley는 그렇게 하지 않습니다"
           }
         },
         "pl" : {
@@ -1244,6 +1400,12 @@
             "value" : "ce serveur vous envoie à une autre adresse pour autoriser l’application : Pley ne le fait pas"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버는 앱을 허용하도록 다른 주소로 보내지만 Pley는 그렇게 하지 않습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1289,6 +1451,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette connexion ne permet pas de changer de profil : reconnectez-vous pour l’autoriser"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 로그인으로는 프로필을 전환할 수 없습니다. 다시 로그인해 허용하세요"
           }
         },
         "pl" : {
@@ -1338,6 +1506,12 @@
             "value" : "trop de codes PIN incorrects : réessayez dans quelques minutes"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN을 너무 많이 틀렸습니다. 몇 분 후에 다시 시도하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1383,6 +1557,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "code PIN incorrect"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN이 틀렸습니다"
           }
         },
         "pl" : {
@@ -1432,6 +1612,12 @@
             "value" : "vous ne pouvez pas passer à ce profil"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로필로 전환할 수 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1477,6 +1663,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vous n’avez pas autorisé l’application"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱을 허용하지 않았습니다"
           }
         },
         "pl" : {

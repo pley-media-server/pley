@@ -159,6 +159,8 @@ struct DateFormatTests {
         #expect(dmy("es", .long) == "5 diciembre 2026")
         #expect(dmy("fr", .long) == "5 décembre 2026")
         #expect(dmy("zh-Hans", .full) == "5 12月 2026")
+        #expect(dmy("ko", .full) == "5 12월 2026", "Korean's month is its number, which stays")
+        #expect(dmy("ko", .long) == "5 12월 2026")
         #expect(dmy("fr", .short) == "5 déc.")
         #expect(DateFormats.write(day, .weekday, format: .mdy, locale: Locale(identifier: "fr"), region: nil,
                                   zone: Self.utc) == "sam., déc. 5")
@@ -189,11 +191,30 @@ struct DateFormatTests {
                                  zone: Self.utc) == "21:05")
     }
 
+    /// Korean's Automatic puts the year first and names the month by its number, the weekday after
+    /// the day; its picks are the shared ones.
+    @Test func automaticWritesKoreanTheKoreanWay() {
+        let day = Self.moment("2026-12-05")
+        func korean(_ form: DateForm, _ format: DateFormat = .automatic) -> String {
+            DateFormats.write(day, form, format: format, locale: Locale(identifier: "ko"), region: "KR",
+                              zone: Self.utc)
+        }
+        #expect(korean(.full) == "2026년 12월 5일")
+        #expect(korean(.long) == "2026년 12월 5일")
+        #expect(korean(.short) == "12월 5일")
+        #expect(korean(.weekday) == "12월 5일 (토)")
+        #expect(korean(.full, .ymd) == "2026-12-05")
+        #expect(korean(.weekday, .dmy) == "토 5 12월")
+    }
+
     /// Another language's 12-hour clock keeps its own words; the 24-hour one is the same everywhere.
     @Test func otherLanguagesTellTheTimeInTheirWords() {
         let evening = Self.moment("2026-12-05", "21:05")
         let chinese = DateFormats.time(evening, hours24: false, locale: Locale(identifier: "zh-Hans"), zone: Self.utc)
         #expect(chinese.contains("9:05") && chinese.contains("下午"))
+        let korean = DateFormats.time(evening, hours24: false, locale: Locale(identifier: "ko"), zone: Self.utc)
+        #expect(korean.contains("9:05") && korean.contains("오후"))
+        #expect(DateFormats.time(evening, hours24: true, locale: Locale(identifier: "ko"), zone: Self.utc) == "21:05")
         #expect(DateFormats.time(evening, hours24: true, locale: Locale(identifier: "es"), zone: Self.utc) == "21:05")
     }
 

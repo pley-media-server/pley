@@ -22,6 +22,12 @@
             "value" : "Pas assez d’espace sur cet appareil"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에 저장 공간이 부족합니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez-vous au serveur pour télécharger ceci"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드하려면 서버에 다시 로그인하세요"
           }
         },
         "pl" : {
@@ -116,6 +128,12 @@
             "value" : "Le fichier téléchargé a disparu"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드한 파일이 없어졌습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161,6 +179,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur ne peut pas le préparer maintenant : réessayez plus tard"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 서버에서 만들 수 없습니다. 나중에 다시 시도하세요"
           }
         },
         "pl" : {
@@ -210,6 +234,12 @@
             "value" : "Le serveur ne peut pas préparer de téléchargements plus légers : choisissez Original dans Réglages → Téléchargements"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 더 작은 다운로드를 만들 수 없습니다. 설정 → 다운로드에서 원본을 선택하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -255,6 +285,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’a pas pu le préparer pour cet appareil"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 이 기기용으로 만들 수 없었습니다"
           }
         },
         "pl" : {
@@ -304,6 +340,12 @@
             "value" : "Le serveur n’a pas pu envoyer ce fichier (%@)"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 이 파일을 보낼 수 없었습니다 (%@)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -349,6 +391,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur a cessé de le préparer pour cet appareil"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 기기용 변환을 중단했습니다"
           }
         },
         "pl" : {
@@ -398,6 +446,12 @@
             "value" : "L’adresse du serveur n’est ni en https ni sur le réseau de votre domicile, le téléchargement a donc été arrêté"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 주소가 https가 아니고 홈 네트워크에도 없어 다운로드를 중지했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -445,6 +499,12 @@
             "value" : "Ce fichier n’est plus sur le serveur"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일은 더 이상 서버에 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -490,6 +550,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce titre n’a aucun fichier à télécharger"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작품에는 다운로드할 파일이 없습니다"
           }
         },
         "pl" : {

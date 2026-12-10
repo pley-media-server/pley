@@ -68,6 +68,9 @@ struct LanguageTests {
         #expect(Language.of("tr") == .turkish)
         #expect(Language.of("tr-TR") == .turkish)
         #expect(Language.of("TR_tr") == .turkish)
+        #expect(Language.of("ko") == .korean)
+        #expect(Language.of("ko-KR") == .korean)
+        #expect(Language.of("KO_kr") == .korean)
         #expect(Language.of("it") == nil)
         #expect(Language.of("") == nil)
         #expect(Language.of(nil) == nil)
@@ -75,6 +78,7 @@ struct LanguageTests {
         #expect(Language.ofDevice(["it-IT", "pl-PL", "fr-FR"]) == .polish)
         #expect(Language.ofDevice(["it-IT", "de-DE", "fr-FR"]) == .german)
         #expect(Language.ofDevice(["it-IT", "tr-TR", "fr-FR"]) == .turkish)
+        #expect(Language.ofDevice(["it-IT", "ko-KR", "fr-FR"]) == .korean)
     }
 
     @Test func theChineseNamesAndMarks() {
@@ -97,7 +101,18 @@ struct LanguageTests {
         #expect(Language.turkish.short == "TR")
         #expect(Language.turkish.serverCode == "tr")
         #expect(Language.allCases == [.english, .french, .spanish, .german, .polish, .turkish, .simplifiedChinese,
-                                      .traditionalChinese])
+                                      .traditionalChinese, .korean])
+    }
+
+    /// Korean comes right after the Chineses, named in itself, its globe's mark in letters as the
+    /// other languages' are, and the server knows it as "ko".
+    @Test func koreanIsNamedInItselfAndComesAfterChinese() {
+        #expect(Language.korean.autonym == "한국어")
+        #expect(Language.korean.short == "KO")
+        #expect(Language.korean.serverCode == "ko")
+        let chinese = Language.allCases.firstIndex(of: .traditionalChinese)
+        #expect(Language.allCases.firstIndex(of: .korean) == chinese.map { $0 + 1 })
+        #expect(Language.label(.korean, automatic: .french) == "한국어")
     }
 
     /// The device's own locale where it is in the language shown, so its region's ways stay.
@@ -109,6 +124,8 @@ struct LanguageTests {
         #expect(Language.locale(of: .german, device: ["de-AT"]).identifier == "de-AT")
         #expect(Language.locale(of: .turkish, device: ["tr-TR"]).identifier == "tr-TR")
         #expect(Language.locale(of: .turkish, device: ["it-IT"]).identifier == "tr")
+        #expect(Language.locale(of: .korean, device: ["ko-KR"]).identifier == "ko-KR")
+        #expect(Language.locale(of: .korean, device: ["it-IT"]).identifier == "ko")
         // Times follow the Time format instead (DateFormatTests).
     }
 
@@ -124,6 +141,7 @@ struct LanguageTests {
         #expect(automatic(.polish) == "Automatycznie (Français)")
         #expect(automatic(.german) == "Automatisch (Français)")
         #expect(automatic(.turkish) == "Otomatik (Français)")
+        #expect(automatic(.korean) == "자동 (Français)")
         #expect(Language.label(.spanish, automatic: .french) == "Español")
     }
 
@@ -148,5 +166,13 @@ struct LanguageTests {
     func turkishCountsTakeTheirForm(_ count: Int, _ words: String) {
         #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .turkish,
                                      locale: Locale(identifier: "tr")) == words)
+    }
+
+    /// Korean has one form, as Chinese does: the counter follows the number, whatever it is; its
+    /// thousands take a comma.
+    @Test(arguments: zip([1, 2, 0, 1000], ["영화 1편", "영화 2편", "영화 0편", "영화 1,000편"]))
+    func koreanCountsTakeOneForm(_ count: Int, _ words: String) {
+        #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .korean,
+                                     locale: Locale(identifier: "ko")) == words)
     }
 }

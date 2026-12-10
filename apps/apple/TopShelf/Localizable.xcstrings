@@ -22,6 +22,12 @@
             "value" : "Reprendre la lecture"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이어서 보기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",

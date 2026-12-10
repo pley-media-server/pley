@@ -22,6 +22,12 @@
             "value" : "%@ étoiles"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "별 %@개"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code PIN de %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 프로필의 PIN"
           }
         },
         "pl" : {
@@ -182,6 +194,18 @@
             }
           }
         },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, 채널 %2$lld개"
+                }
+              }
+            }
+          }
+        },
         "pl" : {
           "variations" : {
             "plural" : {
@@ -277,6 +301,12 @@
             "value" : "%@, chargement"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, 불러오는 중"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -322,6 +352,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, en pause"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, 일시정지됨"
           }
         },
         "pl" : {
@@ -371,6 +407,12 @@
             "value" : "%@, en lecture"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, 재생 중"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -416,6 +458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, regarder"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, 시청"
           }
         },
         "pl" : {
@@ -465,6 +513,12 @@
             "value" : "%@. Ajoutez une bibliothèque sur le serveur, ou demandez-en une à son propriétaire."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. 서버에 라이브러리를 추가하거나 서버 소유자에게 요청하세요."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -512,6 +566,12 @@
             "value" : "%@. Les titres s’affichent ici dès que vos bibliothèques en ont."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. 라이브러리에 작품이 생기면 여기에 표시됩니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -557,6 +617,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
           }
         },
         "pl" : {
@@ -667,6 +733,18 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld pour cent"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld퍼센트"
                 }
               }
             }
@@ -833,6 +911,18 @@
             }
           }
         },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "별 %lld개"
+                }
+              }
+            }
+          }
+        },
         "pl" : {
           "variations" : {
             "plural" : {
@@ -928,6 +1018,12 @@
             "value" : "À propos de Pley"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley 정보"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -973,6 +1069,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accent"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "강조 색상"
           }
         },
         "pl" : {
@@ -1022,6 +1124,12 @@
             "value" : "Ajouter un serveur"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 추가"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1067,6 +1175,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à Ma liste"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 목록에 추가"
           }
         },
         "pl" : {
@@ -1116,6 +1230,12 @@
             "value" : "Ajouter à une playlist"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생목록에 추가"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1161,6 +1281,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter aux favoris"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐겨찾기에 추가"
           }
         },
         "pl" : {
@@ -1210,6 +1336,12 @@
             "value" : "Adresse, par exemple 192.168.1.20"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소 (예: 192.168.1.20)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1255,6 +1387,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Albums"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범"
           }
         },
         "pl" : {
@@ -1304,6 +1442,12 @@
             "value" : "Tous"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1349,6 +1493,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes les chaînes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 채널"
           }
         },
         "pl" : {
@@ -1398,6 +1548,12 @@
             "value" : "Toujours démarrer en tant que"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항상 이 프로필로 시작"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1443,6 +1599,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indifférent"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체"
           }
         },
         "pl" : {
@@ -1492,6 +1654,12 @@
             "value" : "Apparence"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면 스타일"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1537,6 +1705,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Artistes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아티스트"
           }
         },
         "pl" : {
@@ -1586,6 +1760,12 @@
             "value" : "Croissant"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오름차순"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1631,6 +1811,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demandé par : %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청한 사람: %@"
           }
         },
         "pl" : {
@@ -1680,6 +1866,12 @@
             "value" : "Audio"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1725,6 +1917,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio et sous-titres"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오 및 자막"
           }
         },
         "pl" : {
@@ -1774,6 +1972,12 @@
             "value" : "Langue audio"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오 언어"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1819,6 +2023,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retour au guide"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "편성표로"
           }
         },
         "pl" : {
@@ -1868,6 +2078,12 @@
             "value" : "Fond"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배경"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1913,6 +2129,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parcourir par genre"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "장르별 둘러보기"
           }
         },
         "pl" : {
@@ -1962,6 +2184,12 @@
             "value" : "Navigation"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "둘러보기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2007,6 +2235,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취소"
           }
         },
         "pl" : {
@@ -2056,6 +2290,12 @@
             "value" : "Catégorie"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카테고리"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2101,6 +2341,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Catégorie : %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카테고리: %@"
           }
         },
         "pl" : {
@@ -2150,6 +2396,12 @@
             "value" : "Numéro de chaîne"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채널 번호"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2195,6 +2447,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaînes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채널"
           }
         },
         "pl" : {
@@ -2244,6 +2502,12 @@
             "value" : "Choisir une langue"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언어 선택"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2289,6 +2553,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지우기"
           }
         },
         "pl" : {
@@ -2338,6 +2608,12 @@
             "value" : "Effacer les filtres"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필터 지우기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2383,6 +2659,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer les recherches récentes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 검색 지우기"
           }
         },
         "pl" : {
@@ -2432,6 +2714,12 @@
             "value" : "Fermer"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2477,6 +2765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Collection"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컬렉션"
           }
         },
         "pl" : {
@@ -2526,6 +2820,12 @@
             "value" : "Se connecter"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2571,6 +2871,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계속"
           }
         },
         "pl" : {
@@ -2620,6 +2926,12 @@
             "value" : "Impossible de charger cet album"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앨범을 불러올 수 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2665,6 +2977,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger cet artiste"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 아티스트를 불러올 수 없습니다"
           }
         },
         "pl" : {
@@ -2714,6 +3032,12 @@
             "value" : "Impossible de charger cette personne"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 인물을 불러올 수 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2759,6 +3083,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger ce titre"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작품을 불러올 수 없습니다"
           }
         },
         "pl" : {
@@ -2808,6 +3138,12 @@
             "value" : "Impossible de charger votre historique. %@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청 기록을 불러올 수 없습니다. %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2853,6 +3189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만들기"
           }
         },
         "pl" : {
@@ -2902,6 +3244,12 @@
             "value" : "Créer la playlist"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생목록 만들기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2947,6 +3295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format de date"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날짜 형식"
           }
         },
         "pl" : {
@@ -2996,6 +3350,12 @@
             "value" : "Effacer"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3041,6 +3401,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer %@ ?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 재생목록을 삭제할까요?"
           }
         },
         "pl" : {
@@ -3090,6 +3456,12 @@
             "value" : "Supprimer la playlist"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생목록 삭제"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3135,6 +3507,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décroissant"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내림차순"
           }
         },
         "pl" : {
@@ -3184,6 +3562,12 @@
             "value" : "Détails"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상세 정보"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3229,6 +3613,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Classe d’appareil : %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기 종류: %@"
           }
         },
         "pl" : {
@@ -3278,6 +3668,12 @@
             "value" : "Diagnostic"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진단"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3323,6 +3719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disque %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디스크 %lld"
           }
         },
         "pl" : {
@@ -3372,6 +3774,12 @@
             "value" : "Téléchargement"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3417,6 +3825,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier l’ordre"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "순서 편집"
           }
         },
         "pl" : {
@@ -3466,6 +3880,12 @@
             "value" : "Huit"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팔"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3511,6 +3931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Épisodes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에피소드"
           }
         },
         "pl" : {
@@ -3560,6 +3986,12 @@
             "value" : "Bonus"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "부가 영상"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3605,6 +4037,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favoris"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐겨찾기"
           }
         },
         "pl" : {
@@ -3654,6 +4092,12 @@
             "value" : "Filtrer"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필터"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3699,6 +4143,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtre : %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필터: %@"
           }
         },
         "pl" : {
@@ -3748,6 +4198,12 @@
             "value" : "Filtres"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필터"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3793,6 +4249,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver des sous-titres"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 찾기"
           }
         },
         "pl" : {
@@ -3842,6 +4304,12 @@
             "value" : "Cinq"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3887,6 +4355,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Police"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글꼴"
           }
         },
         "pl" : {
@@ -3936,6 +4410,12 @@
             "value" : "Oublier"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3981,6 +4461,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quatre"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사"
           }
         },
         "pl" : {
@@ -4030,6 +4516,12 @@
             "value" : "Genre"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "장르"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4075,6 +4567,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obtenir un nouveau code"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 코드 받기"
           }
         },
         "pl" : {
@@ -4124,6 +4622,12 @@
             "value" : "Allez sur %@ sur votre téléphone ou votre ordinateur et saisissez ce code, ou scannez le code QR."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰이나 컴퓨터에서 %@에 접속해 이 코드를 입력하거나 QR 코드를 스캔하세요."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4169,6 +4673,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à l’album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범으로 이동"
           }
         },
         "pl" : {
@@ -4218,6 +4728,12 @@
             "value" : "Aller à la page"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지로 이동"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4263,6 +4779,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille de la grille"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "격자 크기"
           }
         },
         "pl" : {
@@ -4312,6 +4834,12 @@
             "value" : "Groupes"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그룹"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4357,6 +4885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porte le nom d’un de vos serveurs, à une autre adresse : ne l’ouvrez que s’il est à vous."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 서버 중 하나와 이름이 같지만 주소가 다릅니다. 내 서버일 때만 여세요."
           }
         },
         "pl" : {
@@ -4406,6 +4940,12 @@
             "value" : "Masquées"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "숨김"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4451,6 +4991,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historique"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청 기록"
           }
         },
         "pl" : {
@@ -4500,6 +5046,12 @@
             "value" : "Accueil"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "홈"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4545,6 +5097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'apparence de Pley pour vous sur cet appareil. Chaque profil garde la sienne."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서 Pley가 보이는 방식입니다. 프로필마다 따로 저장됩니다."
           }
         },
         "pl" : {
@@ -4594,6 +5152,12 @@
             "value" : "En cours"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4641,6 +5205,12 @@
             "value" : "Ce programme est terminé."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종료되었습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4686,6 +5256,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elle lit ce que ces filtres trouvent, au fil des changements de la bibliothèque."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이브러리가 바뀌어도 이 필터로 찾은 항목을 재생합니다."
           }
         },
         "pl" : {
@@ -4801,6 +5377,18 @@
             }
           }
         },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "연결 %lld개가 모두 시청 중입니다:"
+                }
+              }
+            }
+          }
+        },
         "pl" : {
           "variations" : {
             "plural" : {
@@ -4896,6 +5484,12 @@
             "value" : "Aller à %@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 글자로 이동"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4941,6 +5535,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언어"
           }
         },
         "pl" : {
@@ -4990,6 +5590,12 @@
             "value" : "Bibliothèques"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이브러리"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5035,6 +5641,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothèque"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이브러리"
           }
         },
         "pl" : {
@@ -5084,6 +5696,12 @@
             "value" : "Écouter"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "듣기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5129,6 +5747,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Direct"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "생방송"
           }
         },
         "pl" : {
@@ -5178,6 +5802,12 @@
             "value" : "TV en direct"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 TV"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5223,6 +5853,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger la TV en direct"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 TV를 불러오지 못했습니다"
           }
         },
         "pl" : {
@@ -5272,6 +5908,12 @@
             "value" : "La TV en direct n’est pas ouverte à ce profil. Un administrateur peut l’ouvrir dans l’application web de Pley, sous Paramètres → TV en direct."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로필은 실시간 TV를 사용할 수 없습니다. 관리자가 Pley 웹 앱의 설정 → 실시간 TV에서 허용할 수 있습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5317,6 +5959,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "불러오는 중"
           }
         },
         "pl" : {
@@ -5366,6 +6014,12 @@
             "value" : "Chargement…"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "불러오는 중…"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5411,6 +6065,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verrouillé"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠김"
           }
         },
         "pl" : {
@@ -5460,6 +6120,12 @@
             "value" : "Moi"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 정보"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5505,6 +6171,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informations sur le média"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미디어 정보"
           }
         },
         "pl" : {
@@ -5554,6 +6226,12 @@
             "value" : "Plus"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더보기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5599,6 +6277,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titres similaires"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비슷한 콘텐츠"
           }
         },
         "pl" : {
@@ -5648,6 +6332,12 @@
             "value" : "Autres groupes"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기타 그룹"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5693,6 +6383,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déplacer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이동"
           }
         },
         "pl" : {
@@ -5742,6 +6438,12 @@
             "value" : "Descendre"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래로 이동"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5787,6 +6489,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monter"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위로 이동"
           }
         },
         "pl" : {
@@ -5836,6 +6544,12 @@
             "value" : "Montez ou descendez, puis appuyez sur Sélectionner"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위나 아래로 이동한 다음 선택 버튼을 누르세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5881,6 +6595,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Films et séries"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영화 및 TV"
           }
         },
         "pl" : {
@@ -5930,6 +6650,12 @@
             "value" : "Films, séries, personnes et musique"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영화, TV 프로그램, 인물, 음악"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5975,6 +6701,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Musique"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악"
           }
         },
         "pl" : {
@@ -6024,6 +6756,12 @@
             "value" : "Bibliothèques de musique"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악 라이브러리"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6069,6 +6807,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mot de passe requis"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호 필요"
           }
         },
         "pl" : {
@@ -6118,6 +6862,12 @@
             "value" : "Inédit"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신규"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6163,6 +6913,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle playlist"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 재생목록"
           }
         },
         "pl" : {
@@ -6212,6 +6968,12 @@
             "value" : "Titre de la nouvelle playlist"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 재생목록 제목"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6257,6 +7019,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivant"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음"
           }
         },
         "pl" : {
@@ -6306,6 +7074,12 @@
             "value" : "À suivre %@ · %@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 %1$@ · %2$@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6351,6 +7125,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neuf"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구"
           }
         },
         "pl" : {
@@ -6400,6 +7180,12 @@
             "value" : "Aucun album pour l’instant."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 앨범이 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6445,6 +7231,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune chaîne pour l’instant. Les chaînes apparaissent ici dès qu’un administrateur ajoute un fournisseur IPTV dans l’application web de Pley."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 채널이 없습니다. 관리자가 Pley 웹 앱에서 IPTV 제공업체를 추가하면 여기에 채널이 표시됩니다."
           }
         },
         "pl" : {
@@ -6494,6 +7286,12 @@
             "value" : "Aucun épisode pour l’instant."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 에피소드가 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6539,6 +7337,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de guide pour cette chaîne"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 채널의 편성표 없음"
           }
         },
         "pl" : {
@@ -6588,6 +7392,12 @@
             "value" : "Aucune information pour ce créneau"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 시간대 정보 없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6633,6 +7443,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun serveur trouvé sur ce réseau. Activez Bonjour dans Paramètres → Réseau du serveur, ou ajoutez-le par son adresse."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 네트워크에서 서버를 찾지 못했습니다. 서버의 설정 → 네트워크에서 Bonjour를 켜거나 주소로 추가하세요."
           }
         },
         "pl" : {
@@ -6682,6 +7498,12 @@
             "value" : "Aucun titre pour l’instant."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 트랙이 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6727,6 +7549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non noté"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "평가 안 함"
           }
         },
         "pl" : {
@@ -6776,6 +7604,12 @@
             "value" : "Non vu"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청 안 함"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6821,6 +7655,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun programme en ce moment"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 편성표에 없음"
           }
         },
         "pl" : {
@@ -6870,6 +7710,12 @@
             "value" : "Aucune lecture en cours"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 중인 항목 없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6915,6 +7761,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun de ses titres n’est dans vos bibliothèques."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이브러리에 이 인물의 작품이 없습니다."
           }
         },
         "pl" : {
@@ -6964,6 +7816,12 @@
             "value" : "Rien à lire ici pour l’instant."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 재생할 항목이 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7009,6 +7867,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En cours de lecture"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 재생 중"
           }
         },
         "pl" : {
@@ -7058,6 +7922,12 @@
             "value" : "OK"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확인"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7103,6 +7973,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivé"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끔"
           }
         },
         "pl" : {
@@ -7152,6 +8028,12 @@
             "value" : "Activé"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켬"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7197,6 +8079,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En cours"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 방송 중"
           }
         },
         "pl" : {
@@ -7246,6 +8134,12 @@
             "value" : "Sur ce réseau"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 네트워크"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7291,6 +8185,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일"
           }
         },
         "pl" : {
@@ -7340,6 +8240,12 @@
             "value" : "Ouvrir"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7385,6 +8291,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 열기"
           }
         },
         "pl" : {
@@ -7434,6 +8346,12 @@
             "value" : "Ouvre sa page"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지를 엽니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7479,6 +8397,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre sa page. Maintenez pour le retirer."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지를 엽니다. 길게 누르면 제거합니다."
           }
         },
         "pl" : {
@@ -7528,6 +8452,12 @@
             "value" : "Ouvre l’artiste"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아티스트를 엽니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7573,6 +8503,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre la collection"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컬렉션을 엽니다"
           }
         },
         "pl" : {
@@ -7622,6 +8558,12 @@
             "value" : "Ouvre sa page"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인물 페이지를 엽니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7667,6 +8609,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre la collection de cette bibliothèque"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 라이브러리의 컬렉션을 엽니다"
           }
         },
         "pl" : {
@@ -7716,6 +8664,12 @@
             "value" : "Autres chaînes"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 채널"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7761,6 +8715,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code PIN"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN"
           }
         },
         "pl" : {
@@ -7810,6 +8770,12 @@
             "value" : "Fait partie de"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "포함된 컬렉션"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7855,6 +8821,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fait partie de %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 컬렉션에 포함"
           }
         },
         "pl" : {
@@ -7904,6 +8876,12 @@
             "value" : "Pause"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일시정지"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7949,6 +8927,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Met en pause"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일시정지합니다"
           }
         },
         "pl" : {
@@ -7998,6 +8982,12 @@
             "value" : "Lire"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8043,6 +9033,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire à partir d’ici"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기부터 재생"
           }
         },
         "pl" : {
@@ -8092,6 +9088,12 @@
             "value" : "Lire depuis le début"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처음부터 재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8137,6 +9139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire l’épisode suivant automatiquement"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 에피소드 자동 재생"
           }
         },
         "pl" : {
@@ -8186,6 +9194,12 @@
             "value" : "Lecture"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8231,6 +9245,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 중"
           }
         },
         "pl" : {
@@ -8280,6 +9300,12 @@
             "value" : "Playlists"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생목록"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8325,6 +9351,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contenu"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종류"
           }
         },
         "pl" : {
@@ -8374,6 +9406,12 @@
             "value" : "Le lit"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생합니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8419,6 +9457,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprend la lecture"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이어서 재생합니다"
           }
         },
         "pl" : {
@@ -8468,6 +9512,12 @@
             "value" : "Lit l’album à partir de ce titre"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 트랙부터 앨범을 재생합니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8513,6 +9563,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour : Films et séries"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종류: 영화 및 TV"
           }
         },
         "pl" : {
@@ -8562,6 +9618,12 @@
             "value" : "Pour : Musique"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종류: 음악"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8607,6 +9669,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pley ne voit pas votre réseau local"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley가 로컬 네트워크에 접근할 수 없습니다"
           }
         },
         "pl" : {
@@ -8656,6 +9724,12 @@
             "value" : "Position"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위치"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8701,6 +9775,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Précédent"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전"
           }
         },
         "pl" : {
@@ -8750,6 +9830,12 @@
             "value" : "Code QR pour autoriser Pley"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley를 허용하는 QR 코드"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8795,6 +9881,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualité"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화질"
           }
         },
         "pl" : {
@@ -8844,6 +9936,12 @@
             "value" : "Noter"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "평가"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8889,6 +9987,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherches récentes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 검색"
           }
         },
         "pl" : {
@@ -8938,6 +10042,12 @@
             "value" : "Écouté récemment"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8983,6 +10093,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regardées récemment"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 시청"
           }
         },
         "pl" : {
@@ -9032,6 +10148,12 @@
             "value" : "Recharger"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로고침"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9077,6 +10199,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제거"
           }
         },
         "pl" : {
@@ -9126,6 +10254,12 @@
             "value" : "Retirer de l’historique"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청 기록에서 제거"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9171,6 +10305,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer de Ma liste"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 목록에서 제거"
           }
         },
         "pl" : {
@@ -9220,6 +10360,12 @@
             "value" : "Retirer des favoris"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐겨찾기에서 제거"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9265,6 +10411,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름 변경"
           }
         },
         "pl" : {
@@ -9314,6 +10466,12 @@
             "value" : "Renommer la playlist"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생목록 이름 변경"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9359,6 +10517,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demandes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청"
           }
         },
         "pl" : {
@@ -9408,6 +10572,12 @@
             "value" : "Identique à la langue audio"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오 언어와 같게"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9453,6 +10623,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장"
           }
         },
         "pl" : {
@@ -9502,6 +10678,12 @@
             "value" : "Enregistrer comme playlist intelligente"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스마트 재생목록으로 저장"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9547,6 +10729,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색"
           }
         },
         "pl" : {
@@ -9596,6 +10784,12 @@
             "value" : "La recherche a échoué. %@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색하지 못했습니다. %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9641,6 +10835,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherchez des films, des séries, des personnes et de la musique."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영화, TV 프로그램, 인물, 음악을 검색하세요."
           }
         },
         "pl" : {
@@ -9690,6 +10890,12 @@
             "value" : "Relance la recherche"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 검색합니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9735,6 +10941,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche en cours"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색 중"
           }
         },
         "pl" : {
@@ -9784,6 +10996,12 @@
             "value" : "Recherche…"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색하는 중…"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9829,6 +11047,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout voir"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 보기"
           }
         },
         "pl" : {
@@ -9878,6 +11102,12 @@
             "value" : "Tout voir, %@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 보기, %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9923,6 +11153,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveurs"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버"
           }
         },
         "pl" : {
@@ -9972,6 +11208,12 @@
             "value" : "Paramètres"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10017,6 +11259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sept"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "칠"
           }
         },
         "pl" : {
@@ -10066,6 +11314,12 @@
             "value" : "Afficher"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표시"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10111,6 +11365,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir plus"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 보기"
           }
         },
         "pl" : {
@@ -10160,6 +11420,12 @@
             "value" : "Affichées"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표시됨"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10205,6 +11471,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiche ce qu’on peut en faire"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "할 수 있는 작업을 표시합니다"
           }
         },
         "pl" : {
@@ -10254,6 +11526,12 @@
             "value" : "Aléatoire"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셔플 재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10299,6 +11577,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se connecter à %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 로그인"
           }
         },
         "pl" : {
@@ -10348,6 +11632,12 @@
             "value" : "Se déconnecter"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그아웃"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10393,6 +11683,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se déconnecter de %@ ?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 로그아웃할까요?"
           }
         },
         "pl" : {
@@ -10442,6 +11738,12 @@
             "value" : "Six"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "육"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10487,6 +11789,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크기"
           }
         },
         "pl" : {
@@ -10536,6 +11844,12 @@
             "value" : "Intelligente"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스마트"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10581,6 +11895,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trier"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정렬"
           }
         },
         "pl" : {
@@ -10630,6 +11950,12 @@
             "value" : "Trier par"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정렬 기준"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10675,6 +12001,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tri : %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정렬: %@"
           }
         },
         "pl" : {
@@ -10724,6 +12056,12 @@
             "value" : "Son uniquement"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소리만"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10769,6 +12107,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue des sous-titres"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 언어"
           }
         },
         "pl" : {
@@ -10818,6 +12162,12 @@
             "value" : "Sous-titres"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10863,6 +12213,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changer de profil"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로필 전환"
           }
         },
         "pl" : {
@@ -10912,6 +12268,12 @@
             "value" : "Passe à une autre bibliothèque"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 라이브러리로 전환합니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10957,6 +12319,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Système reprend votre style de sous-titres défini dans Réglages de l’Apple TV → Accessibilité → Sous-titres et sous-titrage codé. Position ne déplace que les sous-titres texte."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템은 Apple TV의 설정 → 손쉬운 사용 → 자막 및 청각 장애인용 자막의 자막 스타일을 사용합니다. 위치는 텍스트 자막에만 적용됩니다."
           }
         },
         "pl" : {
@@ -11006,6 +12374,12 @@
             "value" : "La chaîne"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채널"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11051,6 +12425,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le code expire dans %@."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드가 %@ 후 만료됩니다."
           }
         },
         "pl" : {
@@ -11100,6 +12480,12 @@
             "value" : "Celle du fichier par défaut"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 기본값"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11145,6 +12531,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le guide n’en dit pas plus."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "편성표에 더 이상의 정보가 없습니다."
           }
         },
         "pl" : {
@@ -11194,6 +12586,12 @@
             "value" : "Ses titres restent dans vos bibliothèques."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생목록에 있던 작품은 라이브러리에 그대로 남습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11239,6 +12637,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thème"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테마"
           }
         },
         "pl" : {
@@ -11288,6 +12692,12 @@
             "value" : "Trois"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삼"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11333,6 +12743,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format de l’heure"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시간 형식"
           }
         },
         "pl" : {
@@ -11382,6 +12798,12 @@
             "value" : "Titre"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제목"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11427,6 +12849,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour trouver les serveurs chez vous, autorisez Pley dans Réglages → Confidentialité → Réseau local. Vous pouvez toujours ajouter un serveur par son adresse."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "집에 있는 서버를 찾으려면 설정 → 개인정보 보호 → 로컬 네트워크에서 Pley를 허용하세요. 주소로 서버를 추가할 수도 있습니다."
           }
         },
         "pl" : {
@@ -11476,6 +12904,12 @@
             "value" : "Bande-annonce"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예고편"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11521,6 +12955,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시도"
           }
         },
         "pl" : {
@@ -11570,6 +13010,12 @@
             "value" : "Réessayer"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시도"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11615,6 +13061,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à la chaîne"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채널 이동"
           }
         },
         "pl" : {
@@ -11664,6 +13116,12 @@
             "value" : "Chargement de la chaîne"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채널 맞추는 중"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11709,6 +13167,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement de la chaîne…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채널 맞추는 중…"
           }
         },
         "pl" : {
@@ -11758,6 +13222,12 @@
             "value" : "Deux"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11803,6 +13273,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행 취소"
           }
         },
         "pl" : {
@@ -11852,6 +13328,12 @@
             "value" : "Annuler le retrait"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제거 취소"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11897,6 +13379,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non vu"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청 안 함"
           }
         },
         "pl" : {
@@ -11946,6 +13434,12 @@
             "value" : "Haut et bas changent de chaîne. Sélectionner affiche plus d’options."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위아래로 채널을 바꿉니다. 선택 버튼을 누르면 더 많은 정보를 표시합니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11991,6 +13485,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À suivre"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 재생"
           }
         },
         "pl" : {
@@ -12040,6 +13540,12 @@
             "value" : "Utiliser l’ordre du serveur"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 순서 사용"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12085,6 +13591,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser l’ordre des bibliothèques du serveur"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버의 라이브러리 순서 사용"
           }
         },
         "pl" : {
@@ -12134,6 +13646,12 @@
             "value" : "Version"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버전"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12179,6 +13697,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동영상"
           }
         },
         "pl" : {
@@ -12228,6 +13752,12 @@
             "value" : "Affichage"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12273,6 +13803,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente de votre autorisation…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용을 기다리는 중…"
           }
         },
         "pl" : {
@@ -12322,6 +13858,12 @@
             "value" : "Regarder ici à la place"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기서 시청"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12367,6 +13909,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regarder maintenant"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 시청"
           }
         },
         "pl" : {
@@ -12416,6 +13964,12 @@
             "value" : "Vu"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청함"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12461,6 +14015,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La langue de Pley pour vous, sur tous les appareils où vous vous connectez. Automatique suit la langue de chaque appareil."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인하는 모든 기기에서 Pley에 표시되는 언어입니다. 자동은 각 기기의 언어를 따릅니다."
           }
         },
         "pl" : {
@@ -12510,6 +14070,12 @@
             "value" : "La langue de Pley sur cet appareil."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서 Pley에 표시되는 언어입니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12555,6 +14121,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que Pley envoie avec chaque demande de lecture"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 요청마다 Pley가 보내는 정보"
           }
         },
         "pl" : {
@@ -12604,6 +14176,12 @@
             "value" : "Qui regarde ?"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누가 시청하나요?"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12649,6 +14227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Année"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연도"
           }
         },
         "pl" : {
@@ -12698,6 +14282,12 @@
             "value" : "Votre note"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 평점"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12743,6 +14333,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos serveurs"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 서버"
           }
         },
         "pl" : {
@@ -12792,6 +14388,12 @@
             "value" : "Zéro"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12837,6 +14439,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dans le rôle de %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 역"
           }
         },
         "pl" : {
@@ -12892,6 +14500,12 @@
             "value" : "Enregistrer comme…"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스마트 재생목록으로 저장"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12943,6 +14557,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제"
           }
         },
         "pl" : {
@@ -12998,6 +14618,12 @@
             "value" : "Désactivés"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끔"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13045,6 +14671,12 @@
             "value" : "le serveur"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13090,6 +14722,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버"
           }
         },
         "pl" : {
