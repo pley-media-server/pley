@@ -401,9 +401,10 @@ describe("a seek AVPlay refused in a file played as it is", () => {
       engine.prepare(source({}, video), true);
       engine.switchForSeek(1_200_000);
       element().listener!.error(unsupported);
-      // The same file stays on AVPlay; the next episode, in 1080p SDR, starts on <video> as before.
+      // The same file isn't tried on <video> at its next refused seek; the
+      // next episode, in 1080p SDR, starts on <video> as before.
       engine.prepare(source({}, video), true);
-      expect(engine.activePlayer()).toBe("avplay");
+      expect(engine.switchForSeek(1_200_000)).toBe(false);
       engine.prepare(source(), true);
       expect(engine.activePlayer()).toBe("video");
     }
