@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguage, type Language } from "../src/i18n";
 import {
   DATE_FORMATS,
@@ -99,6 +99,15 @@ describe("date and time formats, as the shared fixture has them", () => {
     }
   });
 
+  it("writes Japanese's Automatic with the year first", () => {
+    setLanguage("ja");
+    for (const c of fixture.automaticJapanese) {
+      for (const form of FORMS) {
+        expect([c.date, form, writeDate(day(c.date), form, "auto")]).toEqual([c.date, form, (c as Record<string, string>)[form]]);
+      }
+    }
+  });
+
   it("writes times on the clock picked, else the device's", () => {
     for (const c of fixture.times as { language?: string; format: string; device24: boolean; time: string; out: string }[]) {
       setLanguage((c.language ?? "en") as Language);
@@ -106,6 +115,14 @@ describe("date and time formats, as the shared fixture has them", () => {
       const at = new Date(2026, 11, 5, h, m);
       const written = writeTime(at, uses24Hours(c.device24, c.format as TimeFormat));
       expect([c.language, c.format, c.device24, c.time, written]).toEqual([c.language, c.format, c.device24, c.time, c.out]);
+    }
+  });
+
+  it("writes a 12-hour time in Chinese and Japanese with their own words first", () => {
+    for (const c of fixture.twelveHourWords) {
+      setLanguage(c.language as Language);
+      const [h, m] = c.time.split(":").map(Number);
+      expect([c.language, c.time, writeTime(new Date(2026, 11, 5, h, m), false)]).toEqual([c.language, c.time, c.out]);
     }
   });
 
@@ -163,6 +180,13 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("5 Ara 2026");
     setLanguage("zh-CN");
     expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12月 5");
+    // Its whole month's name is another ("十二月"): a date writes the number either way.
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");
+    // Japanese names a month by its number, as Chinese does.
+    setLanguage("ja");
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");
+    expect(writeDate(day("2026-12-05"), "full", "mdy")).toBe("12月 5, 2026");
+    expect(writeDate(day("2026-12-05"), "weekday", "dmy-dots")).toBe("土 05.12.");
     // Korean writes the month as its number, as Chinese does, and its own order on Automatic.
     setLanguage("ko");
     expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12월 5");
@@ -171,5 +195,33 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "long", "auto")).toBe("2026년 12월 5일");
     expect(writeDate(day("2026-12-05"), "short", "auto")).toBe("12월 5일");
     expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12월 5일 (토)");
+  });
+
+  it("names Chinese's and Japanese's months by their number on an engine without their data", async () => {
+    const real = Intl.DateTimeFormat;
+    // An engine that writes English for Japanese, as one without its data does; fresh modules, whose
+    // formats aren't kept from the tests before.
+    Intl.DateTimeFormat = function (_locales?: string | string[], options?: Intl.DateTimeFormatOptions) {
+      return new real("en", options);
+    } as unknown as typeof Intl.DateTimeFormat;
+    vi.resetModules();
+    try {
+      const i18n = await import("../src/i18n");
+      const dates = await import("../src/i18n/dates");
+      i18n.setLanguage("ja");
+      expect(dates.writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3月 2026");
+      i18n.setLanguage("zh-TW");
+      expect(dates.writeDate(day("2026-03-05"), "short", "mdy")).toBe("3月 5");
+    } finally {
+      Intl.DateTimeFormat = real;
+    }
+  });
+
+  it("writes Japanese's Automatic as Japanese does: the year first, then the month and the day", () => {
+    setLanguage("ja");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("2026年12月5日");
+    expect(writeDate(day("2026-12-05"), "long", "auto")).toBe("2026年12月5日");
+    expect(writeDate(day("2026-12-05"), "short", "auto")).toBe("12月5日");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12月5日(土)");
   });
 });

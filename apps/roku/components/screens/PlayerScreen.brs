@@ -1392,7 +1392,7 @@ sub broken()
         text = t("player.errors.unplayable")
         if m.info <> invalid
             reason = httpSentence(m.info.reason)
-            if reason <> "" then text = text + " " + reason
+            text = i18nJoinSentences(text, reason)
         end if
         notice(t("player.errors.cantPlay"), text, ["back"])
         return

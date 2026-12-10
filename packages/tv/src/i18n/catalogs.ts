@@ -5,7 +5,7 @@
  * here and as a file in every language's folder; the test
  * (test/i18n.test.ts) fails on one left out.
  *
- * All nine languages are in the app's script, a TV app's files being on
+ * All ten languages are in the app's script, a TV app's files being on
  * the TV; the build writes them as strings for JSON.parse
  * (build/build-app.mjs), which the TVs' engines read faster than code.
  */
@@ -45,6 +45,15 @@ import frPlayer from "./locales/fr/player.json";
 import frRequests from "./locales/fr/requests.json";
 import frSettings from "./locales/fr/settings.json";
 import frShell from "./locales/fr/shell.json";
+import jaBrowse from "./locales/ja/browse.json";
+import jaCommon from "./locales/ja/common.json";
+import jaFormat from "./locales/ja/format.json";
+import jaLivetv from "./locales/ja/livetv.json";
+import jaOnboarding from "./locales/ja/onboarding.json";
+import jaPlayer from "./locales/ja/player.json";
+import jaRequests from "./locales/ja/requests.json";
+import jaSettings from "./locales/ja/settings.json";
+import jaShell from "./locales/ja/shell.json";
 import koBrowse from "./locales/ko/browse.json";
 import koCommon from "./locales/ko/common.json";
 import koFormat from "./locales/ko/format.json";
@@ -192,6 +201,18 @@ const tr: Words = {
   shell: trShell,
 };
 
+const ja: Words = {
+  browse: jaBrowse,
+  common: jaCommon,
+  format: jaFormat,
+  livetv: jaLivetv,
+  onboarding: jaOnboarding,
+  player: jaPlayer,
+  requests: jaRequests,
+  settings: jaSettings,
+  shell: jaShell,
+};
+
 const ko: Words = {
   browse: koBrowse,
   common: koCommon,
@@ -204,7 +225,7 @@ const ko: Words = {
   shell: koShell,
 };
 
-export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; tr: Words; "zh-CN": Words; "zh-TW": Words; ko: Words } = {
+export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; tr: Words; "zh-CN": Words; "zh-TW": Words; ja: Words; ko: Words } = {
   en,
   fr,
   es,
@@ -213,5 +234,6 @@ export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words
   tr,
   "zh-CN": zhCN,
   "zh-TW": zhTW,
+  ja,
   ko,
 };

@@ -104,6 +104,16 @@ import Testing
         #expect(shown.languages == [.turkish])
     }
 
+    /// A device in Japanese shows Japanese, in the device's own locale.
+    @Test func aJapaneseDeviceLanguageShowsJapanese() async {
+        let shown = Shown()
+        let app = app(settings: freshSettings(), deviceLanguages: { ["it-IT", "ja-JP", "en-US"] },
+                      applyLanguage: { shown.languages.append($0); shown.locales.append($1) })
+        await app.start()
+        #expect(app.language == .japanese && app.locale.identifier == "ja-JP")
+        #expect(shown.languages == [.japanese])
+    }
+
     /// A device in Korean shows Korean, in the device's own locale.
     @Test func aKoreanDeviceLanguageShowsKorean() async {
         let shown = Shown()
@@ -187,6 +197,15 @@ import Testing
         try await app.chooseLanguage(.turkish)
         #expect(app.language == .turkish && app.user?.language == "tr")
         #expect(server.language(profile: 2) == "tr")
+    }
+
+    @Test func japaneseGoesToTheServerAsJa() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        try await app.chooseLanguage(.japanese)
+        #expect(app.language == .japanese && app.user?.language == "ja")
+        #expect(server.language(profile: 2) == "ja")
     }
 
     @Test func koreanGoesToTheServerAsKo() async throws {

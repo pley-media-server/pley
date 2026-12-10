@@ -54,6 +54,34 @@ class DateTimesTest {
         assertEquals(time, chinese.time(LocalTime.of(21, 5)))
     }
 
+    /**
+     * Japanese's Automatic and a 12-hour time in Chinese and Japanese, through the device's ICU,
+     * as packages/tv/test/fixtures/date-format.json has every app write them.
+     */
+    @Test
+    fun icuWritesJapaneseAndChineseAsTheSharedFixtureHasThem() {
+        val here = File("").absoluteFile
+        val file = generateSequence(here) { it.parentFile }
+            .map { File(it, "packages/tv/test/fixtures/date-format.json") }
+            .first { it.isFile }
+        val spec = JSONObject(file.readText())
+        val forms = mapOf("full" to DateForm.Full, "long" to DateForm.Long, "short" to DateForm.Short, "weekday" to DateForm.Weekday)
+        val japanese = DateTimes.writer(Locale.JAPANESE, DateTimeFormats(), region = null, device24 = false)
+        val automatic = spec.getJSONArray("automaticJapanese")
+        for (i in 0 until automatic.length()) {
+            val case = automatic.getJSONObject(i)
+            val date = LocalDate.parse(case.getString("date"))
+            for ((name, form) in forms) assertEquals("$date $name", case.getString(name), japanese.date(date, form))
+        }
+        val times = spec.getJSONArray("twelveHourWords")
+        for (i in 0 until times.length()) {
+            val case = times.getJSONObject(i)
+            val language = case.getString("language")
+            val writer = DateTimes.writer(Locale.forLanguageTag(language), DateTimeFormats(), region = null, device24 = false)
+            assertEquals("$language ${case.getString("time")}", case.getString("out"), writer.time(LocalTime.parse(case.getString("time"))))
+        }
+    }
+
     /** The other languages' times every app writes (packages/tv/test/fixtures/date-format.json), as ICU writes them. */
     @Test
     fun icuWritesTheSharedTimesOfTheOtherLanguages() {

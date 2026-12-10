@@ -1,7 +1,7 @@
 /**
  * The languages the Samsung app is in: English, French, Spanish, German,
  * Polish, Turkish, Chinese (Simplified and Traditional, as
- * {@link supportedLanguage} tells them apart) and Korean.
+ * {@link supportedLanguage} tells them apart), Japanese and Korean.
  *
  * Each language's words are in `locales/<language>/<area>.json`, in the
  * web app's format (nested keys, `{{name}}`, `_one`/`_few`/`_many`/`_other`),
@@ -22,7 +22,7 @@ import { createElement, Fragment, type ComponentChildren, type VNode } from "pre
 import { signal, type ReadonlySignal } from "@preact/signals";
 import { catalogs, type Catalog } from "./catalogs";
 
-export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ko"] as const;
+export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** The globe's mark for a language: its letters ("FR", "KO"), or for Chinese its script ("简", "繁"). */
@@ -137,6 +137,32 @@ export function smallFirst(text: string): string {
 }
 
 /**
+ * `text` ended as a sentence: as it is when it ends in a stop ("." "…" "!"
+ * "?", or Chinese and Japanese's "。" "！" "？"), else with one, "。" after
+ * Chinese or Japanese writing and "." after the rest. The stop follows the
+ * text's own last letter, so a server's English message shown in Japanese
+ * still ends in ".".
+ */
+export function endSentence(text: string): string {
+  if (/[.…!?。！？]$/.test(text)) return text;
+  return /[　-ヿ㐀-鿿＀-￯]$/.test(text) ? `${text}。` : `${text}.`;
+}
+
+/**
+ * Sentences one after another, the empty ones left out: a space between
+ * them, but none after Chinese's or Japanese's "。", "！" or "？", which those
+ * languages write with no space after them.
+ */
+export function joinSentences(...parts: (string | null | undefined | false)[]): string {
+  let out = "";
+  for (const part of parts) {
+    if (!part) continue;
+    out += !out || /[。！？]$/.test(out) ? part : ` ${part}`;
+  }
+  return out;
+}
+
+/**
  * `text` in small letters with Turkish's dotted and dotless i alike, for
  * finding words whatever their case and the language they are in:
  * "İSTANBUL", "Istanbul" and "ıstanbul" are all "istanbul". `toLowerCase`
@@ -157,13 +183,13 @@ export type PluralForm = "one" | "few" | "many" | "other";
  * Turkish "one" is exactly 1; French "one" is 0 to 1.99…; Spanish "one" is
  * 1. French and Spanish say "many" for a whole number of millions
  * (1 000 000, 2 000 000…).
- * Chinese and Korean count nothing: every number takes "other". Polish "one" is
+ * Chinese, Japanese and Korean count nothing: every number takes "other". Polish "one" is
  * exactly 1, "few" a whole number ending in 2 to 4 but not 12 to 14 (2, 24,
  * 102), "many" every other whole number (0, 5, 12, 25), and "other" one
  * with a fraction (1.5).
  */
 export function pluralForm(lang: Language, n: number): PluralForm {
-  if (lang === "zh-CN" || lang === "zh-TW" || lang === "ko") return "other";
+  if (lang === "zh-CN" || lang === "zh-TW" || lang === "ja" || lang === "ko") return "other";
   const abs = Math.abs(n);
   const whole = Math.floor(abs);
   const integer = whole === abs;

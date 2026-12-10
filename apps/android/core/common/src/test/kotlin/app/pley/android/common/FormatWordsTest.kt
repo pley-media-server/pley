@@ -42,7 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, German, Polish, Turkish and Korean. */
+/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, German, Polish, Turkish, Japanese and Korean. */
 @RunWith(RobolectricTestRunner::class)
 class FormatWordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -57,6 +57,7 @@ class FormatWordsTest {
     private val polish = wordsIn("pl")
     private val german = wordsIn("de")
     private val turkish = wordsIn("tr")
+    private val japanese = wordsIn("ja")
     private val korean = wordsIn("ko")
 
     private val counts = listOf(0, 1, 2, 5, 21, 1_000_000)
@@ -253,6 +254,41 @@ class FormatWordsTest {
     }
 
     @Test
+    fun japaneseHasOneFormAndPutsItsCounterRightAfterTheNumber() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), japanese)
+        assertEquals("1シーズン", seasons(1))
+        assertEquals("3シーズン", seasons(3))
+        assertEquals("0話", cardSubtitle(item(ItemKind.Season, leafCount = 0), japanese))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3シーズン, 未視聴6話", tileDescription(show, japanese))
+
+        val now = 1_700_000_000L
+        assertEquals("1分前", formatRelative(now - 60, now, japanese))
+        assertEquals("3分前", formatRelative(now - 180, now, japanese))
+        assertEquals("2時間後", formatRelative(now + 7_200, now, japanese))
+        assertEquals("昨日", formatRelative(now - 86_400, now, japanese))
+        assertEquals("先週", formatRelative(now - 86_400 * 8, now, japanese))
+        assertEquals("1時間12分", spokenDuration(4_320_000, japanese))
+        assertEquals("58分", formatRuntime(3_480_000, japanese))
+        assertEquals("1時間52分", formatRuntime(6_720_000, japanese))
+        assertEquals("残り26分", formatTimeLeft(1_920_000, 3_480_000, japanese))
+        assertEquals("1日1時間", formatUptime(90_000, japanese))
+        assertEquals("S1 · E3", episodeLabel(1, 3, japanese))
+        assertEquals("シーズン2", seasonTitle(null, 2, japanese))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, シーズン2 エピソード5, 残り26分", tileDescription(episode, japanese))
+
+        // Japanese writes a decimal point, as English does.
+        assertEquals('.', japanese.decimalSeparator)
+        assertEquals("1.5 KB", formatBytes(1536, japanese))
+        assertEquals("8.2 Mbps", formatBitrate(8_200_000, japanese))
+        assertEquals("23.976 fps", frameRateLabel(23.976, japanese))
+        val audio = MediaStream(index = 1, kind = StreamKind.Audio, codec = "aac", language = "eng", channels = 2)
+        assertEquals("英語 (AAC ステレオ)", streamLabel(audio, japanese))
+    }
+
+    @Test
     fun koreanCountsWithOneFormAndWritesADecimalPoint() {
         fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), korean)
         assertEquals("시즌 1개", seasons(1))
@@ -292,6 +328,7 @@ class FormatWordsTest {
         assertEquals("Harbor Lights, Ilse Brandt, wysłuchane", tileDescription(book, polish))
         assertEquals("Harbor Lights, Ilse Brandt, zu Ende gehört", tileDescription(book, german))
         assertEquals("Harbor Lights, Ilse Brandt, dinlendi", tileDescription(book, turkish))
+        assertEquals("Harbor Lights, Ilse Brandt, 聴き終わり", tileDescription(book, japanese))
         assertEquals("Harbor Lights, Ilse Brandt, 다 들음", tileDescription(book, korean))
         // A video is still watched.
         assertEquals("Harbor Lights, vu", tileDescription(book.copy(kind = ItemKind.Movie, authors = emptyList()), french))

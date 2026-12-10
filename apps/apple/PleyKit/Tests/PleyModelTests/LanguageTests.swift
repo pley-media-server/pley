@@ -44,7 +44,7 @@ struct LanguageTests {
     }
 
     @Test func theFixtureIsRead() {
-        #expect(Self.fixture.pickLanguage.count == 28 && Self.fixture.pickLanguageWithChoice.count == 16)
+        #expect(Self.fixture.pickLanguage.count == 32 && Self.fixture.pickLanguageWithChoice.count == 18)
     }
 
     @Test func tagsPleyHas() {
@@ -68,6 +68,9 @@ struct LanguageTests {
         #expect(Language.of("tr") == .turkish)
         #expect(Language.of("tr-TR") == .turkish)
         #expect(Language.of("TR_tr") == .turkish)
+        #expect(Language.of("ja") == .japanese)
+        #expect(Language.of("ja-JP") == .japanese)
+        #expect(Language.of("JA_jp") == .japanese)
         #expect(Language.of("ko") == .korean)
         #expect(Language.of("ko-KR") == .korean)
         #expect(Language.of("KO_kr") == .korean)
@@ -78,6 +81,7 @@ struct LanguageTests {
         #expect(Language.ofDevice(["it-IT", "pl-PL", "fr-FR"]) == .polish)
         #expect(Language.ofDevice(["it-IT", "de-DE", "fr-FR"]) == .german)
         #expect(Language.ofDevice(["it-IT", "tr-TR", "fr-FR"]) == .turkish)
+        #expect(Language.ofDevice(["it-IT", "ja-JP", "fr-FR"]) == .japanese)
         #expect(Language.ofDevice(["it-IT", "ko-KR", "fr-FR"]) == .korean)
     }
 
@@ -101,17 +105,45 @@ struct LanguageTests {
         #expect(Language.turkish.short == "TR")
         #expect(Language.turkish.serverCode == "tr")
         #expect(Language.allCases == [.english, .french, .spanish, .german, .polish, .turkish, .simplifiedChinese,
-                                      .traditionalChinese, .korean])
+                                      .traditionalChinese, .japanese, .korean])
     }
 
-    /// Korean comes right after the Chineses, named in itself, its globe's mark in letters as the
+    /// Japanese comes right after Chinese, named in itself, marked by its letters, and the server
+    /// knows it as "ja".
+    @Test func japaneseIsNamedInItselfAndComesAfterChinese() {
+        #expect(Language.japanese.autonym == "日本語")
+        #expect(Language.japanese.short == "JA")
+        #expect(Language.japanese.serverCode == "ja")
+        #expect(Language.japanese.code == "ja")
+        let chinese = Language.allCases.firstIndex(of: .traditionalChinese)
+        #expect(Language.allCases.firstIndex(of: .japanese) == chinese.map { $0 + 1 })
+    }
+
+    /// A sentence ends with a full stop in its own script: "。" after Chinese or Japanese.
+    @Test func aSentenceEndsWithItsOwnFullStop() {
+        #expect(Language.fullStop("サーバーに接続できません") == "サーバーに接続できません。")
+        #expect(Language.fullStop("无法连接服务器") == "无法连接服务器。")
+        #expect(Language.fullStop("接続できません。") == "接続できません。")
+        #expect(Language.fullStop("本当ですか？") == "本当ですか？")
+        #expect(Language.fullStop("Pleyサーバー: Pley") == "Pleyサーバー: Pley.")
+        #expect(Language.fullStop("It stopped") == "It stopped.")
+        // Korean, written with spaces, ends with a dot.
+        #expect(Language.fullStop("응답이 없습니다") == "응답이 없습니다.")
+        #expect(Language.fullStop("Waiting…") == "Waiting…")
+        #expect(Language.fullStop("") == "")
+        // The ranges every app tests: CJK punctuation such as 」 counts, the compatibility
+        // ideographs (U+F900–FAFF), which no other app counts, don't.
+        #expect(Language.fullStop("Pleyが「HTTP 500」") == "Pleyが「HTTP 500」。")
+        #expect(Language.fullStop("\u{F900}") == "\u{F900}.")
+    }
+
+    /// Korean comes last, after Japanese, named in itself, its globe's mark in letters as the
     /// other languages' are, and the server knows it as "ko".
-    @Test func koreanIsNamedInItselfAndComesAfterChinese() {
+    @Test func koreanIsNamedInItselfAndComesLast() {
         #expect(Language.korean.autonym == "한국어")
         #expect(Language.korean.short == "KO")
         #expect(Language.korean.serverCode == "ko")
-        let chinese = Language.allCases.firstIndex(of: .traditionalChinese)
-        #expect(Language.allCases.firstIndex(of: .korean) == chinese.map { $0 + 1 })
+        #expect(Language.allCases.last == .korean)
         #expect(Language.label(.korean, automatic: .french) == "한국어")
     }
 
@@ -124,6 +156,8 @@ struct LanguageTests {
         #expect(Language.locale(of: .german, device: ["de-AT"]).identifier == "de-AT")
         #expect(Language.locale(of: .turkish, device: ["tr-TR"]).identifier == "tr-TR")
         #expect(Language.locale(of: .turkish, device: ["it-IT"]).identifier == "tr")
+        #expect(Language.locale(of: .japanese, device: ["ja-JP"]).identifier == "ja-JP")
+        #expect(Language.locale(of: .japanese, device: ["it-IT"]).identifier == "ja")
         #expect(Language.locale(of: .korean, device: ["ko-KR"]).identifier == "ko-KR")
         #expect(Language.locale(of: .korean, device: ["it-IT"]).identifier == "ko")
         // Times follow the Time format instead (DateFormatTests).
@@ -141,6 +175,7 @@ struct LanguageTests {
         #expect(automatic(.polish) == "Automatycznie (Français)")
         #expect(automatic(.german) == "Automatisch (Français)")
         #expect(automatic(.turkish) == "Otomatik (Français)")
+        #expect(automatic(.japanese) == "自動（Français）")
         #expect(automatic(.korean) == "자동(Français)")
         #expect(Language.label(.spanish, automatic: .french) == "Español")
     }
@@ -166,6 +201,14 @@ struct LanguageTests {
     func turkishCountsTakeTheirForm(_ count: Int, _ words: String) {
         #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .turkish,
                                      locale: Locale(identifier: "tr")) == words)
+    }
+
+    /// Japanese has one form, other, for every count: the counter follows the number, whose
+    /// thousands take a comma.
+    @Test(arguments: zip([1, 2, 0, 1000], ["1本の映画", "2本の映画", "0本の映画", "1,000本の映画"]))
+    func japaneseCountsTakeTheirOneForm(_ count: Int, _ words: String) {
+        #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .japanese,
+                                     locale: Locale(identifier: "ja")) == words)
     }
 
     /// Korean has one form, as Chinese does: the counter follows the number, whatever it is; its

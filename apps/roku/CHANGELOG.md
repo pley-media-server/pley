@@ -10,11 +10,27 @@ describes how they are made.
 
 ### Added
 
+- The app is in Japanese too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Japanese way.
+  Titles, names and channels from your server show in Japanese with every
+  kana and the common kanji (JIS level 1), and with the curly quotes,
+  dashes, accented letters (Ł, ğ, ő), Greek and Cyrillic English shows, in
+  one weight of type.
 - The app is in Korean too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the Korean way.
   Titles, people, channels and profile names from the server show in
   Korean in full, not as empty boxes, in one weight of type: Korean titles
   aren't bold.
+
+### Fixed
+
+- On a 12-hour clock, Chinese writes no space after 下午 or 上午 ("下午9:05"), as
+  the other apps do.
+- A message about requests in Chinese ends in "。", not ".".
+- In Chinese, why a video can't play and what you may still ask for follow
+  "。" with no space.
+- A forced subtitle track whose name says so in Chinese or Japanese ("中文（强制）")
+  isn't called forced a second time.
 
 ## [0.1.20] - 2026-12-10
 

@@ -11,6 +11,12 @@ describes how they are made.
 
 ### Added
 
+- Japanese (`ja`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page, named 日本語 in the language
+  lists. Pick it on your Account page or in Settings → General, or let Pley
+  follow your device's language. Dates are written the Japanese way
+  (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
+  reach the local network.
 - Korean (`ko`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language. On a Mac
@@ -18,8 +24,20 @@ describes how they are made.
 
 ### Fixed
 
+- A message in Chinese that the web app ends with a full stop ends in "。", as
+  on the TV apps.
+- Two sentences in Chinese about a request, such as why it can't be made and
+  what to do, follow one another with no space after "。".
 - HDR video whose file doesn't say its bit depth is 10-bit to the apps and
   to players, as it is to the server.
+- In Chinese, an audiobook's writers and readers, and when you may ask for more
+  movies and seasons, are listed with "、" ("A、B、C"), not "A, B 和 C".
+- Edit details takes genres separated by "、" or "，" as well as by commas.
+- In Chinese, why a request was declined and when you can ask again, and the
+  hint under an age limit set by birthday, follow one another with no space
+  after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even in a
+  browser that has no Chinese names for months, rather than in English.
 
 ## [0.1.25] - 2026-12-10
 

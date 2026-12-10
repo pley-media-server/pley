@@ -8,11 +8,11 @@ function uiFont(weight as string, size as integer) as object
 end function
 
 ' The family the language shown is drawn in: Roboto, or for Chinese Noto
-' Sans SC or TC and for Korean Noto Sans KR, which have its characters
-' where Roboto and the Roku's own font have none (fonts/, cut by
-' scripts/subset-roku-cjk.py: Chinese to the app's words, Korean to all of
-' KS X 1001's Hangul, for the server's titles and names too, in one weight,
-' Medium: i18nFontFile).
+' Sans SC or TC, for Japanese Noto Sans JP and for Korean Noto Sans KR,
+' which have its characters where Roboto and the Roku's own font have none
+' (fonts/, cut to the app's words by scripts/subset-roku-cjk.py; Japanese's
+' and Korean's in one weight, Medium, with the kanji or the Hangul the
+' server's titles and names need: i18nFontFile).
 function uiFontFamily() as string
     return i18nFontFamily(i18nLanguage())
 end function
@@ -29,11 +29,12 @@ function uiFontOf(family as string, weight as string, size as integer) as object
     return font
 end function
 
-' A font for words that may be Chinese or Korean where the language shown
-' isn't, as the language list's 简体中文, 繁體中文 and 한국어: Noto Sans KR
-' for Hangul, which only it has, else Noto Sans SC for Chinese in Roboto's
-' place; each has the Latin characters too. Noto Sans KR has the Chinese
-' languages' names as well, for the list in Korean.
+' A font for words that may be Chinese, Japanese or Korean where the
+' language shown isn't, as the language list's 简体中文, 繁體中文, 日本語 and
+' 한국어: Noto Sans KR for Hangul, which only it has, else Noto Sans SC for
+' Chinese and Japanese in Roboto's place; each has the Latin characters too.
+' Noto Sans KR has the other languages' names as well, for the list in
+' Korean.
 function uiFontFor(text as string, weight as string, size as integer) as object
     family = uiFontFamily()
     if family <> "noto-kr" and i18nHasHangul(text) then return uiFontOf("noto-kr", weight, size)

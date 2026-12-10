@@ -166,10 +166,11 @@ class DateTimeWriter(
     private val skeletons: Skeletons = Skeletons.Jvm,
 ) {
     private val english = locale.language == "en"
-    private val chinese = locale.language == "zh"
+    // Chinese and Japanese write the month as a number ("12月").
+    private val cjk = locale.language == "zh" || locale.language == "ja"
 
-    // Chinese and Korean put a day and its time side by side, without a comma.
-    private val noComma = chinese || locale.language == "ko"
+    // Chinese, Japanese and Korean put a day and its time side by side, without a comma.
+    private val noComma = cjk || locale.language == "ko"
 
     // Other languages' month and weekday names, made once for each writer: a guide or a list writes many.
     private val shortMonth by lazy { DateTimeFormatter.ofPattern("MMM", locale) }
@@ -246,11 +247,11 @@ class DateTimeWriter(
      * Month names as a date says them, not as they stand alone: "MMM" and
      * "MMMM" are the format forms, Polish's "grudnia" where the month alone
      * is "grudzień". Spanish's month has no "de" this way ("5 diciembre
-     * 2026"), and Chinese writes the month as a number ("12月").
+     * 2026"), and Chinese and Japanese write the month as a number ("12月").
      */
     private fun monthName(day: LocalDate, long: Boolean): String = when {
         english -> MONTHS[day.monthValue - 1].let { if (long) it else it.take(3) }
-        chinese -> "${day.monthValue}月"
+        cjk -> "${day.monthValue}月"
         else -> day.format(if (long) longMonth else shortMonth)
     }
 

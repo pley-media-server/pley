@@ -22,6 +22,12 @@
             "value" : "%@ étoiles"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星%@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -73,6 +79,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code PIN de %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のPIN"
           }
         },
         "ko" : {
@@ -194,6 +206,18 @@
             }
           }
         },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@、%lldチャンネル"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -301,6 +325,12 @@
             "value" : "%@, chargement"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、読み込み中"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -352,6 +382,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, en pause"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、一時停止中"
           }
         },
         "ko" : {
@@ -407,6 +443,12 @@
             "value" : "%@, en lecture"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、再生中"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -458,6 +500,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, regarder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、視聴"
           }
         },
         "ko" : {
@@ -513,6 +561,12 @@
             "value" : "%@. Ajoutez une bibliothèque sur le serveur, ou demandez-en une à son propriétaire."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。サーバーでライブラリを追加するか、所有者に追加を依頼してください。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -566,6 +620,12 @@
             "value" : "%@. Les titres s’affichent ici dès que vos bibliothèques en ont."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。ライブラリに作品が追加されると、ここに表示されます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -617,6 +677,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/%lld"
           }
         },
         "ko" : {
@@ -733,6 +799,18 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld pour cent"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lldパーセント"
                 }
               }
             }
@@ -911,6 +989,18 @@
             }
           }
         },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "星%lld"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -1018,6 +1108,12 @@
             "value" : "À propos de Pley"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pleyについて"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1069,6 +1165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accent"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセント"
           }
         },
         "ko" : {
@@ -1124,6 +1226,12 @@
             "value" : "Ajouter un serveur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーを追加"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1175,6 +1283,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à Ma liste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイリストに追加"
           }
         },
         "ko" : {
@@ -1230,6 +1344,12 @@
             "value" : "Ajouter à une playlist"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリストに追加"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1281,6 +1401,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter aux favoris"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お気に入りに追加"
           }
         },
         "ko" : {
@@ -1336,6 +1462,12 @@
             "value" : "Adresse, par exemple 192.168.1.20"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレス（例：192.168.1.20）"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1387,6 +1519,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Albums"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アルバム"
           }
         },
         "ko" : {
@@ -1442,6 +1580,12 @@
             "value" : "Tous"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1493,6 +1637,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes les chaînes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのチャンネル"
           }
         },
         "ko" : {
@@ -1548,6 +1698,12 @@
             "value" : "Toujours démarrer en tant que"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動時のプロフィール"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1599,6 +1755,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indifférent"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定なし"
           }
         },
         "ko" : {
@@ -1654,6 +1816,12 @@
             "value" : "Apparence"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外観"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1705,6 +1873,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Artistes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーティスト"
           }
         },
         "ko" : {
@@ -1760,6 +1934,12 @@
             "value" : "Croissant"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昇順"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1811,6 +1991,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demandé par : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエストした人：%@"
           }
         },
         "ko" : {
@@ -1866,6 +2052,12 @@
             "value" : "Audio"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1917,6 +2109,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio et sous-titres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声と字幕"
           }
         },
         "ko" : {
@@ -1972,6 +2170,12 @@
             "value" : "Langue audio"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声の言語"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2023,6 +2227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retour au guide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "番組表に戻る"
           }
         },
         "ko" : {
@@ -2078,6 +2288,12 @@
             "value" : "Fond"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "背景"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2129,6 +2345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parcourir par genre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ジャンルから探す"
           }
         },
         "ko" : {
@@ -2184,6 +2406,12 @@
             "value" : "Navigation"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウズ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2235,6 +2463,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
           }
         },
         "ko" : {
@@ -2290,6 +2524,12 @@
             "value" : "Catégorie"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カテゴリー"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2341,6 +2581,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Catégorie : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カテゴリー：%@"
           }
         },
         "ko" : {
@@ -2396,6 +2642,12 @@
             "value" : "Numéro de chaîne"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャンネル番号"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2447,6 +2699,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaînes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャンネル"
           }
         },
         "ko" : {
@@ -2502,6 +2760,12 @@
             "value" : "Choisir une langue"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語を選択"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2553,6 +2817,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリア"
           }
         },
         "ko" : {
@@ -2608,6 +2878,12 @@
             "value" : "Effacer les filtres"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルターをクリア"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2659,6 +2935,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer les recherches récentes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の検索をクリア"
           }
         },
         "ko" : {
@@ -2714,6 +2996,12 @@
             "value" : "Fermer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2765,6 +3053,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Collection"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コレクション"
           }
         },
         "ko" : {
@@ -2820,6 +3114,12 @@
             "value" : "Se connecter"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2871,6 +3171,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続行"
           }
         },
         "ko" : {
@@ -2926,6 +3232,12 @@
             "value" : "Impossible de charger cet album"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアルバムを読み込めませんでした"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2977,6 +3289,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger cet artiste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアーティストを読み込めませんでした"
           }
         },
         "ko" : {
@@ -3032,6 +3350,12 @@
             "value" : "Impossible de charger cette personne"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この人物を読み込めませんでした"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3083,6 +3407,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger ce titre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この作品を読み込めませんでした"
           }
         },
         "ko" : {
@@ -3138,6 +3468,12 @@
             "value" : "Impossible de charger votre historique. %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴履歴を読み込めませんでした。%@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3189,6 +3525,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成"
           }
         },
         "ko" : {
@@ -3244,6 +3586,12 @@
             "value" : "Créer la playlist"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリストを作成"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3295,6 +3643,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format de date"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付の形式"
           }
         },
         "ko" : {
@@ -3350,6 +3704,12 @@
             "value" : "Effacer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3401,6 +3761,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer %@ ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を削除しますか？"
           }
         },
         "ko" : {
@@ -3456,6 +3822,12 @@
             "value" : "Supprimer la playlist"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリストを削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3507,6 +3879,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décroissant"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降順"
           }
         },
         "ko" : {
@@ -3562,6 +3940,12 @@
             "value" : "Détails"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3613,6 +3997,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Classe d’appareil : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスクラス：%@"
           }
         },
         "ko" : {
@@ -3668,6 +4058,12 @@
             "value" : "Diagnostic"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "診断"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3719,6 +4115,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disque %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスク%lld"
           }
         },
         "ko" : {
@@ -3774,6 +4176,12 @@
             "value" : "Téléchargement"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3825,6 +4233,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier l’ordre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "順序を編集"
           }
         },
         "ko" : {
@@ -3880,6 +4294,12 @@
             "value" : "Huit"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3931,6 +4351,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Épisodes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エピソード"
           }
         },
         "ko" : {
@@ -3986,6 +4412,12 @@
             "value" : "Bonus"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特典映像"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4037,6 +4469,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favoris"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お気に入り"
           }
         },
         "ko" : {
@@ -4092,6 +4530,12 @@
             "value" : "Filtrer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルター"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4143,6 +4587,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtre : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルター：%@"
           }
         },
         "ko" : {
@@ -4198,6 +4648,12 @@
             "value" : "Filtres"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルター"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4249,6 +4705,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver des sous-titres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を検索"
           }
         },
         "ko" : {
@@ -4304,6 +4766,12 @@
             "value" : "Cinq"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4355,6 +4823,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Police"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォント"
           }
         },
         "ko" : {
@@ -4410,6 +4884,12 @@
             "value" : "Oublier"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4461,6 +4941,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quatre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4"
           }
         },
         "ko" : {
@@ -4516,6 +5002,12 @@
             "value" : "Genre"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ジャンル"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4567,6 +5059,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obtenir un nouveau code"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいコードを取得"
           }
         },
         "ko" : {
@@ -4622,6 +5120,12 @@
             "value" : "Allez sur %@ sur votre téléphone ou votre ordinateur et saisissez ce code, ou scannez le code QR."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スマートフォンかパソコンで%@にアクセスしてこのコードを入力するか、QRコードをスキャンしてください。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4673,6 +5177,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à l’album"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アルバムへ移動"
           }
         },
         "ko" : {
@@ -4728,6 +5238,12 @@
             "value" : "Aller à la page"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページへ移動"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4779,6 +5295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille de la grille"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グリッドのサイズ"
           }
         },
         "ko" : {
@@ -4834,6 +5356,12 @@
             "value" : "Groupes"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4885,6 +5413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porte le nom d’un de vos serveurs, à une autre adresse : ne l’ouvrez que s’il est à vous."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたのサーバーと同じ名前ですが、アドレスが異なります。自分のサーバーである場合のみ開いてください。"
           }
         },
         "ko" : {
@@ -4940,6 +5474,12 @@
             "value" : "Masquées"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4991,6 +5531,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historique"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴履歴"
           }
         },
         "ko" : {
@@ -5046,6 +5592,12 @@
             "value" : "Accueil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホーム"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5097,6 +5649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'apparence de Pley pour vous sur cet appareil. Chaque profil garde la sienne."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスでのPleyの見た目です。プロフィールごとに保存されます。"
           }
         },
         "ko" : {
@@ -5152,6 +5710,12 @@
             "value" : "En cours"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5205,6 +5769,12 @@
             "value" : "Ce programme est terminé."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放送は終了しました。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5256,6 +5826,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elle lit ce que ces filtres trouvent, au fil des changements de la bibliothèque."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリの変化に合わせて、このフィルターに一致するものを再生します。"
           }
         },
         "ko" : {
@@ -5377,6 +5953,18 @@
             }
           }
         },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld件の接続が視聴中です："
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -5484,6 +6072,12 @@
             "value" : "Aller à %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@へジャンプ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5535,6 +6129,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語"
           }
         },
         "ko" : {
@@ -5590,6 +6190,12 @@
             "value" : "Bibliothèques"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5641,6 +6247,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothèque"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリ"
           }
         },
         "ko" : {
@@ -5696,6 +6308,12 @@
             "value" : "Écouter"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聴く"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5747,6 +6365,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Direct"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ"
           }
         },
         "ko" : {
@@ -5802,6 +6426,12 @@
             "value" : "TV en direct"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブTV"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5853,6 +6483,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger la TV en direct"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブTVを読み込めませんでした"
           }
         },
         "ko" : {
@@ -5908,6 +6544,12 @@
             "value" : "La TV en direct n’est pas ouverte à ce profil. Un administrateur peut l’ouvrir dans l’application web de Pley, sous Paramètres → TV en direct."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロフィールではライブTVを利用できません。管理者がPleyのウェブアプリの「設定 → ライブTV」で利用可能にできます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5959,6 +6601,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込み中"
           }
         },
         "ko" : {
@@ -6014,6 +6662,12 @@
             "value" : "Chargement…"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込み中…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6065,6 +6719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verrouillé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロック中"
           }
         },
         "ko" : {
@@ -6120,6 +6780,12 @@
             "value" : "Moi"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイページ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6171,6 +6837,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informations sur le média"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メディア情報"
           }
         },
         "ko" : {
@@ -6226,6 +6898,12 @@
             "value" : "Plus"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6277,6 +6955,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titres similaires"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "似た作品"
           }
         },
         "ko" : {
@@ -6332,6 +7016,12 @@
             "value" : "Autres groupes"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他のグループ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6383,6 +7073,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déplacer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動"
           }
         },
         "ko" : {
@@ -6438,6 +7134,12 @@
             "value" : "Descendre"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下へ移動"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6489,6 +7191,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上へ移動"
           }
         },
         "ko" : {
@@ -6544,6 +7252,12 @@
             "value" : "Montez ou descendez, puis appuyez sur Sélectionner"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上下に移動して、選択ボタンを押してください"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6595,6 +7309,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Films et séries"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "映画とテレビ番組"
           }
         },
         "ko" : {
@@ -6650,6 +7370,12 @@
             "value" : "Films, séries, personnes et musique"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "映画、番組、人物、音楽"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6701,6 +7427,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Musique"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽"
           }
         },
         "ko" : {
@@ -6756,6 +7488,12 @@
             "value" : "Bibliothèques de musique"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽ライブラリ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6807,6 +7545,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mot de passe requis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードが必要"
           }
         },
         "ko" : {
@@ -6868,6 +7612,12 @@
             "value" : "신규"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初回"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6913,6 +7663,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle playlist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいプレイリスト"
           }
         },
         "ko" : {
@@ -6968,6 +7724,12 @@
             "value" : "Titre de la nouvelle playlist"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいプレイリストのタイトル"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7019,6 +7781,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivant"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次へ"
           }
         },
         "ko" : {
@@ -7074,6 +7842,12 @@
             "value" : "À suivre %@ · %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次 %@ · %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7125,6 +7899,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neuf"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "9"
           }
         },
         "ko" : {
@@ -7180,6 +7960,12 @@
             "value" : "Aucun album pour l’instant."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アルバムはまだありません。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7231,6 +8017,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune chaîne pour l’instant. Les chaînes apparaissent ici dès qu’un administrateur ajoute un fournisseur IPTV dans l’application web de Pley."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャンネルはまだありません。管理者がPleyのウェブアプリでIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。"
           }
         },
         "ko" : {
@@ -7286,6 +8078,12 @@
             "value" : "Aucun épisode pour l’instant."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エピソードはまだありません。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7337,6 +8135,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de guide pour cette chaîne"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このチャンネルの番組表はありません"
           }
         },
         "ko" : {
@@ -7392,6 +8196,12 @@
             "value" : "Aucune information pour ce créneau"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この時間の情報はありません"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7443,6 +8253,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun serveur trouvé sur ce réseau. Activez Bonjour dans Paramètres → Réseau du serveur, ou ajoutez-le par son adresse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このネットワーク上にサーバーが見つかりません。サーバーの「設定 → ネットワーク」でBonjourをオンにするか、アドレスで追加してください。"
           }
         },
         "ko" : {
@@ -7498,6 +8314,12 @@
             "value" : "Aucun titre pour l’instant."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラックはまだありません。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7549,6 +8371,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non noté"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未評価"
           }
         },
         "ko" : {
@@ -7604,6 +8432,12 @@
             "value" : "Non vu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未視聴"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7655,6 +8489,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun programme en ce moment"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、番組表に情報はありません"
           }
         },
         "ko" : {
@@ -7710,6 +8550,12 @@
             "value" : "Aucune lecture en cours"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中のものはありません"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7761,6 +8607,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun de ses titres n’est dans vos bibliothèques."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この人物の作品はライブラリにありません。"
           }
         },
         "ko" : {
@@ -7816,6 +8668,12 @@
             "value" : "Rien à lire ici pour l’instant."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここにはまだ再生できるものがありません。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7869,6 +8727,12 @@
             "value" : "En cours de lecture"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7917,6 +8781,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -7975,6 +8845,12 @@
             "value" : "Désactivé"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8026,6 +8902,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン"
           }
         },
         "ko" : {
@@ -8081,6 +8963,12 @@
             "value" : "En cours"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放送中"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8132,6 +9020,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur ce réseau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このネットワーク上"
           }
         },
         "ko" : {
@@ -8187,6 +9081,12 @@
             "value" : "Un"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8238,6 +9138,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開く"
           }
         },
         "ko" : {
@@ -8293,6 +9199,12 @@
             "value" : "Ouvrir %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を開く"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8344,6 +9256,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre sa page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページを開きます"
           }
         },
         "ko" : {
@@ -8399,6 +9317,12 @@
             "value" : "Ouvre sa page. Maintenez pour le retirer."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページを開きます。長押しで削除します。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8450,6 +9374,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre l’artiste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーティストを開きます"
           }
         },
         "ko" : {
@@ -8505,6 +9435,12 @@
             "value" : "Ouvre la collection"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コレクションを開きます"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8556,6 +9492,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre sa page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページを開きます"
           }
         },
         "ko" : {
@@ -8611,6 +9553,12 @@
             "value" : "Ouvre la collection de cette bibliothèque"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このライブラリのコレクションを開きます"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8662,6 +9610,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres chaînes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "他のチャンネル"
           }
         },
         "ko" : {
@@ -8717,6 +9671,12 @@
             "value" : "Code PIN"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8768,6 +9728,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fait partie de"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "収録コレクション"
           }
         },
         "ko" : {
@@ -8823,6 +9789,12 @@
             "value" : "Fait partie de %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に収録"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8874,6 +9846,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時停止"
           }
         },
         "ko" : {
@@ -8929,6 +9907,12 @@
             "value" : "Met en pause"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時停止します"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8980,6 +9964,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生"
           }
         },
         "ko" : {
@@ -9035,6 +10025,12 @@
             "value" : "Lire à partir d’ici"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここから再生"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9086,6 +10082,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire depuis le début"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初から再生"
           }
         },
         "ko" : {
@@ -9141,6 +10143,12 @@
             "value" : "Lire l’épisode suivant automatiquement"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のエピソードを自動再生"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9192,6 +10200,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生"
           }
         },
         "ko" : {
@@ -9247,6 +10261,12 @@
             "value" : "Lecture"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9298,6 +10318,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Playlists"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリスト"
           }
         },
         "ko" : {
@@ -9353,6 +10379,12 @@
             "value" : "Contenu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9404,6 +10436,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生します"
           }
         },
         "ko" : {
@@ -9459,6 +10497,12 @@
             "value" : "Reprend la lecture"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生を続けます"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9510,6 +10554,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lit l’album à partir de ce titre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このトラックからアルバムを再生します"
           }
         },
         "ko" : {
@@ -9565,6 +10615,12 @@
             "value" : "Pour : Films et séries"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容：映画とテレビ番組"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9616,6 +10672,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour : Musique"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容：音楽"
           }
         },
         "ko" : {
@@ -9671,6 +10733,12 @@
             "value" : "Pley ne voit pas votre réseau local"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pleyがローカルネットワークにアクセスできません"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9722,6 +10790,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置"
           }
         },
         "ko" : {
@@ -9777,6 +10851,12 @@
             "value" : "Précédent"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前へ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9828,6 +10908,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code QR pour autoriser Pley"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pleyを許可するQRコード"
           }
         },
         "ko" : {
@@ -9883,6 +10969,12 @@
             "value" : "Qualité"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画質"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9934,6 +11026,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "評価する"
           }
         },
         "ko" : {
@@ -9989,6 +11087,12 @@
             "value" : "Recherches récentes"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の検索"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10040,6 +11144,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouté récemment"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近再生"
           }
         },
         "ko" : {
@@ -10095,6 +11205,12 @@
             "value" : "Regardées récemment"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近視聴"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10146,6 +11262,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recharger"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再読み込み"
           }
         },
         "ko" : {
@@ -10201,6 +11323,12 @@
             "value" : "Retirer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10252,6 +11380,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer de l’historique"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴から削除"
           }
         },
         "ko" : {
@@ -10307,6 +11441,12 @@
             "value" : "Retirer de Ma liste"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイリストから削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10358,6 +11498,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer des favoris"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お気に入りから削除"
           }
         },
         "ko" : {
@@ -10413,6 +11559,12 @@
             "value" : "Renommer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前を変更"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10464,6 +11616,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer la playlist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリストの名前を変更"
           }
         },
         "ko" : {
@@ -10519,6 +11677,12 @@
             "value" : "Demandes"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエスト"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10570,6 +11734,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Identique à la langue audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声の言語と同じ"
           }
         },
         "ko" : {
@@ -10625,6 +11795,12 @@
             "value" : "Enregistrer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10676,6 +11852,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer comme playlist intelligente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スマートプレイリストとして保存"
           }
         },
         "ko" : {
@@ -10731,6 +11913,12 @@
             "value" : "Rechercher"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10782,6 +11970,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La recherche a échoué. %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索に失敗しました。%@"
           }
         },
         "ko" : {
@@ -10837,6 +12031,12 @@
             "value" : "Recherchez des films, des séries, des personnes et de la musique."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "映画、番組、人物、音楽を検索できます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10888,6 +12088,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Relance la recherche"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度検索します"
           }
         },
         "ko" : {
@@ -10943,6 +12149,12 @@
             "value" : "Recherche en cours"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索中"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10994,6 +12206,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索中…"
           }
         },
         "ko" : {
@@ -11049,6 +12267,12 @@
             "value" : "Tout voir"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて表示"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11100,6 +12324,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout voir, %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて表示、%@"
           }
         },
         "ko" : {
@@ -11155,6 +12385,12 @@
             "value" : "Serveurs"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバー"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11206,6 +12442,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paramètres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
           }
         },
         "ko" : {
@@ -11261,6 +12503,12 @@
             "value" : "Sept"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11312,6 +12560,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示"
           }
         },
         "ko" : {
@@ -11367,6 +12621,12 @@
             "value" : "Voir plus"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もっと見る"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11418,6 +12678,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affichées"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示中"
           }
         },
         "ko" : {
@@ -11473,6 +12739,12 @@
             "value" : "Affiche ce qu’on peut en faire"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行できる操作を表示します"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11524,6 +12796,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aléatoire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シャッフル再生"
           }
         },
         "ko" : {
@@ -11579,6 +12857,12 @@
             "value" : "Se connecter à %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@にサインイン"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11630,6 +12914,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se déconnecter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインアウト"
           }
         },
         "ko" : {
@@ -11685,6 +12975,12 @@
             "value" : "Se déconnecter de %@ ?"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@からサインアウトしますか？"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11736,6 +13032,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Six"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6"
           }
         },
         "ko" : {
@@ -11791,6 +13093,12 @@
             "value" : "Taille"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイズ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11842,6 +13150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intelligente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スマート"
           }
         },
         "ko" : {
@@ -11897,6 +13211,12 @@
             "value" : "Trier"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "並べ替え"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11948,6 +13268,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trier par"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "並べ替え"
           }
         },
         "ko" : {
@@ -12003,6 +13329,12 @@
             "value" : "Tri : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "並べ替え：%@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12054,6 +13386,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son uniquement"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声のみ"
           }
         },
         "ko" : {
@@ -12109,6 +13447,12 @@
             "value" : "Langue des sous-titres"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕の言語"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12160,6 +13504,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sous-titres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕"
           }
         },
         "ko" : {
@@ -12215,6 +13565,12 @@
             "value" : "Changer de profil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロフィールを切り替え"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12266,6 +13622,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passe à une autre bibliothèque"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のライブラリに切り替えます"
           }
         },
         "ko" : {
@@ -12321,6 +13683,12 @@
             "value" : "Système reprend votre style de sous-titres défini dans Réglages de l’Apple TV → Accessibilité → Sous-titres et sous-titrage codé. Position ne déplace que les sous-titres texte."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「システム」はApple TVの［設定］→［アクセシビリティ］→［字幕とキャプション］のキャプションスタイルを使用します。「位置」で移動できるのはテキスト字幕のみです。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12372,6 +13740,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La chaîne"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャンネル"
           }
         },
         "ko" : {
@@ -12427,6 +13801,12 @@
             "value" : "Le code expire dans %@."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードの有効期限まで残り%@です。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12478,6 +13858,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Celle du fichier par défaut"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルの既定"
           }
         },
         "ko" : {
@@ -12533,6 +13919,12 @@
             "value" : "Le guide n’en dit pas plus."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "番組表にはこれ以上の情報がありません。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12584,6 +13976,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses titres restent dans vos bibliothèques."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "含まれている作品はライブラリに残ります。"
           }
         },
         "ko" : {
@@ -12639,6 +14037,12 @@
             "value" : "Thème"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テーマ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12690,6 +14094,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trois"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3"
           }
         },
         "ko" : {
@@ -12745,6 +14155,12 @@
             "value" : "Format de l’heure"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時刻の形式"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12796,6 +14212,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイトル"
           }
         },
         "ko" : {
@@ -12851,6 +14273,12 @@
             "value" : "Pour trouver les serveurs chez vous, autorisez Pley dans Réglages → Confidentialité → Réseau local. Vous pouvez toujours ajouter un serveur par son adresse."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自宅のサーバーを見つけるには、［設定］→［プライバシー］→［ローカルネットワーク］でPleyを許可してください。サーバーはアドレスで追加することもできます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12902,6 +14330,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bande-annonce"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予告編"
           }
         },
         "ko" : {
@@ -12957,6 +14391,12 @@
             "value" : "Réessayer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13008,6 +14448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行"
           }
         },
         "ko" : {
@@ -13063,6 +14509,12 @@
             "value" : "Aller à la chaîne"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選局"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13114,6 +14566,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement de la chaîne"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選局中"
           }
         },
         "ko" : {
@@ -13169,6 +14627,12 @@
             "value" : "Chargement de la chaîne…"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選局中…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13220,6 +14684,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deux"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2"
           }
         },
         "ko" : {
@@ -13275,6 +14745,12 @@
             "value" : "Annuler"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元に戻す"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13326,6 +14802,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler le retrait"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除を取り消す"
           }
         },
         "ko" : {
@@ -13381,6 +14863,12 @@
             "value" : "Non vu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未視聴"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13432,6 +14920,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haut et bas changent de chaîne. Sélectionner affiche plus d’options."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上下でチャンネルを変更します。選択ボタンで詳細を表示します。"
           }
         },
         "ko" : {
@@ -13487,6 +14981,12 @@
             "value" : "À suivre"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次に再生"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13538,6 +15038,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser l’ordre du serveur"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの並び順を使う"
           }
         },
         "ko" : {
@@ -13593,6 +15099,12 @@
             "value" : "Utiliser l’ordre des bibliothèques du serveur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの並び順を使う"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13644,6 +15156,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バージョン"
           }
         },
         "ko" : {
@@ -13699,6 +15217,12 @@
             "value" : "Vidéo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "映像"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13750,6 +15274,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affichage"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示"
           }
         },
         "ko" : {
@@ -13805,6 +15335,12 @@
             "value" : "En attente de votre autorisation…"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可を待っています…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13856,6 +15392,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regarder ici à la place"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代わりにここで視聴"
           }
         },
         "ko" : {
@@ -13911,6 +15453,12 @@
             "value" : "Regarder maintenant"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今すぐ視聴"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13962,6 +15510,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴済み"
           }
         },
         "ko" : {
@@ -14017,6 +15571,12 @@
             "value" : "La langue de Pley pour vous, sur tous les appareils où vous vous connectez. Automatique suit la langue de chaque appareil."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインするすべてのデバイスで、あなたに表示されるPleyの言語です。「自動」では各デバイスの言語に従います。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14068,6 +15628,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La langue de Pley sur cet appareil."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスでのPleyの言語です。"
           }
         },
         "ko" : {
@@ -14123,6 +15689,12 @@
             "value" : "Ce que Pley envoie avec chaque demande de lecture"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pleyが再生リクエストごとに送信する情報"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14174,6 +15746,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qui regarde ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誰が視聴しますか？"
           }
         },
         "ko" : {
@@ -14229,6 +15807,12 @@
             "value" : "Année"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14280,6 +15864,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre note"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの評価"
           }
         },
         "ko" : {
@@ -14335,6 +15925,12 @@
             "value" : "Vos serveurs"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたのサーバー"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14388,6 +15984,12 @@
             "value" : "Zéro"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14439,6 +16041,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dans le rôle de %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@役"
           }
         },
         "ko" : {
@@ -14500,6 +16108,12 @@
             "value" : "Enregistrer comme…"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スマートプレイリストとして保存"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14557,6 +16171,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
           }
         },
         "ko" : {
@@ -14618,6 +16238,12 @@
             "value" : "Désactivés"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14671,6 +16297,12 @@
             "value" : "le serveur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバー"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14722,6 +16354,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバー"
           }
         },
         "ko" : {

@@ -225,11 +225,19 @@ public enum DateFormats {
         let parts = calendar(zone).dateComponents([.hour, .minute], from: date)
         let hour = parts.hour ?? 0, minute = parts.minute ?? 0
         if hours24 { return "\(pad2(hour)):\(pad2(minute))" }
-        guard Language.of(locale.identifier) == .english else {
+        let language = Language.of(locale.identifier)
+        guard language == .english else {
             let formatter = DateFormatter()
             formatter.locale = locale
             formatter.timeZone = zone
-            formatter.setLocalizedDateFormatFromTemplate("hmm")
+            switch language {
+            // Chinese and Japanese put the locale's AM or PM word first, as every Pley app does:
+            // the "hmm" template gives Chinese a flexible period ("晚上9:05"), not "下午9:05".
+            // Japanese counts its hours from 0 ("午後0:00").
+            case .simplifiedChinese, .traditionalChinese: formatter.dateFormat = "ah:mm"
+            case .japanese: formatter.dateFormat = "aK:mm"
+            default: formatter.setLocalizedDateFormatFromTemplate("hmm")
+            }
             return formatter.string(from: date)
         }
         let hour12 = hour % 12 == 0 ? 12 : hour % 12
@@ -304,13 +312,13 @@ public enum DateFormats {
         /// The other languages' names, from the locale. A month's name is
         /// the day and month written together, without the day: that keeps
         /// Polish's "grudnia", the month's name as a date says it, where
-        /// the month alone is "grudzień". Chinese and Korean name a month
-        /// by its number ("12月", "12월"), which taking the digits out would
-        /// lose, so theirs is written whole.
+        /// the month alone is "grudzień". Chinese, Japanese and Korean name a
+        /// month by its number ("12月", "12월"), which the digits' filter
+        /// would lose, so theirs is written whole.
         static func local(_ locale: Locale, zone: TimeZone) -> DateWords {
             let calendar = DateFormats.calendar(zone)
             let monthMark: String? = switch Language.of(locale.identifier) {
-            case .simplifiedChinese, .traditionalChinese: "月"
+            case .simplifiedChinese, .traditionalChinese, .japanese: "月"
             case .korean: "월"
             default: nil
             }

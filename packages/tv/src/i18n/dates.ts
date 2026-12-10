@@ -97,17 +97,18 @@ export function uses24Hours(device24: boolean, format: TimeFormat = timeFormat.v
 }
 
 /**
- * A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one,
- * with the language's words for the half of the day (format.clock): Korean
- * and Chinese put theirs first, as the other apps write them: "오후 9:05",
- * "下午9:05".
+ * A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one, in
+ * the words of the language shown (`format.clock`: "午後9:05" in Japanese,
+ * "下午9:05" in Chinese, "오후 9:05" in Korean, as the other apps write
+ * them). Japanese counts its hours from 0, as its clocks do: noon is
+ * "午後0:00".
  */
 export function writeTime(date: Date, hours24: boolean): string {
   const h = date.getHours();
   const m = pad2(date.getMinutes());
   if (hours24) return `${pad2(h)}:${m}`;
-  const time = `${h % 12 === 0 ? 12 : h % 12}:${m}`;
-  return h < 12 ? t("format.clock.am", { time }) : t("format.clock.pm", { time });
+  const h12 = h % 12 === 0 && currentLanguage() !== "ja" ? 12 : h % 12;
+  return t(h < 12 ? "format.clock.am" : "format.clock.pm", { time: `${h12}:${m}` });
 }
 
 const AUTOMATIC: Record<DateForm, Intl.DateTimeFormatOptions> = {
@@ -161,9 +162,18 @@ const ENGLISH: DateWords = {
  */
 const localWords: DateWords = {
   month(date, long) {
+    // Chinese, Japanese and Korean name a month by its number, "12月",
+    // "12월", as Android and Apple write it: their catalogs' monthNumber adds
+    // the word to the number, where the others' is the number alone. Not as
+    // Intl does, whose whole name may be another ("十二月"), and which writes
+    // English ("Dec") on an engine without their data.
     const number = String(date.getMonth() + 1);
     const numbered = t("format.date.monthNumber", { number });
     if (numbered !== number) return numbered;
+    // Another that names it by its number is written as Intl writes the
+    // month alone, short: the day's digits can't be taken out of it.
+    const alone = formatDate(date, { month: "short" });
+    if (/\d/.test(alone)) return alone;
     const written = formatDate(date, { day: "numeric", month: long ? "long" : "short" });
     // Spanish writes "5 de diciembre": the "de" goes with the day.
     return written.replace(/\d+/g, "").replace(/^[\s.,]+|[\s,]+$/g, "").replace(/^de\s+/, "");

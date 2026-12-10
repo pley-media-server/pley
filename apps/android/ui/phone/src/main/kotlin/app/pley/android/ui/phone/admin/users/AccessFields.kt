@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.pley.android.common.joinSentences
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
@@ -386,7 +387,10 @@ private fun limitHint(access: AccessChoice, systems: RatingSystems?, ratingFor: 
     val end = birthMonth?.let(::birthdayLimitEnd)
     if (maxAge == null || born == null || end == null) return limit
     val locale = shownLocale()
-    return limit + " " + stringResource(R.string.admin_users_limit_hint_birthday, monthName(born.monthValue, locale), monthAndYear(end, locale))
+    return joinSentences(
+        limit,
+        stringResource(R.string.admin_users_limit_hint_birthday, monthName(born.monthValue, locale), monthAndYear(end, locale)),
+    )
 }
 
 /**

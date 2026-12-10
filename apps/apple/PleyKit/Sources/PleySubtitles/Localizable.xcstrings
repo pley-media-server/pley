@@ -22,6 +22,12 @@
             "value" : "%@ s"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@秒"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",

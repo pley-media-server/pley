@@ -337,6 +337,8 @@ sub test_content_names_subtitles()
     tkEqual(contentSubtitleName({ title: "English (Forced)", forced: true }, "eng"), "English (Forced)", "said once")
     tkEqual(contentSubtitleName({ title: "FORCED", forced: true }, "eng"), "FORCED")
     tkEqual(contentSubtitleName({ title: "Forcedly", forced: true }, "eng"), "Forcedly (Forced)")
+    tkEqual(contentSubtitleName({ title: "日本語（強制）", forced: true }, "jpn"), "日本語（強制）", "Japanese's word, said once")
+    tkEqual(contentSubtitleName({ title: "中文（强制）", forced: true }, "chi"), "中文（强制）", "Simplified Chinese's")
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Unknown")
     tkEqual(contentSubtitleName({ forced: true }, "und"), "Forced")
 end sub

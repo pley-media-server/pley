@@ -10,7 +10,13 @@ describes how they are made.
 
 ### Added
 
+- Japanese, for the server picker, downloads and notifications.
 - Korean, for the server picker, downloads and notifications.
+
+### Fixed
+
+- A notification in Chinese that gives the server's reason ends in "。", not
+  ".".
 
 ## [0.1.15] - 2026-12-10
 

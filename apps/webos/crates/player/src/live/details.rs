@@ -485,6 +485,12 @@ mod tests {
                 "Geçmeli video aşamalı videoya dönüştürülür.",
             ),
             (
+                Language::Ja,
+                "このテレビはHEVC 12ビットの映像を再生できません。",
+                "このテレビはTrueHDの音声を再生できません。",
+                "インターレース映像をプログレッシブに変換しています。",
+            ),
+            (
                 Language::Ko,
                 "이 TV는 HEVC 12비트 비디오를 재생하지 못합니다.",
                 "이 TV는 TrueHD 오디오를 재생하지 못합니다.",

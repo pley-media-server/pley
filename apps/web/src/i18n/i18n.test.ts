@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { formatBytes, formatDate } from "@/lib/format";
 import {
   currentLocale,
+  endSentence,
+  joinPhrases,
+  joinSentences,
   i18n,
   LANGUAGES,
   languageMark,
@@ -9,6 +12,7 @@ import {
   setDeviceLanguage,
   setLanguage,
   supportedLanguage,
+  writtenInCjk,
 } from ".";
 
 const files = import.meta.glob<{ default: unknown }>("./locales/*/*.json", { eager: true });
@@ -102,6 +106,52 @@ describe("the languages' words", () => {
         .map((path) => path.split("/").pop())
         .sort();
     for (const language of LANGUAGES) expect(namespaces(language)).toEqual(namespaces("en"));
+  });
+});
+
+describe("endSentence", () => {
+  it("ends Chinese and Japanese with their own full stop, everything else with a dot", () => {
+    expect(endSentence("サーバーに接続できません")).toBe("サーバーに接続できません。");
+    expect(endSentence("无法连接服务器")).toBe("无法连接服务器。");
+    expect(endSentence("接続できません。")).toBe("接続できません。");
+    expect(endSentence("Pleyが「HTTP 500」")).toBe("Pleyが「HTTP 500」。");
+    // Korean writes a dot, as do the Latin words a server sends.
+    expect(endSentence("서버에 연결할 수 없습니다")).toBe("서버에 연결할 수 없습니다.");
+    expect(endSentence("Not found")).toBe("Not found.");
+    expect(endSentence("Done!")).toBe("Done!");
+  });
+});
+
+describe("joinSentences", () => {
+  it("puts no space after Chinese's and Japanese's full stops", () => {
+    expect(joinSentences("リクエストはオフです。", "このサーバーはリクエストを受け付けていません。")).toBe(
+      "リクエストはオフです。このサーバーはリクエストを受け付けていません。",
+    );
+    expect(joinSentences("请求已关闭！", "稍后再试。")).toBe("请求已关闭！稍后再试。");
+    expect(joinSentences("Requests are off.", null, "", "Try later.")).toBe("Requests are off. Try later.");
+    // A server's English message keeps its space before Japanese words.
+    expect(joinSentences("Disk full.", "後でもう一度お試しください。")).toBe("Disk full. 後でもう一度お試しください。");
+    expect(joinSentences()).toBe("");
+  });
+});
+
+describe("joinPhrases", () => {
+  it("lists with 、 after Chinese and Japanese, with commas after the rest", () => {
+    expect(joinPhrases(["映画が3日後", "シーズンが明日"])).toBe("映画が3日後、シーズンが明日");
+    expect(joinPhrases(["3天后 再请求电影", "明天 再请求剧季"])).toBe("3天后 再请求电影、明天 再请求剧季");
+    expect(joinPhrases(["more movies in 3 days", null, "more seasons tomorrow"])).toBe(
+      "more movies in 3 days, more seasons tomorrow",
+    );
+    expect(joinPhrases([])).toBe("");
+  });
+});
+
+describe("writtenInCjk", () => {
+  it("finds Chinese and Japanese writing", () => {
+    expect(writtenInCjk("と")).toBe(true);
+    expect(writtenInCjk("和")).toBe(true);
+    expect(writtenInCjk("and")).toBe(false);
+    expect(writtenInCjk("및")).toBe(false);
   });
 });
 
@@ -206,6 +256,26 @@ describe("pickLanguage", () => {
     }
   });
 
+  it("writes dates and numbers the Japanese way in Japanese, with one form for every count", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["ja-JP", "en-US"], configurable: true });
+    try {
+      await setLanguage("ja");
+      expect(currentLocale()).toBe("ja-JP");
+      expect(document.documentElement.lang).toBe("ja");
+      expect(formatDate("2023-04-01")).toBe("2023年4月1日");
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1.5 MB");
+      expect((1234).toLocaleString(currentLocale())).toBe("1,234");
+      expect(i18n.t("requests.download.progress", { percent: 50 })).toBe("ダウンロード中 50%");
+      // A counter after the number, the same for one and for many.
+      expect(i18n.t("format.episodes", { count: 1 })).toBe("1話");
+      expect(i18n.t("format.episodes", { count: 5 })).toBe("5話");
+      expect(i18n.t("format.seasons", { count: 1234 })).toBe("1,234シーズン");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
   it("writes dates and numbers the Korean way in Korean, and counts in one form", async () => {
     Object.defineProperty(navigator, "languages", { value: ["ko-KR", "en-US"], configurable: true });
     try {
@@ -250,6 +320,10 @@ describe("pickLanguage", () => {
     expect(supportedLanguage("tr-TR")).toBe("tr");
     expect(supportedLanguage("TR_cy")).toBe("tr");
     expect(languageMark("tr")).toBe("TR");
+    expect(supportedLanguage("ja")).toBe("ja");
+    expect(supportedLanguage("ja-JP")).toBe("ja");
+    expect(supportedLanguage("JA_jp")).toBe("ja");
+    expect(languageMark("ja")).toBe("JA");
     expect(supportedLanguage("ko")).toBe("ko");
     expect(supportedLanguage("ko-KR")).toBe("ko");
     expect(supportedLanguage("KO_kr")).toBe("ko");

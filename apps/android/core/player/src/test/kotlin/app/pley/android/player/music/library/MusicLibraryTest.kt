@@ -633,43 +633,88 @@ class MusicLibraryTest {
     }
 
     @Test
+    fun aJapanesePlaylistNamedFromAParticleIsFoundWhole() = runTest {
+        source.found = emptyList()
+        source.audioPlaylists = listOf(
+            PlaylistSummary(9, "じめて日記", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(7, "はじめて", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(11, "夜のドライブ", PlaylistKind.Audio, itemCount = 2),
+        )
+        // "は" is the name's first letter, not a particle: はじめて, not a playlist holding じめて.
+        library.selectionFor("プレイリスト はじめて")
+        assertEquals(7L, source.opened.last())
+        // The name without a particle before it is found when a playlist is titled so.
+        library.selectionFor("プレイリストから夜のドライブ")
+        assertEquals(11L, source.opened.last())
+        // Never by a part of its title: "じめて" alone doesn't find じめて日記.
+        source.audioPlaylists = listOf(PlaylistSummary(9, "じめて日記", PlaylistKind.Audio, itemCount = 2))
+        assertNull(library.selectionFor("プレイリストはじめて"))
+    }
+
+    @Test
     fun aPlaylistSaidIsItsNameAlone() {
-        assertEquals(listOf("Night Drive"), playlistNames("my Night Drive playlist"))
-        assertEquals(listOf("Night Drive"), playlistNames("Playlist Night Drive"))
-        assertEquals(listOf("road trip"), playlistNames("ma liste de lecture road trip"))
-        assertEquals(listOf("road trip"), playlistNames("mis lista road trip"))
+        fun named(said: String) = playlistNamed(said)?.name
+        assertEquals("Night Drive", named("my Night Drive playlist"))
+        assertEquals("Night Drive", named("Playlist Night Drive"))
+        assertEquals("road trip", named("ma liste de lecture road trip"))
+        assertEquals("road trip", named("mis lista road trip"))
         // Polish says the word as the sentence needs it.
-        assertEquals(listOf("Night Drive"), playlistNames("moją playlistę Night Drive"))
-        assertEquals(listOf("road trip"), playlistNames("mojej playlisty road trip"))
-        assertEquals(listOf("road trip"), playlistNames("listę odtwarzania road trip"))
-        assertEquals(listOf("road trip"), playlistNames("mojej listy odtwarzania road trip"))
-        assertEquals(listOf("Night Drive"), playlistNames("swoją listę Night Drive"))
-        assertEquals(listOf("Night Drive"), playlistNames("meine Playlist Night Drive"))
-        assertEquals(listOf("road trip"), playlistNames("die Wiedergabeliste road trip"))
-        assertEquals(listOf("Night Drive"), playlistNames("meiner Playlist Night Drive"))
+        assertEquals("Night Drive", named("moją playlistę Night Drive"))
+        assertEquals("road trip", named("mojej playlisty road trip"))
+        assertEquals("road trip", named("listę odtwarzania road trip"))
+        assertEquals("road trip", named("mojej listy odtwarzania road trip"))
+        assertEquals("Night Drive", named("swoją listę Night Drive"))
+        assertEquals("Night Drive", named("meine Playlist Night Drive"))
+        assertEquals("road trip", named("die Wiedergabeliste road trip"))
+        assertEquals("Night Drive", named("meiner Playlist Night Drive"))
         // Turkish says the word after the name, with its ending, and may say "called" between them.
-        assertEquals(listOf("Night Drive"), playlistNames("Night Drive çalma listemi"))
-        assertEquals(listOf("road trip"), playlistNames("benim road trip çalma listem"))
-        assertEquals(listOf("Night Drive"), playlistNames("Night Drive adlı çalma listesini"))
-        assertEquals(listOf("Yol Şarkıları"), playlistNames("Yol Şarkıları isimli oynatma listemi"))
-        assertEquals(listOf("Night Drive"), playlistNames("Night Drive Çalma Listesi"))
-        assertEquals(listOf("road trip"), playlistNames("road trip playlistimi"))
+        assertEquals("Night Drive", named("Night Drive çalma listemi"))
+        assertEquals("road trip", named("benim road trip çalma listem"))
+        assertEquals("Night Drive", named("Night Drive adlı çalma listesini"))
+        assertEquals("Yol Şarkıları", named("Yol Şarkıları isimli oynatma listemi"))
+        assertEquals("Night Drive", named("Night Drive Çalma Listesi"))
+        assertEquals("road trip", named("road trip playlistimi"))
+        // Japanese writes no space, and says the name before the word, or after it.
+        assertEquals("Night Drive", named("Night Driveのプレイリスト"))
+        assertEquals("夜のドライブ", named("夜のドライブというプレイリスト"))
+        assertEquals("夜のドライブ", named("「夜のドライブ」のプレイリスト"))
+        assertEquals("road trip", named("road trip プレイリスト"))
+        assertEquals("Night Drive", named("プレイリスト Night Drive"))
+        assertNull(named("プレイリスト"))
+        // A particle or a comma after the word isn't the name, and neither is "my" before it.
+        assertEquals("夜のドライブ", named("プレイリスト、夜のドライブ"))
+        assertEquals("夜のドライブ", named("プレイリストを 夜のドライブ"))
+        assertEquals("夜のドライブ", named("プレイリストの「夜のドライブ」"))
+        // A particle right before the name may be the name's first letter: the name is heard whole, and without it.
+        assertEquals(PlaylistSaid("の夜のドライブ", "夜のドライブ"), playlistNamed("プレイリストの夜のドライブ"))
+        assertEquals(PlaylistSaid("から夜のドライブ", "夜のドライブ"), playlistNamed("プレイリストから夜のドライブ"))
+        assertEquals(PlaylistSaid("はじめて", "じめて"), playlistNamed("プレイリスト はじめて"))
+        assertEquals(PlaylistSaid("のんびり", "んびり"), playlistNamed("プレイリストのんびり"))
+        assertEquals(PlaylistSaid("はじめて"), playlistNamed("プレイリストは はじめて"))
+        assertEquals("夜のドライブ", named("プレイリスト「夜のドライブ」"))
+        assertEquals("夜のドライブ", named("マイプレイリスト 夜のドライブ"))
+        assertEquals("夜のドライブ", named("私のプレイリスト、夜のドライブ"))
+        assertEquals("夜のドライブ", named("夜のドライブのマイプレイリスト"))
+        assertEquals("夜のドライブ", named("夜のドライブ、というプレイリスト"))
+        assertNull(named("マイプレイリスト"))
+        assertNull(named("プレイリストの"))
+        assertNull(named("プレイリスト、"))
         // Korean says the word after the name too, with or without its ending, and "called" as an ending on the name.
-        assertEquals(listOf("Night Drive"), playlistNames("내 Night Drive 재생목록"))
-        assertEquals(listOf("Night Drive"), playlistNames("Night Drive 플레이리스트를"))
-        assertEquals(listOf("드라이브 음악"), playlistNames("나의 드라이브 음악 재생 목록을"))
-        assertEquals(listOf("Night Drive"), playlistNames("Night Drive라는 재생목록"))
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("내 Night Drive 재생목록"))
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("Night Drive 플레이리스트를"))
+        assertEquals(PlaylistSaid("드라이브 음악"), playlistNamed("나의 드라이브 음악 재생 목록을"))
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("Night Drive라는 재생목록"))
         // "Called" is 라는 after a vowel and 이라는 after a consonant: a name before 이라는 may end in that 이 or not.
-        assertEquals(listOf("여행 음악이", "여행 음악"), playlistNames("여행 음악이라는 플레이리스트"))
-        assertEquals(listOf("고양이", "고양"), playlistNames("고양이라는 재생목록"))
-        assertEquals(listOf("놀이", "놀"), playlistNames("놀이라는 플레이리스트"))
-        assertEquals(listOf("아이", "아"), playlistNames("아이라는 재생목록"))
-        assertEquals(listOf("이"), playlistNames("이라는 재생목록"))
-        assertEquals(listOf("고양이"), playlistNames("내 고양이 재생목록을"))
+        assertEquals(PlaylistSaid("여행 음악이", "여행 음악"), playlistNamed("여행 음악이라는 플레이리스트"))
+        assertEquals(PlaylistSaid("고양이", "고양"), playlistNamed("고양이라는 재생목록"))
+        assertEquals(PlaylistSaid("놀이", "놀"), playlistNamed("놀이라는 플레이리스트"))
+        assertEquals(PlaylistSaid("아이", "아"), playlistNamed("아이라는 재생목록"))
+        assertEquals(PlaylistSaid("이"), playlistNamed("이라는 재생목록"))
+        assertEquals(PlaylistSaid("고양이"), playlistNamed("내 고양이 재생목록을"))
         // Not a playlist said: nothing to take from it, a name with the word inside it included.
-        assertEquals(emptyList<String>(), playlistNames("Night Drive"))
-        assertEquals(emptyList<String>(), playlistNames("Setlists"))
-        assertEquals(emptyList<String>(), playlistNames("playlist"))
+        assertNull(named("Night Drive"))
+        assertNull(named("Setlists"))
+        assertNull(named("playlist"))
     }
 
     @Test
@@ -993,7 +1038,10 @@ class MusicLibraryTest {
             title = audioPlaylists.firstOrNull { it.id == playlistId }?.title ?: "Night drive",
             kind = PlaylistKind.Audio,
             entries = playlistTracks.mapIndexed { at, id -> PlaylistEntry(at + 1L, tracks.values.flatten().first { it.id == id }) },
-        )
+        ).also { opened += playlistId }
+
+        /** The playlists opened, in order. */
+        val opened = mutableListOf<Long>()
 
         /** The playlist's tracks, in its order. */
         var playlistTracks = listOf(52L, 51L)

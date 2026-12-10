@@ -719,4 +719,11 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
         // Korean has no capitals: the sentence only takes its period.
         #expect(asSentence("다운로드를 저장할 수 없습니다", locale: Locale(identifier: "ko")) == "다운로드를 저장할 수 없습니다.")
     }
+
+    /// Chinese and Japanese end a sentence with their own full stop, "。".
+    @Test func aSentenceEndsWithItsScriptsFullStop() {
+        #expect(asSentence("Pleyサーバーではありません", locale: Locale(identifier: "ja")) == "Pleyサーバーではありません。")
+        #expect(asSentence("PINが違います。", locale: Locale(identifier: "ja")) == "PINが違います。")
+        #expect(asSentence("这不是 Pley 服务器", locale: Locale(identifier: "zh-Hans")) == "这不是 Pley 服务器。")
+    }
 }

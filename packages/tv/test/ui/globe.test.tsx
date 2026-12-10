@@ -136,6 +136,7 @@ describe("the globe on Choose your server", () => {
       "Türkçe",
       "简体中文",
       "繁體中文",
+      "日本語",
       "한국어",
     ]);
     expect(checked()).toEqual(["Automatic (English)"]);
@@ -167,6 +168,7 @@ describe("the globe on Choose your server", () => {
       "Türkçe",
       "简体中文",
       "繁體中文",
+      "日本語",
       "한국어",
     ]);
     expect(checked()).toEqual(["Français"]);
@@ -196,7 +198,7 @@ describe("the globe on Choose your server", () => {
     expect(page.querySelector(".address-entry")).not.toBeNull();
     act(() => void focus.focus(globe()));
     press("ok");
-    expect(rows()).toHaveLength(10);
+    expect(rows()).toHaveLength(11);
     press("back");
     expect(document.querySelector(".side-panel")).toBeNull();
     expect(page.querySelector(".address-entry")).not.toBeNull();
@@ -244,12 +246,29 @@ describe("the globe in Turkish", () => {
   });
 });
 
-describe("the globe in Korean", () => {
-  it("marks it KO, after the Chinese, and draws the screen in it", async () => {
+describe("the globe in Japanese", () => {
+  it("marks it JA, after the Chinese, and draws the screen in it", async () => {
     const { focus, page, press, globe, checked } = await show(<ServersScreen />);
     act(() => void focus.focus(globe()));
     press("ok");
     for (let i = 0; i < 9; i++) press("down");
+    expect(focus.current?.textContent).toBe("日本語");
+    press("ok");
+    expect(currentLanguage()).toBe("ja");
+    expect(globe()!.textContent).toBe("JA");
+    expect(globe()!.getAttribute("aria-label")).toBe("言語を選択, 日本語");
+    expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("サーバーを選択");
+    press("ok");
+    expect(checked()).toEqual(["日本語"]);
+  });
+});
+
+describe("the globe in Korean", () => {
+  it("marks it KO, last in the list, and draws the screen in it", async () => {
+    const { focus, page, press, globe, checked } = await show(<ServersScreen />);
+    act(() => void focus.focus(globe()));
+    press("ok");
+    for (let i = 0; i < 10; i++) press("down");
     expect(focus.current?.textContent).toBe("한국어");
     press("ok");
     expect(currentLanguage()).toBe("ko");

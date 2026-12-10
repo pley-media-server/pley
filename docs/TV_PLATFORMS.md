@@ -450,9 +450,9 @@ also what waits for them, in red while some failed.
 
 ### Language
 
-The app is in English, French, Spanish, German, Polish, Turkish, Chinese and
-Korean ([API.md](API.md#language)): the account's language, else the one picked on
-this TV, else the TV's, else the server's, else English. Simplified and
+The app is in English, French, Spanish, German, Polish, Turkish, Chinese,
+Japanese and Korean ([API.md](API.md#language)): the account's language, else the one
+picked on this TV, else the TV's, else the server's, else English. Simplified and
 Traditional Chinese are separate languages: a `zh-Hans` or plain `zh` tag
 picks 简体中文, `zh-Hant` or a `zh-TW`, `zh-HK` or `zh-MO` tag picks 繁體中文.
 `packages/tv/test/fixtures/language.json` pins that order for both Samsung
@@ -464,7 +464,7 @@ apps.
   by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it, Left and Right don't. OK opens a side panel:
   Automatic, with what that is on this TV (its language, else the
   server's, else English), then English, Français, Español, Deutsch,
-  Polski, Türkçe, 简体中文, 繁體中文 and 한국어, the choice in force checked. A choice shows at once and is kept on the TV
+  Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force checked. A choice shows at once and is kept on the TV
   (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's
   own language comes first, and its Automatic is this choice.
 - **The TV's language:** what Tizen's system information says
@@ -485,7 +485,7 @@ apps.
 - **Settings → Profile → Language:** Automatic, with what that is on
   this TV: the one picked with the globe, else its language, or the
   server's on a TV in a language Pley doesn't have; then English, Français,
-  Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文 and 한국어, each named in itself. A choice is the profile's on all its
+  Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself. A choice is the profile's on all its
   devices (`PUT /api/me/language`). A Pley from before languages keeps no
   account's language (its `GET /api/server` names none, and the route
   answers 404 or 405): there the row is this TV's, as the globe picks it,
@@ -500,19 +500,23 @@ apps.
   TVs' engines have no `Intl.PluralRules`: the plural forms of English,
   French, Spanish, German, Polish and Turkish are written in the app, as
   CLDR has them (Polish has four: `one`, `few`, `many` and `other`; German
-  and Turkish count as English does); Chinese and Korean have only
-  `other`. Chinese and Korean write a month as its number ("12月",
-  "12월") in the Date formats that name it, as their catalogs'
+  and Turkish count as English does); Chinese, Japanese and Korean have
+  only `other`. Chinese, Japanese and Korean write a month as its number
+  ("12月", "12월") in the Date formats that name it, as their catalogs'
   `format.date.monthNumber` says.
 - **Capitals:** the app capitalizes a sentence's first letter, and puts a
   reason inside a sentence with a small one, by the rules of the language
   shown: Turkish's i is İ as a capital, and its I is ı as a small letter.
+- **Full stops:** a message the app ends as a sentence (a server's error,
+  a reason) ends in "。" after Chinese or Japanese writing and in "." after
+  the rest, unless it already ends in a stop.
 - **Letters:** the app packages Roboto's Latin and Latin Extended subsets,
   so Polish's ą, ę, ł, ś and ż and Turkish's ğ, ş and İ are drawn in
-  Roboto like the rest; Chinese and Korean are drawn in the TV's own fonts.
+  Roboto like the rest; Chinese, Japanese and Korean are drawn in the TV's
+  own fonts, the page's `lang` telling it which.
 - **The words** are in `packages/tv/src/i18n/locales/<language>/<area>.json`,
   in the web app's format (`{{name}}`, `_one`, `_few`, `_many`, `_other`),
-  all nine languages in the app's script. A key is typed from the English
+  all ten languages in the app's script. A key is typed from the English
   files, so a wrong one fails the type check; English stands in for a word
   missing elsewhere, and the tests check every language has every word.
 
@@ -542,14 +546,18 @@ instead, [KODI.md](KODI.md)).
   language.
 - **Time format:** Automatic (the TV's own 12- or 24-hour setting,
   `tizen.time.getTimeFormat()`), 24-hour ("21:05") or 12-hour
-  ("9:05 PM"; Korean and Chinese put their word for the half of the day
-  first, "오후 9:05", "下午9:05": each catalog's `format.clock`).
+  ("9:05 PM"). Chinese, Japanese and Korean write the half of the day
+  first, in their own words, as every app does ("下午9:05", "午後9:05",
+  "오후 9:05": each catalog's `format.clock`); Japanese counts its hours
+  from 0, as its clocks do ("午後0:30").
 - **Where they show:** item pages' release dates, requests' days and
   times, Live TV's guide days and programs' times, and the player's
   clock. A date has four forms: with the year ("5 Dec 2026"), with the
   month's whole name ("5 December 2026"), without the year ("5 Dec") and
   with the weekday ("Sat 5 Dec", "Sat 05.12."). Month and weekday names
-  are the language shown's, as a date says them (Polish "5 grudnia").
+  are the language shown's, as a date says them (Polish "5 grudnia");
+  Chinese and Japanese name a month by its number ("12月"). Japanese's
+  Automatic writes the year first ("2026年12月5日", "12月5日(土)").
 - **One rule for every app:** `packages/tv/test/fixtures/date-format.json`
   pins the choices, their order, what each writes and when Automatic
   takes the server's default; the Samsung app's rule is `packages/tv/src/i18n/dates.ts`, and every other app's tests
@@ -649,7 +657,7 @@ its packages into the SDK by hand and it runs on WHPX.
 |---|---|
 | `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)) |
 | `state.ts`, `platform.ts` | What the TV keeps (servers, sign-ins, settings, a per-install id, what requests are for the profile, the language shown last); what the app's shell provides |
-| `i18n/` | The words in English, French, Spanish, German, Polish, Turkish, Chinese and Korean, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
+| `i18n/` | The words in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
 | `requests.ts` | Requests' words and rules: badges, a title's one main action, the season picker, stages, what may be done to a request, the server's answers |
 | `ui/focus.ts`, `ui/input.ts`, `ui/keys.ts` | Focus, remote keys, a pointer and its wheel |
 | `ui/themes.ts`, `ui/theme.css` | The themes and accents from `packages/themes/themes.json`, as the app's colors; the styles that draw in them |
@@ -1086,7 +1094,7 @@ and the music's reports share one queue, which the switch waits up to
 
 ### Language
 
-The native app is in English, French, Spanish, German, Polish, Turkish, Chinese and Korean, in the language
+The native app is in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, in the language
 [API.md](API.md#language) describes: the account's, else the one picked on
 this TV, else the TV's own when Pley has it, else the server's, else
 English (`packages/tv/test/fixtures/language.json` pins the order for both
@@ -1095,8 +1103,8 @@ Samsung apps). Simplified and Traditional Chinese are separate languages:
 `zh-MO` tag picks 繁體中文. The app ships Roboto with its Latin and Latin
 Extended letters in one file a weight (`shared/res/fonts`, made by
 `scripts/fonts.py`), so Polish's ą, ę, ł, ś and ż and Turkish's ğ, ı, İ and ş are
-drawn in Roboto like the rest; Chinese and Korean are drawn in the TV's
-own fonts.
+drawn in Roboto like the rest; Chinese, Japanese and Korean are drawn in the TV's own
+fonts.
 
 Choose your server and typing an address have a small globe at the bottom
 right, the sign-in code at the top right on the logo's line, as the web
@@ -1104,7 +1112,7 @@ Samsung app has it (`ButtonKind.Small`: 32 tall, no fill until focused),
 naming the language shown by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it. OK opens a side
 panel: "Automatic (English)" (the TV's language where Pley has it, else
 the server's, else English), then English, Français, Español, Deutsch,
-Polski, Türkçe, 简体中文, 繁體中文 and 한국어, the choice in force checked. A choice shows at once, the screen drawn again in
+Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force checked. A choice shows at once, the screen drawn again in
 it with the globe focused and an address being typed kept, and is kept in
 the TV's preferences (`pley.deviceLanguage`); Automatic forgets it. Signed
 in, an account's own language comes first, and its Automatic is this
@@ -1119,7 +1127,7 @@ the next page, which the profile brings its own language to.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文 and 한국어, each in itself. Choosing
+Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each in itself. Choosing
 one sends `PUT /api/me/language`, and the app shows it once the server has
 it. A Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -1133,7 +1141,8 @@ Words drawn in capitals (Home's banner label, Live TV's badges and the
 guide's headings) and a message's first letter take the language shown's
 capitals (`Strings.Capitals`), so Turkish's i is İ; codes, codecs,
 addresses and file extensions are cased and compared without a culture,
-as the app runs in the language shown's.
+as the app runs in the language shown's. A message made a sentence ends in
+"。" after Chinese or Japanese writing and in "." after the rest.
 
 Settings → Profile has Date format and Time format right after Language,
 kept in the TV's preferences (`pley.settings`) rather than with the account.
@@ -1151,7 +1160,9 @@ of its language), and keeps the TV's own 12- or 24-hour clock
 (`SystemSettings.LocaleTimeFormat24HourEnabled`, else the language's).
 Chinese writes the month first in every form ("11月 4", "周六 11月 1"), as
 item pages do; Turkish writes the weekday last ("1 Kas Cmt") and its 12-hour
-mark first ("ÖS 9:05"); Korean writes the year first ("2026년 11월 1일"), the
+mark first ("ÖS 9:05"), and Japanese the year first with its counters
+("2026年11月1日", "11月1日(土)") and its 12-hour mark before the time
+("午後9:05", noon "午後0:00"); Korean writes the year first ("2026년 11월 1일"), the
 weekday after the day ("11월 1일 (토)"), the month as its number in the
 formats that name it ("1 11월 2026") and its 12-hour mark first ("오후 9:05"),
 as Android does. Korean's 오전 and 오후 are its catalog's `format.clock`,
@@ -1171,11 +1182,11 @@ catalogs (i18next's: nested keys, `{{name}}` for values, `_one`, `_few`,
 `Strings` (`Strings.T("signin.servers.title")`, `Strings.Count(key, n)`).
 JSON rather than .NET's resx: the same files and format as the rest of
 Pley, so the web app's words carry over as they are, plurals by CLDR's
-rules, which resx has no form for (Chinese and Korean have only `other`; Polish has
+rules, which resx has no form for (Chinese, Japanese and Korean have only `other`; Polish has
 `one`, `few`, `many` and `other`), and no satellite assemblies to package.
 A word a language lacks shows in English. The Core's tests hold every
 language to English's keys, its own plural forms and the same values,
-French, Spanish, German, Polish, Turkish and Korean to their punctuation.
+French, Spanish, German, Polish, Turkish, Japanese and Korean to their punctuation.
 
 ### Appearance
 
