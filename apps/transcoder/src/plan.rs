@@ -1072,7 +1072,9 @@ impl Plan {
                             .gpu_pipelines
                             .iter()
                             .filter(|p| hdr.is_none() || p.accel == HwAccel::Nvenc || p.main10.contains(&key))
-                            .filter(|p| p.accel != HwAccel::Rkmpp || rga)
+                            // Rockchip's frames come to memory too, for a
+                            // software encoder standing in for MPP's.
+                            .filter(|p| p.accel != HwAccel::Rkmpp || (rga && p.to_memory.contains(&key)))
                             .find(|p| p.accel == encoder.accel && p.codecs.contains(&key))
                             .map_or(Pipeline::Software, |p| match p.accel {
                                 HwAccel::Amf => Pipeline::D3d11 { encode_on_gpu: true },
@@ -1189,11 +1191,8 @@ impl Plan {
                     // takes most of a board's cores at 4K: the job says so,
                     // as the conditions above go.
                     if encoder.accel == HwAccel::Rkmpp && encoder.hardware && hw_decode.is_none() {
-                        let decodes = ff
-                            .caps
-                            .gpu_pipelines
-                            .iter()
-                            .any(|p| p.accel == HwAccel::Rkmpp && p.to_memory.contains(&key));
+                        let rkmpp = ff.caps.gpu_pipelines.iter().find(|p| p.accel == HwAccel::Rkmpp);
+                        let decodes = rkmpp.is_some_and(|p| p.to_memory.contains(&key));
                         let why = if !hardware_decoding {
                             "hardware decoding is off".to_owned()
                         } else if deinterlace {
@@ -1212,6 +1211,8 @@ impl Plan {
                             "the tone mapper reads its HDR10+ metadata, which only FFmpeg's decoder brings".to_owned()
                         } else if reshaped_on_cpu {
                             "tonemapx reshapes its Dolby Vision profile 5".to_owned()
+                        } else if !decodes && rkmpp.is_some_and(|p| p.codecs.contains(&key)) {
+                            format!("no start-up test showed RGA bringing {key} to memory")
                         } else if !decodes
                             && ff.caps.rockchip_chip_unknown
                             && matches!(key.as_str(), "hevc" | "hevc10" | "vp9" | "vp9-10" | "av1")
@@ -4277,6 +4278,42 @@ mod tests {
             assert!(args.contains("scale_rkrga=w=1920:h=1080") && args.contains("hwdownload"), "{args}");
             assert!(args.contains("-c:v h264_rkmpp"), "{args}");
         }
+    }
+
+    #[test]
+    fn a_software_encoder_standing_in_for_rockchips_gets_frames_it_can_read() {
+        // Straight into its encoder passed, to memory didn't: x264 standing
+        // in for MPP's encoder must never get MPP's frames on the device
+        // (`drm_prime`), at the output's size or a smaller one.
+        let mut ff = rockchip(&["hevc"], &[]);
+        ff.caps.gpu_pipelines[0].to_memory.clear();
+        let mut same_size = media(DynamicRange::Sdr, None);
+        (same_size.streams[0].width, same_size.streams[0].height) = (Some(1920), Some(1080));
+        for media in [media(DynamicRange::Sdr, None), same_size] {
+            let plan = Plan::build(&request(), &media, &ff, None).unwrap();
+            let ctx = ArgsContext {
+                input: Path::new("/media/movie.mkv"),
+                encoder: Some(&ff.caps.encoders[1]),
+                relative_split_times: true,
+                preset: None,
+                shader_cache: None,
+            };
+            let args: Vec<String> =
+                plan.ffmpeg_args(&ctx, 0, 2).iter().map(|a| a.to_string_lossy().into_owned()).collect();
+            let args = args.join(" ");
+            assert!(args.contains("-c:v libx264"), "{args}");
+            assert!(!args.contains("drm_prime") || args.contains("hwdownload"), "{args}");
+            let said = plan.video_plan(&media, Some(&ff.caps.encoders[1])).unwrap();
+            assert_eq!(said.decoder.as_deref(), Some("cpu"));
+            // So the CPU decodes for MPP's encoder too, and the job says
+            // which test failed, even where MPP can't read the device tree.
+            let v = plan.video.as_ref().unwrap();
+            assert_eq!((v.pipeline, v.hw_decode.as_deref()), (Pipeline::Software, None));
+            assert_eq!(cpu_decoding(&plan).as_deref(), Some("no start-up test showed RGA bringing hevc to memory"));
+        }
+        ff.caps.rockchip_chip_unknown = true;
+        let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        assert_eq!(cpu_decoding(&plan).as_deref(), Some("no start-up test showed RGA bringing hevc to memory"));
     }
 
     /// Why the job says the CPU decodes for Rockchip's encoder, if it does.
