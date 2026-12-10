@@ -300,7 +300,11 @@ class MusicLibrary(
         val said = query.trim()
         // "Play the album Night Drive" is the album, before a playlist of that name or an artist whose name holds it.
         if (spoken == null) focused(focus, said)?.let { return it }
-        val names = (listOfNotNull(spoken, said.takeIf { it.isNotEmpty() }) + playlistNames(said)).distinctBy { it.lowercase() }
+        val heard = playlistNames(said)
+        // A name said before 이라는 without its 이 is a guess at where the name ends: it names a playlist exactly or
+        // not at all, as "아" would be held by any title with that syllable.
+        val whole = (listOfNotNull(spoken, said.takeIf { it.isNotEmpty() }) + heard.take(1)).distinctBy { it.lowercase() }
+        val names = (whole + heard).distinctBy { it.lowercase() }
         // The profile's own playlists first: the search doesn't list them, and "my Road Trip playlist" names one exactly.
         val playlists = try {
             musicPlaylists()
@@ -318,7 +322,7 @@ class MusicLibrary(
             ItemKind.Audiobook -> selection(MusicId.Book(best.id))
             ItemKind.Album -> selection(MusicId.Album(best.id))
             ItemKind.Track -> selection(MusicId.Track(best.id))
-            else -> names.firstNotNullOfOrNull { name -> playlists.firstOrNull { it.title.contains(name, ignoreCase = true) } }?.let { selection(MusicId.Playlist(it.id)) }
+            else -> whole.firstNotNullOfOrNull { name -> playlists.firstOrNull { it.title.contains(name, ignoreCase = true) } }?.let { selection(MusicId.Playlist(it.id)) }
         }
     }
 
@@ -920,7 +924,8 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
  * Korean's "called" is 라는 after a vowel and 이라는 after a consonant, so
  * a name said before 이라는 may end in that 이 or not: "고양이라는
  * 재생목록" names 고양이, "음악이라는 재생목록" 음악. Both are given, the
- * whole name first, for the playlists to tell.
+ * whole name first, for the playlists to tell; the second names a playlist
+ * only exactly ([MusicLibrary.selectionFor]).
  */
 internal fun playlistNames(said: String): List<String> {
     val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return emptyList()

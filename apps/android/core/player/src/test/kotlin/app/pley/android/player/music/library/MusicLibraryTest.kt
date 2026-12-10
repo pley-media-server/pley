@@ -531,6 +531,20 @@ class MusicLibraryTest {
     }
 
     @Test
+    fun theNameWithoutTheEndingsFirstSyllableNamesAKoreanPlaylistOnlyExactly() = runTest {
+        source.found = emptyList()
+        source.audioPlaylists = listOf(
+            PlaylistSummary(7, "아침 음악", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(9, "여행", PlaylistKind.Audio, itemCount = 2),
+        )
+        // "아" is held by "아침 음악", but it is only a guess at the name: nothing plays.
+        assertNull(library.selectionFor("아이라는 재생목록"))
+        // The whole name still finds a playlist that holds it.
+        source.audioPlaylists = source.audioPlaylists + PlaylistSummary(10, "아이 노래", PlaylistKind.Audio, itemCount = 2)
+        assertEquals("아이 노래", library.selectionFor("아이라는 재생목록")!!.title)
+    }
+
+    @Test
     fun aSpokenRequestForAnArtistAnAlbumOrATrackPlaysOneOfThatKind() = runTest {
         // The server's closest match is an album; then a track, then the artist.
         source.found = listOf(album(55, "Second Tide"), track(52, 50), ARTIST)
