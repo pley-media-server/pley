@@ -15,7 +15,8 @@ describes how they are made.
   a request couldn't be sent, and every page, named 日本語 in the language
   lists. Pick it on your Account page or in Settings → General, or let Pley
   follow your device's language. Dates are written the Japanese way
-  (2026年12月10日, 午後3:05).
+  (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
+  reach the local network.
 
 ### Fixed
 
