@@ -86,6 +86,18 @@ fn turkish_tags_pick_turkish() {
 }
 
 #[test]
+fn korean_tags_pick_korean() {
+    for tag in ["ko", "ko-KR", "ko_KR", "KO", "ko_KR.UTF-8", "ko-Kore-KR"] {
+        assert_eq!(supported(Some(tag)), Some(Language::Ko), "{tag}");
+    }
+    assert_eq!(of_system(Some("en"), &["ko-KR".into()]), Language::Ko);
+    assert_eq!(pick(None, None, Some("ko"), &["it-IT".into()]), Language::Ko);
+    assert_eq!((Language::Ko.code(), Language::Ko.name(), Language::Ko.letters()), ("ko", "한국어", "KO"));
+    // Korean comes last in the lists, after the Chinese ones.
+    assert_eq!(Language::ALL.last(), Some(&Language::Ko));
+}
+
+#[test]
 fn turkish_capitals_keep_the_dotted_and_the_dotless_i_apart() {
     use crate::case::{lower_in, upper_in};
     assert_eq!(upper_in(Language::Tr, "Diğer gruplar"), "DİĞER GRUPLAR");
@@ -233,6 +245,23 @@ fn french_spanish_polish_german_and_turkish_are_punctuated_as_they_write() {
 }
 
 #[test]
+fn korean_is_punctuated_as_it_writes() {
+    // Korean quotes “so”, writes … for three points, and hangs no particle on a value that goes in
+    // ("{{name}}을"): whether the value ends in a vowel or a consonant picks the particle, which
+    // the words can't know.
+    for (key, text) in &words_of("ko") {
+        assert!(!text.contains(['"', '\'', '„']), "ko {key} quotes as another language does: {text}");
+        assert_eq!(text.matches('“').count(), text.matches('”').count(), "ko {key}: {text}");
+        assert!(!text.contains("..."), "ko {key} writes three points rather than …: {text}");
+        for end in ["}}", "}}”"] {
+            for particle in ['은', '는', '이', '가', '을', '를', '과', '와', '로'] {
+                assert!(!text.contains(&format!("{end}{particle}")), "ko {key}: a particle on a value: {text}");
+            }
+        }
+    }
+}
+
+#[test]
 fn plural_forms_follow_cldr() {
     assert_eq!(plural(Language::En, 0), "other");
     assert_eq!(plural(Language::En, 1), "one");
@@ -289,6 +318,11 @@ fn plural_forms_follow_cldr() {
         assert_eq!(plural(Language::Tr, n), form, "{n}");
     }
     assert_eq!(plural_forms(Language::Tr), &["one", "other"]);
+    // Korean has one form, as Chinese has.
+    for n in [0, 1, 2, 5, 21, 1_000_000, -1] {
+        assert_eq!(plural(Language::Ko, n), "other", "{n}");
+    }
+    assert_eq!(plural_forms(Language::Ko), &["other"]);
 }
 
 #[test]
@@ -328,6 +362,29 @@ fn numbers_are_grouped_as_each_language_writes_them() {
     assert_eq!(group(Language::Tr, -1234567), "-1.234.567");
     assert_eq!(write_decimal(Language::Tr, 7.4, 1), "7,4");
     assert_eq!(write_decimal(Language::Tr, 1234.5, 1), "1.234,5");
+    // Korean as English does.
+    assert_eq!(group(Language::Ko, 999), "999");
+    assert_eq!(group(Language::Ko, 1234), "1,234");
+    assert_eq!(group(Language::Ko, -1234567), "-1,234,567");
+    assert_eq!(write_decimal(Language::Ko, 7.4, 1), "7.4");
+    assert_eq!(write_decimal(Language::Ko, 12345.5, 1), "12,345.5");
+}
+
+#[test]
+fn korean_counts_take_their_counter_and_times_say_the_half_of_the_day_first() {
+    with_language(Language::Ko, || {
+        let movies = |n: i64| t!("library.count.movies", count = n);
+        assert_eq!(movies(1), "영화 1편");
+        assert_eq!(movies(12_345), "영화 12,345편");
+        assert_eq!(t!("music.count.tracks", count = 3), "3곡");
+        assert_eq!(t!("history.time.agoMinute", count = 5), "5분 전");
+        assert_eq!(t!("settings.language.automatic", language = "English"), "자동(English)");
+        assert_eq!(crate::time_of_day(21, 5, false), "오후 9:05");
+        assert_eq!(crate::time_of_day(0, 30, false), "오전 12:30");
+        assert_eq!(crate::time_of_day(21, 5, true), "21:05");
+    });
+    // Every other language writes the half of the day after the time.
+    assert_eq!(with_language(Language::En, || crate::time_of_day(21, 5, false)), "9:05 PM");
 }
 
 #[test]
@@ -526,6 +583,11 @@ fn other_languages_write_their_own_names_in_the_named_formats() {
     assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Short), "5 Ara");
     assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Weekday), "5 Ara Cmt");
     assert_eq!(at(Language::Tr, DateFormat::DmyDots, DateForm::Full), "05.12.2026");
+    assert_eq!(at(Language::Ko, DateFormat::Auto, DateForm::Full), "2026년 12월 5일");
+    assert_eq!(at(Language::Ko, DateFormat::Auto, DateForm::Long), "2026년 12월 5일");
+    assert_eq!(at(Language::Ko, DateFormat::Auto, DateForm::Short), "12월 5일");
+    assert_eq!(at(Language::Ko, DateFormat::Auto, DateForm::Weekday), "12월 5일 (토)");
+    assert_eq!(at(Language::Ko, DateFormat::Ymd, DateForm::Weekday), "토 12-05");
     // And English's region doesn't change theirs.
     let french = with_language(Language::Fr, || {
         crate::with_dates(DateFormat::Auto, Some("US"), || crate::date(2026, 12, 5, DateForm::Short))

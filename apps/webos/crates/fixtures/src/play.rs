@@ -1427,10 +1427,12 @@ fn account_language(cx: &Cx<'_>, state: &mut State) -> Answer {
     let body = cx.req.json().filter(Value::is_object).ok_or_else(|| bad_request("the body isn't a language"))?;
     let language = match &body["language"] {
         Value::Null => None,
-        Value::String(l) if matches!(l.as_str(), "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW") => {
+        Value::String(l)
+            if matches!(l.as_str(), "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ko") =>
+        {
             Some(l.clone())
         }
-        _ => return Err(bad_request("language is en, fr, es, de, pl, tr, zh-CN, zh-TW or null")),
+        _ => return Err(bad_request("language is en, fr, es, de, pl, tr, zh-CN, zh-TW, ko or null")),
     };
     let profile = state.profile_mut(cx.caller().profile);
     profile.language = language;

@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Korean (한국어), for your account or on this TV.
+
 ## [0.1.23] - 2026-12-10
 
 ### Added
