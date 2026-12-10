@@ -825,7 +825,7 @@ export function askRefusal(p: RequestsProblem, kind: TitleKind, limits: { movies
       return tidy(errorMessage(p.error));
     default: {
       const words = problemWords(p, false);
-      return words ? `${words.title}.` : "";
+      return words ? endSentence(words.title) : "";
     }
   }
 }
