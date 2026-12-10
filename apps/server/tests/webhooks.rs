@@ -749,3 +749,84 @@ async fn a_webhook_changed_not_to_take_what_waits_doesnt_send_it() {
         (json!(0), Value::Null)
     );
 }
+
+/// Webhook `events` to a new receiver, with the webhooks following the
+/// server.
+async fn following(app: &TestApp, admin: &str, events: Value) -> (Receiver, tokio_util::sync::CancellationToken) {
+    let receiver = Receiver::new().await;
+    let created =
+        create(app, admin, json!({"name": "Lights", "format": "pley", "url": receiver.url(), "events": events})).await;
+    assert_eq!(created.status, StatusCode::CREATED, "{:?}", created.body);
+    let stopping = tokio_util::sync::CancellationToken::new();
+    app.state.webhooks.start(&app.state, stopping.clone()).await;
+    (receiver, stopping)
+}
+
+#[tokio::test]
+async fn a_paused_player_that_buffers_is_still_paused() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) =
+        following(&app, &admin, json!(["playback.started", "playback.paused", "playback.resumed"])).await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let film = app.ids(movies, &admin).await["Film"];
+    let caps = json!({"containers": ["mkv"], "video_codecs": ["h264"], "audio_codecs": ["aac"]});
+    let started =
+        app.post("/api/playback", &admin, json!({"item_id": film, "caps": caps, "client_id": "cast-1"})).await;
+    assert_eq!(started.status, StatusCode::OK, "{:?}", started.body);
+    let session = started.body["session_id"].as_str().unwrap().to_owned();
+    receiver.wait_for("playback.started").await;
+    let progress = format!("/api/items/{film}/progress");
+    let report =
+        |state: &str| json!({"position_ms": 10_000, "duration_ms": 100_000, "state": state, "session_id": session});
+    assert_eq!(app.post(&progress, &admin, report("paused")).await.status, StatusCode::NO_CONTENT);
+    receiver.wait_for("playback.paused").await;
+    // A seek while paused: a cast device buffers, then is paused again.
+    for state in ["buffering", "paused"] {
+        assert_eq!(app.post(&progress, &admin, report(state)).await.status, StatusCode::NO_CONTENT);
+        tokio::time::sleep(Duration::from_millis(800)).await;
+    }
+    let told = |kind: &str| receiver.received().iter().filter(|r| r.body["type"] == kind).count();
+    assert_eq!((told("playback.paused"), told("playback.resumed")), (1, 0));
+    assert_eq!(app.post(&progress, &admin, report("playing")).await.status, StatusCode::NO_CONTENT);
+    receiver.wait_for("playback.resumed").await;
+    assert_eq!((told("playback.paused"), told("playback.resumed")), (1, 1));
+    stopping.cancel();
+}
+
+#[tokio::test]
+async fn an_audiobook_is_finished_once_every_part_is() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["playback.watched"])).await;
+    let book = "books/Author A/Series X/Book 1 - The Long Road (2006)";
+    app.media_file(&format!("{book}/01 - Prologue.mp3"), 512);
+    app.media_file(&format!("{book}/02 - Chapter One.mp3"), 512);
+    let library = app.library(&admin, "Audiobooks", "audiobooks", "books").await;
+    let road = app.ids(library, &admin).await["The Long Road"];
+    let parts = app.children(road, &admin).await;
+    let finish = |part: i64| {
+        let (app, admin) = (&app, &admin);
+        async move {
+            let report = json!({"position_ms": 3_600_000, "duration_ms": 3_600_000, "state": "stopped"});
+            let done = app.post(&format!("/api/items/{part}/progress"), admin, report).await;
+            assert_eq!(done.status, StatusCode::NO_CONTENT, "{:?}", done.body);
+        }
+    };
+    // The first part played to its end: the book isn't finished.
+    finish(parts["Prologue"]).await;
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    assert!(
+        receiver.received().is_empty(),
+        "{:?}",
+        receiver.received().iter().map(|r| r.body.clone()).collect::<Vec<_>>()
+    );
+    // The last: it is, once.
+    finish(parts["Chapter One"]).await;
+    let watched = receiver.wait_for("playback.watched").await;
+    assert_eq!(watched.body["data"]["item"]["book"], json!({"id": road, "title": "The Long Road"}));
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(receiver.received().len(), 1);
+    stopping.cancel();
+}
