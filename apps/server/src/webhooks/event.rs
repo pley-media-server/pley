@@ -221,8 +221,8 @@ pub struct Device {
     /// What its player calls it, or a name from its User-Agent.
     pub name: Option<String>,
     pub kind: DeviceKind,
-    /// pley, plex or jellyfin (the API its player uses), googlecast or
-    /// airplay (a device the server plays on).
+    /// pley, plex or jellyfin (the API its player uses), cast or airplay (a
+    /// device the server plays on: Google Cast's, AirPlay's).
     pub player: &'static str,
 }
 
@@ -324,7 +324,7 @@ pub fn playback_id(session_id: &str) -> String {
     hex::encode(&Sha256::digest(format!("pley webhook playback {session_id}").as_bytes())[..16])
 }
 
-#[derive(sqlx::FromRow)]
+#[derive(Clone, sqlx::FromRow)]
 struct ItemRow {
     id: i64,
     kind: String,
@@ -372,11 +372,10 @@ impl ItemRow {
         match self.kind.as_str() {
             "episode" => {
                 (item.show, item.season, item.episode) = (grandparent, self.parent_idx, self.idx);
-                // Other services know an episode by its show.
-                if item.ids.is_empty() {
-                    item.ids =
-                        Ids { tmdb: self.grandparent_tmdb, imdb: self.grandparent_imdb, tvdb: self.grandparent_tvdb };
-                }
+                // Other services know an episode by its show: its own ids,
+                // which an NFO may give it, would link to another show.
+                item.ids =
+                    Ids { tmdb: self.grandparent_tmdb, imdb: self.grandparent_imdb, tvdb: self.grandparent_tvdb };
             }
             "season" => (item.show, item.season) = (parent, self.idx),
             "track" => (item.album, item.artist, item.track) = (parent, grandparent, self.idx),
@@ -508,10 +507,13 @@ mod tests {
             grandparent_imdb: None,
             grandparent_tvdb: Some(81189),
         };
+        let own = ItemRow { tmdb_id: Some(62085), tvdb_id: Some(349232), ..row.clone() };
         let item = row.into_item();
         assert_eq!(item.show, Some(Parent { id: 10, title: "The Show".into() }));
         assert_eq!((item.season, item.episode), (Some(1), Some(1)));
         assert_eq!(item.ids, Ids { tmdb: Some(1396), imdb: None, tvdb: Some(81189) }, "the show's ids");
+        // Its own, from an NFO, would link to another show.
+        assert_eq!(own.into_item().ids, item.ids);
         let json = serde_json::to_value(&item).unwrap();
         assert_eq!(json["library"], serde_json::json!({"id": 2, "name": "TV Shows", "kind": "shows"}));
         assert!(json.get("album").is_none() && json.get("track").is_none(), "{json}");

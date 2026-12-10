@@ -678,10 +678,10 @@ titles added, requests and who made them.
   token reaches them, `server` included.
 - A webhook's address, signing secrets and headers' values are sealed in
   the database (ChaCha20-Poly1305) with a key derived from `secret.key`, so
-  a copy of the database or its backups doesn't hand them out. The
-  settings show an address's scheme, host and port alone (services put
-  their key in the rest), a signing secret once, and a header's value
-  never. A saved header's value goes only to the address it was saved
+  a copy of the database or its backups doesn't hand them out: the
+  whole address, as some services put their key in the host name. The
+  settings show an address's scheme, host and port alone (most put their
+  key in the rest), a signing secret once, and a header's value never. A saved header's value goes only to the address it was saved
   with: a new address takes it again.
 - Webhooks go to `http` and `https` addresses, this computer's and the
   home network's included (Home Assistant, a script), as Radarr and Sonarr
@@ -697,8 +697,11 @@ titles added, requests and who made them.
 - A delivery takes 10 seconds at most. Of an answer, only an error's is
   read, 64 KiB at most, and its message is kept only when it is the
   service's own (a JSON `message` or `error`, a short word), with whatever
-  it quotes of the address or the headers taken out: never a page, so a
-  webhook can't be used to read what answers at an address of the network.
+  it quotes of the address or the headers taken out before it is cut to
+  300 characters (parts shorter than 4 characters, and the path's shorter
+  than 8 but ntfy's topic, aside), and its line breaks, line separators
+  and bidi controls made spaces: never a page, so a webhook can't be used
+  to read what answers at an address of the network.
 - Deliveries of Pley's own format are signed (HMAC-SHA256, as Standard
   Webhooks sign theirs) with a timestamp and an id, so a receiver can
   refuse forged, replayed and repeated ones. A new secret leaves the old
@@ -720,7 +723,7 @@ titles added, requests and who made them.
   receiver that is down is asked once at each step of the backoff, not
   once for each event. Adding, changing and removing webhooks, and new
   secrets, are in the log with the administrator's name and the address's
-  host alone.
+  host alone, without its first part where it has three or more.
 
 ### Moving from Plex
 

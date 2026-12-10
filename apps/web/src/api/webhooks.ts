@@ -45,8 +45,8 @@ export interface Webhook {
   id: Id;
   name: string;
   format: WebhookFormat;
-  /** Its address's scheme, host and port. */
-  origin: string;
+  /** Its address's scheme, host and port; `null` while the address can't be read with this server's key. */
+  origin: string | null;
   events: WebhookEvent[];
   /** The libraries and accounts it is limited to; `null`: all. */
   library_ids: Id[] | null;

@@ -51,8 +51,9 @@ pub enum Failure {
     Dropped,
     /// The webhook was turned off, or removed, before it went.
     Disabled,
-    /// The webhook's format changed before it went: it was made for the
-    /// format before.
+    /// The webhook was changed before it went, and no longer takes it: it
+    /// was made for the format before, or is of events, a library or an
+    /// account the webhook isn't sent now.
     Changed,
 }
 
@@ -70,7 +71,7 @@ impl Failure {
             Failure::Expired => "too late for what it tells".into(),
             Failure::Dropped => "too many deliveries waited".into(),
             Failure::Disabled => "the webhook was turned off".into(),
-            Failure::Changed => "the webhook's format changed".into(),
+            Failure::Changed => "the webhook was changed and no longer takes it".into(),
         }
     }
 }
@@ -180,7 +181,7 @@ pub async fn send(http: &reqwest::Client, target: &Target, message: &Message<'_>
             } else if address::is_forbidden_name(&err) {
                 Failure::Forbidden
             } else {
-                Failure::Unreachable { why: redact(&reason(&err.without_url()), target) }
+                Failure::Unreachable { why: quote(&redact(&reason(&err.without_url()), target)) }
             };
             let outcome = match failure {
                 Failure::Forbidden => Outcome::Failed(failure),
@@ -209,7 +210,8 @@ pub async fn send(http: &reqwest::Client, target: &Target, message: &Message<'_>
         .and_then(|v| v.trim().parse::<u64>().ok())
         .map(|secs| Duration::from_secs(secs.min(RETRY_AFTER_MAX)));
     let text = crate::util::read_body(response, ERROR_MAX).await.unwrap_or_default();
-    let message = message_of(&String::from_utf8_lossy(&text)).map(|m| redact(&m, target));
+    // Cleared of what the address and headers hold while whole, then cut.
+    let message = message_of(&String::from_utf8_lossy(&text)).map(|m| quote(&redact(&m, target)));
     let failure = Failure::Refused { status: code, message };
     // Busy, slow or down for a moment: it may take it later. Anything else
     // it refused will be refused again.
@@ -225,14 +227,15 @@ pub async fn send(http: &reqwest::Client, target: &Target, message: &Message<'_>
 /// `description`, `detail` or `error_description` (Discord's, Telegram's,
 /// ntfy's, Gotify's), or a short word of plain text (Slack's
 /// `invalid_token`); `None` for anything else, whose text isn't quoted: a
-/// page, or whatever answers at an address that isn't the service's.
+/// page, or whatever answers at an address that isn't the service's. Whole:
+/// [`redact`], then [`quote`].
 fn message_of(text: &str) -> Option<String> {
     let text = text.trim();
     if let Ok(serde_json::Value::Object(object)) = serde_json::from_str::<serde_json::Value>(text) {
         let found = ["message", "description", "error_description", "errorDescription", "detail", "error"]
             .into_iter()
             .find_map(|field| object.get(field)?.as_str().map(str::trim).filter(|m| !m.is_empty()));
-        return found.map(quote);
+        return found.map(str::to_owned);
     }
     let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ' ' | ':');
     (!text.is_empty() && text.len() <= 100 && text.chars().all(word)).then(|| text.to_owned())
@@ -240,14 +243,20 @@ fn message_of(text: &str) -> Option<String> {
 
 /// `text` without the address's path, query and user's details, nor the
 /// headers' values: an answer may quote what it was sent, and the settings
-/// show only an address's host.
+/// show only an address's host. Parts shorter than 4 characters (8 for the
+/// path's, whose short ones are words such as `hooks`) stay: taking those
+/// out would garble the text and keep nothing a guess wouldn't find.
 fn redact(text: &str, target: &Target) -> String {
     let url = &target.address;
     let decoded =
         |text: &str| url::form_urlencoded::parse(format!("x={text}").as_bytes()).next().map(|(_, v)| v.into_owned());
     let mut secrets: Vec<String> = vec![url.as_str().to_owned()];
-    for segment in url.path_segments().into_iter().flatten().filter(|s| s.len() >= 8) {
-        secrets.push(segment.to_owned());
+    let segments: Vec<&str> = url.path_segments().into_iter().flatten().collect();
+    // ntfy's topic: the address's last segment, which the delivery leaves
+    // out (it goes to the root), and the topic's key however short.
+    let topic = segments.last().filter(|_| target.url != target.address).filter(|s| s.len() >= 4);
+    for segment in segments.iter().filter(|s| s.len() >= 8).chain(topic) {
+        secrets.push((*segment).to_owned());
         secrets.extend(decoded(segment));
         // Telegram's token follows `bot` in its address.
         secrets.extend(segment.strip_prefix("bot").filter(|token| token.len() >= 8).map(str::to_owned));
@@ -257,8 +266,17 @@ fn redact(text: &str, target: &Target) -> String {
     secrets.extend(
         [url.username(), url.password().unwrap_or_default()].map(str::to_owned).into_iter().filter(|s| s.len() >= 4),
     );
-    secrets
-        .extend(target.headers.iter().filter_map(|(_, v)| v.to_str().ok()).filter(|v| v.len() >= 4).map(str::to_owned));
+    for value in target.headers.iter().filter_map(|(_, v)| v.to_str().ok()) {
+        secrets.push(value.to_owned());
+        // A scheme and its credentials (`Bearer …`, `Basic …`, `Bot …`):
+        // the credentials are quoted on their own too.
+        if let Some((_, credentials)) = value.split_once(' ')
+            && !credentials.contains(' ')
+        {
+            secrets.push(credentials.to_owned());
+        }
+    }
+    secrets.retain(|s| s.len() >= 4);
     // The longest first, so a part of one isn't taken out before it.
     secrets.sort_by_key(|s| std::cmp::Reverse(s.len()));
     let mut text = text.to_owned();
@@ -271,6 +289,7 @@ fn redact(text: &str, target: &Target) -> String {
 /// What went wrong with a request, without the address: its innermost
 /// cause, which says it best ("No such host is known"), where reqwest's own
 /// words wrap it ("error sending request: client error (Connect): …").
+/// Whole: [`redact`], then [`quote`].
 fn reason(err: &reqwest::Error) -> String {
     let mut text = err.to_string();
     let mut source = std::error::Error::source(err);
@@ -278,13 +297,18 @@ fn reason(err: &reqwest::Error) -> String {
         text = cause.to_string();
         source = cause.source();
     }
-    quote(&text)
+    text
 }
 
-/// At most [`QUOTE`] characters of `text`, on one line: what an answer says
-/// goes in the log, where a line break would start a line of its own.
+/// At most [`QUOTE`] characters of `text`, on one line and in the order it
+/// was written: what an answer says goes in the log, where a line break or
+/// a line separator would start a line of its own, and in the settings,
+/// where a bidi control would turn it round. Each of those is a space.
 fn quote(text: &str) -> String {
-    let line: String = text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    let line: String = text
+        .chars()
+        .map(|c| if c.is_control() || c.is_whitespace() || crate::oauth::clients::is_format(c) { ' ' } else { c })
+        .collect();
     match line.char_indices().nth(QUOTE) {
         Some((at, _)) => format!("{}…", &line[..at]),
         None => line,
@@ -329,12 +353,20 @@ mod tests {
         assert_eq!(message_of(""), None);
         assert_eq!(message_of(r#"{"title": "oops"}"#), None);
         let long = format!(r#"{{"message": "{}"}}"#, "é".repeat(QUOTE + 5));
-        assert_eq!(message_of(&long).unwrap().chars().count(), QUOTE + 1);
-        // A line break can't forge a line of the log.
-        assert_eq!(
-            message_of(r#"{"message": "nope\n2026-12-10T00:00:00Z  INFO admin added webhook"}"#).as_deref(),
-            Some("nope 2026-12-10T00:00:00Z  INFO admin added webhook")
-        );
+        assert_eq!(quote(&message_of(&long).unwrap()).chars().count(), QUOTE + 1);
+        // A line break or a line separator can't forge a line of the log,
+        // nor a bidi control turn the text round.
+        for (sent, kept) in [
+            (
+                r#""nope\n2026-12-10T00:00:00Z  INFO admin added webhook""#,
+                "nope 2026-12-10T00:00:00Z  INFO admin added webhook",
+            ),
+            (r#""nope\u20282026-12-10T00:00:00Z INFO admin""#, "nope 2026-12-10T00:00:00Z INFO admin"),
+            (r#""\u202Ekoohbew\u2029done""#, " koohbew done"),
+        ] {
+            let message = message_of(&format!(r#"{{"message": {sent}}}"#)).unwrap();
+            assert_eq!(quote(&message), kept);
+        }
     }
 
     #[test]
@@ -356,6 +388,25 @@ mod tests {
         assert_eq!(redact("topic my private-topic is reserved", &ntfy), "topic … is reserved");
         let telegram = target("https://api.telegram.org/bot123456:AAH-token-value/sendMessage?chat_id=5");
         assert!(!redact("Unauthorized: 123456:AAH-token-value", &telegram).contains("AAH"), "the token");
+        // A token quoted without its scheme, and ntfy's topic however short.
+        assert_eq!(redact("invalid token tk_abcdef", &to), "invalid token …");
+        let mut alerts = target("https://ntfy.sh/");
+        alerts.address = "https://ntfy.sh/alerts".parse().unwrap();
+        assert_eq!(redact("topic alerts is reserved", &alerts), "topic … is reserved");
+        // Short words of an address aren't taken out of what is said.
+        let hooks = target("https://example.com/hooks/abcdefghijkl");
+        assert_eq!(redact("no such hooks: abcdefghijkl", &hooks), "no such hooks: …");
+    }
+
+    #[test]
+    fn a_key_across_the_cut_is_taken_out_whole() {
+        let to = target("https://hooks.example.com/services/T1/B2/abcdefghijklmnopqrstuvwx");
+        let said = format!(
+            "{} https://hooks.example.com/services/T1/B2/abcdefghijklmnopqrstuvwx is not valid",
+            "x".repeat(QUOTE - 50)
+        );
+        let quoted = quote(&redact(&said, &to));
+        assert!(!quoted.contains("abcdefghij"), "{quoted}");
     }
 
     async fn answering(head: &'static str) -> (String, tokio::task::JoinHandle<Vec<u8>>) {

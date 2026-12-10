@@ -1295,7 +1295,7 @@
       "expired": "Not sent in time for what it tells",
       "dropped": "Dropped: too many deliveries waited",
       "disabled": "Not sent: the webhook was turned off",
-      "changed": "Not sent: the webhook's format changed"
+      "changed": "Not sent: the webhook no longer takes it"
     },
     "list": {
       "off": "Off",

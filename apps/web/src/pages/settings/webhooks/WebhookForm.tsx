@@ -183,6 +183,7 @@ export function WebhookFormModal({
     if (!named) setName(t(`webhooks.formats.${next}.name`));
     if (!picked) setEventList(LOOKS[next].events);
     test.reset();
+    setTestError(null);
   };
 
   const headerInputs = (): WebhookHeaderInput[] =>
@@ -356,10 +357,11 @@ export function WebhookFormModal({
               maxLength={2048}
               data-autofocus={editing ? undefined : true}
               value={url}
-              placeholder={editing ? t("webhooks.form.addressSaved", { origin: webhook.origin }) : LOOKS[choice].placeholder}
+              placeholder={editing ? t("webhooks.form.addressSaved", { origin: webhook.origin ?? webhook.name }) : LOOKS[choice].placeholder}
               onChange={(e) => {
                 setUrl(e.target.value);
                 test.reset();
+                setTestError(null);
               }}
               className="font-mono text-xs"
             />

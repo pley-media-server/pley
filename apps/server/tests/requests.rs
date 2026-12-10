@@ -2446,6 +2446,11 @@ async fn webhooks_hear_of_requests_as_they_change_and_not_what_radarr_said() {
             (RequestChange::Failed, RequestStatus::Failed, Some("Radarr refused the request".into()), None),
         ]
     );
+    // Approved again: told, though its maker never heard it failed.
+    let again = w.app.post(&format!("/api/requests/{}/approve", asked.body["id"]), &w.admin, json!({})).await;
+    assert_eq!(status(&again), (StatusCode::OK, "approved".to_owned()), "{}", again.text());
+    w.app.state.requests.settled().await;
+    assert_eq!(told(&mut notices), vec![(RequestChange::Approved, RequestStatus::Approved, None, None)]);
     // Ann's, found in a library: available, with the title it found.
     let asked = w.ask(&w.ann, json!({"kind": "movie", "tmdb_id": 603})).await;
     assert_eq!(asked.status, StatusCode::CREATED, "{}", asked.text());

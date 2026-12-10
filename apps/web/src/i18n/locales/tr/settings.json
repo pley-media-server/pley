@@ -1295,7 +1295,7 @@
       "expired": "Bildirdiği şey için zamanında gönderilemedi",
       "dropped": "Atıldı: çok fazla teslimat bekliyordu",
       "disabled": "Gönderilmedi: webhook kapatıldı",
-      "changed": "Gönderilmedi: webhook'un biçimi değişti"
+      "changed": "Gönderilmedi: webhook artık bunu almıyor"
     },
     "list": {
       "off": "Kapalı",

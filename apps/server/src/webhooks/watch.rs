@@ -13,6 +13,7 @@
 //! starting and stopping titles over and over can't flood a chat.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::sync::broadcast::{self, error::RecvError};
@@ -55,22 +56,30 @@ struct Like {
 }
 
 /// A session or a Live TV viewer, as it plays now.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 struct Playing {
     like: Like,
-    paused: bool,
+    /// `None` while it can't be told: buffering, or not reported yet (a
+    /// session starts as playing, whatever its player does).
+    paused: Option<bool>,
     position_ms: i64,
     duration_ms: i64,
     device: Device,
+    /// The session, which says where its player stopped once it is gone
+    /// from the sessions (a player ends with its stop report and the
+    /// session's end at once).
+    session: Option<Arc<Session>>,
 }
 
 /// A playback, as it was last seen.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 struct Seen {
     /// As webhooks name it.
     id: String,
     /// Its start was told of: the account's allowance let it through.
     told: bool,
+    /// Paused, as last told.
+    paused: bool,
     now: Playing,
 }
 
@@ -114,13 +123,22 @@ pub(super) async fn start(state: &AppState) {
     let events = state.events.subscribe();
     let notices = state.events.notices();
     // Titles added from here on are told of (ids only grow): what scans
-    // added before is the libraries' already.
-    let start: i64 = sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(&state.db.read).await.unwrap_or(0);
+    // added before is the libraries' already. Not known, each library's
+    // first scan is where its titles start being told of.
+    let start = match sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(&state.db.read).await {
+        Ok(last) => Some(last),
+        Err(err) => {
+            tracing::warn!(
+                "webhooks: the newest title couldn't be read, so each library's next scan tells none: {err}"
+            );
+            None
+        }
+    };
     // What plays already is followed, not told of as started.
     let seen = playing(state)
         .into_iter()
         .map(|(id, now)| {
-            let seen = Seen { id: event::playback_id(&id), told: true, now };
+            let seen = Seen { id: event::playback_id(&id), told: true, paused: now.paused.unwrap_or(false), now };
             (id, seen)
         })
         .collect();
@@ -164,26 +182,35 @@ fn playing(state: &AppState) -> HashMap<String, Playing> {
             channel_id: None,
             device: device_key(session.client_id.as_deref(), &session.device_id, &device),
         };
+        let paused = match play.state.as_str() {
+            _ if play.reported_at_ms.is_none() => None,
+            "buffering" | "loading" => None,
+            state => Some(state == "paused"),
+        };
         out.insert(
             session.id.clone(),
             Playing {
                 like,
-                paused: play.state == "paused",
+                paused,
                 position_ms: play.position_now(now_ms),
                 duration_ms: session.duration_ms,
                 device,
+                session: Some(session.clone()),
             },
         );
     }
     for viewer in state.live.tuners.playing_all() {
-        let device = Device { name: viewer.device.clone(), kind: viewer.device_kind, player: "pley" };
+        // A channel cast to a device plays on Google Cast's or AirPlay's.
+        let player = crate::nearby::Protocol::of(&viewer.device_id).map_or("pley", |p| p.word());
+        let device = Device { name: viewer.device.clone(), kind: viewer.device_kind, player };
         let like = Like {
             user_id: viewer.user_id,
             item_id: None,
             channel_id: Some(viewer.channel_id),
             device: device_key(None, &viewer.device_id, &device),
         };
-        out.insert(viewer.session_id.clone(), Playing { like, paused: false, position_ms: 0, duration_ms: 0, device });
+        let live = Playing { like, paused: Some(false), position_ms: 0, duration_ms: 0, device, session: None };
+        out.insert(viewer.session_id.clone(), live);
     }
     out
 }
@@ -198,8 +225,8 @@ struct Watcher {
     allowances: Allowances,
     /// Each library's newest title told of.
     marks: HashMap<i64, i64>,
-    /// The newest title as the server started.
-    start: i64,
+    /// The newest title as the server started, when it could be read.
+    start: Option<i64>,
 }
 
 impl Watcher {
@@ -266,17 +293,20 @@ impl Watcher {
         let gone: Vec<String> = self.seen.keys().filter(|id| !now.contains_key(*id)).cloned().collect();
         for id in gone {
             let Some(mut last) = self.seen.remove(&id) else { continue };
-            // Where it stopped: its player's last report, while the session is kept.
-            if let Some(session) = self.state.sessions.list().into_iter().find(|s| s.id == id) {
+            // Where it stopped: its player's last report.
+            if let Some(session) = &last.now.session {
                 last.now.position_ms = session.position_ms();
             }
             self.ended.insert(id, (at, last));
         }
         for (id, playing) in now {
             if let Some(seen) = self.seen.get_mut(&id) {
-                let was_paused = seen.now.paused;
                 seen.now = playing;
-                if seen.now.paused != was_paused {
+                // Buffering, it is as it was.
+                if let Some(paused) = seen.now.paused
+                    && paused != seen.paused
+                {
+                    seen.paused = paused;
                     let seen = seen.clone();
                     self.paused_or_resumed(&seen).await;
                 }
@@ -292,15 +322,21 @@ impl Watcher {
                 .map(|(id, _)| id.clone());
             let seen = match taken.and_then(|taken| self.ended.remove(&taken)) {
                 Some((_, ended)) => {
-                    let seen = Seen { id: ended.id, told: ended.told, now: playing };
-                    if seen.now.paused != ended.now.paused {
+                    // Before its player reports, as it was.
+                    let paused = playing.paused.unwrap_or(ended.paused);
+                    let seen = Seen { id: ended.id, told: ended.told, paused, now: playing };
+                    if paused != ended.paused {
                         self.paused_or_resumed(&seen).await;
                     }
                     seen
                 }
                 None => {
+                    // What the device played before stopped before this
+                    // started (the next episode, another channel).
+                    self.stop_before(&playing.like).await;
                     let told = self.allow(playing.like.user_id);
-                    let seen = Seen { id: event::playback_id(&id), told, now: playing };
+                    let paused = playing.paused.unwrap_or(false);
+                    let seen = Seen { id: event::playback_id(&id), told, paused, now: playing };
                     if told {
                         self.playback(EventType::PlaybackStarted, &seen).await;
                     }
@@ -324,8 +360,26 @@ impl Watcher {
         }
     }
 
+    /// Tells now that what ended on `like`'s account and device stopped,
+    /// rather than once its grace is over: something else plays there.
+    async fn stop_before(&mut self, like: &Like) {
+        let there: Vec<String> = self
+            .ended
+            .iter()
+            .filter(|(_, (_, ended))| ended.now.like.user_id == like.user_id && ended.now.like.device == like.device)
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in there {
+            if let Some((_, last)) = self.ended.remove(&id)
+                && last.told
+            {
+                self.playback(EventType::PlaybackStopped, &last).await;
+            }
+        }
+    }
+
     async fn paused_or_resumed(&mut self, seen: &Seen) {
-        let kind = if seen.now.paused { EventType::PlaybackPaused } else { EventType::PlaybackResumed };
+        let kind = if seen.paused { EventType::PlaybackPaused } else { EventType::PlaybackResumed };
         if seen.told && self.state.webhooks.wants(kind) && self.allow(seen.now.like.user_id) {
             self.playback(kind, seen).await;
         }
@@ -386,11 +440,16 @@ impl Watcher {
     /// The titles library `library_id`'s scan added since the last ones told of.
     async fn added(&mut self, library_id: i64) -> sqlx::Result<()> {
         let state = &self.state;
-        let after = self.marks.get(&library_id).copied().unwrap_or(self.start);
         let newest: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(id), 0) FROM items WHERE library_id = ?")
             .bind(library_id)
             .fetch_one(&state.db.read)
             .await?;
+        // Where the server's newest title as it started couldn't be read,
+        // a library's first scan only marks where to tell from.
+        let Some(after) = self.marks.get(&library_id).copied().or(self.start) else {
+            self.marks.insert(library_id, newest);
+            return Ok(());
+        };
         self.marks.insert(library_id, newest.max(after));
         if newest <= after || !state.webhooks.wants(EventType::LibraryAdded) {
             return Ok(());
@@ -420,6 +479,22 @@ impl Watcher {
                     return Ok(());
                 }
                 let Some(item) = event::item(&state.db, item_id).await? else { return Ok(()) };
+                // A book in parts is finished once every part is.
+                if let Some(book) = item.book.as_ref().filter(|_| item.kind == "part") {
+                    let finished: bool = sqlx::query_scalar(
+                        "SELECT NOT EXISTS (
+                             SELECT 1 FROM items p
+                             LEFT JOIN user_item_state s ON s.item_id = p.id AND s.user_id = ?1
+                             WHERE p.parent_id = ?2 AND p.kind = 'part' AND COALESCE(s.watched, 0) = 0)",
+                    )
+                    .bind(user_id)
+                    .bind(book.id)
+                    .fetch_one(&state.db.read)
+                    .await?;
+                    if !finished {
+                        return Ok(());
+                    }
+                }
                 if !self.allow(user_id) {
                     return Ok(());
                 }

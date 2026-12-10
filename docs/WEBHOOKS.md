@@ -69,10 +69,10 @@ Mattermost, nor hide a link.
 | `playback.paused` | They pause it |
 | `playback.resumed` | They play it again after a pause |
 | `playback.stopped` | They stop it, or their player goes away: told 5 seconds after |
-| `playback.watched` | A title is played to its end: a play counted in its viewer's history |
+| `playback.watched` | A title is played to its end: a play counted in its viewer's history (an audiobook in parts, once every part is) |
 | `library.added` | A scan added titles to a library: movies, episodes, albums and audiobooks, one event for the scan |
 | `request.created` | Someone asks for a movie or a show. An account whose requests are approved as it asks makes them approved already (`status` is `approved`), and no `request.approved` follows |
-| `request.approved` | A request waiting for a decision is approved |
+| `request.approved` | A request is approved: one waiting for a decision, one declined, or one that couldn't be sent, approved again |
 | `request.declined` | A request is declined |
 | `request.available` | A request's title, or more of a show's seasons, can be watched |
 | `request.failed` | A request couldn't be sent to Radarr or Sonarr |
@@ -80,7 +80,9 @@ Mattermost, nor hide a link.
 
 A quality or audio switch ends a player's session and starts another: the
 same title on the same device, taken up within those 5 seconds, plays on as
-the same playback, with no `stopped` and `started` between.
+the same playback, with no `stopped` and `started` between. Another title or
+channel on the same device (the next episode) tells the one before
+`stopped` at once, then its own `started`.
 
 Each account's playbacks send 30 playback events at once, and one more
 every 2 seconds after: someone starting and stopping titles over and over
@@ -110,11 +112,13 @@ so a restart loses nothing, and sent from there:
   long over would be wrong. Others are given up after a day.
 - At most 500 deliveries wait for one webhook; past that, playback events
   are dropped first, then the oldest.
-- Turned off, a webhook's waiting deliveries aren't sent. Given another
-  format, those made for the one before aren't.
+- Turned off, a webhook's waiting deliveries aren't sent. Changed, those
+  it no longer takes aren't: made for another format, or of events,
+  libraries or people it isn't sent now.
 
 Each webhook keeps its last 50 deliveries, besides those waiting:
-**Deliveries** lists the newest 100, with what was sent (ntfy's topic
+**Deliveries** lists them, and of those waiting the one being tried and
+the newest 50, with what was sent (ntfy's topic
 aside, which is the address's), how each attempt went, and **Send again**
 for one that failed (under the same `webhook-id`), made for the format the
 webhook has. The list says when a webhook's deliveries fail, and why; the
@@ -156,7 +160,7 @@ Each delivery is a `POST` of JSON:
 - **Playback** (`playback.*`): `user` (their id, and their display name or
   username), `device` (its `name`, its `kind`: `tv`, `phone`, `tablet`,
   `computer`, `browser` or `other`, and `player`: `pley`, `plex` or
-  `jellyfin` for the API it plays through, `googlecast` or `airplay` for a
+  `jellyfin` for the API it plays through, `cast` (Google Cast) or `airplay` for a
   device Pley casts to), `playback_id` (the same for each event of one
   playback, and through a quality or audio switch; it says nothing else),
   and what plays: an `item`, or a Live TV `channel` (`id`,
@@ -195,7 +199,8 @@ libraries check it. Its headers:
 | `webhook-timestamp` | When this attempt was signed (Unix seconds). Refuse one too far from now (5 minutes) |
 | `webhook-signature` | `v1,` and the base64 HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}`, keyed with the secret's bytes (the base64 after `whsec_`). Space-separated when two secrets sign |
 
-The secret (`whsec_…`) is shown once, as the webhook is added. **New
+The secret (`whsec_…`) is shown once, as the webhook is added or given
+Pley's own format. **New
 secret** in the webhook's settings makes another, shown once too; the old
 one goes on signing beside it for 24 hours, so a receiver can be moved
 over without missing a delivery. Services that check a key in their
@@ -269,9 +274,10 @@ shows no secret for it, and the address is best kept to yourself.
 - A webhook's address, signing secrets and headers' values are sealed in
   the database (ChaCha20-Poly1305) with a key derived from the data
   folder's `secret.key`, so a copy of the database or its backups doesn't
-  hand them out. The list shows an address's scheme, host and port alone,
-  since services put their key in the rest; a header's value is never
-  shown again. A database brought over without its `secret.key` keeps its
+  hand them out: the whole address is sealed, as some services put their
+  key in the host name. The list shows an address's scheme, host and port
+  alone, since most put it in the rest; a header's value is never shown
+  again. A database brought over without its `secret.key` keeps its
   webhooks, whose addresses are typed again; for Pley's own format, that
   makes a new signing secret, shown once.
 - Saved header values go to the saved address only: a new address takes
@@ -286,10 +292,12 @@ shows no secret for it, and the address is best kept to yourself.
 - Of what a service answers, only an error's is read, 64 KiB at most, and
   quoted only when it is the service's own message (a JSON `message`, a
   short word): never a page. What it quotes of the address or the headers
-  is taken out.
+  is taken out (parts shorter than 4 characters, and the path's shorter
+  than 8 but ntfy's topic, aside), then cut to 300 characters, on one line.
 - A playback is named by a hash of its session's id, never the id, which
   on the compatibility APIs stands for the token that started it.
 - The form warns before a plain `http` address beyond the home network:
   what a delivery says, who plays what, can be read on the way.
 - Adding, changing, removing a webhook and a new secret are in the log,
-  with the administrator's name and the address's host.
+  with the administrator's name and the address's host without its first
+  part where it has three or more (`….m.pipedream.net`).

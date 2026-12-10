@@ -12,9 +12,9 @@ CREATE TABLE webhooks (
     name            TEXT    NOT NULL,
     -- pley, discord, slack, telegram, ntfy or gotify: what the body is.
     format          TEXT    NOT NULL,
+    -- The whole address, host included: some services put their key in
+    -- the host name (a Pipedream endpoint's).
     url             TEXT    NOT NULL,
-    -- The address's scheme, host and port, which the list shows.
-    origin          TEXT    NOT NULL,
     secret          TEXT    NOT NULL,
     -- The secret before the last rotation, which signs too until
     -- `previous_until` (unix seconds), so a receiver can be moved over.
@@ -40,9 +40,12 @@ CREATE TABLE webhook_deliveries (
     -- The `webhook-id` header: the same at every attempt.
     message_id  TEXT    NOT NULL,
     event       TEXT    NOT NULL,
-    -- The webhook's format the body was made for: one made for another
-    -- isn't sent once the format changes.
+    -- The webhook's format the body was made for, and whose and which
+    -- library's it is (none: no one's, no library's): one the webhook no
+    -- longer takes once it is changed isn't sent.
     format      TEXT    NOT NULL,
+    user_id     INTEGER,
+    library_id  INTEGER,
     -- One line saying what happened, for the log.
     summary     TEXT    NOT NULL,
     body        TEXT    NOT NULL,

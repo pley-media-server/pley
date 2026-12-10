@@ -207,7 +207,7 @@ describe("WebhooksSettings", () => {
     expect(within(log).getByText("Someone asks for a title")).toBeInTheDocument();
     expect(within(log).getByText("HTTP 404: Unknown Webhook")).toBeInTheDocument();
     // Made for the format before: not offered again.
-    expect(within(log).getByText("Not sent: the webhook's format changed")).toBeInTheDocument();
+    expect(within(log).getByText("Not sent: the webhook no longer takes it")).toBeInTheDocument();
     expect(within(log).getAllByRole("button", { name: "Send again" })).toHaveLength(1);
     await user.click(within(log).getAllByRole("button", { name: "Show what was sent" })[0]!);
     expect(within(log).getByText(/"embeds": \[/)).toBeInTheDocument();
@@ -266,7 +266,7 @@ describe("WebhooksSettings", () => {
   });
 
   it("shows the secret made as an unreadable webhook's address is typed again", async () => {
-    const unreadable = { ...DISCORD, format: "pley" as const, origin: "https://n8n.example.com", readable: false };
+    const unreadable = { ...DISCORD, format: "pley" as const, origin: null, readable: false };
     serve([unreadable], {
       "PATCH /api/webhooks/3": (req) => ({ ...unreadable, ...(req.body as object), readable: true, secret: "whsec_bmV3IG9uZQ==" }),
     });

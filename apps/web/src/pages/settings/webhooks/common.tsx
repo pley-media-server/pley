@@ -12,7 +12,7 @@ export type Preset = WebhookFormat | "homeassistant";
 
 interface FormatLook {
   icon: LucideIcon;
-  /** The tile's colors: the service's own, faint behind its icon. */
+  /** The tile's colors, the theme's: Pley's own format in its accent, the services alike, told apart by their icons. */
   tile: string;
   /** What its address looks like. */
   placeholder: string;
@@ -20,6 +20,7 @@ interface FormatLook {
   events: WebhookEvent[];
 }
 
+const SERVICE_TILE = "bg-surface-3 text-fg/85";
 const CHAT_EVENTS: WebhookEvent[] = ["library.added", "request.created", "request.available"];
 const PHONE_EVENTS: WebhookEvent[] = ["library.added", "request.created", "request.available", "request.failed"];
 
@@ -32,20 +33,20 @@ export const LOOKS: Record<Preset, FormatLook> = {
   },
   homeassistant: {
     icon: House,
-    tile: "bg-[#18bcf2]/15 text-[#18bcf2]",
+    tile: SERVICE_TILE,
     placeholder: "http://homeassistant.local:8123/api/webhook/…",
     events: ["playback.started", "playback.paused", "playback.resumed", "playback.stopped"],
   },
-  discord: { icon: MessagesSquare, tile: "bg-[#5865f2]/15 text-[#7983f5]", placeholder: "https://discord.com/api/webhooks/…", events: CHAT_EVENTS },
-  slack: { icon: Hash, tile: "bg-[#e01e5a]/15 text-[#e8457a]", placeholder: "https://hooks.slack.com/services/…", events: CHAT_EVENTS },
+  discord: { icon: MessagesSquare, tile: SERVICE_TILE, placeholder: "https://discord.com/api/webhooks/…", events: CHAT_EVENTS },
+  slack: { icon: Hash, tile: SERVICE_TILE, placeholder: "https://hooks.slack.com/services/…", events: CHAT_EVENTS },
   telegram: {
     icon: Send,
-    tile: "bg-[#26a5e4]/15 text-[#26a5e4]",
+    tile: SERVICE_TILE,
     placeholder: "https://api.telegram.org/bot…/sendMessage?chat_id=…",
     events: CHAT_EVENTS,
   },
-  ntfy: { icon: BellRing, tile: "bg-[#2e9e83]/15 text-[#36b394]", placeholder: "https://ntfy.sh/…", events: PHONE_EVENTS },
-  gotify: { icon: Bell, tile: "bg-[#5c6bc0]/15 text-[#7986cb]", placeholder: "https://gotify.example.com/message?token=…", events: PHONE_EVENTS },
+  ntfy: { icon: BellRing, tile: SERVICE_TILE, placeholder: "https://ntfy.sh/…", events: PHONE_EVENTS },
+  gotify: { icon: Bell, tile: SERVICE_TILE, placeholder: "https://gotify.example.com/message?token=…", events: PHONE_EVENTS },
 };
 
 /** The services a new webhook starts from, chat services first; Pley's own format comes after them. */

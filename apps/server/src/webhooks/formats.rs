@@ -193,7 +193,7 @@ fn words(event: &Event, language: &str) -> Words {
                 EventType::PlaybackWatched => ("watched", 0x3b82f6, "white_check_mark"),
                 _ => ("stopped", 0x64748b, "stop_button"),
             };
-            let title = playing(playback);
+            let title = playing(playback, speaker);
             words.headline = t(&format!("playback.{key}"), &[("user", &playback.user.name), ("title", &title)]);
             (words.color, words.tag) = (color, tag);
             if let Some(device) = playback.device.as_ref().and_then(|d| d.name.as_deref()) {
@@ -214,7 +214,7 @@ fn words(event: &Event, language: &str) -> Words {
             let library = added.library.name.as_str();
             match added.items.as_slice() {
                 [item] if added.count == 1 => {
-                    words.headline = t("added.one", &[("library", library), ("title", &title_of(item))]);
+                    words.headline = t("added.one", &[("library", library), ("title", &title_of(item, speaker))]);
                     words.links = links(item);
                 }
                 items => {
@@ -293,9 +293,9 @@ fn request_words(kind: EventType, request: &Request, words: &mut Words, speaker:
 }
 
 /// What plays: a title, or a channel.
-fn playing(playback: &Playback) -> String {
+fn playing(playback: &Playback, speaker: Speaker<'_>) -> String {
     match (&playback.item, &playback.channel) {
-        (Some(item), _) => title_of(item),
+        (Some(item), _) => title_of(item, speaker),
         (None, Some(channel)) => match &channel.number {
             Some(number) => format!("{number} · {}", channel.name),
             None => channel.name.clone(),
@@ -306,7 +306,7 @@ fn playing(playback: &Playback) -> String {
 
 /// A title as people read it: "Heat (1995)", "The Bear S03E01 · Tomorrow",
 /// "Song · Artist".
-pub fn title_of(item: &Item) -> String {
+fn title_of(item: &Item, speaker: Speaker<'_>) -> String {
     let with = |title: &str, other: Option<&str>| match other.filter(|o| !o.is_empty()) {
         Some(other) => format!("{title} · {other}"),
         None => title.to_owned(),
@@ -314,8 +314,10 @@ pub fn title_of(item: &Item) -> String {
     match item.kind.as_str() {
         "episode" => {
             let numbers = match (item.season, item.episode) {
-                (Some(season), Some(episode)) => format!("S{season:02}E{episode:02}"),
-                (None, Some(episode)) => format!("E{episode:02}"),
+                (Some(season), Some(episode)) => {
+                    speaker.say("episode", &[("season", &season.to_string()), ("episode", &episode.to_string())])
+                }
+                (None, Some(episode)) => speaker.say("episodeOnly", &[("episode", &episode.to_string())]),
                 _ => String::new(),
             };
             let show = item.show.as_ref().map(|s| s.title.as_str()).unwrap_or_default();
@@ -346,13 +348,13 @@ fn grouped(items: &[Item], speaker: Speaker<'_>) -> Vec<String> {
                     lines.push((Some(show.id), String::new()));
                 }
             },
-            _ => lines.push((None, title_of(item))),
+            _ => lines.push((None, title_of(item, speaker))),
         }
     }
     lines
         .into_iter()
         .map(|(show, line)| match show.and_then(|id| shows.iter().find(|s| s.0 == id)) {
-            Some((_, _, 1, episode)) => title_of(episode),
+            Some((_, _, 1, episode)) => title_of(episode, speaker),
             Some((_, title, n, _)) => speaker.count("added.episodes", *n, &[("show", title)]),
             None => line,
         })
@@ -554,14 +556,19 @@ mod tests {
     fn titles_read_as_people_write_them() {
         let mut movie = item(1, "movie", "Heat");
         movie.year = Some(1995);
-        assert_eq!(title_of(&movie), "Heat (1995)");
+        let en = Speaker("en");
+        assert_eq!(title_of(&movie, en), "Heat (1995)");
         let mut episode = item(2, "episode", "Tomorrow");
         (episode.show, episode.season, episode.episode) =
             (Some(Parent { id: 9, title: "The Bear".into() }), Some(3), Some(1));
-        assert_eq!(title_of(&episode), "The Bear S03E01 · Tomorrow");
+        assert_eq!(title_of(&episode, en), "The Bear S3 · E1 · Tomorrow");
+        // Numbered as each language numbers them.
+        assert_eq!(title_of(&episode, Speaker("de")), "The Bear S3 · F1 · Tomorrow");
+        episode.season = None;
+        assert_eq!(title_of(&episode, Speaker("fr")), "The Bear É1 · Tomorrow");
         let mut track = item(3, "track", "Song");
         track.artist = Some(Parent { id: 8, title: "Band".into() });
-        assert_eq!(title_of(&track), "Song · Band");
+        assert_eq!(title_of(&track, en), "Song · Band");
     }
 
     #[test]

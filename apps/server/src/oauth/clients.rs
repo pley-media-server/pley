@@ -434,7 +434,7 @@ pub fn clean_name(raw: &str) -> Option<String> {
 /// Unicode's format characters (general category Cf, Unicode 16), which
 /// std can't tell apart: soft hyphens, bidi controls, zero-width
 /// characters, byte order marks, tags and the like.
-fn is_format(c: char) -> bool {
+pub(crate) fn is_format(c: char) -> bool {
     matches!(
         c,
         '\u{00AD}'

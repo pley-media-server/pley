@@ -64,6 +64,28 @@ impl Receiver {
         self.got.lock().clone()
     }
 
+    /// What it was sent of `kind` about title `item`, waiting as
+    /// [`Self::wait_for`] does.
+    async fn wait_for_item(&self, kind: &str, item: i64) -> Received {
+        for _ in 0..400 {
+            let found =
+                self.received().into_iter().find(|r| r.body["type"] == kind && r.body["data"]["item"]["id"] == item);
+            if let Some(found) = found {
+                return found;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!(
+            "no {kind} of {item} came: {:?}",
+            self.received().iter().map(|r| r.body["type"].clone()).collect::<Vec<_>>()
+        );
+    }
+
+    /// Where the delivery of `kind` about title `item` came among them all.
+    fn place(&self, kind: &str, item: i64) -> Option<usize> {
+        self.received().iter().position(|r| r.body["type"] == kind && r.body["data"]["item"]["id"] == item)
+    }
+
     /// What it was sent of `kind`, waiting up to 20 seconds for one (a stop
     /// is told of 5 seconds after it).
     async fn wait_for(&self, kind: &str) -> Received {
@@ -146,9 +168,12 @@ async fn a_webhook_keeps_its_address_secret_and_headers_sealed() {
         assert!(!listed.contains(key), "the list carries {key}: {listed}");
     }
     // Sealed in the database: a copy of it, or a backup, hands none out.
-    let row: (String, String, String) =
-        sqlx::query_as("SELECT url, secret, headers FROM webhooks").fetch_one(&app.state.db.read).await.unwrap();
-    let stored = format!("{row:?}");
+    // No column: some services put their key in the host name.
+    let stored: String =
+        sqlx::query_scalar("SELECT name || format || url || secret || headers || events FROM webhooks")
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap();
     for key in ["s3cret-path-key", "query-key-1", "header-key-2", "hooks.example.com", &secret] {
         assert!(!stored.contains(key), "the database keeps {key} in the clear");
     }
@@ -231,7 +256,8 @@ async fn a_test_is_signed_as_standard_webhooks_sign_and_logged() {
     let slack = receiver.received().into_iter().last().unwrap();
     assert!(slack.body["text"].as_str().unwrap().contains("Draft"), "{:?}", slack.body);
     assert!(slack.headers.get("webhook-signature").is_none(), "services check the key in their address");
-    // Pley's own format too, before it is saved: its secret comes with it.
+    // Pley's own format too, before it is saved: unsigned, as its secret is
+    // made as it is saved.
     app.post("/api/webhooks/test", &admin, json!({"name": "Draft", "format": "pley", "url": receiver.url()})).await;
     let pley = receiver.received().into_iter().last().unwrap();
     assert_eq!(pley.body["type"], "webhook.test");
@@ -387,14 +413,22 @@ async fn playback_and_titles_added_reach_the_webhook() {
     app.state.webhooks.start(&app.state, stopping.clone()).await;
 
     app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    app.media_file("movies/Sequel (2003)/Sequel (2003).mkv", 2048);
     let movies = app.library(&admin, "Movies", "movies", "movies").await;
     let added = receiver.wait_for("library.added").await;
     assert_eq!(added.body["data"]["library"], json!({"id": movies, "name": "Movies", "kind": "movies"}));
-    assert_eq!(added.body["data"]["count"], 1);
-    assert_eq!(added.body["data"]["items"][0]["title"], "Film");
-    assert_eq!(added.body["data"]["items"][0]["year"], 2001);
+    assert_eq!(added.body["data"]["count"], 2);
+    let mut titles: Vec<String> = added.body["data"]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["title"].as_str().unwrap().to_owned())
+        .collect();
+    titles.sort();
+    assert_eq!(titles, ["Film", "Sequel"]);
 
-    let film = app.ids(movies, &admin).await["Film"];
+    let ids = app.ids(movies, &admin).await;
+    let (film, sequel) = (ids["Film"], ids["Sequel"]);
     sqlx::query("UPDATE items SET duration_ms = 100000").execute(&app.state.db.write).await.unwrap();
     let caps = json!({"containers": ["mkv"], "video_codecs": ["h264"], "audio_codecs": ["aac"]});
     let play = json!({"item_id": film, "caps": caps, "client_id": "player-1"});
@@ -424,15 +458,35 @@ async fn playback_and_titles_added_reach_the_webhook() {
     let paused = receiver.wait_for("playback.paused").await;
     assert_eq!(paused.body["data"]["position_ms"], 40_000);
     assert_eq!(paused.body["data"]["playback_id"], playback.as_str());
-    let report = json!({"position_ms": 42_000, "duration_ms": 100_000, "state": "stopped", "session_id": session});
+    // The next title on the same player: the one before is told stopped,
+    // where its player last was, before this one started.
+    let next = json!({"item_id": sequel, "caps": caps, "client_id": "player-1"});
+    let next = app.post("/api/playback", &admin, next).await;
+    assert_eq!(next.status, StatusCode::OK, "{:?}", next.body);
+    let next_session = next.body["session_id"].as_str().unwrap().to_owned();
+    let stopped = receiver.wait_for_item("playback.stopped", film).await;
+    assert_eq!(stopped.body["data"]["playback_id"], playback.as_str());
+    assert_eq!(
+        (stopped.body["data"]["position_ms"].clone(), stopped.body["data"]["progress"].clone()),
+        (json!(40_000), json!(0.4))
+    );
+    receiver.wait_for_item("playback.started", sequel).await;
+    assert!(receiver.place("playback.stopped", film) < receiver.place("playback.started", sequel));
+    // A player ends with its stop report and, at once, the session's end,
+    // which comes before the watcher looks: the stop still says where it
+    // stopped.
+    let progress = format!("/api/items/{sequel}/progress");
+    let report = json!({"position_ms": 42_000, "duration_ms": 100_000, "state": "stopped", "session_id": next_session});
     assert_eq!(app.post(&progress, &admin, report).await.status, StatusCode::NO_CONTENT);
-    let stopped = receiver.wait_for("playback.stopped").await;
+    let ended = app.delete(&format!("/api/playback/{next_session}"), &admin).await;
+    assert!(ended.status.is_success(), "{:?}", ended.body);
+    let stopped = receiver.wait_for_item("playback.stopped", sequel).await;
     assert_eq!(stopped.body["data"]["position_ms"], 42_000);
     assert_eq!(stopped.body["data"]["progress"], 0.42);
-    assert_eq!(stopped.body["data"]["playback_id"], playback.as_str());
+    assert_ne!(stopped.body["data"]["playback_id"], playback.as_str());
     let kinds: Vec<Value> = receiver.received().iter().map(|r| r.body["type"].clone()).collect();
     let told = |kind: &str| kinds.iter().filter(|k| **k == kind).count();
-    assert_eq!((told("playback.started"), told("playback.stopped")), (1, 1), "{kinds:?}");
+    assert_eq!((told("playback.started"), told("playback.stopped")), (2, 2), "{kinds:?}");
     // Every delivery, signed and each with its own id.
     let received = receiver.received();
     assert!(received.iter().all(|r| signed_by(r, &secret)));
@@ -543,6 +597,11 @@ async fn too_many_waiting_drops_playback_events_first() {
     assert_eq!(dropped[0].2.as_deref(), Some(r#"{"code":"dropped"}"#));
     // Never tried: not a failure of the receiver's.
     assert_eq!(app.get("/api/webhooks", &admin).await.body["webhooks"][0]["failing"], 0);
+    // The log: the newest 50 waiting, and the one dropped.
+    let log = app.get(&format!("/api/webhooks/{id}/deliveries"), &admin).await.body;
+    assert_eq!(log.as_array().unwrap().len(), 51);
+    assert_eq!(log[0]["state"], "pending");
+    assert_eq!(log[50]["error"]["code"], "dropped");
 }
 
 #[tokio::test]
@@ -581,8 +640,10 @@ async fn what_waits_goes_when_a_webhook_is_turned_off_or_its_format_changes() {
     // Made for another format: not sent again either.
     let again = app.post(&format!("{uri}/deliveries/{}/retry", log[0]["id"]), &admin, json!({})).await;
     assert_eq!(again.status, StatusCode::CONFLICT, "{:?}", again.body);
+    // Given Pley's own format, a webhook gets a secret, shown this once.
+    let signed = app.patch(&uri, &admin, json!({"format": "pley"})).await;
+    assert!(signed.body["secret"].as_str().unwrap().starts_with("whsec_"), "{:?}", signed.body);
     // Turned off: not sent.
-    app.patch(&uri, &admin, json!({"format": "pley"})).await;
     webhooks.emit(titles_added(&webhooks, 3)).await;
     app.patch(&uri, &admin, json!({"enabled": false})).await;
     let log = app.get(&format!("{uri}/deliveries"), &admin).await.body;
@@ -630,4 +691,61 @@ async fn a_secret_another_key_sealed_is_made_again_with_the_address() {
     assert_eq!(typed.body["readable"], true);
     assert_eq!(app.post(&format!("{uri}/test"), &admin, json!({})).await.body["ok"], true);
     assert!(signed_by(&receiver.wait_for("webhook.test").await, &secret));
+}
+
+#[tokio::test]
+async fn a_limit_keeps_what_was_removed_out_and_nothing_new_in() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (_, ann) = app.user(&admin, "ann", json!({})).await;
+    let created = create(
+        &app,
+        &admin,
+        json!({"name": "Chat", "format": "pley", "url": "http://127.0.0.1:9/hook", "events": ["playback.started"],
+               "user_ids": [ann]}),
+    )
+    .await;
+    assert_eq!(created.status, StatusCode::CREATED, "{:?}", created.body);
+    assert_eq!(app.delete(&format!("/api/users/{ann}"), &admin).await.status, StatusCode::NO_CONTENT);
+    // An account's id is never given again: the next one isn't under the
+    // limit, which still names the account removed (the list counts it).
+    let (_, bob) = app.user(&admin, "bob", json!({})).await;
+    assert_ne!(bob, ann);
+    assert_eq!(app.get("/api/webhooks", &admin).await.body["webhooks"][0]["user_ids"], json!([ann]));
+}
+
+#[tokio::test]
+async fn a_webhook_changed_not_to_take_what_waits_doesnt_send_it() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let receiver = Receiver::new().await;
+    receiver.status.store(503, Ordering::SeqCst);
+    let created = create(
+        &app,
+        &admin,
+        json!({"name": "Chat", "format": "pley", "url": receiver.url(), "events": ["library.added", "request.created"]}),
+    )
+    .await;
+    let id = created.body["id"].as_i64().unwrap();
+    let webhooks = app.state.webhooks.clone();
+    webhooks.emit(titles_added(&webhooks, 1)).await;
+    webhooks.emit(titles_added(&webhooks, 2)).await;
+    webhooks.deliver_due().await;
+    assert_eq!(receiver.received().len(), 1, "down: the first asked once");
+    // Told not to send titles added any more, it sends neither, though it
+    // takes deliveries again at once.
+    receiver.status.store(204, Ordering::SeqCst);
+    let changed = app.patch(&format!("/api/webhooks/{id}"), &admin, json!({"events": ["request.created"]})).await;
+    assert_eq!(changed.status, StatusCode::OK, "{:?}", changed.body);
+    webhooks.deliver_due().await;
+    assert_eq!(receiver.received().len(), 1);
+    let log = app.get(&format!("/api/webhooks/{id}/deliveries"), &admin).await.body;
+    let errors: Vec<Value> = log.as_array().unwrap().iter().map(|d| d["error"]["code"].clone()).collect();
+    assert_eq!(errors, [json!("changed"), json!("changed")]);
+    // Not sent by Pley's choice: no failure of the receiver's.
+    let listed = app.get("/api/webhooks", &admin).await.body;
+    assert_eq!(
+        (listed["webhooks"][0]["failing"].clone(), listed["webhooks"][0]["last"].clone()),
+        (json!(0), Value::Null)
+    );
 }

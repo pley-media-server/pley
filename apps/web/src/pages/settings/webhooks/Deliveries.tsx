@@ -8,7 +8,7 @@ import { useToast } from "@/components/Toast";
 import { Badge, Button, EmptyState, IconButton, PageSpinner } from "@/components/ui";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
-import { formatAgo, formatRelative } from "@/lib/format";
+import { formatAgo, formatRelative, formatTimestamp } from "@/lib/format";
 import { useEventLabel, useFailureText } from "./common";
 
 /** What was sent to `webhook` lately, newest first, and how each went. */
@@ -18,7 +18,7 @@ export function DeliveriesModal({ webhook, onClose }: { webhook: Webhook; onClos
   const list = deliveries.data ?? [];
   return (
     <Modal open onClose={onClose} size="xl" align="top" title={t("webhooks.log.title", { name: webhook.name })}>
-      <p className="mb-4 text-sm text-muted">{t("webhooks.log.subtitle", { origin: webhook.origin })}</p>
+      <p className="mb-4 text-sm text-muted">{t("webhooks.log.subtitle", { origin: webhook.origin ?? webhook.name })}</p>
       {deliveries.isPending ? (
         <PageSpinner />
       ) : deliveries.isError ? (
@@ -72,7 +72,7 @@ function DeliveryRow({ webhook, delivery: d }: { webhook: Webhook; delivery: Web
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-medium">{label(d.event)}</span>
             {d.test ? <Badge tone="info">{t("webhooks.log.test")}</Badge> : null}
-            <span className="text-xs text-subtle" title={new Date(d.created_at * 1000).toLocaleString()}>
+            <span className="text-xs text-subtle" title={formatTimestamp(d.created_at)}>
               {formatAgo(d.created_at)}
             </span>
           </div>

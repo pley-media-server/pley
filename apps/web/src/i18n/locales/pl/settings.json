@@ -1387,7 +1387,7 @@
       "expired": "Niewysłane na czas dla tego, o czym informuje",
       "dropped": "Odrzucone: czekało zbyt wiele dostaw",
       "disabled": "Niewysłane: webhook został wyłączony",
-      "changed": "Niewysłane: zmienił się format webhooka"
+      "changed": "Niewysłane: webhook już tego nie przyjmuje"
     },
     "list": {
       "off": "Wyłączony",

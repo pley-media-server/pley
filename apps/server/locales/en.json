@@ -72,6 +72,8 @@
       "on": "On {{device}}",
       "at": "At {{percent}}%"
     },
+    "episode": "S{{season}} · E{{episode}}",
+    "episodeOnly": "E{{episode}}",
     "added": {
       "one": "New in {{library}}: {{title}}",
       "many_one": "{{count}} new title in {{library}}",

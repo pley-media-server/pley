@@ -1341,7 +1341,7 @@
       "expired": "Pas envoyé à temps pour ce qu’il annonce",
       "dropped": "Abandonné : trop d’envois attendaient",
       "disabled": "Pas envoyé : le webhook a été désactivé",
-      "changed": "Pas envoyé : le format du webhook a changé"
+      "changed": "Pas envoyé : le webhook ne le prend plus"
     },
     "list": {
       "off": "Désactivé",

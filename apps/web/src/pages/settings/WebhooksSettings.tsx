@@ -194,9 +194,11 @@ function WebhookCard({ webhook: w, onEdit, onLog, onRemove }: { webhook: Webhook
             <h3 className="truncate font-semibold">{w.name}</h3>
             <Badge>{t(`webhooks.formats.${w.format}.name`)}</Badge>
           </div>
-          <div className="mt-0.5 truncate font-mono text-xs text-subtle" title={w.origin}>
-            {w.origin}
-          </div>
+          {w.origin ? (
+            <div className="mt-0.5 truncate font-mono text-xs text-subtle" title={w.origin}>
+              {w.origin}
+            </div>
+          ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {chips.map((chip) => (
               <span key={chip} className="rounded-full bg-fg/[0.06] px-2 py-0.5 text-xs text-fg/80">

@@ -1295,7 +1295,7 @@
       "expired": "Nicht rechtzeitig für das gesendet, was es meldet",
       "dropped": "Verworfen: Zu viele Zustellungen haben gewartet",
       "disabled": "Nicht gesendet: Der Webhook wurde ausgeschaltet",
-      "changed": "Nicht gesendet: Das Format des Webhooks hat sich geändert"
+      "changed": "Nicht gesendet: Der Webhook nimmt es nicht mehr an"
     },
     "list": {
       "off": "Aus",

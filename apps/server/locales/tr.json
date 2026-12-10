@@ -72,6 +72,8 @@
       "on": "Cihaz: {{device}}",
       "at": "%{{percent}} noktasında"
     },
+    "episode": "S{{season}} · B{{episode}}",
+    "episodeOnly": "B{{episode}}",
     "added": {
       "one": "{{library}} kitaplığında yeni: {{title}}",
       "many_one": "{{library}} kitaplığında {{count}} yeni içerik",

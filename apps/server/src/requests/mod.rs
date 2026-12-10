@@ -2843,6 +2843,9 @@ impl Requests {
         tracing::info!("{} approved request {id} ({})", caller.user.username, row.title);
         if matches!(status, RequestStatus::Pending | RequestStatus::Declined) {
             self.decided(&row, caller.user.id).await?;
+        } else if status == RequestStatus::Failed {
+            // Its maker never heard it failed (managers did), but webhooks did.
+            self.events.notice(Notice::Request(row.notice(RequestChange::Approved, None)));
         }
         self.changed(id, row.kind(), row.tmdb_id).await;
         let answer = self.one(caller, id).await?;
@@ -3102,6 +3105,9 @@ impl Requests {
         tracing::info!("{} marked request {id} ({}) as added by hand", caller.user.username, row.title);
         if matches!(status, RequestStatus::Pending | RequestStatus::Declined) {
             self.decided(&row, caller.user.id).await?;
+        } else if status == RequestStatus::Failed {
+            // Its maker never heard it failed (managers did), but webhooks did.
+            self.events.notice(Notice::Request(row.notice(RequestChange::Approved, None)));
         }
         self.changed(id, row.kind(), row.tmdb_id).await;
         self.one(caller, id).await

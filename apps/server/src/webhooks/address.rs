@@ -56,10 +56,25 @@ fn not_there(ip: IpAddr) -> Refused {
     Refused(format!("Pley doesn't send webhooks to {ip}: no service listens there"))
 }
 
-/// An address's scheme, host and port, without what could be a key (its
-/// user name and password, path and query): what the settings list.
+/// An address's scheme, host and port, without its user name and password,
+/// path and query: what the settings list (from the sealed address, as
+/// some services put their key in the host name).
 pub fn origin(url: &Url) -> String {
     url.origin().ascii_serialization()
+}
+
+/// An address's host for the log: a name of three labels or more without
+/// its first (`….m.pipedream.net`), where some services put their key; a
+/// name of two and an address written as numbers whole.
+pub fn host_for_log(url: &Url) -> String {
+    match url.host() {
+        Some(url::Host::Domain(name)) => match name.split_once('.') {
+            Some((_, rest)) if rest.contains('.') => format!("….{rest}"),
+            _ => name.to_owned(),
+        },
+        Some(host) => host.to_string(),
+        None => String::new(),
+    }
 }
 
 /// Whether Pley never sends a webhook to `ip`, whatever names it:
@@ -223,6 +238,17 @@ mod tests {
         ] {
             assert!(!forbidden(ip.parse().unwrap()), "{ip}");
         }
+    }
+
+    #[test]
+    fn the_log_names_a_host_without_what_may_be_a_key() {
+        let host = |url: &str| host_for_log(&url.parse().unwrap());
+        assert_eq!(host("https://eo1abc2def3.m.pipedream.net/"), "….m.pipedream.net");
+        assert_eq!(host("https://hooks.slack.com/services/T/B/x"), "….slack.com");
+        assert_eq!(host("https://discord.com/api/webhooks/1/x"), "discord.com");
+        assert_eq!(host("http://homeassistant.local:8123/api/webhook/x"), "homeassistant.local");
+        assert_eq!(host("http://192.168.1.20:8123/x"), "192.168.1.20");
+        assert_eq!(host("http://[fd00::5]/x"), "[fd00::5]");
     }
 
     #[test]

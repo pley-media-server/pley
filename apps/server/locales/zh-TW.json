@@ -72,6 +72,8 @@
       "on": "裝置：{{device}}",
       "at": "停在 {{percent}}%"
     },
+    "episode": "S{{season}} · E{{episode}}",
+    "episodeOnly": "E{{episode}}",
     "added": {
       "one": "{{library}} 新增：{{title}}",
       "many_one": "{{library}} 新增 {{count}} 項",

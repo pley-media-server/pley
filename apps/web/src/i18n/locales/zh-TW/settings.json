@@ -1249,7 +1249,7 @@
       "expired": "未能及時傳送",
       "dropped": "已捨棄：等待的傳遞過多",
       "disabled": "未傳送：Webhook 已關閉",
-      "changed": "未傳送：Webhook 的格式已變更"
+      "changed": "未傳送：Webhook 已不再接收它"
     },
     "list": {
       "off": "已關閉",

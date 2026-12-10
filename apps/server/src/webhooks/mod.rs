@@ -7,9 +7,10 @@
 //!   token reaches them.
 //! * The address, the signing secret and extra headers are sealed in the
 //!   database with a key derived from `secret.key`, as two-step sign-in's
-//!   secrets are (services put their key in the address). The list shows an
-//!   address's host alone, the secret is shown once, and a header's value
-//!   never; saved values go to the saved address only.
+//!   secrets are (services put their key in the address, some in its host
+//!   name). The list shows an address's host alone, the log a host without
+//!   its first label, the secret is shown once, and a header's value never;
+//!   saved values go to the saved address only.
 //! * Where they may go is checked as they are saved and at each connection
 //!   ([`address`]); redirects aren't followed, and answers are read within
 //!   bounds ([`deliver`]).
@@ -26,6 +27,7 @@ mod watch;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use base64::Engine;
@@ -65,8 +67,9 @@ pub const KEPT_DELIVERIES: usize = 50;
 /// Deliveries that may wait for one webhook: past it, playback events go
 /// first (they go stale in minutes), then the oldest.
 const MAX_PENDING: usize = 500;
-/// Deliveries the settings list at most, those waiting first among the newest.
-const DELIVERIES_LISTED: usize = 100;
+/// Deliveries waiting that the settings list, the newest: besides those
+/// done, and the one being tried.
+const WAITING_LISTED: usize = 50;
 /// Attempts a delivery gets: the first, and one after each wait of
 /// [`RETRY_AFTER_SECS`].
 const MAX_ATTEMPTS: i64 = RETRY_AFTER_SECS.len() as i64 + 1;
@@ -104,6 +107,12 @@ pub struct Webhooks {
     /// Webhooks whose last attempt failed, said once in the log.
     failing: Mutex<HashSet<i64>>,
     slots: Semaphore,
+    /// Held while the enabled webhooks are read again: the last to read
+    /// stores what it read last, after every change before it.
+    reloading: tokio::sync::Mutex<()>,
+    /// They couldn't be read again after a change: the next look at what
+    /// is due reads them.
+    stale: AtomicBool,
 }
 
 /// A webhook's rest after attempts that may go later failed.
@@ -123,18 +132,31 @@ struct Hook {
 }
 
 impl Hook {
-    /// Whether it is sent `event`: one of its events, of a library and an
-    /// account it is limited to. Live TV and requests aren't in a library,
-    /// and a library's titles added aren't anyone's: limits don't hold those
-    /// back.
+    fn of(row: &Row) -> Hook {
+        Hook {
+            id: row.id,
+            format: row.format(),
+            events: row.events(),
+            libraries: Row::ids(&row.library_ids),
+            users: Row::ids(&row.user_ids),
+        }
+    }
+
+    /// Whether it is sent `event`.
     fn wants(&self, event: &Event) -> bool {
+        self.takes(event.kind, event.library_id, event.user_id)
+    }
+
+    /// Whether it is sent an event of `kind`, of library `library_id` and
+    /// account `user_id`: one of its events, of a library and an account it
+    /// is limited to. Live TV and requests aren't in a library, and a
+    /// library's titles added aren't anyone's: limits don't hold those back.
+    fn takes(&self, kind: EventType, library_id: Option<i64>, user_id: Option<i64>) -> bool {
         let within = |limit: &Option<Vec<i64>>, id: Option<i64>| match (limit, id) {
             (Some(ids), Some(id)) => ids.contains(&id),
             _ => true,
         };
-        self.events.contains(&event.kind)
-            && within(&self.libraries, event.library_id)
-            && within(&self.users, event.user_id)
+        self.events.contains(&kind) && within(&self.libraries, library_id) && within(&self.users, user_id)
     }
 }
 
@@ -145,8 +167,9 @@ pub struct WebhookView {
     pub id: i64,
     pub name: String,
     pub format: Format,
-    /// Its address's scheme, host and port.
-    pub origin: String,
+    /// Its address's scheme, host and port; `null` while the address can't
+    /// be read.
+    pub origin: Option<String>,
     pub events: Vec<EventType>,
     /// The libraries and accounts it is limited to; `null`: all.
     pub library_ids: Option<Vec<i64>>,
@@ -223,6 +246,20 @@ pub struct DeliveryView {
     pub error: Option<Failure>,
     pub duration_ms: Option<i64>,
     pub done_at: Option<i64>,
+}
+
+/// A delivery waiting, as an attempt reads it.
+#[derive(sqlx::FromRow)]
+struct Pending {
+    webhook_id: i64,
+    message_id: String,
+    event: String,
+    format: String,
+    user_id: Option<i64>,
+    library_id: Option<i64>,
+    body: String,
+    created_at: i64,
+    attempts: i64,
 }
 
 #[derive(sqlx::FromRow)]
@@ -341,7 +378,6 @@ struct Row {
     name: String,
     format: String,
     url: String,
-    origin: String,
     secret: String,
     previous_secret: Option<String>,
     previous_until: Option<i64>,
@@ -473,6 +509,11 @@ fn unreadable() -> AppError {
     ))
 }
 
+/// The webhook changed between reading it and writing it.
+fn changed_meanwhile() -> AppError {
+    AppError::conflict("the webhook changed meanwhile: look at it again")
+}
+
 /// A signing secret another server's `secret.key` sealed.
 fn secret_unreadable() -> AppError {
     AppError::bad_request(format!(
@@ -491,7 +532,7 @@ fn clean_name(name: &str) -> Result<String, AppError> {
     if name.is_empty() {
         return Err(AppError::bad_request("give the webhook a name"));
     }
-    if name.chars().count() > MAX_NAME || name.chars().any(char::is_control) {
+    if name.chars().count() > MAX_NAME || name.chars().any(|c| c.is_control() || crate::oauth::clients::is_format(c)) {
         return Err(AppError::bad_request(format!("a name is {MAX_NAME} characters at most, on one line")));
     }
     Ok(name.to_owned())
@@ -609,25 +650,28 @@ impl Webhooks {
             resting: Mutex::new(HashMap::new()),
             failing: Mutex::new(HashSet::new()),
             slots: Semaphore::new(AT_ONCE),
+            reloading: tokio::sync::Mutex::new(()),
+            stale: AtomicBool::new(false),
         }
     }
 
     /// Reads the enabled webhooks again, after one changed.
     pub async fn reload(&self) -> sqlx::Result<()> {
+        let _one_at_a_time = self.reloading.lock().await;
         let rows: Vec<Row> =
             sqlx::query_as("SELECT * FROM webhooks WHERE enabled = 1 ORDER BY id").fetch_all(&self.db.read).await?;
-        let hooks = rows
-            .iter()
-            .map(|row| Hook {
-                id: row.id,
-                format: row.format(),
-                events: row.events(),
-                libraries: Row::ids(&row.library_ids),
-                users: Row::ids(&row.user_ids),
-            })
-            .collect();
-        *self.hooks.write() = Arc::new(hooks);
+        *self.hooks.write() = Arc::new(rows.iter().map(Hook::of).collect());
         Ok(())
+    }
+
+    /// [`Self::reload`] after a change that is saved: one that fails is said
+    /// in the log and done again by the next look at what is due, rather than
+    /// failing what was saved.
+    async fn reload_after_change(&self) {
+        if let Err(err) = self.reload().await {
+            tracing::warn!("webhooks: reading them again failed, and is tried again in a moment: {err}");
+            self.stale.store(true, Ordering::SeqCst);
+        }
     }
 
     /// Whether webhooks can be added and sent: the server can use its
@@ -676,6 +720,12 @@ impl Webhooks {
         Some(Opened { url, headers })
     }
 
+    /// `, to <host>` for the log, as [`address::host_for_log`] names it;
+    /// nothing while the address can't be read.
+    fn to_host(&self, row: &Row) -> String {
+        self.open(row).map(|o| format!(", to {}", address::host_for_log(&o.url))).unwrap_or_default()
+    }
+
     fn secret_readable(&self, row: &Row) -> bool {
         self.sealer.as_ref().is_some_and(|sealer| sealer.open(row.id, Field::Secret, &row.secret).is_some())
     }
@@ -704,7 +754,9 @@ impl Webhooks {
     async fn view(&self, row: &Row) -> sqlx::Result<WebhookView> {
         let last: Option<(String, i64, Option<i64>, Option<String>)> = sqlx::query_as(
             "SELECT state, COALESCE(done_at, created_at), status, error FROM webhook_deliveries
-             WHERE webhook_id = ? AND state != 'pending' AND attempts > 0 ORDER BY id DESC LIMIT 1",
+             WHERE webhook_id = ? AND state != 'pending' AND attempts > 0
+               AND COALESCE(json_extract(error, '$.code'), '') NOT IN ('dropped', 'disabled', 'changed')
+             ORDER BY id DESC LIMIT 1",
         )
         .bind(row.id)
         .fetch_optional(&self.db.read)
@@ -712,6 +764,7 @@ impl Webhooks {
         let failing: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM webhook_deliveries
              WHERE webhook_id = ?1 AND state = 'failed' AND attempts > 0
+               AND COALESCE(json_extract(error, '$.code'), '') NOT IN ('dropped', 'disabled', 'changed')
                AND id > COALESCE((SELECT MAX(id) FROM webhook_deliveries WHERE webhook_id = ?1 AND state = 'delivered'), 0)",
         )
         .bind(row.id)
@@ -735,7 +788,7 @@ impl Webhooks {
             id: row.id,
             name: row.name.clone(),
             format: row.format(),
-            origin: row.origin.clone(),
+            origin: opened.as_ref().map(|o| address::origin(&o.url)),
             events: row.events(),
             library_ids: Row::ids(&row.library_ids),
             user_ids: Row::ids(&row.user_ids),
@@ -810,13 +863,12 @@ impl Webhooks {
         let at = now();
         let mut tx = self.db.write.begin().await?;
         let id: i64 = sqlx::query_scalar(
-            "INSERT INTO webhooks (name, format, url, origin, secret, events, library_ids, user_ids, enabled,
-                                   created_at, updated_at)
-             VALUES (?, ?, '', ?, '', ?, ?, ?, ?, ?, ?) RETURNING id",
+            "INSERT INTO webhooks (name, format, url, secret, events, library_ids, user_ids, enabled, created_at,
+                                   updated_at)
+             VALUES (?, ?, '', '', ?, ?, ?, ?, ?, ?) RETURNING id",
         )
         .bind(&name)
         .bind(format.as_str())
-        .bind(address::origin(&url))
         .bind(serde_json::to_string(&events.iter().map(|e| e.as_str()).collect::<Vec<_>>()).unwrap_or_default())
         .bind(ids_json(&libraries))
         .bind(ids_json(&users))
@@ -835,8 +887,8 @@ impl Webhooks {
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
-        tracing::info!("{by} added webhook {id} ({name}), to {}", address::origin(&url));
-        self.reload().await?;
+        tracing::info!("{by} added webhook {id} ({name}), to {}", address::host_for_log(&url));
+        self.reload_after_change().await;
         let row = self.row(id).await?;
         Ok(Created { webhook: self.view(&row).await?, secret })
     }
@@ -845,7 +897,9 @@ impl Webhooks {
     /// usually changed to fix it.
     pub async fn update(&self, id: i64, patch: Patch, by: &str) -> Result<Updated, AppError> {
         let row = self.row(id).await?;
-        let sealer = self.sealer.as_ref().ok_or_else(unavailable)?;
+        // Needed only to seal: without a usable key a webhook is still
+        // renamed, turned off, and its events and limits changed.
+        let sealer = || self.sealer.as_ref().ok_or_else(unavailable);
         let saved = self.open(&row);
         let format = match &patch.format {
             Some(name) => format_named(name)?,
@@ -855,7 +909,8 @@ impl Webhooks {
             Some(text) => Some(url_for(text, format)?),
             // Another format must suit the saved address.
             None if patch.format.is_some() => {
-                let saved = saved.as_ref().ok_or_else(unreadable)?;
+                let saved =
+                    saved.as_ref().ok_or_else(|| if self.sealer.is_none() { unavailable() } else { unreadable() })?;
                 format.check(&saved.url).map_err(|why| AppError::bad_request(why.0))?;
                 None
             }
@@ -891,10 +946,13 @@ impl Webhooks {
             None => None,
         };
         let mut tx = self.db.write.begin().await?;
-        sqlx::query(
+        // Only on the webhook as it was read: a change made meanwhile (a new
+        // address, say) mustn't meet the headers' values kept for the one
+        // before. Once this has written, the transaction holds the row.
+        let written = sqlx::query(
             "UPDATE webhooks SET name = COALESCE(?, name), format = ?, events = COALESCE(?, events),
                                  enabled = COALESCE(?, enabled), updated_at = ?
-             WHERE id = ?",
+             WHERE id = ? AND url = ? AND secret = ? AND headers IS ? AND format = ?",
         )
         .bind(&name)
         .bind(format.as_str())
@@ -905,8 +963,16 @@ impl Webhooks {
         .bind(patch.enabled)
         .bind(now())
         .bind(id)
+        .bind(&row.url)
+        .bind(&row.secret)
+        .bind(&row.headers)
+        .bind(&row.format)
         .execute(&mut *tx)
-        .await?;
+        .await?
+        .rows_affected();
+        if written == 0 {
+            return Err(changed_meanwhile());
+        }
         if let Some(libraries) = libraries {
             sqlx::query("UPDATE webhooks SET library_ids = ? WHERE id = ?")
                 .bind(ids_json(&libraries))
@@ -922,25 +988,31 @@ impl Webhooks {
                 .await?;
         }
         if let Some(url) = &url {
-            sqlx::query("UPDATE webhooks SET url = ?, origin = ? WHERE id = ?")
-                .bind(sealer.seal(id, Field::Url, url.as_str().as_bytes()))
-                .bind(address::origin(url))
+            sqlx::query("UPDATE webhooks SET url = ? WHERE id = ?")
+                .bind(sealer()?.seal(id, Field::Url, url.as_str().as_bytes()))
                 .bind(id)
                 .execute(&mut *tx)
                 .await?;
         }
         if let Some(headers) = &headers {
-            let sealed = (!headers.is_empty()).then(|| {
-                sealer.seal(id, Field::Headers, serde_json::to_string(headers).unwrap_or_default().as_bytes())
-            });
+            let sealed = match headers.is_empty() {
+                true => None,
+                false => Some(sealer()?.seal(
+                    id,
+                    Field::Headers,
+                    serde_json::to_string(headers).unwrap_or_default().as_bytes(),
+                )),
+            };
             sqlx::query("UPDATE webhooks SET headers = ? WHERE id = ?").bind(sealed).bind(id).execute(&mut *tx).await?;
         }
-        // A secret no longer readable gives way to a new one once the
-        // address is typed again, so that the webhook works again.
-        let secret = (url.is_some() && !self.secret_readable(&row)).then(new_secret);
+        // A new secret, shown once: for a webhook given Pley's own format,
+        // whose secret was never shown, and for one whose secret can't be
+        // read any more once the address is typed again, so it works again.
+        let secret = ((format.signed() && !row.format().signed()) || (url.is_some() && !self.secret_readable(&row)))
+            .then(new_secret);
         if let Some(secret) = &secret {
             sqlx::query("UPDATE webhooks SET secret = ?, previous_secret = NULL, previous_until = NULL WHERE id = ?")
-                .bind(sealer.seal(id, Field::Secret, secret.as_bytes()))
+                .bind(sealer()?.seal(id, Field::Secret, secret.as_bytes()))
                 .bind(id)
                 .execute(&mut *tx)
                 .await?;
@@ -952,18 +1024,16 @@ impl Webhooks {
             drop_pending(&mut tx, id, &Failure::Changed).await?;
         }
         tx.commit().await?;
-        match &url {
-            Some(url) if !same_address => {
-                tracing::info!(
-                    "{by} moved webhook {id} ({}) from {} to {}",
-                    row.name,
-                    row.origin,
-                    address::origin(url)
-                );
+        let host = |url: &Url| address::host_for_log(url);
+        match (&url, &saved) {
+            (Some(url), Some(saved)) if !same_address => {
+                tracing::info!("{by} moved webhook {id} ({}) from {} to {}", row.name, host(&saved.url), host(url));
             }
-            _ => tracing::info!("{by} changed webhook {id} ({}, to {})", row.name, row.origin),
+            (Some(url), None) => tracing::info!("{by} moved webhook {id} ({}) to {}", row.name, host(url)),
+            _ => tracing::info!("{by} changed webhook {id} ({})", row.name),
         }
-        self.reload().await?;
+        self.reload_after_change().await;
+        // What waits and the webhook no longer takes isn't sent (`attempt`).
         self.ready_again(id).await?;
         // Shown only where it signs; kept either way, so all is readable again.
         let secret = secret.filter(|_| format.signed());
@@ -989,10 +1059,10 @@ impl Webhooks {
     pub async fn delete(&self, id: i64, by: &str) -> Result<(), AppError> {
         let row = self.row(id).await?;
         sqlx::query("DELETE FROM webhooks WHERE id = ?").bind(id).execute(&self.db.write).await?;
-        tracing::info!("{by} removed webhook {id} ({}, to {})", row.name, row.origin);
+        tracing::info!("{by} removed webhook {id} ({}{})", row.name, self.to_host(&row));
         self.resting.lock().remove(&id);
         self.failing.lock().remove(&id);
-        self.reload().await?;
+        self.reload_after_change().await;
         Ok(())
     }
 
@@ -1006,31 +1076,42 @@ impl Webhooks {
             .open_text(id, Field::Secret, &row.secret)
             .map(|old| sealer.seal(id, Field::PreviousSecret, old.as_bytes()));
         let until = previous.as_ref().map(|_| now() + ROTATION_GRACE_SECS);
-        sqlx::query(
-            "UPDATE webhooks SET secret = ?, previous_secret = ?, previous_until = ?, updated_at = ? WHERE id = ?",
+        // Over the secret read: another made meanwhile isn't lost unseen.
+        let written = sqlx::query(
+            "UPDATE webhooks SET secret = ?, previous_secret = ?, previous_until = ?, updated_at = ?
+             WHERE id = ? AND secret = ?",
         )
         .bind(sealer.seal(id, Field::Secret, secret.as_bytes()))
         .bind(previous)
         .bind(until)
         .bind(now())
         .bind(id)
+        .bind(&row.secret)
         .execute(&self.db.write)
-        .await?;
-        tracing::info!("{by} made a new signing secret for webhook {id} ({}, to {})", row.name, row.origin);
+        .await?
+        .rows_affected();
+        if written == 0 {
+            return Err(changed_meanwhile());
+        }
+        tracing::info!("{by} made a new signing secret for webhook {id} ({}{})", row.name, self.to_host(&row));
         Ok(Created { webhook: self.view(&self.row(id).await?).await?, secret })
     }
 
-    /// Webhook `id`'s last deliveries, newest first, those waiting included:
-    /// [`DELIVERIES_LISTED`] at most.
+    /// Webhook `id`'s last deliveries, newest first: those done (the last
+    /// [`KEPT_DELIVERIES`]), and of those waiting the one being tried and
+    /// the newest [`WAITING_LISTED`].
     pub async fn deliveries(&self, id: i64) -> Result<Vec<DeliveryView>, AppError> {
         self.row(id).await?;
         let rows: Vec<DeliveryRow> = sqlx::query_as(
             "SELECT id, event, format, summary, body, test, created_at, state, attempts, next_at, status, error,
                     duration_ms, done_at
-             FROM webhook_deliveries WHERE webhook_id = ? ORDER BY id DESC LIMIT ?",
+             FROM webhook_deliveries
+             WHERE webhook_id = ?1 AND (state != 'pending' OR attempts > 0 OR id IN (
+                 SELECT id FROM webhook_deliveries WHERE webhook_id = ?1 AND state = 'pending' ORDER BY id DESC LIMIT ?2))
+             ORDER BY id DESC",
         )
         .bind(id)
-        .bind(DELIVERIES_LISTED as i64)
+        .bind(WAITING_LISTED as i64)
         .fetch_all(&self.db.read)
         .await?;
         Ok(rows.into_iter().map(DeliveryView::from).collect())
@@ -1058,9 +1139,9 @@ impl Webhooks {
             Some(_) => {}
         }
         let copied = sqlx::query(
-            "INSERT INTO webhook_deliveries (webhook_id, message_id, event, format, summary, body, test, created_at,
-                                             state, next_at)
-             SELECT webhook_id, message_id, event, format, summary, body, test, ?1, 'pending', ?1
+            "INSERT INTO webhook_deliveries (webhook_id, message_id, event, format, user_id, library_id, summary, body,
+                                             test, created_at, state, next_at)
+             SELECT webhook_id, message_id, event, format, user_id, library_id, summary, body, test, ?1, 'pending', ?1
              FROM webhook_deliveries WHERE id = ?2 AND webhook_id = ?3 AND state = 'failed' AND format = ?4",
         )
         .bind(now())
@@ -1167,14 +1248,16 @@ impl Webhooks {
         for hook in hooks.iter().filter(|h| h.wants(&event)) {
             let rendered = formats::render(hook.format, &event, language);
             let inserted = sqlx::query(
-                "INSERT INTO webhook_deliveries (webhook_id, message_id, event, format, summary, body, created_at, state,
-                                                 next_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
+                "INSERT INTO webhook_deliveries (webhook_id, message_id, event, format, user_id, library_id, summary,
+                                                 body, created_at, state, next_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
             )
             .bind(hook.id)
             .bind(new_message_id())
             .bind(event.kind.as_str())
             .bind(hook.format.as_str())
+            .bind(event.user_id)
+            .bind(event.library_id)
             .bind(&rendered.summary)
             .bind(&rendered.body)
             .bind(event.at)
@@ -1261,6 +1344,9 @@ impl Webhooks {
     /// Starts a worker for each webhook whose oldest waiting delivery is due,
     /// that isn't resting or being sent to already; when the next one is due.
     pub async fn dispatch(self: &Arc<Self>) -> sqlx::Result<Option<i64>> {
+        if self.stale.swap(false, Ordering::SeqCst) {
+            self.reload_after_change().await;
+        }
         let waiting: Vec<(i64, i64)> = sqlx::query_as(
             "SELECT webhook_id, next_at FROM webhook_deliveries
              WHERE id IN (SELECT MIN(id) FROM webhook_deliveries WHERE state = 'pending' GROUP BY webhook_id)",
@@ -1315,17 +1401,19 @@ impl Webhooks {
 
     /// One attempt at delivery `id`.
     async fn attempt(&self, id: i64) -> Result<(), AppError> {
-        let Some((webhook_id, message_id, kind, made_for, body, created_at, attempts)): Option<(
-            i64,
-            String,
-            String,
-            String,
-            String,
-            i64,
-            i64,
-        )> = sqlx::query_as(
-            "SELECT webhook_id, message_id, event, format, body, created_at, attempts FROM webhook_deliveries
-                 WHERE id = ? AND state = 'pending'",
+        let Some(Pending {
+            webhook_id,
+            message_id,
+            event,
+            format: made_for,
+            user_id,
+            library_id,
+            body,
+            created_at,
+            attempts,
+        }) = sqlx::query_as(
+            "SELECT webhook_id, message_id, event, format, user_id, library_id, body, created_at, attempts
+                 FROM webhook_deliveries WHERE id = ? AND state = 'pending'",
         )
         .bind(id)
         .fetch_optional(&self.db.read)
@@ -1334,7 +1422,7 @@ impl Webhooks {
             return Ok(());
         };
         let Ok(row) = self.row(webhook_id).await else { return Ok(()) };
-        let kind = EventType::parse(&kind).unwrap_or(EventType::Test);
+        let kind = EventType::parse(&event).unwrap_or(EventType::Test);
         let at = now();
         if !row.enabled {
             return self.finish(id, attempts, None, &Failure::Disabled, 0).await;
@@ -1343,7 +1431,10 @@ impl Webhooks {
             return self.finish(id, attempts, None, &Failure::Expired, 0).await;
         }
         let format = row.format();
-        if made_for != format.as_str() {
+        // Made for the format before, or of events, a library or an account
+        // the webhook was changed not to take since.
+        let unwanted = kind != EventType::Test && !Hook::of(&row).takes(kind, library_id, user_id);
+        if made_for != format.as_str() || unwanted {
             return self.finish(id, attempts, None, &Failure::Changed, 0).await;
         }
         let opened = self.open(&row);
@@ -1355,6 +1446,7 @@ impl Webhooks {
             Ok(target) => target,
             Err(failure) => return self.finish(id, attempts, None, &failure, 0).await,
         };
+        let host = address::host_for_log(&opened.url);
         let attempt = deliver::send(
             &self.http,
             &target,
@@ -1384,7 +1476,7 @@ impl Webhooks {
                 self.prune(webhook_id).await?;
             }
             Outcome::Retry { failure, after } => {
-                self.say_failing(&row, &failure);
+                self.say_failing(&row, &host, &failure);
                 // The webhook rests, longer at each failure in a row,
                 // whichever delivery failed: the receiver is what's down.
                 let next = {
@@ -1412,7 +1504,7 @@ impl Webhooks {
                 .await?;
             }
             Outcome::Failed(failure) => {
-                self.say_failing(&row, &failure);
+                self.say_failing(&row, &host, &failure);
                 return self.finish(id, tries, status, &failure, ms).await;
             }
         }
@@ -1420,13 +1512,12 @@ impl Webhooks {
     }
 
     /// Says in the log, once until it delivers again, that a webhook fails.
-    fn say_failing(&self, row: &Row, failure: &Failure) {
+    fn say_failing(&self, row: &Row, host: &str, failure: &Failure) {
         if self.failing.lock().insert(row.id) {
             tracing::warn!(
-                "webhook {} ({}, to {}) couldn't deliver: {}. Settings → Webhooks lists each attempt",
+                "webhook {} ({}, to {host}) couldn't deliver: {}. Settings → Webhooks lists each attempt",
                 row.id,
                 row.name,
-                row.origin,
                 failure.describe()
             );
         }
