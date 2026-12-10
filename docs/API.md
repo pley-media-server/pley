@@ -229,7 +229,7 @@ interface User {
   audio_language: string | null;    // ISO 639 code ("eng", "fr"); null = the file's default track
   subtitle_language: string | null; // null = the audio language
   subtitle_mode: "off" | "forced" | "foreign" | "always";
-  language: "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | null; // the language Pley is in for the account; null = automatic (see Language)
+  language: "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja" | "ko" | null; // the language Pley is in for the account; null = automatic (see Language)
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
@@ -417,7 +417,7 @@ interface MediaStream {
   width?: number;
   height?: number;
   frame_rate?: number;
-  bit_depth?: number;
+  bit_depth?: number;               // the probe's; 10 for HEVC it gave none for that is Main 10, or HDR with no profile
   hdr?: boolean;
   dynamic_range?: "sdr" | "hdr10" | "hdr10plus" | "hlg" | "dolby_vision"; // "hdr10plus": PQ with HDR10+ in its frames
   dv_profile?: number;              // Dolby Vision profile (5, 7, 8, …)
@@ -695,7 +695,7 @@ it of every account with a password (`require_two_step` in the
 |---|---|---|---|
 | PATCH | `/api/me` | `user` | `{ display_name?, avatar_color?, audio_language?, subtitle_language?, subtitle_mode?, language? }` (`null` clears) → `User` |
 | PUT | `/api/me/track-defaults` | `play` | `{ audio_language?, subtitle_language?, subtitle_mode? }` → the profile as [`GET /api/auth/me`](#auth) shows it |
-| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"de"`, `"pl"`, `"tr"`, `"zh-CN"`, `"zh-TW"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
+| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"de"`, `"pl"`, `"tr"`, `"zh-CN"`, `"zh-TW"`, `"ja"`, `"ko"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
 | PUT | `/api/me/pin` | `user` | `{ pin: string \| null, password }` → `204`. 4–8 digits; `null` removes it; `403` for a wrong password, and for a managed profile (an administrator sets its PIN) |
 | PUT | `/api/me/avatar` | `user` | raw image bytes (JPEG, PNG, WebP, GIF, BMP; ≤ 10 MB) → `User`. Stored as a 256 px square JPEG |
 | DELETE | `/api/me/avatar` | `user` | `204` |
@@ -730,8 +730,8 @@ as forced when flagged so, or when their title says so ("forced", or
 ## Language
 
 The server, its web app and the desktop app are in English, French, Spanish,
-German, Polish, Turkish and Chinese (`en`, `fr`, `es`, `de`, `pl`, `tr`,
-`zh-CN`, `zh-TW`). Simplified and Traditional Chinese are separate languages: `zh-Hans`
+German, Polish, Turkish, Chinese, Japanese and Korean (`en`, `fr`, `es`, `de`, `pl`,
+`tr`, `zh-CN`, `zh-TW`, `ja`, `ko`). Simplified and Traditional Chinese are separate languages: `zh-Hans`
 or plain `zh` picks `zh-CN`, while `zh-Hant`, `zh-TW` or a region that
 writes traditional characters picks `zh-TW`. The language an account sees is, in order:
 
@@ -745,7 +745,7 @@ writes traditional characters picks `zh-TW`. The language an account sees is, in
    Settings → General; English until there is one), which
    `GET /api/server` shows as `language`.
 
-An account's language is one of those eight codes; any other is `400`. The server writes its own words in that language:
+An account's language is one of those ten codes; any other is `400`. The server writes its own words in that language:
 Home's and the libraries' hub titles (`Hub.title`), and on requests why one
 couldn't be sent (`MediaRequest.reason` of a failed one, `request_failed`'s
 `reason`, an approval option's `error`) and `MediaRequest.note`. What
@@ -5139,7 +5139,7 @@ interface Network {
 
 interface Settings {
   server_name: string;
-  language: "" | "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW"; // the server language (see Language); "" = not chosen, English
+  language: "" | "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja" | "ko"; // the server language (see Language); "" = not chosen, English
   date_format: "" | "dmy" | "mdy" | "dmy-dots" | "dmy-slashes" | "mdy-slashes" | "ymd"; // every device's while its own
                                     // is Automatic (GET /api/server's date_format); "" (or "auto") = each device's own
   time_format: "" | "24" | "12";    // the same for the clock

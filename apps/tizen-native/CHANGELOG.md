@@ -10,6 +10,22 @@ describes how they are made.
 
 ### Added
 
+- Japanese (日本語).
+- Korean (한국어).
+
+### Fixed
+
+- A message in Chinese that the app ends with a full stop ends in "。"
+  rather than ".".
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even on a
+  TV that has no Chinese names for months, rather than in English.
+
+## [0.1.21] - 2026-12-10
+
+### Added
+
 - Turkish (Türkçe).
 
 ### Fixed
@@ -641,7 +657,8 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04

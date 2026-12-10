@@ -16,14 +16,19 @@ describes how they are made.
   Mac's GPU.
 - On NVIDIA GPUs, burned-in subtitles stay on the GPU from decoding to
   encoding, and so does HDR made SDR where libplacebo doesn't tone map it.
-- Turkish (`tr`) for the server's own words and the web app: hub titles, why
+- Japanese (`ja`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page, named 日本語 in the language
+  lists. Pick it on your Account page or in Settings → General, or let Pley
+  follow your device's language. Dates are written the Japanese way
+  (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
+  reach the local network.
+- Korean (`ko`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
-  in Settings → General, or let Pley follow your device's language.
+  in Settings → General, or let Pley follow your device's language. On a Mac
+  in Korean, the Mac app asks in Korean to reach the local network.
 
 ### Changed
 
-- The Windows archive comes with FFmpeg, the same as the installer's, in its
-  `ffmpeg` folder.
 - HDR made SDR on a Mac, on its GPU or its processor, looks as it does
   with libplacebo, with more detail in highlights and truer colors, and
   Dolby Vision and HDR10+ are tone mapped scene by scene, by their own
@@ -37,6 +42,36 @@ describes how they are made.
 - HDR no brighter than SDR's white (203 cd/m², as SDR video made HDR10 is)
   is made SDR without black specks on the GPU, or a black picture on the
   processor.
+- A message in Chinese that the web app ends with a full stop ends in "。", as
+  on the TV apps.
+- Two sentences in Chinese about a request, such as why it can't be made and
+  what to do, follow one another with no space after "。".
+- HDR video whose file doesn't say its bit depth is 10-bit to the apps and
+  to players, as it is to the server.
+- In Chinese, an audiobook's writers and readers, and when you may ask for more
+  movies and seasons, are listed with "、" ("A、B、C"), not "A, B 和 C".
+- Edit details takes genres separated by "、" or "，" as well as by commas.
+- In Chinese, why a request was declined and when you can ask again, and the
+  hint under an age limit set by birthday, follow one another with no space
+  after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even in a
+  browser that has no Chinese names for months, rather than in English.
+
+## [0.1.25] - 2026-12-10
+
+### Added
+
+- Turkish (`tr`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
+
+### Changed
+
+- The Windows archive comes with FFmpeg, the same as the installer's, in its
+  `ffmpeg` folder.
+
+### Fixed
+
 - More HDR video is decoded on the GPU, and is transcoded for players that
   play no 10-bit video.
 - On a Rockchip board, a software encoder taking over from the chip's starts
@@ -1554,7 +1589,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04

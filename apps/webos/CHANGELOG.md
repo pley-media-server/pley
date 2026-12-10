@@ -10,6 +10,22 @@ describes how they are made.
 
 ### Added
 
+- Japanese (日本語), for your account or on this TV.
+- Korean (한국어), for your account or on this TV.
+
+### Fixed
+
+- On a 12-hour clock, Chinese writes 下午 or 上午 before the time ("下午9:05"), as
+  the other apps do.
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
+- Audio Guidance in Chinese pauses between what it reads with "。", not ". "
+  after it.
+
+## [0.1.23] - 2026-12-10
+
+### Added
+
 - Turkish (Türkçe), for your account or on this TV.
 
 ## [0.1.22] - 2026-12-09
@@ -644,7 +660,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-08
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06

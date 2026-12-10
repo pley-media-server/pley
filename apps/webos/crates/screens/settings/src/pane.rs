@@ -911,7 +911,9 @@ mod tests {
                 "Polski",
                 "Türkçe",
                 "简体中文",
-                "繁體中文"
+                "繁體中文",
+                "日本語",
+                "한국어"
             ]
         );
         assert_eq!(p.current, 3);

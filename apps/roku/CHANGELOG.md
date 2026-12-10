@@ -10,6 +10,33 @@ describes how they are made.
 
 ### Added
 
+- The app is in Japanese too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Japanese way.
+  Titles, names and channels from your server show in Japanese with every
+  kana and the common kanji (JIS level 1), and with the curly quotes,
+  dashes, accented letters (Ł, ğ, ő), Greek and Cyrillic English shows, in
+  one weight of type.
+- The app is in Korean too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Korean way.
+  Titles, people, channels and profile names from the server show in
+  Korean in full, not as empty boxes, with the curly quotes, dashes,
+  accented letters (Ł, ğ, ő), Greek and Cyrillic English shows, in one
+  weight of type: Korean titles aren't bold.
+
+### Fixed
+
+- On a 12-hour clock, Chinese writes no space after 下午 or 上午 ("下午9:05"), as
+  the other apps do.
+- A message about requests in Chinese ends in "。", not ".".
+- In Chinese, why a video can't play and what you may still ask for follow
+  "。" with no space.
+- A forced subtitle track whose name says so in Chinese or Japanese ("中文（强制）")
+  isn't called forced a second time.
+
+## [0.1.20] - 2026-12-10
+
+### Added
+
 - The app is in Turkish too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the Turkish way.
 
@@ -841,7 +868,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
