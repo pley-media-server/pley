@@ -83,5 +83,8 @@
     "inMonths_other": "in {{count}} Monaten",
     "inYears_one": "in {{count}} Jahr",
     "inYears_other": "in {{count}} Jahren"
+  },
+  "date": {
+    "monthNumber": "{{number}}"
   }
 }

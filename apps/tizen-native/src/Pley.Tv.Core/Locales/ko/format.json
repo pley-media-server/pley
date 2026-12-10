@@ -62,5 +62,8 @@
     "inWeeks_other": "{{count}}주 후",
     "inMonths_other": "{{count}}개월 후",
     "inYears_other": "{{count}}년 후"
+  },
+  "date": {
+    "monthNumber": "{{number}}월"
   }
 }

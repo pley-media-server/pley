@@ -57,6 +57,13 @@
     "tomorrow": "내일",
     "dayAt": "{{day}} {{time}}"
   },
+  "clock": {
+    "am": "오전 {{time}}",
+    "pm": "오후 {{time}}"
+  },
+  "date": {
+    "monthNumber": "{{number}}월"
+  },
   "bytes": {
     "B": "B",
     "KB": "KB",

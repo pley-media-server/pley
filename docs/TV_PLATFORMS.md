@@ -502,7 +502,8 @@ apps.
   CLDR has them (Polish has four: `one`, `few`, `many` and `other`; German
   and Turkish count as English does); Chinese and Korean have only
   `other`. Chinese and Korean write a month as its number ("12月",
-  "12월") in the Date formats that name it.
+  "12월") in the Date formats that name it, as their catalogs'
+  `format.date.monthNumber` says.
 - **Capitals:** the app capitalizes a sentence's first letter, and puts a
   reason inside a sentence with a small one, by the rules of the language
   shown: Turkish's i is İ as a capital, and its I is ı as a small letter.
@@ -542,7 +543,7 @@ instead, [KODI.md](KODI.md)).
 - **Time format:** Automatic (the TV's own 12- or 24-hour setting,
   `tizen.time.getTimeFormat()`), 24-hour ("21:05") or 12-hour
   ("9:05 PM"; Korean and Chinese put their word for the half of the day
-  first, "오후 9:05", "下午9:05").
+  first, "오후 9:05", "下午9:05": each catalog's `format.clock`).
 - **Where they show:** item pages' release dates, requests' days and
   times, Live TV's guide days and programs' times, and the player's
   clock. A date has four forms: with the year ("5 Dec 2026"), with the

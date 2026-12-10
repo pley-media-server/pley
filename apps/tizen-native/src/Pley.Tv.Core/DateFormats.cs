@@ -308,16 +308,19 @@ public static class DateFormats
     }
 
     /// <summary>
-    /// A month's name, short or whole: English's own, "12月" in Chinese, "12월" in Korean, else the culture's as a
-    /// date says it. .NET's custom formats name the month so when the day is in the pattern
-    /// (Polish's "5 grudnia", where the month alone is "grudzień"), so the day is written with it
-    /// and taken off again.
+    /// A month's name, short or whole: English's own, else the culture's as a date says it, or its
+    /// number where the culture's language writes a month so, as Chinese and Korean do: its
+    /// catalog's format.date.monthNumber adds a word to the number ("12月", "12월"), where the
+    /// others' is the number alone. .NET's custom formats name the month so when the day is in the
+    /// pattern (Polish's "5 grudnia", where the month alone is "grudzień"), so the day is written
+    /// with it and taken off again.
     /// </summary>
     static string MonthName(DateTime day, bool whole, bool english, CultureInfo c)
     {
         if (english) return whole ? EnglishMonths[day.Month - 1] : EnglishMonths[day.Month - 1].Substring(0, 3);
-        if (c.TwoLetterISOLanguageName == "zh") return $"{day.Month.ToString(CultureInfo.InvariantCulture)}月";
-        if (c.TwoLetterISOLanguageName == "ko") return $"{day.Month.ToString(CultureInfo.InvariantCulture)}월";
+        var number = day.Month.ToString(CultureInfo.InvariantCulture);
+        var numbered = Strings.In(Languages.Supported(c.Name) ?? Languages.English, c).T("format.date.monthNumber", ("number", number));
+        if (numbered != number) return numbered;
         var written = day.ToString(whole ? "d MMMM" : "d MMM", c);
         var name = new string(written.Where(ch => !char.IsDigit(ch)).ToArray()).TrimStart(' ', '.', ',', ' ').TrimEnd(' ', ',', ' ');
         // Spanish writes "5 de diciembre": the "de" goes with the day.

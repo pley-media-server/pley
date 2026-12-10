@@ -156,6 +156,8 @@ public class DateFormatTests
         Assert.Equal("12월 5일", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, korean, DateFormats.Automatic));
         Assert.Equal("12월 5일 (토)", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, korean, DateFormats.Automatic));
         Assert.Equal("2026-12-05", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, korean, "ymd"));
+        // A format picked writes the month as Korean does, its number: the catalog's format.date.monthNumber.
+        Assert.Equal("5 12월 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, korean, "dmy"));
     }
 
     [Fact]

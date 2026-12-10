@@ -116,6 +116,8 @@ describe("date and time formats, as the shared fixture has them", () => {
     expect([writeTime(morning, false), writeTime(evening, false), writeTime(evening, true)]).toEqual(["上午9:05", "下午9:05", "21:05"]);
     setLanguage("zh-TW");
     expect(writeTime(evening, false)).toBe("下午9:05");
+    setLanguage("ko");
+    expect([writeTime(morning, false), writeTime(evening, false)]).toEqual(["오전 9:05", "오후 9:05"]);
     setLanguage("fr");
     expect(writeTime(evening, false)).toBe("9:05 PM");
   });

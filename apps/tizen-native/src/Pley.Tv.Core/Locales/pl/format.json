@@ -125,5 +125,8 @@
     "inYears_few": "za {{count}} lata",
     "inYears_many": "za {{count}} lat",
     "inYears_other": "za {{count}} roku"
+  },
+  "date": {
+    "monthNumber": "{{number}}"
   }
 }

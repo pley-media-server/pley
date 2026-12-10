@@ -12,7 +12,7 @@
  * names) are always the language shown's.
  */
 import { signal } from "@preact/signals";
-import { currentLanguage, deviceTagsNow, formatDate } from "./index";
+import { currentLanguage, deviceTagsNow, formatDate, t } from "./index";
 
 export const DATE_FORMATS = ["auto", "dmy", "mdy", "dmy-dots", "dmy-slashes", "mdy-slashes", "ymd"] as const;
 export type DateFormat = (typeof DATE_FORMATS)[number];
@@ -97,19 +97,17 @@ export function uses24Hours(device24: boolean, format: TimeFormat = timeFormat.v
 }
 
 /**
- * A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one.
- * Korean and Chinese put their own words for the half of the day first,
- * as the other apps write them: "오후 9:05", "下午9:05".
+ * A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one,
+ * with the language's words for the half of the day (format.clock): Korean
+ * and Chinese put theirs first, as the other apps write them: "오후 9:05",
+ * "下午9:05".
  */
 export function writeTime(date: Date, hours24: boolean): string {
   const h = date.getHours();
   const m = pad2(date.getMinutes());
   if (hours24) return `${pad2(h)}:${m}`;
   const time = `${h % 12 === 0 ? 12 : h % 12}:${m}`;
-  const lang = currentLanguage();
-  if (lang === "ko") return `${h < 12 ? "오전" : "오후"} ${time}`;
-  if (lang === "zh-CN" || lang === "zh-TW") return `${h < 12 ? "上午" : "下午"}${time}`;
-  return `${time} ${h < 12 ? "AM" : "PM"}`;
+  return h < 12 ? t("format.clock.am", { time }) : t("format.clock.pm", { time });
 }
 
 const AUTOMATIC: Record<DateForm, Intl.DateTimeFormatOptions> = {
@@ -157,13 +155,15 @@ const ENGLISH: DateWords = {
  * and 56) have no formatToParts, so a month's name is the day and month
  * written together, without the day: that keeps Polish's "grudnia", the
  * month's name as a date says it, where the month alone is "grudzień".
- * Chinese and Korean write a month as its number ("12月", "12월").
+ * A language that writes a month as its number, as Chinese and Korean do,
+ * says so in its catalog: its format.date.monthNumber adds a word to the
+ * number ("12月", "12월"), where the others' is the number alone.
  */
 const localWords: DateWords = {
   month(date, long) {
-    const lang = currentLanguage();
-    if (lang === "zh-CN" || lang === "zh-TW") return `${date.getMonth() + 1}月`;
-    if (lang === "ko") return `${date.getMonth() + 1}월`;
+    const number = String(date.getMonth() + 1);
+    const numbered = t("format.date.monthNumber", { number });
+    if (numbered !== number) return numbered;
     const written = formatDate(date, { day: "numeric", month: long ? "long" : "short" });
     // Spanish writes "5 de diciembre": the "de" goes with the day.
     return written.replace(/\d+/g, "").replace(/^[\s.,]+|[\s,]+$/g, "").replace(/^de\s+/, "");

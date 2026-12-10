@@ -104,5 +104,8 @@
     "inYears_one": "dans {{count}} an",
     "inYears_many": "dans {{count}} d’années",
     "inYears_other": "dans {{count}} ans"
+  },
+  "date": {
+    "monthNumber": "{{number}}"
   }
 }
