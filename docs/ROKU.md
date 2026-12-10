@@ -1282,7 +1282,19 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   words change: the tests say when a font lacks a character). Noto Sans
   TC and JP lack the 简 of 简体中文, which their cuts take from Noto Sans
   SC. A language's name in Chinese or Japanese, as in the language list,
-  takes Noto in any language. The scene
+  takes Noto in any language. Japanese draws the server's titles, names
+  and channels in Noto Sans JP too, so its cut also has what Japanese text
+  is written with: every kana (half-width katakana among them), the 2,965
+  kanji of JIS X 0208's first level and its symbols (all but ≒, which
+  Noto Sans JP lacks), CJK punctuation and the full-width forms; a rarer
+  kanji shows as an empty box. That cut takes about 0.65 MB of the
+  package, which Roku holds to 4 MB, so Japanese has one weight, Medium
+  (`noto-jp-500.ttf`), for its regular, medium and bold text
+  (`i18nFontFile`), and only the features a shaper applies to horizontal
+  text. The font check (`scripts/font-check.mjs`, run by the tests) asks
+  each Chinese font, in its three weights, and the Japanese one for every
+  character of its language's words and the code's, and the Japanese one
+  for all of that Japanese text too. The scene
   gives every screen it makes Pley's type wherever the screen's markup
   still names a system font (`uiRestyle`, by size: the Roku doesn't say
   which are bold).

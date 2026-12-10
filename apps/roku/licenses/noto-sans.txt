@@ -1,7 +1,8 @@
 fonts/noto-sc-*.ttf, fonts/noto-tc-*.ttf and fonts/noto-jp-*.ttf in this package are
 Noto Sans SC, TC and JP (https://github.com/google/fonts, ofl/notosanssc,
-ofl/notosanstc and ofl/notosansjp), cut to the characters the app writes
-(scripts/subset-roku-cjk.py), for its Chinese and Japanese. Their license:
+ofl/notosanstc and ofl/notosansjp), cut to the characters the app writes,
+and Noto Sans JP to common Japanese text (scripts/subset-roku-cjk.py), for
+its Chinese and Japanese. Their license:
 
 Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 

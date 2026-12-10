@@ -217,7 +217,8 @@ What each build contains of others' work, and where its notices are:
   draws its text in Roboto (OFL-1.1, `fonts/`, the Android app's static
   files from googlefonts/roboto-3-classic), Chinese in Noto Sans SC and
   TC and Japanese in Noto Sans JP (OFL-1.1, from google/fonts, cut to the
-  app's characters by `scripts/subset-roku-cjk.py`); their notices are
+  app's characters, and Japanese's to common Japanese text, by
+  `scripts/subset-roku-cjk.py`); their notices are
   beside bslib's (`licenses/lucide.txt`, `licenses/roboto.txt`,
   `licenses/noto-sans.txt`), and Settings → Open-source licenses lists
   all four.

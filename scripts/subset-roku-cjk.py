@@ -11,6 +11,17 @@ and printable ASCII and Latin-1, as static weights 400, 500 and 700
 简体中文, which the language list shows in every language: a font takes a
 character it lacks from the SC font of its weight, the same design.
 
+Japanese draws everything in Noto Sans JP, the server's words too: titles,
+people and channels. Its cut also has what Japanese text is written with
+(japanese_text): every kana, half-width ones among them, the 2,965 kanji of
+JIS X 0208's first level, JIS X 0208's symbols, CJK punctuation and the
+full-width forms. A rarer kanji in a title still shows as an empty box.
+That cut is about 1 MB a weight, 0.6 MB in the package, and Roku takes a
+package of up to 4 MB: Japanese has one weight, 500 (Medium), which the
+app draws regular, medium and bold Japanese in, and keeps only the
+features a shaper applies to horizontal text, not the alternates
+(vertical, JIS78, full- and half-width forms) that would double its glyphs.
+
   pip install fonttools
   python scripts/subset-roku-cjk.py <dir with NotoSansSC[wght].ttf, NotoSansTC[wght].ttf and NotoSansJP[wght].ttf>
 
@@ -62,6 +73,34 @@ base = {chr(c) for c in range(0x20, 0x7F)} | {chr(c) for c in range(0xA0, 0x100)
 base |= set('简体中文繁體中文日本語') | set('，。、：；！？「」『』（）《》〈〉…—·％　・〜')
 
 
+def japanese_text():
+    """What Japanese text is written with, beyond the app's own words: the
+    kana (hiragana, katakana and its phonetic extensions, half-width
+    katakana), JIS X 0208's first-level kanji (rows 16 to 47, 2,965) and its
+    symbols (rows 1 and 2), CJK punctuation and the full-width forms. A
+    symbol JIS X 0208's two common mappings read differently (〜 and ～, ‖
+    and ∥) is taken both ways: EUC-JP's as Python reads it, and Shift_JIS's
+    as Windows and the WHATWG Encoding Standard do."""
+    chars = set()
+    for lo, hi in [(0x3000, 0x303F), (0x3041, 0x3096), (0x3099, 0x309F), (0x30A0, 0x30FF), (0x31F0, 0x31FF),
+                   (0xFF01, 0xFF9F), (0xFFE0, 0xFFE6)]:
+        chars.update(chr(c) for c in range(lo, hi + 1))
+    for row in list(range(1, 3)) + list(range(16, 48)):
+        for cell in range(1, 95):
+            euc = bytes([row + 0xA0, cell + 0xA0])
+            # The same character in Shift_JIS.
+            j1, j2 = row + 0x20, cell + 0x20
+            s1 = ((j1 + 1) >> 1) + (0x70 if j1 <= 0x5E else 0xB0)
+            s2 = j2 + (0x1F + (j2 >= 0x60) if j1 % 2 else 0x7E)
+            for data, codec in [(euc, 'euc_jp'), (bytes([s1, s2]), 'cp932')]:
+                try:
+                    chars.add(data.decode(codec))
+                except UnicodeDecodeError:
+                    pass
+    # Noto Sans JP draws every one but ≒.
+    return chars - {'≒'}
+
+
 def borrow(font, donor, chars):
     """Gives font the glyphs of the characters it lacks that donor draws (a
     font of the same design, weight and units); returns those characters."""
@@ -86,11 +125,18 @@ def borrow(font, donor, chars):
     return lacking
 
 
+# The features HarfBuzz applies to horizontal text by default.
+HORIZONTAL = ['ccmp', 'locl', 'mark', 'mkmk', 'rlig', 'calt', 'clig', 'liga', 'rclt', 'kern', 'curs', 'dist']
+
 # SC first: TC and JP borrow from the SC font of its weight.
 for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja')]:
     chars = base | code | chars_of(language)
+    weights = (400, 500, 700)
+    if script == 'JP':
+        chars |= japanese_text()
+        weights = (500,)
     source = os.path.join(fonts, f'NotoSans{script}[wght].ttf')
-    for weight in (400, 500, 700):
+    for weight in weights:
         font = TTFont(source)
         # Named for its weight ("Noto Sans SC Bold", the bold bits set), not
         # all for the variable font's default (Thin): a renderer that finds
@@ -98,7 +144,7 @@ for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja')]:
         # alike.
         static = instancer.instantiateVariableFont(font, {'wght': weight}, updateFontNames=True)
         options = subset.Options()
-        options.layout_features = ['*']
+        options.layout_features = HORIZONTAL if script == 'JP' else ['*']
         options.name_IDs = ['*']
         options.notdef_outline = True
         subsetter = subset.Subsetter(options)

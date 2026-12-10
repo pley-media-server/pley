@@ -5,13 +5,49 @@
 // (fonts/noto-sc-*.ttf for zh-CN, noto-tc-* for zh-TW, noto-jp-* for ja)
 // has every character of its language's words and every Chinese or
 // Japanese character the code writes, as the language list's 简体中文,
-// 繁體中文 and 日本語. scripts/test.mjs runs it before the unit tests.
+// 繁體中文 and 日本語. Japanese, which draws the server's titles, names and
+// channels in its one weight (noto-jp-500), also has what Japanese text is
+// written with: every kana, the 2,965 kanji of JIS X 0208's first level and
+// its symbols, CJK punctuation and the full-width forms. scripts/test.mjs
+// runs it before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const FONTS = { "zh-CN": "noto-sc", "zh-TW": "noto-tc", ja: "noto-jp" };
-const WEIGHTS = [400, 500, 700];
+const WEIGHTS = { "zh-CN": [400, 500, 700], "zh-TW": [400, 500, 700], ja: [500] };
+
+/**
+ * What Japanese text is written with, beyond the app's words (as
+ * subset-roku-cjk.py's japanese_text): the kana, half-width katakana among
+ * them, JIS X 0208's first-level kanji (rows 16 to 47) and symbols (rows 1
+ * and 2), CJK punctuation and the full-width forms.
+ */
+export function japaneseText() {
+  const chars = new Set();
+  const ranges = [
+    [0x3000, 0x303f],
+    [0x3041, 0x3096],
+    [0x3099, 0x309f],
+    [0x30a0, 0x30ff],
+    [0x31f0, 0x31ff],
+    [0xff01, 0xff9f],
+    [0xffe0, 0xffe6],
+  ];
+  for (const [lo, hi] of ranges) {
+    for (let c = lo; c <= hi; c++) chars.add(String.fromCodePoint(c));
+  }
+  const eucJp = new TextDecoder("euc-jp");
+  for (const first of [0xa1, 0xa2, ...Array.from({ length: 32 }, (_, i) => 0xb0 + i)]) {
+    for (let second = 0xa1; second < 0xff; second++) {
+      const c = eucJp.decode(Uint8Array.of(first, second));
+      if (c.length === 1 && c !== "\ufffd") chars.add(c);
+    }
+  }
+  // Noto Sans JP draws every one but ≒.
+  chars.delete("≒");
+  return chars;
+}
 
 /** The characters a TrueType font draws, by its Unicode cmap (formats 4 and 12). */
 export function fontCharacters(file) {
@@ -89,12 +125,13 @@ export function checkFonts(root) {
   const problems = [];
   for (const [language, family] of Object.entries(FONTS)) {
     const wanted = new Set(code);
+    if (language === "ja") for (const c of japaneseText()) wanted.add(c);
     for (const file of files(join(root, "locales", language), (name) => name.endsWith(".json"))) {
       for (const text of strings(JSON.parse(readFileSync(file, "utf8")), [])) {
         for (const c of text) if (c >= " ") wanted.add(c);
       }
     }
-    for (const weight of WEIGHTS) {
+    for (const weight of WEIGHTS[language]) {
       const name = `${family}-${weight}.ttf`;
       const has = fontCharacters(join(root, "fonts", name));
       const lacking = [...wanted].filter((c) => !has.has(c.codePointAt(0))).sort();

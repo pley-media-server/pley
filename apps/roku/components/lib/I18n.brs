@@ -146,6 +146,19 @@ function i18nFontFamily(language as dynamic) as string
     return "roboto"
 end function
 
+' The file of a family's weight ("regular", "medium" or "bold") in fonts/:
+' "roboto-700". Japanese has one weight, Medium, for all three: its cut has
+' every kanji of JIS X 0208's first level, for the server's titles and
+' names, and three such cuts would outgrow the package
+' (scripts/subset-roku-cjk.py).
+function i18nFontFile(family as string, weight as string) as string
+    if family = "noto-jp" then return "noto-jp-500"
+    files = { regular: "400", medium: "500", bold: "700" }
+    file = files[weight]
+    if file = invalid then file = "400"
+    return family + "-" + file
+end function
+
 ' Whether text has a Chinese, Japanese or Korean character (U+2E80 on),
 ' which Roboto lacks.
 function i18nHasCjk(text as dynamic) as boolean

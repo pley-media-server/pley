@@ -10,7 +10,8 @@ end function
 ' The family the language shown is drawn in: Roboto, or for Chinese Noto
 ' Sans SC or TC and for Japanese Noto Sans JP, which have its characters
 ' where Roboto and the Roku's own font have none (fonts/, cut to the app's
-' words by scripts/subset-roku-cjk.py).
+' words by scripts/subset-roku-cjk.py; Japanese's in one weight, Medium,
+' with the kanji the server's titles and names need: i18nFontFile).
 function uiFontFamily() as string
     return i18nFontFamily(i18nLanguage())
 end function
@@ -21,8 +22,7 @@ function uiFontOf(family as string, weight as string, size as integer) as object
     font = m.uiFonts[key]
     if font <> invalid then return font
     font = CreateObject("roSGNode", "Font")
-    files = { regular: "400", medium: "500", bold: "700" }
-    font.uri = "pkg:/fonts/" + family + "-" + files[weight] + ".ttf"
+    font.uri = "pkg:/fonts/" + i18nFontFile(family, weight) + ".ttf"
     font.size = size
     m.uiFonts[key] = font
     return font

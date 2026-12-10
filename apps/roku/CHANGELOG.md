@@ -12,6 +12,8 @@ describes how they are made.
 
 - The app is in Japanese too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the Japanese way.
+  Titles, names and channels from your server show in Japanese with every
+  kana and the common kanji (JIS level 1), in one weight of type.
 
 ### Fixed
 
