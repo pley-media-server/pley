@@ -1159,11 +1159,11 @@ msgstr "「%s」可以觀看了。"
 
 msgctxt "#30513"
 msgid "%s of “%s” is ready to watch."
-msgstr "「%s」的 %s 可以觀看了。"
+msgstr "%s可以觀看了：「%s」。"
 
 msgctxt "#30514"
 msgid "%s of “%s” are ready to watch."
-msgstr "「%s」的 %s 可以觀看了。"
+msgstr "%s可以觀看了：「%s」。"
 
 msgctxt "#30516"
 msgid "Requests are off"

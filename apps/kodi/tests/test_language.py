@@ -18,7 +18,7 @@ import support
 import xbmc
 import xbmcaddon
 import xbmcgui
-from pley import api, i18n, kodi, language, livetv, profiles, window, words
+from pley import api, i18n, kodi, language, livetv, profiles, requests, window, words
 from pley import layout as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -497,6 +497,23 @@ class LanguageTest(Shown):
         now = 1_800_000_000
         self.assertEqual([words.relative(now + h * 3600, now) for h in (1, 5)], ["1시간 후", "5시간 후"])
         self.assertEqual(words.relative(now - 3 * words.DAY, now), "3일 전")
+
+    def test_seasons_ready_keep_the_title_in_its_quotes(self):
+        # The seasons are filled in first, then the title: a language can't
+        # swap them, so the title's quotes always hold the second value.
+        for id_ in (30513, 30514):
+            for language_ in i18n.FOLDERS:
+                text = catalog(language_).get(id_)
+                if text:
+                    self.assertRegex(text, r"^[^%]*%s.*[“„«「]\s?%s\s?[”“»」]", "%s #%d: %s" % (language_, id_, text))
+        event = {"title": "Driftline", "kind": "show", "seasons": [2], "complete": False}
+        for account, said in [
+            ("zh-CN", "第 2 季可以观看了：“Driftline”。"),
+            ("zh-TW", "第 2 季可以觀看了：「Driftline」。"),
+            ("ko", "시즌 2 시청 가능: “Driftline”"),
+        ]:
+            self.show(account=account)
+            self.assertEqual(requests.ready(event, kodi.text), said)
 
     def test_turkish_capitals_keep_the_dotted_i(self):
         self.show(account="tr")

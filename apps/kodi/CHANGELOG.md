@@ -14,6 +14,11 @@ describes how they are made.
   Kodi's default skin, set Settings → Interface → Skin → Fonts to Arial
   based to read it.
 
+### Fixed
+
+- In Chinese, the notice that a show's seasons are ready to watch puts the
+  show's name in its quotes, not the seasons'.
+
 ## [0.1.18] - 2026-12-10
 
 ### Added
