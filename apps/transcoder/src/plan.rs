@@ -1223,12 +1223,11 @@ impl Plan {
                             "Rockchip's MPP can't read the device tree, so it decodes no HEVC, VP9 or AV1".to_owned()
                         } else if !decodes {
                             format!("no start-up test showed Rockchip's decoder taking {key}")
-                        } else if src.video_bit_depth() == Some(8)
-                            && !crate::ffmpeg::MAIN10_KEYS.contains(&key.as_str())
-                        {
-                            // HDR whose probe said 8 bits: the P010 test
-                            // runs on the 10-bit clips alone (and AV1's).
-                            format!("the video is {key} in 8 bits, and only 10-bit video is tested through RGA in P010")
+                        } else if !crate::ffmpeg::MAIN10_KEYS.contains(&key.as_str()) {
+                            // HDR by a key RGA's P010 test doesn't run for
+                            // (a probe that said 8 bits or none, H.264,
+                            // VP9, 4:2:2): only `MAIN10_KEYS`' clips do.
+                            format!("RGA's 10-bit frames (P010) are tested from hevc10 and av1 alone, not {key}")
                         } else {
                             format!("no start-up test showed RGA bringing {key} to memory in 10 bits (P010)")
                         };
@@ -4196,8 +4195,19 @@ mod tests {
         eight.streams[0].bit_depth = Some(8);
         assert_eq!(
             cpu_decoding(&Plan::build(&request(), &eight, &ff, None).unwrap()).as_deref(),
-            Some("the video is hevc in 8 bits, and only 10-bit video is tested through RGA in P010")
+            Some("RGA's 10-bit frames (P010) are tested from hevc10 and av1 alone, not hevc")
         );
+        // Nor HDR whose probe said no depth in a codec that has none of
+        // its own to fall back on, decoded by its 8-bit key.
+        for key in ["h264", "vp9"] {
+            let mut other = media(DynamicRange::Hdr10, None);
+            other.streams[0].codec = key.into();
+            let ff = rockchip(&["hevc", "hevc10", key], &["hevc10"]);
+            assert_eq!(
+                cpu_decoding(&Plan::build(&request(), &other, &ff, None).unwrap()),
+                Some(format!("RGA's 10-bit frames (P010) are tested from hevc10 and av1 alone, not {key}"))
+            );
+        }
 
         // Dolby Vision that OpenCL tone maps by its metadata: FFmpeg's own
         // decoder brings it, on the CPU. HDR10 still comes through RGA.
