@@ -28,6 +28,9 @@ describes how they are made.
 - In Chinese, an audiobook's writers and readers, and when you may ask for more
   movies and seasons, are listed with "、" ("A、B、C"), not "A, B 和 C".
 - Edit details takes genres separated by "、" or "，" as well as by commas.
+- In Chinese, why a request was declined and when you can ask again, and the
+  hint under an age limit set by birthday, follow one another with no space
+  after "。".
 
 ## [0.1.25] - 2026-12-10
 

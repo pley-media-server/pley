@@ -273,7 +273,7 @@ export type MainAction =
 export function declinedText(declined: DiscoverDetail["declined"], now = nowSeconds()): string {
   if (!declined) return t("requests.declined");
   const reason = declined.reason ? t("requests.declinedBecause", { reason: quoted(declined.reason) }) : t("requests.declined");
-  return `${reason} ${t("requests.askAgain", { when: untilText(declined.again_at, now) })}`;
+  return joinSentences(reason, t("requests.askAgain", { when: untilText(declined.again_at, now) }));
 }
 
 export function mainAction(detail: DiscoverDetail, summary: Pick<RequestSummary, "sign_in_again">, now = nowSeconds()): MainAction {

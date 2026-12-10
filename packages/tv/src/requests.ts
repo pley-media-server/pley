@@ -308,7 +308,7 @@ function pick(list: MediaRequest[], id: number | null): MediaRequest | null {
 export function declinedText(declined: DiscoverDetail["declined"], now = Date.now()): string {
   const reason = declined && declined.reason ? declined.reason.trim().replace(/[.\s]+$/, "") : "";
   const lead = reason ? t("requests.declined.because", { reason }) : t("requests.declined.plain");
-  return declined ? `${lead} ${t("requests.declined.askAgain", { when: timeUntil(declined.again_at, now) })}` : lead;
+  return declined ? joinSentences(lead, t("requests.declined.askAgain", { when: timeUntil(declined.again_at, now) })) : lead;
 }
 
 /** The request a title page's stage pill follows: this profile's own, else one it follows, else the newest active one. */

@@ -21,6 +21,8 @@ describes how they are made.
   rather than ".".
 - A request's note in Chinese, such as why it couldn't be sent and when it is
   tried again, has no space after "。".
+- In Chinese, why a request was declined and when you can ask again follow one
+  another with no space after "。".
 
 ## [0.1.22] - 2026-12-10
 
