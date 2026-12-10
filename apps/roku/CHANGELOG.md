@@ -17,6 +17,8 @@ describes how they are made.
 
 - Live TV's group search finds a name with a dotted İ ("türkiye" finds
   "TÜRKİYE").
+- Home's hero no longer shows time left for a track heard to its end and
+  played again part way; it plays from the start.
 
 ## [0.1.19] - 2026-12-09
 
