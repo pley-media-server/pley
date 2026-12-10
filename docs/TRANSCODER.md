@@ -1292,9 +1292,9 @@ the start-up test.
   open), HEVC, whose 10-bit clip is a start-up test of its own, is 10 bits
   for `Main 10`, and for HDR with no profile either; other video is 8
   bits, as is HEVC otherwise.
-  The server's playback decisions, the depth the Plex- and
-  Jellyfin-compatible APIs give, HLS's codec names and the probe's rule
-  that untagged 10-bit BT.2020 is HDR10 all take the depth this way.
+  The server's playback decisions, the depth its API and the Plex- and
+  Jellyfin-compatible APIs give, HLS's name for HEVC and the probe's rule
+  that untagged 10-bit BT.2020 is HDR10 all start from this depth.
 - **Vulkan decoding** (into libplacebo) counts for a codec only when the
   start-up test's frames reach the filters in Vulkan memory. GPUs whose
   driver lacks Vulkan video decoding (AMD's for Vega graphics on Windows,
