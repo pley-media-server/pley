@@ -501,6 +501,21 @@ sub test_content_titles_in_turkish()
     i18nUse("en")
 end sub
 
+sub test_content_titles_in_korean()
+    i18nUse("ko")
+    tkEqual(contentStarsLabel(1), "별 1개")
+    tkEqual(contentStarsLabel(5), "별 5개")
+    tkEqual(contentMediaLine(invalid), "비트레이트 알 수 없음")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "스페셜")
+    tkEqual(seasons[1].title, "시즌 2")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "영어(강제)")
+    tkEqual(contentSubtitleName({ title: "한국어(강제)", forced: true }, "kor"), "한국어(강제)", "said once, in Korean too")
+    tkEqual(contentSubtitleName({ title: "한국어 강제 자막", forced: true }, "kor"), "한국어 강제 자막")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "알 수 없음")
+    i18nUse("en")
+end sub
+
 sub test_content_titles_in_spanish()
     i18nUse("es")
     show = ParseJson("{""id"":99,""kind"":""show"",""title"":""Severance"",""year"":2022,""child_count"":2,""user_state"":{""position_ms"":0,""watched"":false},""files"":[]}")

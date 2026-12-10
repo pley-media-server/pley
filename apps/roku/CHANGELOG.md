@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The app is in Korean too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Korean way.
+
 ## [0.1.20] - 2026-12-10
 
 ### Added

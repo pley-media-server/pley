@@ -978,10 +978,11 @@ opened from.
 ### Language
 
 The app is in English, French, Spanish, German (`de`), Polish (`pl`),
-Turkish (`tr`), and Simplified and Traditional Chinese (`zh-CN`, `zh-TW`)
-([API.md](API.md#language)), as the other TVs: the account's language,
-else the one picked on this Roku, else the Roku's own (`roDeviceInfo`'s
-`GetCurrentLocale`, where `fr_CA` counts as French), else the server's
+Turkish (`tr`), Simplified and Traditional Chinese (`zh-CN`, `zh-TW`) and
+Korean (`ko`) ([API.md](API.md#language)), as the other TVs: the
+account's language, else the one picked on this Roku, else the Roku's own
+(`roDeviceInfo`'s `GetCurrentLocale`, where `fr_CA` counts as French and
+`ko_KR` as Korean), else the server's
 (`GET /api/server`), else English.
 `packages/tv/test/fixtures/language.json` pins that order, and the unit
 tests run against it.
@@ -989,13 +990,13 @@ tests run against it.
 - **The globe:** Choose your server has a small globe at the bottom
   right, on the forget hint's line; the sign-in code has it at the top
   right, on the logo's line. It names the language shown by its two
-  letters ("FR", "DE"), or 简 or 繁 for Chinese, filled with the accent
+  letters ("FR", "DE", "KO"), or 简 or 繁 for Chinese, filled with the accent
   only while it has the focus. Down reaches it on Choose your server and
   Up on the sign-in code; Left and Right never do. OK opens a panel:
   Automatic, with what that is on this Roku (its language, else the
   server's, else English), then English, Français, Español, Deutsch,
-  Polski, Türkçe, 简体中文 and 繁體中文, the choice in force checked, all
-  nine in view. A choice shows at once and is kept on the Roku (registry
+  Polski, Türkçe, 简体中文, 繁體中文 and 한국어, the choice in force
+  checked, all ten in view. A choice shows at once and is kept on the Roku (registry
   section `language`); Automatic forgets it. Typing an address is a dialog with Roku's
   keyboard ([Dialogs](#dialogs)), which has no room for the globe.
 - **At a start** the app shows the language it showed last, never another
@@ -1012,8 +1013,8 @@ tests run against it.
   show them.
 - **Settings → Language:** Automatic, with what that is on this Roku (the
   one picked with the globe, else its language, else the server's), then
-  English, Français, Español, Deutsch, Polski, Türkçe, 简体中文 and
-  繁體中文, each in itself. A choice is the account's, on all its devices
+  English, Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文
+  and 한국어, each in itself. A choice is the account's, on all its devices
   (`PUT /api/me/language`), and shows once the server has it. A Pley from
   before languages keeps no account's language (its `GET /api/server`
   names none, and the route answers 404 or 405): there the row is this
@@ -1049,14 +1050,16 @@ tests run against it.
   message the app has none for, comes in English.
 - **Dates, times and numbers** are written by the app in the language
   shown (`components/lib/I18n.brs`, `Format.brs`): "12,345", "12 345" or
-  "12.345" ("12,345" in Chinese; Spanish and Polish group from five
-  digits, "1234", German and Turkish from four, "1.234"); "Nov 4", "4
-  nov.", "4 lis", "4. Nov." or "4 Kas", unless another Date format is
-  picked; times as the Time format says. Turkish puts the percent sign
-  before the number ("%42"). Counts take CLDR's plural forms: one and
-  other in English, German and Turkish, one, many and other in French
-  and Spanish, only other in Chinese, and one, few, many and other in
-  Polish ("1 film", "2 filmy", "5 filmów", "1,5 filmu").
+  "12.345" ("12,345" in Chinese and Korean; Spanish and Polish group
+  from five digits, "1234", German and Turkish from four, "1.234"); "Nov
+  4", "4 nov.", "4 lis", "4. Nov.", "4 Kas" or "11월 4일", unless another
+  Date format is picked; times as the Time format says, Korean's 12-hour
+  clock with the half of the day first ("오후 9:05"). Turkish puts the
+  percent sign before the number ("%42"). Counts take CLDR's plural
+  forms: one and other in English, German and Turkish, one, many and
+  other in French and Spanish, only other in Chinese and Korean, and
+  one, few, many and other in Polish ("1 film", "2 filmy", "5 filmów",
+  "1,5 filmu").
 - **Turkish's i:** its capitals are İ for i and I for ı, which UCase
   doesn't know: words the app writes in capitals (the Live chip, Live
   TV's list headings) take `i18nUpper`, which writes them the Turkish way
@@ -1067,16 +1070,17 @@ tests run against it.
   (codecs, containers, ids) are compared with LCase and UCase, which
   don't change with the language.
 - **The words** are in `locales/<language>/<area>.json` (`en`, `fr`, `es`,
-  `de`, `pl`, `tr`, `zh-CN`, `zh-TW`), in the other apps' format
-  (i18next's: `{{name}}`, `_one`, `_few`, `_many`, `_other`; Chinese
-  writes every count as `_other`), read with `ParseJson` an area at a time and looked
+  `de`, `pl`, `tr`, `zh-CN`, `zh-TW`, `ko`), in the other apps' format
+  (i18next's: `{{name}}`, `_one`, `_few`, `_many`, `_other`; Chinese and
+  Korean write every count as `_other`), read with `ParseJson` an area at a time and looked
   up with the app's own `t()`: Roku's `tr()` follows the device's
   language only, so it can't show the account's. English stands in for a
   word missing elsewhere. The tests check that every language has every
   key, with the same values in it, that every key the code names is
-  there, that every word is shown somewhere, and that Turkish adds no
-  suffix to a value (`{{name}}’de`): its suffixes follow the sounds of
-  the word before them, which the words can't know.
+  there, that every word is shown somewhere, that Turkish adds no
+  suffix to a value (`{{name}}’de`) and Korean no particle
+  (`{{name}}을`): its suffixes, and Korean's particles, follow the sounds
+  of the word before them, which the words can't know.
 
 ## Building and testing
 
@@ -1096,7 +1100,7 @@ tests run against it.
 | `components/lib/` | Plain BrightScript (no SceneGraph): the logic the unit tests cover |
 | `tests/` | Unit tests of `components/lib` |
 | `scripts/` | Test runner, smoke run, preview, bench, images |
-| `locales/` | The words, in English, French, Spanish, German, Polish, Turkish and Chinese (`<language>/<area>.json`) |
+| `locales/` | The words, in English, French, Spanish, German, Polish, Turkish, Chinese and Korean (`<language>/<area>.json`) |
 | `licenses/` | Notices for bundled third-party code (BrighterScript's `bslib.brs`) |
 
 Rules the code keeps:
@@ -1270,11 +1274,12 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
 - **Type:** Roboto, the Android app's static files (`fonts/`), in the
   Android TV app's sizes doubled (`components/shared/Type.brs`), which has
   every German, Polish and Turkish letter too (ğ, ı, İ, ş among them);
-  Chinese in Noto Sans SC or TC, which Roboto and the Roku's own font lack, cut to the app's characters by
-  `scripts/subset-roku-cjk.py` (run again when the Chinese words change:
-  the tests say when a font lacks a character). Noto Sans TC lacks the 简
-  of 简体中文, which its cut takes from Noto Sans SC. A language's name in
-  Chinese, as in the language list, takes Noto in any language. The scene
+  Chinese in Noto Sans SC or TC and Korean in Noto Sans KR, which Roboto and the Roku's own
+  font lack, cut to the app's characters by `scripts/subset-roku-cjk.py` (run again when the
+  Chinese or Korean words change: the tests say when a font lacks a character). Noto Sans TC
+  and KR lack the 简 of 简体中文, which their cuts take from Noto Sans SC. A language's name in
+  Chinese or Korean, as in the language list, takes Noto in any language: Noto Sans KR for
+  Hangul, which only it has, Noto Sans SC for Chinese. The scene
   gives every screen it makes Pley's type wherever the screen's markup
   still names a system font (`uiRestyle`, by size: the Roku doesn't say
   which are bold).

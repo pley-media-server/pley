@@ -43,6 +43,10 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nSupported("tr"), "tr")
     tkEqual(i18nSupported("tr_TR"), "tr", "Roku's own locale")
     tkEqual(i18nSupported("TR-tr"), "tr")
+    tkEqual(i18nSupported("ko"), "ko")
+    tkEqual(i18nSupported("ko_KR"), "ko", "Roku's own locale")
+    tkEqual(i18nSupported("KO-kr"), "ko")
+    tkEqual(i18nSystem("en", "ko_KR"), "ko", "a Roku in Korean")
     tkEqual(i18nSupported("it_IT"), "")
     tkEqual(i18nSupported(""), "")
     tkEqual(i18nSupported(invalid), "")
@@ -57,6 +61,7 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nName("pl"), "Polski")
     tkEqual(i18nName("de"), "Deutsch")
     tkEqual(i18nName("tr"), "Türkçe")
+    tkEqual(i18nName("ko"), "한국어")
 end sub
 
 sub test_i18n_counts_take_the_plural_form_cldr_gives()
@@ -70,7 +75,8 @@ sub test_i18n_counts_take_the_plural_form_cldr_gives()
         ["pl", 0, "many"], ["pl", 4, "few"], ["pl", 11, "many"], ["pl", 14, "many"], ["pl", 21, "many"], ["pl", 104, "few"],
         ["pl", 112, "many"], ["pl", 1000000, "many"], ["pl", 1.5, "other"], ["pl", -3, "few"],
         ["de", 0, "other"], ["de", 1, "one"], ["de", 2, "other"], ["de", 1.5, "other"], ["de", 1000000, "other"],
-        ["tr", 0, "other"], ["tr", 1, "one"], ["tr", 2, "other"], ["tr", 1.5, "other"], ["tr", 1000000, "other"]
+        ["tr", 0, "other"], ["tr", 1, "one"], ["tr", 2, "other"], ["tr", 1.5, "other"], ["tr", 1000000, "other"],
+        ["ko", 0, "other"], ["ko", 1, "other"], ["ko", 2, "other"], ["ko", 1.5, "other"], ["ko", 1000000, "other"]
     ]
     for each c in cases
         tkEqual(i18nPluralForm(c[0], c[1]), c[2], c[0] + " " + Str(c[1]).Trim())
@@ -112,6 +118,11 @@ sub test_i18n_numbers_are_written_the_languages_way()
     tkEqual(i18nNumber(1234567), "1.234.567")
     tkEqual(i18nNumber(7.4, 1), "7,4", "Turkish writes a decimal comma")
     tkEqual(i18nNumber(-12345), "-12.345")
+    i18nUse("ko")
+    tkEqual(i18nNumber(1234), "1,234", "Korean groups with a comma from four digits")
+    tkEqual(i18nNumber(1234567), "1,234,567")
+    tkEqual(i18nNumber(7.4, 1), "7.4", "Korean writes a decimal point")
+    tkEqual(i18nNumber(-12345), "-12,345")
     i18nUse("en")
 end sub
 
@@ -307,8 +318,8 @@ end sub
 
 sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     choice = i18nChoices("fr", "")
-    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文"])
-    tkEqual(choice.values, ["", "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"])
+    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "한국어"])
+    tkEqual(choice.values, ["", "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ko"])
     tkEqual(choice.current, 0)
     i18nUse("es")
     choice = i18nChoices("en", "es")
@@ -332,6 +343,11 @@ sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     tkEqual(choice.labels[0], "Otomatik (Türkçe)")
     tkEqual(choice.current, 6, "Turkish comes after Polish")
     tkEqual(choice.labels[6], "Türkçe")
+    i18nUse("ko")
+    choice = i18nChoices("ko", "ko")
+    tkEqual(choice.labels[0], "자동(한국어)")
+    tkEqual(choice.current, 9, "Korean comes after the Chinese ones")
+    tkEqual(choice.labels[9], "한국어")
 end sub
 
 sub test_i18n_errors_and_sign_in_speak_the_language_shown()
@@ -357,6 +373,11 @@ sub test_i18n_errors_and_sign_in_speak_the_language_shown()
     tkEqual(httpAnswer(0, "").message, "Sunucuya ulaşılamıyor.")
     tkEqual(profNeedsLabel("password"), "Parola")
     tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "Yanlış PIN.")
+    i18nUse("ko")
+    tkEqual(httpStatusSentence(500), "서버가 응답하지 못했습니다(HTTP 500).")
+    tkEqual(httpAnswer(0, "").message, "서버에 연결할 수 없습니다.")
+    tkEqual(profNeedsLabel("password"), "비밀번호")
+    tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "PIN이 틀렸습니다.")
 end sub
 
 sub test_i18n_chinese_has_a_family_of_type_of_its_own()
@@ -366,6 +387,7 @@ sub test_i18n_chinese_has_a_family_of_type_of_its_own()
     tkEqual(i18nFontFamily("pl"), "roboto", "Roboto has every Polish letter")
     tkEqual(i18nFontFamily("de"), "roboto", "and every German one")
     tkEqual(i18nFontFamily("tr"), "roboto", "and every Turkish one")
+    tkEqual(i18nFontFamily("ko"), "noto-kr", "Korean has one of its own too")
     tkEqual(i18nFontFamily(invalid), "roboto")
     tkTrue(i18nHasCjk("简体中文"))
     tkTrue(i18nHasCjk("Movies 電影"), "among Latin letters")
@@ -374,4 +396,11 @@ sub test_i18n_chinese_has_a_family_of_type_of_its_own()
     tkFalse(i18nHasCjk("Größe „Ärger“ übel – Wird geladen…"), "nor German")
     tkFalse(i18nHasCjk("Çığ İşçi öğün “Türkçe” – Yükleniyor…"), "nor Turkish")
     tkFalse(i18nHasCjk(invalid))
+    ' Hangul is drawn in Noto Sans KR, which only it of the app's fonts has.
+    tkTrue(i18nHasCjk("한국어"))
+    tkTrue(i18nHasHangul("한국어"))
+    tkTrue(i18nHasHangul("Pley 설정"), "among Latin letters")
+    tkFalse(i18nHasHangul("简体中文"), "Chinese isn't")
+    tkFalse(i18nHasHangul("Çığ İşçi öğün “Türkçe” – Yükleniyor…"))
+    tkFalse(i18nHasHangul(invalid))
 end sub

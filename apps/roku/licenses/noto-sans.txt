@@ -1,6 +1,7 @@
-fonts/noto-sc-*.ttf and fonts/noto-tc-*.ttf in this package are Noto Sans SC and TC
-(https://github.com/google/fonts, ofl/notosanssc and ofl/notosanstc), cut to the
-characters the app writes (scripts/subset-roku-cjk.py), for its Chinese. Their license:
+fonts/noto-sc-*.ttf, fonts/noto-tc-*.ttf and fonts/noto-kr-*.ttf in this package are
+Noto Sans SC, TC and KR (https://github.com/google/fonts, ofl/notosanssc,
+ofl/notosanstc and ofl/notosanskr), cut to the characters the app writes
+(scripts/subset-roku-cjk.py), for its Chinese and Korean. Their license:
 
 Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 
