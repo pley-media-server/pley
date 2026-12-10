@@ -102,6 +102,7 @@ and what changed when it was moved from FFmpeg 8.1 to 9.1.
 | 1007 | Pley's own: `subtitles_videotoolbox` burns text subtitles into VideoToolbox's frames in place, blending only the regions libass drew |
 | 1008 | Pley's own: VideoToolbox decodes asynchronously, the next frames submitted while the last decode, and each frame waited for only when it is output |
 | 1009 | Pley's own: BT.2390 in `tonemap_cuda`, `tonemap_opencl`, `tonemap_videotoolbox` and `tonemapx` leaves HDR no brighter than SDR's white (203 cd/m²) as it is, where it divided by zero and drew black specks, or a black picture on the CPU |
+| 1010 | Pley's own: `tonemap_lut` and `tonemap_videotoolbox`'s table read Dolby Vision's and HDR10+'s metadata as libplacebo does, made again for each scene: Dolby Vision reshaped by its RPU (profile 5 included) and tone mapped from its scene's peak, HDR10+ from its scene's brightest color |
 
 Patches numbered from 1001 are Pley's own rather than jellyfin-ffmpeg's;
 they come after jellyfin-ffmpeg's in the series, which keeps each in the
