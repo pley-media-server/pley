@@ -4312,7 +4312,10 @@ mod tests {
                 plan.ffmpeg_args(&ctx, 0, 2).iter().map(|a| a.to_string_lossy().into_owned()).collect();
             let args = args.join(" ");
             assert!(args.contains("-c:v libx264"), "{args}");
-            assert!(!args.contains("drm_prime") || args.contains("hwdownload"), "{args}");
+            // Nothing of the chip's: neither its decoder nor RGA.
+            for chips in ["drm_prime", "-hwaccel rkmpp", "rkmpp=rk", "scale_rkrga", "hwdownload"] {
+                assert!(!args.contains(chips), "{chips} in {args}");
+            }
             let said = plan.video_plan(&media, Some(&ff.caps.encoders[1])).unwrap();
             assert_eq!(said.decoder.as_deref(), Some("cpu"));
             // So the CPU decodes for MPP's encoder too, and the job says
@@ -4324,6 +4327,22 @@ mod tests {
         ff.caps.rockchip_chip_unknown = true;
         let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
         assert_eq!(cpu_decoding(&plan).as_deref(), Some("no start-up test showed RGA bringing hevc to memory"));
+
+        // Each codec by its own test: RGA brings 8-bit HEVC to memory here,
+        // not 10-bit, which passed straight into the encoder alone.
+        let mut ff = rockchip(&["hevc", "hevc10"], &[]);
+        ff.caps.gpu_pipelines[0].to_memory = vec!["hevc".into()];
+        let eight = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        let v = eight.video.as_ref().unwrap();
+        assert_eq!((v.pipeline, v.hw_decode.as_deref()), (Pipeline::Gpu(HwAccel::Rkmpp), Some("rkmpp")));
+        let mut ten = media(DynamicRange::Sdr, None);
+        ten.streams[0].bit_depth = Some(10);
+        let plan = Plan::build(&request(), &ten, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.pipeline, v.hw_decode.as_deref()), (Pipeline::Software, None));
+        assert_eq!(cpu_decoding(&plan).as_deref(), Some("no start-up test showed RGA bringing hevc10 to memory"));
+        let args = args_string(&plan, 0, 2);
+        assert!(!args.contains("drm_prime") && !args.contains("scale_rkrga"), "{args}");
     }
 
     /// Why the job says the CPU decodes for Rockchip's encoder, if it does.
