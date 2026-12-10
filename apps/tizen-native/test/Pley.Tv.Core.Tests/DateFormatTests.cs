@@ -194,6 +194,10 @@ public class DateFormatTests
         // Japanese names a month by its number, as Chinese does.
         Assert.Equal("5 12月 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("ja"), "dmy"));
         Assert.Equal("土 5 12月", DateFormats.Date(day, DateForm.Weekday, CultureInfo.GetCultureInfo("ja-JP"), "dmy"));
+        // A TV without Japanese's data names its months in English: the month is still its number.
+        var bare = (CultureInfo)CultureInfo.GetCultureInfo("ja").Clone();
+        bare.DateTimeFormat = (DateTimeFormatInfo)CultureInfo.InvariantCulture.DateTimeFormat.Clone();
+        Assert.Equal("5 3月 2026", DateFormats.Date(Day(2026, 3, 5), DateForm.Long, bare, "dmy"));
     }
 
     [Fact]

@@ -158,10 +158,14 @@ const ENGLISH: DateWords = {
  */
 const localWords: DateWords = {
   month(date, long) {
-    // A language that names a month by its number (Chinese's and Japanese's
-    // "12月") is written as Intl writes the month alone, short: the day's
-    // digits can't be taken out of it, and the whole name may be another
-    // ("十二月").
+    // Chinese and Japanese name a month by its number, "12月", as Android
+    // and Apple write it: not as Intl does, whose whole name may be another
+    // ("十二月"), and which writes English ("Dec") on an engine without
+    // their data.
+    const lang = currentLanguage();
+    if (lang === "ja" || lang.startsWith("zh")) return `${date.getMonth() + 1}月`;
+    // Another that names it by its number is written as Intl writes the
+    // month alone, short: the day's digits can't be taken out of it.
     const alone = formatDate(date, { month: "short" });
     if (/\d/.test(alone)) return alone;
     const written = formatDate(date, { day: "numeric", month: long ? "long" : "short" });

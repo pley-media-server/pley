@@ -31,6 +31,8 @@ describes how they are made.
 - In Chinese, why a request was declined and when you can ask again, and the
   hint under an age limit set by birthday, follow one another with no space
   after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even in a
+  browser that has no Chinese names for months, rather than in English.
 
 ## [0.1.25] - 2026-12-10
 

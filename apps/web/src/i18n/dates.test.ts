@@ -239,6 +239,24 @@ describe("dates in the other languages", () => {
     expect(writeTime(new Date(2026, 11, 5, 21, 5), true)).toBe("21:05");
   });
 
+  it("names Chinese's and Japanese's months by their number in a browser without their data", async () => {
+    const real = Intl.DateTimeFormat;
+    // A browser that writes English for Japanese, as one without its data does; a locale of its own, whose
+    // formats aren't kept from the tests before.
+    Intl.DateTimeFormat = function (_locales?: string | string[], options?: Intl.DateTimeFormatOptions) {
+      return new real("en", options);
+    } as unknown as typeof Intl.DateTimeFormat;
+    try {
+      browserLanguages(["ja-u-ca-gregory", "zh-TW-u-ca-gregory"]);
+      await setLanguage("ja");
+      expect(writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3月 2026");
+      await setLanguage("zh-TW");
+      expect(writeDate(day("2026-03-05"), "short", "mdy")).toBe("3月 5");
+    } finally {
+      Intl.DateTimeFormat = real;
+    }
+  });
+
   it("names the month as a date says it", async () => {
     await setLanguage("fr");
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 décembre 2026");

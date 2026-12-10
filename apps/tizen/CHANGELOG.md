@@ -23,6 +23,8 @@ describes how they are made.
   tried again, has no space after "。".
 - In Chinese, why a request was declined and when you can ask again follow one
   another with no space after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even on a
+  TV that has no Chinese names for months, rather than in English.
 
 ## [0.1.22] - 2026-12-10
 

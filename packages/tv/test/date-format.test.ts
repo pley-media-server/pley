@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguage, type Language } from "../src/i18n";
 import {
   DATE_FORMATS,
@@ -172,6 +172,26 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");
     expect(writeDate(day("2026-12-05"), "full", "mdy")).toBe("12月 5, 2026");
     expect(writeDate(day("2026-12-05"), "weekday", "dmy-dots")).toBe("土 05.12.");
+  });
+
+  it("names Chinese's and Japanese's months by their number on an engine without their data", async () => {
+    const real = Intl.DateTimeFormat;
+    // An engine that writes English for Japanese, as one without its data does; fresh modules, whose
+    // formats aren't kept from the tests before.
+    Intl.DateTimeFormat = function (_locales?: string | string[], options?: Intl.DateTimeFormatOptions) {
+      return new real("en", options);
+    } as unknown as typeof Intl.DateTimeFormat;
+    vi.resetModules();
+    try {
+      const i18n = await import("../src/i18n");
+      const dates = await import("../src/i18n/dates");
+      i18n.setLanguage("ja");
+      expect(dates.writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3月 2026");
+      i18n.setLanguage("zh-TW");
+      expect(dates.writeDate(day("2026-03-05"), "short", "mdy")).toBe("3月 5");
+    } finally {
+      Intl.DateTimeFormat = real;
+    }
   });
 
   it("writes Japanese's Automatic as Japanese does: the year first, then the month and the day", () => {

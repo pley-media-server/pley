@@ -312,13 +312,15 @@ public static class DateFormats
     /// <summary>
     /// A month's name, short or whole: English's own, else the culture's as a date says it. .NET's custom
     /// formats name the month so when the day is in the pattern (Polish's "5 grudnia", where the month
-    /// alone is "grudzień"), so the day is written with it and taken off again. A culture that names a
-    /// month by its number (Chinese's and Japanese's "12月") gives its short name alone: the day's digits
-    /// can't be taken out of it, and the whole name may be another ("十二月").
+    /// alone is "grudzień"), so the day is written with it and taken off again. Chinese and Japanese name a
+    /// month by its number, "12月", as Android and Apple write it: not as the culture does, whose whole name
+    /// may be another ("十二月"), and which is English's on a TV without their data. Another culture that names
+    /// it by its number gives its short name alone: the day's digits can't be taken out of it.
     /// </summary>
     static string MonthName(DateTime day, bool whole, bool english, CultureInfo c)
     {
         if (english) return whole ? EnglishMonths[day.Month - 1] : EnglishMonths[day.Month - 1].Substring(0, 3);
+        if (c.TwoLetterISOLanguageName is "zh" or "ja") return $"{day.Month}月";
         var alone = c.DateTimeFormat.GetAbbreviatedMonthName(day.Month);
         if (alone.Any(char.IsDigit)) return alone;
         var written = day.ToString(whole ? "d MMMM" : "d MMM", c);
