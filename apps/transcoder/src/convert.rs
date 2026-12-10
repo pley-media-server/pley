@@ -424,12 +424,11 @@ impl Conversions {
                 continue;
             }
             // NVIDIA's or the Mac's own tone mapper failing before the first
-            // frame (or libplacebo in the Mac's place, for HDR10+), or its own
-            // subtitle filter at any point (the first subtitle may come
-            // late): the CPU does them in its place, the frames through
-            // memory, made again from the start, as a job's next process does.
-            let own_tonemap_failed =
-                (plan.tonemaps_on_own_gpu() || plan.placebo_stands_in()) && conversion.status.lock().progress <= 0.0;
+            // frame, or its own subtitle filter at any point (the first
+            // subtitle may come late): the CPU does them in its place, the
+            // frames through memory, made again from the start, as a job's
+            // next process does.
+            let own_tonemap_failed = plan.tonemaps_on_own_gpu() && conversion.status.lock().progress <= 0.0;
             if (own_tonemap_failed || plan.burns_on_own_gpu()) && fallback.is_none() {
                 tracing::warn!(
                     conversion = %id,

@@ -621,11 +621,9 @@ pub struct VideoOut {
     pub opencl_dovi: bool,
     /// Where a GPU tone maps without the frames leaving it, OpenCL on the
     /// Mali GPU ([`Plan::tonemaps_on_mali`]) or NVIDIA's and the Mac's own
-    /// tone mappers ([`Plan::tonemaps_on_own_gpu`]), or libplacebo on a Mac
-    /// in the Mac's own place ([`Plan::placebo_stands_in`]), the CPU's tone
-    /// mapping that takes over when that fails
-    /// ([`Plan::without_mali_tonemapping`], [`Plan::without_gpu_tonemapping`],
-    /// [`Plan::without_own_gpu_filters`]), where FFmpeg has one.
+    /// tone mappers ([`Plan::tonemaps_on_own_gpu`]), the CPU's tone mapping
+    /// that takes over when that fails ([`Plan::without_mali_tonemapping`],
+    /// [`Plan::without_gpu_tonemapping`]), where FFmpeg has one.
     pub cpu_fallback: Option<CpuTonemap>,
     /// Dolby Vision profile 7 with a full enhancement layer, made from its
     /// HDR10 base layer alone: HDR10 to every choice of decoder and tone
@@ -1128,27 +1126,6 @@ impl Plan {
                                 (choice, w) = (any, any_w);
                             }
                             warnings.extend(w);
-                            // On a Mac libplacebo comes last, but HDR10+ goes
-                            // to it where its measured speed keeps up: no
-                            // other tone mapper reads its scene metadata. Not
-                            // where Dolby Vision's is read instead, nor where
-                            // nothing was measured, its runs having failed.
-                            let hdr10plus = (range == DynamicRange::Hdr10plus || src.hdr10plus == Some(true))
-                                && (range != DynamicRange::DolbyVision || fel_base);
-                            let keeps_up = || {
-                                ff.caps
-                                    .tonemap_speed
-                                    .as_ref()
-                                    .is_some_and(|s| !tonemap_falls_behind(s, need_of(src, width, height, false)))
-                            };
-                            if mode == TonemapMode::Auto
-                                && hdr10plus
-                                && ff.caps.placebo_for_hdr10plus
-                                && ff.caps.tonemappers.contains(&Tonemapper::Libplacebo)
-                                && keeps_up()
-                            {
-                                choice = Some(Tonemapper::Libplacebo);
-                            }
                             choice
                         }
                         None => None,
@@ -1382,24 +1359,6 @@ impl Plan {
                                 CpuTonemap::Zimg
                             };
                             (Some(own), Pipeline::Gpu(encoder.accel), untagged_hdr_fix(src), None, Some(cpu))
-                        }
-                        // libplacebo in the Mac's own place, for HDR10+: the
-                        // CPU's table takes over where it fails.
-                        None if ff.caps.placebo_for_hdr10plus
-                            && tonemap == Some(Tonemapper::Libplacebo)
-                            && hdr.is_none()
-                            && req.options.tonemap == TonemapMode::Auto =>
-                        {
-                            let cpu = if ff.caps.tonemapx {
-                                CpuTonemap::Tonemapx(Tonemapx {
-                                    peak: src.hdr10_peak.filter(|_| src.has_hdr10_base()),
-                                    reshape: false,
-                                    lut: ff.caps.tonemap_lut && table_tone_maps(src),
-                                })
-                            } else {
-                                CpuTonemap::Zimg
-                            };
-                            (tonemap, pipeline, tonemap_input, tonemapx, Some(cpu))
                         }
                         None => (tonemap, pipeline, tonemap_input, tonemapx, cpu_fallback),
                     };
@@ -1765,7 +1724,7 @@ impl Plan {
         let unread = |t: &Tonemapx| t.peak.is_none() && !t.lut;
         let wanted = match (v.tonemapx, v.cpu_fallback) {
             (Some(t), _) => unread(&t) && crate::probe::hdr10_peak_wanted(src),
-            (None, Some(CpuTonemap::Tonemapx(t))) if self.tonemaps_on_own_gpu() || self.placebo_stands_in() => {
+            (None, Some(CpuTonemap::Tonemapx(t))) if self.tonemaps_on_own_gpu() => {
                 unread(&t) && src.hdr10_metadata.is_none()
             }
             _ => false,
@@ -1996,35 +1955,14 @@ impl Plan {
     /// ([`Plan::without_gpu_tonemapping`]) and laying the subtitles on
     /// ([`Plan::burns_on_own_gpu`]). The frames come to memory for them and
     /// go to the same encoder, as where the start-up tests had failed.
-    ///
-    /// The CPU tone maps in place of libplacebo too where that stands in
-    /// for the Mac's own ([`Plan::placebo_stands_in`]).
     pub fn without_own_gpu_filters(&self) -> Plan {
-        let stands_in = self.placebo_stands_in();
         let mut plan = self.without_gpu_tonemapping();
-        let burns = plan.burns_on_own_gpu();
-        if let Some(v) = plan.video.as_mut() {
-            if burns {
-                v.pipeline = Pipeline::Software;
-            }
-            if stands_in && let Some(cpu) = v.cpu_fallback {
-                v.tonemap = Some(Tonemapper::Zscale);
-                v.tonemapx = match cpu {
-                    CpuTonemap::Tonemapx(t) => Some(t),
-                    CpuTonemap::Zimg => None,
-                };
-            }
+        if plan.burns_on_own_gpu()
+            && let Some(v) = plan.video.as_mut()
+        {
+            v.pipeline = Pipeline::Software;
         }
         plan
-    }
-
-    /// Whether libplacebo tone maps HDR10+ on a Mac in place of its own tone
-    /// mapper ([`Capabilities::placebo_for_hdr10plus`]), through MoltenVK:
-    /// where it fails, the CPU takes over ([`Plan::without_own_gpu_filters`]).
-    pub fn placebo_stands_in(&self) -> bool {
-        self.video
-            .as_ref()
-            .is_some_and(|v| !v.copy && v.tonemap == Some(Tonemapper::Libplacebo) && v.cpu_fallback.is_some())
     }
 
     /// This plan with FFmpeg's decoder paired with the encoder in place of
@@ -7912,41 +7850,6 @@ mod tests {
         );
         assert!(plan.without_gpu_decoding().video.unwrap().tonemapx.is_some_and(|t| t.reshape && !t.lut));
         ff.caps.tonemap_lut = false;
-
-        // libplacebo, through MoltenVK, where it works: last, so Metal and
-        // the CPU go on tone mapping, but HDR10+, whose metadata only
-        // libplacebo reads, goes to it where it keeps up.
-        let mut placebo = mac();
-        placebo.caps.vt_tonemap = true;
-        placebo.caps.tonemappers.push(Tonemapper::Libplacebo);
-        placebo.caps.placebo_for_hdr10plus = true;
-        placebo.caps.tonemap_speed = Some(TonemapSpeed { high: 90.0, balanced: 120.0, fast: 150.0 });
-        assert!(Plan::build(&request(), &hdr10, &placebo, None).unwrap().tonemaps_on_own_gpu());
-        let on_cpu = Plan::build(&request(), &hdr10, &placebo, None).unwrap().without_gpu_decoding();
-        assert_eq!(on_cpu.video.unwrap().tonemap, Some(Tonemapper::Zscale));
-        let mut hdr10plus = hdr10.clone();
-        hdr10plus.streams[0].hdr10plus = Some(true);
-        placebo.caps.tonemap_lut = true;
-        let plan = Plan::build(&request(), &hdr10plus, &placebo, None).unwrap();
-        assert!(!plan.tonemaps_on_own_gpu() && plan.placebo_stands_in());
-        assert_eq!(plan.video.as_ref().unwrap().tonemap, Some(Tonemapper::Libplacebo));
-        // Where libplacebo fails, the CPU's table, as for Metal.
-        let v = plan.without_own_gpu_filters().video.unwrap();
-        assert_eq!((v.tonemap, v.tonemapx.map(|t| t.lut)), (Some(Tonemapper::Zscale), Some(true)));
-        // Elsewhere libplacebo stands in for nothing.
-        let mut first = mac();
-        first.caps.tonemappers.insert(0, Tonemapper::Libplacebo);
-        assert!(!Plan::build(&request(), &hdr10plus, &first, None).unwrap().placebo_stands_in());
-        // Dolby Vision with HDR10+: Metal reads Dolby Vision's metadata.
-        let mut hybrid = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
-        hybrid.streams[0].hdr10plus = Some(true);
-        assert!(Plan::build(&request(), &hybrid, &placebo, None).unwrap().tonemaps_on_own_gpu());
-        // Where libplacebo falls behind, even at its fastest, or wasn't
-        // measured.
-        placebo.caps.tonemap_speed = Some(TonemapSpeed { high: 5.0, balanced: 6.0, fast: 7.0 });
-        assert!(Plan::build(&request(), &hdr10plus, &placebo, None).unwrap().tonemaps_on_own_gpu());
-        placebo.caps.tonemap_speed = None;
-        assert!(Plan::build(&request(), &hdr10plus, &placebo, None).unwrap().tonemaps_on_own_gpu());
 
         // Pictures and text, each where its test passed.
         let mut pictures = request();

@@ -125,10 +125,8 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
   it: the transcoder finds it on `PATH` or via `--ffmpeg`/`--ffprobe`.
 - **The Mac app and the macOS archive for Apple silicon** carry
   pley-ffmpeg's macOS build ([deploy/ffmpeg](deploy/ffmpeg/README.md)): the
-  same FFmpeg and patches, with its libraries built in, libplacebo and
-  MoltenVK among them (`--enable-gpl --enable-version3`, so GPLv3 or later:
-  MoltenVK is under the Apache License 2.0, which GPLv2 doesn't take). It
-  comes with its `LICENSE.txt`, `README.txt` and
+  same FFmpeg and patches, with its libraries built in (`--enable-gpl`, so
+  GPLv2 or later). It comes with its `LICENSE.txt`, `README.txt` and
   `source` folder: FFmpeg's release source, the recipe that builds it with
   the patches, its configuration, and the release sources of the libraries
   built in, each under its own license. Whoever distributes the app or the

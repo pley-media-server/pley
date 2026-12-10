@@ -524,9 +524,9 @@ struct Runtime {
     /// failed before its first segment: the CPU tone maps from then on.
     mali_failed: bool,
     /// NVIDIA's or the Mac's own tone mapping failed before its first
-    /// segment (or libplacebo in the Mac's place, [`Plan::placebo_stands_in`]),
-    /// or its own subtitles at any point: the CPU does them from then on, the
-    /// GPU's decoder and encoder kept ([`Plan::without_own_gpu_filters`]).
+    /// segment, or its own subtitles at any point: the CPU does them from
+    /// then on, the GPU's decoder and encoder kept
+    /// ([`Plan::without_own_gpu_filters`]).
     own_gpu_failed: bool,
     /// The latest process tone maps on the CPU in the Mali GPU's place, its
     /// job's or [`OPENCL_FAILURES`] others' having failed there
@@ -2798,12 +2798,10 @@ impl Job {
                 rt.mali_failed = true;
             } else if !rt.own_gpu_failed
                 && rt.encoder_override.is_none()
-                && ((made_nothing && (self.plan.tonemaps_on_own_gpu() || self.plan.placebo_stands_in()))
-                    || self.plan.burns_on_own_gpu())
+                && ((made_nothing && self.plan.tonemaps_on_own_gpu()) || self.plan.burns_on_own_gpu())
             {
                 // So is NVIDIA's or the Mac's own tone mapping failing before
-                // it made anything (or libplacebo in the Mac's place, for
-                // HDR10+), or its own subtitles whenever (the first
+                // it made anything, or its own subtitles whenever (the first
                 // may come late): the CPU does them for the next process, the
                 // GPU's decoder and encoder kept, as a conversion does, and
                 // this one doesn't count against the segment. A second

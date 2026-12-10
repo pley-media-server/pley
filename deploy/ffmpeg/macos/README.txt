@@ -5,20 +5,18 @@ ffmpeg and ffprobe for Macs with Apple silicon, the FFmpeg that Pley's
 transcoder runs: FFmpeg built from its release source with patches from
 jellyfin-ffmpeg that decode, scale, tone map HDR and lay subtitles on with
 VideoToolbox and Metal, without frames leaving the GPU, and tone map HDR
-faster on the CPU, and ten of Pley's own. Its libraries are built in,
-libplacebo on MoltenVK (Vulkan on Metal) among them: it needs nothing but
-macOS 12 or later.
+faster on the CPU, and ten of Pley's own. Its libraries are built in: it
+needs nothing but macOS 12 or later.
 `ffmpeg -version` gives the version and the options it was configured with.
 
 License
 -------
 
 FFmpeg is free software, from https://ffmpeg.org. This build is under the
-GNU General Public License, version 3 or later (LICENSE.txt): it is
-configured with --enable-gpl and --enable-version3, and has x264, x265 and
-other libraries under the GPL built in, and MoltenVK, under the Apache
-License 2.0, which the GPL takes from version 3 on. It is a separate
-program from Pley, which runs it and links none of it.
+GNU General Public License, version 2 or later (LICENSE.txt): it is
+configured with --enable-gpl, and has x264, x265 and other libraries under
+the GPL built in. It is a separate program from Pley, which runs it and
+links none of it.
 
 Source
 ------
@@ -33,12 +31,10 @@ The source folder has what these programs were built from:
                            macos/build.sh, which builds it all on a Mac
                            with Apple silicon: macos/build.sh <out folder>
   configuration.txt        the options FFmpeg was configured with
-  the other archives       the sources of the libraries built in
+  the other archives       the release sources of the libraries built in
                            (x264, x265, SVT-AV1, libvpx, dav1d, LAME,
                            Opus, FreeType, FriBidi, HarfBuzz, libass,
-                           zimg, Chromaprint, glslang, libplacebo and the
-                           submodules it pins, MoltenVK and the commits
-                           of its dependencies it names),
+                           zimg, Chromaprint),
                            each under its own license, which its archive
                            holds
 

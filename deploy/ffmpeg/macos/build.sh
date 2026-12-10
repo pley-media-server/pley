@@ -4,17 +4,14 @@
 # so that ffmpeg and ffprobe need nothing but macOS's own libraries. It
 # decodes, scales, tone maps (tonemap_videotoolbox, in Metal) and lays
 # subtitles on (subtitles_videotoolbox, overlay_videotoolbox) without frames
-# leaving the GPU, and encodes with VideoToolbox. It has libplacebo too, on
-# MoltenVK (Vulkan on Metal) built in, for HDR10+ and conversions between
-# HDR formats. The macOS app and archive carry it (scripts/build.sh
-# --ffmpeg); README.md says how it is published.
+# leaving the GPU, and encodes with VideoToolbox. The macOS app and archive carry it
+# (scripts/build.sh --ffmpeg); README.md says how it is published.
 #
 #   deploy/ffmpeg/macos/build.sh <out folder> [<work folder>]
 #
-# It needs Xcode, for MoltenVK's projects, with the Metal toolchain
-# (xcodebuild -downloadComponent MetalToolchain), Python 3, and nasm,
-# pkg-config, meson, ninja, cmake, autoconf, automake and libtool
-# (Homebrew's). JOBS
+# It needs Xcode's command line tools with the Metal toolchain
+# (xcodebuild -downloadComponent MetalToolchain), and nasm, pkg-config,
+# meson, ninja, cmake, autoconf, automake and libtool (Homebrew's). JOBS
 # limits the compilers run at once. It runs from deploy/ffmpeg/macos, or
 # from the recipe in a build's source/recipe.tar.xz, unpacked.
 set -eu
@@ -27,7 +24,7 @@ xcrun metal --version > /dev/null 2>&1 || {
     echo "Xcode's Metal toolchain is missing: xcodebuild -downloadComponent MetalToolchain" >&2
     exit 2
 }
-for tool in xcodebuild python3 unzip nasm pkg-config meson ninja cmake autoreconf automake make curl shasum; do
+for tool in nasm pkg-config meson ninja cmake autoreconf automake make curl shasum; do
     command -v "$tool" > /dev/null 2>&1 || { echo "$tool is missing" >&2; exit 2; }
 done
 # GNU libtool, for zimg's autogen.sh: glibtoolize where Apple's libtool is first.
@@ -72,40 +69,6 @@ ZIMG_VERSION=3.0.6
 ZIMG_SHA256=be89390f13a5c9b2388ce0f44a5e89364a20c1c57ce46d382b1fcc3967057577
 CHROMAPRINT_VERSION=1.5.1
 CHROMAPRINT_SHA256=a1aad8fa3b8b18b78d3755b3767faff9abb67242e01b478ec9a64e190f335e1c
-GLSLANG_VERSION=15.4.0
-GLSLANG_SHA256=b16c78e7604b9be9f546ee35ad8b6db6f39bbbbfb19e8d038b6fe2ea5bba4ff4
-# MoltenVK from 1.4.1 on doesn't run Apple's GPUs out of memory in host
-# image copies. Its dependencies are the commits its ExternalRevisions name,
-# which the build checks.
-MOLTENVK_VERSION=1.4.2
-MOLTENVK_SHA256=6864db532f1dbbdb621a8d0ec13f24edae318fd9269dd3dd0cdff791334bb1cb
-MVK_CEREAL=a56bad8bbb770ee266e930c95d37fff2a5be7fea
-MVK_CEREAL_SHA256=12e10fb541270632f6683286ce8c7e8c321fe4addb53fa91ed498b95c1758f93
-MVK_VULKAN_HEADERS=e3b1eec08173d6b825cd3ac88c885a63b621504a
-MVK_VULKAN_HEADERS_SHA256=f492279345cbc10708b64fcd432b3ff6c8246a5837c4db2b649abba00cf82208
-MVK_SPIRV_CROSS=6c09849fe88c48eaed08413aa022aaa136a3a057
-MVK_SPIRV_CROSS_SHA256=b81b9956289950570953738e666a031ca32ff64e4fc925eba89f227c42109518
-MVK_SPIRV_TOOLS=0d6fd73ca73830ccab5fa1f00ed5ed40124e2c55
-MVK_SPIRV_TOOLS_SHA256=20219c0962dffb0d7644bb3116a5923cfcf0526a569baa0b2a17343dd2fa6e5d
-MVK_SPIRV_HEADERS=29981f65241605e08b0ede4cfeb999fe3b723c6a
-MVK_SPIRV_HEADERS_SHA256=232899f1ad4104fb5bc377b94596c7621575eee62ad9a9e8f929b63a7dd8a7ad
-MVK_VULKAN_TOOLS=8c66b352925cb771f793a4d3220b1321ae0febf1
-MVK_VULKAN_TOOLS_SHA256=170eaa9086812c0a8d5275e0fa320b96af4a00fa4e84eee0437650bdd54ed2a8
-# libplacebo from 7.387 on works around MoltenVK's timeline semaphores,
-# which tear frames under load. Its submodules are pinned with it.
-LIBPLACEBO_VERSION=7.387.0
-LIBPLACEBO_COMMIT=275f7dea27924cdd34ab2e6c20e448b6bc4fab65
-LIBPLACEBO_SHA256=adbca47395410ada01414bc527e0103c716b9b758be857464c40e5ff0ec695be
-LP_VULKAN_HEADERS=74d8a6cb930c68ef617b202c3ff3c59d919e086b
-LP_VULKAN_HEADERS_SHA256=75967a8288ff16044a86d1af462b96d2e75c435937efb75f2bb4102ab0382f29
-LP_FAST_FLOAT=97b54ca9e75f5303507699d27c6b4f4efe4641a1
-LP_FAST_FLOAT_SHA256=2b132274539286e41f37857cac22aa8441d21bd86d55de825a3342b149f66801
-LP_GLAD=73db193f853e2ee079bf3ca8a64aa2eaf6459043
-LP_GLAD_SHA256=33dbeae44d8315ece57e14eba4b1b4a02ac5406d1c4f49cd20048c91522a6b9a
-LP_JINJA=15206881c006c79667fe5154fe80c01c65410679
-LP_JINJA_SHA256=b88a20dcc2e34072fcf4159325bc6c34cd4b29a81a8b83d15d2f28ba561da296
-LP_MARKUPSAFE=297fc8e356e6836a62087949245d09a28e9f1b13
-LP_MARKUPSAFE_SHA256=da7c010c9c81a66ac73036558c1fcb6212b50482f43211cd1254035b94f82414
 
 # macOS 12 and later, as jellyfin-ffmpeg's build for the Mac.
 export MACOSX_DEPLOYMENT_TARGET=12.0
@@ -138,15 +101,6 @@ fetch() {
     echo "$2  $file" | shasum -a 256 -c - > /dev/null || { echo "$file doesn't have the hash in the recipe" >&2; exit 1; }
     echo "$file" >> "$fetched"
     tar -xf "$file" -C "$src"
-}
-
-# github <owner/repo> <commit> <sha256> <folder>: a commit's archive,
-# fetched as fetch does and unpacked as <folder>.
-github() {
-    fetch "https://github.com/$1/archive/$2.tar.gz" "$3" "$(basename "$1")-$2.tar.gz"
-    rm -rf "$4"
-    mkdir -p "$(dirname "$4")"
-    mv "$src/$(basename "$1")-$2" "$4"
 }
 
 meson_static() {
@@ -251,144 +205,25 @@ ninja -C "$src/chromaprint-$CHROMAPRINT_VERSION/build" -j "$jobs" install
 # static libchromaprint needs.
 sed -i '' 's|^Libs: \(.*\)|Libs: \1 -lc++ -framework Accelerate|' "$prefix/lib/pkgconfig/libchromaprint.pc"
 
-# MoltenVK, Vulkan on Metal, as a static library that FFmpeg links in
-# (--enable-vulkan-static): no Vulkan loader or other library is looked for
-# when it runs. Its dependencies go where its fetchDependencies script would
-# clone them, with the generated SPIRV-Tools sources from its template, and
-# its projects build them for Apple silicon alone, without the compilers'
-# search paths above. It logs errors only.
-fetch "https://github.com/KhronosGroup/MoltenVK/archive/refs/tags/v$MOLTENVK_VERSION.tar.gz" "$MOLTENVK_SHA256" \
-    "MoltenVK-$MOLTENVK_VERSION.tar.gz"
-mvk="$src/MoltenVK-$MOLTENVK_VERSION"
-for pin in cereal:$MVK_CEREAL Vulkan-Headers:$MVK_VULKAN_HEADERS SPIRV-Cross:$MVK_SPIRV_CROSS \
-    SPIRV-Tools:$MVK_SPIRV_TOOLS SPIRV-Headers:$MVK_SPIRV_HEADERS Vulkan-Tools:$MVK_VULKAN_TOOLS; do
-    [ "$(cat "$mvk/ExternalRevisions/${pin%%:*}_repo_revision")" = "${pin#*:}" ] \
-        || { echo "MoltenVK $MOLTENVK_VERSION pins another ${pin%%:*}" >&2; exit 1; }
-done
-github USCiLab/cereal "$MVK_CEREAL" "$MVK_CEREAL_SHA256" "$mvk/External/cereal"
-github KhronosGroup/Vulkan-Headers "$MVK_VULKAN_HEADERS" "$MVK_VULKAN_HEADERS_SHA256" "$mvk/External/Vulkan-Headers"
-github KhronosGroup/SPIRV-Cross "$MVK_SPIRV_CROSS" "$MVK_SPIRV_CROSS_SHA256" "$mvk/External/SPIRV-Cross"
-github KhronosGroup/SPIRV-Tools "$MVK_SPIRV_TOOLS" "$MVK_SPIRV_TOOLS_SHA256" "$mvk/External/SPIRV-Tools"
-github KhronosGroup/SPIRV-Headers "$MVK_SPIRV_HEADERS" "$MVK_SPIRV_HEADERS_SHA256" \
-    "$mvk/External/SPIRV-Tools/external/spirv-headers"
-github KhronosGroup/Vulkan-Tools "$MVK_VULKAN_TOOLS" "$MVK_VULKAN_TOOLS_SHA256" "$mvk/External/Vulkan-Tools"
-unzip -o -q -d "$mvk/External/SPIRV-Tools" "$mvk/Templates/spirv-tools/build.zip"
-rm -rf "$mvk/External/SPIRV-Tools/__MACOSX"
-mvk_xcodebuild() {
-    (cd "$mvk" && env -u CPATH -u LIBRARY_PATH -u CFLAGS -u CXXFLAGS -u LDFLAGS xcodebuild -quiet \
-        ARCHS=arm64 ONLY_ACTIVE_ARCH=YES MACOSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" "$@" build)
-}
-mvk_xcodebuild -project ExternalDependencies.xcodeproj -scheme ExternalDependencies-macOS \
-    -derivedDataPath External/build SYMROOT=External/build OBJROOT=External/build
-for lib in SPIRVCross SPIRVTools; do
-    rm -rf "$mvk/External/build/Release/$lib.xcframework"
-    xcodebuild -create-xcframework -output "$mvk/External/build/Release/$lib.xcframework" \
-        -library "$mvk/External/build/Release/lib$lib.a" > /dev/null
-done
-# shellcheck disable=SC2016 # ${inherited} is Xcode's.
-mvk_xcodebuild -project MoltenVKPackaging.xcodeproj -scheme "MoltenVK Package (macOS only)" \
-    -derivedDataPath "$mvk/build" SYMROOT="$mvk/build" OBJROOT=build \
-    'GCC_PREPROCESSOR_DEFINITIONS=${inherited} MVK_CONFIG_LOG_LEVEL=MVK_CONFIG_LOG_LEVEL_ERROR'
-# The package's static library: one object, SPIRV-Cross and SPIRV-Tools in
-# it. As libvulkan, which FFmpeg's configure links where it doesn't read the
-# pkg-config file below (FFmpeg 9.0's check of that file can't compile).
-moltenvk=$(find "$mvk/Package/Release/MoltenVK/static/MoltenVK.xcframework" -path '*macos-arm64*' -name libMoltenVK.a)
-[ -f "$moltenvk" ] || { echo "MoltenVK's package has no static library for Apple silicon" >&2; exit 1; }
-cp "$moltenvk" "$prefix/lib/libvulkan.a"
-# What it links: Apple's frameworks and C++'s library.
-moltenvk_libs="-framework Metal -framework IOSurface -framework QuartzCore -framework CoreGraphics -framework Foundation -framework IOKit -framework AppKit -lc++"
-
-# libplacebo's archive, with its submodules. FFmpeg and libplacebo compile
-# with libplacebo's Vulkan headers, with which it is tested; MoltenVK with
-# its own, newer ones, of the same Vulkan 1.4, whose interface a newer
-# header doesn't change.
-fetch "https://code.videolan.org/videolan/libplacebo/-/archive/$LIBPLACEBO_COMMIT/libplacebo-$LIBPLACEBO_COMMIT.tar.gz" \
-    "$LIBPLACEBO_SHA256"
-lp="$src/libplacebo-$LIBPLACEBO_COMMIT"
-github KhronosGroup/Vulkan-Headers "$LP_VULKAN_HEADERS" "$LP_VULKAN_HEADERS_SHA256" "$lp/3rdparty/Vulkan-Headers"
-github fastfloat/fast_float "$LP_FAST_FLOAT" "$LP_FAST_FLOAT_SHA256" "$lp/3rdparty/fast_float"
-github Dav1dde/glad "$LP_GLAD" "$LP_GLAD_SHA256" "$lp/3rdparty/glad"
-github pallets/jinja "$LP_JINJA" "$LP_JINJA_SHA256" "$lp/3rdparty/jinja"
-github pallets/markupsafe "$LP_MARKUPSAFE" "$LP_MARKUPSAFE_SHA256" "$lp/3rdparty/markupsafe"
-rm -rf "$prefix/include/vulkan" "$prefix/include/vk_video"
-cp -R "$lp/3rdparty/Vulkan-Headers/include/vulkan" "$lp/3rdparty/Vulkan-Headers/include/vk_video" "$prefix/include/"
-vk_api=$(sed -n 's/^#define VK_HEADER_VERSION_COMPLETE VK_MAKE_API_VERSION(0, \([0-9]*\), \([0-9]*\), .*/\1.\2/p' \
-    "$prefix/include/vulkan/vulkan_core.h")
-vk_header=$(sed -n 's/^#define VK_HEADER_VERSION \([0-9]*\)$/\1/p' "$prefix/include/vulkan/vulkan_core.h")
-[ -n "$vk_api" ] && [ -n "$vk_header" ] || { echo "no Vulkan version in libplacebo's headers" >&2; exit 1; }
-# For libplacebo, which links Vulkan's vkGetInstanceProcAddr (vk-proc-addr).
-cat > "$prefix/lib/pkgconfig/vulkan.pc" << EOF
-prefix=$prefix
-includedir=\${prefix}/include
-Name: Vulkan
-Description: MoltenVK $MOLTENVK_VERSION, Vulkan on Metal
-Version: $vk_api.$vk_header
-Libs: -L\${prefix}/lib -lvulkan $moltenvk_libs
-Cflags: -I\${includedir}
-EOF
-
-# glslang, libplacebo's shader compiler, without SPIR-V's optimizer: so
-# without SPIRV-Tools, which MoltenVK has.
-fetch "https://github.com/KhronosGroup/glslang/archive/refs/tags/$GLSLANG_VERSION.tar.gz" "$GLSLANG_SHA256" \
-    "glslang-$GLSLANG_VERSION.tar.gz"
-cmake -S "$src/glslang-$GLSLANG_VERSION" -B "$src/glslang-$GLSLANG_VERSION/build" -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_INSTALL_LIBDIR=lib \
-    -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DBUILD_SHARED_LIBS=OFF -DBUILD_EXTERNAL=OFF \
-    -DENABLE_OPT=OFF -DENABLE_HLSL=OFF -DENABLE_GLSLANG_BINARIES=OFF -DENABLE_SPVREMAPPER=OFF -DGLSLANG_TESTS=OFF
-ninja -C "$src/glslang-$GLSLANG_VERSION/build" -j "$jobs" install
-
-# libplacebo looks for glslang's own library in the system's folders only:
-# in the Vulkan SDK's too, given as this build's.
-sed -i '' "s|find_library('glslang', required: required, static: static)|find_library('glslang', required: required, static: static, dirs: vulkan_lib_dirs)|" \
-    "$lp/src/glsl/meson.build"
-grep -q "find_library('glslang', required: required, static: static, dirs: vulkan_lib_dirs)" "$lp/src/glsl/meson.build" \
-    || { echo "libplacebo looks for glslang otherwise" >&2; exit 1; }
-meson_static "$lp" -Dvulkan=enabled -Dvk-proc-addr=enabled -Dvulkan-sdk="$prefix" -Dglslang=enabled \
-    -Dshaderc=disabled -Dlcms=disabled -Dlibdovi=disabled -Dopengl=disabled -Dunwind=disabled \
-    -Dxxhash=disabled -Ddemos=false -Dtests=false -Dbench=false -Dfuzz=false
-
-# Each symbol in one library only: the linker takes the first it finds,
-# whichever library its caller was built with.
-strong() { nm -m -gU "$@" 2> /dev/null | grep ' external ' | grep -v ' weak ' | awk '{ print $NF }' | sort -u; }
-strong "$prefix/lib/libvulkan.a" > "$work/moltenvk.symbols"
-strong "$prefix/lib/libplacebo.a" "$prefix"/lib/libglslang*.a "$prefix/lib/libSPIRV.a" > "$work/placebo.symbols"
-[ -s "$work/moltenvk.symbols" ] && [ -s "$work/placebo.symbols" ] || { echo "no symbols to compare" >&2; exit 1; }
-if comm -12 "$work/moltenvk.symbols" "$work/placebo.symbols" | head -20 | grep .; then
-    echo "MoltenVK and libplacebo or glslang define those both" >&2
-    exit 1
-fi
-
 # FFmpeg, with the patches in their order; the build stops at one that
 # doesn't apply exactly. Nothing is found by itself (--disable-autodetect):
 # what it is built with is named here, macOS's own frameworks included.
-# MoltenVK is under the Apache License 2.0, which the GPL takes from
-# version 3 on: so is this build (--enable-version3). Of Vulkan's filters
-# only libplacebo's: FFmpeg's own need a GLSL compiler, which configure
-# looks for on the PATH by several names, each found here as one that
-# fails.
 fetch "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" "$FFMPEG_SHA256"
 ff="$src/ffmpeg-$FFMPEG_VERSION"
 while read -r patch; do
     patch -d "$ff" -p1 --no-backup-if-mismatch -F0 -i "$recipe/patches/$patch" > /dev/null \
         || { echo "patches/$patch doesn't apply" >&2; exit 1; }
 done < "$recipe/patches/series"
-mkdir -p "$work/no-glslc"
-for name in glslc glslang glslangValidator; do
-    printf '#!/bin/sh\nexit 1\n' > "$work/no-glslc/$name"
-    chmod +x "$work/no-glslc/$name"
-done
 (cd "$ff" \
-    && PATH="$work/no-glslc:$PATH" ./configure --prefix=/usr/local --extra-version=pley --pkg-config-flags=--static \
-        --extra-libs="$moltenvk_libs" \
+    && ./configure --prefix=/usr/local --extra-version=pley --pkg-config-flags=--static --extra-libs=-lc++ \
         --disable-debug --disable-doc --disable-ffplay --disable-autodetect \
-        --enable-gpl --enable-version3 \
+        --enable-gpl \
         --enable-zlib --enable-bzlib --enable-iconv \
         --enable-videotoolbox --enable-audiotoolbox --enable-metal --enable-coreimage \
         --enable-libx264 --enable-libx265 --enable-libsvtav1 --enable-libvpx --enable-libdav1d \
         --enable-libmp3lame --enable-libopus \
         --enable-libass --enable-libfreetype --enable-libfribidi --enable-libharfbuzz \
         --enable-libzimg --enable-chromaprint \
-        --enable-vulkan --enable-vulkan-static --enable-libplacebo \
     && make -j "$jobs")
 
 # Nothing but macOS's own libraries, or the programs wouldn't run elsewhere.
@@ -398,14 +233,10 @@ for exe in ffmpeg ffprobe; do
         exit 1
     fi
 done
-for filter in tonemap_videotoolbox overlay_videotoolbox subtitles_videotoolbox scale_vt bwdif_videotoolbox subtitles tonemap_lut tonemapx zscale libplacebo; do
+for filter in tonemap_videotoolbox overlay_videotoolbox subtitles_videotoolbox scale_vt bwdif_videotoolbox subtitles tonemap_lut tonemapx zscale; do
     "$ff/ffmpeg" -hide_banner -filters 2> /dev/null | awk '{ print $2 }' | grep -qx "$filter" \
         || { echo "ffmpeg has no $filter" >&2; exit 1; }
 done
-if "$ff/ffmpeg" -hide_banner -filters 2> /dev/null | awk '{ print $2 }' | grep '_vulkan$'; then
-    echo "ffmpeg has FFmpeg's own Vulkan filters, which a GLSL compiler built" >&2
-    exit 1
-fi
 
 # The folder, as the Windows build's: bin, FFmpeg's license, a README and
 # source, what it was built from (the sources, the recipe: the Dockerfile
@@ -417,7 +248,7 @@ cp "$ff/ffmpeg" "$ff/ffprobe" "$out/bin/"
 strip -x "$out/bin/ffmpeg" "$out/bin/ffprobe"
 # Stripping drops the linker's signature, which Apple silicon needs to run them.
 codesign --force --sign - "$out/bin/ffmpeg" "$out/bin/ffprobe"
-cp "$ff/COPYING.GPLv3" "$out/LICENSE.txt"
+cp "$ff/COPYING.GPLv2" "$out/LICENSE.txt"
 cp "$here/README.txt" "$out/README.txt"
 while read -r file; do cp "$file" "$out/source/"; done < "$fetched"
 (cd "$recipe" && tar --uid 0 --gid 0 --exclude .DS_Store -cJf "$out/source/recipe.tar.xz" Dockerfile patches macos)
