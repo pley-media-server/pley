@@ -343,6 +343,23 @@ sub test_content_names_subtitles()
     tkEqual(contentSubtitleName({ forced: true }, "und"), "Forced")
 end sub
 
+sub test_content_knows_every_languages_word_for_forced()
+    tkTrue(contentSaysForced("日本語（強制）"), "Japanese's")
+    tkTrue(contentSaysForced("中文（强制）"), "Simplified Chinese's")
+    tkTrue(contentSaysForced("繁體中文（強制）"), "Traditional Chinese's")
+    tkTrue(contentSaysForced("한국어(강제)"), "Korean's")
+    tkTrue(contentSaysForced("한국어 강제 자막"), "Korean's, among other words")
+    tkFalse(contentSaysForced("日本語"))
+    tkFalse(contentSaysForced("한국어"))
+    ' A track named in another language than the one shown says it once too.
+    i18nUse("ko")
+    tkEqual(contentSubtitleName({ title: "日本語（強制）", forced: true }, "jpn"), "日本語（強制）")
+    tkEqual(contentSubtitleName({ title: "中文（强制）", forced: true }, "chi"), "中文（强制）")
+    i18nUse("ja")
+    tkEqual(contentSubtitleName({ title: "한국어(강제)", forced: true }, "kor"), "한국어(강제)")
+    i18nUse("en")
+end sub
+
 sub test_content_rebuilds_only_the_home_rows_that_changed()
     hubs = [
         { key: "continue_watching", title: "Continue Watching", library_id: invalid, items: [contentTestEpisode(), contentTestMovie()] },
