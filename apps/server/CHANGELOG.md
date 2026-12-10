@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- HDR video whose file doesn't say its bit depth is 10-bit to the apps and
+  to players, as it is to the server.
+
 ## [0.1.25] - 2026-12-10
 
 ### Added
@@ -25,8 +30,7 @@ describes how they are made.
 ### Fixed
 
 - More HDR video is decoded on the GPU, and is transcoded for players that
-  play no 10-bit video. HDR video whose file doesn't say its bit depth is
-  10-bit to the apps and to players.
+  play no 10-bit video.
 - On a Rockchip board, a software encoder taking over from the chip's starts
   at once, without a "GPU decoding failed" warning.
 - In the web app, Live TV's group search, and the one in Live TV's settings,
