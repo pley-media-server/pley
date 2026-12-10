@@ -89,6 +89,22 @@ public static class Errors
         return capital + (WrittenInCjk(last) ? "。" : ".");
     }
 
+    /// <summary>
+    /// Sentences one after another, the empty ones left out: a space between them, but none after Chinese's or
+    /// Japanese's "。", "！" or "？", which those languages write with no space after them.
+    /// </summary>
+    public static string JoinSentences(params string?[] parts)
+    {
+        var joined = new StringBuilder();
+        foreach (var part in parts)
+        {
+            if (string.IsNullOrEmpty(part)) continue;
+            if (joined.Length > 0 && "。！？".IndexOf(joined[joined.Length - 1]) < 0) joined.Append(' ');
+            joined.Append(part);
+        }
+        return joined.ToString();
+    }
+
     /// <summary>Whether <paramref name="c"/> is Chinese or Japanese writing: CJK punctuation, kana, a CJK character, or a full-width form.</summary>
     static bool WrittenInCjk(char c) => c is >= '\u3000' and <= '\u30ff' or >= '\u3400' and <= '\u9fff' or >= '\uff00' and <= '\uffef';
 

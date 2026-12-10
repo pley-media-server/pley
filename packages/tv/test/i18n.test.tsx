@@ -11,6 +11,7 @@ import {
   endSentence,
   formatDate,
   formatNumber,
+  joinSentences,
   LANGUAGES,
   navigatorLanguages,
   pickLanguage,
@@ -385,6 +386,17 @@ describe("capitals", () => {
     setLanguage("tr");
     expect([capitalFirst("istek reddedildi"), capitalFirst("ılık"), smallFirst("Işık"), smallFirst("İstek")]).toEqual(["İstek reddedildi", "Ilık", "ışık", "istek"]);
     expect(sentence("istek reddedildi")).toBe("İstek reddedildi.");
+  });
+});
+
+describe("sentences one after another", () => {
+  it("take no space after Chinese's and Japanese's full stops", () => {
+    expect(joinSentences("ディスクがいっぱいです。", "2時間後に再試行します")).toBe("ディスクがいっぱいです。2時間後に再試行します");
+    expect(joinSentences("磁盘已满！", null, "", "稍后再试。")).toBe("磁盘已满！稍后再试。");
+    expect(joinSentences("Disk full.", undefined, "Trying again in 2 hours")).toBe("Disk full. Trying again in 2 hours");
+    // A server's English message keeps its space before Japanese words.
+    expect(joinSentences("Disk full.", "2時間後に再試行します")).toBe("Disk full. 2時間後に再試行します");
+    expect(joinSentences(null, false)).toBe("");
   });
 });
 

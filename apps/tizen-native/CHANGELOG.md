@@ -16,6 +16,8 @@ describes how they are made.
 
 - A message in Chinese that the app ends with a full stop ends in "。"
   rather than ".".
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
 
 ## [0.1.21] - 2026-12-10
 

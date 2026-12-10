@@ -13,7 +13,7 @@ import type {
   TitleStatus,
 } from "./api/types";
 import { dayAndTime, formatRuntime, relativeTime, shortDate, timeUntil } from "./format/format";
-import { capitalFirst, endSentence, t } from "./i18n";
+import { capitalFirst, endSentence, joinSentences, t } from "./i18n";
 import type { PageKey } from "./ui/shell/navigator";
 
 /*
@@ -495,7 +495,7 @@ export function stageWords(r: MediaRequest, opts: { manage: boolean; hours24: bo
     case "failed": {
       const retry = r.retry_at !== null ? t("requests.stage.retry", { when: timeUntil(r.retry_at, now) }) : null;
       // "Couldn't send: {reason}" in two parts, so a long reason is read whole under a short pill.
-      if (opts.manage) return words(t("requests.stage.failed"), "red", null, [r.reason ? tidy(r.reason) : "", retry ?? ""].filter(Boolean).join(" ") || null);
+      if (opts.manage) return words(t("requests.stage.failed"), "red", null, joinSentences(r.reason ? tidy(r.reason) : "", retry) || null);
       return words(t("requests.stage.notSent"), "red", null, retry ?? t("requests.stage.notSentLine"));
     }
     case "approved":

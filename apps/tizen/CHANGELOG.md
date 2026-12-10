@@ -19,6 +19,8 @@ describes how they are made.
   not "9:05 PM".
 - A message in Chinese that the app ends with a full stop ends in "。"
   rather than ".".
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
 
 ## [0.1.22] - 2026-12-10
 

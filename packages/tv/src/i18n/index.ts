@@ -149,6 +149,20 @@ export function endSentence(text: string): string {
 }
 
 /**
+ * Sentences one after another, the empty ones left out: a space between
+ * them, but none after Chinese's or Japanese's "。", "！" or "？", which those
+ * languages write with no space after them.
+ */
+export function joinSentences(...parts: (string | null | undefined | false)[]): string {
+  let out = "";
+  for (const part of parts) {
+    if (!part) continue;
+    out += !out || /[。！？]$/.test(out) ? part : ` ${part}`;
+  }
+  return out;
+}
+
+/**
  * `text` in small letters with Turkish's dotted and dotless i alike, for
  * finding words whatever their case and the language they are in:
  * "İSTANBUL", "Istanbul" and "ıstanbul" are all "istanbul". `toLowerCase`
