@@ -28,7 +28,7 @@
   "declined": {
     "plain": "拒否されました。",
     "because": "拒否されました:「{{reason}}」。",
-    "askAgain": "{{when}}に再度リクエストできます。"
+    "askAgain": "{{when}}、再度リクエストできます。"
   },
   "seasons": {
     "list_other": "シーズン{{list}}",
@@ -54,11 +54,11 @@
     "moreMovies_other": "映画あと{{count, number}}本",
     "moreSeasons_other": "シーズンあと{{count, number}}つ",
     "moviesUsedUp": "現在リクエストできる映画の上限に達しました。",
-    "moviesUsedUpUntil": "現在リクエストできる映画の上限に達しました。{{when}}にまたリクエストできます。",
+    "moviesUsedUpUntil": "現在リクエストできる映画の上限に達しました。{{when}}、またリクエストできます。",
     "seasonsUsedUp": "現在リクエストできるシーズンの上限に達しました。",
-    "seasonsUsedUpUntil": "現在リクエストできるシーズンの上限に達しました。{{when}}にまたリクエストできます。",
+    "seasonsUsedUpUntil": "現在リクエストできるシーズンの上限に達しました。{{when}}、またリクエストできます。",
     "allUsedUp": "現在リクエストできる上限に達しました。",
-    "allUsedUpUntil": "現在リクエストできる上限に達しました。映画は{{movies}}、シーズンは{{seasons}}にまたリクエストできます。",
+    "allUsedUpUntil": "現在リクエストできる上限に達しました。次にリクエストできるのは映画が{{movies}}、シーズンが{{seasons}}です。",
     "limits": "上限: 7日間に{{list}}。",
     "movies_other": "映画{{count, number}}本",
     "and": "{{first}}と{{second}}"
@@ -70,7 +70,7 @@
     "failed": "送信できませんでした",
     "notSent": "未送信",
     "notSentLine": "まだダウンロードに送信できていません。管理者が確認します。",
-    "retry": "{{when}}に再試行します。",
+    "retry": "{{when}}、再試行します。",
     "notOut": "未公開",
     "out": "{{day}}公開",
     "airs": "{{day}}放送",
@@ -149,7 +149,7 @@
     "tmdbKeyText": "管理者による確認が必要です。",
     "signIn": "映画や番組をリクエストするには、もう一度サインインしてください",
     "declined": "拒否されました。",
-    "askMore": "{{when}}にまたリクエストできます。",
+    "askMore": "{{when}}、またリクエストできます。",
     "atMostMovies_other": "リクエストできる映画は7日間に最大{{count, number}}本です。数を減らしてください。",
     "atMostSeasons_other": "リクエストできるシーズンは7日間に最大{{count, number}}シーズンです。数を減らしてください。",
     "tooMany": "一度にリクエストできる数を超えています。数を減らしてください。",
