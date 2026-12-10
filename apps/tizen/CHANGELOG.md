@@ -23,7 +23,8 @@ describes how they are made.
 - A skip or a resume part way through a 4K HDR or Dolby Vision video
   played as it is on a 2019 or older TV keeps the video's own sound
   (Dolby, 5.1) where the TV's player can seek in it, rather than
-  converting it to stereo for the rest of the video.
+  converting it to stereo for the rest of the video, also on a TV that
+  had already learned it can't seek in such videos.
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
 - Live TV no longer covers a channel's picture with the radio card when
