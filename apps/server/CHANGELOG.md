@@ -28,6 +28,9 @@ describes how they are made.
 
 ### Fixed
 
+- HDR whose brightest pixel is SDR's white (203 cd/m², as in SDR video
+  made HDR10) is made SDR without black specks on the GPU, or a black
+  picture on the processor.
 - A movie or episode stopped part way through a rewatch is in Continue
   Watching, and Play resumes it where it was left.
 - Live TV channels keep playing past their first minute on LG TVs.

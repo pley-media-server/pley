@@ -4,7 +4,7 @@ pley-ffmpeg for Windows
 ffmpeg.exe and ffprobe.exe, the FFmpeg that Pley's transcoder runs: FFmpeg
 built from its release source with patches from jellyfin-ffmpeg that keep
 Intel Quick Sync and NVIDIA transcodes on the GPU and tone map HDR faster
-on the CPU, and six of Pley's own.
+on the CPU, and nine of Pley's own.
 `ffmpeg -version` gives the version and the options it was configured with.
 
 Licence
@@ -40,7 +40,7 @@ The other libraries come built for Windows from BtbN/FFmpeg-Builds
 (https://github.com/BtbN/FFmpeg-Builds), whose scripts.d folder names the
 source of each; libplacebo is built as its scripts.d builds it. The FFmpeg
 patches are jellyfin-ffmpeg's (https://github.com/jellyfin/jellyfin-ffmpeg)
-and, the six numbered from 1001, Pley's own, all under FFmpeg's licence.
+and, the nine numbered from 1001, Pley's own, all under FFmpeg's licence.
 
 The recipe is kept with Pley's source, in deploy/ffmpeg:
 https://github.com/pley-media-server/pley

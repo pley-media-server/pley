@@ -47,3 +47,4 @@
 1006-add-tonemap-lut-and-fused-tonemap-videotoolbox.patch
 1007-add-subtitles-videotoolbox-filter.patch
 1008-decode-asynchronously-with-videotoolbox.patch
+1009-guard-bt2390-knee-at-the-target-peak.patch
