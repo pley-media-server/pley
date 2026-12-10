@@ -1298,8 +1298,10 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   server's titles, people, channels and profile names in Noto Sans KR
   too, so its cut also has every Hangul syllable and letter of KS X 1001
   (2,350 syllables, 51 letters), the set Korean is written in; a rare
-  syllable outside the set shows as an empty box. That cut takes about
-  0.23 MB of the package. The Chinese cuts have only the app's own words,
+  syllable outside the set shows as an empty box. It has the same
+  characters beyond ASCII and Latin-1 as Japanese's, those Noto Sans KR
+  lacks Roboto Medium's too, so a title with “”, –, Ł, ğ or Ж shows them
+  in Korean as in English. That cut takes about 0.3 MB of the package. The Chinese cuts have only the app's own words,
   so a Chinese title, name or channel from the server shows empty boxes
   for the characters the app doesn't use itself: the whole Chinese sets
   don't fit in the package. Japanese and Korean have one weight each,
@@ -1309,9 +1311,9 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   them apart. The font check (`scripts/font-check.mjs`, run by the tests)
   asks each Chinese font, in its three weights, and the Japanese and
   Korean ones for every character of its language's words and the code's,
-  the Japanese one for all of that Japanese text too and for every one of
-  those other characters that Roboto draws, and the Korean one for KS X
-  1001's Hangul. The scene
+  the Japanese one for all of that Japanese text too, the Korean one for KS
+  X 1001's Hangul, and both for every one of those other characters that
+  Roboto draws. The scene
   gives every screen it makes Pley's type wherever the screen's markup
   still names a system font (`uiRestyle`, by size: the Roku doesn't say
   which are bold).

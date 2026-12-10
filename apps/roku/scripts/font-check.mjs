@@ -14,7 +14,8 @@
 // The Korean font has the Hangul the code writes too, as 한국어, which the
 // list draws in it in every language, and KS X 1001's 2,350 Hangul
 // syllables and 51 letters, for the server's titles, people, channels and
-// profiles, which Korean draws in it too, in its one weight (noto-kr-500).
+// profiles, which Korean draws in it too, in its one weight (noto-kr-500);
+// and, as Japanese's, every character of worldText that Roboto draws.
 // scripts/test.mjs runs it before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -56,8 +57,8 @@ export function japaneseText() {
 }
 
 /**
- * What the server's titles and names are written with beyond ASCII, Latin-1
- * and Japanese (as subset-roku-cjk.py's world_text): General Punctuation's
+ * What the server's titles and names are written with beyond ASCII, Latin-1,
+ * Japanese and Korean (as subset-roku-cjk.py's world_text): General Punctuation's
  * dashes, quotes and bullets, Latin Extended-A and B and Latin Extended
  * Additional, the combining accents, Greek, Cyrillic, and the currency and
  * letterlike signs.
@@ -171,9 +172,9 @@ export function checkFonts(root) {
   const problems = [];
   for (const [language, family] of Object.entries(FONTS)) {
     const wanted = new Set(language === "ko" ? [...code, ...hangul, ...ksX1001Hangul()] : code);
-    if (language === "ja") {
-      for (const c of japaneseText()) wanted.add(c);
-      // Japanese draws the server's titles: what English draws of them, it does.
+    if (language === "ja") for (const c of japaneseText()) wanted.add(c);
+    if (language === "ja" || language === "ko") {
+      // Japanese and Korean draw the server's titles: what English draws of them, they do.
       const roboto = fontCharacters(join(root, "fonts", "roboto-500.ttf"));
       for (const c of worldText()) if (roboto.has(c.codePointAt(0))) wanted.add(c);
     }

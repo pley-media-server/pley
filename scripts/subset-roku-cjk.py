@@ -29,8 +29,9 @@ the package.
 Korean draws everything in Noto Sans KR too, profiles' names as well. Its
 cut also has the 2,350 Hangul syllables and 51 Hangul letters of KS X 1001
 (ks_x_1001_hangul: the EUC-KR set, which holds what Korean text is written
-with). The Chinese fonts keep to the app's own words, and a Chinese title
-outside them shows empty boxes.
+with), and world_text, as Japanese's: the letters Noto Sans KR lacks come
+from Roboto Medium the same way. The Chinese fonts keep to the app's own
+words, and a Chinese title outside them shows empty boxes.
 
 Roku takes a package of up to 4 MB: Japanese and Korean have one weight
 each, 500 (Medium), which the app draws regular, medium and bold Japanese
@@ -140,7 +141,7 @@ def ks_x_1001_hangul():
 
 def world_text():
     """What the server's titles, people and channels are written with beyond
-    ASCII, Latin-1 and Japanese, which English draws in Roboto: General
+    ASCII, Latin-1, Japanese and Korean, which English draws in Roboto: General
     Punctuation's dashes, quotes, bullets and primes (U+2010 to U+2027, U+2030
     to U+203A), Latin Extended-A and B and Latin Extended Additional (the
     letters of Polish, Turkish, Czech, Hungarian, Romanian, Vietnamese and
@@ -222,7 +223,7 @@ for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja'), ('KR', 
         chars |= japanese_text() | world_text()
         weights = (500,)
     if script == 'KR':
-        chars |= ks_x_1001_hangul()
+        chars |= ks_x_1001_hangul() | world_text()
         weights = (500,)
     else:
         chars = {c for c in chars if not hangul(c)}
@@ -245,7 +246,7 @@ for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja'), ('KR', 
         if script != 'SC':
             borrowed = borrow(static, TTFont(os.path.join(out, f'noto-sc-{weight}.ttf')), chars)
         drawn = []
-        if script == 'JP':
+        if script in ('JP', 'KR'):
             drawn = draw_in(static, TTFont(os.path.join(out, f'roboto-{weight}.ttf')), chars)
         target = os.path.join(out, f'noto-{script.lower()}-{weight}.ttf')
         # The source's date, not today's: the same fonts each run.

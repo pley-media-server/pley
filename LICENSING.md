@@ -219,8 +219,8 @@ What each build contains of others' work, and where its notices are:
   TC, Japanese in Noto Sans JP and Korean in Noto Sans KR (OFL-1.1, from
   google/fonts, cut to the app's characters, Japanese's to common Japanese
   text and Korean's to KS X 1001's Hangul, by `scripts/subset-roku-cjk.py`,
-  which gives Japanese's the Latin, Greek and Cyrillic letters Noto Sans JP
-  lacks from Roboto); their notices are
+  which gives Japanese's and Korean's the Latin, Greek and Cyrillic letters
+  Noto Sans JP and KR lack from Roboto); their notices are
   beside bslib's (`licenses/lucide.txt`, `licenses/roboto.txt`,
   `licenses/noto-sans.txt`), and Settings → Open-source licenses lists
   all four.
