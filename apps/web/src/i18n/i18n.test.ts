@@ -131,6 +131,8 @@ describe("joinSentences", () => {
     expect(joinSentences("Requests are off.", null, "", "Try later.")).toBe("Requests are off. Try later.");
     // A server's English message keeps its space before Japanese words.
     expect(joinSentences("Disk full.", "後でもう一度お試しください。")).toBe("Disk full. 後でもう一度お試しください。");
+    // Korean ends a sentence with ".", and keeps the space after it.
+    expect(joinSentences("요청이 꺼져 있습니다.", "나중에 다시 시도하세요.")).toBe("요청이 꺼져 있습니다. 나중에 다시 시도하세요.");
     expect(joinSentences()).toBe("");
   });
 });
@@ -139,6 +141,8 @@ describe("joinPhrases", () => {
   it("lists with 、 after Chinese and Japanese, with commas after the rest", () => {
     expect(joinPhrases(["映画が3日後", "シーズンが明日"])).toBe("映画が3日後、シーズンが明日");
     expect(joinPhrases(["3天后 再请求电影", "明天 再请求剧季"])).toBe("3天后 再请求电影、明天 再请求剧季");
+    // Korean lists with commas, as English does.
+    expect(joinPhrases(["3일 후 영화", "내일 시즌"])).toBe("3일 후 영화, 내일 시즌");
     expect(joinPhrases(["more movies in 3 days", null, "more seasons tomorrow"])).toBe(
       "more movies in 3 days, more seasons tomorrow",
     );
