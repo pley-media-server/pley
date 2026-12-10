@@ -63,6 +63,10 @@
     "inMonths_other": "{{count}}개월 후",
     "inYears_other": "{{count}}년 후"
   },
+  "clock": {
+    "am": "오전 {{time}}",
+    "pm": "오후 {{time}}"
+  },
   "date": {
     "monthNumber": "{{number}}월"
   }

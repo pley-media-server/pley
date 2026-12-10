@@ -84,6 +84,10 @@
     "inYears_one": "in {{count}} year",
     "inYears_other": "in {{count}} years"
   },
+  "clock": {
+    "am": "{{time}}",
+    "pm": "{{time}}"
+  },
   "date": {
     "monthNumber": "{{number}}"
   }

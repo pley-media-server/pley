@@ -192,6 +192,28 @@ public class DateFormatTests
         Assert.Equal("오전 12:30", DateFormats.Time(new DateTime(2026, 12, 5, 0, 30, 0), false, korean));
         Assert.Equal("21:05", DateFormats.Time(evening, true, korean));
     }
+
+    [Fact]
+    public void Korean_takes_its_AM_and_PM_from_its_catalog_and_the_others_from_the_culture()
+    {
+        var evening = new DateTime(2026, 12, 5, 21, 5, 0);
+        // .NET on Linux, with ICU's abbreviated day periods, gives Korean "AM" and "PM", and a TV may too.
+        static CultureInfo Marked(string name, string am, string pm)
+        {
+            var c = (CultureInfo)CultureInfo.GetCultureInfo(name).Clone();
+            c.DateTimeFormat.AMDesignator = am;
+            c.DateTimeFormat.PMDesignator = pm;
+            return c;
+        }
+        var korean = Marked("ko-KR", "AM", "PM");
+        Assert.Equal("오후 9:05", DateFormats.Time(evening, false, korean));
+        Assert.Equal("오전 9:05", DateFormats.Time(new DateTime(2026, 12, 5, 9, 5, 0), false, korean));
+        Assert.Equal(Strings.In("ko").T("format.clock.pm", ("time", "9:05")), DateFormats.Time(evening, false, korean));
+        // A language whose catalog gives the time alone writes its culture's words, whatever they are.
+        Assert.Equal("ÖÖ 9:05", DateFormats.Time(new DateTime(2026, 12, 5, 9, 5, 0), false, Marked("tr-TR", "ÖÖ", "ÖS")));
+        Assert.Equal("9:05 nachm.", DateFormats.Time(evening, false, Marked("de-DE", "vorm.", "nachm.")));
+        Assert.Equal("下午9:05", DateFormats.Time(evening, false, Marked("zh-CN", "上午", "下午")));
+    }
 }
 
 /// <summary>The formats picked and the TV's region and clock, as the app sets them: alone, as the other tests read Automatic.</summary>

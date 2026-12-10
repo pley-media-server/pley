@@ -189,10 +189,12 @@ public static class DateFormats
     public static string Time(DateTime at, CultureInfo? culture = null) => Time(at, Clock24(culture), culture);
 
     /// <summary>
-    /// A time of day: "21:05", "09:05" on a 24-hour clock; "9:05 PM", "12:30 AM" on a 12-hour one,
-    /// with the AM and PM words of <paramref name="culture"/> (the language shown's without) in
-    /// the other languages, as the app wrote its times before ("下午9:05" in Chinese, "ÖS 9:05" in Turkish,
-    /// "오후 9:05" in Korean).
+    /// A time of day: "21:05", "09:05" on a 24-hour clock; "9:05 PM", "12:30 AM" on a 12-hour one.
+    /// A language whose catalog's format.clock.am and pm add words to the time writes those
+    /// ("오후 9:05" in Korean): ICU's abbreviated day periods are "AM" and "PM" in Korean, which
+    /// .NET gives on Linux and a TV may too. The others' are the time alone, and they write the AM
+    /// and PM words of <paramref name="culture"/> (the language shown's without), as the app wrote
+    /// its times before ("下午9:05" in Chinese, "ÖS 9:05" in Turkish).
     /// </summary>
     public static string Time(DateTime at, bool hours24, CultureInfo? culture = null)
     {
@@ -202,14 +204,22 @@ public static class DateFormats
         var clock = $"{hour.ToString(CultureInfo.InvariantCulture)}:{minutes}";
         var am = at.Hour < 12;
         var english = culture == null ? Strings.Language == Languages.English : IsEnglish(culture);
+        if (!english)
+        {
+            var key = am ? "format.clock.am" : "format.clock.pm";
+            var words = culture == null
+                ? Strings.T(key, ("time", clock))
+                : Strings.In(Languages.Supported(culture.Name) ?? Languages.English, culture).T(key, ("time", clock));
+            if (words != clock) return words;
+        }
         var c = culture ?? Strings.Culture;
         var mark = english ? null : am ? c.DateTimeFormat.AMDesignator : c.DateTimeFormat.PMDesignator;
         if (string.IsNullOrWhiteSpace(mark)) return $"{clock} {(am ? "AM" : "PM")}";
         return c.TwoLetterISOLanguageName switch
         {
             "zh" => mark + clock,
-            // Turkish and Korean write the mark first, as CLDR's 12-hour time has it.
-            "tr" or "ko" => $"{mark} {clock}",
+            // Turkish writes the mark first, as CLDR's 12-hour time has it.
+            "tr" => $"{mark} {clock}",
             _ => $"{clock} {mark}",
         };
     }

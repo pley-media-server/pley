@@ -1154,8 +1154,11 @@ item pages do; Turkish writes the weekday last ("1 Kas Cmt") and its 12-hour
 mark first ("ÖS 9:05"); Korean writes the year first ("2026년 11월 1일"), the
 weekday after the day ("11월 1일 (토)"), the month as its number in the
 formats that name it ("1 11월 2026") and its 12-hour mark first ("오후 9:05"),
-as Android does. A choice shows at once, the pages drawn again as for another
-language, and so does a change to the server's formats or the TV's region
+as Android does. Korean's 오전 and 오후 are its catalog's `format.clock`,
+since ICU gives .NET "AM" and "PM" for Korean on some systems; the other
+languages' catalogs give the time alone, and their marks are .NET's. A
+choice shows at once, the pages drawn again as for another language, and
+so does a change to the server's formats or the TV's region
 or clock. Item pages' release dates, requests' days and times, Live TV's
 guide days and times and the player's clock follow them. The rule is Core's `DateFormats`, and its
 tests read the fixture every app shares
