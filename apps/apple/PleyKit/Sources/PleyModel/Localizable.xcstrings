@@ -7369,6 +7369,18 @@
             "value" : "Tout HDR"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのHDR"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 HDR"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
