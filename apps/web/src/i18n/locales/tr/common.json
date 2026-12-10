@@ -55,7 +55,8 @@
       "zh-TW": "繁體中文",
       "pl": "Polski",
       "de": "Deutsch",
-      "tr": "Türkçe"
+      "tr": "Türkçe",
+      "ko": "한국어"
     },
     "accountHint": "Oturum açtığınız her cihazda Pley’in sizin için kullandığı dil. Otomatik, her cihazın kendi dilini izler.",
     "serverHint": "Sunucunun kendi metinlerinin ve dili Pley’de henüz bulunmayan cihazların dili. Herkes kendi dilini Hesap sayfasından seçebilir.",

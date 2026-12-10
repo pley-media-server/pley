@@ -19,17 +19,18 @@ import pl from "./locales/pl.json";
 import tr from "./locales/tr.json";
 import zhCN from "./locales/zh-CN.json";
 import zhTW from "./locales/zh-TW.json";
+import ko from "./locales/ko.json";
 
-export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"] as const;
+export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ko"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /**
  * The words of each language, English first: what the others are checked
- * against (`i18n.test.ts`). Chinese counts every number the same way, so its
- * catalogs have only the `_other` form of a counted word; Polish has four
- * (`_one`, `_few`, `_many` and `_other`, for a fraction).
+ * against (`i18n.test.ts`). Chinese and Korean count every number the same
+ * way, so their catalogs have only the `_other` form of a counted word;
+ * Polish has four (`_one`, `_few`, `_many` and `_other`, for a fraction).
  */
-export const CATALOGS = { en, fr, es, de, pl, tr, "zh-CN": zhCN, "zh-TW": zhTW };
+export const CATALOGS = { en, fr, es, de, pl, tr, "zh-CN": zhCN, "zh-TW": zhTW, ko };
 
 /** The language Pley has for a tag ("fr-CA" → "fr", "de-AT" → "de", "zh-Hant" → "zh-TW"), if any. */
 export function supportedLanguage(tag: string | null | undefined): Language | undefined {

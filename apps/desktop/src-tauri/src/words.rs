@@ -18,6 +18,7 @@ pub enum Language {
     Tr,
     ZhCn,
     ZhTw,
+    Ko,
 }
 
 impl Language {
@@ -31,6 +32,7 @@ impl Language {
             Self::Tr => "tr",
             Self::ZhCn => "zh-CN",
             Self::ZhTw => "zh-TW",
+            Self::Ko => "ko",
         }
     }
 
@@ -48,6 +50,7 @@ impl Language {
             "pl" => Some(Self::Pl),
             "de" => Some(Self::De),
             "tr" => Some(Self::Tr),
+            "ko" => Some(Self::Ko),
             _ => None,
         }
     }
@@ -69,7 +72,7 @@ impl Language {
     }
 
     fn notices(self) -> &'static Map<String, Value> {
-        static CATALOGS: OnceLock<[Map<String, Value>; 8]> = OnceLock::new();
+        static CATALOGS: OnceLock<[Map<String, Value>; 9]> = OnceLock::new();
         let catalogs = CATALOGS.get_or_init(|| {
             let notices = |json: &str| match serde_json::from_str::<Value>(json) {
                 Ok(Value::Object(mut catalog)) => match catalog.remove("notices") {
@@ -87,6 +90,7 @@ impl Language {
                 notices(include_str!("../../src/locales/tr.json")),
                 notices(include_str!("../../src/locales/zh-CN.json")),
                 notices(include_str!("../../src/locales/zh-TW.json")),
+                notices(include_str!("../../src/locales/ko.json")),
             ]
         });
         &catalogs[self as usize]
@@ -137,8 +141,8 @@ impl Language {
                     "other"
                 }
             }
-            // Chinese has one form for every count.
-            Self::ZhCn | Self::ZhTw => "other",
+            // Chinese and Korean have one form for every count.
+            Self::ZhCn | Self::ZhTw | Self::Ko => "other",
             // Polish: 1; then 2–4, 22–24, 32–34… but not 12–14; then every
             // other whole number: 0, 5–21, 25–31… Its `_other` is for a
             // fraction, which a count never is.
@@ -207,6 +211,10 @@ mod tests {
         assert_eq!(Language::of("tr-TR"), Some(Language::Tr));
         assert_eq!(Language::of("TR_cy"), Some(Language::Tr));
         assert_eq!(Language::pick(None, &device(&["tr-TR", "en-US"]), Some("fr")), Language::Tr);
+        assert_eq!(Language::of("ko"), Some(Language::Ko));
+        assert_eq!(Language::of("ko-KR"), Some(Language::Ko));
+        assert_eq!(Language::of("KO_kr"), Some(Language::Ko));
+        assert_eq!(Language::pick(None, &device(&["ko-KR", "en-US"]), Some("fr")), Language::Ko);
         assert_eq!(Language::of(""), None);
     }
 
@@ -221,6 +229,7 @@ mod tests {
             Language::Tr,
             Language::ZhCn,
             Language::ZhTw,
+            Language::Ko,
         ] {
             for key in ["quoted", "andSpecials", "specials", "ready", "specialsReady", "approved", "declined"] {
                 assert!(!language.notices().get(key).and_then(Value::as_str).unwrap_or_default().is_empty(), "{key}");
@@ -234,6 +243,8 @@ mod tests {
         assert_eq!(Language::De.say("ready", &[("title", "„Heat“")]), "„Heat“ ist bereit zum Ansehen.");
         assert_eq!(Language::Tr.say("quoted", &[("title", "Heat")]), "“Heat”");
         assert_eq!(Language::Tr.say("ready", &[("title", "“Heat”")]), "“Heat” izlemeye hazır.");
+        assert_eq!(Language::Ko.say("quoted", &[("title", "Heat")]), "“Heat”");
+        assert_eq!(Language::Ko.say("ready", &[("title", "“Heat”")]), "“Heat” 시청 준비가 되었습니다.");
         assert_eq!(Language::Es.say("missing", &[]), "", "nothing for a key no language has");
     }
 
@@ -257,6 +268,10 @@ mod tests {
         assert_eq!(Language::Tr.plural(1), "one");
         assert_eq!(Language::Tr.plural(0), "other");
         assert_eq!(Language::ZhCn.plural(2_000_000), "other");
+        // Korean has one form, the counter after the number.
+        assert_eq!(Language::Ko.say_counted("news", 1, &[]), "요청 1개에 새 소식이 있습니다.");
+        assert_eq!(Language::Ko.say_counted("seasonList", 1, &[("list", "2")]), "시즌 2");
+        assert_eq!(Language::Ko.plural(1), "other");
         assert_eq!(Language::Fr.plural(2_000_000), "many");
         assert_eq!(Language::En.plural(2_000_000), "other");
     }

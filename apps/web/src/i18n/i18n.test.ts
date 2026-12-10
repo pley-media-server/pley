@@ -194,6 +194,25 @@ describe("pickLanguage", () => {
     }
   });
 
+  it("writes dates and numbers the Korean way in Korean, and counts in one form", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["ko-KR", "en-US"], configurable: true });
+    try {
+      await setLanguage("ko");
+      expect(currentLocale()).toBe("ko-KR");
+      expect(document.documentElement.lang).toBe("ko");
+      expect(formatDate("2023-04-01")).toBe("2023년 4월 1일");
+      // A decimal point, and thousands grouped by a comma.
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1.5 MB");
+      expect((1234).toLocaleString(currentLocale())).toBe("1,234");
+      expect(i18n.t("requests.download.progress", { percent: 50 })).toBe("다운로드 중 50%");
+      expect(i18n.t("format.episodes", { count: 1 })).toBe("에피소드 1개");
+      expect(i18n.t("format.episodes", { count: 5 })).toBe("에피소드 5개");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
   it("loads the words pages bring with them in a language shown later too", async () => {
     // The test setup asked for them, as the settings' route does; French doesn't have them yet.
     i18n.removeResourceBundle("fr", "settings");
@@ -219,6 +238,10 @@ describe("pickLanguage", () => {
     expect(supportedLanguage("tr-TR")).toBe("tr");
     expect(supportedLanguage("TR_cy")).toBe("tr");
     expect(languageMark("tr")).toBe("TR");
+    expect(supportedLanguage("ko")).toBe("ko");
+    expect(supportedLanguage("ko-KR")).toBe("ko");
+    expect(supportedLanguage("KO_kr")).toBe("ko");
+    expect(languageMark("ko")).toBe("KO");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });

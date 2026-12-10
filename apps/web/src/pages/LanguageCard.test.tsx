@@ -77,6 +77,28 @@ describe("LanguageCard", () => {
     expect(document.documentElement.lang).toBe("tr");
   });
 
+  it("lists Korean by its own name after Chinese, and shows Pley in it", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/server": () => server,
+      "PATCH /api/me": (req) => ({ ...testUser, ...(req.body as Partial<User>) }),
+    });
+    const { client } = renderWithProviders(
+      <>
+        <LanguageSync />
+        <LanguageCard />
+      </>,
+    );
+    client.setQueryData(["me"], testUser);
+
+    const options = [...screen.getByLabelText<HTMLSelectElement>("Language").options].map((o) => o.textContent);
+    expect(options.slice(-3)).toEqual(["简体中文", "繁體中文", "한국어"]);
+    await user.selectOptions(screen.getByLabelText("Language"), "한국어");
+    await waitFor(() => expect(requests.at(-1)?.body).toEqual({ language: "ko" }));
+    expect(await screen.findByText("언어")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("ko");
+  });
+
   it("keeps the language of the last visit until the server has answered, where the browser's isn't Pley's", async () => {
     browserIn("it-IT");
     await setLanguage("fr");

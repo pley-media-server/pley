@@ -210,6 +210,16 @@ describe("dates in the other languages", () => {
     expect(writeTime(new Date(2026, 11, 5, 21, 5), true)).toBe("21:05");
   });
 
+  it("writes Korean's Automatic as Korean does, the year first and the weekday after", async () => {
+    await setLanguage("ko");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("2026년 12월 5일");
+    expect(writeDate(day("2026-12-05"), "short", "auto")).toBe("12월 5일");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12월 5일 (토)");
+    // On 12 hours, 오전 or 오후 comes before the time.
+    expect(writeTime(new Date(2026, 11, 5, 21, 5), false)).toBe("오후 9:05");
+    expect(writeTime(new Date(2026, 11, 5, 21, 5), true)).toBe("21:05");
+  });
+
   it("names the month as a date says it", async () => {
     await setLanguage("fr");
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 décembre 2026");
