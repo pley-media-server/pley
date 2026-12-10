@@ -516,7 +516,7 @@ jobs:
           # Without a device of FFmpeg's: libplacebo makes its own.
           "$ff" -hide_banner -v error -f lavfi -i testsrc2=s=640x360:d=1 -vf "$hdr,libplacebo=w=320:h=180:$sdr" -f null -
           ls -l pley-ffmpeg/bin
-          time (for i in $(seq 50); do pley-ffmpeg/bin/ffprobe -version > /dev/null; done)
+          time (for _ in $(seq 50); do pley-ffmpeg/bin/ffprobe -version > /dev/null; done)
 
   synology-package:
     name: Synology package
