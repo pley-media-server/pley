@@ -300,7 +300,8 @@ class MusicLibrary(
         val said = query.trim()
         // "Play the album Night Drive" is the album, before a playlist of that name or an artist whose name holds it.
         if (spoken == null) focused(focus, said)?.let { return it }
-        val names = listOfNotNull(spoken, said.takeIf { it.isNotEmpty() }, playlistNamed(said)).distinctBy { it.lowercase() }
+        val heard = playlistNamed(said)
+        val names = listOfNotNull(spoken, said.takeIf { it.isNotEmpty() }, heard?.name).distinctBy { it.lowercase() }
         // The profile's own playlists first: the search doesn't list them, and "my Road Trip playlist" names one exactly.
         val playlists = try {
             musicPlaylists()
@@ -309,7 +310,8 @@ class MusicLibrary(
         } catch (_: Exception) {
             emptyList()
         }
-        for (name in names) {
+        // A name without the particle heard after "プレイリスト" is only taken as a whole title: the particle may be the name's.
+        for (name in (names + listOfNotNull(heard?.withoutParticle)).distinctBy { it.lowercase() }) {
             playlists.firstOrNull { it.title.trim().equals(name, ignoreCase = true) }?.let { named -> selection(MusicId.Playlist(named.id))?.let { return it } }
         }
         val best = if (said.isEmpty()) null else source.search(query).firstOrNull { it.kind in SPOKEN }
@@ -912,6 +914,15 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 }
 
 /**
+ * A playlist's name in a request ([playlistNamed]), and the same without the
+ * particle Japanese may say right after its word for a playlist
+ * ("プレイリストから夜のドライブ"), which may as well be the name's own first
+ * letter ("プレイリストはじめて"): [withoutParticle] only finds a playlist of
+ * exactly that title.
+ */
+internal data class PlaylistSaid(val name: String, val withoutParticle: String? = null)
+
+/**
  * The name in a request that says it is a playlist, as people put it in
  * English, French, Spanish, German, Polish, Turkish and Japanese ("my
  * Night Drive playlist", "la playlist Night Drive", "mi lista Night Drive",
@@ -919,13 +930,28 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
  * adlı çalma listemi", "Night Driveのプレイリスト"); `null` when [said]
  * doesn't.
  */
-internal fun playlistNamed(said: String): String? {
+internal fun playlistNamed(said: String): PlaylistSaid? {
     val words = said.trim()
-    val found = PLAYLIST_SAID.matchEntire(words) ?: PLAYLIST_SAID_JAPANESE.matchEntire(words) ?: return null
-    val name = (found.groupValues[1].ifEmpty { found.groupValues[2] }).trim()
-    // Japanese may quote the name: 「Night Drive」のプレイリスト.
-    return name.removeSurrounding("「", "」").removeSurrounding("『", "』").trim().takeIf { it.isNotEmpty() }
+    PLAYLIST_SAID.matchEntire(words)?.let { found -> return nameOf(found.groupValues[1].ifEmpty { found.groupValues[2] })?.let(::PlaylistSaid) }
+    JAPANESE_WORD_FIRST.matchEntire(words)?.let { found ->
+        val rest = found.groupValues[1]
+        val particle = JAPANESE_PARTICLE.find(rest)?.value ?: return nameOf(rest)?.let(::PlaylistSaid)
+        val after = rest.removePrefix(particle)
+        val apart = after.trimStart { it.isWhitespace() || it in JAPANESE_COMMAS }
+        when {
+            // The particle alone names nothing: "プレイリストの".
+            after.isEmpty() -> Unit
+            // A space, a comma or a quote after it: a particle ("プレイリストを 夜のドライブ").
+            apart != after || after.first() in "「『" -> return nameOf(apart)?.let(::PlaylistSaid)
+            else -> return nameOf(rest)?.let { PlaylistSaid(it, nameOf(after)) }
+        }
+    }
+    return JAPANESE_NAME_FIRST.matchEntire(words)?.let { nameOf(it.groupValues[1]) }?.let(::PlaylistSaid)
 }
+
+/** [said] as a name: Japanese may quote it, 「Night Drive」のプレイリスト; `null` for nothing. */
+private fun nameOf(said: String): String? =
+    said.trim().removeSurrounding("「", "」").removeSurrounding("『", "』").trim().takeIf { it.isNotEmpty() }
 
 /**
  * The words for a playlist, longest first, and a possessive or article said
@@ -951,12 +977,15 @@ private val PLAYLIST_SAID = Regex(
  * ("Night Driveのプレイリスト"), or after it, where a particle or a comma
  * may come first ("プレイリスト Night Drive", "プレイリストの夜のドライブ",
  * "プレイリスト、夜のドライブ"). "マイ" or "私の" ("my") before the word is
- * not the name, as "my" isn't in English. The particle after the word is
- * taken possessively, so "プレイリストの" alone names nothing.
+ * not the name, as "my" isn't in English. A particle right after the word,
+ * with nothing between it and the name, may be the name's first letter
+ * ("プレイリストはじめて"): [playlistNamed] gives the name with and without it.
  */
 private const val JAPANESE_MY = "マイ|私の"
-private const val JAPANESE_BREAK = "[\\s　、，,：:・]"
-private val PLAYLIST_SAID_JAPANESE = Regex(
-    "^(?:(?:$JAPANESE_MY)?プレイリスト$JAPANESE_BREAK*+(?:(?:の|を|から|は|って|という)$JAPANESE_BREAK*+)?+(.+)|" +
-        "(?!(?:$JAPANESE_MY)プレイリスト$)(.+?)$JAPANESE_BREAK*(?:という|って|の)?\\s*(?:$JAPANESE_MY)?プレイリスト)$",
+private const val JAPANESE_COMMAS = "、，,：:・"
+private const val JAPANESE_BREAK = "[\\s　$JAPANESE_COMMAS]"
+private val JAPANESE_WORD_FIRST = Regex("^(?:$JAPANESE_MY)?プレイリスト$JAPANESE_BREAK*+(.+)$")
+private val JAPANESE_PARTICLE = Regex("^(?:の|を|から|は|って|という)")
+private val JAPANESE_NAME_FIRST = Regex(
+    "^(?!(?:$JAPANESE_MY)プレイリスト$)(.+?)$JAPANESE_BREAK*(?:という|って|の)?\\s*(?:$JAPANESE_MY)?プレイリスト$",
 )
