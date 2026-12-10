@@ -197,7 +197,7 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12월 5일 (토)");
   });
 
-  it("names Chinese's and Japanese's months by their number on an engine without their data", async () => {
+  it("names Chinese's, Japanese's and Korean's months by their number on an engine without their data", async () => {
     const real = Intl.DateTimeFormat;
     // An engine that writes English for Japanese, as one without its data does; fresh modules, whose
     // formats aren't kept from the tests before.
@@ -212,6 +212,8 @@ describe("date and time formats kept on the TV", () => {
       expect(dates.writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3月 2026");
       i18n.setLanguage("zh-TW");
       expect(dates.writeDate(day("2026-03-05"), "short", "mdy")).toBe("3月 5");
+      i18n.setLanguage("ko");
+      expect(dates.writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3월 2026");
     } finally {
       Intl.DateTimeFormat = real;
     }

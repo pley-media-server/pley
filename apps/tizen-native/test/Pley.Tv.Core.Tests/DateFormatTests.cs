@@ -213,6 +213,10 @@ public class DateFormatTests
         // Korean names a month by its number, as Chinese does.
         Assert.Equal("5 12월 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("ko"), "dmy"));
         Assert.Equal("12월 5", DateFormats.Date(day, DateForm.Short, CultureInfo.GetCultureInfo("ko-KR"), "mdy"));
+        // And so it is on a TV without Korean's data, whose month names are English's.
+        var bareKorean = (CultureInfo)CultureInfo.GetCultureInfo("ko").Clone();
+        bareKorean.DateTimeFormat = (DateTimeFormatInfo)CultureInfo.InvariantCulture.DateTimeFormat.Clone();
+        Assert.Equal("5 3월 2026", DateFormats.Date(Day(2026, 3, 5), DateForm.Long, bareKorean, "dmy"));
     }
 
     [Fact]
