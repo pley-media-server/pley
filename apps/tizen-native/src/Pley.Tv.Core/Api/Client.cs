@@ -73,15 +73,24 @@ public static class Errors
         _ => e.Message,
     };
 
-    /// <summary><paramref name="text"/> as a sentence: a capital first, a full stop last (the app's own texts come in lower case, without one).</summary>
+    /// <summary>
+    /// <paramref name="text"/> as a sentence: a capital first, a full stop last (the app's own texts come in lower case,
+    /// without one). The stop is "。" after Chinese or Japanese writing, "." after the rest, and none after a stop either
+    /// writes, so a Japanese message doesn't end "…ません.".
+    /// </summary>
     public static string AsSentence(string text)
     {
         var t = text.Trim();
         if (t.Length == 0) return t;
         // In the language shown's capitals: Turkish's "iptal" starts "İptal", not "Iptal".
         var capital = char.ToUpper(t[0], Strings.Culture) + t.Substring(1);
-        return ".…!?".IndexOf(capital[capital.Length - 1]) >= 0 ? capital : capital + ".";
+        var last = capital[capital.Length - 1];
+        if (".…!?。！？".IndexOf(last) >= 0) return capital;
+        return capital + (WrittenInCjk(last) ? "。" : ".");
     }
+
+    /// <summary>Whether <paramref name="c"/> is Chinese or Japanese writing: kana, a CJK character, or a full-width form.</summary>
+    static bool WrittenInCjk(char c) => c is >= '\u3040' and <= '\u30ff' or >= '\u3400' and <= '\u9fff' or >= '\uff00' and <= '\uffef';
 
     /// <summary>What to show for an error, as a sentence: "No answer in time."</summary>
     public static string Message(Exception e) => AsSentence(Describe(e));
@@ -364,7 +373,7 @@ public sealed class Api
     public Task<JsonElement?> SetTrackDefaults(string? audio, string? subtitle, string mode) =>
         Call("PUT", "/api/me/track-defaults", new Dictionary<string, object?> { ["audio_language"] = audio, ["subtitle_language"] = subtitle, ["subtitle_mode"] = mode });
 
-    /// <summary>The language the profile sees Pley in (scope play): "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", or null for the server's; the profile as GET /api/auth/me shows it.</summary>
+    /// <summary>The language the profile sees Pley in (scope play): "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", or null for the server's; the profile as GET /api/auth/me shows it.</summary>
     public Task<JsonElement?> SetLanguage(string? language) =>
         Call("PUT", "/api/me/language", new Dictionary<string, object?> { ["language"] = language });
 

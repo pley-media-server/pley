@@ -8,6 +8,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Japanese (日本語).
+
+### Fixed
+
+- A message in Chinese that the app ends with a full stop ends in "。"
+  rather than ".".
+
 ## [0.1.21] - 2026-12-10
 
 ### Added

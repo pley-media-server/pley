@@ -64,6 +64,9 @@ public class LanguageFixtureTests
         Assert.Equal("tr", Languages.Supported("tr"));
         Assert.Equal("tr", Languages.Supported("TR-tr"));
         Assert.Equal("tr", Languages.Supported("tr_TR.UTF-8"));
+        Assert.Equal("ja", Languages.Supported("ja"));
+        Assert.Equal("ja", Languages.Supported("JA-jp"));
+        Assert.Equal("ja", Languages.Supported("ja_JP.UTF-8"));
         Assert.Null(Languages.Supported("it-IT"));
         Assert.Null(Languages.Supported(""));
         Assert.Null(Languages.Supported(null));
@@ -236,6 +239,19 @@ public class CatalogTests
             Assert.False(Regex.IsMatch(text, @"\}\}\s*%"), $"tr:{key} puts the percent sign after the number: {text}");
         }
     }
+
+    [Fact]
+    public void Japanese_quotes_in_corner_brackets_and_stops_in_full_width()
+    {
+        foreach (var (key, text) in Areas("ja").SelectMany(a => a.Value))
+        {
+            Assert.False(text.Contains("..."), $"ja:{key} has three dots (…): {text}");
+            Assert.False(text.IndexOfAny(new[] { '"', '“', '”' }) >= 0, $"ja:{key} has an English quote (「…」): {text}");
+            Assert.True(text.Count(c => c == '「') == text.Count(c => c == '」'), $"ja:{key} opens a quote it doesn't close (「…」): {text}");
+            // After Japanese writing a sentence ends in 。 and a question in ？.
+            Assert.False(Regex.IsMatch(text, @"[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}][.?](\s|$)"), $"ja:{key} has a Latin stop after Japanese (。？): {text}");
+        }
+    }
 }
 
 /// <summary>Looking words up: English where a language has none, values filled in, counts in each language's forms.</summary>
@@ -312,6 +328,10 @@ public class StringsTests
     [InlineData("tr", 1, "one")]
     [InlineData("tr", 2, "other")]
     [InlineData("tr", 1_000_000, "other")]
+    [InlineData("ja", 0, "other")]
+    [InlineData("ja", 1, "other")]
+    [InlineData("ja", 2, "other")]
+    [InlineData("ja", 1_000_000, "other")]
     public void A_count_takes_the_plural_form_CLDR_gives(string language, long count, string form) =>
         Assert.Equal(form, Strings.Plural(language, count));
 
@@ -348,6 +368,8 @@ public class StringsTests
         Assert.Equal("de", Languages.CultureOf("de", new[] { "en-US" }).Name);
         Assert.Equal("tr-TR", Languages.CultureOf("tr", new[] { "en-US", "tr_TR.UTF-8" }).Name);
         Assert.Equal("tr", Languages.CultureOf("tr", new[] { "en-US" }).Name);
+        Assert.Equal("ja-JP", Languages.CultureOf("ja", new[] { "en-US", "ja_JP.UTF-8" }).Name);
+        Assert.Equal("ja", Languages.CultureOf("ja", new[] { "en-US" }).Name);
     }
 }
 
@@ -440,15 +462,15 @@ public class AppLanguageTests
         var state = State(store, new FakeServer(), new FakeScheduler(), "fr-FR");
         var globe = new LanguageGlobe(state);
         Assert.Equal("FR", globe.Label);
-        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文" }, globe.Choices.Select(c => c.Label));
-        Assert.Equal(new[] { true, false, false, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
+        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語" }, globe.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { true, false, false, false, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
         Assert.Equal(0, globe.Focus);
 
         globe.Choose(3);
         Assert.Equal(("es", "es", "es"), (state.Language.Value, state.DeviceLanguage, store.Get("pley.deviceLanguage")));
         Assert.Equal("ES", globe.Label);
         Assert.Equal(3, globe.Focus);
-        Assert.Equal(new[] { false, false, false, true, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
+        Assert.Equal(new[] { false, false, false, true, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
         // The screen drawn again in Spanish gives the globe focus, once.
         Assert.True(globe.TakeFocus());
         Assert.False(globe.TakeFocus());
@@ -811,5 +833,37 @@ public sealed class SignInWordsTests : IDisposable
         Strings.Use("zh-CN");
         Assert.Equal("zh-CN", Strings.Language);
         Assert.Equal("简体中文", Languages.NameOf(Strings.Language));
+    }
+
+    [Fact]
+    public void Japanese_shows_for_a_TV_in_Japanese_and_counts_in_one_form()
+    {
+        Strings.Use("ja-JP", new[] { "ja_JP.UTF-8" });
+        Assert.Equal("ja", Strings.Language);
+        Assert.Equal("ja-JP", Strings.Culture.Name);
+        Assert.Equal("日本語", Languages.NameOf(Strings.Language));
+        Assert.Equal(new[] { "other" }, Strings.PluralForms(Strings.Language));
+        Assert.Equal(new[] { "1本の映画", "2本の映画", "5本の映画" }, new long[] { 1, 2, 5 }.Select(n => Strings.Count("library.count.movies", n)));
+        Assert.Equal("12,345本の映画", Strings.Count("library.count.movies", 12_345));
+        Assert.Equal("1話", Strings.Count("format.count.episodes", 1));
+        Assert.Equal("サーバーを選択", Strings.T("signin.servers.title"));
+        Assert.Equal("「リビング」を削除しますか？", Strings.T("signin.servers.forgetTitle", ("name", "リビング")));
+        Assert.Equal("nas:7539に接続できませんでした: 応答がありません",
+            new ConnectProblem.Unreachable("nas:7539", Transports.Reason(NetworkFailure.NothingAnswers)).Text);
+        // A sentence made of Japanese words ends in 。, not ".".
+        Assert.Equal("このコードはもう使えません。新しいコードを取得してください。", Errors.AsSentence(Strings.T("signin.errors.codeSpent")));
+        Assert.Equal("キャンセルされました。", Errors.AsSentence(Strings.T("common.network.cancelled")));
+        Assert.Equal("自動（English）", SettingsText.Automatic(Languages.NameOf("en")));
+    }
+
+    [Fact]
+    public void A_sentence_ends_in_the_stop_its_writing_takes()
+    {
+        Assert.Equal("No answer in time.", Errors.AsSentence("no answer in time"));
+        Assert.Equal("応答がありません。", Errors.AsSentence("応答がありません"));
+        Assert.Equal("无法连接服务器。", Errors.AsSentence("无法连接服务器"));
+        Assert.Equal("保存しました。", Errors.AsSentence("保存しました。"));
+        Assert.Equal("再試行しますか？", Errors.AsSentence("再試行しますか？"));
+        Assert.Equal("Loading…", Errors.AsSentence("loading…"));
     }
 }
