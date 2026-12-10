@@ -154,7 +154,8 @@ const ENGLISH: DateWords = {
 const localWords: DateWords = {
   month(date, long) {
     const lang = currentLanguage();
-    if (lang === "zh-CN" || lang === "zh-TW") return `${date.getMonth() + 1}月`;
+    // Chinese and Japanese write a month as its number: "12月".
+    if (lang === "zh-CN" || lang === "zh-TW" || lang === "ja") return `${date.getMonth() + 1}月`;
     const written = formatDate(date, { day: "numeric", month: long ? "long" : "short" });
     // Spanish writes "5 de diciembre": the "de" goes with the day.
     return written.replace(/\d+/g, "").replace(/^[\s.,]+|[\s,]+$/g, "").replace(/^de\s+/, "");

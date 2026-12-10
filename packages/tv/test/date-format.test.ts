@@ -148,5 +148,18 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("5 Ara 2026");
     setLanguage("zh-CN");
     expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12月 5");
+    // Japanese names a month by its number, as Chinese does.
+    setLanguage("ja");
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");
+    expect(writeDate(day("2026-12-05"), "full", "mdy")).toBe("12月 5, 2026");
+    expect(writeDate(day("2026-12-05"), "weekday", "dmy-dots")).toBe("土 05.12.");
+  });
+
+  it("writes Japanese's Automatic as Japanese does: the year first, then the month and the day", () => {
+    setLanguage("ja");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("2026年12月5日");
+    expect(writeDate(day("2026-12-05"), "long", "auto")).toBe("2026年12月5日");
+    expect(writeDate(day("2026-12-05"), "short", "auto")).toBe("12月5日");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12月5日(土)");
   });
 });

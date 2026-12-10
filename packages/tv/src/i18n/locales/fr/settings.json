@@ -9,7 +9,8 @@
       "zh-TW": "繁體中文",
       "pl": "Polski",
       "de": "Deutsch",
-      "tr": "Türkçe"
+      "tr": "Türkçe",
+      "ja": "日本語"
     },
     "automatic": "Automatique ({{language}})"
   },

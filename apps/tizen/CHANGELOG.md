@@ -8,6 +8,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley is also in Japanese (日本語), picked with the globe or under
+  Settings → Profile → Language.
+
+### Fixed
+
+- A message in Chinese that the app ends with a full stop ends in "。"
+  rather than ".".
+
 ## [0.1.22] - 2026-12-10
 
 ### Added
