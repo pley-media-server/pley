@@ -34,6 +34,8 @@ describes how they are made.
   after "。".
 - In Chinese, a date in the Date format picked names its month "12月" even in a
   browser that has no Chinese names for months, rather than in English.
+- On Requests, the Movies and Shows filters are set apart from the status
+  filters.
 
 ## [0.1.25] - 2026-12-10
 
