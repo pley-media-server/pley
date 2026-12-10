@@ -396,23 +396,36 @@ jobs:
       packages: read # see whether it is published, before it is public
     outputs:
       published: ${{ steps.ffmpeg.outputs.published }}
+      skip: ${{ steps.ffmpeg.outputs.skip }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A fork's pull request can't see the package while it is private, nor
+      # build what it can't publish: it is left to the run on master.
       - name: Published?
         id: ffmpeg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORK: ${{ github.event.pull_request.head.repo.fork }}
         run: |
           repository=pley-media-server/pley-ffmpeg-macos
           tag=$(sh deploy/ffmpeg/tag.sh macos)
-          token=$(curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" "https://ghcr.io/token?scope=repository:$repository:pull" | jq -r .token)
+          skip() {
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::ghcr.io/$repository:$tag isn't visible from a fork: not built here"
+          }
+          if ! token=$(curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" "https://ghcr.io/token?scope=repository:$repository:pull" | jq -r .token); then
+            [ "$FORK" = true ] && { skip; exit 0; }
+            exit 1
+          fi
           accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
           if curl -fsSI -o /dev/null -H "Authorization: Bearer $token" -H "Accept: $accept" \
             "https://ghcr.io/v2/$repository/manifests/$tag"; then
             echo "published=true" >> "$GITHUB_OUTPUT"
             echo "ghcr.io/$repository:$tag is published"
+          elif [ "$FORK" = true ]; then
+            skip
           fi
       - if: inputs.release && steps.ffmpeg.outputs.published != 'true'
         run: |
@@ -420,10 +433,12 @@ jobs:
           exit 1
       # This recipe's build exactly: its own commit as the fallback. It was
       # checked on a Mac when it was built (macos-ffmpeg-build, the FFmpeg
-      # workflow).
+      # workflow). The workflow's token sees it before it is made public.
       - if: inputs.release
         name: Take the published build
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./scripts/pley-ffmpeg.ps1 -Platform macos -Destination pley-ffmpeg -Fallback $env:GITHUB_SHA
       - if: inputs.release
         name: Check it
@@ -444,7 +459,7 @@ jobs:
   macos-ffmpeg-build:
     name: macOS FFmpeg (build)
     needs: macos-ffmpeg
-    if: ${{ !inputs.release && needs.macos-ffmpeg.outputs.published != 'true' }}
+    if: ${{ !inputs.release && needs.macos-ffmpeg.outputs.published != 'true' && needs.macos-ffmpeg.outputs.skip != 'true' }}
     runs-on: macos-15
     timeout-minutes: 90
     steps:

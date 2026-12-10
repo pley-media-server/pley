@@ -74,7 +74,16 @@ function Get-Tag([string]$Checkout) {
     return "$tag".Trim()
 }
 
-$token = (Invoke-Retried { Invoke-RestMethod "https://ghcr.io/token?scope=repository:${repository}:pull" }).token
+# Anonymous, as a public image is pulled; in a workflow, with its token, which
+# sees an image not yet made public too.
+$login = @{}
+if ($env:GITHUB_ACTIONS -and $env:GITHUB_TOKEN) {
+    $pair = [System.Text.Encoding]::ASCII.GetBytes("${env:GITHUB_ACTOR}:${env:GITHUB_TOKEN}")
+    $login = @{ Authorization = "Basic " + [Convert]::ToBase64String($pair) }
+}
+$token = (Invoke-Retried {
+    Invoke-RestMethod "https://ghcr.io/token?scope=repository:${repository}:pull" -Headers $login
+}).token
 $accept = "application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, " +
     "application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
 
