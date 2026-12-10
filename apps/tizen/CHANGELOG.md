@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley is also in Korean (한국어), picked with the globe or under
+  Settings → Profile → Language.
+
 ## [0.1.22] - 2026-12-10
 
 ### Added

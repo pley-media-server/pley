@@ -148,5 +148,13 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("5 Ara 2026");
     setLanguage("zh-CN");
     expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12月 5");
+    // Korean writes the month as its number, as Chinese does, and its own order on Automatic.
+    setLanguage("ko");
+    expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12월 5");
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12월 2026");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("2026년 12월 5일");
+    expect(writeDate(day("2026-12-05"), "long", "auto")).toBe("2026년 12월 5일");
+    expect(writeDate(day("2026-12-05"), "short", "auto")).toBe("12월 5일");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12월 5일 (토)");
   });
 });

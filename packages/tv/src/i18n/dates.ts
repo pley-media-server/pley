@@ -150,11 +150,13 @@ const ENGLISH: DateWords = {
  * and 56) have no formatToParts, so a month's name is the day and month
  * written together, without the day: that keeps Polish's "grudnia", the
  * month's name as a date says it, where the month alone is "grudzień".
+ * Chinese and Korean write a month as its number ("12月", "12월").
  */
 const localWords: DateWords = {
   month(date, long) {
     const lang = currentLanguage();
     if (lang === "zh-CN" || lang === "zh-TW") return `${date.getMonth() + 1}月`;
+    if (lang === "ko") return `${date.getMonth() + 1}월`;
     const written = formatDate(date, { day: "numeric", month: long ? "long" : "short" });
     // Spanish writes "5 de diciembre": the "de" goes with the day.
     return written.replace(/\d+/g, "").replace(/^[\s.,]+|[\s,]+$/g, "").replace(/^de\s+/, "");
