@@ -145,7 +145,7 @@ export function smallFirst(text: string): string {
  */
 export function endSentence(text: string): string {
   if (/[.…!?。！？]$/.test(text)) return text;
-  return /[぀-ヿ㐀-鿿＀-￯]$/.test(text) ? `${text}。` : `${text}.`;
+  return /[　-ヿ㐀-鿿＀-￯]$/.test(text) ? `${text}。` : `${text}.`;
 }
 
 /**

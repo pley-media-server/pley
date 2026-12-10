@@ -13,6 +13,10 @@ describes how they are made.
 - The app is in Japanese too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the Japanese way.
 
+### Fixed
+
+- A message about requests in Chinese ends in "。", not ".".
+
 ## [0.1.20] - 2026-12-10
 
 ### Added

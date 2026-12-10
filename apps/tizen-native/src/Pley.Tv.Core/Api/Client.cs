@@ -89,8 +89,8 @@ public static class Errors
         return capital + (WrittenInCjk(last) ? "。" : ".");
     }
 
-    /// <summary>Whether <paramref name="c"/> is Chinese or Japanese writing: kana, a CJK character, or a full-width form.</summary>
-    static bool WrittenInCjk(char c) => c is >= '\u3040' and <= '\u30ff' or >= '\u3400' and <= '\u9fff' or >= '\uff00' and <= '\uffef';
+    /// <summary>Whether <paramref name="c"/> is Chinese or Japanese writing: CJK punctuation, kana, a CJK character, or a full-width form.</summary>
+    static bool WrittenInCjk(char c) => c is >= '\u3000' and <= '\u30ff' or >= '\u3400' and <= '\u9fff' or >= '\uff00' and <= '\uffef';
 
     /// <summary>What to show for an error, as a sentence: "No answer in time."</summary>
     public static string Message(Exception e) => AsSentence(Describe(e));

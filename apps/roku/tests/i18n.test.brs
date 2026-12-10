@@ -242,6 +242,18 @@ sub test_i18n_capitals_are_the_languages()
     i18nUse("en")
 end sub
 
+' A sentence ends with a full stop in its own script: "。" after Chinese or
+' Japanese, "." after the rest, Korean among them.
+sub test_i18n_a_sentence_ends_with_its_scripts_full_stop()
+    tkEqual(i18nEndSentence("リクエストはオフです"), "リクエストはオフです。")
+    tkEqual(i18nEndSentence("请求已关闭"), "请求已关闭。")
+    tkEqual(i18nEndSentence("接続できません。"), "接続できません。")
+    tkEqual(i18nEndSentence("요청이 꺼져 있습니다"), "요청이 꺼져 있습니다.")
+    tkEqual(i18nEndSentence("Requests are off"), "Requests are off.")
+    tkEqual(i18nEndSentence("Done!"), "Done!")
+    tkEqual(i18nEndSentence(""), "")
+end sub
+
 sub test_i18n_the_package_words_are_read_in_the_language_shown()
     tkEqual(t("common.actions.cancel"), "Cancel")
     i18nUse("fr")

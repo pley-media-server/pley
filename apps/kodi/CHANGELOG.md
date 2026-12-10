@@ -14,6 +14,11 @@ describes how they are made.
   ("2026年12月5日", "3本"). Kodi shows Japanese with its "Arial based"
   skin fonts.
 
+### Fixed
+
+- A message in Chinese that the add-on ends with a full stop ends in "。", not
+  ".".
+
 ## [0.1.18] - 2026-12-10
 
 ### Added

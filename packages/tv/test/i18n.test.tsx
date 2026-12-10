@@ -396,6 +396,8 @@ describe("a sentence's stop", () => {
     expect(endSentence("再試行しますか？")).toBe("再試行しますか？");
     expect(endSentence("No answer")).toBe("No answer.");
     expect(endSentence("No answer…")).toBe("No answer…");
+    // Korean, written with spaces, ends with a dot.
+    expect(endSentence("응답이 없습니다")).toBe("응답이 없습니다.");
     setLanguage("ja");
     expect(sentence("チャンネルを開始できませんでした")).toBe("チャンネルを開始できませんでした。");
     // A server's message in English keeps its own stop.

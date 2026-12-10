@@ -156,6 +156,18 @@ function i18nHasCjk(text as dynamic) as boolean
     return false
 end function
 
+' text with a full stop at its end, unless it ends one already: "。"
+' after Chinese or Japanese writing (CJK punctuation such as 」, kana, a
+' CJK character or a full-width form), "." after the rest, Korean among them.
+function i18nEndSentence(text as string) as string
+    if text = "" then return text
+    last = Right(text, 1)
+    if Instr(1, ".…!?。！？", last) > 0 then return text
+    code = Asc(last)
+    if (code >= &h3000 and code <= &h30FF) or (code >= &h3400 and code <= &h9FFF) or (code >= &hFF00 and code <= &hFFEF) then return text + "。"
+    return text + "."
+end function
+
 ' A language's name in itself: "English", "Français", "Español",
 ' "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語". The Chinese
 ' keys need quotes: a hyphen in a BrightScript name would read as a minus.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatBytes, formatDate } from "@/lib/format";
 import {
   currentLocale,
+  endSentence,
   i18n,
   LANGUAGES,
   languageMark,
@@ -90,6 +91,19 @@ describe("the languages' words", () => {
         .map((path) => path.split("/").pop())
         .sort();
     for (const language of LANGUAGES) expect(namespaces(language)).toEqual(namespaces("en"));
+  });
+});
+
+describe("endSentence", () => {
+  it("ends Chinese and Japanese with their own full stop, everything else with a dot", () => {
+    expect(endSentence("サーバーに接続できません")).toBe("サーバーに接続できません。");
+    expect(endSentence("无法连接服务器")).toBe("无法连接服务器。");
+    expect(endSentence("接続できません。")).toBe("接続できません。");
+    expect(endSentence("Pleyが「HTTP 500」")).toBe("Pleyが「HTTP 500」。");
+    // Korean writes a dot, as do the Latin words a server sends.
+    expect(endSentence("서버에 연결할 수 없습니다")).toBe("서버에 연결할 수 없습니다.");
+    expect(endSentence("Not found")).toBe("Not found.");
+    expect(endSentence("Done!")).toBe("Done!");
   });
 });
 

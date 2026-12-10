@@ -17,6 +17,11 @@ describes how they are made.
   follow your device's language. Dates are written the Japanese way
   (2026年12月10日, 午後3:05).
 
+### Fixed
+
+- A message in Chinese that the web app ends with a full stop ends in "。", as
+  on the TV apps.
+
 ## [0.1.25] - 2026-12-10
 
 ### Added

@@ -17,7 +17,7 @@ import type {
   TitleKind,
 } from "@/api/requests";
 import type { Id, Timestamp } from "@/api/types";
-import { currentLocale, t } from "@/i18n";
+import { currentLocale, endSentence, t } from "@/i18n";
 import { writeDate, writeTime } from "@/i18n/dates";
 import { itemUrl, titleUrl } from "./urls";
 
@@ -625,7 +625,7 @@ function capitalize(text: string): string {
   return text ? text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1) : text;
 }
 
-/** Words that end as a sentence does, with a full stop if they had none. */
+/** Words that end as a sentence does, with a full stop if they had none ("。" after Chinese or Japanese). */
 function sentence(text: string): string {
-  return /[.!?]$/.test(text) ? text : `${text}.`;
+  return endSentence(text);
 }

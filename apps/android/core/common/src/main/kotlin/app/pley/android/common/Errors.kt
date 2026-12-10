@@ -41,17 +41,18 @@ fun errorSentence(error: Throwable): UiText = UiText.Sentence(errorText(error))
 /**
  * [text] as a sentence: a capital first, a full stop last (the app's own
  * texts come in lower case, without one). The capital is [locale]'s, the
- * language shown: Turkish writes "i" as "İ". Japanese and Chinese end a
- * sentence with their own full stop, "。".
+ * language shown: Turkish writes "i" as "İ". Words ending in Japanese or
+ * Chinese (kana, a CJK character or a full-width form) take their own full
+ * stop, "。", as the other apps' do; the server's English and Korean take ".".
  */
 fun asSentence(text: String, locale: Locale = Locale.ROOT): String {
     val capital = text.trim().replaceFirstChar { it.titlecase(locale) }
     return when {
         capital.isEmpty() || capital.last() in ".…!?。！？" -> capital
-        locale.language in WIDE_FULL_STOP -> "$capital。"
+        wideScript(capital.last()) -> "$capital。"
         else -> "$capital."
     }
 }
 
-/** The languages whose sentences end with "。". */
-private val WIDE_FULL_STOP = setOf("ja", "zh")
+/** Whether [c] is Japanese or Chinese writing: CJK punctuation, kana, a CJK character, or a full-width form. */
+private fun wideScript(c: Char): Boolean = c in '\u3000'..'\u30ff' || c in '\u3400'..'\u9fff' || c in '\uff00'..'\uffef'

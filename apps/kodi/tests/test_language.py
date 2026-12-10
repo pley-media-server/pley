@@ -507,6 +507,13 @@ class LanguageTest(Shown):
         self.assertEqual(kodi.upper("New in films"), "NEW IN FILMS")
         self.assertEqual(profiles.sentence("item not found"), "Item not found.")
 
+    def test_a_sentence_ends_with_the_full_stop_of_its_script(self):
+        self.assertEqual(profiles.sentence("作品が見つかりません"), "作品が見つかりません。")
+        self.assertEqual(profiles.sentence("找不到项目"), "找不到项目。")
+        self.assertEqual(profiles.sentence("作品が見つかりません。"), "作品が見つかりません。")
+        # Korean ends with a dot, as English does.
+        self.assertEqual(profiles.sentence("항목을 찾을 수 없습니다"), "항목을 찾을 수 없습니다.")
+
     def test_the_windows_words_change_with_it(self):
         self.addCleanup(xbmcgui.Window.properties.clear)
         xbmcgui.Window.properties.clear()

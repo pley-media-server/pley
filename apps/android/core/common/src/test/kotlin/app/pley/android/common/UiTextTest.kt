@@ -55,6 +55,10 @@ class UiTextTest {
         // One that has its full stop already keeps it.
         assertEquals("問題が発生しました。", asSentence("問題が発生しました。", Locale.JAPAN))
         assertEquals("Nothing answers there.", nothing.resolve(english))
+        // The stop follows the words' own script: the server's English keeps its point, and Korean,
+        // written with spaces, ends with one too.
+        assertEquals("Item 42 not found.", asSentence("item 42 not found", Locale.JAPAN))
+        assertEquals("항목을 찾을 수 없습니다.", asSentence("항목을 찾을 수 없습니다", Locale.KOREA))
     }
 
     @Test

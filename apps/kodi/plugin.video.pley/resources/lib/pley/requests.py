@@ -233,7 +233,7 @@ def declined_line(detail: dict, text, now: float) -> str:
     follower's)."""
     declined = detail.get("declined") or {}
     reason = (declined.get("reason") or "").strip()
-    line = text("declined_because") % reason if reason else text("declined") + "."
+    line = text("declined_because") % reason if reason else sentence(text("declined"))
     if declined.get("again_at"):
         line += " " + text("ask_again") % words.relative(declined["again_at"], now)
     return line

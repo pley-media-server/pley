@@ -209,5 +209,16 @@ export function currentLocale(): string {
   return language;
 }
 
+/**
+ * `text` with a full stop at its end, unless it ends one already: "。" after
+ * Chinese or Japanese writing (CJK punctuation such as 」, kana, a CJK
+ * character or a full-width form), "." after the rest, Korean among them.
+ * The TV apps' `endSentence` does the same.
+ */
+export function endSentence(text: string): string {
+  if (/[.…!?。！？]$/.test(text)) return text;
+  return /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]$/.test(text) ? `${text}。` : `${text}.`;
+}
+
 export const i18n = i18next;
 export const t = i18next.t.bind(i18next);

@@ -122,6 +122,8 @@ struct LanguageTests {
         #expect(Language.fullStop("本当ですか？") == "本当ですか？")
         #expect(Language.fullStop("Pleyサーバー: Pley") == "Pleyサーバー: Pley.")
         #expect(Language.fullStop("It stopped") == "It stopped.")
+        // Korean, written with spaces, ends with a dot.
+        #expect(Language.fullStop("응답이 없습니다") == "응답이 없습니다.")
         #expect(Language.fullStop("Waiting…") == "Waiting…")
         #expect(Language.fullStop("") == "")
     }

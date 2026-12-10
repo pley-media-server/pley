@@ -101,8 +101,15 @@ def refusal(error: api.ApiError, text, server: str) -> str:
 
 
 def sentence(words: str) -> str:
+    """`words` with a capital first and a full stop last: "。" after Chinese or
+    Japanese writing (CJK punctuation such as 」, kana, a CJK character or a
+    full-width form), "." after the rest, Korean among them."""
     words = (words or "").strip()
     if not words:
         return ""
     words = kodi.upper(words[0]) + words[1:]
-    return words if words.endswith((".", "!", "?")) else words + "."
+    if words.endswith((".", "…", "!", "?", "。", "！", "？")):
+        return words
+    last = ord(words[-1])
+    wide = 0x3000 <= last <= 0x30FF or 0x3400 <= last <= 0x9FFF or 0xFF00 <= last <= 0xFFEF
+    return words + ("。" if wide else ".")
