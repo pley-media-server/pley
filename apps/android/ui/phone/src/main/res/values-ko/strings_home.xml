@@ -21,7 +21,7 @@
     <string name="home_libraries_move_up">위로 이동</string>
     <string name="home_libraries_move_down">아래로 이동</string>
     <string name="home_libraries_sort_needs_newer_server">라이브러리를 정렬하려면 서버의 Pley를 업데이트해야 합니다.</string>
-    <string name="home_banner_label">추천</string>
+    <string name="home_banner_label">추천 작품</string>
     <string name="home_banner_more_info">상세 정보</string>
     <string name="home_banner_show">%1$s 보기</string>
 </resources>

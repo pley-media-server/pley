@@ -22,7 +22,7 @@
     <string name="item_audio_automatic">자동</string>
     <string name="item_audio_automatic_language">자동(%1$s)</string>
     <string name="item_subtitles">자막</string>
-    <string name="item_subtitles_off">끔</string>
+    <string name="item_subtitles_off">끄기</string>
     <string name="item_extras">부가 영상</string>
     <string name="item_cast">출연진</string>
     <string name="item_guest_stars">게스트 출연</string>

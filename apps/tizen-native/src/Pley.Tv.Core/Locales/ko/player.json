@@ -51,10 +51,10 @@
       "huge": "아주 크게"
     },
     "positions": {
-      "bottom": "맨 아래",
-      "raised": "조금 높게",
-      "higher": "높게",
-      "highest": "가장 높게"
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
     },
     "backgrounds": {
       "none": "없음",
@@ -75,7 +75,7 @@
     "original": "원본",
     "automatic": "자동",
     "preset": "{{mbps}} Mbps {{lines}}",
-    "automaticHint": "상황에 맞게 자동으로 조절",
+    "automaticHint": "상황에 맞게 자동 조정",
     "automaticPlaying": "자동 · {{quality}}",
     "automaticNow": "현재 {{quality}}",
     "lowered": "화질을 낮췄습니다: {{quality}}",
@@ -112,10 +112,10 @@
     "subtitles": "자막",
     "speed": "속도",
     "network": "TV 네트워크 속도",
-    "burnedIn": "화면에 입힘",
+    "burnedIn": "영상에 입힘",
     "toneMapped": "SDR(톤 매핑: {{method}})",
-    "realTime": "실시간의 {{speed}}배",
-    "realTimeReady": "실시간의 {{speed}}배 · {{seconds}}초 준비됨",
+    "realTime": "실시간의 {{speed}}×",
+    "realTimeReady": "실시간의 {{speed}}× · {{seconds}}초 준비됨",
     "channels": "{{n}}채널",
     "pipeline": {
       "hybrid": "GPU 및 CPU",
@@ -140,7 +140,7 @@
     "shown": "표시",
     "fromServerText": "서버에서 받은 텍스트",
     "fromServerPictures": "서버에서 받은 이미지",
-    "burnedInByServer": "서버가 화면에 입힘",
+    "burnedInByServer": "서버에서 영상에 입힘",
     "convertsTo": "변환 형식",
     "bitrate": "비트레이트",
     "decoder": "디코더",
@@ -172,7 +172,7 @@
   },
   "units": {
     "seconds": "{{value}}초",
-    "milliseconds": "{{value}}ms"
+    "milliseconds": "{{value}} ms"
   },
   "cast": {
     "nothingToPlay": "재생할 항목이 없습니다",

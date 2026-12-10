@@ -11,7 +11,7 @@
     "recent": "최근 시청",
     "regions": "지역",
     "groups": "그룹",
-    "moreGroups": "다른 그룹",
+    "moreGroups": "그룹 더 보기",
     "noGroup": "그룹 없음",
     "region_other": "{{region}}  ·  그룹 {{count, number}}개",
     "resultsFor": "“{{search}}” 검색 결과"
@@ -48,11 +48,11 @@
   "guide": {
     "noInformation": "편성 정보 없음",
     "noGuide": "이 채널에는 편성표가 없습니다",
-    "onNow": "방송 중"
+    "onNow": "지금 방송 중"
   },
   "program": {
     "untitled": "제목 없음",
-    "live": "생방송",
+    "live": "라이브",
     "new": "신규"
   },
   "time": {
@@ -74,7 +74,7 @@
     "mark": "즐겨찾기"
   },
   "player": {
-    "tuning": "채널 연결 중…",
+    "tuning": "채널 맞추는 중…",
     "radio": "라디오",
     "next": "다음 {{time}} · {{title}}",
     "bannerHint": "위아래: 채널   ·   왼쪽: {{category}}   ·   옵션(*): 즐겨찾기   ·   확인: 닫기",
@@ -86,7 +86,7 @@
     "channelStopped": "{{channel}} 채널이 중지되었습니다",
     "watchAgain": "다시 시청",
     "otherChannels": "다른 채널",
-    "watchHere": "대신 여기에서 시청",
+    "watchHere": "대신 여기서 시청",
     "watchHereFor": "{{channel}} 대신 여기에서 시청"
   },
   "trouble": {

@@ -1074,7 +1074,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "강조 색상"
+            "value" : "강조 색"
           }
         },
         "pl" : {
@@ -2028,7 +2028,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "편성표로"
+            "value" : "편성표로 돌아가기"
           }
         },
         "pl" : {
@@ -5383,7 +5383,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "연결 %lld개가 모두 시청 중입니다:"
+                  "value" : "연결 %lld개에서 시청 중:"
                 }
               }
             }
@@ -5752,7 +5752,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "생방송"
+            "value" : "라이브"
           }
         },
         "pl" : {
@@ -6229,7 +6229,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "더보기"
+            "value" : "더 보기"
           }
         },
         "pl" : {
@@ -6282,7 +6282,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "비슷한 콘텐츠"
+            "value" : "비슷한 작품"
           }
         },
         "pl" : {
@@ -6335,7 +6335,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기타 그룹"
+            "value" : "그룹 더 보기"
           }
         },
         "pl" : {
@@ -9992,7 +9992,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최근 검색"
+            "value" : "최근 검색어"
           }
         },
         "pl" : {
@@ -10416,7 +10416,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이름 변경"
+            "value" : "이름 바꾸기"
           }
         },
         "pl" : {
@@ -10469,7 +10469,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "재생목록 이름 변경"
+            "value" : "재생목록 이름 바꾸기"
           }
         },
         "pl" : {
@@ -10575,7 +10575,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "오디오 언어와 같게"
+            "value" : "오디오 언어와 같음"
           }
         },
         "pl" : {
@@ -13861,7 +13861,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기서 시청"
+            "value" : "대신 여기서 시청"
           }
         },
         "pl" : {
@@ -14621,7 +14621,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "끔"
+            "value" : "끄기"
           }
         },
         "pl" : {

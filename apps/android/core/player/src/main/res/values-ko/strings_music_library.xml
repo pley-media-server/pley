@@ -37,7 +37,7 @@
     <string name="music_library_forward">30초 앞으로</string>
     <string name="music_library_speed">속도 %1$s</string>
     <string name="music_library_chapter">챕터 %1$d</string>
-    <string name="music_library_signed_out">안전할 때 휴대전화에서 Pley를 열고 로그인하세요</string>
+    <string name="music_library_signed_out">안전할 때 휴대폰에서 Pley를 열고 로그인하세요</string>
     <string name="music_library_open_pley">Pley 열기</string>
     <string name="music_library_offline">Pley 서버에 연결할 수 없습니다</string>
     <string name="music_library_no_match">Pley에서 “%1$s”에 맞는 음악을 찾지 못했습니다</string>

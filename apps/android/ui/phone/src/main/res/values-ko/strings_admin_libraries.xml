@@ -19,7 +19,7 @@
     <string name="admin_libraries_move_down">%1$s 아래로 이동</string>
     <string name="admin_libraries_scan">스캔</string>
     <string name="admin_libraries_scan_library">%1$s 스캔</string>
-    <string name="admin_libraries_force_rescan">전체 다시 스캔</string>
+    <string name="admin_libraries_force_rescan">강제 전체 다시 스캔</string>
     <string name="admin_libraries_rescan_started">“%1$s” 전체 다시 스캔을 시작했습니다</string>
     <string name="admin_libraries_scan_started">“%1$s” 스캔 중</string>
     <string name="admin_libraries_scanning_all">모든 라이브러리 스캔 중</string>
@@ -46,7 +46,7 @@
     <string name="admin_libraries_at_least_one_folder">폴더를 하나 이상 추가하세요.</string>
     <string name="admin_libraries_updated">라이브러리를 업데이트했습니다</string>
     <string name="admin_libraries_added">“%1$s” 추가됨 — 지금 스캔 중</string>
-    <string name="admin_libraries_type">종류</string>
+    <string name="admin_libraries_type">유형</string>
     <string name="admin_libraries_name">이름</string>
     <string name="admin_libraries_folders">폴더</string>
     <string name="admin_libraries_browse">찾아보기…</string>

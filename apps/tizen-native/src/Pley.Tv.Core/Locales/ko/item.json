@@ -17,25 +17,25 @@
   },
   "credits": {
     "directedBy": "감독",
-    "createdBy": "크리에이터",
+    "createdBy": "제작",
     "starring": "출연",
     "partOf": "{{collection}}에 포함"
   },
   "rows": {
     "extras": "부가 영상",
-    "moreLikeThis": "비슷한 콘텐츠",
+    "moreLikeThis": "비슷한 작품",
     "episodes": "에피소드",
     "noEpisodes": "에피소드를 찾을 수 없습니다.",
     "aired": "방영일 {{date}}",
     "cast": "출연진",
-    "guestStars": "게스트 출연진",
+    "guestStars": "게스트 출연",
     "crew": "제작진",
     "castAndCrew": "출연진 및 제작진",
-    "guestStarsAndCrew": "게스트 출연진 및 제작진"
+    "guestStarsAndCrew": "게스트 출연 및 제작진"
   },
   "roles": {
     "actor": "배우",
-    "creator": "크리에이터",
+    "creator": "제작자",
     "director": "감독",
     "writer": "작가",
     "producer": "프로듀서",
@@ -51,12 +51,12 @@
     "mediaInfoHint": "각 파일의 비디오, 오디오, 자막 스트림",
     "mediaInfoOpen": "열림",
     "mediaInfoClosed": "닫힘",
-    "createdBy": "크리에이터",
+    "createdBy": "제작",
     "directors_other": "감독",
     "writers_other": "작가",
     "andMore_other": "외 {{count}}명",
     "originalTitle": "원제",
-    "released": "개봉",
+    "released": "공개일",
     "network": "방송사",
     "studio": "스튜디오",
     "plays": "재생 횟수"
@@ -92,7 +92,7 @@
   },
   "extras": {
     "trailer": "예고편",
-    "behindTheScenes": "비하인드 신",
+    "behindTheScenes": "비하인드 영상",
     "deletedScene": "삭제된 장면",
     "featurette": "특집 영상",
     "interview": "인터뷰",
@@ -124,7 +124,7 @@
     "mbps": "{{n}} Mbps",
     "kbps": "{{n}} kbps",
     "level": "레벨 {{level}}",
-    "fps": "{{rate}}fps",
+    "fps": "{{rate}} fps",
     "kilohertz": "{{rate}} kHz",
     "dvProfile": "프로필 {{profile}}",
     "dvNoBaseLayer": "호환 베이스 레이어 없음",
@@ -189,7 +189,7 @@
     "empty": "이 컬렉션은 아직 비어 있습니다.",
     "failed": "이 컬렉션을 불러오지 못했습니다",
     "nothingToPlay": "재생할 항목이 없습니다. 이 프로그램에는 아직 에피소드가 없습니다",
-    "byRelease": "개봉일순",
+    "byRelease": "공개일순",
     "byTitle": "제목순",
     "customOrder": "사용자 지정 순서",
     "from": "출처"

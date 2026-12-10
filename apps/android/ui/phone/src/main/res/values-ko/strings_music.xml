@@ -19,7 +19,7 @@
     <string name="music_album_failed">이 앨범을 불러올 수 없었습니다</string>
     <string name="music_now_playing">지금 재생 중</string>
     <string name="music_close_now_playing">지금 재생 중 닫기</string>
-    <string name="music_queue">대기열</string>
+    <string name="music_queue">재생 대기열</string>
     <string name="music_next">다음</string>
     <string name="music_previous">이전</string>
     <string name="music_shuffle_on">셔플 재생</string>

@@ -39,7 +39,7 @@
     "subtitles": "자막",
     "subtitleLanguage": "자막 언어",
     "fileDefault": "파일 기본값",
-    "sameAsAudio": "오디오 언어와 같게",
+    "sameAsAudio": "오디오 언어와 같음",
     "onTheWeb": "{{value}} · 웹에서 변경",
     "history": "시청 기록",
     "sortLibraries": "라이브러리 정렬",
@@ -47,7 +47,7 @@
     "alwaysStartAs": "항상 이 프로필로 시작",
     "usedLast": "마지막으로 사용한 프로필",
     "manageWeb": "웹에서 계정 관리",
-    "manageWebValue": "이름, 사진, 비밀번호, PIN, 2단계 인증, 기기 및 앱"
+    "manageWebValue": "이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱"
   },
   "subtitleModes": {
     "off": "끄기",
@@ -98,8 +98,8 @@
     },
     "positions": {
       "bottom": "아래",
-      "raised": "약간 위",
-      "higher": "더 위",
+      "raised": "조금 위",
+      "higher": "위",
       "highest": "맨 위"
     }
   },
@@ -107,38 +107,38 @@
     "theme": "테마",
     "hint": "이 TV에서 보이는 Pley의 모습입니다. 프로필마다 따로 저장됩니다.",
     "names": {
-      "midnight": "한밤",
-      "midday": "한낮",
+      "midnight": "자정",
+      "midday": "정오",
       "starlight": "별빛",
       "twilight": "황혼",
       "moonlight": "달빛",
-      "nightshade": "밤그늘",
+      "nightshade": "밤그림자",
       "greenlight": "초록빛",
       "sunshine": "햇살",
       "blacklight": "블랙라이트"
     },
     "about": {
       "midnight": "불은 끄고, 팝콘은 켜고",
-      "midday": "한밤인데 브런치 타임",
+      "midday": "한밤중인데 브런치 타임",
       "starlight": "숙취 없는 샴페인",
       "twilight": "햇볕에 타지 않는 노을",
       "moonlight": "턱시도 모드",
-      "nightshade": "고사리 숲에 숨어서",
-      "greenlight": "실내에서 풀 만지기",
-      "sunshine": "주스팩도 인정",
-      "blacklight": "색깔은 1도 없음"
+      "nightshade": "양치식물 사이에 숨어서",
+      "greenlight": "실내에서 즐기는 잔디밭",
+      "sunshine": "주스 팩 인증",
+      "blacklight": "색깔 따윈 신경 안 씀"
     },
     "accent": {
-      "title": "강조 색상",
+      "title": "강조 색",
       "hint": "버튼, 링크 등 포커스 항목에 적용됩니다.",
       "own": "기본",
       "names": {
-        "sky": "하늘",
-        "violet": "바이올렛",
+        "sky": "하늘색",
+        "violet": "보라색",
         "miami": "마이애미",
-        "gold": "골드",
+        "gold": "금색",
         "mint": "민트",
-        "amber": "앰버"
+        "amber": "호박색"
       }
     }
   },

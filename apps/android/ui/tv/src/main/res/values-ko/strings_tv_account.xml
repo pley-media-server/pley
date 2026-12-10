@@ -20,7 +20,7 @@
     <string name="tv_account_change_on_web">웹에서 변경</string>
     <string name="tv_account_defaults_read_only">이 서버는 앱에서 변경하는 것을 허용하지 않습니다: 웹에서 변경하세요</string>
     <string name="tv_account_saved">저장했습니다</string>
-    <string name="tv_account_subtitles_off">끔</string>
+    <string name="tv_account_subtitles_off">끄기</string>
     <string name="tv_account_subtitles_off_hint">직접 켜기 전까지 자막이 꺼져 있습니다.</string>
     <string name="tv_account_subtitles_forced">외국어 대사만</string>
     <string name="tv_account_subtitles_forced_hint">표지판과 외국어 대사용 강제 자막만 표시합니다.</string>
@@ -34,9 +34,9 @@
     <string name="tv_account_always_start_as">시작 프로필</string>
     <string name="tv_account_ask_who">마지막으로 사용한 프로필</string>
     <string name="tv_account_manage_web">웹에서 계정 관리</string>
-    <string name="tv_account_manage_web_value">이름, 사진, 비밀번호, PIN, 2단계 인증, 기기 및 앱</string>
+    <string name="tv_account_manage_web_value">이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱</string>
     <string name="tv_account_web_title">웹에서 계정 관리</string>
-    <string name="tv_account_web_body">휴대전화로 코드를 스캔하거나, 같은 네트워크의 휴대전화나 컴퓨터에서 이 주소로 이동하세요:</string>
+    <string name="tv_account_web_body">휴대폰으로 코드를 스캔하거나, 같은 네트워크의 휴대폰이나 컴퓨터에서 이 주소로 이동하세요:</string>
     <string name="tv_account_close">닫기</string>
     <string name="tv_account_sign_out">로그아웃</string>
     <string name="tv_account_sign_out_title">로그아웃할까요?</string>
@@ -104,8 +104,8 @@
     <string name="tv_settings_subtitle_position">자막 위치</string>
     <string name="tv_settings_position_bottom">아래</string>
     <string name="tv_settings_position_raised">조금 위</string>
-    <string name="tv_settings_position_higher">더 위</string>
-    <string name="tv_settings_position_highest">가장 위</string>
+    <string name="tv_settings_position_higher">위</string>
+    <string name="tv_settings_position_highest">맨 위</string>
     <string name="tv_settings_server_value">이 TV가 사용하는 서버</string>
     <string name="tv_settings_server_unknown">서버 없음</string>
     <string name="tv_settings_switch_server">서버 전환</string>

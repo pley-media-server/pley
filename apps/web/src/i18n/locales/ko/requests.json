@@ -2,7 +2,7 @@
   "names": {
     "requests": "요청",
     "yourRequests": "내 요청",
-    "discover": "찾아보기"
+    "discover": "둘러보기"
   },
   "counts": {
     "episodes_other": "에피소드 {{count}}개",
@@ -30,7 +30,7 @@
     "setUp": "요청 설정"
   },
   "discover": {
-    "documentTitle": "찾아보기: {{query}}",
+    "documentTitle": "둘러보기: {{query}}",
     "lists": {
       "trending": "이번 주 트렌드",
       "movies": "인기 영화",
@@ -43,14 +43,14 @@
     "searchFailed": "TMDB를 검색할 수 없습니다",
     "nothingFound": "TMDB에 “{{query}}” 검색 결과가 없습니다",
     "nothingFoundHint": "철자를 바꾸거나 원어 제목으로 검색해 보세요.",
-    "backToDiscover": "찾아보기로 돌아가기",
+    "backToDiscover": "둘러보기로 돌아가기",
     "emptyList": "지금은 여기에 아무것도 없습니다",
     "emptyListAgeLimit": "TMDB의 이 목록에 있는 작품은 이 프로필의 연령 제한을 넘습니다.",
     "emptyListToday": "오늘은 TMDB의 이 목록에 아무것도 없습니다.",
     "trendingNow": "지금 뜨는 작품",
     "moreAboutIt": "자세히 보기",
     "waiting_other": "대기 중",
-    "loadFailed": "찾아보기를 불러올 수 없습니다",
+    "loadFailed": "둘러보기를 불러올 수 없습니다",
     "seeYourRequests": "내 요청 보기"
   },
   "page": {
@@ -174,7 +174,7 @@
     "signInToAsk": "영화 및 TV 프로그램을 요청하려면 다시 로그인하세요",
     "requested": "요청됨",
     "following": "알림 받는 중",
-    "stopFollowing": "알림 받지 않기",
+    "stopFollowing": "알림 끄기",
     "tellMeToo": "나도 알림 받기",
     "askedAlready": "이미 다른 사람이 요청했습니다.",
     "requests_other": "요청",

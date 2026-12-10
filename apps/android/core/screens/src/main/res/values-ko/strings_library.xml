@@ -10,12 +10,12 @@
         <item quantity="other">아티스트 %1$,d명</item>
     </plurals>
     <plurals name="library_entry_items">
-        <item quantity="other">%1$,d개 항목</item>
+        <item quantity="other">항목 %1$,d개</item>
     </plurals>
     <string name="library_filter_genre">장르: %1$s</string>
-    <string name="library_filter_label">레이블: %1$s</string>
+    <string name="library_filter_label">라벨: %1$s</string>
     <string name="library_filter_studio">스튜디오: %1$s</string>
-    <string name="library_filter_rated">연령 등급: %1$s</string>
+    <string name="library_filter_rated">등급: %1$s</string>
     <string name="library_filter_watched">시청함</string>
     <string name="library_filter_unwatched">시청 안 함</string>
     <string name="library_filter_in_progress">시청 중</string>
@@ -30,17 +30,17 @@
     <string name="library_filter_title_asc">제목순</string>
     <string name="library_filter_title_desc">제목 역순</string>
     <string name="library_filter_year_asc">오래된 순</string>
-    <string name="library_filter_year_desc">최신 순</string>
+    <string name="library_filter_year_desc">최신순</string>
     <string name="library_filter_release_asc">공개일 오래된 순</string>
-    <string name="library_filter_release_desc">공개일 최신 순</string>
-    <string name="library_filter_added_asc">먼저 추가된 순</string>
-    <string name="library_filter_added_desc">최근 추가된 순</string>
+    <string name="library_filter_release_desc">공개일 최신순</string>
+    <string name="library_filter_added_asc">추가일 오래된 순</string>
+    <string name="library_filter_added_desc">최근 추가순</string>
     <string name="library_filter_rating_asc">평점 낮은 순</string>
     <string name="library_filter_rating_desc">평점 높은 순</string>
     <string name="library_filter_user_rating_asc">내 평점 낮은 순</string>
     <string name="library_filter_user_rating_desc">내 평점 높은 순</string>
     <string name="library_filter_played_asc">재생한 지 오래된 순</string>
-    <string name="library_filter_played_desc">최근 재생한 순</string>
+    <string name="library_filter_played_desc">최근 재생순</string>
     <string name="library_filter_duration_asc">짧은 순</string>
     <string name="library_filter_duration_desc">긴 순</string>
     <string name="library_filter_plays_asc">재생 횟수 적은 순</string>

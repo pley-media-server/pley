@@ -10,7 +10,7 @@
     "added": "추가한 날짜",
     "rating": "평점",
     "userRating": "내 평점",
-    "release": "개봉일",
+    "release": "공개일",
     "duration": "길이",
     "lastPlayed": "마지막 재생",
     "bitrate": "비트레이트"
@@ -51,7 +51,7 @@
     "movies_other": "영화 {{count, number}}편",
     "shows_other": "프로그램 {{count, number}}개",
     "artists_other": "아티스트 {{count, number}}명",
-    "items_other": "{{count, number}}개 항목",
+    "items_other": "항목 {{count, number}}개",
     "collections_other": "컬렉션 {{count, number}}개"
   },
   "countOf": {
@@ -96,7 +96,7 @@
     "genre": "장르: {{value}}",
     "label": "라벨: {{value}}",
     "studio": "스튜디오: {{value}}",
-    "rated": "연령 등급 {{value}}",
+    "rated": "등급: {{value}}",
     "watched": "시청함",
     "unwatched": "시청 안 함",
     "inProgress": "시청 중",
@@ -118,12 +118,12 @@
         "desc": "최신순"
       },
       "originallyAvailableAt": {
-        "asc": "개봉일 오래된 순",
-        "desc": "개봉일 최신순"
+        "asc": "공개일 오래된 순",
+        "desc": "공개일 최신순"
       },
       "addedAt": {
-        "asc": "먼저 추가된 순",
-        "desc": "최근 추가된 순"
+        "asc": "추가일 오래된 순",
+        "desc": "최근 추가순"
       },
       "rating": {
         "asc": "평점 낮은 순",
@@ -135,7 +135,7 @@
       },
       "lastViewedAt": {
         "asc": "재생한 지 오래된 순",
-        "desc": "최근 재생한 순"
+        "desc": "최근 재생순"
       },
       "duration": {
         "asc": "짧은 순",

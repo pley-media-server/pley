@@ -322,8 +322,8 @@ public sealed class DateFormatInUseTests : IDisposable
         Strings.Use("ko");
         Assert.Equal("날짜 형식", SettingsText.DateFormat);
         Assert.Equal("시간 형식", SettingsText.TimeFormat);
-        Assert.Equal("24시간제(21:05)", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
-        Assert.Equal("12시간제(오후 9:05)", SettingsText.TimeFormatLabel("12", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Assert.Equal("24시간(21:05)", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Assert.Equal("12시간(오후 9:05)", SettingsText.TimeFormatLabel("12", new DateTime(2026, 12, 5, 21, 5, 0)));
         Strings.Use("zh-TW");
         Assert.Equal("時鐘格式", SettingsText.TimeFormat);
         Assert.Equal("2026-12-05", SettingsText.DateFormatLabel("ymd", new DateTime(2026, 12, 5, 12, 0, 0)));

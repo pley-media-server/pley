@@ -2039,7 +2039,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "대기열"
+            "value" : "재생 대기열"
           }
         },
         "pl" : {
@@ -3741,7 +3741,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "끔"
+            "value" : "끄기"
           }
         },
         "pl" : {

@@ -21,8 +21,8 @@
   "timeFormat": {
     "label": "시간 형식",
     "automatic": "자동({{example}})",
-    "hours24": "24시간제({{example}})",
-    "hours12": "12시간제({{example}})"
+    "hours24": "24시간({{example}})",
+    "hours12": "12시간({{example}})"
   },
   "title": "설정",
   "categories": {
@@ -37,7 +37,7 @@
     "signout": "로그아웃"
   },
   "profile": {
-    "managed": "관리되는 프로필",
+    "managed": "관리 프로필",
     "switch": "프로필 전환",
     "audioLanguage": "오디오 언어",
     "fileDefault": "파일 기본값",
@@ -53,7 +53,7 @@
     "alwaysStartAs": "항상 이 프로필로 시작",
     "usedLast": "마지막으로 사용한 프로필",
     "web": "웹에서 계정 관리",
-    "webHint": "이름, 사진, 비밀번호, PIN, 2단계 인증, 기기 및 앱"
+    "webHint": "이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱"
   },
   "modes": {
     "off": {
@@ -77,7 +77,7 @@
     "quality": "화질",
     "automatic": "자동",
     "original": "원본",
-    "automaticHint": "상황에 맞게 자동으로 조절",
+    "automaticHint": "상황에 맞게 자동 조정",
     "originalHint": "최고 화질. 연결이 느리면 버퍼링될 수 있습니다",
     "autoplay": "다음 에피소드 자동 재생",
     "autoplayHint": "10초 카운트다운 후",
@@ -91,9 +91,9 @@
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 항상 그대로 전달됩니다. 리시버가 지원하면 아래 항목을 켜세요. 그렇지 않으면 Pley가 변환합니다.",
-    "truehd": "Dolby TrueHD 그대로 전달",
+    "truehd": "Dolby TrueHD 패스스루",
     "truehdHint": "TV에서 TrueHD를 받을 수 있는 리시버에서만",
-    "dts": "DTS 그대로 전달",
+    "dts": "DTS 패스스루",
     "dtsHint": "TV에서 DTS를 받을 수 있는 리시버에서만"
   },
   "display": {
@@ -116,10 +116,10 @@
     },
     "position": "자막 위치",
     "positions": {
-      "bottom": "맨 아래",
-      "raised": "조금 높게",
-      "higher": "높게",
-      "highest": "가장 높게"
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
     },
     "motion": "동작 줄이기",
     "motionHint": "확대, 슬라이드, 페이드 없이 제자리에서 바뀝니다"
@@ -169,7 +169,7 @@
     "appName": "Samsung TV용 Pley",
     "version": "버전",
     "licences": "오픈 소스 라이선스",
-    "credits": "만든 사람들"
+    "credits": "크레딧"
   },
   "signOut": {
     "intro": "이 TV를 서버에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다.",

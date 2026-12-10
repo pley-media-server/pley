@@ -15,7 +15,7 @@
     <string name="shell_placeholder_body">개발 중인 네이티브 앱입니다. 지금 사용하는 앱은 홈 화면에 Pley로 그대로 있습니다.</string>
     <string name="shell_placeholder_next">다른 화면 열기</string>
     <string name="shell_placeholder_in">홈으로 계속</string>
-    <string name="shell_placeholder_kit">휴대전화 키트 보기</string>
+    <string name="shell_placeholder_kit">휴대폰 키트 보기</string>
     <string name="shell_placeholder_item">항목 %1$d</string>
     <string name="kit_back">뒤로</string>
     <string name="kit_cancel">취소</string>

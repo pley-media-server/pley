@@ -83,7 +83,7 @@
     <string name="tv_collection_nothing_to_play">재생할 항목이 없습니다: 이 프로그램에는 아직 에피소드가 없습니다</string>
     <string name="tv_collection_from">출처</string>
     <plurals name="tv_library_count_books">
-        <item quantity="other">%s권</item>
+        <item quantity="other">책 %s권</item>
     </plurals>
     <plurals name="tv_library_count_of_books">
         <item quantity="other">%2$s권 중 %1$s권</item>

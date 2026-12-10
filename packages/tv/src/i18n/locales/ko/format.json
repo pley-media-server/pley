@@ -14,9 +14,9 @@
     "version": "버전 {{number}}"
   },
   "episode": {
-    "both": "시즌 {{season}} · {{episode}}화",
-    "season": "시즌 {{season}}",
-    "episode": "{{episode}}화"
+    "both": "S{{season}} · E{{episode}}",
+    "season": "S{{season}}",
+    "episode": "E{{episode}}"
   },
   "season": {
     "specials": "스페셜",
@@ -31,7 +31,7 @@
     "movies_other": "영화 {{count, number}}편",
     "shows_other": "프로그램 {{count, number}}개",
     "artists_other": "아티스트 {{count, number}}명",
-    "items_other": "{{count, number}}개 항목",
+    "items_other": "항목 {{count, number}}개",
     "titles_other": "작품 {{count, number}}개",
     "collections_other": "컬렉션 {{count, number}}개"
   },
@@ -90,8 +90,8 @@
     "flags": "플래그",
     "format": "형식",
     "level": "레벨 {{level}}",
-    "fps": "{{fps}}fps",
-    "fpsInterlaced": "{{fps}}fps, 인터레이스",
+    "fps": "{{fps}} fps",
+    "fpsInterlaced": "{{fps}} fps, 인터레이스",
     "default": "기본",
     "beside": "미디어 파일 옆",
     "picture": "이미지",

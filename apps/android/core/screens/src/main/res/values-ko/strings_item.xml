@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="item_extra_trailer">예고편</string>
-    <string name="item_extra_behind_the_scenes">비하인드 신</string>
+    <string name="item_extra_behind_the_scenes">비하인드 영상</string>
     <string name="item_extra_deleted_scene">삭제된 장면</string>
     <string name="item_extra_featurette">특집 영상</string>
     <string name="item_extra_interview">인터뷰</string>

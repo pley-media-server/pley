@@ -25,7 +25,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (TV)"
+            "value" : "%@(TV)"
           }
         },
         "pl" : {
@@ -78,7 +78,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (%lld세)"
+            "value" : "%@(%lld세)"
           }
         },
         "pl" : {
@@ -131,7 +131,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (복사본)"
+            "value" : "%@(복사)"
           }
         },
         "pl" : {
@@ -184,7 +184,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (영화)"
+            "value" : "%@(영화)"
           }
         },
         "pl" : {
@@ -396,7 +396,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@fps"
+            "value" : "%@ fps"
           }
         },
         "pl" : {
@@ -5769,7 +5769,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "TV 프로그램 %lld개"
+                  "value" : "프로그램 %lld개"
                 }
               }
             }
@@ -6897,7 +6897,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2단계 인증"
+            "value" : "2FA"
           }
         },
         "pl" : {
@@ -6950,7 +6950,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2단계 인증 미설정"
+            "value" : "2FA 설정 안 됨"
           }
         },
         "pl" : {
@@ -9335,7 +9335,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최대 %@"
+            "value" : "최대 %@개"
           }
         },
         "pl" : {
@@ -9826,7 +9826,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "자동 (%@)"
+            "value" : "자동(%@)"
           }
         },
         "pl" : {
@@ -10529,7 +10529,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "저자: %@"
+            "value" : "%@ 지음"
           }
         },
         "pl" : {
@@ -10741,7 +10741,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "개봉일순"
+            "value" : "공개일순"
           }
         },
         "pl" : {
@@ -13921,7 +13921,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "데이터 폴더"
+            "value" : "데이터 디렉터리"
           }
         },
         "pl" : {
@@ -13974,7 +13974,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전송한 데이터"
+            "value" : "제공한 데이터"
           }
         },
         "pl" : {
@@ -15034,7 +15034,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "비활성화됨"
+            "value" : "사용 중지됨"
           }
         },
         "pl" : {
@@ -15723,7 +15723,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "오래된 개봉순"
+            "value" : "공개일 오래된 순"
           }
         },
         "pl" : {
@@ -16995,7 +16995,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "먼저 추가한 순"
+            "value" : "추가일 오래된 순"
           }
         },
         "pl" : {
@@ -17313,7 +17313,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전체 다시 스캔"
+            "value" : "강제 전체 다시 스캔"
           }
         },
         "pl" : {
@@ -18652,7 +18652,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "유휴"
+            "value" : "대기"
           }
         },
         "pl" : {
@@ -18811,7 +18811,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "진행 중"
+            "value" : "시청 중"
           }
         },
         "pl" : {
@@ -18970,7 +18970,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "초대 준비됨"
+            "value" : "초대 준비 완료"
           }
         },
         "pl" : {
@@ -19341,7 +19341,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최신 개봉순"
+            "value" : "공개일 최신순"
           }
         },
         "pl" : {
@@ -19394,7 +19394,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "적게 재생한 순"
+            "value" : "재생 횟수 적은 순"
           }
         },
         "pl" : {
@@ -19447,7 +19447,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "오래전에 재생한 순"
+            "value" : "재생한 지 오래된 순"
           }
         },
         "pl" : {
@@ -20348,7 +20348,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "탐색 미리 보기 만드는 중"
+            "value" : "탐색 미리보기 만드는 중"
           }
         },
         "pl" : {
@@ -20507,7 +20507,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "관리형"
+            "value" : "관리"
           }
         },
         "pl" : {
@@ -20613,7 +20613,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "관리형 프로필"
+            "value" : "관리 프로필"
           }
         },
         "pl" : {
@@ -21037,7 +21037,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가족 구성원"
+            "value" : "이 집의 구성원"
           }
         },
         "pl" : {
@@ -21196,7 +21196,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "많이 재생한 순"
+            "value" : "재생 횟수 많은 순"
           }
         },
         "pl" : {
@@ -21726,7 +21726,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 신규 추가"
+            "value" : "%@ 신규"
           }
         },
         "pl" : {
@@ -23634,7 +23634,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "진행 중 아님"
+            "value" : "시청 중 아님"
           }
         },
         "pl" : {
@@ -24800,7 +24800,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "외국어 대사에만"
+            "value" : "외국어 대사만"
           }
         },
         "pl" : {
@@ -26284,7 +26284,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "더 이상 사용하지 않는 이미지와 탐색 미리 보기, 오래된 캐시 파일이 삭제됩니다."
+            "value" : "더 이상 사용하지 않는 이미지와 탐색 미리보기, 오래된 캐시 파일이 삭제됩니다."
           }
         },
         "pl" : {
@@ -27132,7 +27132,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pley 자체 앱"
+            "value" : "Pley 공식 앱"
           }
         },
         "pl" : {
@@ -27344,7 +27344,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "분석"
+            "value" : "프로브"
           }
         },
         "pl" : {
@@ -27397,7 +27397,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "제작"
+            "value" : "프로듀싱"
           }
         },
         "pl" : {
@@ -27980,7 +27980,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최근 추가한 순"
+            "value" : "최근 추가순"
           }
         },
         "pl" : {
@@ -28086,7 +28086,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최근 재생한 순"
+            "value" : "최근 재생순"
           }
         },
         "pl" : {
@@ -28351,7 +28351,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "개봉일"
+            "value" : "공개일"
           }
         },
         "pl" : {
@@ -28404,7 +28404,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "개봉"
+            "value" : "공개일"
           }
         },
         "pl" : {
@@ -29584,7 +29584,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "오디오 언어와 같게"
+            "value" : "오디오 언어와 같음"
           }
         },
         "pl" : {
@@ -30326,7 +30326,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전송한 세그먼트"
+            "value" : "제공한 세그먼트"
           }
         },
         "pl" : {
@@ -31863,7 +31863,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "정렬 기준: %@"
+            "value" : "정렬: %@"
           }
         },
         "pl" : {
@@ -35891,7 +35891,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "종류"
+            "value" : "유형"
           }
         },
         "pl" : {
@@ -36368,7 +36368,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@까지 (%2$lld세, 생일 기준)"
+            "value" : "%1$@까지(%2$lld세, 생일 기준)"
           }
         },
         "pl" : {
@@ -36474,7 +36474,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld세까지 (생일 기준)"
+            "value" : "%lld세까지(생일 기준)"
           }
         },
         "pl" : {
@@ -37177,7 +37177,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "동영상"
+            "value" : "비디오"
           }
         },
         "pl" : {
@@ -39439,7 +39439,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "파일 %lld개의 미리 보기"
+                  "value" : "파일 %lld개의 미리보기"
                 }
               }
             }

@@ -55,9 +55,9 @@
     "preset": "{{mbps}} Mbps {{lines}}",
     "hints": {
       "original": "최고 화질입니다. 연결이 느리면 버퍼링될 수 있습니다.",
-      "automatic": "상황에 맞춰 자동으로 조정합니다."
+      "automatic": "상황에 맞게 자동으로 조정합니다."
     },
-    "automaticHint": "상황에 맞춰 자동으로 조정",
+    "automaticHint": "상황에 맞게 자동 조정",
     "automaticAt": "자동 · {{quality}}",
     "now": "현재 {{quality}}",
     "nowBecause": "현재 {{quality}} · {{why}}",
@@ -85,7 +85,7 @@
     "adding": "추가하는 중…",
     "nothing": "이 파일에 맞는 자막이 없습니다",
     "madeForFile": "이 파일용으로 제작됨",
-    "sdh": "청각 장애인용",
+    "sdh": "SDH",
     "forced": "강제",
     "downloads_other": "다운로드 {{count, number}}회",
     "notSetUp": "이 서버에는 자막 검색이 설정되어 있지 않습니다",
@@ -143,8 +143,8 @@
     "subtitles": "자막",
     "speed": "속도",
     "toneMapped": "SDR(톤 매핑: {{method}})",
-    "realTime": "실시간 대비 {{speed}}×",
-    "realTimeReady": "실시간 대비 {{speed}}× · {{seconds}}초 준비됨",
+    "realTime": "실시간의 {{speed}}×",
+    "realTimeReady": "실시간의 {{speed}}× · {{seconds}}초 준비됨",
     "channels": "{{n}}채널",
     "pipeline": {
       "hybrid": "GPU 및 CPU",
@@ -171,7 +171,7 @@
     "framesOf": "{{frames}}개 중 {{dropped}}개",
     "bufferedAhead": "미리 버퍼링됨",
     "seconds": "{{seconds}}초",
-    "stalls": "멈춤",
+    "stalls": "끊김",
     "firstFrame": "첫 프레임",
     "milliseconds": "{{ms}} ms",
     "dropped": "드롭",

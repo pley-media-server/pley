@@ -26,7 +26,7 @@
     "recent": "최근 시청",
     "groups": "그룹",
     "regions": "지역",
-    "moreGroups": "다른 그룹",
+    "moreGroups": "그룹 더 보기",
     "noGroup": "그룹 없음",
     "found": "찾은 그룹",
     "resultsFor": "“{{query}}” 검색 결과"
@@ -59,8 +59,8 @@
     "requestStopped": "요청이 중단되었습니다."
   },
   "player": {
-    "tuning": "채널 연결 중…",
-    "live": "실시간",
+    "tuning": "채널 맞추는 중…",
+    "live": "라이브",
     "radio": "소리만",
     "hint": "▲▼ 채널 변경 · 확인: 채널 목록 · 확인 길게: 더 보기",
     "channels": "채널",
@@ -76,7 +76,7 @@
     "someoneElse": "다른 사람",
     "people_other": "{{count}}명",
     "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
-    "takeOver": "대신 여기에서 시청",
+    "takeOver": "대신 여기서 시청",
     "noneToTake": "이미 시청 중인 채널은 함께 볼 수 있습니다. 또는 시청 중인 채널 하나가 중지된 뒤 다시 시도하세요.",
     "andMore_other": "외 {{count}}개"
   },

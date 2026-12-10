@@ -12,7 +12,7 @@
     <string name="account_diagnostics_value">이 기기가 재생하는 것과 그 이유</string>
     <string name="account_account">계정</string>
     <string name="account_manage_web">웹에서 계정 관리</string>
-    <string name="account_manage_web_value">이름, 사진, 비밀번호, PIN, 2단계 인증, 기기 및 앱</string>
+    <string name="account_manage_web_value">이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱</string>
     <string name="account_link_tv">TV 연결</string>
     <string name="account_link_tv_value">TV에 표시된 코드를 입력하세요</string>
     <string name="account_switch_server">서버 전환</string>
@@ -30,7 +30,7 @@
     <string name="account_subtitle_language">자막 언어</string>
     <string name="account_language_file_default">파일 기본값</string>
     <string name="account_language_same_as_audio">오디오 언어와 같음</string>
-    <string name="account_subtitles_off">끔</string>
+    <string name="account_subtitles_off">끄기</string>
     <string name="account_subtitles_off_hint">직접 켜기 전까지 자막이 꺼져 있습니다.</string>
     <string name="account_subtitles_forced">외국어 대사만</string>
     <string name="account_subtitles_forced_hint">표지판과 외국어 대사용 강제 자막만 표시합니다.</string>
@@ -84,8 +84,8 @@
     <string name="settings_subtitle_position">위치</string>
     <string name="settings_position_bottom">아래</string>
     <string name="settings_position_raised">조금 위</string>
-    <string name="settings_position_higher">더 위</string>
-    <string name="settings_position_highest">가장 위</string>
+    <string name="settings_position_higher">위</string>
+    <string name="settings_position_highest">맨 위</string>
     <string name="settings_display">화면</string>
     <string name="settings_grid_density">그리드 밀도</string>
     <string name="settings_density_small">작은 카드 여러 개</string>

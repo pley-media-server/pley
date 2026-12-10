@@ -18,7 +18,7 @@
   },
   "credits": {
     "directedBy": "감독",
-    "createdBy": "크리에이터",
+    "createdBy": "제작",
     "starring": "출연",
     "partOf": "{{collection}}에 포함"
   },
@@ -26,12 +26,12 @@
     "episodes": "에피소드",
     "noEpisodes": "에피소드가 없습니다.",
     "extras": "부가 영상",
-    "moreLikeThis": "비슷한 콘텐츠",
+    "moreLikeThis": "비슷한 작품",
     "cast": "출연진",
-    "guestStars": "게스트 출연진",
+    "guestStars": "게스트 출연",
     "crew": "제작진",
     "castAndCrew": "출연진 및 제작진",
-    "guestStarsAndCrew": "게스트 출연진 및 제작진"
+    "guestStarsAndCrew": "게스트 출연 및 제작진"
   },
   "episodes": {
     "season": "시즌 {{number}}",
@@ -40,7 +40,7 @@
   },
   "roles": {
     "actor": "배우",
-    "creator": "크리에이터",
+    "creator": "제작자",
     "director": "감독",
     "writer": "작가",
     "producer": "프로듀서",
@@ -56,7 +56,7 @@
     "versionNumber": "버전 {{number}}",
     "mediaInfo": "미디어 정보",
     "mediaInfoHint": "파일별 비디오, 오디오, 자막 스트림",
-    "createdBy": "크리에이터",
+    "createdBy": "제작",
     "directors_other": "감독",
     "writers_other": "작가",
     "andMore_other": "외 {{count}}명",
@@ -100,7 +100,7 @@
     "trailer": "예고편",
     "behindTheScenes": "비하인드 영상",
     "deletedScene": "삭제된 장면",
-    "featurette": "특별 영상",
+    "featurette": "특집 영상",
     "interview": "인터뷰",
     "scene": "장면",
     "short": "단편",
@@ -115,9 +115,9 @@
   "person": {
     "acting": "출연",
     "directing": "연출",
-    "creating": "크리에이터",
+    "creating": "제작",
     "writing": "각본",
-    "producing": "제작",
+    "producing": "프로듀싱",
     "inLibraries": "라이브러리에 {{counts}}",
     "notFound": "인물을 찾을 수 없습니다",
     "notFoundBody": "이 링크의 인물은 라이브러리에 작품이 없습니다.",

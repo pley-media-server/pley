@@ -9,16 +9,16 @@
     "smart": "스마트"
   },
   "count": {
-    "items_other": "{{count, number}}개 항목"
+    "items_other": "항목 {{count, number}}개"
   },
   "page": {
-    "video": "비디오 재생목록",
+    "video": "동영상 재생목록",
     "music": "음악 재생목록",
     "smart": "스마트 재생목록",
     "smartBadge": "스마트",
     "play": "재생",
     "shuffle": "셔플 재생",
-    "rename": "이름 변경",
+    "rename": "이름 바꾸기",
     "delete": "삭제",
     "failed": "이 재생목록을 불러오지 못했습니다",
     "notFound": "재생목록을 찾을 수 없습니다",
@@ -38,7 +38,7 @@
     "deleteTitle": "재생목록을 삭제할까요?",
     "deleteBody": "“{{title}}” 재생목록이 삭제됩니다. 안에 있던 항목은 라이브러리에 남습니다.",
     "cancel": "취소",
-    "renameTitle": "재생목록 이름 변경",
+    "renameTitle": "재생목록 이름 바꾸기",
     "titleField": "제목",
     "hint": "제목에서 확인을 누르면 입력할 수 있습니다.",
     "save": "저장",
@@ -61,11 +61,11 @@
   },
   "add": {
     "title": "재생목록에 추가",
-    "newVideo": "새 비디오 재생목록",
+    "newVideo": "새 동영상 재생목록",
     "newMusic": "새 음악 재생목록",
     "create": "만들기",
     "yours": "내 재생목록",
-    "noneVideo": "아직 비디오 재생목록이 없습니다. 위에서 이름을 정해 만드세요.",
+    "noneVideo": "아직 동영상 재생목록이 없습니다. 위에서 이름을 정해 만드세요.",
     "noneMusic": "아직 음악 재생목록이 없습니다. 위에서 이름을 정해 만드세요.",
     "nothing": "추가할 항목이 없습니다",
     "addedTo": "{{playlist}}에 추가했습니다",

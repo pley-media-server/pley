@@ -6,8 +6,8 @@
     "retry": "다시 시도"
   },
   "badges": {
-    "live": "실시간",
-    "onNow": "방송 중",
+    "live": "라이브",
+    "onNow": "지금 방송 중",
     "new": "신규"
   },
   "keyboard": {

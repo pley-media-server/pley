@@ -30,6 +30,6 @@
         <item quantity="other">파트 %1$,d개</item>
     </plurals>
     <plurals name="library_entry_books">
-        <item quantity="other">%1$,d권</item>
+        <item quantity="other">책 %1$,d권</item>
     </plurals>
 </resources>

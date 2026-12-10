@@ -25,7 +25,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (레벨 %@)"
+            "value" : "%@(레벨 %@)"
           }
         },
         "pl" : {

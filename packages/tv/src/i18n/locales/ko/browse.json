@@ -32,7 +32,7 @@
     "loading": "홈 화면을 불러오는 중",
     "myList": "내 목록",
     "featured": {
-      "newIn": "{{library}}에 새로 추가됨",
+      "newIn": "{{library}} 신규",
       "new": "신규",
       "onList": "내 목록에 있음"
     }
@@ -76,7 +76,7 @@
       "added": "추가한 날짜",
       "rating": "평점",
       "user_rating": "내 평점",
-      "release": "개봉일",
+      "release": "공개일",
       "duration": "길이",
       "last_played": "마지막 재생",
       "bitrate": "비트레이트"
@@ -111,7 +111,7 @@
     "genre": "장르: {{value}}",
     "label": "라벨: {{value}}",
     "studio": "스튜디오: {{value}}",
-    "rated": "연령 등급 {{value}}",
+    "rated": "등급: {{value}}",
     "watched": "시청함",
     "unwatched": "시청 안 함",
     "inProgress": "시청 중",
@@ -132,12 +132,12 @@
         "desc": "최신순"
       },
       "originallyAvailableAt": {
-        "asc": "개봉일 오래된 순",
-        "desc": "개봉일 최신순"
+        "asc": "공개일 오래된 순",
+        "desc": "공개일 최신순"
       },
       "addedAt": {
-        "asc": "먼저 추가된 순",
-        "desc": "최근 추가된 순"
+        "asc": "추가일 오래된 순",
+        "desc": "최근 추가순"
       },
       "rating": {
         "asc": "평점 낮은 순",
@@ -149,7 +149,7 @@
       },
       "lastViewedAt": {
         "asc": "재생한 지 오래된 순",
-        "desc": "최근 재생한 순"
+        "desc": "최근 재생순"
       },
       "duration": {
         "asc": "짧은 순",
@@ -169,7 +169,7 @@
     "label": "컬렉션",
     "cantLoadOne": "이 컬렉션을 불러오지 못했습니다",
     "noEpisodes": "재생할 항목이 없습니다. 이 프로그램에는 아직 에피소드가 없습니다",
-    "byRelease": "개봉일순",
+    "byRelease": "공개일순",
     "byTitle": "제목순",
     "customOrder": "사용자 지정 순서",
     "empty": "이 컬렉션은 아직 비어 있습니다.",
@@ -188,7 +188,7 @@
     "roles": {
       "actor": "배우",
       "director": "감독",
-      "creator": "크리에이터",
+      "creator": "제작자",
       "writer": "작가",
       "producer": "프로듀서"
     },
@@ -213,7 +213,7 @@
       "person": "인물"
     },
     "noneInLibraries": "라이브러리에 일치하는 항목이 없습니다",
-    "discover": "탐색",
+    "discover": "둘러보기",
     "placeholder": "영화, TV 프로그램, 인물 검색…",
     "searching": "검색 중…",
     "recent": "최근 검색어",
@@ -226,12 +226,12 @@
     "cantSearchTmdb": "TMDB를 검색하지 못했습니다",
     "channelNow": "지금: {{title}}",
     "liveTv": "실시간 TV",
-    "live": "실시간"
+    "live": "라이브"
   },
   "item": {
     "extras": {
       "trailer": "예고편",
-      "behind_the_scenes": "비하인드 신",
+      "behind_the_scenes": "비하인드 영상",
       "deleted_scene": "삭제된 장면",
       "featurette": "특집 영상",
       "interview": "인터뷰",
@@ -240,12 +240,12 @@
       "other": "부가 영상"
     },
     "cast": "출연진",
-    "guestStars": "게스트 출연진",
+    "guestStars": "게스트 출연",
     "crew": "제작진",
     "castAndCrew": "출연진 및 제작진",
-    "guestStarsAndCrew": "게스트 출연진 및 제작진",
+    "guestStarsAndCrew": "게스트 출연 및 제작진",
     "directedBy": "감독",
-    "createdBy": "크리에이터",
+    "createdBy": "제작",
     "starring": "출연",
     "notFound": "항목을 찾을 수 없습니다",
     "cantLoad": "이 항목을 불러오지 못했습니다",
@@ -256,7 +256,7 @@
     "episodes": "에피소드",
     "noEpisodes": "에피소드를 찾을 수 없습니다.",
     "extrasTitle": "부가 영상",
-    "moreLikeThis": "비슷한 콘텐츠",
+    "moreLikeThis": "비슷한 작품",
     "seasonEpisode": "시즌 {{season}} · 에피소드 {{episode}}",
     "aired": "방영일 {{date}}",
     "partOf": "{{title}}에 포함",
@@ -267,11 +267,11 @@
     "versions": "버전",
     "version": "버전",
     "facts": {
-      "createdBy": "크리에이터",
+      "createdBy": "제작",
       "director_other": "감독",
       "writer_other": "작가",
       "originalTitle": "원제",
-      "released": "개봉",
+      "released": "공개일",
       "network": "방송사",
       "studio": "스튜디오",
       "plays": "재생 횟수"
@@ -305,7 +305,7 @@
     "signIn": "재생하려면 다시 로그인하세요.",
     "stopped": "서버가 재생을 중지했습니다.",
     "cantPlay": "이 트랙을 재생할 수 없습니다.",
-    "stopShuffling": "셔플 재생 끄기",
+    "stopShuffling": "셔플 끄기",
     "previous": "이전",
     "next": "다음",
     "pause": "일시정지",
@@ -332,8 +332,8 @@
     "playFromHere": "여기부터 재생",
     "goTo": "{{title}} 보러 가기",
     "remove": "재생목록에서 제거",
-    "rename": "이름 변경",
-    "renameTitle": "재생목록 이름 변경",
+    "rename": "이름 바꾸기",
+    "renameTitle": "재생목록 이름 바꾸기",
     "deleteTitle": "재생목록을 삭제할까요?",
     "deleteBody": "“{{title}}” 재생목록이 삭제됩니다. 안에 있던 항목은 라이브러리에 그대로 남습니다.",
     "titleField": "제목",

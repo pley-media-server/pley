@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tv_search_field">영화, TV 프로그램, 인물 검색…</string>
-    <string name="tv_search_recent">최근 검색</string>
+    <string name="tv_search_recent">최근 검색어</string>
     <string name="tv_search_recent_clear">지우기</string>
     <string name="tv_search_empty_title">라이브러리 검색</string>
     <string name="tv_search_empty_body">영화, TV 프로그램, 에피소드, 인물, 아티스트, 앨범, 트랙, 실시간 TV 채널을 찾아보세요.</string>

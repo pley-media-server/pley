@@ -9,7 +9,7 @@
     "smart": "스마트"
   },
   "count": {
-    "items_other": "{{count, number}}개 항목"
+    "items_other": "항목 {{count, number}}개"
   },
   "page": {
     "video": "동영상 재생목록",
@@ -17,7 +17,7 @@
     "smart": "스마트 재생목록",
     "play": "재생",
     "shuffle": "셔플 재생",
-    "rename": "이름 변경",
+    "rename": "이름 바꾸기",
     "delete": "삭제",
     "failed": "이 재생목록을 불러오지 못했습니다",
     "notFound": "재생목록을 찾을 수 없습니다",
@@ -36,7 +36,7 @@
     "deleteTitle": "재생목록을 삭제할까요?",
     "deleteBody": "“{{title}}” 재생목록이 삭제됩니다. 안에 있던 항목은 라이브러리에 그대로 남습니다.",
     "cancel": "취소",
-    "renameTitle": "재생목록 이름 변경",
+    "renameTitle": "재생목록 이름 바꾸기",
     "save": "저장"
   },
   "form": {

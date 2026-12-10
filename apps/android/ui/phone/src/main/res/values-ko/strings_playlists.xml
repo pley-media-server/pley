@@ -6,11 +6,11 @@
     <string name="playlists_none_title">아직 재생목록이 없습니다</string>
     <string name="playlists_none_body">여기서 만들거나, 영화, 프로그램, 앨범, 에피소드의 “재생목록에 추가”를 사용하세요(포스터를 길게 눌러도 됩니다).</string>
     <string name="playlists_smart">스마트</string>
-    <string name="playlist_video">비디오 재생목록</string>
+    <string name="playlist_video">동영상 재생목록</string>
     <string name="playlist_music">음악 재생목록</string>
     <string name="playlist_play">재생</string>
     <string name="playlist_shuffle">셔플 재생</string>
-    <string name="playlist_rename">재생목록 이름 변경</string>
+    <string name="playlist_rename">재생목록 이름 바꾸기</string>
     <string name="playlist_delete">재생목록 삭제</string>
     <string name="playlist_failed">이 재생목록을 불러올 수 없었습니다</string>
     <string name="playlist_not_found">재생목록을 찾을 수 없습니다</string>
@@ -39,10 +39,10 @@
     <string name="playlist_smart_body">%1$s. 라이브러리에 맞춰 자동으로 업데이트됩니다.</string>
     <string name="playlist_smart_body_plain">라이브러리에 맞춰 자동으로 업데이트됩니다.</string>
     <string name="add_to_playlist">재생목록에 추가</string>
-    <string name="add_new_video">새 비디오 재생목록</string>
+    <string name="add_new_video">새 동영상 재생목록</string>
     <string name="add_new_music">새 음악 재생목록</string>
     <string name="add_create">만들기</string>
-    <string name="add_none_video">아직 비디오 재생목록이 없습니다: 위에서 이름을 정하세요.</string>
+    <string name="add_none_video">아직 동영상 재생목록이 없습니다: 위에서 이름을 정하세요.</string>
     <string name="add_none_music">아직 음악 재생목록이 없습니다: 위에서 이름을 정하세요.</string>
     <string name="add_added">%1$s에 추가함</string>
     <plurals name="add_added_many">

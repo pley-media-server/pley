@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="caps_device">기기: %2$s %1$s, Android API %3$d, %4$s, 등급 %5$s</string>
-    <string name="caps_form_phone">휴대전화</string>
+    <string name="caps_form_phone">휴대폰</string>
     <string name="caps_form_tablet">태블릿</string>
     <string name="caps_form_tv">TV</string>
     <string name="caps_policy_tv">비디오 디코더: 하드웨어만</string>

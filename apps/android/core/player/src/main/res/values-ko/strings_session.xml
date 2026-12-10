@@ -3,7 +3,7 @@
     <string name="session_quality_original">원본</string>
     <string name="session_quality_automatic">자동</string>
     <string name="session_quality_automatic_playing">자동 · %1$s</string>
-    <string name="session_quality_automatic_hint">상황에 맞게 자동으로 조정</string>
+    <string name="session_quality_automatic_hint">상황에 맞게 자동 조정</string>
     <string name="session_quality_automatic_now">현재 %1$s</string>
     <string name="session_quality_lowered_notice">화질을 낮췄습니다: %1$s</string>
     <string name="session_quality_lowered_network">연결 상태에 맞춰 낮춤</string>
@@ -14,7 +14,7 @@
     <string name="session_up_next_episode">다음 재생 · %1$s</string>
     <string name="session_last_episode">마지막 에피소드입니다</string>
     <string name="session_last_in_queue">마지막 항목입니다</string>
-    <string name="session_subtitles_off">끔</string>
+    <string name="session_subtitles_off">끄기</string>
     <string name="session_subtitles_failed">이 자막을 불러올 수 없었습니다.</string>
     <string name="session_method_direct">다이렉트 플레이</string>
     <string name="session_method_downloaded">다운로드됨</string>
@@ -38,9 +38,9 @@
     <string name="session_row_subtitles">자막</string>
     <string name="session_row_speed">속도</string>
     <string name="session_tone_mapped">SDR(톤 매핑: %1$s)</string>
-    <string name="session_burned_in">입힘</string>
-    <string name="session_speed">실시간의 %1$s배</string>
-    <string name="session_speed_ready">실시간의 %1$s배 · %2$d초 준비됨</string>
+    <string name="session_burned_in">영상에 입힘</string>
+    <string name="session_speed">실시간의 %1$s×</string>
+    <string name="session_speed_ready">실시간의 %1$s× · %2$d초 준비됨</string>
     <string name="session_pipeline_hybrid">GPU 및 CPU</string>
     <string name="session_pipeline_copy">복사</string>
     <string name="session_engine_video">비디오: %1$s %2$d×%3$d</string>

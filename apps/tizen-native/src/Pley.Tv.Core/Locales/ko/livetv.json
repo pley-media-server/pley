@@ -45,15 +45,15 @@
     "hoursMinutesLeft": "{{hours}}시간 {{minutes}}분 남음"
   },
   "program": {
-    "live": "실시간",
+    "live": "라이브",
     "new": "신규",
-    "onNow": "방송 중",
+    "onNow": "지금 방송 중",
     "watchNow": "지금 시청",
     "watchChannel": "채널 시청",
     "noDescription": "편성표에 더 이상의 정보가 없습니다.",
     "ended": "방송이 끝났습니다.",
-    "episode": "시즌 {{season}} {{episode}}화",
-    "episodeOnly": "{{episode}}화"
+    "episode": "S{{season}} E{{episode}}",
+    "episodeOnly": "E{{episode}}"
   },
   "favorites": {
     "add": "즐겨찾기에 추가",
@@ -61,13 +61,13 @@
     "failed": "즐겨찾기를 저장하지 못했습니다: {{error}}"
   },
   "player": {
-    "tuning": "채널 연결 중…",
+    "tuning": "채널 맞추는 중…",
     "channels": "채널",
     "channelGroups": "채널 그룹",
     "changeGroup": "그룹 변경",
     "searchChannels": "채널 검색",
-    "live": "실시간",
-    "radio": "오디오만",
+    "live": "라이브",
+    "radio": "소리만",
     "hint": "▲▼ 채널 변경 · 확인: 채널 목록 · 확인 길게: 더 보기",
     "retry": "다시 시도",
     "watchAgain": "다시 시청",
@@ -77,7 +77,7 @@
     "heldByYou": "다른 기기의 나",
     "someoneElse": "다른 사람",
     "people_other": "{{count}}명",
-    "connectionsWatching_other": "연결 {{count}}개를 모두 사용 중입니다:",
+    "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
     "takeOver": "대신 여기서 시청",
     "noneToTake": "이미 시청 중인 채널에 함께 접속하거나, 하나가 종료된 뒤 다시 시도하세요."
   },

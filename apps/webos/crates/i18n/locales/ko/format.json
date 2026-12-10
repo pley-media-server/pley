@@ -108,7 +108,7 @@
     "name": "이름",
     "container": "컨테이너",
     "size": "크기",
-    "duration": "재생 시간",
+    "duration": "길이",
     "overallBitrate": "전체 비트레이트",
     "codec": "코덱",
     "profile": "프로필",
@@ -123,7 +123,7 @@
     "bitrate": "비트레이트",
     "title": "제목",
     "channels": "채널",
-    "sampleRate": "샘플링 레이트",
+    "sampleRate": "샘플 레이트",
     "language": "언어",
     "flags": "플래그",
     "format": "형식",
@@ -134,8 +134,8 @@
     "text": "텍스트",
     "level": "레벨 {{level}}",
     "dvProfile": "프로필 {{profile}}",
-    "noBaseLayer": "호환 기본 레이어 없음",
-    "baseLayer": "{{range}} 호환 기본 레이어",
+    "noBaseLayer": "호환 베이스 레이어 없음",
+    "baseLayer": "{{range}} 호환 베이스 레이어",
     "fullLayer": "전체 향상 레이어",
     "minimalLayer": "최소 향상 레이어"
   }

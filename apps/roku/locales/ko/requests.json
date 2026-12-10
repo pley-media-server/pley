@@ -19,19 +19,19 @@
   },
   "badge": {
     "library": "라이브러리에 있음",
-    "partial": "일부 있음",
+    "partial": "일부 라이브러리에 있음",
     "requested": "요청됨",
     "declined": "거절됨"
   },
   "allowance": {
-    "canAsk": "{{what}} 요청할 수 있습니다.",
-    "canAskBoth": "{{movies}}, {{seasons}} 요청할 수 있습니다.",
-    "canAskMoviesSeasonsLater": "{{movies}} 요청할 수 있고, 시즌은 {{when}} 더 요청할 수 있습니다.",
-    "canAskMoviesNoSeasons": "{{movies}} 요청할 수 있지만, 지금은 시즌을 더 요청할 수 없습니다.",
-    "canAskSeasonsMoviesLater": "{{seasons}} 요청할 수 있고, 영화는 {{when}} 더 요청할 수 있습니다.",
-    "canAskSeasonsNoMovies": "{{seasons}} 요청할 수 있지만, 지금은 영화를 더 요청할 수 없습니다.",
-    "moreMovies_other": "영화 {{count, number}}편 더",
-    "moreSeasons_other": "시즌 {{count, number}}개 더",
+    "canAsk": "{{what}} 더 요청할 수 있습니다.",
+    "canAskBoth": "{{movies}} 및 {{seasons}} 더 요청할 수 있습니다.",
+    "canAskMoviesSeasonsLater": "{{movies}} 더 요청할 수 있고, 시즌은 {{when}} 더 요청할 수 있습니다.",
+    "canAskMoviesNoSeasons": "{{movies}} 더 요청할 수 있지만, 지금은 시즌을 더 요청할 수 없습니다.",
+    "canAskSeasonsMoviesLater": "{{seasons}} 더 요청할 수 있고, 영화는 {{when}} 더 요청할 수 있습니다.",
+    "canAskSeasonsNoMovies": "{{seasons}} 더 요청할 수 있지만, 지금은 영화를 더 요청할 수 없습니다.",
+    "moreMovies_other": "영화 {{count, number}}편",
+    "moreSeasons_other": "시즌 {{count, number}}개",
     "moviesUsedUp": "지금은 요청할 수 있는 영화를 모두 요청했습니다.",
     "moviesUsedUpUntil": "지금은 요청할 수 있는 영화를 모두 요청했습니다. {{when}} 더 요청할 수 있습니다.",
     "seasonsUsedUp": "지금은 요청할 수 있는 시즌을 모두 요청했습니다.",
@@ -40,8 +40,8 @@
     "allUsedUpUntil": "지금은 요청할 수 있는 만큼 모두 요청했습니다. 영화는 {{movies}}, 시즌은 {{seasons}} 더 요청할 수 있습니다.",
     "allUsedUpMoviesUntil": "지금은 요청할 수 있는 만큼 모두 요청했습니다. 영화는 {{when}} 더 요청할 수 있습니다.",
     "allUsedUpSeasonsUntil": "지금은 요청할 수 있는 만큼 모두 요청했습니다. 시즌은 {{when}} 더 요청할 수 있습니다.",
-    "limit": "제한: 7일마다 {{what}}.",
-    "limits": "제한: 7일마다 {{movies}}, {{seasons}}."
+    "limit": "한도: 7일마다 {{what}}.",
+    "limits": "한도: 7일마다 {{movies}} 및 {{seasons}}."
   },
   "asking": {
     "auto": "요청하는 대로 승인되어 다운로드로 보냈습니다.",
@@ -62,7 +62,7 @@
     "library": "라이브러리에 있음",
     "requested": "요청됨",
     "declined": "거절됨",
-    "notAired": "아직 방영 전",
+    "notAired": "아직 방영 안 됨",
     "airs": "{{day}} 방영",
     "partial_other": "라이브러리에 에피소드 {{episodes, number}}개 중 {{count, number}}개",
     "why": "{{season}}: {{state}}."
@@ -76,7 +76,7 @@
     "tmdbDown": "TMDB가 응답하지 않습니다",
     "noAccess": "이 계정은 요청을 이용할 수 없습니다",
     "noAccessText": "관리자가 이 계정의 영화 및 프로그램 요청을 허용할 수 있습니다.",
-    "signIn": "영화와 프로그램을 요청하려면 다시 로그인하세요",
+    "signIn": "영화와 TV 프로그램을 요청하려면 다시 로그인하세요",
     "askAgain": "{{when}} 다시 요청할 수 있습니다.",
     "askMore": "{{when}} 더 요청할 수 있습니다.",
     "atMostMovies_other": "7일마다 영화는 최대 {{count, number}}편까지 요청할 수 있습니다. 더 적게 선택하세요.",
@@ -89,8 +89,8 @@
     "lists": {
       "trending": "이번 주 인기",
       "movies": "인기 영화",
-      "shows": "인기 프로그램",
-      "upcoming": "극장 개봉 예정",
+      "shows": "인기 TV 프로그램",
+      "upcoming": "개봉 예정",
       "anime": "인기 애니메이션"
     },
     "resultsFor": "“{{query}}” 검색 결과",
@@ -133,11 +133,11 @@
   "stage": {
     "pending": "승인 대기 중",
     "approved": "승인됨",
-    "searching": "검색 중",
+    "searching": "찾는 중",
     "downloading": "다운로드 중",
     "importing": "라이브러리에 추가하는 중",
     "partial": "{{seasons}} 준비됨",
-    "partly": "일부 있음",
+    "partly": "일부 라이브러리에 있음",
     "available": "시청 가능",
     "gone": "더 이상 라이브러리에 없음",
     "declined": "거절됨",
@@ -146,7 +146,7 @@
     "notSent": "아직 보내지 않음",
     "notSentLine": "아직 다운로드로 보내지 못했습니다. 관리자가 확인할 예정입니다.",
     "retry": "{{when}} 다시 시도합니다.",
-    "notOut": "아직 공개 전",
+    "notOut": "아직 공개 안 됨",
     "out": "{{day}} 공개",
     "airs": "{{day}} 방영",
     "airsAt": "{{time}} 방영",
@@ -171,7 +171,7 @@
     "unwatch": "알림 끄기",
     "approve": "승인",
     "decline": "거절",
-    "declineReason": "이유와 함께 거절…",
+    "declineReason": "사유와 함께 거절…",
     "handled": "직접 추가함으로 표시",
     "askAgain": "다시 요청",
     "none": "지금은 이 요청으로 할 수 있는 작업이 없습니다."
@@ -183,7 +183,7 @@
   },
   "decline": {
     "title": "“{{title}}” 요청 거절",
-    "text": "요청한 사람에게 이유가 전달됩니다."
+    "text": "요청한 사람에게 사유가 전달됩니다."
   },
   "page": {
     "loadFailed": "요청을 불러오지 못했습니다",
@@ -223,9 +223,9 @@
   "filters": {
     "filter": "필터",
     "kinds": {
-      "both": "영화 및 프로그램",
+      "both": "영화 및 TV 프로그램",
       "movie": "영화",
-      "show": "프로그램"
+      "show": "TV 프로그램"
     },
     "everyone": "모든 사용자",
     "anyTitle": "전체",

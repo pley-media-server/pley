@@ -38,7 +38,7 @@
     <string name="remote_audio">오디오</string>
     <string name="remote_subtitles">자막</string>
     <string name="remote_quality">화질</string>
-    <string name="remote_subtitles_off">끔</string>
+    <string name="remote_subtitles_off">끄기</string>
     <string name="remote_audio_on">%1$s의 오디오</string>
     <string name="remote_subtitles_on">%1$s의 자막</string>
     <string name="remote_quality_on">%1$s의 화질</string>
@@ -49,7 +49,7 @@
     <string name="remote_cant">%1$s에서는 할 수 없는 작업입니다.</string>
     <string name="remote_too_many">요청이 너무 많습니다: 잠시 후 다시 시도하세요.</string>
     <string name="play_on">다른 기기에서 재생…</string>
-    <string name="play_on_live">다른 기기에서 보기…</string>
+    <string name="play_on_live">다른 기기에서 시청…</string>
     <string name="play_on_shuffle">다른 기기에서 셔플 재생…</string>
     <string name="play_on_shuffle_switch">셔플 재생</string>
     <string name="play_on_gone">%1$s 기기가 더 이상 켜져 있지 않습니다.</string>

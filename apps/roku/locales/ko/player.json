@@ -58,7 +58,7 @@
     "automaticAt": "자동 · {{quality}}",
     "preset": "{{mbps}} Mbps {{lines}}",
     "originalHint": "최고 화질입니다. 연결이 느리면 버퍼링될 수 있습니다.",
-    "automaticHint": "상황에 맞춰 자동으로 조정합니다."
+    "automaticHint": "상황에 맞게 자동으로 조정합니다."
   },
   "find": {
     "title": "자막 찾기",
@@ -106,7 +106,7 @@
     "name": "이름",
     "container": "컨테이너",
     "size": "크기",
-    "duration": "재생 시간",
+    "duration": "길이",
     "overallBitrate": "전체 비트레이트",
     "codec": "코덱",
     "profile": "프로필",
@@ -119,7 +119,7 @@
     "bitrate": "비트레이트",
     "title": "제목",
     "channels": "채널",
-    "sampleRate": "샘플링 레이트",
+    "sampleRate": "샘플 레이트",
     "language": "언어",
     "flags": "플래그",
     "format": "형식",
@@ -132,8 +132,8 @@
     "default": "기본",
     "beside": "미디어와 같은 폴더",
     "dvProfile": "프로필 {{profile}}",
-    "noBaseLayer": "호환 기본 레이어 없음",
-    "baseLayer": "{{range}} 호환 기본 레이어",
+    "noBaseLayer": "호환 베이스 레이어 없음",
+    "baseLayer": "{{range}} 호환 베이스 레이어",
     "fullLayer": "전체 향상 레이어",
     "minimalLayer": "최소 향상 레이어"
   },
@@ -160,7 +160,7 @@
     "previous": "이전",
     "pause": "일시정지",
     "next": "다음",
-    "stop": "정지",
+    "stop": "중지",
     "cantPlay": "이 Roku에서는 이 트랙을 재생할 수 없습니다.",
     "trackProblem": "{{title}}: {{message}}"
   },
@@ -175,10 +175,10 @@
     "subtitles": "자막",
     "subtitleLanguage": "자막 언어",
     "fileDefault": "파일 기본값",
-    "sameAsAudio": "오디오 언어와 같게",
+    "sameAsAudio": "오디오 언어와 같음",
     "rows": {
       "fileDefault": "파일 기본값",
-      "sameAsAudio": "오디오 언어와 같게",
+      "sameAsAudio": "오디오 언어와 같음",
       "readOnly": "{{row}} · 웹에서 변경"
     },
     "modes": {

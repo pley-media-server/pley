@@ -49,7 +49,7 @@
     "original": "원본",
     "automatic": "자동",
     "automaticAt": "자동 · {{quality}}",
-    "automaticHint": "상황에 맞게 자동으로 조절",
+    "automaticHint": "상황에 맞게 자동 조정",
     "now": "현재 {{quality}}",
     "nowBecause": "현재 {{quality}} · {{why}}",
     "playOriginal": "원본 재생",
@@ -128,10 +128,10 @@
     "encoder": "인코더",
     "shownAs": "표시 방식",
     "subtitles": "자막",
-    "burnedIn": "화면에 입힘",
+    "burnedIn": "영상에 입힘",
     "speed": "속도",
-    "realTime": "실시간의 {{speed}}배",
-    "realTimeReady": "실시간의 {{speed}}배 · {{seconds}}초 준비됨"
+    "realTime": "실시간의 {{speed}}×",
+    "realTimeReady": "실시간의 {{speed}}× · {{seconds}}초 준비됨"
   },
   "info": {
     "title": "재생 정보",
@@ -150,7 +150,7 @@
     "formatText": "{{codec}}, 텍스트",
     "language": "언어",
     "shown": "표시",
-    "burnedIn": "서버가 화면에 입힘",
+    "burnedIn": "서버에서 영상에 입힘",
     "drawnHere": "이 TV가 표시",
     "thisTv": "이 TV",
     "player": "플레이어",
@@ -178,10 +178,10 @@
       "casual": "캐주얼"
     },
     "positions": {
-      "bottom": "맨 아래",
-      "raised": "조금 높게",
-      "higher": "높게",
-      "highest": "가장 높게"
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
     }
   },
   "cast": {

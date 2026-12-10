@@ -2,9 +2,9 @@
   "title": "실시간 TV",
   "guideTab": "편성표",
   "channels": "채널",
-  "live": "실시간",
+  "live": "라이브",
   "marks": {
-    "live": "실시간",
+    "live": "라이브",
     "new": "신규"
   },
   "nothingNow": "지금 편성표에 방송이 없습니다",
@@ -61,8 +61,8 @@
     "searchAgain": "다시 검색"
   },
   "program": {
-    "episode": "시즌 {{season}} {{episode}}화",
-    "episodeOnly": "{{episode}}화",
+    "episode": "S{{season}} E{{episode}}",
+    "episodeOnly": "E{{episode}}",
     "noDescription": "편성표에 더 이상의 정보가 없습니다.",
     "ended": "방송이 끝났습니다.",
     "nothingThen": "편성표에 이 시간의 정보가 없습니다.",
@@ -92,12 +92,12 @@
     "watchAgain": "다시 시청",
     "otherChannels": "다른 채널",
     "next": "다음  {{time}} · {{title}}",
-    "connectionsWatching_other": "연결 {{count}}개를 모두 사용 중입니다:",
+    "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
     "watchHere": "대신 여기서 시청",
     "andMore": "외 {{count}}개",
     "joinHint": "이미 시청 중인 채널에 함께 접속하거나, 하나가 종료된 뒤 다시 시도하세요.",
     "tuning": "{{name}} 채널 연결 중",
-    "tuningNow": "채널 연결 중…",
+    "tuningNow": "채널 맞추는 중…",
     "radio": "라디오",
     "playing": "{{name}}, 재생 중",
     "noChannels": "채널이 없습니다."

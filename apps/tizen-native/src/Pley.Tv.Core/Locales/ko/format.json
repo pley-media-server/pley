@@ -20,9 +20,9 @@
     "albums_other": "앨범 {{count, number}}개"
   },
   "episode": {
-    "short": "시즌 {{season}} · {{episode}}화",
-    "seasonShort": "시즌 {{season}}",
-    "episodeShort": "{{episode}}화",
+    "short": "S{{season}} · E{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeShort": "E{{episode}}",
     "season": "시즌 {{number}}",
     "episode": "에피소드 {{number}}",
     "specials": "스페셜"

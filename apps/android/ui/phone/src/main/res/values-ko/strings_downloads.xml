@@ -43,7 +43,7 @@
     </plurals>
     <string name="downloads_settings">다운로드</string>
     <string name="downloads_quality">화질</string>
-    <string name="downloads_quality_hint">원본은 이 휴대전화에서 재생할 수 있으면 파일을 그대로 다운로드합니다. 낮은 화질은 공간을 덜 차지하며, 서버가 먼저 변환합니다.</string>
+    <string name="downloads_quality_hint">원본은 이 휴대폰에서 재생할 수 있으면 파일을 그대로 다운로드합니다. 낮은 화질은 공간을 덜 차지하며, 서버가 먼저 변환합니다.</string>
     <string name="downloads_mobile_data">모바일 데이터로 다운로드</string>
     <string name="downloads_mobile_data_value">끄면 다운로드가 Wi-Fi를 기다립니다</string>
     <string name="downloads_delete_all">모든 다운로드 삭제</string>

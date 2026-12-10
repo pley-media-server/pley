@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tv_requests_loading">둘러보기 불러오는 중</string>
+    <string name="tv_requests_loading">둘러보기를 불러오는 중</string>
     <string name="tv_requests_nothing_title">지금은 아무것도 없습니다</string>
     <string name="tv_requests_nothing_body">TMDB 목록에 이 프로필이 요청할 수 있는 작품이 없습니다. 대신 작품을 검색하세요.</string>
     <string name="tv_requests_list_nothing_body">TMDB 목록에 이 프로필이 요청할 수 있는 작품이 없습니다.</string>

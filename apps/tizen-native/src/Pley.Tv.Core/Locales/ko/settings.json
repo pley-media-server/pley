@@ -10,8 +10,8 @@
   "timeFormat": {
     "label": "시간 형식",
     "automatic": "자동({{example}})",
-    "hours24": "24시간제({{example}})",
-    "hours12": "12시간제({{example}})"
+    "hours24": "24시간({{example}})",
+    "hours12": "12시간({{example}})"
   },
   "title": "설정",
   "categories": {
@@ -26,7 +26,7 @@
     "signOut": "로그아웃"
   },
   "profile": {
-    "roleManaged": "관리되는 프로필",
+    "roleManaged": "관리 프로필",
     "switchProfile": "프로필 전환",
     "audioLanguage": "오디오 언어",
     "subtitles": "자막",
@@ -42,7 +42,7 @@
     "alwaysStartAs": "항상 이 프로필로 시작",
     "usedLast": "마지막으로 사용한 프로필",
     "manageWeb": "웹에서 계정 관리",
-    "manageWebValue": "이름, 사진, 비밀번호, PIN, 2단계 인증, 기기 및 앱"
+    "manageWebValue": "이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱"
   },
   "subtitleModes": {
     "off": "끄기",
@@ -68,7 +68,7 @@
     "original": "원본",
     "originalHint": "최고 화질. 연결이 느리면 버퍼링될 수 있습니다.",
     "automatic": "자동",
-    "automaticHint": "상황에 맞게 자동으로 조절합니다.",
+    "automaticHint": "상황에 맞게 자동으로 조정합니다.",
     "preset": "{{mbps}} Mbps {{lines}}",
     "autoplay": "다음 에피소드 자동 재생",
     "autoplayHint": "10초 카운트다운 후",
@@ -81,7 +81,7 @@
     "auto": "자동",
     "autoHint": "TV나 리시버가 재생할 수 있다고 알리는 대로",
     "on": "켜기",
-    "onHint": "항상 그대로 전달",
+    "onHint": "항상 패스스루",
     "off": "끄기",
     "offHint": "전달 안 함: Pley가 변환합니다"
   },
@@ -109,10 +109,10 @@
       "casual": "캐주얼"
     },
     "positions": {
-      "bottom": "맨 아래",
-      "raised": "조금 높게",
-      "higher": "높게",
-      "highest": "가장 높게"
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
     }
   },
   "appearance": {
@@ -164,6 +164,6 @@
   "about": {
     "version": "버전",
     "licences": "오픈 소스 라이선스",
-    "credits": "만든 사람들"
+    "credits": "크레딧"
   }
 }

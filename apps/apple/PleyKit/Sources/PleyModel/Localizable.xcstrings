@@ -5331,7 +5331,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "TV 프로그램 %lld개"
+                  "value" : "프로그램 %lld개"
                 }
               }
             }
@@ -6007,7 +6007,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lldch"
+            "value" : "%lld채널"
           }
         },
         "pl" : {
@@ -6272,7 +6272,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "12시간제 (%@)"
+            "value" : "12시간(%@)"
           }
         },
         "pl" : {
@@ -6325,7 +6325,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "24시간제 (%@)"
+            "value" : "24시간(%@)"
           }
         },
         "pl" : {
@@ -6537,7 +6537,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "방영: %@"
+            "value" : "%@ 방영"
           }
         },
         "pl" : {
@@ -6643,7 +6643,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앰버"
+            "value" : "호박색"
           }
         },
         "pl" : {
@@ -7491,7 +7491,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "자동 (%@)"
+            "value" : "자동(%@)"
           }
         },
         "pl" : {
@@ -7650,7 +7650,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "비하인드 신"
+            "value" : "비하인드 영상"
           }
         },
         "pl" : {
@@ -7862,7 +7862,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "샴페인은 마시고, 숙취는 없이"
+            "value" : "숙취 없는 샴페인"
           }
         },
         "pl" : {
@@ -8074,7 +8074,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "극장 개봉 예정"
+            "value" : "개봉 예정"
           }
         },
         "pl" : {
@@ -8551,7 +8551,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "크리에이터"
+            "value" : "제작자"
           }
         },
         "pl" : {
@@ -9081,7 +9081,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기본값"
+            "value" : "기본"
           }
         },
         "pl" : {
@@ -10035,7 +10035,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "피처렛"
+            "value" : "특집 영상"
           }
         },
         "pl" : {
@@ -10512,7 +10512,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "골드"
+            "value" : "금색"
           }
         },
         "pl" : {
@@ -10618,7 +10618,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "초록불"
+            "value" : "초록빛"
           }
         },
         "pl" : {
@@ -10989,7 +10989,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "주스팩 인증"
+            "value" : "주스 팩 인증"
           }
         },
         "pl" : {
@@ -11254,7 +11254,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "고사리 숲에 숨어서"
+            "value" : "양치식물 사이에 숨어서"
           }
         },
         "pl" : {
@@ -11413,7 +11413,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "한낮"
+            "value" : "정오"
           }
         },
         "pl" : {
@@ -11519,7 +11519,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "자정인데 브런치 타임"
+            "value" : "한밤중인데 브런치 타임"
           }
         },
         "pl" : {
@@ -12102,7 +12102,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "나이트셰이드"
+            "value" : "밤그림자"
           }
         },
         "pl" : {
@@ -13003,7 +13003,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공개: %@"
+            "value" : "%@ 공개"
           }
         },
         "pl" : {
@@ -14169,7 +14169,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "화질 프로필"
+            "value" : "품질 프로필"
           }
         },
         "pl" : {
@@ -14381,7 +14381,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사유 (선택 사항)"
+            "value" : "사유(선택 사항)"
           }
         },
         "pl" : {
@@ -15787,7 +15787,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "검색 중"
+            "value" : "찾는 중"
           }
         },
         "pl" : {
@@ -17006,7 +17006,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "하늘"
+            "value" : "하늘색"
           }
         },
         "pl" : {
@@ -17695,7 +17695,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "노을은 보고, 햇볕엔 안 타고"
+            "value" : "햇볕에 타지 않는 노을"
           }
         },
         "pl" : {
@@ -18596,7 +18596,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "집 안에서 잔디 만지기"
+            "value" : "실내에서 즐기는 잔디밭"
           }
         },
         "pl" : {
@@ -19285,7 +19285,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "바이올렛"
+            "value" : "보라색"
           }
         },
         "pl" : {
@@ -19762,7 +19762,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "철회"
+            "value" : "요청 취소"
           }
         },
         "pl" : {
@@ -19815,7 +19815,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” 요청을 철회할까요?"
+            "value" : "“%@” 요청을 취소할까요?"
           }
         },
         "pl" : {

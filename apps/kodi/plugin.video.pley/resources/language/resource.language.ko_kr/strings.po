@@ -123,7 +123,7 @@ msgstr "다음 재생: %s"
 
 msgctxt "#30063"
 msgid "Play now (%d)"
-msgstr "지금 재생 (%d)"
+msgstr "지금 재생(%d)"
 
 msgctxt "#30064"
 msgid "Cancel"
@@ -235,7 +235,7 @@ msgstr "예고편"
 
 msgctxt "#30105"
 msgid "More"
-msgstr "더보기"
+msgstr "더 보기"
 
 msgctxt "#30106"
 msgid "Recommended"
@@ -339,7 +339,7 @@ msgstr "게스트 출연"
 
 msgctxt "#30131"
 msgid "More like this"
-msgstr "비슷한 콘텐츠"
+msgstr "비슷한 작품"
 
 msgctxt "#30132"
 msgid "Extras"
@@ -407,7 +407,7 @@ msgstr "평점"
 
 msgctxt "#30148"
 msgid "Release date"
-msgstr "개봉일"
+msgstr "공개일"
 
 msgctxt "#30149"
 msgid "Duration"
@@ -595,7 +595,7 @@ msgstr "파일 기본값"
 
 msgctxt "#30200"
 msgid "Same as the audio language"
-msgstr "오디오 언어와 같게"
+msgstr "오디오 언어와 같음"
 
 msgctxt "#30201"
 msgid "Off"
@@ -603,7 +603,7 @@ msgstr "끄기"
 
 msgctxt "#30202"
 msgid "Only for foreign dialogue"
-msgstr "외국어 대사에만"
+msgstr "외국어 대사만"
 
 msgctxt "#30203"
 msgid "When the audio is in another language"
@@ -731,7 +731,7 @@ msgstr "재생목록에서 제거"
 
 msgctxt "#30234"
 msgid "Rename playlist"
-msgstr "재생목록 이름 변경"
+msgstr "재생목록 이름 바꾸기"
 
 msgctxt "#30235"
 msgid "Delete playlist"
@@ -855,7 +855,7 @@ msgstr "나중에"
 
 msgctxt "#30268"
 msgid "Live"
-msgstr "생방송"
+msgstr "라이브"
 
 msgctxt "#30269"
 msgid "New"
@@ -891,7 +891,7 @@ msgstr "다른 사람"
 
 msgctxt "#30278"
 msgid "Watch here instead"
-msgstr "여기서 시청"
+msgstr "대신 여기서 시청"
 
 msgctxt "#30447"
 msgid "Discover"
@@ -919,7 +919,7 @@ msgstr "인기 TV 프로그램"
 
 msgctxt "#30453"
 msgid "Coming to cinemas"
-msgstr "극장 개봉 예정"
+msgstr "개봉 예정"
 
 msgctxt "#30454"
 msgid "Popular anime"
@@ -995,11 +995,11 @@ msgstr "승인됨"
 
 msgctxt "#30472"
 msgid "Out %s"
-msgstr "공개: %s"
+msgstr "%s 공개"
 
 msgctxt "#30473"
 msgid "Airs %s"
-msgstr "방영: %s"
+msgstr "%s 방영"
 
 msgctxt "#30474"
 msgid "Not out yet"
@@ -1007,7 +1007,7 @@ msgstr "아직 공개 안 됨"
 
 msgctxt "#30475"
 msgid "Searching"
-msgstr "검색 중"
+msgstr "찾는 중"
 
 msgctxt "#30476"
 msgid "Downloading"
@@ -1115,11 +1115,11 @@ msgstr "시즌을 선택하세요."
 
 msgctxt "#30502"
 msgid "Withdraw"
-msgstr "철회"
+msgstr "요청 취소"
 
 msgctxt "#30503"
 msgid "Withdraw your request for “%s”?"
-msgstr "“%s” 요청을 철회할까요?"
+msgstr "“%s” 요청을 취소할까요?"
 
 msgctxt "#30504"
 msgid "Remove"
@@ -1432,7 +1432,7 @@ msgstr "Español"
 #. %s: the language Automatic is here, named in itself
 msgctxt "#30605"
 msgid "Automatic (%s)"
-msgstr "자동 (%s)"
+msgstr "자동(%s)"
 
 #. The language setting's Automatic
 msgctxt "#30607"
@@ -1667,7 +1667,7 @@ msgstr "감독"
 
 msgctxt "#30661"
 msgid "Creator"
-msgstr "크리에이터"
+msgstr "제작자"
 
 msgctxt "#30662"
 msgid "Writer"
@@ -1704,7 +1704,7 @@ msgstr "불가리아어"
 
 msgctxt "#30672"
 msgid "Catalan"
-msgstr "카탈루냐어"
+msgstr "카탈로니아어"
 
 msgctxt "#30673"
 msgid "Chinese"
@@ -1820,7 +1820,7 @@ msgstr "태국어"
 
 msgctxt "#30701"
 msgid "Turkish"
-msgstr "터키어"
+msgstr "튀르키예어"
 
 msgctxt "#30702"
 msgid "Ukrainian"
@@ -1933,22 +1933,22 @@ msgstr "영화 %s편"
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30320"
 msgid "%s show"
-msgstr "TV 프로그램 %s개"
+msgstr "프로그램 %s개"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30321"
 msgid "%s shows"
-msgstr "TV 프로그램 %s개"
+msgstr "프로그램 %s개"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30322"
 msgid "%s shows"
-msgstr "TV 프로그램 %s개"
+msgstr "프로그램 %s개"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30323"
 msgid "%s shows"
-msgstr "TV 프로그램 %s개"
+msgstr "프로그램 %s개"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30324"
@@ -2403,12 +2403,12 @@ msgstr "홈 상단에 추천 작품 표시"
 #. Over a title Home's banner features, in capitals: %s is its library
 msgctxt "#30852"
 msgid "New in %s"
-msgstr "%s 신규 추가"
+msgstr "%s 신규"
 
 #. Over a title Home's banner features, in capitals, when its library has no name
 msgctxt "#30853"
 msgid "New"
-msgstr "신규 추가"
+msgstr "신규"
 
 #. Over a title Home's banner features from My List, in capitals
 msgctxt "#30854"
@@ -2436,7 +2436,7 @@ msgstr "오디오북"
 #. A book's writers: By A and B
 msgctxt "#30872"
 msgid "By %s"
-msgstr "저자: %s"
+msgstr "%s 지음"
 
 #. A book's narrators
 msgctxt "#30873"
@@ -2551,7 +2551,7 @@ msgstr "이 기기에서 Pley가 보이는 방식입니다. 프로필마다 따�
 
 msgctxt "#30803"
 msgid "Accent"
-msgstr "강조 색상"
+msgstr "강조 색"
 
 msgctxt "#30804"
 msgid "Affects buttons, links and other focal items."
@@ -2560,7 +2560,7 @@ msgstr "버튼, 링크 및 기타 포커스 항목에 적용됩니다."
 #. The theme's own accent
 msgctxt "#30805"
 msgid "Default"
-msgstr "기본값"
+msgstr "기본"
 
 #. A theme's name
 msgctxt "#30806"
@@ -2570,7 +2570,7 @@ msgstr "자정"
 #. A theme's name
 msgctxt "#30807"
 msgid "Midday"
-msgstr "한낮"
+msgstr "정오"
 
 #. A theme's name
 msgctxt "#30808"
@@ -2590,12 +2590,12 @@ msgstr "달빛"
 #. A theme's name
 msgctxt "#30811"
 msgid "Nightshade"
-msgstr "나이트셰이드"
+msgstr "밤그림자"
 
 #. A theme's name
 msgctxt "#30812"
 msgid "Greenlight"
-msgstr "초록불"
+msgstr "초록빛"
 
 #. A theme's name
 msgctxt "#30813"
@@ -2615,17 +2615,17 @@ msgstr "불은 끄고, 팝콘은 켜고"
 #. A theme's caption, under its name
 msgctxt "#30816"
 msgid "Midnight, but it's brunch"
-msgstr "자정인데 브런치 타임"
+msgstr "한밤중인데 브런치 타임"
 
 #. A theme's caption, under its name
 msgctxt "#30817"
 msgid "Sunset, no sunburn"
-msgstr "노을은 보고, 햇볕엔 안 타고"
+msgstr "햇볕에 타지 않는 노을"
 
 #. A theme's caption, under its name
 msgctxt "#30818"
 msgid "Champagne, no hangover"
-msgstr "샴페인은 마시고, 숙취는 없이"
+msgstr "숙취 없는 샴페인"
 
 #. A theme's caption, under its name
 msgctxt "#30819"
@@ -2635,17 +2635,17 @@ msgstr "턱시도 모드"
 #. A theme's caption, under its name
 msgctxt "#30820"
 msgid "Lurking in the ferns"
-msgstr "고사리 숲에 숨어서"
+msgstr "양치식물 사이에 숨어서"
 
 #. A theme's caption, under its name
 msgctxt "#30821"
 msgid "Touch grass, indoors"
-msgstr "집 안에서 잔디 만지기"
+msgstr "실내에서 즐기는 잔디밭"
 
 #. A theme's caption, under its name
 msgctxt "#30822"
 msgid "Juice box approved"
-msgstr "주스팩 인증"
+msgstr "주스 팩 인증"
 
 #. A theme's caption, under its name
 msgctxt "#30823"
@@ -2655,12 +2655,12 @@ msgstr "색깔 따윈 신경 안 씀"
 #. An accent's name
 msgctxt "#30824"
 msgid "Sky"
-msgstr "하늘"
+msgstr "하늘색"
 
 #. An accent's name
 msgctxt "#30825"
 msgid "Violet"
-msgstr "바이올렛"
+msgstr "보라색"
 
 #. An accent's name
 msgctxt "#30826"
@@ -2670,7 +2670,7 @@ msgstr "마이애미"
 #. An accent's name
 msgctxt "#30827"
 msgid "Gold"
-msgstr "골드"
+msgstr "금색"
 
 #. An accent's name
 msgctxt "#30828"
@@ -2680,4 +2680,4 @@ msgstr "민트"
 #. An accent's name
 msgctxt "#30829"
 msgid "Amber"
-msgstr "앰버"
+msgstr "호박색"

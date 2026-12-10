@@ -64,7 +64,7 @@
     <string name="player_details_picture">화면</string>
     <string name="player_details_frame_rate">%1$s fps</string>
     <string name="player_details_display">디스플레이</string>
-    <string name="player_details_dropped">누락된 프레임</string>
+    <string name="player_details_dropped">드롭된 프레임</string>
     <string name="player_details_dropped_of">%2$d개 중 %1$d개</string>
     <string name="player_details_audio_out">오디오 출력</string>
     <plurals name="player_details_channels">

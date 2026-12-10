@@ -55,7 +55,7 @@
     <string name="tv_item_audio_automatic">자동</string>
     <string name="tv_item_audio_automatic_language">자동(%1$s)</string>
     <string name="tv_item_subtitles">자막</string>
-    <string name="tv_item_subtitles_off">끔</string>
+    <string name="tv_item_subtitles_off">끄기</string>
     <string name="tv_item_your_rating">내 평점</string>
     <string name="tv_item_no_rating">평점 없음</string>
     <plurals name="tv_item_stars">
