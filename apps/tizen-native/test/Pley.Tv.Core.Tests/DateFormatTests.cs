@@ -139,6 +139,13 @@ public class DateFormatTests
         Assert.Matches("^5\\. Dez\\.? 2026$", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, german, DateFormats.Automatic));
         Assert.Matches("^5\\. Dez\\.?$", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, german, DateFormats.Automatic));
         Assert.Matches("^Sa\\.?, 5\\. Dez\\.?$", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, german, DateFormats.Automatic));
+        // Turkish: the day first, and the weekday last.
+        var turkish = CultureInfo.GetCultureInfo("tr");
+        Assert.Equal("5 Aralık 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, turkish, DateFormats.Automatic));
+        Assert.Equal("5 Ara 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, turkish, DateFormats.Automatic));
+        Assert.Equal("5 Ara", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, turkish, DateFormats.Automatic));
+        Assert.Equal("5 Ara Cmt", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, turkish, DateFormats.Automatic));
+        Assert.Equal("05.12.2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, turkish, "dmy-dots"));
     }
 
     [Fact]
@@ -160,6 +167,10 @@ public class DateFormatTests
         Assert.Equal(chinese.DateTimeFormat.PMDesignator + "9:05", DateFormats.Time(evening, false, chinese));
         Assert.Equal("21:05", DateFormats.Time(evening, true, chinese));
         Assert.Equal("9:05 PM", DateFormats.Time(evening, false, CultureInfo.GetCultureInfo("en-GB")));
+        // Turkish writes its mark first, as Android's and the web app's 12-hour times do.
+        var turkish = CultureInfo.GetCultureInfo("tr");
+        Assert.Equal(turkish.DateTimeFormat.PMDesignator + " 9:05", DateFormats.Time(evening, false, turkish));
+        Assert.Equal("21:05", DateFormats.Time(evening, true, turkish));
     }
 }
 
@@ -289,6 +300,10 @@ public sealed class DateFormatInUseTests : IDisposable
         Assert.Equal("Format daty", SettingsText.DateFormat);
         Assert.Equal("Format godziny", SettingsText.TimeFormat);
         Assert.Equal("24-godzinny (21:05)", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Strings.Use("tr");
+        Assert.Equal("Tarih biçimi", SettingsText.DateFormat);
+        Assert.Equal("Saat biçimi", SettingsText.TimeFormat);
+        Assert.Equal("24 saat (21:05)", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
         Strings.Use("zh-TW");
         Assert.Equal("時鐘格式", SettingsText.TimeFormat);
         Assert.Equal("2026-12-05", SettingsText.DateFormatLabel("ymd", new DateTime(2026, 12, 5, 12, 0, 0)));

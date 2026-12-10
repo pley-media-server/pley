@@ -33,8 +33,8 @@ account exists, anyone with the code can claim the server.
   | Docker | `/config` in the container |
 
 - **FFmpeg and ffprobe**, version 9 recommended. The Docker image, the
-  Windows installer and the Mac app for Apple silicon bring FFmpeg 9, and
-  the Synology package uses
+  Windows installer and archive and the Mac app for Apple silicon bring
+  FFmpeg 9, and the Synology package uses
   SynoCommunity's; elsewhere Pley takes them from `PATH`, or `--ffmpeg` and
   `--ffprobe`. The FFmpeg build decides what Pley can do with a GPU.
 
@@ -191,11 +191,11 @@ Until releases are signed, downloaded programs may need
 
 `pley-server-<version>-windows-<arch>-setup.exe` installs Pley with FFmpeg
 and a firewall rule, as a locked-down service or in the notification area:
-[windows/README.md](windows/README.md); its FFmpeg is pley-ffmpeg's
-Windows build, with the Docker image's patches for Intel GPUs, which makes
-the installer the way to prefer. Or extract the archive, install FFmpeg
-(`winget install Gyan.FFmpeg`, whose "full" build has NVENC, QSV, AMF and
-Vulkan tone mapping) and run `pley.exe`.
+[windows/README.md](windows/README.md). Or extract the archive and run
+`pley.exe`. Both carry pley-ffmpeg's Windows build, FFmpeg 9 with NVENC,
+Quick Sync, AMF and Vulkan tone mapping and the Docker image's patches for
+Intel GPUs; the archive's is in `ffmpeg\`, which Pley runs unless
+`--ffmpeg` and `--ffprobe` name another.
 
 ## Synology
 

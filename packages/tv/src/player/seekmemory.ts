@@ -24,6 +24,15 @@ export interface SeekMemory {
 const ELEMENT = "element:";
 
 export const SEEK_REFUSALS_TRUSTED = 2;
+/**
+ * Where the TV keeps what it learned (`storedSeekMemory`). What a TV learned
+ * before the other player took HDR files at a refused seek (2026-12) is
+ * dropped with the key it was kept under (`RETIRED_SEEK_MEMORY_KEY`): two
+ * refusals there would send such files' seeks straight to the remux, never
+ * trying the other player, for up to 30 days.
+ */
+export const SEEK_MEMORY_KEY = "pley.seekRefusals.2";
+export const RETIRED_SEEK_MEMORY_KEY = "pley.seekRefusals";
 /** What it learned is forgotten this long after: a firmware update or files made again may seek after all. */
 export const SEEK_MEMORY_MS = 30 * 24 * 3600_000;
 

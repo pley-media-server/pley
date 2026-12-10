@@ -112,7 +112,8 @@ end sub
 
 ' The languages sort as their names read, accents and all: "Hébreu" before
 ' "Hindi" in French, "Árabe" among the A's in Spanish, "Słowacki" before
-' "Szwedzki" in Polish, "Dänisch" before "Deutsch" in German.
+' "Szwedzki" in Polish, "Dänisch" before "Deutsch" in German, "Hırvatça"
+' before "Hintçe" in Turkish.
 sub test_tracks_languages_sort_in_the_language_shown()
     i18nUse("fr")
     tkEqual(tracksTestNames(fmtLanguages()), ["Allemand", "Anglais", "Arabe", "Bulgare", "Catalan", "Chinois", "Coréen", "Croate",
@@ -138,6 +139,14 @@ sub test_tracks_languages_sort_in_the_language_shown()
         "Französisch", "Griechisch", "Hebräisch", "Hindi", "Indonesisch", "Italienisch", "Japanisch", "Katalanisch", "Koreanisch",
         "Kroatisch", "Niederländisch", "Norwegisch", "Persisch", "Polnisch", "Portugiesisch", "Rumänisch", "Russisch", "Schwedisch",
         "Serbisch", "Slowakisch", "Spanisch", "Thailändisch", "Tschechisch", "Türkisch", "Ukrainisch", "Ungarisch", "Vietnamesisch"])
+    ' Turkish's own letters sort after the one they look like: Ç after
+    ' every C, ı before i ("Hırvatça" before "Hintçe", "Sırpça" before
+    ' "Slovakça"), İ among the i's.
+    i18nUse("tr")
+    tkEqual(tracksTestNames(fmtLanguages()), ["Almanca", "Arapça", "Bulgarca", "Çekçe", "Çince", "Danca", "Endonezce", "Farsça",
+        "Felemenkçe", "Fince", "Fransızca", "Hırvatça", "Hintçe", "İbranice", "İngilizce", "İspanyolca", "İsveççe", "İtalyanca",
+        "Japonca", "Katalanca", "Korece", "Lehçe", "Macarca", "Norveççe", "Portekizce", "Rumence", "Rusça", "Sırpça", "Slovakça",
+        "Tayca", "Türkçe", "Ukraynaca", "Vietnamca", "Yunanca"])
     i18nUse("en")
 end sub
 

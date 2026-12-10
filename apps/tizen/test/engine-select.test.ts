@@ -391,6 +391,25 @@ describe("a seek AVPlay refused in a file played as it is", () => {
     expect(chooseEngine(source({}, { range: "hdr10", bitDepth: 10 }), "auto").engine).toBe("avplay");
   });
 
+  it("keeps a 1080p SDR file on <video> after a 4K or HDR file of the same codecs failed there", () => {
+    for (const video of [
+      { width: 3840, height: 1600, range: "dolby_vision", dvProfile: 7, bitDepth: 10 },
+      { width: 3840, height: 2160, range: "hdr10", dvProfile: null, bitDepth: 10 },
+      { width: 3840, height: 2160, range: "sdr", dvProfile: null, bitDepth: 8 },
+    ] as const) {
+      const { engine, video: element } = setup();
+      engine.prepare(source({}, video), true);
+      engine.switchForSeek(1_200_000);
+      element().listener!.error(unsupported);
+      // The same file isn't tried on <video> at its next refused seek; the
+      // next episode, in 1080p SDR, starts on <video> as before.
+      engine.prepare(source({}, video), true);
+      expect(engine.switchForSeek(1_200_000)).toBe(false);
+      engine.prepare(source(), true);
+      expect(engine.activePlayer()).toBe("video");
+    }
+  });
+
   it("doesn't when <video> plays already, or failed on that kind of file", () => {
     const a = setup();
     a.engine.prepare(source(), true);

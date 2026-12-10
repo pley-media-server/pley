@@ -16,21 +16,44 @@ describes how they are made.
   Mac's GPU.
 - On NVIDIA GPUs, burned-in subtitles stay on the GPU from decoding to
   encoding, and so does HDR made SDR where libplacebo doesn't tone map it.
-- Audiobook libraries sort by author, each author's books by series.
+- Turkish (`tr`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
 
 ### Changed
 
+- The Windows archive comes with FFmpeg, the same as the installer's, in its
+  `ffmpeg` folder.
 - HDR made SDR on the processor or on a Mac's GPU looks as it does with
   libplacebo, with more detail in highlights and truer colors.
-- Pley for iPhone and iPad may ask to manage the server, as Android's
-  phones do: an administrator allows it by ticking "Manage the server" as
-  the app signs in.
 
 ### Fixed
 
 - HDR whose brightest pixel is SDR's white (203 cd/m², as in SDR video
   made HDR10) is made SDR without black specks on the GPU, or a black
   picture on the processor.
+- More HDR video is decoded on the GPU, and is transcoded for players that
+  play no 10-bit video.
+- On a Rockchip board, a software encoder taking over from the chip's starts
+  at once, without a "GPU decoding failed" warning.
+- In the web app, Live TV's group search, and the one in Live TV's settings,
+  find a name with a dotted İ ("türkiye" finds "TÜRKİYE"), and in Turkish a
+  subtitle titled "İNGİLİZCE SDH" is listed as "İngilizce – SDH".
+
+## [0.1.24] - 2026-12-09
+
+### Added
+
+- Audiobook libraries sort by author, each author's books by series.
+
+### Changed
+
+- Pley for iPhone and iPad may ask to manage the server, as Android's
+  phones do: an administrator allows it by ticking "Manage the server" as
+  the app signs in.
+
+### Fixed
+
 - A movie or episode stopped part way through a rewatch is in Continue
   Watching, and Play resumes it where it was left.
 - Live TV channels keep playing past their first minute on LG TVs.
@@ -1526,7 +1549,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03

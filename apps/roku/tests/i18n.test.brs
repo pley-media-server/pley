@@ -40,6 +40,9 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nSupported("de"), "de")
     tkEqual(i18nSupported("de_AT"), "de", "German of any region")
     tkEqual(i18nSupported("de-CH"), "de")
+    tkEqual(i18nSupported("tr"), "tr")
+    tkEqual(i18nSupported("tr_TR"), "tr", "Roku's own locale")
+    tkEqual(i18nSupported("TR-tr"), "tr")
     tkEqual(i18nSupported("it_IT"), "")
     tkEqual(i18nSupported(""), "")
     tkEqual(i18nSupported(invalid), "")
@@ -53,6 +56,7 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nName("zh-TW"), "繁體中文")
     tkEqual(i18nName("pl"), "Polski")
     tkEqual(i18nName("de"), "Deutsch")
+    tkEqual(i18nName("tr"), "Türkçe")
 end sub
 
 sub test_i18n_counts_take_the_plural_form_cldr_gives()
@@ -65,7 +69,8 @@ sub test_i18n_counts_take_the_plural_form_cldr_gives()
         ["pl", 1, "one"], ["pl", 2, "few"], ["pl", 5, "many"], ["pl", 12, "many"], ["pl", 22, "few"], ["pl", 25, "many"],
         ["pl", 0, "many"], ["pl", 4, "few"], ["pl", 11, "many"], ["pl", 14, "many"], ["pl", 21, "many"], ["pl", 104, "few"],
         ["pl", 112, "many"], ["pl", 1000000, "many"], ["pl", 1.5, "other"], ["pl", -3, "few"],
-        ["de", 0, "other"], ["de", 1, "one"], ["de", 2, "other"], ["de", 1.5, "other"], ["de", 1000000, "other"]
+        ["de", 0, "other"], ["de", 1, "one"], ["de", 2, "other"], ["de", 1.5, "other"], ["de", 1000000, "other"],
+        ["tr", 0, "other"], ["tr", 1, "one"], ["tr", 2, "other"], ["tr", 1.5, "other"], ["tr", 1000000, "other"]
     ]
     for each c in cases
         tkEqual(i18nPluralForm(c[0], c[1]), c[2], c[0] + " " + Str(c[1]).Trim())
@@ -101,6 +106,11 @@ sub test_i18n_numbers_are_written_the_languages_way()
     tkEqual(i18nNumber(1234), "1.234", "German groups from four digits")
     tkEqual(i18nNumber(1234567), "1.234.567")
     tkEqual(i18nNumber(7.4, 1), "7,4", "German writes a decimal comma")
+    tkEqual(i18nNumber(-12345), "-12.345")
+    i18nUse("tr")
+    tkEqual(i18nNumber(1234), "1.234", "Turkish groups from four digits")
+    tkEqual(i18nNumber(1234567), "1.234.567")
+    tkEqual(i18nNumber(7.4, 1), "7,4", "Turkish writes a decimal comma")
     tkEqual(i18nNumber(-12345), "-12.345")
     i18nUse("en")
 end sub
@@ -192,6 +202,36 @@ sub test_i18n_german_counts_in_two_forms()
     i18nUse("en")
 end sub
 
+' Turkish counts in one and other too, and a noun after a number stays as
+' it is: "1 film", "2 film".
+sub test_i18n_turkish_counts_in_two_forms()
+    i18nUse("tr")
+    words = []
+    for each n in [0, 1, 2, 1234]
+        words.Push(t("format.counts.movies", { count: n }))
+    end for
+    tkEqual(words, ["0 film", "1 film", "2 film", "1.234 film"])
+    tkEqual(t("browse.counts.episodes", { count: 1 }), "1 bölüm")
+    tkEqual(t("requests.counts.requests", { count: 5 }), "5 istek")
+    tkEqual(t("livetv.trouble.people", { count: 2 }), "2 kişi")
+    tkEqual(t("format.time.hoursAgo", { count: 1 }), "1 saat önce")
+    tkEqual(t("format.time.inDays", { count: 3 }), "3 gün sonra")
+    i18nUse("en")
+end sub
+
+' Capitals as the language writes them: Turkish's i is İ, its ı is I.
+sub test_i18n_capitals_are_the_languages()
+    tkEqual(i18nUpper("Live"), "LIVE")
+    tkEqual(i18nUpper("More groups"), "MORE GROUPS")
+    i18nUse("tr")
+    tkEqual(i18nUpper("Canlı"), "CANLI")
+    tkEqual(i18nUpper("Diğer gruplar"), "DİĞER GRUPLAR")
+    tkEqual(i18nUpper("Bölgeler"), "BÖLGELER")
+    tkEqual(i18nUpper("İzle ışık çiş üç"), "İZLE IŞIK ÇİŞ ÜÇ")
+    tkEqual(i18nUpper(t("livetv.categories.moreGroups")), "DİĞER GRUPLAR")
+    i18nUse("en")
+end sub
+
 sub test_i18n_the_package_words_are_read_in_the_language_shown()
     tkEqual(t("common.actions.cancel"), "Cancel")
     i18nUse("fr")
@@ -202,6 +242,8 @@ sub test_i18n_the_package_words_are_read_in_the_language_shown()
     tkEqual(t("common.actions.cancel"), "Anuluj")
     i18nUse("de")
     tkEqual(t("common.actions.cancel"), "Abbrechen")
+    i18nUse("tr")
+    tkEqual(t("common.actions.cancel"), "İptal")
     i18nUse("it")
     tkEqual(i18nLanguage(), "en", "a language Pley isn't in")
 end sub
@@ -265,16 +307,16 @@ end sub
 
 sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     choice = i18nChoices("fr", "")
-    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "简体中文", "繁體中文"])
-    tkEqual(choice.values, ["", "en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"])
+    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文"])
+    tkEqual(choice.values, ["", "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"])
     tkEqual(choice.current, 0)
     i18nUse("es")
     choice = i18nChoices("en", "es")
     tkEqual(choice.labels[0], "Automático (English)")
     tkEqual(choice.current, 3)
     choice = i18nChoices("en", "zh-TW")
-    tkEqual(choice.current, 7, "Traditional Chinese's place in the settings")
-    tkEqual(choice.labels[7], "繁體中文")
+    tkEqual(choice.current, 8, "Traditional Chinese's place in the settings")
+    tkEqual(choice.labels[8], "繁體中文")
     i18nUse("pl")
     choice = i18nChoices("pl", "pl")
     tkEqual(choice.labels[0], "Automatycznie (Polski)")
@@ -285,6 +327,11 @@ sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     tkEqual(choice.labels[0], "Automatisch (Deutsch)")
     tkEqual(choice.current, 4, "German comes after Spanish")
     tkEqual(choice.labels[4], "Deutsch")
+    i18nUse("tr")
+    choice = i18nChoices("tr", "tr")
+    tkEqual(choice.labels[0], "Otomatik (Türkçe)")
+    tkEqual(choice.current, 6, "Turkish comes after Polish")
+    tkEqual(choice.labels[6], "Türkçe")
 end sub
 
 sub test_i18n_errors_and_sign_in_speak_the_language_shown()
@@ -305,6 +352,11 @@ sub test_i18n_errors_and_sign_in_speak_the_language_shown()
     tkEqual(httpStatusSentence(500), "Der Server konnte nicht antworten (HTTP 500).")
     tkEqual(profNeedsLabel("password"), "Passwort")
     tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "Falsche PIN.")
+    i18nUse("tr")
+    tkEqual(httpStatusSentence(500), "Sunucu yanıt veremedi (HTTP 500).")
+    tkEqual(httpAnswer(0, "").message, "Sunucuya ulaşılamıyor.")
+    tkEqual(profNeedsLabel("password"), "Parola")
+    tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "Yanlış PIN.")
 end sub
 
 sub test_i18n_chinese_has_a_family_of_type_of_its_own()
@@ -313,11 +365,13 @@ sub test_i18n_chinese_has_a_family_of_type_of_its_own()
     tkEqual(i18nFontFamily("fr"), "roboto")
     tkEqual(i18nFontFamily("pl"), "roboto", "Roboto has every Polish letter")
     tkEqual(i18nFontFamily("de"), "roboto", "and every German one")
+    tkEqual(i18nFontFamily("tr"), "roboto", "and every Turkish one")
     tkEqual(i18nFontFamily(invalid), "roboto")
     tkTrue(i18nHasCjk("简体中文"))
     tkTrue(i18nHasCjk("Movies 電影"), "among Latin letters")
     tkFalse(i18nHasCjk("Español"), "Latin-1 isn't")
     tkFalse(i18nHasCjk("Zażółć gęślą jaźń „Polski” – Wczytywanie…"), "nor Polish, its quotes and dashes")
     tkFalse(i18nHasCjk("Größe „Ärger“ übel – Wird geladen…"), "nor German")
+    tkFalse(i18nHasCjk("Çığ İşçi öğün “Türkçe” – Yükleniyor…"), "nor Turkish")
     tkFalse(i18nHasCjk(invalid))
 end sub

@@ -89,7 +89,7 @@ sub init()
     m.top.findNode("liveChip").blendColor = playerColors.danger
     liveMark = m.top.findNode("liveMark")
     liveMark.color = playerColors.dangerFg
-    liveMark.text = UCase(t("livetv.program.live"))
+    liveMark.text = i18nUpper(t("livetv.program.live"))
     m.twelve = fmtTwelveHour()
     m.started = false
     ' The channel shown (Live.brs's liveChannel), and the one up and down

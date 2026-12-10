@@ -524,6 +524,35 @@ fn a_live_channel_has_no_duration_and_no_start() {
 }
 
 #[test]
+fn a_listed_video_stream_is_a_picture_without_its_size_and_sound_alone_is_none() {
+    let t0 = Instant::now();
+    let live = || LoadRequest::new("http://h/api/live/1/index.m3u8", MediaKind::LiveHls);
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, live(), t0);
+    // Nothing listed yet: not known.
+    assert_eq!(m.has_video(), None);
+    msg(&mut m, serial, json!({ "sourceInfo": { "programInfo": [{ "videoTrackInfo": [{ "codec": "h264" }] }] } }), t0);
+    assert_eq!((m.has_video(), m.stats().width), (Some(true), None));
+
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, live(), t0);
+    msg(&mut m, serial, json!({ "sourceInfo": { "programInfo": [{ "numVideoTracks": 1 }] } }), t0);
+    assert_eq!(m.has_video(), Some(true));
+
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, live(), t0);
+    let radio = json!({ "sourceInfo": { "programInfo": [{
+        "numVideoTracks": 0,
+        "audioTrackInfo": [{ "codec": "aac", "channels": 2 }]
+    }] } });
+    msg(&mut m, serial, radio, t0);
+    assert_eq!(m.has_video(), Some(false));
+    // A size, when it comes, is a picture.
+    msg(&mut m, serial, json!({ "videoInfo": { "width": 1920, "height": 1080 } }), t0);
+    assert_eq!(m.has_video(), Some(true));
+}
+
+#[test]
 fn the_engine_registers_as_one_of_umediaservers_clients() {
     assert_eq!(super::client_name(4242), "com.webos.media.client.pley4242");
 }

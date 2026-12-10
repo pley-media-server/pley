@@ -237,6 +237,8 @@ struct Session {
     tracks: Vec<AudioTrack>,
     video: Video,
     video_codec: Option<String>,
+    /// `sourceInfo` listed a video stream, whatever it said of its size.
+    video_listed: bool,
     container: Option<String>,
     audio_channels: Option<u32>,
     sample_rate: Option<u32>,
@@ -360,6 +362,7 @@ impl Machine {
             tracks: Vec::new(),
             video: Video { par: 1.0, ..Video::default() },
             video_codec: None,
+            video_listed: false,
             container: req.container.clone(),
             audio_channels: None,
             sample_rate: None,
@@ -548,6 +551,17 @@ impl Machine {
             }
             Input::AcbBound { .. } => {}
         }
+    }
+
+    /// Whether the source has a picture, as the pipeline lists its streams: a video stream is one
+    /// whether or not its size came, and none only when it lists sound and no video. None until it
+    /// says.
+    pub fn has_video(&self) -> Option<bool> {
+        let s = self.session.as_ref()?;
+        if s.video_listed || (s.video.width > 0 && s.video.height > 0) {
+            return Some(true);
+        }
+        (!s.tracks.is_empty()).then_some(false)
     }
 
     /// What Playback details shows.
@@ -980,6 +994,10 @@ impl Machine {
         }
         if let Some(v) = program.pointer("/videoTrackInfo/0") {
             s.video_codec = v.get("codec").and_then(Value::as_str).map(str::to_string).or(s.video_codec.take());
+            s.video_listed = true;
+        }
+        if program.get("numVideoTracks").and_then(Value::as_u64).is_some_and(|n| n > 0) {
+            s.video_listed = true;
         }
         if s.req.kind.is_live() {
             return;

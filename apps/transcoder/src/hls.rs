@@ -159,7 +159,7 @@ fn video_codecs(v: &VideoOut, src: Option<&MediaStream>) -> (String, Option<Stri
     };
     let base = match src.codec.as_str() {
         "h264" => avc_codec(src.profile.as_deref(), src.level),
-        "hevc" => hevc_codec(src.profile.as_deref(), src.bit_depth.unwrap_or(8), src.level, v.height),
+        "hevc" => hevc_codec(src.profile.as_deref(), src.video_bit_depth().unwrap_or(8), src.level, v.height),
         // fMP4 only.
         "vp9" => vp9_codec(src, v.width, v.height),
         "av1" => av1_codec(src, v.width, v.height),
@@ -627,6 +627,11 @@ mod tests {
         // The same streams.
         let codecs = |text: &str| text.split("CODECS=").nth(1).unwrap().to_owned();
         assert_eq!(codecs(&ts), codecs(&fmp4));
+        // Copied HDR10 HEVC whose depth and profile ffprobe didn't give is
+        // Main 10 all the same.
+        let mut unknown = m.clone();
+        (unknown.streams[0].profile, unknown.streams[0].bit_depth) = (None, None);
+        assert_eq!(codecs(&master_playlist(&p, &unknown)), codecs(&fmp4));
         // HEVC encodes are hvc1 (which the transcoder tags them), H.264 avc1.
         let mut video = video_out(false, None);
         video.codec = VideoCodec::Hevc;

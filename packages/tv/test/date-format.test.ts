@@ -143,6 +143,9 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 grudnia 2026");
     setLanguage("es");
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 diciembre 2026");
+    setLanguage("tr");
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 Aralık 2026");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("5 Ara 2026");
     setLanguage("zh-CN");
     expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12月 5");
   });

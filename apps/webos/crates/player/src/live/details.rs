@@ -478,6 +478,12 @@ mod tests {
                 "Dieser Fernseher spielt kein Audio im Format TrueHD ab.",
                 "Interlaced-Video wird in Vollbilder umgewandelt.",
             ),
+            (
+                Language::Tr,
+                "Bu TV, HEVC 12 bit biçimindeki videoyu oynatmıyor.",
+                "Bu TV, TrueHD biçimindeki sesi oynatmıyor.",
+                "Geçmeli video aşamalı videoya dönüştürülür.",
+            ),
         ] {
             with_language(language, || {
                 assert_eq!(NotAsSent::Video("hevc".into(), Some(12)).text(), video);

@@ -28,6 +28,12 @@
             "value" : "Oglądaj dalej"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzlemeye devam et"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
