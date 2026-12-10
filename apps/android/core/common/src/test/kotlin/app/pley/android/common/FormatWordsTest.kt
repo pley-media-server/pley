@@ -259,7 +259,7 @@ class FormatWordsTest {
         assertEquals("3シーズン", seasons(3))
         assertEquals("0話", cardSubtitle(item(ItemKind.Season, leafCount = 0), japanese))
         val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
-        assertEquals("Severance, 3シーズン, 未視聴6件", tileDescription(show, japanese))
+        assertEquals("Severance, 3シーズン, 未視聴6話", tileDescription(show, japanese))
 
         val now = 1_700_000_000L
         assertEquals("1分前", formatRelative(now - 60, now, japanese))

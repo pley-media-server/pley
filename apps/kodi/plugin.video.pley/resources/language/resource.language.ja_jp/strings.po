@@ -379,7 +379,7 @@ msgstr "監督"
 
 msgctxt "#30141"
 msgid "Created by"
-msgstr "制作"
+msgstr "クリエイター"
 
 msgctxt "#30142"
 msgid "Starring"
@@ -567,7 +567,7 @@ msgstr "先頭"
 
 msgctxt "#30193"
 msgid "After %s"
-msgstr "%s以降"
+msgstr "%sの後"
 
 msgctxt "#30194"
 msgid "Sorting libraries needs a newer Pley on the server."
@@ -859,7 +859,7 @@ msgstr "ライブ"
 
 msgctxt "#30269"
 msgid "New"
-msgstr "新作"
+msgstr "初回"
 
 msgctxt "#30270"
 msgid "No channel %s"
@@ -1227,7 +1227,7 @@ msgstr "要対応"
 
 msgctxt "#30534"
 msgid "Pending"
-msgstr "保留中"
+msgstr "承認待ち"
 
 msgctxt "#30535"
 msgid "Available"
@@ -1287,7 +1287,7 @@ msgstr "「%s」の検索結果"
 
 msgctxt "#30279"
 msgid "This server requires two-step sign-in: your phone sets it up if you haven't yet."
-msgstr "このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定されます。"
+msgstr "このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定します。"
 
 msgctxt "#30550"
 msgid "Another device answers at %s's address"
@@ -1667,7 +1667,7 @@ msgstr "監督"
 
 msgctxt "#30661"
 msgid "Creator"
-msgstr "制作"
+msgstr "クリエイター"
 
 msgctxt "#30662"
 msgid "Writer"

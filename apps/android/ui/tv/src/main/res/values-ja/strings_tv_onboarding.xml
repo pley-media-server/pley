@@ -38,9 +38,9 @@
     <string name="tv_onboarding_checking">確認中…</string>
 
     <string name="tv_onboarding_link_title">Pleyにサインイン</string>
-    <string name="tv_onboarding_two_step_required">このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定されます。</string>
+    <string name="tv_onboarding_two_step_required">このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定します。</string>
     <string name="tv_onboarding_link_scan_step">スマートフォンでコードをスキャン</string>
-    <string name="tv_onboarding_link_go_to">または次のアドレスにアクセスし</string>
+    <string name="tv_onboarding_link_go_to">または次のアドレスにアクセスして</string>
     <string name="tv_onboarding_link_enter_step">このコードを入力</string>
     <string name="tv_onboarding_link_same_wifi">スマートフォンはこのテレビと同じWi-Fiに接続してください。</string>
     <string name="tv_onboarding_link_other_device">または、サインイン済みのデバイスでPleyを開き「テレビをリンク」へ</string>

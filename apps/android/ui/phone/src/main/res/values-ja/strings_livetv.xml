@@ -48,7 +48,7 @@
     <string name="livetv_yesterday">昨日</string>
     <string name="livetv_now">現在</string>
     <string name="livetv_badge_live">ライブ</string>
-    <string name="livetv_badge_new">新作</string>
+    <string name="livetv_badge_new">初回</string>
     <string name="livetv_on_now">放送中</string>
     <string name="livetv_watch">%1$sを視聴</string>
     <string name="livetv_watch_with_now">%1$sを視聴、放送中：%2$s</string>

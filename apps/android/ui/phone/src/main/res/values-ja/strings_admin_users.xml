@@ -113,10 +113,10 @@
     <string name="admin_users_limit_rating_option">%1$s（%2$d歳）</string>
     <string name="admin_users_limit_age_value">%1$d歳</string>
     <string name="admin_users_limit_hint_none">レーティングの有無にかかわらず、すべての映画と番組。</string>
-    <string name="admin_users_limit_hint_rating">%1$d歳に適した作品：%2$sと、それより穏やかなレーティング（全世界の制度）。</string>
-    <string name="admin_users_limit_hint_age">%1$d歳に適した作品（全世界のレーティングから判断）。</string>
-    <string name="admin_users_limit_hint_rating_all_ages">%1$sなど、全年齢向けの作品のみ（全世界の制度）。</string>
-    <string name="admin_users_limit_hint_age_all_ages">全年齢向けの作品のみ（全世界のレーティングから判断）。</string>
+    <string name="admin_users_limit_hint_rating">%1$d歳に適した作品：%2$sと、それより制限の緩いレーティング（国を問わず）。</string>
+    <string name="admin_users_limit_hint_age">%1$d歳に適した作品（各国のレーティングから判断）。</string>
+    <string name="admin_users_limit_hint_rating_all_ages">%1$sなど、全年齢向けの作品のみ（国を問わず）。</string>
+    <string name="admin_users_limit_hint_age_all_ages">全年齢向けの作品のみ（各国のレーティングから判断）。</string>
     <string name="admin_users_limit_birth_month">誕生月</string>
     <string name="admin_users_limit_birth_year">年</string>
     <string name="admin_users_limit_hint_birthday">制限は毎年%1$s1日に引き上げられ、%2$sに終了します。</string>
@@ -125,8 +125,8 @@
     <string name="admin_users_limit_unrated_text">TMDBのキーがない場合、映画のレーティングはNFOファイルからのみ取得されます。キーはPleyのウェブアプリで追加できます。</string>
     <string name="admin_users_up_to">%1$sまで</string>
     <string name="admin_users_up_to_age">%1$d歳まで</string>
-    <string name="admin_users_up_to_by_birthday">%1$sまで（誕生日から%2$d歳）</string>
-    <string name="admin_users_up_to_age_by_birthday">%1$d歳まで（誕生日から）</string>
+    <string name="admin_users_up_to_by_birthday">%1$sまで（誕生日に基づき%2$d歳）</string>
+    <string name="admin_users_up_to_age_by_birthday">%1$d歳まで（誕生日に基づく）</string>
     <string name="admin_users_rating_for_film">%1$s（映画）</string>
     <string name="admin_users_rating_for_tv">%1$s（テレビ）</string>
     <string name="admin_users_exceptions">例外</string>

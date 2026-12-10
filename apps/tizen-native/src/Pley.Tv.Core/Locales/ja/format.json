@@ -29,7 +29,7 @@
   },
   "tile": {
     "watched": "視聴済み",
-    "unwatched_other": "未視聴{{count}}件"
+    "unwatched_other": "未視聴{{count}}話"
   },
   "relative": {
     "never": "なし",

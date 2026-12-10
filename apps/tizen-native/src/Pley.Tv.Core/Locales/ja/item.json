@@ -17,9 +17,9 @@
   },
   "credits": {
     "directedBy": "監督",
-    "createdBy": "制作",
+    "createdBy": "クリエイター",
     "starring": "出演",
-    "partOf": "{{collection}}の一部"
+    "partOf": "{{collection}}に収録"
   },
   "rows": {
     "extras": "特典映像",
@@ -35,7 +35,7 @@
   },
   "roles": {
     "actor": "出演",
-    "creator": "制作",
+    "creator": "クリエイター",
     "director": "監督",
     "writer": "脚本",
     "producer": "プロデューサー",
@@ -51,7 +51,7 @@
     "mediaInfoHint": "各ファイルの映像、音声、字幕ストリーム",
     "mediaInfoOpen": "開いています",
     "mediaInfoClosed": "閉じています",
-    "createdBy": "制作",
+    "createdBy": "クリエイター",
     "directors_other": "監督",
     "writers_other": "脚本",
     "andMore_other": "他{{count}}人",

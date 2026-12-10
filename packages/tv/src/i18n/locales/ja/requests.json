@@ -165,7 +165,7 @@
     "stopFollowing": "フォローをやめる",
     "tellMeToo": "自分にも知らせる",
     "requestMoreSeasons": "他のシーズンをリクエスト",
-    "overview": "概要"
+    "overview": "あらすじ"
   },
   "askedAlready": "すでに他のユーザーがリクエストしています。",
   "signInAgain": {
@@ -209,7 +209,7 @@
     "all": "すべて",
     "attention": "要対応",
     "statuses": {
-      "pending": "保留中",
+      "pending": "承認待ち",
       "approved": "承認済み",
       "available": "視聴可能",
       "declined": "拒否済み",

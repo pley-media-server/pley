@@ -32,7 +32,7 @@
     <string name="remote_stop">停止</string>
     <string name="remote_stop_on">%1$sで停止</string>
     <string name="remote_stop_confirm">%1$sでの再生を停止しますか？</string>
-    <string name="remote_position">%2$s中%1$s</string>
+    <string name="remote_position">%1$s / %2$s</string>
     <string name="remote_skip_intro">オープニングをスキップ</string>
     <string name="remote_skip_credits">クレジットをスキップ</string>
     <string name="remote_skip_intro_on">%1$sでオープニングをスキップ</string>
@@ -58,7 +58,7 @@
     <string name="play_on_live">他のデバイスで視聴…</string>
     <string name="play_on_shuffle">他のデバイスでシャッフル再生…</string>
     <string name="play_on_shuffle_switch">シャッフル再生</string>
-    <string name="play_on_gone">%1$sはもうオンになっていません。</string>
+    <string name="play_on_gone">%1$sはもう接続されていません。</string>
     <string name="play_on_cant">%1$sではそれを再生できません。</string>
     <string name="play_on_pin_title">PINを入力</string>
     <string name="play_on_pin_body">%1$sが%2$sのプロフィールからあなたのプロフィールに切り替わります。</string>

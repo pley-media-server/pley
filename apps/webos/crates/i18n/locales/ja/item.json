@@ -18,9 +18,9 @@
   },
   "credits": {
     "directedBy": "監督",
-    "createdBy": "制作",
+    "createdBy": "クリエイター",
     "starring": "出演",
-    "partOf": "{{collection}}の一部"
+    "partOf": "{{collection}}に収録"
   },
   "rows": {
     "episodes": "エピソード",
@@ -40,7 +40,7 @@
   },
   "roles": {
     "actor": "出演",
-    "creator": "制作",
+    "creator": "クリエイター",
     "director": "監督",
     "writer": "脚本",
     "producer": "プロデューサー",
@@ -56,7 +56,7 @@
     "versionNumber": "バージョン{{number}}",
     "mediaInfo": "メディア情報",
     "mediaInfoHint": "各ファイルの映像、音声、字幕ストリーム",
-    "createdBy": "制作",
+    "createdBy": "クリエイター",
     "directors_other": "監督",
     "writers_other": "脚本",
     "andMore_other": "他{{count}}人",

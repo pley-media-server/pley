@@ -152,7 +152,7 @@
     "codecString": "コーデック文字列",
     "dropped": "ドロップ",
     "droppedFrames": "ドロップフレーム",
-    "droppedOf": "{{frames}}中{{dropped}}",
+    "droppedOf": "{{dropped}} / {{frames}}",
     "buffer": "バッファー",
     "ahead": "{{seconds}}秒先まで",
     "bufferedAhead": "先読み済み",

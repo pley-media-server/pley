@@ -873,7 +873,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@の%2$@はすぐに停止します。"
+            "value" : "%2$@の%1$@はすぐに停止します。"
           }
         },
         "pl" : {
@@ -7851,7 +7851,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に追加"
+            "value" : "%@を追加しました"
           }
         },
         "pl" : {
@@ -34778,7 +34778,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全年齢向けの作品のみ（全世界のレーティングから判断）。"
+            "value" : "全年齢向けの作品のみ（各国のレーティングから判断）。"
           }
         },
         "pl" : {
@@ -34831,7 +34831,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@など、全年齢向けの作品のみ（全世界の制度）。"
+            "value" : "%@など、全年齢向けの作品のみ（国を問わず）。"
           }
         },
         "pl" : {
@@ -34884,7 +34884,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld歳に適した作品（全世界のレーティングから判断）。"
+            "value" : "%lld歳に適した作品（各国のレーティングから判断）。"
           }
         },
         "pl" : {
@@ -34937,7 +34937,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld歳に適した作品：%@と、それより穏やかなレーティング（全世界の制度）。"
+            "value" : "%lld歳に適した作品：%@と、それより制限の緩いレーティング（国を問わず）。"
           }
         },
         "pl" : {
@@ -36368,7 +36368,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@まで（誕生日から%lld歳）"
+            "value" : "%@まで（誕生日に基づき%lld歳）"
           }
         },
         "pl" : {
@@ -36474,7 +36474,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld歳まで（誕生日から）"
+            "value" : "%lld歳まで（誕生日に基づく）"
           }
         },
         "pl" : {
@@ -39158,7 +39158,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今"
+            "value" : "現在"
           }
         },
         "pl" : {

@@ -21,7 +21,7 @@
     <string name="format_spoken_left">残り%1$s</string>
 
     <string name="format_never">なし</string>
-    <string name="format_now">今</string>
+    <string name="format_now">たった今</string>
     <string name="format_this_minute">1分以内</string>
     <string name="format_this_hour">1時間以内</string>
     <string name="format_today">今日</string>
@@ -97,7 +97,7 @@
     </plurals>
     <string name="format_watched">視聴済み</string>
     <plurals name="format_unwatched">
-        <item quantity="other">未視聴%1$d件</item>
+        <item quantity="other">未視聴%1$d話</item>
     </plurals>
     <string name="format_finished">聴き終わり</string>
 

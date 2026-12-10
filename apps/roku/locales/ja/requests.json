@@ -192,7 +192,7 @@
     "tabs": {
       "attention": "要対応",
       "all": "すべて",
-      "pending": "保留中",
+      "pending": "承認待ち",
       "approved": "承認済み",
       "available": "視聴可能",
       "declined": "拒否済み",

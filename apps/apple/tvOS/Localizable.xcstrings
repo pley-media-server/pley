@@ -6865,7 +6865,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新作"
+            "value" : "初回"
           }
         },
         "pl" : {
@@ -8826,7 +8826,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@の一部"
+            "value" : "%@に収録"
           }
         },
         "pl" : {
@@ -9568,7 +9568,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生：映画とテレビ"
+            "value" : "内容：映画とテレビ番組"
           }
         },
         "pl" : {
@@ -9621,7 +9621,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生：音楽"
+            "value" : "内容：音楽"
           }
         },
         "pl" : {
@@ -13596,7 +13596,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバーのライブラリ順序を使用"
+            "value" : "サーバーの並び順を使う"
           }
         },
         "pl" : {

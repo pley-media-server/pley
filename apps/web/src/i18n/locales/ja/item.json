@@ -61,7 +61,7 @@
     "plays": "再生回数"
   },
   "crew": {
-    "creator_other": "制作",
+    "creator_other": "クリエイター",
     "director_other": "監督",
     "writer_other": "脚本",
     "more_other": "他{{count}}人"
@@ -392,11 +392,11 @@
     "parts": "パート",
     "chapters": "チャプター",
     "heard": "聴き終わり",
-    "markListened": "聴いたことにする",
-    "markUnlistened": "未聴にする",
+    "markListened": "聴き終わりにする",
+    "markUnlistened": "聴き終わりを取り消す",
     "listened": "聴いた",
     "unlistened": "未聴",
-    "percentListened": "{{percent}}聴きました"
+    "percentListened": "{{percent}}聴取済み"
   },
   "categories": {
     "manage": "カテゴリー",

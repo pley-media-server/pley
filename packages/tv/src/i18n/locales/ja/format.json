@@ -49,7 +49,7 @@
     "hoursAgo_other": "{{count}}時間前",
     "yesterday": "昨日",
     "daysAgo_other": "{{count}}日前",
-    "now": "まもなく",
+    "now": "今すぐ",
     "inMinutes": "{{n}}分後",
     "inHours_other": "{{count}}時間後",
     "inDays_other": "{{count}}日後",

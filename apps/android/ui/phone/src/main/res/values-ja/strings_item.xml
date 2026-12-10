@@ -15,7 +15,7 @@
     <string name="item_play_named">%1$sを再生</string>
 
     <string name="item_your_rating">あなたの評価</string>
-    <string name="item_part_of">%1$sの一部</string>
+    <string name="item_part_of">%1$sに収録</string>
     <string name="item_read_more">もっと見る</string>
     <string name="item_read_less">閉じる</string>
     <string name="item_version">バージョン</string>
@@ -38,7 +38,7 @@
         <item quantity="other">（%1$dバージョン）</item>
     </plurals>
 
-    <string name="item_created_by">制作</string>
+    <string name="item_created_by">クリエイター</string>
     <string name="item_director">監督</string>
     <string name="item_directors">監督</string>
     <string name="item_writer">脚本</string>

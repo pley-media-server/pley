@@ -168,7 +168,7 @@
     "fps": "{{fps}} fps",
     "currentBitrate": "現在のビットレート",
     "droppedFrames": "ドロップフレーム",
-    "framesOf": "{{frames}}中{{dropped}}",
+    "framesOf": "{{dropped}} / {{frames}}",
     "bufferedAhead": "先読み済み",
     "seconds": "{{seconds}}秒",
     "stalls": "停止回数",

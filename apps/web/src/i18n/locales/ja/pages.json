@@ -157,7 +157,7 @@
   "twoStep": {
     "title": "2段階サインイン",
     "intro": "パスワードの後に、スマートフォンの認証アプリのコードを求めます。パスワードだけではアカウントにサインインできなくなります。",
-    "setUp": "設定",
+    "setUp": "設定する",
     "onSince": "{{date}}からオン：サインインにはパスワードと認証アプリのコードが必要です。",
     "required": "このサーバーでは必須のため、オンのままです。",
     "noCodesLeft": "回復コードが残っていません。スマートフォンをなくしても締め出されないように、新しいコードを作成してください。",
@@ -185,7 +185,7 @@
   "account": {
     "title": "アカウント",
     "nav": {
-      "profile": "個人情報とセキュリティ",
+      "profile": "プロフィールとセキュリティ",
       "appearance": "外観",
       "language": "言語",
       "history": "視聴履歴"
@@ -312,7 +312,7 @@
     "devices": {
       "title": "デバイス",
       "signedOutOthers": "他のデバイスからサインアウトしました",
-      "signOutOthers": "他のすべてからサインアウト",
+      "signOutOthers": "他のすべてのデバイスからサインアウト",
       "thisDevice": "このデバイス",
       "activeNow": "現在アクティブ",
       "lastActive": "最終アクティブ：{{when}}",
@@ -545,7 +545,7 @@
     "documentTitle": "キャスト・スタッフ",
     "roles": {
       "actor": "出演",
-      "creator": "制作",
+      "creator": "クリエイター",
       "director": "監督",
       "writer": "脚本",
       "producer": "プロデューサー"
@@ -586,7 +586,7 @@
     "title": "このフィルターを保存",
     "describe": "{{filters}}。ライブラリに合わせて自動で更新されます。",
     "titleField": "タイトル",
-    "saveAs": "保存形式",
+    "saveAs": "保存の種類",
     "targets": {
       "playlist": {
         "label": "スマートプレイリスト",

@@ -27,8 +27,8 @@
     <string name="player_lock">ロック</string>
     <string name="player_unlock">ロック解除</string>
     <string name="player_next_episode">次のエピソード</string>
-    <string name="player_fit">全体</string>
-    <string name="player_fill">画面に合わせる</string>
+    <string name="player_fit">全体表示</string>
+    <string name="player_fill">画面いっぱい</string>
     <string name="player_zoom">ズーム</string>
     <string name="player_fit_hint">映像全体を表示</string>
     <string name="player_fill_hint">画面いっぱいに表示</string>
@@ -72,7 +72,7 @@
     <string name="player_details_frame_rate">%1$s fps</string>
     <string name="player_details_display">ディスプレイ</string>
     <string name="player_details_dropped">ドロップフレーム</string>
-    <string name="player_details_dropped_of">%2$d中%1$d</string>
+    <string name="player_details_dropped_of">%1$d / %2$d</string>
     <string name="player_details_audio_out">音声出力</string>
     <plurals name="player_details_channels">
         <item quantity="other">%1$dch</item>

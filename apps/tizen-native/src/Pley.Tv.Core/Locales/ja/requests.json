@@ -39,7 +39,7 @@
     "failed": "この作品を読み込めませんでした",
     "seasons": "シーズン",
     "cast": "キャスト",
-    "overview": "概要"
+    "overview": "あらすじ"
   },
   "kind": {
     "movie": "映画",
@@ -173,7 +173,7 @@
     "views": {
       "attention": "要対応",
       "all": "すべて",
-      "pending": "保留中",
+      "pending": "承認待ち",
       "approved": "承認済み",
       "available": "視聴可能",
       "declined": "拒否済み",

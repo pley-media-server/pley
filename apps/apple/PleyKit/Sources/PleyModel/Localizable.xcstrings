@@ -926,7 +926,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はもうオンになっていません"
+            "value" : "%@はもう接続されていません"
           }
         },
         "pl" : {
@@ -8498,7 +8498,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "制作"
+            "value" : "クリエイター"
           }
         },
         "pl" : {
@@ -8551,7 +8551,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "制作"
+            "value" : "クリエイター"
           }
         },
         "pl" : {
@@ -13321,7 +13321,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保留中"
+            "value" : "承認待ち"
           }
         },
         "pl" : {
@@ -15946,7 +15946,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シーズン%@とスペシャル"
+            "value" : "シーズン%@と特別編"
           }
         },
         "pl" : {
@@ -16158,7 +16158,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シーズン%@とスペシャル"
+            "value" : "シーズン%@と特別編"
           }
         },
         "pl" : {
@@ -22858,7 +22858,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今"
+            "value" : "たった今"
           }
         },
         "pl" : {

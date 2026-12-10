@@ -449,7 +449,7 @@
       "removePath": "{{path}}を削除",
       "typePath": "…またはフォルダーのパスを入力",
       "folderPath": "フォルダーのパス",
-      "layout": "おすすめの構成：<path>{{layout}}</path>",
+      "layout": "推奨の構成：<path>{{layout}}</path>",
       "tmdbCollections": "TMDBからコレクションを作成",
       "tmdbCollectionsHint": "TMDBのコレクションに沿って映画をまとめます。Kometaなど外部ツールでコレクションを管理している場合はオフにしてください。",
       "tmdbCollectionsOffTitle": "TMDBのコレクションを削除しますか？",
@@ -568,7 +568,7 @@
       "active": "有効"
     },
     "days_other": "{{count}}日",
-    "never": "なし",
+    "never": "無期限",
     "signUpsLeft_other": "残り{{count, number}}人登録可能",
     "expires": "有効期限：{{when}}",
     "expired": "期限切れ：{{when}}",
@@ -929,7 +929,7 @@
       "leftOver_other": "プロフィールに保存できるラベルは120文字以内で50件までです。次のラベルは除外されます：{{labels}}",
       "notKept": "PleyはPlexの次のルールを保持できないため、代わりにより多くを非表示にします：",
       "pin": "PlexのPIN",
-      "pinHint": "すでにPINがない限り、Pleyのプロフィールにも同じPINが設定されます。空欄の場合は、あなたが設定するまでPINはありません。"
+      "pinHint": "Pleyのプロフィールにも同じPINが設定されます（すでにPINがある場合を除く）。空欄の場合は、あなたが設定するまでPINはありません。"
     },
     "bring": {
       "title": "移行するもの",

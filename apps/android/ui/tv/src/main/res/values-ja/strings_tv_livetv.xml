@@ -41,7 +41,7 @@
     <string name="tv_livetv_tomorrow">明日</string>
     <string name="tv_livetv_yesterday">昨日</string>
     <string name="tv_livetv_badge_live">ライブ</string>
-    <string name="tv_livetv_badge_new">新作</string>
+    <string name="tv_livetv_badge_new">初回</string>
     <string name="tv_livetv_on_now">放送中</string>
 
     <string name="tv_livetv_watch_now">今すぐ視聴</string>

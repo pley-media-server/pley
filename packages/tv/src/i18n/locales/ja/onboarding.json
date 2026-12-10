@@ -37,7 +37,7 @@
   },
   "link": {
     "title": "Pleyにサインイン",
-    "twoStepRequired": "このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定されます。",
+    "twoStepRequired": "このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定します。",
     "changeServer": "サーバーを変更",
     "approveTitle": "スマートフォンで承認",
     "approveIntro": "{{name}}のプロフィールにはパスワードが必要です。Pleyにサインインしているスマートフォンでこのコードを承認し、そこで{{name}}を選んでください。",
@@ -50,7 +50,7 @@
     "declined": "リクエストが拒否されました",
     "expired": "コードの有効期限が切れました。OKを押すと新しいコードを取得します",
     "scan": "スマートフォンでコードをスキャン",
-    "goTo": "または<address>{{address}}</address>を開いて",
+    "goTo": "または<address>{{address}}</address>にアクセスして",
     "enterCode": "このコードを入力",
     "codeLabel": "コード：{{code}}",
     "newCode": "新しいコードを取得",

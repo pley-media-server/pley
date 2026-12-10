@@ -155,7 +155,7 @@
     <string name="requests_decline_reason_hint">リクエストした人に表示されます。</string>
 
     <string name="requests_filter_all">すべて</string>
-    <string name="requests_filter_pending">保留中</string>
+    <string name="requests_filter_pending">承認待ち</string>
     <string name="requests_filter_approved">承認済み</string>
     <string name="requests_filter_available">視聴可能</string>
     <string name="requests_filter_declined">拒否済み</string>
@@ -198,8 +198,8 @@
 
     <string name="requests_season">シーズン%1$s</string>
     <string name="requests_seasons">シーズン%1$s</string>
-    <string name="requests_season_and_specials">シーズン%1$sとスペシャル</string>
-    <string name="requests_seasons_and_specials">シーズン%1$sとスペシャル</string>
+    <string name="requests_season_and_specials">シーズン%1$sと特別編</string>
+    <string name="requests_seasons_and_specials">シーズン%1$sと特別編</string>
     <string name="requests_specials">特別編</string>
 
     <string name="requests_off_title">リクエストはオフです</string>

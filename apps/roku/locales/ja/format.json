@@ -34,7 +34,7 @@
     "anyHdr": "すべてのHDR"
   },
   "time": {
-    "now": "今",
+    "now": "たった今",
     "minutesAgo": "{{n}}分前",
     "hoursAgo_other": "{{count}}時間前",
     "yesterday": "昨日",
