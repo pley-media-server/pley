@@ -343,10 +343,12 @@ impl MediaStream {
     /// The video's bits per component: as probed, else for HEVC, the one
     /// codec the start-up tests decode in 10 bits as a key of its own
     /// (`hevc10`): 12 or 10 where its profile names them (`Main 10`), 10
-    /// for HDR, which HDR10, HLG and Dolby Vision are in at least. ffprobe
-    /// says neither the pixel format nor the depth of a stream whose
-    /// decoder it couldn't open, and 10-bit HEVC taken for 8-bit matches
-    /// no 10-bit start-up test. `Rext` names no depth (12 bits, or 4:2:2).
+    /// for HDR with no profile either, which HDR10, HLG and Dolby Vision
+    /// are in at least. ffprobe says neither the pixel format nor the depth
+    /// of a stream whose decoder it couldn't open, and 10-bit HEVC taken
+    /// for 8-bit matches no 10-bit start-up test. A profile that names no
+    /// depth stands: `Main` is 8 bits whatever the tags say, and `Rext` is
+    /// 12 bits, or 4:2:2.
     pub fn video_bit_depth(&self) -> Option<i64> {
         if self.bit_depth.is_some() || self.codec != "hevc" {
             return self.bit_depth;
@@ -356,7 +358,7 @@ impl MediaStream {
             || matches!(self.color_transfer.as_deref(), Some("smpte2084" | "arib-std-b67"));
         if profile.contains("12") {
             Some(12)
-        } else if profile.contains("10") || (hdr && profile != "Rext") {
+        } else if profile.contains("10") || (hdr && profile.is_empty()) {
             Some(10)
         } else {
             None
@@ -2035,7 +2037,9 @@ mod tests {
         assert_eq!(stream(Some("Main 10"), DynamicRange::Sdr, None).decode_key(), "hevc10");
         assert_eq!(stream(Some("Main"), DynamicRange::Sdr, Some("bt709")).decode_key(), "hevc");
         assert_eq!(stream(Some("Main 12"), DynamicRange::Hdr10, None).decode_key(), "hevc-12");
-        // Rext is 12 bits or 4:2:2: no guess.
+        // A profile that names no depth stands: Main is 8 bits whatever the
+        // tags say, and Rext is 12 bits or 4:2:2.
+        assert_eq!(stream(Some("Main"), DynamicRange::Hdr10, Some("smpte2084")).decode_key(), "hevc");
         assert_eq!(stream(Some("Rext"), DynamicRange::Hdr10, None).video_bit_depth(), None);
         let probed = MediaStream { bit_depth: Some(8), ..stream(None, DynamicRange::Hdr10, None) };
         assert_eq!(probed.decode_key(), "hevc", "the probe's depth stands");
