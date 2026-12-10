@@ -8,6 +8,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Japanese (日本語).
+
+### Fixed
+
+- An error shown alone in Chinese ends with "。", not ".".
+
 ## [0.1.27] - 2026-12-10
 
 ### Added

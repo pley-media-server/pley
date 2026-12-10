@@ -30,6 +30,9 @@ class LanguageTest {
         assertEquals(Language.Turkish, Language.of("tr"))
         assertEquals(Language.Turkish, Language.of("tr-TR"))
         assertEquals(Language.Turkish, Language.of("TR_tr"))
+        assertEquals(Language.Japanese, Language.of("ja"))
+        assertEquals(Language.Japanese, Language.of("ja-JP"))
+        assertEquals(Language.Japanese, Language.of("ja_JP"))
         assertNull(Language.of("it"))
         assertNull(Language.of("français"))
         assertNull(Language.of(""))
@@ -73,6 +76,7 @@ class LanguageTest {
         assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("zh-Hant"))))
         assertEquals(Language.Polish, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("pl-PL"), Locale.US)))
         assertEquals(Language.Turkish, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("tr-TR"), Locale.US)))
+        assertEquals(Language.Japanese, Language.ofDevice(listOf(Locale.ITALY, Locale.JAPAN, Locale.US)))
         assertNull(Language.ofDevice(italian))
     }
 
@@ -94,6 +98,8 @@ class LanguageTest {
         assertEquals(Locale.forLanguageTag("pl-PL"), Language.localeOf(Language.Polish, listOf(Locale.forLanguageTag("pl-PL"))))
         assertEquals(Locale.forLanguageTag("tr"), Language.localeOf(Language.Turkish, device))
         assertEquals(Locale.forLanguageTag("tr-TR"), Language.localeOf(Language.Turkish, listOf(Locale.forLanguageTag("tr-TR"))))
+        assertEquals(Locale.forLanguageTag("ja"), Language.localeOf(Language.Japanese, device))
+        assertEquals(Locale.JAPAN, Language.localeOf(Language.Japanese, listOf(Locale.JAPAN)))
     }
 
     @Test

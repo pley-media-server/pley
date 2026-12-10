@@ -626,6 +626,13 @@ class MusicLibraryTest {
         assertEquals("Yol Şarkıları", playlistNamed("Yol Şarkıları isimli oynatma listemi"))
         assertEquals("Night Drive", playlistNamed("Night Drive Çalma Listesi"))
         assertEquals("road trip", playlistNamed("road trip playlistimi"))
+        // Japanese writes no space, and says the name before the word, or after it.
+        assertEquals("Night Drive", playlistNamed("Night Driveのプレイリスト"))
+        assertEquals("夜のドライブ", playlistNamed("夜のドライブというプレイリスト"))
+        assertEquals("夜のドライブ", playlistNamed("「夜のドライブ」のプレイリスト"))
+        assertEquals("road trip", playlistNamed("road trip プレイリスト"))
+        assertEquals("Night Drive", playlistNamed("プレイリスト Night Drive"))
+        assertNull(playlistNamed("プレイリスト"))
         // Not a playlist said: nothing to take from it, a name with the word inside it included.
         assertNull(playlistNamed("Night Drive"))
         assertNull(playlistNamed("Setlists"))

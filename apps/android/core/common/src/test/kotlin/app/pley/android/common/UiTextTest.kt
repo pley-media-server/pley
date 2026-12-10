@@ -47,6 +47,17 @@ class UiTextTest {
     }
 
     @Test
+    fun aSentenceInJapaneseOrChineseEndsWithItsOwnFullStop() {
+        val nothing = UiText.Sentence(UiText.res(R.string.error_nothing_answers))
+        assertEquals("応答がありません。", nothing.resolve(inLanguage("ja")))
+        assertEquals("没有响应。", nothing.resolve(inLanguage("zh-CN")))
+        assertEquals("サーバーへの接続に失敗しました。", asSentence("サーバーへの接続に失敗しました", Locale.JAPAN))
+        // One that has its full stop already keeps it.
+        assertEquals("問題が発生しました。", asSentence("問題が発生しました。", Locale.JAPAN))
+        assertEquals("Nothing answers there.", nothing.resolve(english))
+    }
+
+    @Test
     fun anErrorSaysTheAppsWordsOrTheServersAsTheyAre() {
         val written = object : IOException("you were signed out: sign in again"), UserFacing {}
         assertEquals(UiText.raw("you were signed out: sign in again"), errorText(written))

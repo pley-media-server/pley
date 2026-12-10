@@ -913,14 +913,18 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 
 /**
  * The name in a request that says it is a playlist, as people put it in
- * English, French, Spanish, German, Polish and Turkish ("my Night Drive
- * playlist", "la playlist Night Drive", "mi lista Night Drive", "moją
- * playlistę Night Drive", "meine Playlist Night Drive", "Night Drive adlı
- * çalma listemi"); `null` when [said] doesn't.
+ * English, French, Spanish, German, Polish, Turkish and Japanese ("my
+ * Night Drive playlist", "la playlist Night Drive", "mi lista Night Drive",
+ * "moją playlistę Night Drive", "meine Playlist Night Drive", "Night Drive
+ * adlı çalma listemi", "Night Driveのプレイリスト"); `null` when [said]
+ * doesn't.
  */
 internal fun playlistNamed(said: String): String? {
-    val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return null
-    return (found.groupValues[1].ifEmpty { found.groupValues[2] }).trim().takeIf { it.isNotEmpty() }
+    val words = said.trim()
+    val found = PLAYLIST_SAID.matchEntire(words) ?: PLAYLIST_SAID_JAPANESE.matchEntire(words) ?: return null
+    val name = (found.groupValues[1].ifEmpty { found.groupValues[2] }).trim()
+    // Japanese may quote the name: 「Night Drive」のプレイリスト.
+    return name.removeSurrounding("「", "」").trim().takeIf { it.isNotEmpty() }
 }
 
 /**
@@ -940,3 +944,10 @@ private val PLAYLIST_SAID = Regex(
     "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?) (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),
 )
+
+/**
+ * Japanese writes no space between words: the name comes before the word,
+ * with "の" or "という" ("called") or nothing between them
+ * ("Night Driveのプレイリスト"), or after it ("プレイリスト Night Drive").
+ */
+private val PLAYLIST_SAID_JAPANESE = Regex("^(?:プレイリスト\\s*(.+)|(.+?)\\s*(?:という|の)?\\s*プレイリスト)$")
