@@ -489,10 +489,34 @@ jobs:
             fi
           done
           test -s pley-ffmpeg/LICENSE.txt && test -s pley-ffmpeg/source/configuration.txt
+          grep -q 'Version 3' pley-ffmpeg/LICENSE.txt || { echo "::error::MoltenVK's license asks for the GPL's version 3"; exit 1; }
           filters=$(pley-ffmpeg/bin/ffmpeg -hide_banner -filters)
-          for f in tonemap_videotoolbox overlay_videotoolbox subtitles_videotoolbox tonemap_lut tonemapx subtitles; do
+          for f in tonemap_videotoolbox overlay_videotoolbox subtitles_videotoolbox tonemap_lut tonemapx subtitles libplacebo; do
             grep -q " $f " <<< "$filters" || { echo "::error::no $f"; exit 1; }
           done
+          # The libplacebo options the transcoder takes where they are.
+          options=$(pley-ffmpeg/bin/ffmpeg -hide_banner -h filter=libplacebo)
+          for o in shader_cache fallback_peak; do
+            grep -q "^ *$o " <<< "$options" || { echo "::error::libplacebo has no $o"; exit 1; }
+          done
+      # libplacebo through MoltenVK on the runner's GPU, a virtual machine's:
+      # what happens is shown, not taken as the build's result. Then the
+      # time ffprobe takes to start, which every scan runs.
+      - name: Try libplacebo
+        continue-on-error: true
+        run: |
+          # Each run, whatever the one before did.
+          set +e +o pipefail
+          ff=pley-ffmpeg/bin/ffmpeg
+          hdr=format=yuv420p10le,setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc
+          sdr=format=yuv420p:colorspace=bt709:color_primaries=bt709:color_trc=bt709
+          "$ff" -hide_banner -v verbose -init_hw_device vulkan=vk -f lavfi -i nullsrc=d=0.1 -f null - 2>&1 | grep -i -m 40 vulkan
+          "$ff" -hide_banner -v error -benchmark -init_hw_device vulkan=vk -filter_hw_device vk \
+            -f lavfi -i testsrc2=s=3840x2160:r=24:d=5 -vf "$hdr,libplacebo=w=1920:h=1080:$sdr:tonemapping=bt.2390:peak_detect=0" -f null -
+          # Without a device of FFmpeg's: libplacebo makes its own.
+          "$ff" -hide_banner -v error -f lavfi -i testsrc2=s=640x360:d=1 -vf "$hdr,libplacebo=w=320:h=180:$sdr" -f null -
+          ls -l pley-ffmpeg/bin
+          time (for i in $(seq 50); do pley-ffmpeg/bin/ffprobe -version > /dev/null; done)
 
   synology-package:
     name: Synology package

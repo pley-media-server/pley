@@ -23,8 +23,9 @@ for three places:
   `ghcr.io/pley-media-server/pley-ffmpeg-windows:<tag>`. Releases' Windows
   archives carry it in `ffmpeg\`, and their installers too.
 - **macOS** ([macos/build.sh](macos/build.sh)): `ffmpeg` and `ffprobe`
-  for Apple silicon, built on a Mac with their libraries built in, so they
-  need nothing but macOS 12 or later. They come in the same folder as the
+  for Apple silicon, built on a Mac with their libraries built in, libplacebo
+  on MoltenVK (Vulkan on Metal) among them, so they need nothing but macOS
+  12 or later. They come in the same folder as the
   Windows build's (`bin`, the license, a [README](macos/README.txt) and
   `source`), published as `ghcr.io/pley-media-server/pley-ffmpeg-macos:<tag>`.
   Releases' Mac app and arm64 archive carry it beside the transcoder, which
@@ -155,14 +156,24 @@ libraries, and writes the folder out:
 makes an archive and an installer with it
 ([../windows/README.md](../windows/README.md)).
 
-The macOS build runs on a Mac with Apple silicon. It needs Xcode's command
-line tools with the Metal toolchain (`xcodebuild -downloadComponent
-MetalToolchain`), and nasm, pkg-config, meson, ninja, CMake, autoconf,
-automake and libtool, from Homebrew. It builds the same FFmpeg as the
-Docker image's, and its libraries (x264, x265, SVT-AV1, libvpx, dav1d,
-LAME, Opus, FreeType, FriBidi, HarfBuzz, libass, zimg, Chromaprint) from
-their release sources, each checked against the hash in the script, then
-checks that the programs load nothing but macOS's own libraries. libass
+The macOS build runs on a Mac with Apple silicon. It needs Xcode, with the
+Metal toolchain (`xcodebuild -downloadComponent MetalToolchain`), Python 3,
+and nasm, pkg-config, meson, ninja, CMake, autoconf, automake and libtool,
+from Homebrew. It builds the same FFmpeg as the Docker image's, and its
+libraries (x264, x265, SVT-AV1, libvpx, dav1d, LAME, Opus, FreeType,
+FriBidi, HarfBuzz, libass, zimg, Chromaprint, glslang, libplacebo,
+MoltenVK) from their sources, each checked against the hash in the script,
+then checks that the programs load nothing but macOS's own libraries.
+MoltenVK, Vulkan on Metal, is built from its release with the commits of
+its dependencies it names, and linked in (`--enable-vulkan-static`), so no
+Vulkan loader is looked for. It is under the Apache License 2.0, so this
+FFmpeg is GPLv3 (`--enable-version3`), like the Windows build. MoltenVK is
+1.4.1 or later, which doesn't run Apple's GPUs out of memory in host image
+copies. libplacebo is 7.387, newer than the Docker image's: it works around
+MoltenVK's timeline semaphores, which tear frames under load. glslang
+compiles its shaders, built without SPIR-V's optimizer,
+whose SPIRV-Tools MoltenVK has already: the build stops where MoltenVK
+and libplacebo or glslang define the same symbol. libass
 draws with Core Text, so fonts are the Mac's. SVT-AV1 and libvpx encode
 the AV1 and VP9 clips the transcoder's start-up tests decode, so that a
 Mac whose GPU decodes them (M3 and later for AV1) is found to. Its
