@@ -12,11 +12,27 @@ describes how they are made.
 
 - A movie's or show's page and Home's hero show its title logo when it
   has one.
+- Pley is also in Turkish, picked with the globe or under Settings →
+  Profile → Language.
+
+### Changed
+
+- When a seek in a video played as it is starts a new session instead,
+  the server's log says how the TV's player failed it.
 
 ### Fixed
 
+- A skip or a resume part way through a 4K HDR or Dolby Vision video
+  played as it is on a 2019 or older TV keeps the video's own sound
+  (Dolby, 5.1) where the TV's player can seek in it, rather than
+  converting it to stereo for the rest of the video.
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
+- Live TV no longer covers a channel's picture with the radio card when
+  the TV's player doesn't say how big the picture is.
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE"), and in Turkish a subtitle titled "İNGİLİZCE SDH" is listed
+  as "İngilizce – SDH".
 
 ## [0.1.21] - 2026-12-06
 

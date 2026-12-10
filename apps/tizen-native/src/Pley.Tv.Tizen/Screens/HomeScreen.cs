@@ -427,7 +427,7 @@ sealed class HomeScreen : ShellPage
         if (label != null)
         {
             // Why it is there, 12 dp above the title's first line (one line or two) or its logo.
-            var why = Text.Label(label.ToUpperInvariant(), PleyType.Label, new Color(PleyColors.Fg.R, PleyColors.Fg.G, PleyColors.Fg.B, 0.85f), width: TextColumn);
+            var why = Text.Label(Strings.Capitals(label), PleyType.Label, new Color(PleyColors.Fg.R, PleyColors.Fg.G, PleyColors.Fg.B, 0.85f), width: TextColumn);
             // The title calls only while it is drawn; the label goes with it.
             void Place() => why.PositionY = title.TopPx - Ui.Dp(12 + PleyType.Label.Line);
             Place();

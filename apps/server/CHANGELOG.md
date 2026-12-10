@@ -11,6 +11,20 @@ describes how they are made.
 
 ### Added
 
+- Turkish (`tr`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
+
+### Fixed
+
+- In the web app, Live TV's group search, and the one in Live TV's settings,
+  find a name with a dotted İ ("türkiye" finds "TÜRKİYE"), and in Turkish a
+  subtitle titled "İNGİLİZCE SDH" is listed as "İngilizce – SDH".
+
+## [0.1.24] - 2026-12-09
+
+### Added
+
 - Audiobook libraries sort by author, each author's books by series.
 - A movie's or show's page and Home's banner show its title logo when it
   has one; an administrator picks another with Choose title logo. Logos
@@ -30,6 +44,7 @@ describes how they are made.
   Watching, and Play resumes it where it was left.
 - Live TV channels keep playing past their first minute on LG TVs.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
+- A subtitle track or cover whose FFmpeg hangs is given up on when its time runs out, rather than never.
 
 ## [0.1.23] - 2026-12-06
 
@@ -1520,7 +1535,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03

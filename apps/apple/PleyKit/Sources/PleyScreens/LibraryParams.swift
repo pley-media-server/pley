@@ -47,6 +47,18 @@ public enum LibrarySort: String, CaseIterable, Hashable, Sendable {
     }
 }
 
+/// What a music library's Library tab lists: its artists, or all its albums.
+public enum MusicShows: String, CaseIterable, Hashable, Sendable {
+    case artists, albums
+
+    public var title: String {
+        switch self {
+        case .artists: localized("Artists")
+        case .albums: localized("Albums")
+        }
+    }
+}
+
 /// Up or down a listing.
 public enum SortOrder: String, Hashable, Sendable {
     case ascending = "asc"
@@ -61,17 +73,20 @@ public enum SortOrder: String, Hashable, Sendable {
 ///
 /// `order` `nil` is the sort's own order (`defaultOrder`); `watched` is the
 /// web's: `false` lists unwatched titles only, `true` watched ones, `nil` both.
+/// `shows` is a music library's: its artists, or its albums (`list=albums`).
 public struct LibraryParams: Hashable, Sendable {
     public var tab: LibraryTab
+    public var shows: MusicShows
     public var sort: LibrarySort
     public var order: SortOrder?
     public var watched: Bool?
     public var genre: String?
     public var year: Int?
 
-    public init(tab: LibraryTab = .library, sort: LibrarySort = .title, order: SortOrder? = nil,
-                watched: Bool? = nil, genre: String? = nil, year: Int? = nil) {
+    public init(tab: LibraryTab = .library, shows: MusicShows = .artists, sort: LibrarySort = .title,
+                order: SortOrder? = nil, watched: Bool? = nil, genre: String? = nil, year: Int? = nil) {
         self.tab = tab
+        self.shows = shows
         self.sort = sort
         self.order = order
         self.watched = watched
@@ -87,7 +102,8 @@ public struct LibraryParams: Hashable, Sendable {
 
     /// The listing as the server is asked for it.
     public var query: LibraryQuery {
-        LibraryQuery(sort: sort.rawValue, order: effectiveOrder.rawValue, watched: watched, genre: genre, year: year)
+        LibraryQuery(sort: sort.rawValue, order: effectiveOrder.rawValue, watched: watched, genre: genre, year: year,
+                     kind: shows == .albums ? "album" : nil)
     }
 
     /// Without any filter: "Clear filters".
@@ -107,6 +123,15 @@ public struct LibraryParams: Hashable, Sendable {
         return out
     }
 
+    /// Listing `shows`, by title: a sort one list has may not be the other's, as on the web.
+    public func showing(_ shows: MusicShows) -> LibraryParams {
+        var out = self
+        out.shows = shows
+        out.sort = .title
+        out.order = nil
+        return out
+    }
+
     /// The other order.
     public func flipped() -> LibraryParams {
         var out = self
@@ -116,10 +141,11 @@ public struct LibraryParams: Hashable, Sendable {
 
     /// What a library of `kind` can show: a sort it offers (else Title),
     /// and for music and audiobooks no filters, which they have none of on
-    /// the web, nor a Collections tab.
+    /// the web, nor a Collections tab. Only music lists albums.
     public func valid(for kind: LibraryKind) -> LibraryParams {
         var out = self
-        if !Self.sorts(for: kind).contains(sort) {
+        if kind != .music { out.shows = .artists }
+        if !Self.sorts(for: kind, shows: out.shows).contains(sort) {
             out.sort = .title
             out.order = nil
         }
@@ -137,6 +163,7 @@ public struct LibraryParams: Hashable, Sendable {
     public var queryString: String {
         var parts: [(String, String)] = []
         if tab != .library { parts.append(("tab", tab.rawValue)) }
+        if shows != .artists { parts.append(("list", shows.rawValue)) }
         if sort != .title { parts.append(("sort", sort.rawValue)) }
         if let order, order != Self.defaultOrder(sort) { parts.append(("order", order.rawValue)) }
         if let watched { parts.append(("watched", watched ? "true" : "false")) }
@@ -145,9 +172,11 @@ public struct LibraryParams: Hashable, Sendable {
         return parts.map { "\($0.0)=\(Self.encode($0.1))" }.joined(separator: "&")
     }
 
-    /// Sorts each kind of library offers, in the web's order.
-    public static func sorts(for kind: LibraryKind) -> [LibrarySort] {
-        switch kind {
+    /// Sorts each kind of library offers, in the web's order; a music
+    /// library's albums have their own.
+    public static func sorts(for kind: LibraryKind, shows: MusicShows = .artists) -> [LibrarySort] {
+        if kind == .music, shows == .albums { return [.title, .year, .added, .userRating, .lastPlayed] }
+        return switch kind {
         case .music: [.title, .added, .userRating, .lastPlayed]
         case .audiobooks: [.title, .author, .year, .added]
         case .shows: [.title, .year, .added, .rating, .userRating, .release, .lastPlayed, .bitrate]
@@ -176,6 +205,7 @@ public struct LibraryParams: Hashable, Sendable {
         }
         return LibraryParams(
             tab: values["tab"].flatMap(LibraryTab.init(rawValue:)) ?? tab,
+            shows: values["list"].flatMap(MusicShows.init(rawValue:)) ?? .artists,
             sort: values["sort"].flatMap(LibrarySort.init(rawValue:)) ?? .title,
             order: values["order"].flatMap(SortOrder.init(rawValue:)),
             watched: values["watched"] == "true" ? true : values["watched"] == "false" ? false : nil,

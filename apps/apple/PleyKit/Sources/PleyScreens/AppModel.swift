@@ -1313,7 +1313,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// Plays what a remote cast here as this device's own Play does on its
     /// page (docs/APPLE.md, Remote control): a movie or an episode where
     /// Play starts it (at `startMs` when the remote gave one, with the
-    /// tracks it picked), a show or a season its next episode, a track its
+    /// tracks it picked), a show or a season its next episode, or shuffled
+    /// its episodes in a random order, a track its
     /// album from it, an album, an artist or a playlist what it holds, in
     /// order or shuffled, and a channel live (the live player open tunes
     /// it). What plays is replaced, and "Playing from …" says where it came
@@ -1353,6 +1354,11 @@ public final class AppModel: ObservableObject, SnapshotCache {
                                           subtitleIndex: target.subtitleIndex)
                 openCast(.video(request), saying: said)
             case .show, .season:
+                // Shuffled: its episodes in a random order, as its page's Shuffle; a server that
+                // can't shuffle plays its next episode.
+                if target.shuffle, let request = await ItemModel.shuffle(id, api: api) {
+                    return openCast(.video(request), saying: said)
+                }
                 guard let next = try? await api.onDeck(id) else { return }
                 openCast(.video(PlayRequest(itemId: next.id)), saying: said)
             case .track:
@@ -1967,11 +1973,12 @@ public func describe(_ error: any Error) -> String {
 }
 
 /// `text` as a sentence: a capital first, a full stop last. The app's own
-/// texts come in lower case without one, as the Android app's do.
-public func asSentence(_ text: String) -> String {
+/// texts come in lower case without one, as the Android app's do. The
+/// capital is the language shown's: Turkish writes "i" as "İ".
+public func asSentence(_ text: String, locale: Locale = ShownLanguage.locale) -> String {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let first = trimmed.first else { return trimmed }
-    let capital = first.uppercased() + trimmed.dropFirst()
+    let capital = String(first).uppercased(with: locale) + trimmed.dropFirst()
     return ".…!?".contains(capital.last!) ? capital : capital + "."
 }
 

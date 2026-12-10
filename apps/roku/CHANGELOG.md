@@ -12,6 +12,15 @@ describes how they are made.
 
 - A movie's or show's page and Home's hero show its title logo when it
   has one, and an episode's its show's.
+- The app is in Turkish too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Turkish way.
+
+### Fixed
+
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+
+## [0.1.19] - 2026-12-09
 
 ### Fixed
 
@@ -832,7 +841,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28

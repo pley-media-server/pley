@@ -1852,7 +1852,7 @@ class Home(Screen):
         info["logo"] = self.logo.slot(self.hero)
         info["logo_late"] = self.logo.late
         label = self.featured[self.turn]["label"] if self.featured else ""
-        win.put(L.HOME_LABEL, label.upper())
+        win.put(L.HOME_LABEL, kodi.upper(label))
         win.visible(L.HOME_LABEL, bool(label))
         ids = {"title": L.HOME_TITLE, "logo": L.HOME_LOGO, "context": L.HOME_CONTEXT, "meta": L.HOME_META, "left": L.HOME_LEFT, "summary": L.HOME_SUMMARY}
         gaps = {"context": 20, "meta": 16, "left": 20, "summary": 20, "buttons": 40}

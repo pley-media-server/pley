@@ -191,7 +191,7 @@ public static class DateFormats
     /// <summary>
     /// A time of day: "21:05", "09:05" on a 24-hour clock; "9:05 PM", "12:30 AM" on a 12-hour one,
     /// with the AM and PM words of <paramref name="culture"/> (the language shown's without) in
-    /// the other languages, as the app wrote its times before ("下午9:05" in Chinese).
+    /// the other languages, as the app wrote its times before ("下午9:05" in Chinese, "ÖS 9:05" in Turkish).
     /// </summary>
     public static string Time(DateTime at, bool hours24, CultureInfo? culture = null)
     {
@@ -204,7 +204,13 @@ public static class DateFormats
         var c = culture ?? Strings.Culture;
         var mark = english ? null : am ? c.DateTimeFormat.AMDesignator : c.DateTimeFormat.PMDesignator;
         if (string.IsNullOrWhiteSpace(mark)) return $"{clock} {(am ? "AM" : "PM")}";
-        return c.TwoLetterISOLanguageName == "zh" ? mark + clock : $"{clock} {mark}";
+        return c.TwoLetterISOLanguageName switch
+        {
+            "zh" => mark + clock,
+            // Turkish writes the mark first, as CLDR's 12-hour time has it.
+            "tr" => $"{mark} {clock}",
+            _ => $"{clock} {mark}",
+        };
     }
 
     // ---- dates
@@ -231,6 +237,7 @@ public static class DateFormats
     /// Java's medium and long styles do for the languages people use: .NET has no medium style of
     /// its own. Spanish joins a day, a month written out and the year with "de": "12 de marzo de 2024".
     /// German writes the day with a period, and a comma after the weekday: "12. März 2024", "Sa., 1. Nov.".
+    /// Turkish puts the weekday last: "1 Kas Cmt".
     /// </summary>
     static string AutomaticIn(DateTime day, DateForm form, CultureInfo c)
     {
@@ -250,7 +257,7 @@ public static class DateFormats
         {
             DateForm.Long => !dayFirst ? "MMMM d, yyyy" : language == "es" ? "d 'de' MMMM 'de' yyyy" : "d MMMM yyyy",
             DateForm.Short => dayFirst ? "d MMM" : "MMM d",
-            DateForm.Weekday => dayFirst ? "ddd d MMM" : "ddd MMM d",
+            DateForm.Weekday => language == "tr" ? "d MMM ddd" : dayFirst ? "ddd d MMM" : "ddd MMM d",
             _ => dayFirst ? "d MMM yyyy" : "MMM d, yyyy",
         };
         return day.ToString(pattern, c);

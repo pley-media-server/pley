@@ -91,6 +91,7 @@ import app.pley.android.designsystem.image.TitleLogo
 import app.pley.android.designsystem.image.rememberTitleLogo
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.designsystem.text.asString
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.tile.QualityBadge
 import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.designsystem.tile.TileStyle
@@ -253,7 +254,7 @@ internal fun TvHomeHero(
                 Column {
                     if (label != null) {
                         BasicText(
-                            label.uppercase(),
+                            label.uppercase(shownLocale()),
                             style = PleyType.Tv.Label.copy(color = PleyColors.Fg.copy(alpha = 0.85f), letterSpacing = 3.sp),
                             maxLines = 1,
                         )
