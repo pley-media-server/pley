@@ -1917,6 +1917,33 @@ impl Plan {
         plan
     }
 
+    /// Whether NVIDIA's GPU or the Mac's lays this plan's subtitles on with
+    /// its own filter (`overlay_cuda`, `subtitles_cuda`,
+    /// `overlay_videotoolbox`, `subtitles_videotoolbox`), the frames never
+    /// leaving it.
+    pub fn burns_on_own_gpu(&self) -> bool {
+        self.burn.is_some()
+            && self
+                .video
+                .as_ref()
+                .is_some_and(|v| !v.copy && matches!(v.pipeline, Pipeline::Gpu(HwAccel::Nvenc | HwAccel::Videotoolbox)))
+    }
+
+    /// This plan with the CPU doing what NVIDIA's GPU or the Mac's did with
+    /// their own filters, where one failed on the video: tone mapping
+    /// ([`Plan::without_gpu_tonemapping`]) and laying the subtitles on
+    /// ([`Plan::burns_on_own_gpu`]). The frames come to memory for them and
+    /// go to the same encoder, as where the start-up tests had failed.
+    pub fn without_own_gpu_filters(&self) -> Plan {
+        let mut plan = self.without_gpu_tonemapping();
+        if plan.burns_on_own_gpu()
+            && let Some(v) = plan.video.as_mut()
+        {
+            v.pipeline = Pipeline::Software;
+        }
+        plan
+    }
+
     /// This plan with FFmpeg's decoder paired with the encoder in place of
     /// Quick Sync's own, where that one failed on the video
     /// ([`Plan::decodes_on_quick_sync`]): FFmpeg decodes on the CPU what
@@ -7667,6 +7694,19 @@ mod tests {
             "{args}"
         );
         assert!(!args.contains("-init_hw_device"), "{args}");
+        // Where its filter fails on the video, the CPU lays them on, as
+        // where the start-up tests had failed: NVIDIA's decoder and encoder
+        // kept, the frames through memory.
+        for req in [&pictures, &text] {
+            let plan = Plan::build(req, &sdr, &ff, None).unwrap();
+            let on_cpu = plan.without_own_gpu_filters();
+            assert!(plan.burns_on_own_gpu() && !on_cpu.burns_on_own_gpu());
+            let untested = Plan::build(req, &sdr, &nvidia(), None).unwrap();
+            assert_eq!(args_string(&on_cpu, 2, 4), args_string(&untested, 2, 4));
+            assert_eq!(on_cpu.video_plan(&sdr, None), untested.video_plan(&sdr, None));
+        }
+        // Without subtitles, nothing of the kind.
+        assert!(!Plan::build(&request(), &sdr, &ff, None).unwrap().burns_on_own_gpu());
     }
 
     /// On a Mac, Metal tone maps HDR between VideoToolbox's decoder and its

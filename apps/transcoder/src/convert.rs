@@ -424,15 +424,18 @@ impl Conversions {
                 continue;
             }
             // NVIDIA's or the Mac's own tone mapper failing before the first
-            // frame: the CPU tone maps in its place, the frames through
-            // memory, as a job's next process does.
-            if plan.tonemaps_on_own_gpu() && fallback.is_none() && conversion.status.lock().progress <= 0.0 {
+            // frame, or its own subtitle filter at any point (the first
+            // subtitle may come late): the CPU does them in its place, the
+            // frames through memory, made again from the start, as a job's
+            // next process does.
+            let own_tonemap_failed = plan.tonemaps_on_own_gpu() && conversion.status.lock().progress <= 0.0;
+            if (own_tonemap_failed || plan.burns_on_own_gpu()) && fallback.is_none() {
                 tracing::warn!(
                     conversion = %id,
-                    "the GPU failed to tone map ({}): tone mapping on the CPU",
+                    "the GPU's own tone mapping or subtitles failed ({}): on the CPU instead",
                     lines.join(" / ")
                 );
-                plan = plan.without_gpu_tonemapping();
+                plan = plan.without_own_gpu_filters();
                 conversion.update(|s| {
                     s.video = plan.video_plan(&media, None);
                     s.progress = 0.0;
