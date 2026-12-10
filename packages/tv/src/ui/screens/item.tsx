@@ -37,9 +37,10 @@ import { Icon } from "../kit/icons";
 import { PanelHeading, PanelTitle, SidePanel, TextDialog } from "../kit/panel";
 import { Row, rowHeight, SectionPage, type Section } from "../kit/row";
 import { ArtTile, Tile, TILES } from "../kit/tile";
+import { HERO_LOGO_BOX, TitleLogo } from "../kit/title-logo";
 import type { Entry } from "../shell/navigator";
 import { ActionsPanel } from "./actions";
-import { failedTitle, Message, PageBadge, problem, sentence, useApp, useLoad } from "./common";
+import { drawnDark, failedTitle, Message, PageBadge, problem, sentence, useApp, useLoad } from "./common";
 import { openPlayer, pageOf, prefetchPlayback, setInMyList, setWatched } from "./item-actions";
 import { ItemRequestLine, useItemRequest } from "./request-kit";
 
@@ -775,7 +776,7 @@ function ItemHero(p: {
   return (
     <div ref={p.heroRef} class={`item-hero${p.hidden ? " hidden" : ""}`}>
       <div class="hero-title">
-        <div class="t-hero c-fg lines-2">{title}</div>
+        <TitleLogo item={item} title={title} textClass="t-hero c-fg lines-2" box={HERO_LOGO_BOX} dark={drawnDark(app)} />
       </div>
       {context && (
         <div class="t-title c-fg one-line" style="margin-top:8px">

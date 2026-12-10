@@ -24,9 +24,9 @@ use pley_core::{ApiError, Promise};
 use pley_i18n::t;
 use pley_kit::badge::META_HEIGHT;
 use pley_kit::{
-    Backdrop, BackdropArt, BackdropScrim, BackdropState, Button, ColumnState, Dialog, Heading, InfoBlock, List,
-    ListRow, ListState, MetaLine, ResponseExt, RoundButton, Row, RowColumn, RowState, SCROLL, Section, SidePanel,
-    TileKind, backdrop_px, bar_group,
+    Backdrop, BackdropArt, BackdropScrim, BackdropState, Button, ColumnState, Dialog, HERO_LOGO_BOX, Heading,
+    InfoBlock, List, ListRow, ListState, LogoState, MetaLine, ResponseExt, RoundButton, Row, RowColumn, RowState,
+    SCROLL, Section, SidePanel, TileKind, TitleLogo, backdrop_px, bar_group,
 };
 use pley_shell::{AppCx, AppEvent, Chrome, Load, PlayRequest, Resource, Route, Screen};
 use pley_ui::theme::{self, radius};
@@ -113,6 +113,8 @@ struct Model {
     item: ItemSummary,
     title: String,
     hero_title: String,
+    /// The logo drawn in the hero title's place: the title's, an episode's or a season's show's.
+    hero_logo: Option<String>,
     context: Option<String>,
     meta: Meta,
     genres: String,
@@ -323,6 +325,8 @@ struct View {
     info_episode: Option<usize>,
     /// Where the hero's parts sit, measured once per model.
     hero: Option<HeroLayout>,
+    /// The hero's logo: since when it is waited for, whether it failed.
+    logo: LogoState,
     /// The details' layout, measured once per model and per opening of Media info.
     details: Option<DetailsLayout>,
 }
@@ -691,6 +695,7 @@ impl ItemScreen {
             season_id: if kind == ItemKind::Episode { d.parent_id } else { None },
             collections,
             hero_title,
+            hero_logo: page::hero_logo(d).map(str::to_string),
             backdrop,
             request: stage,
             ask_more,
@@ -1210,7 +1215,10 @@ fn data_for(d: &ItemDetail) -> Data {
 /// Where each part of the hero sits, from the hero's top.
 #[derive(Clone, Copy, Debug)]
 struct HeroLayout {
-    title_y: f32,
+    /// Measured for a logo (its slot as well as the text title).
+    logo: bool,
+    /// Where the title's last line, or the logo, ends.
+    title_bottom: f32,
     context_y: f32,
     meta_y: f32,
     request_y: f32,
@@ -1228,10 +1236,18 @@ fn title_opts() -> TextOpts {
     TextOpts::wrap(TEXT_W, 2).balanced()
 }
 
-fn hero_layout(ui: &Ui, m: &Model) -> HeroLayout {
-    let title_h = ui.measure(&m.hero_title, &theme::HERO_TITLE, &title_opts()).h;
-    let mut y = HERO_TOP + TITLE_BOX.max(title_h);
-    let title_y = y - title_h;
+/// The hero title's height. With a logo, its slot's (never past the title's box) or the text's
+/// that shows while the logo is slow, whichever is taller: a late two-line title then fits as it
+/// does without a logo, and the hero moves neither when the text shows nor when the logo comes.
+fn title_height(ui: &Ui, title: &str, logo: Option<&TitleLogo>) -> f32 {
+    let text_h = ui.measure(title, &theme::HERO_TITLE, &title_opts()).h;
+    logo.map_or(text_h, |l| l.slot_height().max(text_h))
+}
+
+/// `logo`: the title is a logo (see [`title_height`]).
+fn hero_layout(ui: &Ui, m: &Model, logo: Option<&TitleLogo>) -> HeroLayout {
+    let mut y = HERO_TOP + TITLE_BOX.max(title_height(ui, &m.hero_title, logo));
+    let title_bottom = y;
     let context_y = y + 8.0;
     if m.context.is_some() {
         y += 8.0 + theme::TITLE.line_height;
@@ -1260,7 +1276,19 @@ fn hero_layout(ui: &Ui, m: &Model) -> HeroLayout {
     }
     let buttons_y = y + 22.0;
     y += 22.0 + theme::BUTTON_HEIGHT + theme::BUTTON_LABEL_ROOM + 8.0;
-    HeroLayout { title_y, context_y, meta_y, request_y, left_y, genres_y, summary_y, credits_y, buttons_y, height: y }
+    HeroLayout {
+        logo: logo.is_some(),
+        title_bottom,
+        context_y,
+        meta_y,
+        request_y,
+        left_y,
+        genres_y,
+        summary_y,
+        credits_y,
+        buttons_y,
+        height: y,
+    }
 }
 
 /// The metadata line of `m`.
@@ -1294,9 +1322,11 @@ fn entry(s: &Seasons, episodes: &[TileData], view: &View) -> usize {
 }
 
 /// The hero, laid out as `l`: the title and what is said of it, then the buttons.
+#[allow(clippy::too_many_arguments)]
 fn draw_hero(
     ui: &mut Ui,
     m: &Model,
+    logo: Option<&TitleLogo>,
     l: &HeroLayout,
     view: &mut View,
     top: f32,
@@ -1304,7 +1334,17 @@ fn draw_hero(
     out: &mut Vec<Intent>,
 ) -> Option<i64> {
     let x = theme::GUTTER;
-    ui.text(Point::new(x, top + l.title_y), &m.hero_title, &theme::HERO_TITLE, &title_opts(), theme::fg());
+    // The logo at the bottom left of the title's box; the text while there is none, it is slow or
+    // it failed (a two-line title grows up from the box's bottom, as it does without a logo).
+    let text = match logo {
+        Some(logo) => logo.show(ui, &mut view.logo, x, top + l.title_bottom),
+        None => 1.0,
+    };
+    if text > 0.0 {
+        let title = ui.layout(&m.hero_title, &theme::HERO_TITLE, &title_opts());
+        let at = Point::new(x, top + l.title_bottom - title.size.h);
+        ui.opacity(text, |ui| ui.draw_text(at, title, theme::fg()));
+    }
     if let Some(c) = &m.context {
         ui.text(Point::new(x, top + l.context_y), c, &theme::TITLE, &TextOpts::line(TEXT_W), theme::fg());
     }
@@ -1931,7 +1971,15 @@ impl Screen for ItemScreen {
             Backdrop::new(BackdropScrim::Item).show(ui, root.with("backdrop"), &mut view.backdrop, Some(&m.backdrop));
 
             // The sections and the lines they come to rest on.
-            let hero = *view.hero.get_or_insert_with(|| hero_layout(ui, m));
+            let logo = TitleLogo::new(ui, m.hero_logo.as_deref(), m.item.logo_aspect, HERO_LOGO_BOX, |path, px| {
+                cx.image(path, px)
+            })
+            .filter(|l| !view.logo.failed(l));
+            if view.hero.is_some_and(|h| h.logo != logo.is_some()) {
+                // The logo failed: the title is measured again as text.
+                view.hero = None;
+            }
+            let hero = *view.hero.get_or_insert_with(|| hero_layout(ui, m, logo.as_ref()));
             let mut sections = vec![Section::hero(HERO, hero.height)];
             if let Some(s) = &m.seasons {
                 let anchor = if s.tabs.is_empty() { EPISODES_TOP - 38.0 } else { TABS_TOP };
@@ -2005,7 +2053,7 @@ impl Screen for ItemScreen {
             ui.group(page_id, Group::free().takes(takes), |ui| {
                 column.show(ui, root.with("column"), &mut column_state, &sections, |ui, i, top| {
                     match sections[i].key {
-                        HERO => prefetch = draw_hero(ui, m, &hero, view, top, &ids, &mut out),
+                        HERO => prefetch = draw_hero(ui, m, logo.as_ref(), &hero, view, top, &ids, &mut out),
                         EPISODES => draw_episodes(ui, m, view, top, &ids, &mut out),
                         EXTRAS => {
                             let r = draw_row(
@@ -2220,5 +2268,23 @@ mod tests {
         assert_eq!(steps, [300.0, 80.0]);
         give_back_steps(&mut steps, -20.0);
         assert!(steps.is_empty());
+    }
+
+    #[test]
+    fn a_logo_leaves_room_for_the_two_line_title_that_shows_while_it_is_slow() {
+        let logo = TitleLogo { req: pley_base::ImageRequest::new("logo", 432), aspect: Some(1.0), max: HERO_LOGO_BOX };
+        let mut heights = Vec::new();
+        pley_ui::testing::Harness::new().idle(&mut |ui| {
+            let long = "The Lighthouse Keeper's Last Winter";
+            heights = vec![
+                title_height(ui, long, None),
+                title_height(ui, long, Some(&logo)),
+                title_height(ui, "Arrival", Some(&logo)),
+            ];
+        });
+        let two_lines = 2.0 * theme::HERO_TITLE.line_height;
+        // Two lines with a logo or without, past the 72 dp box; a short title takes the logo's slot.
+        assert_eq!(heights, [two_lines, two_lines, logo.slot_height()]);
+        assert!(two_lines > TITLE_BOX && logo.slot_height() <= TITLE_BOX);
     }
 }

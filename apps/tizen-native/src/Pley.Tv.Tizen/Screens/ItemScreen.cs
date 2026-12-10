@@ -250,7 +250,7 @@ sealed class ItemScreen : ShellPage
     }
 
     /// <summary>
-    /// The hero (the Android app's TvHero): the title bottom-aligned in the logo's 72 dp box, an
+    /// The hero (the Android app's TvHero): the title bottom-aligned in its 72 dp box, or its logo, an
     /// episode's context line, the metadata line, the time left, genres, three lines of summary,
     /// the credits, then the buttons. Focus starts on Resume or Play.
     /// </summary>
@@ -259,10 +259,8 @@ sealed class ItemScreen : ShellPage
         // Drawn over the one before, which goes once this is drawn: emptied first, the hero blinked.
         var block = heroText.Next();
         float y = 0;
-        var title = Text.Label(ItemText.HeroTitle(page), PleyType.HeroTitle, PleyColors.Fg, maxLines: 2, width: TextColumn);
-        title.VerticalAlignment = VerticalAlignment.Bottom;
-        title.SizeHeight = Ui.Dp(TitleBox);
-        block.Add(title);
+        // The title's name, or its logo (a season's and an episode's is its show's, as the name is).
+        block.Add(new TitleLogoView(images, ItemText.HeroTitle(page), page.Item, page.Origin, Shell.ReduceMotion));
         y += TitleBox;
         void Line(TextLabel label, float gap, float height)
         {

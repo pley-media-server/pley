@@ -57,7 +57,7 @@
       "musicToggle": "Metadane muzyki z MusicBrainz",
       "testMusicBrainz": "Testuj MusicBrainz",
       "fanartKey": "Klucz API fanart.tv",
-      "fanartKeyHint": "Zdjęcia i tła wykonawców, których MusicBrainz nie ma. Darmowy klucz osobisty uzyskasz na <a>fanart.tv/get-an-api-key</a>. Zdjęcia w folderze wykonawcy mają pierwszeństwo.",
+      "fanartKeyHint": "Zdjęcia i tła wykonawców, których MusicBrainz nie ma, oraz loga tytułów, których brakuje w źródłach filmów i seriali. Darmowy klucz osobisty uzyskasz na <a>fanart.tv/get-an-api-key</a>. Zdjęcia w folderze wykonawcy mają pierwszeństwo.",
       "testFanart": "Testuj klucz fanart.tv",
       "books": "Metadane audiobooków",
       "booksHint": "Opisy, lata wydania i okładki z <openlibrary>Open Library</openlibrary>, według tytułu i autora. Dla książek, których pliki zawierają ASIN Audible (zapisują go Libation i OpenAudible), także lektorzy, serie i gatunki z <audnexus>Audnexus</audnexus>. Tagi w plikach mają pierwszeństwo. Klucz nie jest potrzebny.",
@@ -68,7 +68,7 @@
       "nfoToggle": "Odczytuj pliki NFO",
       "language": "Tytuły i opisy",
       "languageHint": "Dla TMDB i TheTVDB. TVmaze jest po angielsku.",
-      "attribution": "Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB. Metadane seriali z <tvdb>TheTVDB</tvdb>. Dane seriali z TVmaze są objęte licencją <license>CC BY-SA</license>; dane muzyczne z MusicBrainz i dane audiobooków z Open Library są w domenie publicznej; dane i okładki audiobooków z Audnexus oraz zdjęcia wykonawców z fanart.tv należą do ich właścicieli."
+      "attribution": "Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB. Metadane seriali z <tvdb>TheTVDB</tvdb>. Dane seriali z TVmaze są objęte licencją <license>CC BY-SA</license>; dane muzyczne z MusicBrainz i dane audiobooków z Open Library są w domenie publicznej; dane i okładki audiobooków z Audnexus oraz zdjęcia wykonawców i loga tytułów z fanart.tv należą do ich właścicieli."
     },
     "subtitles": {
       "title": "Napisy",

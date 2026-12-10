@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- A movie's or show's page and Home's hero show its title logo when it
+  has one, and an episode's its show's.
 - The app is in Turkish too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the Turkish way.
 

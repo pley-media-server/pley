@@ -533,7 +533,13 @@ pub async fn items(
     let summaries = wants_summaries(&query);
     let mut items: Vec<ItemSummary> = rows
         .iter()
-        .map(|r| catalog::ItemSummary { backdrop_url: None, thumb_url: None, ..r.to_summary_with(summaries) })
+        .map(|r| catalog::ItemSummary {
+            backdrop_url: None,
+            thumb_url: None,
+            logo_url: None,
+            logo_aspect: None,
+            ..r.to_summary_with(summaries)
+        })
         .collect();
     // The posters say what the files are like.
     let mut media = catalog::media_summaries(&state.db, &items, q.files()).await?;

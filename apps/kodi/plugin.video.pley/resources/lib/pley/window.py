@@ -24,7 +24,7 @@ from urllib.parse import quote_plus, urlencode
 import xbmc
 import xbmcgui
 
-from . import api, books, categories, kodi, language, livetv, playback, profiles, requests, themes, tiles, tracks, words
+from . import api, books, categories, kodi, language, livetv, playback, profiles, requests, themes, tiles, titlelogos, tracks, words
 from . import layout as L
 from .asking import AWAY, FOUND_SHOWN
 from .listing import image, list_item
@@ -179,15 +179,15 @@ def lines(text: str, size: int, width: int, most: int, bold: bool = False) -> in
     return min(len(wrap(text or "", size, width, bold)), most)
 
 
-def clamp(text: str, size: int, width: int, most: int) -> str:
+def clamp(text: str, size: int, width: int, most: int, bold: bool = False) -> str:
     """`text` cut at a word with "…" where it runs past `most` lines (Kodi's
     text boxes stop at a line without saying more was there)."""
     text = " ".join((text or "").split())
-    rows = wrap(text, size, width)
+    rows = wrap(text, size, width, bold)
     if len(rows) <= most:
         return text
     last = " ".join(rows[most - 1])
-    while last and text_width(last + "…", size) > width:
+    while last and text_width(last + "…", size, bold) > width:
         last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
     kept = [" ".join(row) for row in rows[: most - 1]] + [last]
     return " ".join(kept).rstrip(" ,.;:") + "…"
@@ -316,6 +316,8 @@ class Window(xbmcgui.WindowXML):
         self.pick = (themes.MIDNIGHT, "")
         # A page to open over Home as the window starts ("appearance").
         self.first = None
+        # The title logos fetched while the window is open (titlelogos.py).
+        self.logos = titlelogos.Logos()
 
     # ------------------------------------------------------------ controls
 
@@ -1435,20 +1437,45 @@ class Screen:
 def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, buttons_at=None) -> int:
     """Places a hero's pieces down its column as the Android app stacks
     them (a missing one closes its gap), and returns the buttons' top.
-    `ids`/`gaps`: by piece; `info`: the texts. `title_top`: the title
-    starts there and grows down, under a label, rather than sitting on the
-    foot of its box; `buttons_at`: the buttons stay there, the summary
-    giving up lines to leave them room."""
+    `ids`/`gaps`: by piece; `info`: the texts, "logo": the (width, height)
+    of the title logo's slot in the name's place, None for the name, and
+    "logo_late": whether the name shows in that slot (HeroLogo).
+    `title_top`: the title starts there and grows down, under a label,
+    rather than sitting on the foot of its box;
+    `buttons_at`: the buttons stay there, the summary giving up lines to
+    leave them room."""
     title = info.get("title") or ""
-    count = lines(title, 60, L.TEXT_WIDTH, 2, bold=True)
-    if title_top is None:
+    logo = info.get("logo")
+    if logo:
+        # The logo where the name would be, on the foot of its box or under
+        # the label; the name, empty, shows nothing while it loads.
+        width, height = logo
+        top = 248 - height if title_top is None else title_top
+        win.place(ids["logo"], L.GUTTER, top)
+        win.c(ids["logo"]).setWidth(width)
+        win.c(ids["logo"]).setHeight(height)
+        if info.get("logo_late"):
+            # Late: the name in the slot, its last line on the slot's foot,
+            # in the lines that fit it, so nothing moves now or as the logo
+            # cross-fades with it.
+            most = max(1, min(2, height // 82))
+            count = lines(title, 60, L.TEXT_WIDTH, most, bold=True)
+            win.place(ids["title"], L.GUTTER, top + height - max(count, 1) * 82)
+            win.put(ids["title"], clamp(title, 60, L.TEXT_WIDTH, most, bold=True))
+        else:
+            win.put(ids["title"], "")
+        y = top + height
+    elif title_top is None:
         # The title sits on the foot of its box, which ends at 248.
+        count = lines(title, 60, L.TEXT_WIDTH, 2, bold=True)
         win.place(ids["title"], L.GUTTER, 248 - max(count, 1) * 82)
+        win.put(ids["title"], title)
         y = 248
     else:
+        count = lines(title, 60, L.TEXT_WIDTH, 2, bold=True)
         win.place(ids["title"], L.GUTTER, title_top)
+        win.put(ids["title"], title)
         y = title_top + max(count, 1) * 82
-    win.put(ids["title"], title)
     for piece in ("context", "meta", "left", "bar", "genres", "summary", "credits"):
         if piece not in ids:
             continue
@@ -1494,6 +1521,83 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
             win.put(ids[piece], value)
             y += height
     return buttons_at if buttons_at is not None else y + gaps["buttons"]
+
+
+class HeroLogo:
+    """A hero's title logo in its name's place (titlelogos.py): Home's, or
+    an item page's, through the window property `prop` the skin draws it
+    from. With a logo the slot waits empty for up to WAIT seconds; one
+    there by then fades in. One that takes longer shows the name in the
+    slot, which keeps its size, until it comes and the two cross-fade (the
+    window property `prop`.late tells the skin); only one that fails gives
+    the slot up to the name. `redraw` lays the hero out again when that
+    changes."""
+
+    def __init__(self, screen, prop: str, redraw, seasons: bool = True):
+        self.screen = screen
+        self.prop = prop
+        self.redraw = redraw
+        self.seasons = seasons
+        # The logo the hero is for, and whether it waited long enough
+        # that the name shows in its slot until it comes (and as it
+        # cross-fades with the logo).
+        self.path = None
+        self.late = False
+        self.token = 0
+
+    def address(self, item):
+        light = themes.is_light(self.screen.win.pick[0])
+        found = titlelogos.logo_path(item, self.seasons)
+        return titlelogos.address(found, (item or {}).get("logo_aspect"), light)
+
+    def slot(self, item):
+        """The (width, height) of the logo's slot on the hero for `item`, or
+        None for its name (no logo, or one that failed); asks for the logo
+        the first time. While `late`, the name shows in the slot."""
+        win = self.screen.win
+        path = self.address(item)
+        if path != self.path:
+            self.path = path
+            self.late = False
+            win.prop(self.prop + ".late", "")
+            self.token += 1
+            if path is not None and win.logos.known(path) is None:
+                self.ask(path, self.token)
+        found = win.logos.known(path) if path is not None else False
+        if found:
+            win.prop(self.prop, api.path_in(self.screen.session.base, path))
+            return titlelogos.size(found)
+        # Never the last title's logo by the next one's details.
+        win.prop(self.prop, "")
+        if found is False:
+            return None
+        return titlelogos.size(item.get("logo_aspect"))
+
+    def ask(self, path: str, token: int) -> None:
+        win, client, logos = self.screen.win, self.screen.session.client, self.screen.win.logos
+
+        def came(_):
+            if token == self.token:
+                self.redraw()
+
+        def waited():
+            if token == self.token and logos.known(path) is None:
+                self.late = True
+                self.screen.win.prop(self.prop + ".late", "1")
+                self.redraw()
+
+        win.later(lambda: logos.fetch(client, path), came)
+        timer = threading.Timer(titlelogos.WAIT, lambda: win.post(waited))
+        timer.daemon = True
+        timer.start()
+
+    def prefetch(self, items) -> None:
+        """The logos of the titles a banner turns to, ahead, with their
+        backdrops: each then shows at once."""
+        win, client = self.screen.win, self.screen.session.client
+        paths = [p for p in (self.address(item) for item in items) if p is not None and win.logos.known(p) is None]
+        if paths:
+            win.later(lambda: [win.logos.fetch(client, p) for p in paths], lambda _: None)
 
 
 def meta_parts(item: dict, detail=None, lead: str = "") -> list:
@@ -1590,6 +1694,8 @@ class Home(Screen):
         self.clock_timer = None
         self.clock = "a"
         self.asked_top_rated = False
+        # The hero's title logo; a season's hero names the season.
+        self.logo = HeroLogo(self, "pley.home.logo", self.draw_hero, seasons=False)
 
     # ------------------------------------------------------------- loading
 
@@ -1673,6 +1779,7 @@ class Home(Screen):
         """Each featured title's details, ahead, so turning to one shows it
         whole."""
         session = self.session
+        self.logo.prefetch([f["item"] for f in self.featured])
         wanted = [f["item"]["id"] for f in self.featured if session.cached(f["item"]["id"]) is None]
         if wanted:
             self.win.later(lambda: [session.detail(i) for i in wanted], lambda _: None)
@@ -1738,13 +1845,16 @@ class Home(Screen):
         win = self.win
         self.place_dashes()
         if self.hero is None:
+            self.logo.slot(None)
             return
         detail = self.session.cached(self.hero["id"])
         info = about(self.hero, detail)
+        info["logo"] = self.logo.slot(self.hero)
+        info["logo_late"] = self.logo.late
         label = self.featured[self.turn]["label"] if self.featured else ""
         win.put(L.HOME_LABEL, kodi.upper(label))
         win.visible(L.HOME_LABEL, bool(label))
-        ids = {"title": L.HOME_TITLE, "context": L.HOME_CONTEXT, "meta": L.HOME_META, "left": L.HOME_LEFT, "summary": L.HOME_SUMMARY}
+        ids = {"title": L.HOME_TITLE, "logo": L.HOME_LOGO, "context": L.HOME_CONTEXT, "meta": L.HOME_META, "left": L.HOME_LEFT, "summary": L.HOME_SUMMARY}
         gaps = {"context": 20, "meta": 16, "left": 20, "summary": 20, "buttons": 40}
         if label:
             # Under its label, and the buttons stay where they are as it turns.
@@ -2059,6 +2169,10 @@ class Item(Screen):
         # A show's TMDB title, as GET /api/items/{id}/request says it
         # (asked once the page has drawn): More's Request more seasons.
         self.asking = None
+        # The hero's lines as drawn last (ids, info, gaps), and its title
+        # logo in the name's place.
+        self.hero_info = None
+        self.logo = HeroLogo(self, "pley.item.logo", lambda: self.place_hero(again=True))
 
     # -- loading
 
@@ -2176,6 +2290,9 @@ class Item(Screen):
         if not filled:
             self.rows.fill(self.model)
             self.draw()
+        else:
+            # Its logo, which another page's took the place of.
+            self.place_hero()
         self.win.prop("pley.backdrop", tiles.backdrop(self.session.base, self.detail))
         if filled and self.last_focus and self.area != "hero":
             self.restore()
@@ -2183,6 +2300,24 @@ class Item(Screen):
             self.hero_mode()
         if not filled:
             self.ask_about()
+
+    def place_hero(self, again: bool = False) -> None:
+        """The hero's lines down its column, its title logo in the name's
+        place while it has one, and the buttons under them. `again`: the
+        logo came, or the name shows instead, after the page was drawn; the
+        rows follow the buttons."""
+        win = self.win
+        if self.hero_info is None or (again and win.screen is not self):
+            return
+        ids, info, gaps = self.hero_info
+        info["logo"] = self.logo.slot(self.detail)
+        info["logo_late"] = self.logo.late
+        top = hero_lines(win, ids, info, gaps)
+        win.place(L.ITEM_BUTTONS_BOX, L.GUTTER, top)
+        self.first_y = top + L.BUTTON + L.BUTTON_LABEL_ROOM + 16 + L.ROW_GAP
+        if again and self.area == "hero":
+            self.rows.place(None, self.first_y)
+            self.place_tabs(self.first_y)
 
     def ask_about(self) -> None:
         """Once the page has drawn, never before: what of a show may still
@@ -2235,6 +2370,7 @@ class Item(Screen):
                 label = T("resume") if xbmc.getCondVisibility("Player.Paused") else T("pause")
         ids = {
             "title": L.ITEM_TITLE,
+            "logo": L.ITEM_LOGO,
             "context": L.ITEM_CONTEXT,
             "meta": L.ITEM_META,
             "left": L.ITEM_LEFT,
@@ -2244,9 +2380,8 @@ class Item(Screen):
             "credits": L.ITEM_CREDITS,
         }
         gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "summary": 20, "credits": 16, "buttons": 44}
-        top = hero_lines(win, ids, info, gaps)
-        win.place(L.ITEM_BUTTONS_BOX, L.GUTTER, top)
-        self.first_y = top + L.BUTTON + L.BUTTON_LABEL_ROOM + 16 + L.ROW_GAP
+        self.hero_info = (ids, info, gaps)
+        self.place_hero()
         win.put(L.ITEM_PLAY, label)
         self.playable = target is not None
         win.c(L.ITEM_PLAY).setEnabled(self.playable)

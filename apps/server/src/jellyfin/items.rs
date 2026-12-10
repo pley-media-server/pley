@@ -1377,7 +1377,9 @@ async fn playlist_entries(
 // ------------------------------------------------------------------ pictures
 
 /// Pley's artwork kind and Jellyfin's image type: a poster is Primary (an
-/// episode's still), a backdrop Backdrop, a frame of the video Thumb.
+/// episode's still), a backdrop Backdrop, a frame of the video Thumb, a
+/// movie's or show's title logo Logo (a season's or an episode's is its
+/// show's).
 pub(super) fn artwork_kind(row_kind: &str, image: &str) -> Option<&'static str> {
     Some(match image {
         "primary" if matches!(row_kind, "episode" | "extra") => "thumb",
@@ -1385,6 +1387,7 @@ pub(super) fn artwork_kind(row_kind: &str, image: &str) -> Option<&'static str> 
         "backdrop" | "art" => "backdrop",
         "thumb" if matches!(row_kind, "movie" | "episode" | "extra") => "thumb",
         "thumb" => "backdrop",
+        "logo" if matches!(row_kind, "movie" | "show" | "season" | "episode") => "logo",
         _ => return None,
     })
 }

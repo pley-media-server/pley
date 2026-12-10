@@ -777,6 +777,29 @@ def dashes() -> ET.Element:
     )
 
 
+def title_and_logo(title: int, logo: int, logo_prop: str) -> list:
+    """A hero's title, and its title logo over it while `logo_prop` holds
+    one (the window sets it once the picture came whole), which the window
+    sizes and places at the foot of the name's box. A logo there in time
+    fades in (150 ms); one that came late, while the name showed in its
+    slot (`logo_prop`.late), cross-fades with the name (200 ms), as on the
+    other TV apps."""
+    has_logo = "!String.IsEmpty(%s)" % prop(logo_prop)
+    late = "!String.IsEmpty(%s)" % prop(logo_prop + ".late")
+
+    def fade(kind: str, time: int, condition=None) -> ET.Element:
+        ends = "start=0 end=100" if kind == "Visible" else "start=100 end=0"
+        return anim(kind, "effect=fade %s time=%d" % (ends, time), condition)
+
+    # Kodi plays the first animation of a kind whose condition holds.
+    title_fades = [fade("Visible", 150), fade("Hidden", 200, late), fade("Hidden", 150)]
+    logo_fades = [fade("Visible", 200, late), fade("Visible", 150), fade("Hidden", 150)]
+    return [
+        label(L.GUTTER, 104, L.TEXT_WIDTH, 164, L.FONT_HERO, L.FG, id_=title, wrap=True, aligny="top", visible="String.IsEmpty(%s)" % prop(logo_prop), animations=title_fades),
+        image(L.GUTTER, 104, L.TEXT_WIDTH, 164, "$INFO[%s]" % prop(logo_prop), id_=logo, aspect=el("aspectratio", "keep", align="left", aligny="bottom"), visible=has_logo, animations=logo_fades),
+    ]
+
+
 def home() -> ET.Element:
     hero_buttons = L.HOME_BUTTONS
     to_rows = str(L.slot(L.HOME_ROWS, 0))
@@ -808,7 +831,7 @@ def home() -> ET.Element:
         [
             dashes(),
             label(L.GUTTER, L.HOME_LABEL_Y, L.TEXT_WIDTH, 36, L.FONT_LABEL, L.FG_85, id_=L.HOME_LABEL),
-            label(L.GUTTER, 104, L.TEXT_WIDTH, 164, L.FONT_HERO, L.FG, id_=L.HOME_TITLE, wrap=True, aligny="top"),
+            *title_and_logo(L.HOME_TITLE, L.HOME_LOGO, "pley.home.logo"),
             label(L.GUTTER, 268, L.TEXT_WIDTH, 44, L.FONT_TITLE, L.FG, id_=L.HOME_CONTEXT),
             meta_line(L.HOME_META, L.GUTTER, 330),
             label(L.GUTTER, 380, L.TEXT_WIDTH, 34, L.FONT_CAPTION, L.FG, id_=L.HOME_LEFT),
@@ -870,7 +893,7 @@ def item() -> ET.Element:
         L.WIDTH,
         L.HEIGHT,
         [
-            label(L.GUTTER, 104, L.TEXT_WIDTH, 164, L.FONT_HERO, L.FG, id_=L.ITEM_TITLE, wrap=True, aligny="top"),
+            *title_and_logo(L.ITEM_TITLE, L.ITEM_LOGO, "pley.item.logo"),
             label(L.GUTTER, 268, L.TEXT_WIDTH, 44, L.FONT_TITLE, L.FG, id_=L.ITEM_CONTEXT),
             meta_line(L.ITEM_META, L.GUTTER, 330),
             label(L.GUTTER, 380, L.TEXT_WIDTH, 34, L.FONT_CAPTION, L.FG, id_=L.ITEM_LEFT),

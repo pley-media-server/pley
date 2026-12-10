@@ -1,20 +1,26 @@
-//! Artists' pictures from fanart.tv (<https://fanart.tv>), by the artist's
-//! MusicBrainz id, with the key an administrator gets there for free.
-//! MusicBrainz has no pictures of artists.
+//! Pictures from fanart.tv (<https://fanart.tv>), with the key an
+//! administrator gets there for free: artists' pictures, by the artist's
+//! MusicBrainz id (MusicBrainz has none), and title logos of movies and
+//! shows that TMDB and TheTVDB have none for.
 
 use std::time::Duration;
 
+use parking_lot::Mutex;
 use serde::Deserialize;
 
 use super::musicbrainz::is_mbid;
 use super::{Api, ProviderError, Throttle, loose_id, nullable, text};
+use crate::logos::Candidate;
 
 pub const API: &str = "https://webservice.fanart.tv/v3";
 const NAME: &str = "fanart.tv";
 /// A pass over a library stops asking fanart.tv after this many failures in
-/// a row (fanart.tv is down or unreachable); its artists wait for the next
-/// scan.
+/// a row (fanart.tv is down or unreachable); its artists and titles wait for
+/// the next scan.
 const MAX_FAILURES: u32 = 5;
+/// The widths of fanart.tv's title logos: HD ones, and the older others.
+const HD_LOGO_WIDTH: i64 = 800;
+const LOGO_WIDTH: i64 = 400;
 
 /// An artist's picture and background, either missing.
 #[derive(Debug, Default, PartialEq)]
@@ -32,6 +38,20 @@ struct Artist {
     artistbackground: Vec<Image>,
 }
 
+/// A movie's or a show's title logos.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct Title {
+    #[serde(deserialize_with = "nullable")]
+    hdmovielogo: Vec<Image>,
+    #[serde(deserialize_with = "nullable")]
+    movielogo: Vec<Image>,
+    #[serde(deserialize_with = "nullable")]
+    hdtvlogo: Vec<Image>,
+    #[serde(deserialize_with = "nullable")]
+    clearlogo: Vec<Image>,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct Image {
@@ -39,6 +59,16 @@ struct Image {
     /// A count, sent as text.
     #[serde(deserialize_with = "loose_id")]
     likes: Option<i64>,
+    /// The language of its words (ISO 639-1); "00" or none for none.
+    lang: Option<String>,
+}
+
+/// A title fanart.tv is asked about: a movie by its TMDB id, a show by its
+/// TheTVDB id.
+#[derive(Debug, Clone, Copy)]
+pub enum TitleId {
+    Movie(i64),
+    Show(i64),
 }
 
 /// What became of asking fanart.tv about an artist.
@@ -51,8 +81,9 @@ pub enum Answer {
     Later,
 }
 
-/// fanart.tv over one pass of a library, with the key set when it started:
-/// asked until it rejects the key, or fails [`MAX_FAILURES`] times in a row.
+/// fanart.tv over one pass of a library (or one refresh), with the key set
+/// when it started: asked until it rejects the key, or fails
+/// [`MAX_FAILURES`] times in a row.
 pub struct Pass {
     key: String,
     failures: u32,
@@ -62,6 +93,30 @@ pub struct Pass {
 impl Pass {
     pub fn new(key: &str) -> Self {
         Self { key: key.to_owned(), failures: 0, rejected: false }
+    }
+
+    /// The key fanart.tv is asked with, while the pass still asks it.
+    fn asking(&self) -> Option<&str> {
+        (!self.key.is_empty() && !self.rejected && self.failures < MAX_FAILURES).then_some(self.key.as_str())
+    }
+
+    /// What fanart.tv's answer says about asking it again.
+    fn record<T>(&mut self, result: &Result<T, ProviderError>) {
+        match result {
+            Ok(_) | Err(ProviderError::NotFound) => self.failures = 0,
+            Err(ProviderError::Unauthorized(_)) => {
+                tracing::warn!("fanart.tv rejected its key; its pictures wait for a new one");
+                self.rejected = true;
+            }
+            Err(err) => {
+                self.failures += 1;
+                if self.failures == MAX_FAILURES {
+                    tracing::warn!("fanart.tv is not answering ({err:#}); its pictures wait for the next scan");
+                } else {
+                    tracing::debug!("fanart.tv failed: {err:#}");
+                }
+            }
+        }
     }
 
     /// What an artist comes to without asking fanart.tv, once the pass no
@@ -81,29 +136,13 @@ impl Pass {
     /// What fanart.tv's answer about an artist comes to, and what it says
     /// about asking it about the next.
     fn answered(&mut self, result: Result<ArtistPictures, ProviderError>) -> Answer {
+        self.record(&result);
         match result {
-            Ok(found) => {
-                self.failures = 0;
-                Answer::Pictures(found)
-            }
-            Err(ProviderError::NotFound) => {
-                self.failures = 0;
+            Ok(found) => Answer::Pictures(found),
+            Err(ProviderError::NotFound | ProviderError::Unauthorized(_)) => {
                 Answer::Pictures(ArtistPictures::default())
             }
-            Err(ProviderError::Unauthorized(_)) => {
-                tracing::warn!("fanart.tv rejected its key; artists' pictures wait for a new one");
-                self.rejected = true;
-                Answer::Pictures(ArtistPictures::default())
-            }
-            Err(err) => {
-                self.failures += 1;
-                if self.failures == MAX_FAILURES {
-                    tracing::warn!("fanart.tv is not answering ({err:#}); artists' pictures wait for the next scan");
-                } else {
-                    tracing::debug!("fanart.tv failed: {err:#}");
-                }
-                Answer::Later
-            }
+            Err(_) => Answer::Later,
         }
     }
 }
@@ -138,6 +177,43 @@ impl Fanart {
         if !is_mbid(mbid) {
             return Err(ProviderError::NotFound);
         }
+        let artist: Artist = self.get(&format!("music/{mbid}"), key).await?;
+        Ok(ArtistPictures {
+            picture: most_liked(&artist.artistthumb),
+            background: most_liked(&artist.artistbackground),
+        })
+    }
+
+    /// The title logos fanart.tv has for `title`, asked in `pass`, which
+    /// the lookups running at once share: none without a key, `None` when
+    /// fanart.tv wasn't asked or didn't answer (a rejected key, a failure,
+    /// the pass no longer asking).
+    pub async fn logos(&self, pass: &Mutex<Pass>, title: TitleId) -> Option<Vec<Candidate>> {
+        let key = {
+            let pass = pass.lock();
+            if pass.key.is_empty() {
+                return Some(Vec::new());
+            }
+            pass.asking()?.to_owned()
+        };
+        let path = match title {
+            TitleId::Movie(tmdb_id) => format!("movies/{tmdb_id}"),
+            TitleId::Show(tvdb_id) => format!("tv/{tvdb_id}"),
+        };
+        let result = self.get::<Title>(&path, &key).await;
+        pass.lock().record(&result);
+        let found = match result {
+            Ok(found) => found,
+            Err(ProviderError::NotFound) => return Some(Vec::new()),
+            Err(_) => return None,
+        };
+        let hd = found.hdmovielogo.iter().chain(&found.hdtvlogo).map(|i| (i, HD_LOGO_WIDTH));
+        let older = found.movielogo.iter().chain(&found.clearlogo).map(|i| (i, LOGO_WIDTH));
+        Some(hd.chain(older).filter_map(|(image, width)| logo(image, width)).collect())
+    }
+
+    /// fanart.tv's answer at `path`.
+    async fn get<T: serde::de::DeserializeOwned>(&self, path: &str, key: &str) -> Result<T, ProviderError> {
         // An administrator's personal key is a client key, which fanart.tv
         // takes on its own (project keys are for applications' developers).
         // It goes in a header, not the address, which errors may show. A key
@@ -146,12 +222,8 @@ impl Fanart {
         if !key.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(ProviderError::Unauthorized(NAME));
         }
-        let request = self.api.http.get(format!("{}/music/{mbid}", self.base)).header("client-key", key);
-        let artist: Artist = self.api.json(request).await?;
-        Ok(ArtistPictures {
-            picture: most_liked(&artist.artistthumb),
-            background: most_liked(&artist.artistbackground),
-        })
+        let request = self.api.http.get(format!("{}/{path}", self.base)).header("client-key", key);
+        self.api.json(request).await
     }
 
     /// Whether fanart.tv takes `key`: the pictures of an artist it has.
@@ -174,6 +246,19 @@ fn most_liked(images: &[Image]) -> Option<String> {
     best.map(|(url, _)| url)
 }
 
+/// A title logo fanart.tv has, `width` wide: a PNG, in a language (ISO
+/// 639-1) or without words.
+fn logo(image: &Image, width: i64) -> Option<Candidate> {
+    let url =
+        text(Some(&image.url)).filter(|u| u.starts_with("https://") && u.to_ascii_lowercase().ends_with(".png"))?;
+    let language = match image.lang.as_deref().map(str::trim).unwrap_or_default() {
+        "" | "00" => None,
+        lang if lang.len() == 2 && lang.bytes().all(|b| b.is_ascii_alphabetic()) => Some(lang.to_ascii_lowercase()),
+        _ => return None,
+    };
+    Some(Candidate { url, language, region: None, width, votes: image.likes.unwrap_or(0) as f64, vector: false })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,6 +276,35 @@ mod tests {
         .unwrap();
         assert_eq!(most_liked(&answer.artistthumb).as_deref(), Some("https://assets.fanart.tv/b.jpg"));
         assert_eq!(most_liked(&answer.artistbackground), None);
+    }
+
+    #[test]
+    fn title_logos_are_pngs_with_their_language() {
+        let answer: Title = serde_json::from_str(
+            r#"{"name": "Film", "hdmovielogo": [
+                {"id": "1", "url": "https://assets.fanart.tv/fanart/movies/1/hdmovielogo/en.png", "lang": "en", "likes": "3"},
+                {"id": "2", "url": "https://assets.fanart.tv/fanart/movies/1/hdmovielogo/none.png", "lang": "00", "likes": "1"},
+                {"id": "3", "url": "https://assets.fanart.tv/fanart/movies/1/hdmovielogo/a.jpg", "lang": "en", "likes": "9"},
+                {"id": "4", "url": "https://assets.fanart.tv/fanart/movies/1/hdmovielogo/odd.png", "lang": "e n", "likes": "9"}],
+               "movielogo": [{"id": "5", "url": "https://assets.fanart.tv/fanart/movies/1/movielogo/fr.png", "lang": "FR"}]}"#,
+        )
+        .unwrap();
+        let logos: Vec<(String, Option<String>, i64, f64)> = answer
+            .hdmovielogo
+            .iter()
+            .map(|i| (i, HD_LOGO_WIDTH))
+            .chain(answer.movielogo.iter().map(|i| (i, LOGO_WIDTH)))
+            .filter_map(|(image, width)| logo(image, width))
+            .map(|c| (c.url.rsplit('/').next().unwrap().to_owned(), c.language, c.width, c.votes))
+            .collect();
+        assert_eq!(
+            logos,
+            [
+                ("en.png".to_owned(), Some("en".to_owned()), 800, 3.0),
+                ("none.png".to_owned(), None, 800, 1.0),
+                ("fr.png".to_owned(), Some("fr".to_owned()), 400, 0.0),
+            ]
+        );
     }
 
     fn picture(url: &str) -> ArtistPictures {

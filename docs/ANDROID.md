@@ -324,6 +324,15 @@ theme comes in after it.
   Continue Watching's first and stays. On a phone the same titles are a
   banner under a clear top bar, swiped between and turning by themselves
   (not while touched, scrolled away, or with Reduce motion).
+- A movie's or show's title logo, when it has one, stands in for its
+  title on its page's header and in Home's hero and banner; an
+  episode's or a season's page on a TV, and an episode in Home's hero
+  or banner, show their show's logo where the show's name is. A logo
+  already loaded shows at once; another fades in if it comes within
+  400 ms, and the plain title shows meanwhile if it doesn't, the logo
+  taking its place when it comes. A title without one, or whose logo
+  doesn't load, shows its plain title. Screen readers read the title
+  as the heading.
 - On a TV the hero is off unless Settings → Subtitles and display →
   Home banner turns it on. Without it, Home opens on its rows, focus on
   the first tile, the backdrop and the info block following focus as they

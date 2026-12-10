@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.pley.android.common.TestTags
 import app.pley.android.designsystem.PleyColors
@@ -53,6 +54,8 @@ import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.Artwork
 import app.pley.android.designsystem.image.ArtworkCandidates
 import app.pley.android.designsystem.image.MarkGlyph
+import app.pley.android.designsystem.image.TitleLogo
+import app.pley.android.designsystem.image.rememberTitleLogo
 import app.pley.android.designsystem.text.asString
 import app.pley.android.designsystem.text.sharedFit
 import app.pley.android.designsystem.tile.QualityBadge
@@ -127,10 +130,10 @@ internal fun ItemHeader(page: ItemPage, actions: PageActions, requests: @Composa
                             .clip(PleyShape.TilePhone),
                     )
                     Spacer(Modifier.width(24.dp))
-                    Column(Modifier.widthIn(max = TextColumnMax)) { HeaderText(page, actions, fullWidthPlay = false, requests) }
+                    Column(Modifier.widthIn(max = TextColumnMax)) { HeaderText(page, actions, fullWidthPlay = false, requests, WideLogoBox) }
                 }
             } else {
-                HeaderText(page, actions, fullWidthPlay = true, requests)
+                HeaderText(page, actions, fullWidthPlay = true, requests, LogoBox)
             }
         }
     }
@@ -154,14 +157,18 @@ internal fun itemTitleTop(backdropHeight: Dp): Dp = backdropHeight - TitleOverla
 private const val BACKDROP_MAX_SHARE = 0.62f
 
 @Composable
-private fun HeaderText(page: ItemPage, actions: PageActions, fullWidthPlay: Boolean, requests: @Composable () -> Unit) {
+private fun HeaderText(page: ItemPage, actions: PageActions, fullWidthPlay: Boolean, requests: @Composable () -> Unit, logoBox: DpSize) {
     Breadcrumb(page, actions)
-    Text(
-        page.title,
-        style = MaterialTheme.typography.displaySmall,
-        color = PleyColors.Fg,
-        modifier = Modifier.semantics { heading() },
-    )
+    // A movie's or show's title as its logo, when it has one; a season's and an episode's own title stays words.
+    val logo = rememberTitleLogo(remember(page.item, page.origin) { TitleLogo.of(page.item, page.origin) }, logoBox)
+    TitleLogo(logo, page.title, logoBox) {
+        Text(
+            page.title,
+            style = MaterialTheme.typography.displaySmall,
+            color = PleyColors.Fg,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
     Spacer(Modifier.height(10.dp))
     MetaLine(page.meta)
     // How much is left of a title being watched, as the TV shows it: words, no bar.
@@ -464,6 +471,10 @@ const val SUMMARY_LINES = 4
 private const val ACTION_SLOTS = 4
 
 internal const val ITEM_MY_LIST = "pley.item.myList"
+
+/** The most a title logo takes (TitleLogos.size): on phones, and from 600 dp. */
+private val LogoBox = DpSize(300.dp, 96.dp)
+private val WideLogoBox = DpSize(420.dp, 132.dp)
 
 /** The backdrop from 600 dp. */
 private val WideBackdropHeight = 380.dp

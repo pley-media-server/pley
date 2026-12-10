@@ -30,6 +30,7 @@ pub const FIELDS: &[&str] = &[
     "poster",
     "backdrop",
     "thumb",
+    "logo",
     "authors",
     "narrators",
     "series",
@@ -67,6 +68,7 @@ const COLUMNS: &[&str] = &[
     "poster",
     "backdrop",
     "thumb",
+    "logo",
     "authors",
     "narrators",
     "series",
@@ -284,6 +286,7 @@ pub async fn apply(db: &Db, item_ids: &[i64]) -> sqlx::Result<()> {
     }
     let mut tx = db.write.begin().await?;
     let mut changed = BTreeSet::new();
+    let mut retitled = BTreeSet::new();
     for (item, column, value) in &changes {
         // `column` is one of COLUMNS, so formatting it into SQL is safe. The
         // comparison is SQLite's: "7" is the rating 7.0.
@@ -299,7 +302,24 @@ pub async fn apply(db: &Db, item_ids: &[i64]) -> sqlx::Result<()> {
             > 0;
         if written {
             changed.insert(*item);
+            if *column == "title" {
+                retitled.insert(*item);
+            }
         }
+    }
+    // A movie's or show's logo found online stood for the title it showed:
+    // with another title it goes, and is looked for again (`logo_at`),
+    // which gives none unless the source's title is the one shown. One
+    // chosen by hand, or a local file, stays.
+    for item in retitled {
+        sqlx::query(
+            "UPDATE items SET logo = NULL, logo_at = NULL
+             WHERE id = ? AND kind IN ('movie', 'show') AND logo LIKE 'blob:%'
+               AND NOT EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = items.id AND o.field = 'logo')",
+        )
+        .bind(item)
+        .execute(&mut *tx)
+        .await?;
     }
     for item in changed {
         sqlx::query("UPDATE items SET updated_at = ? WHERE id = ?").bind(now()).bind(item).execute(&mut *tx).await?;

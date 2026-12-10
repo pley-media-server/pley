@@ -10,6 +10,9 @@ describes how they are made.
 
 ### Added
 
+- A movie's or show's page and Home's hero show its title logo when it
+  has one, and an episode's or season's its show's; listings give skins
+  the logo as Kodi's clearlogo.
 - Turkish, with dates, numbers and counts written the Turkish way, and
   capitals with Turkish's dotted İ.
 

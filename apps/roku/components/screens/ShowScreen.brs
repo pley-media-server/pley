@@ -1,6 +1,14 @@
 sub init()
     m.backdrop = m.top.findNode("backdrop")
     m.title = m.top.findNode("title")
+    m.column = m.top.findNode("column")
+    ' The show's title logo, over a slot in the title's place.
+    m.titleSlot = CreateObject("roSGNode", "Rectangle")
+    m.titleSlot.color = "0x00000000"
+    m.titleLogo = m.top.findNode("titleLogo")
+    m.titleLogo.slot = m.titleSlot
+    m.titleLogo.label = m.title
+    m.titleLogo.observeField("textShown", "onTitleLogo")
     m.meta = m.top.findNode("meta")
     m.play = m.top.findNode("play")
     m.seasons = m.top.findNode("seasons")
@@ -69,6 +77,7 @@ sub onShow(event as object)
     if not answer.ok or answer.data = invalid then return
     show = answer.data
     m.title.text = httpSentence(show.title)
+    m.titleLogo.logo = { path: httpString(show.logo_url), aspect: httpNumber(show.logo_aspect, 0) }
     parts = []
     year = httpNumber(show.year, 0)
     if year > 0 then parts.Push(urlValue(year))
@@ -77,6 +86,13 @@ sub onShow(event as object)
     m.meta.text = parts.Join(" · ")
     m.backdrop.setHttpAgent(m.top.getScene().getHttpAgent())
     m.backdrop.uri = urlImage(m.global.session.server, show.backdrop_url, contentBackdropWidth())
+end sub
+
+' The title logo came, or failed: the title shows instead.
+sub onTitleLogo()
+    shown = m.title
+    if not m.titleLogo.textShown then shown = m.titleSlot
+    if not m.column.getChild(0).isSameNode(shown) then m.column.replaceChild(shown, 0)
 end sub
 
 sub onSeasons(event as object)

@@ -200,6 +200,8 @@ pub struct Providers {
     tvdb: Option<tvdb::Tvdb>,
     musicbrainz: Option<musicbrainz::MusicBrainz>,
     books: Option<books::Books>,
+    /// Artists' pictures (through MusicBrainz) and title logos.
+    fanart: Option<Arc<fanart::Fanart>>,
 }
 
 impl Providers {
@@ -216,34 +218,38 @@ impl Providers {
                 .build()
                 .expect("http client")
         };
-        let (tvmaze, tvdb, musicbrainz, books) = match endpoints {
-            Some(e) => (
-                // TVmaze answers lookups with a redirect; its target is read
-                // instead of fetched.
-                Some(tvmaze::Tvmaze::new(client(false), &e.tvmaze)),
-                Some(tvdb::Tvdb::new(client(true), &e.tvdb)),
-                Some(musicbrainz::MusicBrainz::new(
-                    client(true),
-                    &e.musicbrainz,
-                    &e.cover_art,
-                    // fanart.tv's key goes in a header, which a redirect
-                    // would carry to another host; its API doesn't redirect.
-                    fanart::Fanart::new(client(false), &e.fanart),
-                    db.clone(),
-                    store.clone(),
-                )),
-                Some(books::Books::new(
-                    client(true),
-                    &e.audnexus,
-                    &e.openlibrary,
-                    &e.openlibrary_covers,
-                    db.clone(),
-                    store.clone(),
-                )),
-            ),
-            None => (None, None, None, None),
+        let (tvmaze, tvdb, musicbrainz, books, fanart) = match endpoints {
+            Some(e) => {
+                // fanart.tv's key goes in a header, which a redirect would
+                // carry to another host; its API doesn't redirect.
+                let fanart = Arc::new(fanart::Fanart::new(client(false), &e.fanart));
+                (
+                    // TVmaze answers lookups with a redirect; its target is
+                    // read instead of fetched.
+                    Some(tvmaze::Tvmaze::new(client(false), &e.tvmaze)),
+                    Some(tvdb::Tvdb::new(client(true), &e.tvdb)),
+                    Some(musicbrainz::MusicBrainz::new(
+                        client(true),
+                        &e.musicbrainz,
+                        &e.cover_art,
+                        fanart.clone(),
+                        db.clone(),
+                        store.clone(),
+                    )),
+                    Some(books::Books::new(
+                        client(true),
+                        &e.audnexus,
+                        &e.openlibrary,
+                        &e.openlibrary_covers,
+                        db.clone(),
+                        store.clone(),
+                    )),
+                    Some(fanart),
+                )
+            }
+            None => (None, None, None, None, None),
         };
-        Self { db, settings, store, tvmaze, tvdb, musicbrainz, books }
+        Self { db, settings, store, tvmaze, tvdb, musicbrainz, books, fanart }
     }
 
     /// The TV source in use, `None` when it can't be used.
@@ -277,7 +283,8 @@ impl Providers {
         crate::ratings::region_in(&self.settings.get())
     }
 
-    /// fanart.tv's key, for artists' pictures; empty when none is set.
+    /// fanart.tv's key, for artists' pictures and title logos; empty when
+    /// none is set.
     fn fanart_key(&self) -> String {
         self.settings.get().fanart_api_key.clone()
     }
@@ -349,10 +356,12 @@ impl Providers {
     }
 
     /// Fetch a show (with its seasons, episodes and cast) from TVmaze or
-    /// TheTVDB and store it.
-    pub async fn refresh_show(&self, source: TvSource, show_id: i64) -> Result<(), ProviderError> {
+    /// TheTVDB and store it. Returns what its title logo is picked from
+    /// ([`crate::logos::settle`]), once its NFO file and hand edits are
+    /// written.
+    pub async fn refresh_show(&self, source: TvSource, show_id: i64) -> Result<crate::logos::Offer, ProviderError> {
         let show = tv::load(&self.db, show_id).await?;
-        let meta = match (source, &self.tvmaze, &self.tvdb) {
+        let mut meta = match (source, &self.tvmaze, &self.tvdb) {
             (TvSource::Tvmaze, Some(tvmaze), _) => {
                 let specials = tv::has_specials(&self.db, show_id).await?;
                 tvmaze.show(&show, specials).await?
@@ -360,7 +369,37 @@ impl Providers {
             (TvSource::Tvdb, _, Some(tvdb)) => tvdb.show(&show, &self.settings.get()).await?,
             _ => return Err(anyhow!("{} is not available", source.name()).into()),
         };
-        tv::write(&self.db, &self.store, &show, &meta).await
+        tv::write(&self.db, &self.store, &show, &meta).await?;
+        Ok(meta.logo_offer())
+    }
+
+    /// What the title logo of show `show_id`, matched on TheTVDB before
+    /// logos were fetched, is picked from: one request.
+    pub async fn show_logos(&self, show_id: i64) -> Result<crate::logos::Offer, ProviderError> {
+        let show = tv::load(&self.db, show_id).await?;
+        let tvdb = self.tvdb.as_ref().ok_or_else(|| anyhow!("TheTVDB is not available"))?;
+        let mut meta = tvdb.series(&show, &self.settings.get()).await?;
+        Ok(meta.logo_offer())
+    }
+
+    /// fanart.tv for one pass of a library or one refresh, with the key set
+    /// now (it isn't asked without one), shared by the lookups running at
+    /// once.
+    pub fn fanart_pass(&self) -> parking_lot::Mutex<fanart::Pass> {
+        parking_lot::Mutex::new(fanart::Pass::new(&self.fanart_key()))
+    }
+
+    /// The title logos fanart.tv has for `title`, asked in `pass`: `None`
+    /// when it didn't answer ([`fanart::Fanart::logos`]).
+    pub async fn fanart_logos(
+        &self,
+        pass: &parking_lot::Mutex<fanart::Pass>,
+        title: fanart::TitleId,
+    ) -> Option<Vec<crate::logos::Candidate>> {
+        match &self.fanart {
+            Some(fanart) => fanart.logos(pass, title).await,
+            None => Some(Vec::new()),
+        }
     }
 
     /// "Fix match" chose a TMDB entry for a show refreshed from another

@@ -38,8 +38,9 @@ end function
 ' What the hero or the info block says about item: an ItemSummary from the
 ' rows, or the ItemDetail once asked for (complete), which alone brings a
 ' movie's summary, the content rating and the quality badges. { itemId,
-' kind, title (a show's name for an episode), context ("S2 E5 · The Long
-' Night"), meta ("2019 · 2h 2m · PG-13 · ★ 7.4 · 4K · HDR") and its parts
+' kind, title (a show's name for an episode), logo (the title logo of
+' what title names, "" for none) and logoAspect (0 unknown), context
+' ("S2 E5 · The Long Night"), meta ("2019 · 2h 2m · PG-13 · ★ 7.4 · 4K · HDR") and its parts
 ' as MetaRow draws them ([{ text, boxed, star }]: the content rating and the
 ' quality boxed, the score after a star, as Android TV's), summary,
 ' progress (0 to 1), timeLeft ("26 min left" while in progress), video
@@ -47,6 +48,10 @@ end function
 function homeInfo(item as object, server as string, complete as boolean) as object
     kind = httpString(item.kind)
     title = httpSentence(item.title)
+    ' The logo of the title the hero names: a movie's or a show's own, an
+    ' episode's show's. A season's hero names the season.
+    logo = ""
+    if kind = "movie" or kind = "show" then logo = httpString(item.logo_url)
     context = ""
     if kind = "episode"
         showTitle = httpSentence(item.grandparent_title)
@@ -56,6 +61,7 @@ function homeInfo(item as object, server as string, complete as boolean) as obje
         if showTitle <> ""
             if title <> "" then parts.Push(title)
             title = showTitle
+            logo = httpString(item.logo_url)
         end if
         context = parts.Join(" · ")
     end if
@@ -109,6 +115,8 @@ function homeInfo(item as object, server as string, complete as boolean) as obje
         itemId: httpNumber(item.id, 0),
         kind: kind,
         title: title,
+        logo: logo,
+        logoAspect: httpNumber(item.logo_aspect, 0),
         context: context,
         meta: meta.Join(" · "),
         metaParts: parts,

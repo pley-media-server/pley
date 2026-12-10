@@ -57,7 +57,7 @@
       "musicToggle": "MusicBrainz’den müzik meta verileri",
       "testMusicBrainz": "MusicBrainz’i dene",
       "fanartKey": "fanart.tv API anahtarı",
-      "fanartKeyHint": "MusicBrainz’de olmayan sanatçı resimleri ve arka planları. Ücretsiz kişisel anahtarı <a>fanart.tv/get-an-api-key</a> adresinden alabilirsiniz. Sanatçının klasöründeki resimler önceliklidir.",
+      "fanartKeyHint": "MusicBrainz’de olmayan sanatçı resimleri ve arka planları ile dizi ve film kaynaklarında olmayan başlık logoları. Ücretsiz kişisel anahtarı <a>fanart.tv/get-an-api-key</a> adresinden alabilirsiniz. Sanatçının klasöründeki resimler önceliklidir.",
       "testFanart": "fanart.tv anahtarını dene",
       "books": "Sesli kitap meta verileri",
       "booksHint": "<openlibrary>Open Library</openlibrary>’den, ada ve yazara göre özetler, yıllar ve kapaklar. Dosyalarında Libation ve OpenAudible’ın yazdığı gibi bir Audible ASIN bulunan kitaplar için <audnexus>Audnexus</audnexus>’tan anlatıcılar, seriler ve türler de gelir. Dosyalardaki etiketler önceliklidir. Anahtar gerekmez.",
@@ -68,7 +68,7 @@
       "nfoToggle": "NFO dosyalarını oku",
       "language": "Adlar ve özetler",
       "languageHint": "TMDB ve TheTVDB için. TVmaze İngilizcedir.",
-      "attribution": "Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. TV meta verileri <tvdb>TheTVDB</tvdb>’den alınır. TVmaze’den alınan TV verileri <license>CC BY-SA</license> lisanslıdır; MusicBrainz’den alınan müzik verileri ve Open Library’den alınan sesli kitap verileri kamu malıdır; Audnexus’tan alınan sesli kitap verileri ve kapakları ile fanart.tv’den alınan sanatçı resimleri sahiplerine aittir."
+      "attribution": "Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. TV meta verileri <tvdb>TheTVDB</tvdb>’den alınır. TVmaze’den alınan TV verileri <license>CC BY-SA</license> lisanslıdır; MusicBrainz’den alınan müzik verileri ve Open Library’den alınan sesli kitap verileri kamu malıdır; Audnexus’tan alınan sesli kitap verileri ve kapakları ile fanart.tv’den alınan sanatçı resimleri ve başlık logoları sahiplerine aittir."
     },
     "subtitles": {
       "title": "Altyazılar",

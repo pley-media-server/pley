@@ -288,6 +288,8 @@ interface ItemSummary {
   poster_url?: string;              // "/api/items/12/images/poster?v=1729600000" (append &w=<px>)
   backdrop_url?: string;
   thumb_url?: string;               // episode stills, video frame grabs (16:9)
+  logo_url?: string;                // title logo: a movie's or show's; a season's or episode's show's (see "Title logos")
+  logo_aspect?: number;             // its width over its height; absent until measured
   user_state: UserState;
   leaf_count?: number;              // show, season: episodes; artist, album: tracks; audiobook: parts
   viewed_leaf_count?: number;       // show, season: watched episodes; audiobook: finished parts
@@ -1821,7 +1823,7 @@ user's watch state and their access are unchanged.
 | GET | `/api/items/{id}/on-deck` | `library` | `{ item: ItemSummary \| null }`: the episode a show's or season's *Play* starts |
 | GET | `/api/items/{id}/next` | `library` | `{ item: ItemSummary \| null }`: the episode or track after this one (autoplay) |
 | GET | `/api/items/{id}/related?limit=` | `library` | `{ items: ItemSummary[] }`: "More Like This" (default 20, max 60) |
-| GET | `/api/items/{id}/images/{poster\|backdrop\|thumb}` | `library` | `image/jpeg`; query `w=<px>` (optional resize, bucketed), `v=` (cache buster, ignored) |
+| GET | `/api/items/{id}/images/{poster\|backdrop\|thumb\|logo}` | `library` | the picture: JPEG, or PNG, WebP or GIF as it was found (a resized see-through one stays PNG); query `w=<px>` (optional resize, bucketed), `v=` (cache buster, ignored); a logo also `on=dark\|light` ([Title logos](#title-logos)) |
 | POST | `/api/items/{id}/prefetch` | `play` | `202` at once: read ahead what *Play* reads first |
 | POST | `/api/items/{id}/progress` | `play` | `{ position_ms, duration_ms?, state, session_id?, age_ms?, audio_index?, subtitle_index?, quality? }` → `204` |
 | POST | `/api/items/{id}/watched` | `play` | `204`; containers: every leaf |
@@ -1831,9 +1833,9 @@ user's watch state and their access are unchanged.
 | PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
 | GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
 | POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
-| GET | `/api/items/{id}/artwork/{poster\|backdrop\|thumb}` | `admin` | TMDB images `{ url, preview_url, width, height, language, votes }[]`; an audiobook's covers (`poster`) from Audible and Open Library, with `width` and `height` 0 |
+| GET | `/api/items/{id}/artwork/{poster\|backdrop\|thumb\|logo}` | `admin` | TMDB images `{ url, preview_url, width, height, language, votes }[]` (logos as PNGs); an audiobook's covers (`poster`) from Audible and Open Library, with `width` and `height` 0. `logo` is a movie's or show's alone (another kind: `404`) |
 | PUT | `/api/items/{id}/artwork/{kind}` | `admin` | `{ url }` (a TMDB image, or one on another host Pley takes pictures from: [COMPATIBILITY.md](COMPATIBILITY.md#editing)) → `ItemDetail`; downloaded and locked |
-| POST | `/api/items/{id}/artwork/{kind}/upload` | `admin` | raw image bytes (≤ 25 MB) → `ItemDetail`; stored as JPEG, without the file's metadata but Kometa's overlay mark, and locked |
+| POST | `/api/items/{id}/artwork/{kind}/upload` | `admin` | raw image bytes (≤ 25 MB) → `ItemDetail`; stored as JPEG, without the file's metadata but Kometa's overlay mark, and locked. A logo is stored as a PNG while it is see-through (a JPEG otherwise), at most 1920 px wide |
 | DELETE | `/api/items/{id}/artwork/{kind}` | `admin` | `204`; back to local or downloaded artwork |
 | POST | `/api/items/{id}/refresh` | `admin` | `202`: re-fetch metadata from the item's source |
 | POST | `/api/items/{id}/analyze` | `admin` | `202`: find the intro and credits again |
@@ -1859,7 +1861,8 @@ user's watch state and their access are unchanged.
   directors, creators, top-billed cast, genres and a period, best first.
   Empty for other kinds.
 - **`images`**: long-lived cache headers. Falls back to the parent's
-  artwork (season → show); `404` if none.
+  artwork (season → show; a logo: season and episode → show); `404` if
+  none.
 - **`progress`**: `state` is `playing` (the default), `paused`, `stopped`
   or `buffering`. Movies, episodes, tracks, audiobook parts and extras
   only; other kinds answer `400`.
@@ -1928,6 +1931,48 @@ user's watch state and their access are unchanged.
   file names.
 - **`analyze`**: a movie's chapters, or every episode of the season of an
   episode, a season or a show. `400` for other kinds.
+
+### Title logos
+
+A movie's or show's title drawn as a picture, which apps show in place of
+the plain title on its page and in Home's banner. A movie or show carries
+its own `logo_url`, and its seasons and episodes carry their show's, with
+`logo_aspect` so an app makes room for it before it loads.
+
+- **Where it comes from**, the first there is:
+  1. one chosen by hand in the artwork editor (`PUT` or `upload` on
+     `/api/items/{id}/artwork/logo`), which locks it;
+  2. a file beside the media, PNG or WebP (a JPEG can't be see-through,
+     so it's none): a movie's `<file name>-clearlogo` or
+     `<file name>-logo`, else `clearlogo` or `logo` in its folder; a show's
+     `clearlogo` or `logo` in its folder (Kodi's names);
+  3. the metadata source's: TMDB's, which come with the title's details,
+     or TheTVDB's ClearLogos for a show from TheTVDB;
+  4. with a fanart.tv key (Settings → Server), fanart.tv's, for a title
+     its source has none for that fits: a movie by its TMDB id, a show by
+     its TheTVDB id.
+- **Which one**: in the metadata language (of its region first where the
+  source tells them apart, as TheTVDB does Traditional Chinese and
+  Brazilian Portuguese), else one without words, else one in the title's
+  original language when the title shown is the original title; the next
+  best when one can't be downloaded. A logo only ever stands for the title
+  shown: a title edited by hand, or by its NFO file, to read otherwise
+  than its source's gets none from a source, and the plain title is
+  shown. Pley never fetches, stores or serves an SVG; TMDB's are taken as
+  PNGs.
+- A logo found online stays while a source doesn't answer, or has no
+  logos to give (TVmaze); it goes when the title shown changes, or when
+  every source answered with none that fits.
+- Titles matched before Pley fetched logos, or retitled since, get theirs
+  at the next library scan, looked for once (and at the next scan again
+  while a source doesn't answer).
+- **`on=dark|light`**: the tone of the app's theme (default `dark`). A logo
+  drawn dark on nothing is made light on a dark screen, and one drawn
+  white made dark on a light one, colors keeping their hue; any other is
+  served as it is. It stays a PNG while it is see-through.
+- `PATCH` with `logo` answers `400`; `DELETE
+  /api/items/{id}/artwork/logo` goes back to the local file or the
+  source's.
 
 ### Added subtitles
 

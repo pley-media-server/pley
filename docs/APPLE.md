@@ -491,6 +491,28 @@ behind it.
     below come the seasons as a row of buttons (and Open Season), the
     episodes as a row of cards, then extras, cast, More Like This, and
     details with Media info. Play/Pause on an episode's card plays it.
+- **Title logos**: a movie's or show's page and Home's banner show the
+  title's logo, its name drawn as a picture, in place of its title in
+  words, where the server has one; everywhere else, and for a title
+  without one, the title shows in words. An episode in the banner,
+  named there by its show, shows its show's logo; an episode's and a
+  season's page keep their own title in words, with the show's name in
+  the line above. The logo sits where the title's last line sat, in a box of
+  300 × 96 points on iPhone (280 × 104 in the banner), 420 × 132 on
+  iPad and Mac, and 720 × 200 on Apple TV, growing with the text up to
+  1.3 times; within it, a square emblem and a long wordmark take about
+  the same room, as on every app (`TitleLogo`). It is asked for at the
+  width it shows, for the theme's tone (`on=dark` or `on=light`), so the
+  server turns around one that would vanish on it. One already in
+  memory shows at once; otherwise its place waits empty up to 0.4 s,
+  then the title shows in words, keeping the logo's height so the page
+  doesn't move, and a logo that comes later fades in over them (0.2 s,
+  0.15 s on Apple TV; no fade under Reduce Motion). One that fails
+  leaves the title in words at their own height, and isn't asked for
+  again until another server opens. A logo that shows stays while its
+  page does, even when memory runs short. VoiceOver reads the title, a heading on
+  the title's page. While one title shows in the banner, the next one's
+  backdrop and logo are fetched, so a turn shows them at once.
 - **A person's page**: their photo (or initials), name and "3 movies · 1
   show", then a row for each thing they did (Acting, Directing, Creating,
   Writing, Producing), each title with its year and their part ("as

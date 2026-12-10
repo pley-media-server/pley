@@ -1312,9 +1312,21 @@ async fn pictures_are_stored_by_content_and_cleaned_up() {
             .unwrap();
     assert_eq!(backdrops.len(), 1);
 
+    // A title logo is kept see-through.
+    let mut logo = Vec::new();
+    image::RgbaImage::from_fn(30, 10, |x, _| image::Rgba([250, 250, 250, if x % 2 == 0 { 255 } else { 0 }]))
+        .write_to(&mut std::io::Cursor::new(&mut logo), image::ImageFormat::Png)
+        .unwrap();
+    let reply = app.call_raw(Method::POST, &format!("/api/items/{alien}/artwork/logo/upload"), &admin, logo).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+    assert_eq!(reply.body["logo_aspect"], json!(3.0));
+    let logo: String =
+        sqlx::query_scalar("SELECT logo FROM items WHERE id = ?").bind(alien).fetch_one(&db.read).await.unwrap();
+    assert!(logo.starts_with("blob:") && logo.ends_with(".png"), "{logo}");
+
     // Resetting one keeps the picture (the other uses it); resetting both frees it.
     let usage = app.state.store.usage().await.unwrap();
-    assert_eq!(usage.blobs, 2);
+    assert_eq!(usage.blobs, 3);
     for id in [alien, brazil] {
         let reply =
             app.call(Method::DELETE, &format!("/api/items/{id}/artwork/backdrop"), Some(&admin), None, &[]).await;
@@ -1323,6 +1335,7 @@ async fn pictures_are_stored_by_content_and_cleaned_up() {
     let report = app.state.store.clean_older_than(std::time::Duration::ZERO).await.unwrap();
     assert_eq!(report.blobs_removed, 1);
     assert!(app.state.store.exists(&poster), "the poster is still used");
+    assert!(app.state.store.exists(&logo), "and the logo");
 
     // Scanned files get a fingerprint (the OpenSubtitles hash).
     app.state.store.fingerprint_pending().await;

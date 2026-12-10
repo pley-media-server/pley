@@ -7,6 +7,14 @@ sub init()
     m.backdrop = m.top.findNode("backdrop")
     m.hero = m.top.findNode("hero")
     m.heroTitle = m.top.findNode("heroTitle")
+    ' A title logo takes the title's place (TitleLogo.xml), shown with the
+    ' hero.
+    m.heroLogoSlot = m.top.findNode("heroLogoSlot")
+    m.heroLogo = m.top.findNode("heroLogo")
+    m.heroLogo.slot = m.heroLogoSlot
+    m.heroLogo.label = m.heroTitle
+    m.heroLogo.observeField("textShown", "layOutHero")
+    m.hero.observeField("visible", "onHeroShown")
     m.heroContext = m.top.findNode("heroContext")
     m.heroMeta = m.top.findNode("heroMeta")
     m.heroLeft = m.top.findNode("heroLeft")
@@ -359,6 +367,7 @@ sub drawHero()
     info = m.heroInfo
     if info = invalid then return
     m.heroTitle.text = info.title
+    m.heroLogo.logo = { path: info.logo, aspect: info.logoAspect }
     m.heroContext.text = info.context
     m.heroMeta.parts = homeMetaParts(info, false)
     m.heroLeft.text = info.timeLeft
@@ -369,8 +378,21 @@ sub drawHero()
         m.heroLabels = buttons.labels
         m.heroButtons.chips = homeHeroChips(buttons)
     end if
-    layOut(m.hero, [{ label: m.heroTitle, gap: 0 }, { label: m.heroContext, gap: 8 }, { label: m.heroMeta, gap: 12 }, { label: m.heroLeft, gap: 8 }, { label: m.heroSummary, gap: 16 }], m.heroButtons, 32)
+    layOutHero()
     if not m.inRows then setBackdrop(info.backdrop)
+end sub
+
+' The hero's column: its title logo, while it shows or loads (the title
+' drawn in its slot while it is late), in the title's place.
+sub layOutHero()
+    if m.heroInfo = invalid then return
+    title = m.heroTitle
+    if not m.heroLogo.textShown then title = m.heroLogoSlot
+    layOut(m.hero, [{ label: title, gap: 0 }, { label: m.heroContext, gap: 8 }, { label: m.heroMeta, gap: 12 }, { label: m.heroLeft, gap: 8 }, { label: m.heroSummary, gap: 16 }], m.heroButtons, 32)
+end sub
+
+sub onHeroShown()
+    m.heroLogo.visible = m.hero.visible
 end sub
 
 ' Only the labels with text stay in a column, each after its gap; then
@@ -644,8 +666,9 @@ sub moveRows(key as string)
 end sub
 
 ' Whether a part of a column has something to show: a label its words, a
-' MetaRow its parts.
+' MetaRow its parts; a title logo's slot always.
 function layOutShows(node as object) as boolean
+    if node.subtype() = "Rectangle" then return true
     if node.hasField("parts") then return node.parts <> invalid and node.parts.Count() > 0
     return node.text <> ""
 end function

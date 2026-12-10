@@ -401,6 +401,14 @@ also what waits for them, in red while some failed.
   itself every 9 s while no key is pressed, each press starting the time
   over; with Reduce motion only Right turns it. With nothing to feature,
   the hero is Continue Watching's first and stays.
+- **Title logos:** Home's hero and a title's page show a movie's or
+  show's logo in place of its name when the server has one (a season's
+  and an episode's is its show's; the episode's own title stays text), in
+  the name's 72 px box, bottom-left, asked for on the theme's dark or
+  light. The name shows when there is none, when one fails, and while one
+  is slow: the slot stays empty up to 400 ms, then the name shows and the
+  logo cross-fades in when it comes. The hero loads the next title's
+  backdrop and logo ahead of its turn. Both Samsung apps do this.
 - **Discover:** a hero for the first trending title, then Trending this
   week, Popular movies, Popular shows, Coming to cinemas and Popular
   anime, each loaded as it comes near the screen, then Your requests;
@@ -1228,7 +1236,9 @@ glow behind them would show its edges where a picture ends.
   entries (up to six libraries, then Libraries; nothing left out for
   Live TV or Now Playing) and how far they scroll for the entry focus is
   on; `requests.json` pins where a Discover poster opens; `featured.json`
-  pins which titles Home's hero features, and in what order; `language.json`
+  pins which titles Home's hero features, and in what order;
+  `title-logo.json` pins a title logo's size in its box, its address and
+  how it comes in; `language.json`
   pins which language shows, and that a server naming any language, even
   one the app doesn't have, keeps an account's; `markers.json` pins which
   credits bring Up Next; `skip-shown.json` pins when Skip shows (8 s on

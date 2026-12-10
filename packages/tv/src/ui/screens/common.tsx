@@ -12,6 +12,7 @@ import { Pill, TextButton } from "../kit/buttons";
 import { G } from "../kit/focusable";
 import { useTrap } from "../kit/panel";
 import { Icon, type IconName } from "../kit/icons";
+import { isLight } from "../themes";
 
 /** The app's state, for screens (the shell provides it with each page). */
 export const AppContext = createContext<AppState | null>(null);
@@ -20,6 +21,11 @@ export function useApp(): AppState {
   const app = useContext(AppContext);
   if (!app) throw new Error("no AppState");
   return app;
+}
+
+/** Whether the pages are drawn in a dark theme: a title's logo is asked for on dark, else on light. */
+export function drawnDark(app: AppState): boolean {
+  return !isLight(app.drawn().theme);
 }
 
 /** What people read for a problem: trimmed, a capital first, a full stop unless it ends in one (the Android app's `sentence`). */

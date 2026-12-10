@@ -47,6 +47,9 @@
              text stay in it (layOut). From the page's gutter, x 192. -->
         <LayoutGroup id="hero" translation="[192, 96]" layoutDirection="vert" visible="false">
             <Label id="heroTitle" width="1300" wrap="true" maxLines="2" color="0xE9EBEFFF" />
+            <!-- In the title's place while its title logo shows or loads
+                 (heroLogo). -->
+            <Rectangle id="heroLogoSlot" color="0x00000000" />
             <Label id="heroContext" width="1100" maxLines="1" color="0xE9EBEFFF" />
             <MetaRow id="heroMeta" />
             <Label id="heroLeft" width="1100" maxLines="1" color="0xE9EBEFFF" />
@@ -55,6 +58,8 @@
                  a pill, the rest round icon buttons, as Android TV's. -->
             <ChipRow id="heroButtons" look="buttons" pad="64" />
         </LayoutGroup>
+        <!-- The hero's title logo, over heroLogoSlot, shown with the hero. -->
+        <TitleLogo id="heroLogo" translation="[192, 96]" maxWidth="928" maxHeight="144" visible="false" />
         <!-- In the rows: what the title focus rests on is, over them. -->
         <LayoutGroup id="info" translation="[192, 72]" layoutDirection="vert" visible="false">
             <Label id="infoTitle" width="1300" maxLines="1" color="0xE9EBEFFF" />

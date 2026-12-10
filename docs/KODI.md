@@ -94,6 +94,27 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   before or after (round the ends), Select to the next, and Down goes
   back to Play. With nothing to feature, the banner is Continue Watching's
   first and stays. Home follows the setting as it is saved.
+- **Title logos:** a movie or show with a title logo (its name drawn as
+  a picture, the server's `logo_url`) shows it in place of its name in
+  Home's hero and on its page; an episode's and a season's page, and an
+  episode in the hero, show the show's in place of the show's name, and
+  an episode's own title stays text. The logo sits where the name's last
+  line sat, in the name's box (928 × 164), sized by the rule every app
+  shares so that a square emblem and a long wordmark weigh about the same
+  (`titlelogos.py`), and asked at twice that for a 4K screen, with
+  `on=light` on a light theme and `on=dark` on a dark one. Kodi doesn't
+  tell the window whether a picture loads, so the add-on fetches the logo
+  through its proxy first and gives it to Kodi only once it came whole,
+  measuring it from its header. Its slot is kept from `logo_aspect` while
+  it loads and waits empty for up to 0.4 s; a logo there by then fades in.
+  One that takes longer shows the name at the slot's foot, the slot
+  keeping its height, and cross-fades with it (0.2 s) as it comes. The
+  name takes its own place when there is no logo or when it fails, and a
+  logo that failed isn't asked for again while the window is open. The banner
+  fetches its titles' logos ahead with their details, so each shows as
+  its title turns on. In Kodi's lists, movies and shows give skins their
+  logo as `clearlogo`, seasons and episodes their show's as
+  `tvshow.clearlogo`, for a dark page.
 - **The profile's menu** has Discover and Your requests where the server
   takes requests; they open in Kodi's lists ([Requests](#requests)).
 - **Pictures:** a tile shows its title's gradient with Pley's mark on it

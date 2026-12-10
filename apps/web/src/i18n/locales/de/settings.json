@@ -57,7 +57,7 @@
       "musicToggle": "Musik-Metadaten von MusicBrainz",
       "testMusicBrainz": "MusicBrainz testen",
       "fanartKey": "fanart.tv-API-Schlüssel",
-      "fanartKeyHint": "Bilder und Hintergründe von Künstlern, die MusicBrainz nicht hat. Einen kostenlosen persönlichen Schlüssel bekommst du unter <a>fanart.tv/get-an-api-key</a>. Bilder im Ordner eines Künstlers haben Vorrang.",
+      "fanartKeyHint": "Bilder und Hintergründe von Künstlern, die MusicBrainz nicht hat, und Titellogos, die den Film- und Serienquellen fehlen. Einen kostenlosen persönlichen Schlüssel bekommst du unter <a>fanart.tv/get-an-api-key</a>. Bilder im Ordner eines Künstlers haben Vorrang.",
       "testFanart": "fanart.tv-Schlüssel testen",
       "books": "Hörbuch-Metadaten",
       "booksHint": "Zusammenfassungen, Jahre und Cover von <openlibrary>Open Library</openlibrary>, nach Titel und Autor. Für Bücher, deren Dateien eine Audible-ASIN tragen, wie Libation und OpenAudible sie schreiben, auch Sprecher, Reihen und Genres von <audnexus>Audnexus</audnexus>. Tags in den Dateien haben Vorrang. Kein Schlüssel nötig.",
@@ -68,7 +68,7 @@
       "nfoToggle": "NFO-Dateien lesen",
       "language": "Titel und Zusammenfassungen",
       "languageHint": "Für TMDB und TheTVDB. TVmaze ist auf Englisch.",
-      "attribution": "Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert. TV-Metadaten von <tvdb>TheTVDB</tvdb>. TV-Daten von TVmaze stehen unter der Lizenz <license>CC BY-SA</license>; Musikdaten von MusicBrainz und Hörbuchdaten von Open Library sind gemeinfrei; Hörbuchdaten und Cover von Audnexus sowie Künstlerbilder von fanart.tv gehören ihren Eigentümern."
+      "attribution": "Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert. TV-Metadaten von <tvdb>TheTVDB</tvdb>. TV-Daten von TVmaze stehen unter der Lizenz <license>CC BY-SA</license>; Musikdaten von MusicBrainz und Hörbuchdaten von Open Library sind gemeinfrei; Hörbuchdaten und Cover von Audnexus sowie Künstlerbilder und Titellogos von fanart.tv gehören ihren Eigentümern."
     },
     "subtitles": {
       "title": "Untertitel",

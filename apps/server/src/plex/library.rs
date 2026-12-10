@@ -1274,7 +1274,8 @@ pub async fn section_search(
 // ------------------------------------------------------------------ artwork
 
 /// Serves Plex image URLs (`/library/metadata/{id}/thumb/{version}`) with
-/// pley's artwork handler: posters, backgrounds and episode stills.
+/// pley's artwork handler: posters, backgrounds, episode stills and title
+/// logos (a season's or an episode's is its show's).
 pub(super) async fn serve_image(
     state: AppState,
     user: AuthUser,
@@ -1289,6 +1290,7 @@ pub(super) async fn serve_image(
         "thumb" if row.kind == "episode" => "thumb",
         "thumb" => "poster",
         "art" => "backdrop",
+        "clearLogo" => "logo",
         _ => return Err(PlexError::NotFound),
     };
     let mut query = HashMap::new();
@@ -1325,7 +1327,7 @@ pub(super) async fn serve_key_image(
 }
 
 /// `/library/metadata/{key}/{thumb|art|…}`, the lists of pictures
-/// (`posters`, `arts`) and the pictures they name (`file?url=`).
+/// (`posters`, `arts`, `clearLogos`) and the pictures they name (`file?url=`).
 pub async fn image(
     State(state): State<AppState>,
     PlexUser(user): PlexUser,
@@ -1336,7 +1338,7 @@ pub async fn image(
     if let Some(kind) = pictures::Kind::of_list(&image) {
         return Ok(pictures::list(&state, &user, key, kind).await?.into_response());
     }
-    if matches!(image.as_str(), "themes" | "clearLogos" | "squareArts") {
+    if matches!(image.as_str(), "themes" | "squareArts") {
         return Ok(pictures::none(&state, &user, key).await?.into_response());
     }
     if image == "file" {

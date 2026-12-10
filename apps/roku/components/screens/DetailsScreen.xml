@@ -65,6 +65,9 @@
                 <!-- Only the labels with text stay in it (layoutText). -->
                 <LayoutGroup id="text" layoutDirection="vert">
                     <Label id="heading" width="1300" wrap="true" maxLines="2" color="0xE9EBEFFF" />
+                    <!-- In the heading's place while its title logo shows
+                         or loads (headingLogo). -->
+                    <Rectangle id="headingSlot" color="0x00000000" />
                     <!-- An episode's "S1 E2 · Pilot", under its show's name. -->
                     <Label id="context" width="1100" maxLines="1" color="0xE9EBEFFF" />
                     <!-- "2025 · 2 h 7 min · [R] · ☆ 7.4 · [4K] [DV]". -->
@@ -85,6 +88,8 @@
                  The row with the focus stays at its top, under the info
                  block, as Android TV's: one lower went past the screen's
                  bottom. -->
+            <!-- The heading's title logo, over headingSlot. -->
+            <TitleLogo id="headingLogo" translation="[192, 96]" maxWidth="928" maxHeight="144" />
             <QuickRowList id="rows" translation="[168, 940]" clippingRect="[-48, 0, 1800, 1080]" itemComponentName="Tile" itemSize="[1728, 470]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
         </Group>
         <!-- With the focus in the rows, the info block at the top over

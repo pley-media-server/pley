@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isFinite
@@ -73,6 +74,8 @@ import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.Artwork
 import app.pley.android.designsystem.image.ArtworkCandidates
+import app.pley.android.designsystem.image.TitleLogo
+import app.pley.android.designsystem.image.rememberTitleLogo
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.designsystem.text.asString
 import app.pley.android.screens.home.Featured
@@ -208,15 +211,19 @@ private fun Slide(
                 maxLines = 1,
             )
             Spacer(Modifier.height(10.dp))
-            Text(
-                info.title,
-                style = titleStyle(info.title),
-                color = PleyColors.Fg,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
+            // The title as its logo when it has one (an episode's, its show's), with the title's shadow.
+            val logo = rememberTitleLogo(remember(info, origin) { TitleLogo.of(info.item, origin, show = info.namesShow) }, LogoBox)
+            TitleLogo(logo, info.title, LogoBox, alignment = Alignment.BottomCenter, shadow = TitleShadow) {
+                Text(
+                    info.title,
+                    style = titleStyle(info.title),
+                    color = PleyColors.Fg,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
             val facts = remember(info) { facts(info) }
             if (facts.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
@@ -387,6 +394,9 @@ private val TitleShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 2f)
 private val SoftShadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), blurRadius = 8f)
 
 private val MinHeight = 440.dp
+
+/** The most a title logo takes (TitleLogos.size). */
+private val LogoBox = DpSize(280.dp, 104.dp)
 
 /** A banner as tall as this has room for the plot above its buttons. */
 private val SummaryFrom = 360.dp

@@ -10,6 +10,7 @@ describes how they are made.
 
 ### Added
 
+- A movie's or show's page and Home's hero show its title logo when it has one.
 - Turkish (Türkçe).
 
 ### Fixed

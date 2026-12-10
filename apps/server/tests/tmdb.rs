@@ -50,11 +50,15 @@ fn movie(id: i64) -> Option<Value> {
         99_999 => ("Alien Nation", "1988-10-07", 91, "tt0094631", false),
         4497 => ("Br\u{fc}no", "2009-07-10", 81, "tt0889583", false),
         77 => ("Nothing Like It", "2001-03-03", 95, "tt0000077", false),
+        329_865 => ("Arrival", "2016-11-11", 116, "tt2543164", false),
         _ => return None,
     };
     Some(json!({
         "title": title,
         "original_title": title,
+        "original_language": "en",
+        // Title logos of one film only: the others' would be downloaded.
+        "images": {"posters": [], "backdrops": [], "logos": if id == 329_865 { logos("arrival") } else { json!([]) }},
         "overview": format!("The story of {title}."),
         "tagline": if id == 348 { "In space no one can hear you scream." } else { "" },
         "vote_average": if id == 348 { 8.1 } else { 7.0 },
@@ -79,6 +83,22 @@ fn movie(id: i64) -> Option<Value> {
             Value::Null
         }
     }))
+}
+
+/// TMDB's title logos of `name`: an SVG (served as a PNG too), PNGs in
+/// English and German and one without words.
+fn logos(name: &str) -> Value {
+    json!([
+        {"file_path": format!("/{name}-en.svg"), "width": 2000, "height": 500, "iso_639_1": "en", "vote_average": 9.0},
+        {"file_path": format!("/{name}-en.png"), "width": 1000, "height": 250, "iso_639_1": "en", "vote_average": 5.0},
+        {"file_path": format!("/{name}-de.png"), "width": 3000, "height": 750, "iso_639_1": "de", "vote_average": 9.0},
+        {"file_path": format!("/{name}-none.png"), "width": 1200, "height": 300, "iso_639_1": null, "vote_average": 8.0}
+    ])
+}
+
+/// The address TMDB's title logo `file` of size `size` is downloaded from.
+fn tmdb_logo(size: &str, file: &str) -> String {
+    format!("https://image.tmdb.org/t/p/{size}/{file}")
 }
 
 fn search_result(id: i64, title: &str, date: &str, popularity: f64) -> Value {
@@ -128,12 +148,26 @@ fn answer(path: &str, query: &[(String, String)], added: bool) -> Option<Value> 
             // TMDB finds titles written composed, "\u{fc}" one character, and
             // nothing for "u" and an accent apart.
             Some("Br\u{fc}no") => vec![search_result(4497, "Br\u{fc}no", "2009-07-10", 20.0)],
+            Some("Arrival") => vec![search_result(329_865, "Arrival", "2016-11-11", 30.0)],
             _ => vec![],
         }}),
         "/search/tv" => json!({"results": match param("query") {
             Some("Lost") => vec![json!({"id": 4607, "name": "Lost", "original_name": "Lost", "first_air_date": "2004-09-22", "popularity": 80.0})],
+            Some("Severance") => vec![json!({"id": 95_396, "name": "Severance", "original_name": "Severance",
+                                             "first_air_date": "2022-02-18", "popularity": 50.0})],
             _ => vec![],
         }}),
+        "/tv/95396" => json!({
+            "name": "Severance", "original_name": "Severance", "original_language": "en",
+            "overview": "Work and life, apart.", "tagline": "", "vote_average": 8.4, "first_air_date": "2022-02-18",
+            "genres": [], "networks": [], "poster_path": null, "backdrop_path": null,
+            "external_ids": {"imdb_id": null, "tvdb_id": null}, "content_ratings": {"results": []},
+            "aggregate_credits": {"cast": []}, "created_by": [],
+            "images": {"posters": [], "backdrops": [], "logos": logos("severance")}
+        }),
+        "/movie/329865/images" => json!({"posters": [], "backdrops": [], "logos": logos("arrival")}),
+        "/tv/95396/season/1" => json!({"name": "Season 1", "overview": "", "poster_path": null,
+            "air_date": "2022-02-18", "episodes": [episode(1, "Good News About Hell")]}),
         "/find/tt0078748" => {
             json!({"movie_results": [search_result(348, "Alien", "1979-05-25", 40.0)], "tv_results": []})
         }
@@ -1077,4 +1111,177 @@ async fn a_merged_movie_whose_own_copy_went_keeps_the_other() {
     let item = app.get(&format!("/api/items/{movie}"), &admin).await.body;
     assert_eq!(item["user_state"]["watched"], json!(true), "{item}");
     assert!(item["files"][0]["path"].as_str().unwrap().contains("1987"), "{item}");
+}
+
+/// A see-through title logo, `width` by `height`: dark lettering on nothing.
+fn logo_png(width: u32, height: u32) -> Vec<u8> {
+    let mut logo = image::RgbaImage::from_pixel(width, height, image::Rgba([0, 0, 0, 0]));
+    for (x, y, pixel) in logo.enumerate_pixels_mut() {
+        if (width / 4..width * 3 / 4).contains(&x) && (height / 4..height * 3 / 4).contains(&y) {
+            *pixel = image::Rgba([20, 20, 30, 255]);
+        }
+    }
+    let mut png = Vec::new();
+    logo.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+    png
+}
+
+/// Stores `bytes` as the picture at `url`, as if downloaded before: nothing
+/// leaves the machine.
+async fn stored(app: &TestApp, url: &str, bytes: Vec<u8>) -> String {
+    let blob = app.state.store.put(&bytes, "png").await.unwrap();
+    sqlx::query("INSERT OR REPLACE INTO remote_images (url, blob, fetched_at) VALUES (?, ?, 0)")
+        .bind(url)
+        .bind(&blob)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    blob
+}
+
+async fn logo_of(app: &TestApp, id: i64) -> Option<String> {
+    sqlx::query_scalar("SELECT logo FROM items WHERE id = ?").bind(id).fetch_one(&app.state.db.read).await.unwrap()
+}
+
+/// The middle pixel of a picture: the logo's lettering.
+fn middle(bytes: &[u8]) -> image::Rgba<u8> {
+    let picture = image::load_from_memory(bytes).unwrap().to_rgba8();
+    *picture.get_pixel(picture.width() / 2, picture.height() / 2)
+}
+
+/// A movie's and a show's title logos come with their details: a PNG in the
+/// metadata language (never an SVG), shown by the show's seasons and
+/// episodes too, and made to show on a dark or a light screen.
+#[tokio::test]
+async fn title_logos_come_from_tmdb() {
+    let (app, tmdb, admin, lib) = world().await;
+    let arrival_logo = stored(&app, &tmdb_logo("original", "arrival-en.png"), logo_png(400, 100)).await;
+    stored(&app, &tmdb_logo("original", "severance-en.png"), logo_png(300, 150)).await;
+    app.media_file("movies/Arrival (2016).mkv", 1024);
+    app.media_file("tv/Severance (2022)/Season 01/Severance - S01E01.mkv", 1024);
+    use_key(&app, &admin, KEY).await;
+    rescan(&app, &admin, lib).await;
+
+    let ids = app.ids(lib, &admin).await;
+    let arrival = ids["Arrival"];
+    assert_eq!(logo_of(&app, arrival).await, Some(arrival_logo));
+    let item = app.get(&format!("/api/items/{arrival}"), &admin).await.body;
+    let logo_url = item["logo_url"].as_str().unwrap().to_owned();
+    assert!(logo_url.starts_with(&format!("/api/items/{arrival}/images/logo?v=")), "{logo_url}");
+    assert_eq!(item["logo_aspect"], json!(4.0));
+    assert!(tmdb.requested("/movie/329865/images").is_empty(), "the logos came with the details");
+    let alien = app.get(&format!("/api/items/{}", ids["Alien"]), &admin).await.body;
+    assert!(alien.get("logo_url").is_none() && alien.get("logo_aspect").is_none(), "{alien}");
+
+    // A dark logo is turned light on a dark screen (the default), and kept
+    // on a light one; see-through either way.
+    let dark = app.get(&format!("{logo_url}&w=320&on=dark"), &admin).await;
+    assert_eq!(dark.status, StatusCode::OK);
+    assert_eq!(dark.headers["content-type"], "image/png");
+    assert!(dark.headers["cache-control"].to_str().unwrap().contains("immutable"));
+    assert!(middle(&dark.bytes)[0] > 200, "{:?}", middle(&dark.bytes));
+    assert_eq!(image::load_from_memory(&dark.bytes).unwrap().width(), 320);
+    let light = app.get(&format!("{logo_url}&w=320&on=light"), &admin).await;
+    assert_eq!(light.headers["content-type"], "image/png");
+    assert!(middle(&light.bytes)[0] < 60, "{:?}", middle(&light.bytes));
+    assert_eq!(app.get(&format!("{logo_url}&w=320"), &admin).await.bytes, dark.bytes);
+
+    // A show's seasons and episodes show its logo.
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Severance"];
+    let show_logo = app.get(&format!("/api/items/{show}"), &admin).await.body["logo_url"].clone();
+    assert!(show_logo.as_str().unwrap().starts_with(&format!("/api/items/{show}/images/logo?v=")), "{show_logo}");
+    let season = app.children(show, &admin).await["Season 1"];
+    let episode = app.children(season, &admin).await["Good News About Hell"];
+    for id in [season, episode] {
+        let item = app.get(&format!("/api/items/{id}"), &admin).await.body;
+        assert_eq!((&item["logo_url"], &item["logo_aspect"]), (&show_logo, &json!(2.0)), "{item}");
+        let served = app.get(&format!("/api/items/{id}/images/logo"), &admin).await;
+        assert_eq!(served.status, StatusCode::OK);
+        assert_eq!(served.headers["content-type"], "image/png");
+    }
+}
+
+/// Titles matched before logos were fetched get theirs at the next scan,
+/// once. A title edited by hand gets none (a logo would show another), and a
+/// logo chosen by hand stays a see-through PNG through refreshes until it
+/// is reset.
+#[tokio::test]
+async fn title_logos_are_backfilled_and_chosen_by_hand() {
+    let (app, tmdb, admin, lib) = world().await;
+    let tmdb_blob = stored(&app, &tmdb_logo("original", "arrival-en.png"), logo_png(400, 100)).await;
+    app.media_file("movies/Arrival (2016).mkv", 1024);
+    use_key(&app, &admin, KEY).await;
+    rescan(&app, &admin, lib).await;
+    let arrival = app.ids(lib, &admin).await["Arrival"];
+
+    // Matched before logos were fetched.
+    sqlx::query("UPDATE items SET logo = NULL, logo_at = NULL WHERE id = ?")
+        .bind(arrival)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let asked = || tmdb.requested("/movie/329865?").len();
+    let before = asked();
+    rescan(&app, &admin, lib).await;
+    assert_eq!(logo_of(&app, arrival).await.as_deref(), Some(tmdb_blob.as_str()));
+    assert_eq!(asked(), before + 1);
+    rescan(&app, &admin, lib).await;
+    assert_eq!(asked(), before + 1, "looked for once");
+
+    // A title edited by hand: no logo, until the edit goes.
+    let item = format!("/api/items/{arrival}");
+    let title = |value: Value| app.patch(&item, &admin, json!({ "title": value }));
+    assert_eq!(title(json!("Arrival: The Heptapods")).await.status, StatusCode::OK);
+    app.state.metadata.refresh_item(arrival).await.unwrap();
+    assert_eq!(logo_of(&app, arrival).await, None);
+    assert!(app.get(&format!("/api/items/{arrival}"), &admin).await.body.get("logo_url").is_none());
+    title(Value::Null).await;
+    app.state.metadata.refresh_item(arrival).await.unwrap();
+    assert_eq!(logo_of(&app, arrival).await.as_deref(), Some(tmdb_blob.as_str()));
+
+    // TMDB's logos to choose from: PNGs, never SVGs.
+    let options = app.get(&format!("/api/items/{arrival}/artwork/logo"), &admin).await;
+    assert_eq!(options.status, StatusCode::OK, "{:?}", options.body);
+    let urls: Vec<&str> = options.body.as_array().unwrap().iter().map(|o| o["url"].as_str().unwrap()).collect();
+    assert!(urls.contains(&tmdb_logo("original", "arrival-en.png").as_str()), "{urls:?}");
+    assert!(urls.iter().all(|u| u.ends_with(".png")), "{urls:?}");
+
+    // Uploaded by hand: see-through, at most 1920 wide, through a refresh.
+    let upload = app
+        .send_body(
+            axum::http::Method::POST,
+            &format!("/api/items/{arrival}/artwork/logo/upload"),
+            &admin,
+            "application/octet-stream",
+            logo_png(2400, 400),
+        )
+        .await;
+    assert_eq!(upload.status, StatusCode::OK, "{:?}", upload.body);
+    assert!(upload.body["locked_fields"].as_array().unwrap().contains(&json!("logo")));
+    assert_eq!(upload.body["logo_aspect"], json!(6.0));
+    let uploaded = logo_of(&app, arrival).await.unwrap();
+    assert_ne!(uploaded, tmdb_blob);
+    let served = app.get(&format!("/api/items/{arrival}/images/logo?on=light"), &admin).await;
+    assert_eq!(served.headers["content-type"], "image/png");
+    let picture = image::load_from_memory(&served.bytes).unwrap();
+    assert_eq!((picture.width(), picture.height()), (1920, 320));
+    app.state.metadata.refresh_item(arrival).await.unwrap();
+    assert_eq!(logo_of(&app, arrival).await, Some(uploaded));
+    // Not a field edited as text.
+    let patched = app.patch(&format!("/api/items/{arrival}"), &admin, json!({"logo": "blob:x"})).await;
+    assert_eq!(patched.status, StatusCode::BAD_REQUEST);
+
+    // Reset: TMDB's again.
+    let reset = app.delete(&format!("/api/items/{arrival}/artwork/logo"), &admin).await;
+    assert_eq!(reset.status, StatusCode::NO_CONTENT);
+    for _ in 0..200 {
+        if logo_of(&app, arrival).await.as_deref() == Some(tmdb_blob.as_str()) {
+            let item = app.get(&format!("/api/items/{arrival}"), &admin).await.body;
+            assert!(!item["locked_fields"].as_array().unwrap().contains(&json!("logo")), "{item}");
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("the reset logo was not TMDB's again");
 }

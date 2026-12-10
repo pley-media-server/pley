@@ -43,6 +43,10 @@ const DISCOVERY: &str = "48117b90-a16e-34ca-a514-19c702df1158";
 const DAFT_PUNK: &str = "056e4f3e-d505-4dad-8ec1-d04f521cbb56";
 const FANART_THUMB: &str = "https://assets.fanart.tv/fanart/music/daft-punk-thumb.jpg";
 const FANART_BACKGROUND: &str = "https://assets.fanart.tv/fanart/music/daft-punk-background.jpg";
+const FANART_MOVIE_LOGO: &str = "https://assets.fanart.tv/fanart/movies/603/movielogo/signal-lost.png";
+const FANART_MOVIE_LOGO_DE: &str = "https://assets.fanart.tv/fanart/movies/603/hdmovielogo/signal-lost-de.png";
+const FANART_SHOW_LOGO: &str = "https://assets.fanart.tv/fanart/tv/290001/hdtvlogo/harbour-lights.png";
+const TVDB_LOGO: &str = "https://artworks.thetvdb.com/banners/v4/series/290001/clearlogo/eng.png";
 
 // ------------------------------------------------------------------ stand-in services
 
@@ -210,6 +214,50 @@ async fn start_mock() -> (Mock, String) {
                 }
             }),
         )
+        // fanart.tv's title logos: a film's (by its TMDB id) and Harbour
+        // Lights' (by its TheTVDB id), for the same key.
+        .route(
+            "/fanart/{kind}/{id}",
+            get(|Path((kind, id)): Path<(String, i64)>, headers: HeaderMap| async move {
+                if headers.get("client-key").and_then(|k| k.to_str().ok()) != Some("fanart-key") {
+                    return StatusCode::UNAUTHORIZED.into_response();
+                }
+                match (kind.as_str(), id) {
+                    ("movies", 603) => json_reply(&format!(
+                        r#"{{"name": "Signal Lost", "tmdb_id": "603",
+                            "hdmovielogo": [{{"id": "1", "url": "{FANART_MOVIE_LOGO_DE}", "lang": "de", "likes": "9"}}],
+                            "movielogo": [{{"id": "2", "url": "{FANART_MOVIE_LOGO}", "lang": "00", "likes": "1"}}]}}"#
+                    )),
+                    ("tv", 290_001) => json_reply(&format!(
+                        r#"{{"name": "Harbour Lights", "thetvdb_id": "290001",
+                            "hdtvlogo": [{{"id": "3", "url": "{FANART_SHOW_LOGO}", "lang": "en", "likes": "2"}}]}}"#
+                    )),
+                    _ => StatusCode::NOT_FOUND.into_response(),
+                }
+            }),
+        )
+        // TMDB, for one film with no logos of its own.
+        .route(
+            "/tmdb/search/movie",
+            get(|| async {
+                json_reply(
+                    r#"{"results": [{"id": 603, "title": "Signal Lost", "original_title": "Signal Lost",
+                        "release_date": "2011-04-01", "popularity": 3.0}]}"#,
+                )
+            }),
+        )
+        .route(
+            "/tmdb/movie/{id}",
+            get(|Path(id): Path<i64>| async move {
+                if id != 603 {
+                    return StatusCode::NOT_FOUND.into_response();
+                }
+                json_reply(
+                    r#"{"title": "Signal Lost", "original_title": "Signal Lost", "original_language": "en",
+                        "release_date": "2011-04-01", "images": {"posters": [], "backdrops": [], "logos": []}}"#,
+                )
+            }),
+        )
         .layer(axum::middleware::from_fn_with_state(mock.clone(), record))
         .with_state(mock.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -259,7 +307,7 @@ impl TestApp {
     /// Store a picture for every image URL in `texts`, as if downloaded
     /// before: refreshes find them and download nothing.
     async fn seed_pictures(&self, texts: &[&str]) {
-        let urls = regex::Regex::new(r#"https://[^"\s]+\.jpg"#).unwrap();
+        let urls = regex::Regex::new(r#"https://[^"\s]+\.(?:jpg|png)"#).unwrap();
         for text in texts {
             for url in urls.find_iter(text) {
                 self.seed_picture(url.as_str()).await;
@@ -355,6 +403,15 @@ impl TestApp {
         self.get(&format!("/api/items/{id}/children"), token).await["items"].as_array().unwrap().clone()
     }
 
+    /// The address the title logo of item `id` was downloaded from.
+    async fn logo_from(&self, id: &Value) -> Option<String> {
+        sqlx::query_scalar("SELECT r.url FROM items i JOIN remote_images r ON r.blob = i.logo WHERE i.id = ?")
+            .bind(id.as_i64().unwrap())
+            .fetch_optional(&self.state.db.read)
+            .await
+            .unwrap()
+    }
+
     async fn musicbrainz_id(&self, id: &Value) -> Option<String> {
         sqlx::query_scalar("SELECT musicbrainz_id FROM items WHERE id = ?")
             .bind(id.as_i64().unwrap())
@@ -416,6 +473,8 @@ async fn shows_from_tvmaze_then_thetvdb() {
     );
     assert!(show["cast"][0]["photo_url"].is_string());
     assert_eq!(names(&show["crew"]), [("Owen Tregarthen".to_owned(), "creator".to_owned(), None)]);
+    // TVmaze has no title logos (and fanart.tv no key).
+    assert_eq!(show.get("logo_url"), None);
 
     let seasons = app.children(&token, &show["id"]).await;
     let first = titled(&seasons, "Season 1");
@@ -451,6 +510,9 @@ async fn shows_from_tvmaze_then_thetvdb() {
 
     let show = app.single_item(&token, lib).await;
     assert_eq!(show["summary"], "Mine.");
+    // TheTVDB's ClearLogo in the metadata language.
+    assert!(show["logo_url"].is_string(), "{show}");
+    assert_eq!(app.logo_from(&show["id"]).await.as_deref(), Some(TVDB_LOGO));
     // TVmaze has no content ratings; TheTVDB does, the server's country's.
     assert_eq!(show["content_rating"], "12");
     assert_eq!(names(&show["cast"])[0], ("Mara Quinn".to_owned(), "actor".to_owned(), Some("Nell Ward".to_owned())));
@@ -656,6 +718,49 @@ async fn artists_pictures_from_fanart_tv() {
         "the folder's background"
     );
     assert_eq!(mock.requested("GET /fanart/"), asked, "fanart.tv isn't asked for an artist whose folder has both");
+}
+
+/// Title logos from fanart.tv, with its key, for titles TMDB, TVmaze or
+/// TheTVDB have none for that fits: a film's by its TMDB id, a show's by
+/// its TheTVDB id, once each. TheTVDB's own wins over it.
+#[tokio::test]
+async fn title_logos_from_fanart_tv() {
+    let (mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    app.seed_pictures(&[TVMAZE_SHOW, TVMAZE_EPISODES, TVDB_SERIES, TVDB_EPISODES]).await;
+    for url in [FANART_MOVIE_LOGO, FANART_MOVIE_LOGO_DE, FANART_SHOW_LOGO] {
+        app.seed_picture(url).await;
+    }
+    let token = app.setup_admin().await;
+    let settings = json!({"fanart_api_key": "fanart-key", "tmdb_api_key": "test-key", "tv_metadata": "tvmaze"});
+    let (status, body) = app.call(Method::PUT, "/api/settings", Some(&token), Some(settings)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    // TMDB has no logo of the film: fanart.tv's without words, as it has
+    // none in English.
+    app.media_file("movies/Signal Lost (2011).mkv");
+    let movies = app.library(&token, "movies", "movies").await;
+    let film = app.single_item(&token, movies).await;
+    assert_eq!(film["title"], "Signal Lost");
+    assert!(film["logo_url"].is_string(), "{film}");
+    assert_eq!(app.logo_from(&film["id"]).await.as_deref(), Some(FANART_MOVIE_LOGO));
+    assert_eq!(mock.requested("GET /fanart/movies/603"), 1);
+
+    // TVmaze has none: fanart.tv's, by the TheTVDB id TVmaze knows.
+    app.media_file("tv/Harbour Lights (2015)/Season 01/Harbour Lights - S01E01.mkv");
+    let tv = app.library(&token, "shows", "tv").await;
+    let show = app.single_item(&token, tv).await;
+    assert_eq!(app.logo_from(&show["id"]).await.as_deref(), Some(FANART_SHOW_LOGO));
+    assert_eq!(mock.requested("GET /fanart/tv/290001"), 1);
+
+    // TheTVDB has one in English: fanart.tv isn't asked.
+    let settings = json!({"tv_metadata": "tvdb", "tvdb_api_key": "test-key"});
+    let (status, body) = app.call(Method::PUT, "/api/settings", Some(&token), Some(settings)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    app.wait_for_scans().await;
+    assert_eq!(app.logo_from(&show["id"]).await.as_deref(), Some(TVDB_LOGO));
+    assert_eq!(mock.requested("GET /fanart/tv/"), 1);
+    assert!(mock.requests.lock().iter().all(|r| !r.contains("fanart-key")), "the key isn't in an address");
 }
 
 /// Books from Open Library by their title and writer, from Audnexus once
