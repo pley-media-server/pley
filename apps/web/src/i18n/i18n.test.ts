@@ -3,6 +3,7 @@ import { formatBytes, formatDate } from "@/lib/format";
 import {
   currentLocale,
   endSentence,
+  joinSentences,
   i18n,
   LANGUAGES,
   languageMark,
@@ -104,6 +105,19 @@ describe("endSentence", () => {
     expect(endSentence("서버에 연결할 수 없습니다")).toBe("서버에 연결할 수 없습니다.");
     expect(endSentence("Not found")).toBe("Not found.");
     expect(endSentence("Done!")).toBe("Done!");
+  });
+});
+
+describe("joinSentences", () => {
+  it("puts no space after Chinese's and Japanese's full stops", () => {
+    expect(joinSentences("リクエストはオフです。", "このサーバーはリクエストを受け付けていません。")).toBe(
+      "リクエストはオフです。このサーバーはリクエストを受け付けていません。",
+    );
+    expect(joinSentences("请求已关闭！", "稍后再试。")).toBe("请求已关闭！稍后再试。");
+    expect(joinSentences("Requests are off.", null, "", "Try later.")).toBe("Requests are off. Try later.");
+    // A server's English message keeps its space before Japanese words.
+    expect(joinSentences("Disk full.", "後でもう一度お試しください。")).toBe("Disk full. 後でもう一度お試しください。");
+    expect(joinSentences()).toBe("");
   });
 });
 

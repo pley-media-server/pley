@@ -220,5 +220,20 @@ export function endSentence(text: string): string {
   return /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]$/.test(text) ? `${text}。` : `${text}.`;
 }
 
+/**
+ * Sentences one after another, the empty ones left out: a space between
+ * them, but none after Chinese's or Japanese's "。", "！" or "？", which those
+ * languages write with no space after them. The TV apps' `joinSentences`
+ * does the same.
+ */
+export function joinSentences(...parts: (string | null | undefined | false)[]): string {
+  let out = "";
+  for (const part of parts) {
+    if (!part) continue;
+    out += !out || /[。！？]$/.test(out) ? part : ` ${part}`;
+  }
+  return out;
+}
+
 export const i18n = i18next;
 export const t = i18next.t.bind(i18next);

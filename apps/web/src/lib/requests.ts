@@ -17,7 +17,7 @@ import type {
   TitleKind,
 } from "@/api/requests";
 import type { Id, Timestamp } from "@/api/types";
-import { currentLocale, endSentence, t } from "@/i18n";
+import { currentLocale, endSentence, joinSentences, t } from "@/i18n";
 import { writeDate, writeTime } from "@/i18n/dates";
 import { itemUrl, titleUrl } from "./urls";
 
@@ -185,7 +185,7 @@ export function allowanceText(allowance: Allowance, kind?: TitleKind, now = nowS
   const limits = limited.filter((p) => p.limit !== null);
   const counts = limits.map((p) => t(p.movies ? "requests.movies" : "requests.seasons", { count: p.limit ?? 0 }));
   return {
-    text: sentences.join(" "),
+    text: joinSentences(...sentences),
     limits: limits.length ? t("requests.limits", { list: both(counts) }) : null,
   };
 }
@@ -395,7 +395,7 @@ export function stageWords(request: MediaRequest, manage: boolean, now = nowSeco
       label = manage ? t("requests.stage.failed") : t("requests.stage.notSent");
       line = manage ? reason : t("requests.stage.notSentLine");
       if (request.retry_at) {
-        line = [reason && sentence(reason), t("requests.stage.retry", { when: untilText(request.retry_at, now) })].filter(Boolean).join(" ");
+        line = joinSentences(reason && sentence(reason), t("requests.stage.retry", { when: untilText(request.retry_at, now) }));
       }
       break;
     }
@@ -617,7 +617,7 @@ export function problemWords(
 /** A problem as one line, for a notice. */
 export function problemText(...args: Parameters<typeof problemWords>): string {
   const { title, text } = problemWords(...args);
-  return text ? `${sentence(title)} ${text}` : title;
+  return text ? joinSentences(sentence(title), text) : title;
 }
 
 /** `text` with a capital first, the language shown's: Turkish's "i" is "İ". */

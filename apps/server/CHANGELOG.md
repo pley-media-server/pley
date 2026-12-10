@@ -21,6 +21,8 @@ describes how they are made.
 
 - A message in Chinese that the web app ends with a full stop ends in "。", as
   on the TV apps.
+- Two sentences in Chinese about a request, such as why it can't be made and
+  what to do, follow one another with no space after "。".
 
 ## [0.1.25] - 2026-12-10
 
