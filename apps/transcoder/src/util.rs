@@ -140,10 +140,14 @@ pub fn resolve_executable(program: &Path) -> Option<PathBuf> {
     };
     if cfg!(target_os = "macos") {
         // The transcoder's own folder, through a link to it (/usr/local/bin/pley-transcoder, say).
+        // Not Homebrew's folders, where its own ffmpeg, without libplacebo,
+        // is beside a transcoder copied there.
         let beside = std::env::current_exe()
             .and_then(|exe| exe.canonicalize())
             .ok()
-            .and_then(|exe| Some(exe.parent()?.join(program)));
+            .and_then(|exe| exe.parent().map(Path::to_path_buf))
+            .filter(|dir| !MACOS_AFTER_PATH.iter().any(|homebrew| dir == Path::new(homebrew)))
+            .map(|dir| dir.join(program));
         if let Some(found) = beside.filter(|candidate| candidate.is_file()) {
             return Some(found);
         }
