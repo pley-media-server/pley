@@ -240,10 +240,13 @@ fn gpu_summary(caps: &Capabilities) -> String {
     // missing here is decoded on the CPU, and HDR in 10 bits is tone mapped
     // from its decoder only where RGA brings it in P010.
     if let Some(p) = caps.gpu_pipelines.iter().find(|p| p.accel == HwAccel::Rkmpp) {
+        // Straight into its encoder only what reaches memory too, as the
+        // planner has it (a software encoder standing in gets it that way).
+        let zero_copy: Vec<&str> = p.codecs.iter().filter(|c| p.to_memory.contains(c)).map(String::as_str).collect();
         parts.push(format!(
             "Rockchip decodes [{}], straight into its encoder [{}], in 10 bits for tone mapping [{}]",
             p.to_memory.join(", "),
-            p.codecs.join(", "),
+            zero_copy.join(", "),
             p.p010.join(", ")
         ));
     } else if caps.encoders.iter().any(|e| e.hardware && e.accel == HwAccel::Rkmpp) {
@@ -1777,6 +1780,10 @@ mod tests {
             ", Rockchip decodes [hevc, hevc10], straight into its encoder [hevc], in 10 bits for tone mapping \
              [hevc10], HDR tone mapped on the Mali GPU"
         );
+        // A codec that reached its encoder and not memory isn't listed.
+        caps.gpu_pipelines[0].codecs.push("vp9".into());
+        assert!(gpu_summary(&caps).contains("straight into its encoder [hevc],"));
+        caps.gpu_pipelines[0].codecs.pop();
         // RGA2 makes no P010.
         caps.gpu_pipelines[0].p010.clear();
         caps.rkmpp_opencl = false;
