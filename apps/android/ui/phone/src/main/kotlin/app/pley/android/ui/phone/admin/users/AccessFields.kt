@@ -1,5 +1,6 @@
 package app.pley.android.ui.phone.admin.users
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -384,7 +385,8 @@ private fun limitHint(access: AccessChoice, systems: RatingSystems?, ratingFor: 
     val end = birthMonth?.let(::birthdayLimitEnd)
     if (maxAge == null || born == null || end == null) return limit
     val locale = shownLocale()
-    val ends = DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(end)
+    // The month and year as the language writes them, as the web app's Intl does: "December 2030", "2030年12月".
+    val ends = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale).format(end)
     return limit + " " + stringResource(R.string.admin_users_limit_hint_birthday, monthName(born.monthValue, locale), ends)
 }
 

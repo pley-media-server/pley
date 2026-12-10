@@ -14,6 +14,8 @@ describes how they are made.
 
 ### Fixed
 
+- The month a birthday age limit ends is written as the language writes it,
+  "2030年12月" in Chinese and Japanese, as on the web.
 - An error shown alone in Chinese ends with "。", not ".".
 
 ## [0.1.27] - 2026-12-10
