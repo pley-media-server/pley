@@ -113,3 +113,15 @@ def sentence(words: str) -> str:
     last = ord(words[-1])
     wide = 0x3000 <= last <= 0x30FF or 0x3400 <= last <= 0x9FFF or 0xFF00 <= last <= 0xFFEF
     return words + ("。" if wide else ".")
+
+
+def sentences(*parts) -> str:
+    """Sentences one after another, the empty ones left out: a space between
+    them, but none after Chinese's or Japanese's "。", "！" or "？", which those
+    languages write with no space after them."""
+    joined = ""
+    for part in parts:
+        if not part:
+            continue
+        joined += part if not joined or joined.endswith(("。", "！", "？")) else " " + part
+    return joined

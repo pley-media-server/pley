@@ -514,6 +514,17 @@ class LanguageTest(Shown):
         # Korean ends with a dot, as English does.
         self.assertEqual(profiles.sentence("항목을 찾을 수 없습니다"), "항목을 찾을 수 없습니다.")
 
+    def test_sentences_follow_chinese_and_japanese_full_stops_with_no_space(self):
+        self.assertEqual(
+            profiles.sentences("リクエストは拒否されました。", "12日後にもう一度リクエストできます。"),
+            "リクエストは拒否されました。12日後にもう一度リクエストできます。",
+        )
+        self.assertEqual(profiles.sentences("请求已关闭！", None, "", "稍后再试。"), "请求已关闭！稍后再试。")
+        self.assertEqual(profiles.sentences("Declined.", "You can ask again in 12 days."), "Declined. You can ask again in 12 days.")
+        # A server's English message keeps its space before Japanese words.
+        self.assertEqual(profiles.sentences("Disk full.", "後でもう一度お試しください。"), "Disk full. 後でもう一度お試しください。")
+        self.assertEqual(profiles.sentences(), "")
+
     def test_the_windows_words_change_with_it(self):
         self.addCleanup(xbmcgui.Window.properties.clear)
         xbmcgui.Window.properties.clear()
