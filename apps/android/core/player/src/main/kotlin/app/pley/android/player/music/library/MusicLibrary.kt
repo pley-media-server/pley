@@ -924,7 +924,7 @@ internal fun playlistNamed(said: String): String? {
     val found = PLAYLIST_SAID.matchEntire(words) ?: PLAYLIST_SAID_JAPANESE.matchEntire(words) ?: return null
     val name = (found.groupValues[1].ifEmpty { found.groupValues[2] }).trim()
     // Japanese may quote the name: 「Night Drive」のプレイリスト.
-    return name.removeSurrounding("「", "」").trim().takeIf { it.isNotEmpty() }
+    return name.removeSurrounding("「", "」").removeSurrounding("『", "』").trim().takeIf { it.isNotEmpty() }
 }
 
 /**
@@ -948,6 +948,15 @@ private val PLAYLIST_SAID = Regex(
 /**
  * Japanese writes no space between words: the name comes before the word,
  * with "の" or "という" ("called") or nothing between them
- * ("Night Driveのプレイリスト"), or after it ("プレイリスト Night Drive").
+ * ("Night Driveのプレイリスト"), or after it, where a particle or a comma
+ * may come first ("プレイリスト Night Drive", "プレイリストの夜のドライブ",
+ * "プレイリスト、夜のドライブ"). "マイ" or "私の" ("my") before the word is
+ * not the name, as "my" isn't in English. The particle after the word is
+ * taken possessively, so "プレイリストの" alone names nothing.
  */
-private val PLAYLIST_SAID_JAPANESE = Regex("^(?:プレイリスト\\s*(.+)|(.+?)\\s*(?:という|の)?\\s*プレイリスト)$")
+private const val JAPANESE_MY = "マイ|私の"
+private const val JAPANESE_BREAK = "[\\s　、，,：:・]"
+private val PLAYLIST_SAID_JAPANESE = Regex(
+    "^(?:(?:$JAPANESE_MY)?プレイリスト$JAPANESE_BREAK*+(?:(?:の|を|から|は|って|という)$JAPANESE_BREAK*+)?+(.+)|" +
+        "(?!(?:$JAPANESE_MY)プレイリスト$)(.+?)$JAPANESE_BREAK*(?:という|って|の)?\\s*(?:$JAPANESE_MY)?プレイリスト)$",
+)
