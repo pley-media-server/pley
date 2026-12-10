@@ -347,10 +347,9 @@ impl MediaStream {
     /// which HDR10, HLG and Dolby Vision are in at least. ffprobe says
     /// neither the pixel format nor the depth of a stream whose decoder it
     /// couldn't open, and 10-bit HEVC taken for 8-bit matches no 10-bit
-    /// start-up test. A profile that names no
-    /// depth stands: `Main` is 8 bits whatever the tags say, `Rext` is
-    /// 12 bits, or 4:2:2, and a number alone is a profile ffprobe has no
-    /// name for.
+    /// start-up test. A profile that names no depth stands: `Main` is 8
+    /// bits whatever the tags say, `Rext` is 12 bits, or 4:2:2, and a
+    /// number alone is a profile ffprobe has no name for.
     pub fn video_bit_depth(&self) -> Option<i64> {
         if self.bit_depth.is_some() || self.codec != "hevc" {
             return self.bit_depth;

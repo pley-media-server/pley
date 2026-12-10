@@ -1227,7 +1227,10 @@ impl Plan {
                             // HDR by a key RGA's P010 test doesn't run for
                             // (a probe that said 8 bits or none, H.264,
                             // VP9, 4:2:2): only `MAIN10_KEYS`' clips do.
-                            format!("RGA's 10-bit frames (P010) are tested from hevc10 and av1 alone, not {key}")
+                            format!(
+                                "RGA's 10-bit frames (P010) are tested from {} alone, not {key}",
+                                crate::ffmpeg::MAIN10_KEYS.join(" and ")
+                            )
                         } else {
                             format!("no start-up test showed RGA bringing {key} to memory in 10 bits (P010)")
                         };
