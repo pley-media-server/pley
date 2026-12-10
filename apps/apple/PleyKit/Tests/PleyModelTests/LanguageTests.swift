@@ -126,6 +126,10 @@ struct LanguageTests {
         #expect(Language.fullStop("응답이 없습니다") == "응답이 없습니다.")
         #expect(Language.fullStop("Waiting…") == "Waiting…")
         #expect(Language.fullStop("") == "")
+        // The ranges every app tests: CJK punctuation such as 」 counts, the compatibility
+        // ideographs (U+F900–FAFF), which no other app counts, don't.
+        #expect(Language.fullStop("Pleyが「HTTP 500」") == "Pleyが「HTTP 500」。")
+        #expect(Language.fullStop("\u{F900}") == "\u{F900}.")
     }
 
     /// The device's own locale where it is in the language shown, so its region's ways stay.

@@ -116,12 +116,12 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
         return text + (isChineseOrJapanese(last) ? "。" : ".")
     }
 
-    /// Whether `scalar` is written in Chinese or Japanese: kana, ideographs,
-    /// their punctuation and full-width forms.
+    /// Whether `scalar` is written in Chinese or Japanese: CJK punctuation,
+    /// kana, a CJK character or a full-width form, the ranges every Pley app
+    /// tests (U+3000–30FF, U+3400–9FFF, U+FF00–FFEF).
     static func isChineseOrJapanese(_ scalar: Unicode.Scalar) -> Bool {
         let value = scalar.value
-        return (0x3000...0x30FF).contains(value) || (0x3400...0x4DBF).contains(value)
-            || (0x4E00...0x9FFF).contains(value) || (0xF900...0xFAFF).contains(value)
+        return (0x3000...0x30FF).contains(value) || (0x3400...0x9FFF).contains(value)
             || (0xFF00...0xFFEF).contains(value)
     }
 }
