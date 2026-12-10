@@ -18,6 +18,8 @@ describes how they are made.
   the other apps do.
 - A request's note in Chinese, such as why it couldn't be sent and when it is
   tried again, has no space after "。".
+- Audio Guidance in Chinese pauses between what it reads with "。", not ". "
+  after it.
 
 ## [0.1.23] - 2026-12-10
 
