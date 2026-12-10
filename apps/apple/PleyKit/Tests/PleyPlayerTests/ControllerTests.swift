@@ -461,4 +461,9 @@ struct PlayerSentenceTests {
         #expect(PlaybackController.sentence("it stopped", locale: Locale(identifier: "en")) == "It stopped.")
         #expect(PlaybackController.sentence("") == "")
     }
+
+    @Test func japaneseEndsWithItsOwnFullStop() {
+        #expect(PlaybackController.sentence("ダウンロードを保存できませんでした", locale: Locale(identifier: "ja"))
+                == "ダウンロードを保存できませんでした。")
+    }
 }

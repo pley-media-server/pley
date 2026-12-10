@@ -22,6 +22,12 @@
             "value" : "un code PIN compte 4 à 8 chiffres"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PINは4～8桁です"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce n’est pas une adresse de serveur"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーのアドレスではありません"
           }
         },
         "pl" : {
@@ -116,6 +128,12 @@
             "value" : "le trousseau ne peut pas être lu tant que cet appareil n’est pas déverrouillé (erreur %@)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスのロックを解除するまでキーチェーンを読み取れません（エラー%@）"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161,6 +179,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse vient d’un autre serveur que celui auquel vous vous connectez : réessayez"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインしたサーバーとは別のサーバーから応答がありました。もう一度お試しください"
           }
         },
         "pl" : {
@@ -210,6 +234,12 @@
             "value" : "la réponse ne concernait pas cette connexion : réessayez"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサインインに対する応答ではありませんでした。もう一度お試しください"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -255,6 +285,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le code a expiré : demandez-en un nouveau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードの有効期限が切れました。新しいコードを取得してください"
           }
         },
         "pl" : {
@@ -304,6 +340,12 @@
             "value" : "le serveur a accordé plus que ce que demande cette application : session fermée"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのアプリの要求を超える権限を許可したため、サインアウトしました"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -349,6 +391,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur n’a pas pu répondre (HTTP %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが応答できませんでした（HTTP %@）"
           }
         },
         "pl" : {
@@ -398,6 +446,12 @@
             "value" : "le serveur a refusé : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが拒否しました：%@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -443,6 +497,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur a refusé : réessayez"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが拒否しました。もう一度お試しください"
           }
         },
         "pl" : {
@@ -492,6 +552,12 @@
             "value" : "le serveur n’a envoyé aucun code : réessayez"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーからコードが送られませんでした。もう一度お試しください"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -537,6 +603,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse du serveur est illisible : réessayez"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの応答を読み取れません。もう一度お試しください"
           }
         },
         "pl" : {
@@ -586,6 +658,12 @@
             "value" : "la page de connexion n’a pas pu s’ouvrir"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインページを開けませんでした"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -631,6 +709,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la connexion a pris trop de temps : réessayez"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインに時間がかかりすぎました。もう一度お試しください"
           }
         },
         "pl" : {
@@ -680,6 +764,12 @@
             "value" : "la connexion a été annulée"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインがキャンセルされました"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -725,6 +815,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette version de Pley ne peut pas utiliser le trousseau : elle n’est pas signée (erreur %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このビルドのPleyは署名されていないため、キーチェーンを使用できません（エラー%@）"
           }
         },
         "pl" : {
@@ -774,6 +870,12 @@
             "value" : "ce code ne fonctionne plus : demandez-en un nouveau"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコードは使えなくなりました。新しいコードを取得してください"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -819,6 +921,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le trousseau de cet appareil ne peut pas être utilisé (erreur %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスのキーチェーンを使用できません（エラー%@）"
           }
         },
         "pl" : {
@@ -868,6 +976,12 @@
             "value" : "ce profil demande son mot de passe : reconnectez-vous pour l’utiliser"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロフィールにはパスワードが必要です。使用するにはもう一度サインインしてください"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -913,6 +1027,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce profil demande son mot de passe : reconnectez-vous avec un code et choisissez-le à ce moment-là"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロフィールにはパスワードが必要です。コードでもう一度サインインし、そこで選択してください"
           }
         },
         "pl" : {
@@ -962,6 +1082,12 @@
             "value" : "le code PIN de ce profil est bloqué après trop d’essais incorrects. Son propriétaire ou un administrateur peut le réinitialiser"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力ミスが多すぎたため、このプロフィールのPINはロックされています。プロフィールの所有者か管理者がリセットできます"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1007,6 +1133,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur a répondu depuis une adresse qui n’est pas sur votre réseau, sans chiffrement : votre session a été fermée pour protéger votre connexion"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーはお使いのネットワーク外のアドレスから暗号化なしで応答しました。サインインを保護するため、サインアウトしました"
           }
         },
         "pl" : {
@@ -1056,6 +1188,12 @@
             "value" : "ce serveur se présente comme %@ : ouvrez-le par cette adresse, ou vérifiez que le proxy placé devant lui transmet Host"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーは%@と名乗っています。そのアドレスで開くか、前段のプロキシがHostを渡しているか確認してください"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1101,6 +1239,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur ne peut pas vérifier les codes PIN"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーはPINを確認できません"
           }
         },
         "pl" : {
@@ -1150,6 +1294,12 @@
             "value" : "ce serveur ne permet pas encore de se connecter avec un code : mettez-le à jour, ou connectez-vous avec votre navigateur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーはまだコードでのサインインに対応していません。サーバーを更新するか、ブラウザでサインインしてください"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1195,6 +1345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur envoie les applications à une autre adresse pour se connecter : Pley ne le fait pas"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーはサインインのためにアプリを別のアドレスに送りますが、Pleyはそれに対応していません"
           }
         },
         "pl" : {
@@ -1244,6 +1400,12 @@
             "value" : "ce serveur vous envoie à une autre adresse pour autoriser l’application : Pley ne le fait pas"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーはアプリを許可するために別のアドレスに移動させますが、Pleyはそれに対応していません"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1289,6 +1451,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette connexion ne permet pas de changer de profil : reconnectez-vous pour l’autoriser"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサインインではプロフィールを切り替えられません。許可するにはもう一度サインインしてください"
           }
         },
         "pl" : {
@@ -1338,6 +1506,12 @@
             "value" : "trop de codes PIN incorrects : réessayez dans quelques minutes"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PINの入力ミスが多すぎます。数分後にもう一度お試しください"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1383,6 +1557,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "code PIN incorrect"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PINが違います"
           }
         },
         "pl" : {
@@ -1432,6 +1612,12 @@
             "value" : "vous ne pouvez pas passer à ce profil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロフィールには切り替えられません"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1477,6 +1663,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vous n’avez pas autorisé l’application"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを許可しませんでした"
           }
         },
         "pl" : {

@@ -304,10 +304,11 @@ public enum DateFormats {
         /// The other languages' names, from the locale. A month's name is
         /// the day and month written together, without the day: that keeps
         /// Polish's "grudnia", the month's name as a date says it, where
-        /// the month alone is "grudzień".
+        /// the month alone is "grudzień". Chinese and Japanese name a month
+        /// by its number ("12月"), which the digits' filter would lose.
         static func local(_ locale: Locale, zone: TimeZone) -> DateWords {
             let calendar = DateFormats.calendar(zone)
-            let chinese = [.simplifiedChinese, .traditionalChinese].contains(Language.of(locale.identifier))
+            let numbered = [.simplifiedChinese, .traditionalChinese, .japanese].contains(Language.of(locale.identifier))
             func formatter(_ pattern: String) -> DateFormatter {
                 let formatter = DateFormatter()
                 formatter.locale = locale
@@ -317,7 +318,7 @@ public enum DateFormats {
                 return formatter
             }
             return DateWords(month: { date, long in
-                if chinese { return "\(calendar.component(.month, from: date))月" }
+                if numbered { return "\(calendar.component(.month, from: date))月" }
                 var name = Substring(formatter(long ? "d MMMM" : "d MMM").string(from: date).filter { !$0.isNumber })
                 // Around the name: spaces and commas, and a period that ends the day ("5. grudnia"); a
                 // short name keeps its own ("déc.").

@@ -717,4 +717,11 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
         #expect(asSentence("indirme kaydedilemedi", locale: Locale(identifier: "tr")) == "İndirme kaydedilemedi.")
         #expect(asSentence("it may need an update", locale: Locale(identifier: "en")) == "It may need an update.")
     }
+
+    /// Chinese and Japanese end a sentence with their own full stop, "。".
+    @Test func aSentenceEndsWithItsScriptsFullStop() {
+        #expect(asSentence("Pleyサーバーではありません", locale: Locale(identifier: "ja")) == "Pleyサーバーではありません。")
+        #expect(asSentence("PINが違います。", locale: Locale(identifier: "ja")) == "PINが違います。")
+        #expect(asSentence("这不是 Pley 服务器", locale: Locale(identifier: "zh-Hans")) == "这不是 Pley 服务器。")
+    }
 }

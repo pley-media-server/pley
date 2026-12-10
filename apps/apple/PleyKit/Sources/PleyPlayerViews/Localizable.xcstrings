@@ -22,6 +22,12 @@
             "value" : "%@ i/s"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fps"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · incrustés dans la vidéo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 映像に焼き込み"
           }
         },
         "pl" : {
@@ -116,6 +128,12 @@
             "value" : "%@ : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：%@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -163,6 +181,12 @@
             "value" : "%lld bits"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldビット"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -205,6 +229,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AirPlay"
@@ -257,6 +287,12 @@
             "value" : "Audio"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302,6 +338,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Débit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビットレート"
           }
         },
         "pl" : {
@@ -351,6 +393,12 @@
             "value" : "Annuler"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -396,6 +444,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chapitres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプター"
           }
         },
         "pl" : {
@@ -445,6 +499,12 @@
             "value" : "Détails"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -490,6 +550,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus tôt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早く"
           }
         },
         "pl" : {
@@ -539,6 +605,12 @@
             "value" : "Plus tôt (%@)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早く（%@）"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -584,6 +656,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encodeur"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エンコーダー"
           }
         },
         "pl" : {
@@ -633,6 +711,12 @@
             "value" : "Épisodes"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エピソード"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -678,6 +762,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver des sous-titres…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を検索…"
           }
         },
         "pl" : {
@@ -727,6 +817,12 @@
             "value" : "Plus tard"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅く"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -772,6 +868,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus tard (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅く（%@）"
           }
         },
         "pl" : {
@@ -821,6 +923,12 @@
             "value" : "Réduite"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低下"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -866,6 +974,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivant"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次へ"
           }
         },
         "pl" : {
@@ -915,6 +1029,12 @@
             "value" : "Décalage : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフセット：%@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -960,6 +1080,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Options"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オプション"
           }
         },
         "pl" : {
@@ -1009,6 +1135,12 @@
             "value" : "Lecteur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレーヤー"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1054,6 +1186,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生方法"
           }
         },
         "pl" : {
@@ -1103,6 +1241,12 @@
             "value" : "Précédent"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前へ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1148,6 +1292,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualité"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画質"
           }
         },
         "pl" : {
@@ -1197,6 +1347,12 @@
             "value" : "Réinitialiser"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リセット"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1242,6 +1398,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture aléatoire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シャッフル再生"
           }
         },
         "pl" : {
@@ -1291,6 +1453,12 @@
             "value" : "Vitesse"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "速度"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1336,6 +1504,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Démarrage…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始しています…"
           }
         },
         "pl" : {
@@ -1385,6 +1559,12 @@
             "value" : "Style des sous-titres"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕のスタイル"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1430,6 +1610,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Synchronisation des sous-titres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕の同期"
           }
         },
         "pl" : {
@@ -1479,6 +1665,12 @@
             "value" : "Style des sous-titres"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕のスタイル"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1524,6 +1716,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Synchronisation des sous-titres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕の同期"
           }
         },
         "pl" : {
@@ -1573,6 +1771,12 @@
             "value" : "Sous-titres"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1618,6 +1822,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオ"
           }
         },
         "pl" : {
@@ -1667,6 +1877,12 @@
             "value" : "Vidéo en sortie"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオ出力"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1712,6 +1928,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raison"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "理由"
           }
         },
         "pl" : {
@@ -1761,6 +1983,12 @@
             "value" : "entrelacé"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターレース"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1806,6 +2034,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sélectionné"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択中"
           }
         },
         "pl" : {

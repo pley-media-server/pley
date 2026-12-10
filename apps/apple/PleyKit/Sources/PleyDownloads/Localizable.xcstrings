@@ -22,6 +22,12 @@
             "value" : "Pas assez d’espace sur cet appareil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスの空き容量が足りません"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez-vous au serveur pour télécharger ceci"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これをダウンロードするには、サーバーにもう一度サインインしてください"
           }
         },
         "pl" : {
@@ -116,6 +128,12 @@
             "value" : "Le fichier téléchargé a disparu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードしたファイルがありません"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161,6 +179,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur ne peut pas le préparer maintenant : réessayez plus tard"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在サーバーで作成できません。しばらくしてからもう一度お試しください"
           }
         },
         "pl" : {
@@ -210,6 +234,12 @@
             "value" : "Le serveur ne peut pas préparer de téléchargements plus légers : choisissez Original dans Réglages → Téléchargements"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーで小さいサイズのダウンロードを作成できません。［設定］→［ダウンロード］で「オリジナル」を選んでください"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -255,6 +285,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’a pas pu le préparer pour cet appareil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーでこのデバイス用に作成できませんでした"
           }
         },
         "pl" : {
@@ -304,6 +340,12 @@
             "value" : "Le serveur n’a pas pu envoyer ce fichier (%@)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのファイルを送信できませんでした（%@）"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -349,6 +391,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur a cessé de le préparer pour cet appareil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのデバイス用の作成を停止しました"
           }
         },
         "pl" : {
@@ -398,6 +446,12 @@
             "value" : "L’adresse du serveur n’est ni en https ni sur le réseau de votre domicile, le téléchargement a donc été arrêté"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーのアドレスがhttpsでもホームネットワーク上でもないため、ダウンロードを停止しました"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -445,6 +499,12 @@
             "value" : "Ce fichier n’est plus sur le serveur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルはサーバー上にもうありません"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -490,6 +550,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce titre n’a aucun fichier à télécharger"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この作品にはダウンロードできるファイルがありません"
           }
         },
         "pl" : {
