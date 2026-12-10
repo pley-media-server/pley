@@ -47,6 +47,31 @@ class UiTextTest {
     }
 
     @Test
+    fun aSentenceInJapaneseOrChineseEndsWithItsOwnFullStop() {
+        val nothing = UiText.Sentence(UiText.res(R.string.error_nothing_answers))
+        assertEquals("応答がありません。", nothing.resolve(inLanguage("ja")))
+        assertEquals("没有响应。", nothing.resolve(inLanguage("zh-CN")))
+        assertEquals("サーバーへの接続に失敗しました。", asSentence("サーバーへの接続に失敗しました", Locale.JAPAN))
+        // One that has its full stop already keeps it.
+        assertEquals("問題が発生しました。", asSentence("問題が発生しました。", Locale.JAPAN))
+        assertEquals("Nothing answers there.", nothing.resolve(english))
+        // The stop follows the words' own script: the server's English keeps its point, and Korean,
+        // written with spaces, ends with one too.
+        assertEquals("Item 42 not found.", asSentence("item 42 not found", Locale.JAPAN))
+        assertEquals("항목을 찾을 수 없습니다.", asSentence("항목을 찾을 수 없습니다", Locale.KOREA))
+    }
+
+    @Test
+    fun sentencesFollowAChineseOrJapaneseFullStopWithNoSpace() {
+        assertEquals("サーバーに接続できません。表示中の情報は古い可能性があります。", joinSentences("サーバーに接続できません。", "表示中の情報は古い可能性があります。"))
+        assertEquals("请求已关闭！稍后再试。", joinSentences("请求已关闭！", null, "", "稍后再试。"))
+        assertEquals("No answer in time. What shows may be out of date.", joinSentences("No answer in time.", "What shows may be out of date."))
+        // A server's English message keeps its space before Japanese words.
+        assertEquals("Disk full. 後でもう一度お試しください。", joinSentences("Disk full.", "後でもう一度お試しください。"))
+        assertEquals("", joinSentences(null, null))
+    }
+
+    @Test
     fun anErrorSaysTheAppsWordsOrTheServersAsTheyAre() {
         val written = object : IOException("you were signed out: sign in again"), UserFacing {}
         assertEquals(UiText.raw("you were signed out: sign in again"), errorText(written))

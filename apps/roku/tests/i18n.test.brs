@@ -43,6 +43,9 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nSupported("tr"), "tr")
     tkEqual(i18nSupported("tr_TR"), "tr", "Roku's own locale")
     tkEqual(i18nSupported("TR-tr"), "tr")
+    tkEqual(i18nSupported("ja"), "ja")
+    tkEqual(i18nSupported("ja_JP"), "ja", "Roku's own locale")
+    tkEqual(i18nSupported("JA-jp"), "ja")
     tkEqual(i18nSupported("it_IT"), "")
     tkEqual(i18nSupported(""), "")
     tkEqual(i18nSupported(invalid), "")
@@ -57,6 +60,8 @@ sub test_i18n_tags_match_by_their_language()
     tkEqual(i18nName("pl"), "Polski")
     tkEqual(i18nName("de"), "Deutsch")
     tkEqual(i18nName("tr"), "Türkçe")
+    tkEqual(i18nName("ja"), "日本語")
+    tkEqual(i18nSystem("en", "ja_JP"), "ja")
 end sub
 
 sub test_i18n_counts_take_the_plural_form_cldr_gives()
@@ -70,7 +75,8 @@ sub test_i18n_counts_take_the_plural_form_cldr_gives()
         ["pl", 0, "many"], ["pl", 4, "few"], ["pl", 11, "many"], ["pl", 14, "many"], ["pl", 21, "many"], ["pl", 104, "few"],
         ["pl", 112, "many"], ["pl", 1000000, "many"], ["pl", 1.5, "other"], ["pl", -3, "few"],
         ["de", 0, "other"], ["de", 1, "one"], ["de", 2, "other"], ["de", 1.5, "other"], ["de", 1000000, "other"],
-        ["tr", 0, "other"], ["tr", 1, "one"], ["tr", 2, "other"], ["tr", 1.5, "other"], ["tr", 1000000, "other"]
+        ["tr", 0, "other"], ["tr", 1, "one"], ["tr", 2, "other"], ["tr", 1.5, "other"], ["tr", 1000000, "other"],
+        ["ja", 0, "other"], ["ja", 1, "other"], ["ja", 2, "other"], ["ja", 1.5, "other"], ["ja", 1000000, "other"]
     ]
     for each c in cases
         tkEqual(i18nPluralForm(c[0], c[1]), c[2], c[0] + " " + Str(c[1]).Trim())
@@ -112,6 +118,10 @@ sub test_i18n_numbers_are_written_the_languages_way()
     tkEqual(i18nNumber(1234567), "1.234.567")
     tkEqual(i18nNumber(7.4, 1), "7,4", "Turkish writes a decimal comma")
     tkEqual(i18nNumber(-12345), "-12.345")
+    i18nUse("ja")
+    tkEqual(i18nNumber(1234), "1,234", "Japanese groups with a comma from four digits")
+    tkEqual(i18nNumber(1234567), "1,234,567")
+    tkEqual(i18nNumber(7.25, 1), "7.3", "Japanese writes a decimal point")
     i18nUse("en")
 end sub
 
@@ -232,6 +242,29 @@ sub test_i18n_capitals_are_the_languages()
     i18nUse("en")
 end sub
 
+' A sentence ends with a full stop in its own script: "。" after Chinese or
+' Japanese, "." after the rest, Korean among them.
+sub test_i18n_a_sentence_ends_with_its_scripts_full_stop()
+    tkEqual(i18nEndSentence("リクエストはオフです"), "リクエストはオフです。")
+    tkEqual(i18nEndSentence("请求已关闭"), "请求已关闭。")
+    tkEqual(i18nEndSentence("接続できません。"), "接続できません。")
+    tkEqual(i18nEndSentence("요청이 꺼져 있습니다"), "요청이 꺼져 있습니다.")
+    tkEqual(i18nEndSentence("Requests are off"), "Requests are off.")
+    tkEqual(i18nEndSentence("Done!"), "Done!")
+    tkEqual(i18nEndSentence(""), "")
+end sub
+
+' Sentences follow Chinese's and Japanese's full stops with no space, the
+' rest with one.
+sub test_i18n_sentences_follow_a_cjk_full_stop_with_no_space()
+    tkEqual(i18nJoinSentences("この動画はこのRokuでは再生できません。", "コーデックに対応していません。"), "この動画はこのRokuでは再生できません。コーデックに対応していません。")
+    tkEqual(i18nJoinSentences("请求已关闭！", "稍后再试。"), "请求已关闭！稍后再试。")
+    tkEqual(i18nJoinSentences("This video doesn't play on this Roku.", "Its codec isn't supported."), "This video doesn't play on this Roku. Its codec isn't supported.")
+    tkEqual(i18nJoinSentences("Disk full.", "後でもう一度お試しください。"), "Disk full. 後でもう一度お試しください。")
+    tkEqual(i18nJoinSentences("", "稍后再试。"), "稍后再试。")
+    tkEqual(i18nJoinSentences("Requests are off.", ""), "Requests are off.")
+end sub
+
 sub test_i18n_the_package_words_are_read_in_the_language_shown()
     tkEqual(t("common.actions.cancel"), "Cancel")
     i18nUse("fr")
@@ -307,8 +340,8 @@ end sub
 
 sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     choice = i18nChoices("fr", "")
-    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文"])
-    tkEqual(choice.values, ["", "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"])
+    tkEqual(choice.labels, ["Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語"])
+    tkEqual(choice.values, ["", "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"])
     tkEqual(choice.current, 0)
     i18nUse("es")
     choice = i18nChoices("en", "es")
@@ -332,6 +365,12 @@ sub test_i18n_the_choices_name_automatic_and_each_language_in_itself()
     tkEqual(choice.labels[0], "Otomatik (Türkçe)")
     tkEqual(choice.current, 6, "Turkish comes after Polish")
     tkEqual(choice.labels[6], "Türkçe")
+    i18nUse("ja")
+    choice = i18nChoices("ja", "ja")
+    tkEqual(choice.labels[0], "自動（日本語）")
+    tkEqual(choice.current, 9, "Japanese comes after the Chinese ones")
+    tkEqual(choice.labels[9], "日本語")
+    tkEqual(choice.labels[1], "English", "the others keep their own names")
 end sub
 
 sub test_i18n_errors_and_sign_in_speak_the_language_shown()
@@ -357,6 +396,11 @@ sub test_i18n_errors_and_sign_in_speak_the_language_shown()
     tkEqual(httpAnswer(0, "").message, "Sunucuya ulaşılamıyor.")
     tkEqual(profNeedsLabel("password"), "Parola")
     tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "Yanlış PIN.")
+    i18nUse("ja")
+    tkEqual(httpStatusSentence(500), "サーバーが応答できませんでした（HTTP 500）。")
+    tkEqual(httpAnswer(0, "").message, "サーバーに接続できません。")
+    tkEqual(profNeedsLabel("password"), "パスワード")
+    tkEqual(authSwitchOutcome(400, "{""error"":""invalid_grant"",""reason"":""wrong_pin""}").message, "PINが違います。")
 end sub
 
 sub test_i18n_chinese_has_a_family_of_type_of_its_own()
@@ -366,6 +410,15 @@ sub test_i18n_chinese_has_a_family_of_type_of_its_own()
     tkEqual(i18nFontFamily("pl"), "roboto", "Roboto has every Polish letter")
     tkEqual(i18nFontFamily("de"), "roboto", "and every German one")
     tkEqual(i18nFontFamily("tr"), "roboto", "and every Turkish one")
+    tkEqual(i18nFontFamily("ja"), "noto-jp", "Japanese in Japan's forms")
+    tkEqual(i18nFontFile("roboto", "bold"), "roboto-700")
+    tkEqual(i18nFontFile("noto-sc", "regular"), "noto-sc-400")
+    tkEqual(i18nFontFile("noto-tc", "medium"), "noto-tc-500")
+    ' Japanese has one weight, its cut wide enough for the server's titles.
+    tkEqual(i18nFontFile("noto-jp", "regular"), "noto-jp-500")
+    tkEqual(i18nFontFile("noto-jp", "bold"), "noto-jp-500")
+    tkTrue(i18nHasCjk("日本語"))
+    tkTrue(i18nHasCjk("ライブTV"), "katakana")
     tkEqual(i18nFontFamily(invalid), "roboto")
     tkTrue(i18nHasCjk("简体中文"))
     tkTrue(i18nHasCjk("Movies 電影"), "among Latin letters")

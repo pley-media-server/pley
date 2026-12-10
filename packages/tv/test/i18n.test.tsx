@@ -8,8 +8,10 @@ import {
   capitalFirst,
   currentLanguage,
   currentLocale,
+  endSentence,
   formatDate,
   formatNumber,
+  joinSentences,
   LANGUAGES,
   navigatorLanguages,
   pickLanguage,
@@ -158,6 +160,16 @@ describe("the languages' words", () => {
         expect(text, `tr:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
       }
     });
+
+    it(`ja/${area}.json writes Japanese quotation marks, stops and ellipses`, () => {
+      for (const [key, text] of Object.entries(flatten(file("ja", area)))) {
+        expect(text, `ja:${area}:${key}: 「…」, not "…" or “…”`).not.toMatch(/["“”]/);
+        expect((text.match(/「/g) ?? []).length, `ja:${area}:${key}: 「 closed by 」`).toBe((text.match(/」/g) ?? []).length);
+        expect(text, `ja:${area}:${key}: 。 after Japanese, not .`).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]\.(\s|$)/);
+        expect(text, `ja:${area}:${key}: ？ after Japanese, not ?`).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]\?/);
+        expect(text, `ja:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
+      }
+    });
   }
 });
 
@@ -195,6 +207,11 @@ describe("t", () => {
     expect([0, 1, 2].map(digits)).toEqual(["0 rakam girildi", "1 rakam girildi", "2 rakam girildi"]);
     expect(t("format.counts.movies", { count: 12345 })).toBe("12.345 film");
     expect(t("requests.download.progress", { percent: 50 })).toBe("İndiriliyor: %50");
+    // Japanese has one form, the count before its counter.
+    setLanguage("ja");
+    expect([0, 1, 2].map(digits)).toEqual(["0桁入力済み", "1桁入力済み", "2桁入力済み"]);
+    expect(t("format.counts.movies", { count: 12345 })).toBe("12,345本の映画");
+    expect(t("format.counts.episodes", { count: 1 })).toBe("1話");
   });
 
   it("counts in Polish's four forms", () => {
@@ -253,8 +270,8 @@ describe("plural forms", () => {
     }
   });
 
-  it("are only the other form in Chinese", () => {
-    for (const language of ["zh-CN", "zh-TW"]) {
+  it("are only the other form in Chinese and Japanese", () => {
+    for (const language of ["zh-CN", "zh-TW", "ja"]) {
       for (const n of [0, 1, 2, 1_000_000]) expect([language, n, pluralForm(language as "zh-CN", n)]).toEqual([language, n, "other"]);
     }
   });
@@ -297,6 +314,9 @@ describe("the language shown", () => {
     expect(supportedLanguage("tr")).toBe("tr");
     expect(supportedLanguage("tr-TR")).toBe("tr");
     expect(supportedLanguage("TR_tr")).toBe("tr");
+    expect(supportedLanguage("ja")).toBe("ja");
+    expect(supportedLanguage("ja-JP")).toBe("ja");
+    expect(supportedLanguage("JA_jp")).toBe("ja");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
     expect(supportedLanguage("")).toBeUndefined();
@@ -347,6 +367,17 @@ describe("the language shown", () => {
     expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13 Mayıs 2026");
     expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
   });
+
+  it("writes numbers and dates as Japanese does", () => {
+    setDeviceLanguages(() => ["ja-JP"]);
+    setLanguage("ja");
+    expect(currentLocale()).toBe("ja-JP");
+    expect(document.documentElement.lang).toBe("ja");
+    // A decimal point, and groups of three with a comma.
+    expect([formatNumber(7.4), formatNumber(1234), formatNumber(1234567)]).toEqual(["7.4", "1,234", "1,234,567"]);
+    expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("2026年5月13日");
+    expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
+  });
 });
 
 describe("capitals", () => {
@@ -355,5 +386,33 @@ describe("capitals", () => {
     setLanguage("tr");
     expect([capitalFirst("istek reddedildi"), capitalFirst("ılık"), smallFirst("Işık"), smallFirst("İstek")]).toEqual(["İstek reddedildi", "Ilık", "ışık", "istek"]);
     expect(sentence("istek reddedildi")).toBe("İstek reddedildi.");
+  });
+});
+
+describe("sentences one after another", () => {
+  it("take no space after Chinese's and Japanese's full stops", () => {
+    expect(joinSentences("ディスクがいっぱいです。", "2時間後に再試行します")).toBe("ディスクがいっぱいです。2時間後に再試行します");
+    expect(joinSentences("磁盘已满！", null, "", "稍后再试。")).toBe("磁盘已满！稍后再试。");
+    expect(joinSentences("Disk full.", undefined, "Trying again in 2 hours")).toBe("Disk full. Trying again in 2 hours");
+    // A server's English message keeps its space before Japanese words.
+    expect(joinSentences("Disk full.", "2時間後に再試行します")).toBe("Disk full. 2時間後に再試行します");
+    expect(joinSentences(null, false)).toBe("");
+  });
+});
+
+describe("a sentence's stop", () => {
+  it("is 。 after Chinese or Japanese writing, . after the rest, and none after a stop", () => {
+    expect(endSentence("サーバーに接続できません")).toBe("サーバーに接続できません。");
+    expect(endSentence("无法连接服务器")).toBe("无法连接服务器。");
+    expect(endSentence("保存しました。")).toBe("保存しました。");
+    expect(endSentence("再試行しますか？")).toBe("再試行しますか？");
+    expect(endSentence("No answer")).toBe("No answer.");
+    expect(endSentence("No answer…")).toBe("No answer…");
+    // Korean, written with spaces, ends with a dot.
+    expect(endSentence("응답이 없습니다")).toBe("응답이 없습니다.");
+    setLanguage("ja");
+    expect(sentence("チャンネルを開始できませんでした")).toBe("チャンネルを開始できませんでした。");
+    // A server's message in English keeps its own stop.
+    expect(sentence("the request was declined")).toBe("The request was declined.");
   });
 });

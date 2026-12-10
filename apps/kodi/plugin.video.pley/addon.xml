@@ -36,6 +36,9 @@
     <summary lang="tr_TR">Pley sunucunuzdaki filmler, diziler, müzik ve sesli kitaplar</summary>
     <description lang="tr_TR">Pley sunucunuzda ne varsa göz atın ve oynatın: İzlemeye devam et, Listem, her kütüphane, arama ve çalma listeleri. Sunucuda henüz olmayan filmleri ve dizileri de isteyebilirsiniz. Pley, Kodi’nin oynatabildiği her dosyayı olduğu gibi oynatır, gerisini sunucuda dönüştürür. Ekranda gösterilen bir kodu sunucunuzun bağlantı sayfasına girerek oturum açın.[CR][CR]Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.</description>
     <disclaimer lang="tr_TR">Pley’in Plex Inc. veya Team Kodi ile bir bağlantısı yoktur.</disclaimer>
+    <summary lang="ja_JP">Pleyサーバーの映画、テレビ番組、音楽、オーディオブック</summary>
+    <description lang="ja_JP">Pleyサーバーにあるものを閲覧して再生できます。視聴中の作品、マイリスト、各ライブラリ、検索、プレイリストに加え、サーバーにまだない映画や番組をリクエストすることもできます。Kodiで再生できるファイルはそのまま再生し、それ以外はサーバーで変換します。画面に表示されるコードをサーバーのリンクページで入力して、サインインします。[CR][CR]この製品はTMDB APIを使用していますが、TMDBによる承認や認定を受けたものではありません。</description>
+    <disclaimer lang="ja_JP">PleyはPlex Inc.およびTeam Kodiとは関係ありません。</disclaimer>
     <platform>all</platform>
     <license>GPL-2.0-or-later AND ISC AND MIT</license>
     <source>https://github.com/pley-media-server/pley</source>

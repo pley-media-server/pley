@@ -22,6 +22,12 @@
             "value" : "%@ (niveau %@)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（レベル%@）"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ non"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ いいえ"
           }
         },
         "pl" : {
@@ -116,6 +128,12 @@
             "value" : "%@ oui"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はい"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161,6 +179,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ bits"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ビット"
           }
         },
         "pl" : {
@@ -210,6 +234,12 @@
             "value" : "%@ : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：%@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -255,6 +285,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décodeurs audio : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声デコーダー：%@"
           }
         },
         "pl" : {
@@ -365,6 +401,18 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Sortie audio : %@, %lld canaux"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声出力：%@、%lldチャンネル"
                 }
               }
             }
@@ -531,6 +579,18 @@
             }
           }
         },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声出力：%@、%lldチャンネル、空間オーディオ"
+                }
+              }
+            }
+          }
+        },
         "pl" : {
           "variations" : {
             "plural" : {
@@ -626,6 +686,12 @@
             "value" : "Appareil : %@, %@ (simulateur), niveau %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイス：%@、%@（シミュレーター）、ティア%@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -671,6 +737,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appareil : %@, %@, niveau %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイス：%@、%@、ティア%@"
           }
         },
         "pl" : {
@@ -720,6 +792,12 @@
             "value" : "Profils Dolby Vision : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Visionのプロファイル：%@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -765,6 +843,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HDR lu tel quel : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのまま再生されるHDR：%@"
           }
         },
         "pl" : {
@@ -814,6 +898,12 @@
             "value" : "HDR : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR：%@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -859,6 +949,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décodage matériel : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハードウェアデコード：%@"
           }
         },
         "pl" : {
@@ -908,6 +1004,12 @@
             "value" : "Aucun décodeur vidéo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオデコーダーなし"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -953,6 +1055,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écran : %@, %@ Hz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面：%@、%@ Hz"
           }
         },
         "pl" : {
@@ -1002,6 +1110,12 @@
             "value" : "Écran : %@, %@ Hz, Ajuster le contenu activé"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面：%@、%@ Hz、コンテンツに合わせる：オン"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1047,6 +1161,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écran : inconnu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面：不明"
           }
         },
         "pl" : {
@@ -1096,6 +1216,12 @@
             "value" : "tout profil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのプロフィール"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1141,6 +1267,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "compatible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象"
           }
         },
         "pl" : {
@@ -1190,6 +1322,12 @@
             "value" : "marge %@×"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘッドルーム %@×"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1235,6 +1373,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "niveau %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レベル%@"
           }
         },
         "pl" : {
@@ -1284,6 +1428,12 @@
             "value" : "modes %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モード %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1329,6 +1479,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "aucun"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なし"
           }
         },
         "pl" : {
@@ -1378,6 +1534,12 @@
             "value" : "non indiqué"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定なし"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1423,6 +1585,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "non compatible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象外"
           }
         },
         "pl" : {
@@ -1472,6 +1640,12 @@
             "value" : "inconnu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不明"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1519,6 +1693,12 @@
             "value" : "jusqu’à %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大%@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1564,6 +1744,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "jusqu’à %@ à %@ i/s"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大%@（%@ fps）"
           }
         },
         "pl" : {

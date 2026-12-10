@@ -1,16 +1,81 @@
-// Checks the Chinese fonts against the words. The app draws Chinese in Noto
-// Sans SC and TC cut to its characters (scripts/subset-roku-cjk.py at the
-// repository root), and a character its font lacks shows on the Roku as an
-// empty box: each font (fonts/noto-sc-*.ttf for zh-CN, noto-tc-* for
-// zh-TW) has every character of its language's words and every Chinese
-// character the code writes, as the language list's 简体中文 and 繁體中文.
-// scripts/test.mjs runs it before the unit tests.
+// Checks the Chinese and Japanese fonts against the words. The app draws
+// Chinese in Noto Sans SC and TC and Japanese in Noto Sans JP, cut to its
+// characters (scripts/subset-roku-cjk.py at the repository root), and a
+// character its font lacks shows on the Roku as an empty box: each font
+// (fonts/noto-sc-*.ttf for zh-CN, noto-tc-* for zh-TW, noto-jp-* for ja)
+// has every character of its language's words and every Chinese or
+// Japanese character the code writes, as the language list's 简体中文,
+// 繁體中文 and 日本語. Japanese, which draws the server's titles, names and
+// channels in its one weight (noto-jp-500), also has what Japanese text is
+// written with: every kana, the 2,965 kanji of JIS X 0208's first level and
+// its symbols, CJK punctuation and the full-width forms; and every character
+// of worldText that English's Roboto draws, so a title with “”, –, Ł, ğ or
+// Ж shows them in Japanese as it does in English. scripts/test.mjs runs it
+// before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const FONTS = { "zh-CN": "noto-sc", "zh-TW": "noto-tc" };
-const WEIGHTS = [400, 500, 700];
+const FONTS = { "zh-CN": "noto-sc", "zh-TW": "noto-tc", ja: "noto-jp" };
+const WEIGHTS = { "zh-CN": [400, 500, 700], "zh-TW": [400, 500, 700], ja: [500] };
+
+/**
+ * What Japanese text is written with, beyond the app's words (as
+ * subset-roku-cjk.py's japanese_text): the kana, half-width katakana among
+ * them, JIS X 0208's first-level kanji (rows 16 to 47) and symbols (rows 1
+ * and 2), CJK punctuation and the full-width forms.
+ */
+export function japaneseText() {
+  const chars = new Set();
+  const ranges = [
+    [0x3000, 0x303f],
+    [0x3041, 0x3096],
+    [0x3099, 0x309f],
+    [0x30a0, 0x30ff],
+    [0x31f0, 0x31ff],
+    [0xff01, 0xff9f],
+    [0xffe0, 0xffe6],
+  ];
+  for (const [lo, hi] of ranges) {
+    for (let c = lo; c <= hi; c++) chars.add(String.fromCodePoint(c));
+  }
+  const eucJp = new TextDecoder("euc-jp");
+  for (const first of [0xa1, 0xa2, ...Array.from({ length: 32 }, (_, i) => 0xb0 + i)]) {
+    for (let second = 0xa1; second < 0xff; second++) {
+      const c = eucJp.decode(Uint8Array.of(first, second));
+      if (c.length === 1 && c !== "\ufffd") chars.add(c);
+    }
+  }
+  // Noto Sans JP draws every one but ≒.
+  chars.delete("≒");
+  return chars;
+}
+
+/**
+ * What the server's titles and names are written with beyond ASCII, Latin-1
+ * and Japanese (as subset-roku-cjk.py's world_text): General Punctuation's
+ * dashes, quotes and bullets, Latin Extended-A and B and Latin Extended
+ * Additional, the combining accents, Greek, Cyrillic, and the currency and
+ * letterlike signs.
+ */
+export function worldText() {
+  const chars = new Set();
+  const ranges = [
+    [0x0100, 0x024f],
+    [0x0300, 0x036f],
+    [0x0370, 0x03ff],
+    [0x0400, 0x04ff],
+    [0x1e00, 0x1eff],
+    [0x2010, 0x2027],
+    [0x2030, 0x203a],
+    [0x20a0, 0x20bf],
+    [0x2100, 0x214f],
+  ];
+  for (const [lo, hi] of ranges) {
+    for (let c = lo; c <= hi; c++) chars.add(String.fromCodePoint(c));
+  }
+  return chars;
+}
 
 /** The characters a TrueType font draws, by its Unicode cmap (formats 4 and 12). */
 export function fontCharacters(file) {
@@ -71,12 +136,13 @@ function strings(value, out) {
   return out;
 }
 
-/** What each Chinese font lacks, as problems ([] when they have it all). */
+/** What each Chinese and Japanese font lacks, as problems ([] when they have it all). */
 export function checkFonts(root) {
-  // The code's Chinese in components/**/*.brs: CJK's characters and
-  // punctuation (U+2E80 to U+9FFF) and its compatibility and full-width
-  // forms (U+F900 on). Not the small capitals between, as Live.brs's ꜰ and
-  // ꜱ, which the app reads in channels' names but never writes.
+  // The code's Chinese and Japanese in components/**/*.brs: CJK's
+  // characters, kana and punctuation (U+2E80 to U+9FFF) and its
+  // compatibility and full-width forms (U+F900 on). Not the small capitals
+  // between, as Live.brs's ꜰ and ꜱ, which the app reads in channels' names
+  // but never writes.
   const code = new Set();
   for (const file of files(join(root, "components"), (name) => name.endsWith(".brs"))) {
     for (const c of readFileSync(file, "utf8")) {
@@ -87,12 +153,18 @@ export function checkFonts(root) {
   const problems = [];
   for (const [language, family] of Object.entries(FONTS)) {
     const wanted = new Set(code);
+    if (language === "ja") {
+      for (const c of japaneseText()) wanted.add(c);
+      // Japanese draws the server's titles: what English draws of them, it does.
+      const roboto = fontCharacters(join(root, "fonts", "roboto-500.ttf"));
+      for (const c of worldText()) if (roboto.has(c.codePointAt(0))) wanted.add(c);
+    }
     for (const file of files(join(root, "locales", language), (name) => name.endsWith(".json"))) {
       for (const text of strings(JSON.parse(readFileSync(file, "utf8")), [])) {
         for (const c of text) if (c >= " ") wanted.add(c);
       }
     }
-    for (const weight of WEIGHTS) {
+    for (const weight of WEIGHTS[language]) {
       const name = `${family}-${weight}.ttf`;
       const has = fontCharacters(join(root, "fonts", name));
       const lacking = [...wanted].filter((c) => !has.has(c.codePointAt(0))).sort();

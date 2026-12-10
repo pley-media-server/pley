@@ -47,6 +47,13 @@ struct DateFormatTests {
         var testDescription: String { "\(format) on a \(device24 ? 24 : 12)-hour device at \(time)" }
     }
 
+    private struct Worded: Decodable, CustomTestStringConvertible {
+        var language: String
+        var time: String
+        var out: String
+        var testDescription: String { "\(language) at \(time)" }
+    }
+
     private struct ServerDefault: Decodable, CustomTestStringConvertible {
         var kind: String
         var device: String
@@ -64,6 +71,8 @@ struct DateFormatTests {
         var dates: [Written]
         var automaticEnglish: [Written]
         var times: [Time]
+        var automaticJapanese: [Written]
+        var twelveHourWords: [Worded]
     }
 
     private static let fixture: Fixture = {
@@ -143,9 +152,26 @@ struct DateFormatTests {
         #expect(DateFormats.time(Self.moment("2026-12-05", c.time), hours24: hours24, zone: Self.utc) == c.out)
     }
 
+    @Test(arguments: fixture.automaticJapanese)
+    private func automaticWritesJapaneseWithTheYearFirst(_ c: Written) {
+        for (form, out) in c.forms {
+            #expect(DateFormats.write(Self.moment(c.date), form, format: .automatic, locale: Locale(identifier: "ja"),
+                                      region: "JP", zone: Self.utc) == out, "\(form)")
+        }
+    }
+
+    /// Chinese and Japanese write the half of the day first, in their own words; Japanese counts its hours from 0.
+    @Test(arguments: fixture.twelveHourWords)
+    private func aTwelveHourTimeInChineseOrJapaneseHasItsOwnWordsFirst(_ c: Worded) {
+        let locale = Locale(identifier: c.language)
+        #expect(DateFormats.time(Self.moment("2026-12-05", c.time), hours24: false, locale: locale, zone: Self.utc)
+            == c.out)
+    }
+
     @Test func theFixtureIsRead() {
-        #expect(Self.fixture.dates.count == 32 && Self.fixture.automaticEnglish.count == 4
-            && Self.fixture.times.count == 8 && Self.fixture.serverDefault.count == 9)
+        #expect(Self.fixture.dates.count == 36 && Self.fixture.automaticEnglish.count == 4
+            && Self.fixture.times.count == 8 && Self.fixture.serverDefault.count == 9
+            && Self.fixture.automaticJapanese.count == 2 && Self.fixture.twelveHourWords.count == 8)
     }
 
     /// Other languages name the month as a date does, without Spanish's "de".
@@ -159,6 +185,8 @@ struct DateFormatTests {
         #expect(dmy("es", .long) == "5 diciembre 2026")
         #expect(dmy("fr", .long) == "5 décembre 2026")
         #expect(dmy("zh-Hans", .full) == "5 12月 2026")
+        #expect(dmy("ja", .full) == "5 12月 2026", "Japanese names a month by its number, as Chinese does")
+        #expect(dmy("ja", .short) == "5 12月")
         #expect(dmy("fr", .short) == "5 déc.")
         #expect(DateFormats.write(day, .weekday, format: .mdy, locale: Locale(identifier: "fr"), region: nil,
                                   zone: Self.utc) == "sam., déc. 5")
@@ -170,6 +198,19 @@ struct DateFormatTests {
         let french = Locale(identifier: "fr")
         #expect(DateFormats.write(day, .long, format: .automatic, locale: french, region: "US", zone: Self.utc)
             == "5 décembre 2026")
+    }
+
+    /// Japanese's Automatic puts the year first and names the month by its number.
+    @Test func automaticWritesJapaneseTheJapaneseWay() {
+        let day = Self.moment("2026-12-05")
+        func japanese(_ form: DateForm) -> String {
+            DateFormats.write(day, form, format: .automatic, locale: Locale(identifier: "ja"), region: "JP",
+                              zone: Self.utc)
+        }
+        #expect(japanese(.full) == "2026年12月5日")
+        #expect(japanese(.long) == "2026年12月5日")
+        #expect(japanese(.short) == "12月5日")
+        #expect(japanese(.weekday) == "12月5日(土)")
     }
 
     /// German's Automatic names the month and ends the day with a period; its picks are the shared ones.
@@ -194,6 +235,8 @@ struct DateFormatTests {
         let evening = Self.moment("2026-12-05", "21:05")
         let chinese = DateFormats.time(evening, hours24: false, locale: Locale(identifier: "zh-Hans"), zone: Self.utc)
         #expect(chinese.contains("9:05") && chinese.contains("下午"))
+        let japanese = DateFormats.time(evening, hours24: false, locale: Locale(identifier: "ja"), zone: Self.utc)
+        #expect(japanese.contains("9:05") && japanese.contains("午後"))
         #expect(DateFormats.time(evening, hours24: true, locale: Locale(identifier: "es"), zone: Self.utc) == "21:05")
     }
 

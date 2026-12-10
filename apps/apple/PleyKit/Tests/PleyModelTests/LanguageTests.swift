@@ -44,7 +44,7 @@ struct LanguageTests {
     }
 
     @Test func theFixtureIsRead() {
-        #expect(Self.fixture.pickLanguage.count == 24 && Self.fixture.pickLanguageWithChoice.count == 14)
+        #expect(Self.fixture.pickLanguage.count == 28 && Self.fixture.pickLanguageWithChoice.count == 16)
     }
 
     @Test func tagsPleyHas() {
@@ -68,6 +68,9 @@ struct LanguageTests {
         #expect(Language.of("tr") == .turkish)
         #expect(Language.of("tr-TR") == .turkish)
         #expect(Language.of("TR_tr") == .turkish)
+        #expect(Language.of("ja") == .japanese)
+        #expect(Language.of("ja-JP") == .japanese)
+        #expect(Language.of("JA_jp") == .japanese)
         #expect(Language.of("it") == nil)
         #expect(Language.of("") == nil)
         #expect(Language.of(nil) == nil)
@@ -75,6 +78,7 @@ struct LanguageTests {
         #expect(Language.ofDevice(["it-IT", "pl-PL", "fr-FR"]) == .polish)
         #expect(Language.ofDevice(["it-IT", "de-DE", "fr-FR"]) == .german)
         #expect(Language.ofDevice(["it-IT", "tr-TR", "fr-FR"]) == .turkish)
+        #expect(Language.ofDevice(["it-IT", "ja-JP", "fr-FR"]) == .japanese)
     }
 
     @Test func theChineseNamesAndMarks() {
@@ -97,7 +101,35 @@ struct LanguageTests {
         #expect(Language.turkish.short == "TR")
         #expect(Language.turkish.serverCode == "tr")
         #expect(Language.allCases == [.english, .french, .spanish, .german, .polish, .turkish, .simplifiedChinese,
-                                      .traditionalChinese])
+                                      .traditionalChinese, .japanese])
+    }
+
+    /// Japanese comes last, after Chinese, named in itself, marked by its letters, and the server
+    /// knows it as "ja".
+    @Test func japaneseIsNamedInItselfAndComesLast() {
+        #expect(Language.japanese.autonym == "日本語")
+        #expect(Language.japanese.short == "JA")
+        #expect(Language.japanese.serverCode == "ja")
+        #expect(Language.japanese.code == "ja")
+        #expect(Language.allCases.last == .japanese)
+    }
+
+    /// A sentence ends with a full stop in its own script: "。" after Chinese or Japanese.
+    @Test func aSentenceEndsWithItsOwnFullStop() {
+        #expect(Language.fullStop("サーバーに接続できません") == "サーバーに接続できません。")
+        #expect(Language.fullStop("无法连接服务器") == "无法连接服务器。")
+        #expect(Language.fullStop("接続できません。") == "接続できません。")
+        #expect(Language.fullStop("本当ですか？") == "本当ですか？")
+        #expect(Language.fullStop("Pleyサーバー: Pley") == "Pleyサーバー: Pley.")
+        #expect(Language.fullStop("It stopped") == "It stopped.")
+        // Korean, written with spaces, ends with a dot.
+        #expect(Language.fullStop("응답이 없습니다") == "응답이 없습니다.")
+        #expect(Language.fullStop("Waiting…") == "Waiting…")
+        #expect(Language.fullStop("") == "")
+        // The ranges every app tests: CJK punctuation such as 」 counts, the compatibility
+        // ideographs (U+F900–FAFF), which no other app counts, don't.
+        #expect(Language.fullStop("Pleyが「HTTP 500」") == "Pleyが「HTTP 500」。")
+        #expect(Language.fullStop("\u{F900}") == "\u{F900}.")
     }
 
     /// The device's own locale where it is in the language shown, so its region's ways stay.
@@ -109,6 +141,8 @@ struct LanguageTests {
         #expect(Language.locale(of: .german, device: ["de-AT"]).identifier == "de-AT")
         #expect(Language.locale(of: .turkish, device: ["tr-TR"]).identifier == "tr-TR")
         #expect(Language.locale(of: .turkish, device: ["it-IT"]).identifier == "tr")
+        #expect(Language.locale(of: .japanese, device: ["ja-JP"]).identifier == "ja-JP")
+        #expect(Language.locale(of: .japanese, device: ["it-IT"]).identifier == "ja")
         // Times follow the Time format instead (DateFormatTests).
     }
 
@@ -124,6 +158,7 @@ struct LanguageTests {
         #expect(automatic(.polish) == "Automatycznie (Français)")
         #expect(automatic(.german) == "Automatisch (Français)")
         #expect(automatic(.turkish) == "Otomatik (Français)")
+        #expect(automatic(.japanese) == "自動（Français）")
         #expect(Language.label(.spanish, automatic: .french) == "Español")
     }
 
@@ -148,5 +183,13 @@ struct LanguageTests {
     func turkishCountsTakeTheirForm(_ count: Int, _ words: String) {
         #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .turkish,
                                      locale: Locale(identifier: "tr")) == words)
+    }
+
+    /// Japanese has one form, other, for every count: the counter follows the number, whose
+    /// thousands take a comma.
+    @Test(arguments: zip([1, 2, 0, 1000], ["1本の映画", "2本の映画", "0本の映画", "1,000本の映画"]))
+    func japaneseCountsTakeTheirOneForm(_ count: Int, _ words: String) {
+        #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .japanese,
+                                     locale: Locale(identifier: "ja")) == words)
     }
 }

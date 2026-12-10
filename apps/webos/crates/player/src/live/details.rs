@@ -484,6 +484,12 @@ mod tests {
                 "Bu TV, TrueHD biçimindeki sesi oynatmıyor.",
                 "Geçmeli video aşamalı videoya dönüştürülür.",
             ),
+            (
+                Language::Ja,
+                "このテレビはHEVC 12ビットの映像を再生できません。",
+                "このテレビはTrueHDの音声を再生できません。",
+                "インターレース映像をプログレッシブに変換しています。",
+            ),
         ] {
             with_language(language, || {
                 assert_eq!(NotAsSent::Video("hevc".into(), Some(12)).text(), video);

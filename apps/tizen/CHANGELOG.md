@@ -8,6 +8,24 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley is also in Japanese (日本語), picked with the globe or under
+  Settings → Profile → Language.
+
+### Fixed
+
+- On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
+  not "9:05 PM".
+- A message in Chinese that the app ends with a full stop ends in "。"
+  rather than ".".
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
+- In Chinese, why a request was declined and when you can ask again follow one
+  another with no space after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even on a
+  TV that has no Chinese names for months, rather than in English.
+
 ## [0.1.22] - 2026-12-10
 
 ### Added

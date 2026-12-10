@@ -1,6 +1,6 @@
 ' The languages the app is in: English, French, Spanish, German, Polish,
-' Turkish, and Simplified and Traditional Chinese, and the words of each,
-' looked up with t().
+' Turkish, Simplified and Traditional Chinese, and Japanese, and the words
+' of each, looked up with t().
 '
 ' The words are in locales/<language>/<area>.json, in the format of the
 ' other apps' catalogs (i18next's: nested keys, {{name}} for values,
@@ -17,12 +17,12 @@
 ' for each request, the tests) reads that instead.
 
 function i18nLanguages() as object
-    return ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"]
+    return ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"]
 end function
 
 ' The language Pley has for a tag ("fr-CA", "FR_ca", "fr" → "fr",
 ' "pl_PL" → "pl", "de_AT" → "de", "tr_TR" → "tr", "zh-Hant" → "zh-TW",
-' "zh" → "zh-CN"); "" for none.
+' "zh" → "zh-CN", "ja_JP" → "ja"); "" for none.
 function i18nSupported(tag as dynamic) as string
     if GetInterface(tag, "ifString") = invalid then return ""
     parts = LCase(tag.Trim().Replace("_", "-")).Split("-")
@@ -137,11 +137,26 @@ function i18nChoices(automatic as string, current as string) as object
 end function
 
 ' The family of type a language is drawn in (Type.brs): Roboto, or for
-' Chinese Noto Sans SC or TC, which have its characters.
+' Chinese Noto Sans SC or TC and for Japanese Noto Sans JP, which have
+' their characters, each in its own region's forms.
 function i18nFontFamily(language as dynamic) as string
     if language = "zh-CN" then return "noto-sc"
     if language = "zh-TW" then return "noto-tc"
+    if language = "ja" then return "noto-jp"
     return "roboto"
+end function
+
+' The file of a family's weight ("regular", "medium" or "bold") in fonts/:
+' "roboto-700". Japanese has one weight, Medium, for all three: its cut has
+' every kanji of JIS X 0208's first level, for the server's titles and
+' names, and three such cuts would outgrow the package
+' (scripts/subset-roku-cjk.py).
+function i18nFontFile(family as string, weight as string) as string
+    if family = "noto-jp" then return "noto-jp-500"
+    files = { regular: "400", medium: "500", bold: "700" }
+    file = files[weight]
+    if file = invalid then file = "400"
+    return family + "-" + file
 end function
 
 ' Whether text has a Chinese, Japanese or Korean character (U+2E80 on),
@@ -154,11 +169,33 @@ function i18nHasCjk(text as dynamic) as boolean
     return false
 end function
 
+' text with a full stop at its end, unless it ends one already: "。"
+' after Chinese or Japanese writing (CJK punctuation such as 」, kana, a
+' CJK character or a full-width form), "." after the rest, Korean among them.
+function i18nEndSentence(text as string) as string
+    if text = "" then return text
+    last = Right(text, 1)
+    if Instr(1, ".…!?。！？", last) > 0 then return text
+    code = Asc(last)
+    if (code >= &h3000 and code <= &h30FF) or (code >= &h3400 and code <= &h9FFF) or (code >= &hFF00 and code <= &hFFEF) then return text + "。"
+    return text + "."
+end function
+
+' Two sentences one after the other, an empty one left out: a space
+' between them, but none after Chinese's or Japanese's "。", "！" or "？",
+' which those languages write with no space after them.
+function i18nJoinSentences(first as string, second as string) as string
+    if first = "" then return second
+    if second = "" then return first
+    if Instr(1, "。！？", Right(first, 1)) > 0 then return first + second
+    return first + " " + second
+end function
+
 ' A language's name in itself: "English", "Français", "Español",
-' "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文". The Chinese keys
-' need quotes: a hyphen in a BrightScript name would read as a minus.
+' "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語". The Chinese
+' keys need quotes: a hyphen in a BrightScript name would read as a minus.
 function i18nName(language as string) as string
-    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski", de: "Deutsch", tr: "Türkçe" }
+    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski", de: "Deutsch", tr: "Türkçe", ja: "日本語" }
     name = names[language]
     if name = invalid then return language
     return name
@@ -187,12 +224,12 @@ end sub
 ' The plural form of n in language, as CLDR has it: English "one" is
 ' exactly 1, as are German's and Turkish's; French "one" is 0 to 1.99…;
 ' Spanish "one" is 1. French and Spanish say "many" for a whole number of
-' millions (1 000 000, 2 000 000…); Chinese has only "other". Polish
-' counts in four: "one" is 1, "few" a whole number ending in 2 to 4 but
-' not 12 to 14 (2, 3, 24), "many" every other whole number (0, 5, 12,
-' 25), "other" one with a fraction (1,5).
+' millions (1 000 000, 2 000 000…); Chinese and Japanese have only
+' "other". Polish counts in four: "one" is 1, "few" a whole number ending
+' in 2 to 4 but not 12 to 14 (2, 3, 24), "many" every other whole number
+' (0, 5, 12, 25), "other" one with a fraction (1,5).
 function i18nPluralForm(language as string, n as dynamic) as string
-    if language = "zh-CN" or language = "zh-TW" then return "other"
+    if language = "zh-CN" or language = "zh-TW" or language = "ja" then return "other"
     value = i18nNumeric(n)
     if value < 0 then value = -value
     whole = Int(value)
@@ -219,11 +256,12 @@ end function
 
 ' --- Numbers ---
 
-' n as the language shown writes it: "12,345" in English and Chinese,
-' "12 345" in French and Polish (a no-break space), "12.345" in Spanish,
-' German and Turkish; Spanish and Polish group from five digits ("1234"),
-' German and Turkish from four ("1.234"). Decimals, when given, after "."
-' or "," (a "." in Chinese, a "," in German, Polish and Turkish).
+' n as the language shown writes it: "12,345" in English, Chinese and
+' Japanese, "12 345" in French and Polish (a no-break space), "12.345" in
+' Spanish, German and Turkish; Spanish and Polish group from five digits
+' ("1234"), German and Turkish from four ("1.234"). Decimals, when given,
+' after "." or "," (a "." in Chinese and Japanese, a "," in German, Polish
+' and Turkish).
 function i18nNumber(n as dynamic, decimals = 0 as integer) as string
     value = i18nNumeric(n)
     language = i18nLanguage()

@@ -8,6 +8,23 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Japanese, with dates, numbers and counts written the Japanese way
+  ("2026年12月5日", "3本"). Kodi shows Japanese with its "Arial based"
+  skin fonts.
+
+### Fixed
+
+- A message in Chinese that the add-on ends with a full stop ends in "。", not
+  ".".
+- Two sentences in Chinese about a request, such as why it was declined and
+  when you can ask again, follow one another with no space after "。".
+- On a 12-hour clock in a Chinese region, the Live TV guide writes "下午9:05",
+  as the other apps do, not "9:05 下午".
+- In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
+  not "A, B 和 C".
+
 ## [0.1.18] - 2026-12-10
 
 ### Added

@@ -191,22 +191,23 @@ public static class DateFormats
     /// <summary>
     /// A time of day: "21:05", "09:05" on a 24-hour clock; "9:05 PM", "12:30 AM" on a 12-hour one,
     /// with the AM and PM words of <paramref name="culture"/> (the language shown's without) in
-    /// the other languages, as the app wrote its times before ("下午9:05" in Chinese, "ÖS 9:05" in Turkish).
+    /// the other languages, as the app wrote its times before ("下午9:05" in Chinese, "午後9:05" in Japanese, "ÖS 9:05" in Turkish).
+    /// Japanese counts its hours from 0, as its clocks and Android's ICU do: noon is "午後0:00".
     /// </summary>
     public static string Time(DateTime at, bool hours24, CultureInfo? culture = null)
     {
         var minutes = Two(at.Minute);
         if (hours24) return $"{Two(at.Hour)}:{minutes}";
-        var hour = at.Hour % 12 == 0 ? 12 : at.Hour % 12;
+        var c = culture ?? Strings.Culture;
+        var hour = at.Hour % 12 == 0 && c.TwoLetterISOLanguageName != "ja" ? 12 : at.Hour % 12;
         var clock = $"{hour.ToString(CultureInfo.InvariantCulture)}:{minutes}";
         var am = at.Hour < 12;
         var english = culture == null ? Strings.Language == Languages.English : IsEnglish(culture);
-        var c = culture ?? Strings.Culture;
         var mark = english ? null : am ? c.DateTimeFormat.AMDesignator : c.DateTimeFormat.PMDesignator;
         if (string.IsNullOrWhiteSpace(mark)) return $"{clock} {(am ? "AM" : "PM")}";
         return c.TwoLetterISOLanguageName switch
         {
-            "zh" => mark + clock,
+            "zh" or "ja" => mark + clock,
             // Turkish writes the mark first, as CLDR's 12-hour time has it.
             "tr" => $"{mark} {clock}",
             _ => $"{clock} {mark}",
@@ -237,12 +238,24 @@ public static class DateFormats
     /// Java's medium and long styles do for the languages people use: .NET has no medium style of
     /// its own. Spanish joins a day, a month written out and the year with "de": "12 de marzo de 2024".
     /// German writes the day with a period, and a comma after the weekday: "12. März 2024", "Sa., 1. Nov.".
-    /// Turkish puts the weekday last: "1 Kas Cmt".
+    /// Turkish puts the weekday last: "1 Kas Cmt". Japanese writes the year, the month and the day with their
+    /// counters, and the weekday after them: "2024年3月12日", "11月1日(土)", as Android's ICU does; the
+    /// counters are the culture's, from its long date without the weekday and its month and day.
     /// </summary>
     static string AutomaticIn(DateTime day, DateForm form, CultureInfo c)
     {
         var dayFirst = c.DateTimeFormat.MonthDayPattern.TrimStart().StartsWith("d", StringComparison.Ordinal);
         var language = c.TwoLetterISOLanguageName;
+        if (language == "ja")
+        {
+            var monthDay = c.DateTimeFormat.MonthDayPattern;
+            return day.ToString(form switch
+            {
+                DateForm.Short => monthDay,
+                DateForm.Weekday => monthDay + "(ddd)",
+                _ => c.DateTimeFormat.LongDatePattern.Replace("dddd", "").Trim(),
+            }, c);
+        }
         if (language == "de")
         {
             return day.ToString(form switch
@@ -297,15 +310,19 @@ public static class DateFormats
     }
 
     /// <summary>
-    /// A month's name, short or whole: English's own, "12月" in Chinese, else the culture's as a
-    /// date says it. .NET's custom formats name the month so when the day is in the pattern
-    /// (Polish's "5 grudnia", where the month alone is "grudzień"), so the day is written with it
-    /// and taken off again.
+    /// A month's name, short or whole: English's own, else the culture's as a date says it. .NET's custom
+    /// formats name the month so when the day is in the pattern (Polish's "5 grudnia", where the month
+    /// alone is "grudzień"), so the day is written with it and taken off again. Chinese and Japanese name a
+    /// month by its number, "12月", as Android and Apple write it: not as the culture does, whose whole name
+    /// may be another ("十二月"), and which is English's on a TV without their data. Another culture that names
+    /// it by its number gives its short name alone: the day's digits can't be taken out of it.
     /// </summary>
     static string MonthName(DateTime day, bool whole, bool english, CultureInfo c)
     {
         if (english) return whole ? EnglishMonths[day.Month - 1] : EnglishMonths[day.Month - 1].Substring(0, 3);
-        if (c.TwoLetterISOLanguageName == "zh") return $"{day.Month.ToString(CultureInfo.InvariantCulture)}月";
+        if (c.TwoLetterISOLanguageName is "zh" or "ja") return $"{day.Month}月";
+        var alone = c.DateTimeFormat.GetAbbreviatedMonthName(day.Month);
+        if (alone.Any(char.IsDigit)) return alone;
         var written = day.ToString(whole ? "d MMMM" : "d MMM", c);
         var name = new string(written.Where(ch => !char.IsDigit(ch)).ToArray()).TrimStart(' ', '.', ',', ' ').TrimEnd(' ', ',', ' ');
         // Spanish writes "5 de diciembre": the "de" goes with the day.

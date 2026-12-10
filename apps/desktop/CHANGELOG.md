@@ -8,6 +8,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Japanese, for the server picker, downloads and notifications.
+
+### Fixed
+
+- A notification in Chinese that gives the server's reason ends in "。", not
+  ".".
+
 ## [0.1.15] - 2026-12-10
 
 ### Added

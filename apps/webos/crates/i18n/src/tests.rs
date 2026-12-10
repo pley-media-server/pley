@@ -86,6 +86,17 @@ fn turkish_tags_pick_turkish() {
 }
 
 #[test]
+fn japanese_tags_pick_japanese() {
+    for tag in ["ja", "ja-JP", "ja_JP", "JA", "ja_JP.UTF-8"] {
+        assert_eq!(supported(Some(tag)), Some(Language::Ja), "{tag}");
+    }
+    assert_eq!(of_system(Some("en"), &["ja-JP".into()]), Language::Ja);
+    assert_eq!((Language::Ja.code(), Language::Ja.name(), Language::Ja.letters()), ("ja", "日本語", "JA"));
+    // Last in the lists, after the Chinese ones.
+    assert_eq!(Language::ALL.last(), Some(&Language::Ja));
+}
+
+#[test]
 fn turkish_capitals_keep_the_dotted_and_the_dotless_i_apart() {
     use crate::case::{lower_in, upper_in};
     assert_eq!(upper_in(Language::Tr, "Diğer gruplar"), "DİĞER GRUPLAR");
@@ -233,6 +244,16 @@ fn french_spanish_polish_german_and_turkish_are_punctuated_as_they_write() {
 }
 
 #[test]
+fn japanese_is_punctuated_as_it_writes() {
+    // Japanese quotes 「so」, writes … rather than three points, and has no apostrophe.
+    for (key, text) in &words_of("ja") {
+        assert!(!text.contains(['"', '“', '”', '\'']), "ja {key} quotes as English does: {text}");
+        assert!(!text.contains("..."), "ja {key} writes three points rather than …: {text}");
+        assert_eq!(text.matches('「').count(), text.matches('」').count(), "ja {key}: {text}");
+    }
+}
+
+#[test]
 fn plural_forms_follow_cldr() {
     assert_eq!(plural(Language::En, 0), "other");
     assert_eq!(plural(Language::En, 1), "one");
@@ -255,6 +276,11 @@ fn plural_forms_follow_cldr() {
     assert_eq!(plural(Language::ZhTw, 3_000_000), "other");
     assert_eq!(plural_forms(Language::ZhCn), &["other"]);
     assert_eq!(plural_forms(Language::ZhTw), &["other"]);
+    // Japanese counts as Chinese does.
+    for n in [0, 1, 2, 1_000_000, -1] {
+        assert_eq!(plural(Language::Ja, n), "other", "{n}");
+    }
+    assert_eq!(plural_forms(Language::Ja), &["other"]);
     // Polish: 1 film, 2–4 filmy (and 22–24, 102–104…), 0 and 5–21 filmów (12–14 too), as CLDR has it.
     for (n, form) in [
         (0, "many"),
@@ -310,6 +336,11 @@ fn numbers_are_grouped_as_each_language_writes_them() {
     assert_eq!(group(Language::ZhTw, -1234567), "-1,234,567");
     assert_eq!(write_decimal(Language::ZhCn, 12345.5, 1), "12,345.5");
     assert_eq!(write_decimal(Language::ZhTw, 1.5, 1), "1.5");
+    // Japanese as English does.
+    assert_eq!(group(Language::Ja, 999), "999");
+    assert_eq!(group(Language::Ja, 1234), "1,234");
+    assert_eq!(group(Language::Ja, -1234567), "-1,234,567");
+    assert_eq!(write_decimal(Language::Ja, 12345.5, 1), "12,345.5");
     // Polish groups from five digits on, with a no-break space, and writes a decimal comma.
     assert_eq!(group(Language::Pl, 1234), "1234");
     assert_eq!(group(Language::Pl, 12345), "12\u{A0}345");
@@ -339,6 +370,18 @@ fn turkish_counts_keep_the_noun_singular_and_the_percent_first() {
         assert_eq!(movies(12_345), "12.345 film");
         assert_eq!(t!("history.time.agoMinute", count = 5), "5 dakika önce");
         assert_eq!(t!("requests.download.progress", percent = 42), "İndiriliyor: %42");
+    });
+}
+
+#[test]
+fn japanese_counts_take_their_counter_after_the_number() {
+    with_language(Language::Ja, || {
+        let movies = |n: i64| t!("library.count.movies", count = n);
+        assert_eq!(movies(1), "1本の映画");
+        assert_eq!(movies(12_345), "12,345本の映画");
+        assert_eq!(t!("format.counts.episodes", count = 3), "3話");
+        assert_eq!(t!("history.time.agoMinute", count = 5), "5分前");
+        assert_eq!(t!("settings.language.automatic", language = "日本語"), "自動（日本語）");
     });
 }
 
@@ -480,6 +523,26 @@ fn dates_are_written_as_the_shared_rule_writes_them() {
             assert_eq!(out, c[key].as_str().unwrap(), "{key} of {c}");
         }
     }
+    for c in fixture["automaticJapanese"].as_array().unwrap() {
+        let (y, m, d) = ymd(&c["date"]);
+        for (key, form) in FORMS {
+            let out = with_language(Language::Ja, || {
+                crate::with_dates(crate::DateFormat::Auto, None, || crate::date(y, m, d, form))
+            });
+            assert_eq!(out, c[key].as_str().unwrap(), "{key} of {c}");
+        }
+    }
+}
+
+#[test]
+fn a_twelve_hour_time_in_chinese_and_japanese_has_its_own_words_first() {
+    let fixture: Value = serde_json::from_str(DATES).unwrap();
+    for c in fixture["twelveHourWords"].as_array().unwrap() {
+        let language = supported(c["language"].as_str()).unwrap();
+        let (h, m) = c["time"].as_str().unwrap().split_once(':').unwrap();
+        let out = with_language(language, || crate::time_of_day(h.parse().unwrap(), m.parse().unwrap(), false));
+        assert_eq!(out, c["out"].as_str().unwrap(), "{c}");
+    }
 }
 
 #[test]
@@ -526,11 +589,27 @@ fn other_languages_write_their_own_names_in_the_named_formats() {
     assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Short), "5 Ara");
     assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Weekday), "5 Ara Cmt");
     assert_eq!(at(Language::Tr, DateFormat::DmyDots, DateForm::Full), "05.12.2026");
+    assert_eq!(at(Language::Ja, DateFormat::Auto, DateForm::Full), "2026年12月5日");
+    assert_eq!(at(Language::Ja, DateFormat::Auto, DateForm::Long), "2026年12月5日");
+    assert_eq!(at(Language::Ja, DateFormat::Auto, DateForm::Short), "12月5日");
+    assert_eq!(at(Language::Ja, DateFormat::Auto, DateForm::Weekday), "12月5日(土)");
+    assert_eq!(at(Language::Ja, DateFormat::Dmy, DateForm::Long), "5 12月 2026");
+    assert_eq!(at(Language::Ja, DateFormat::Ymd, DateForm::Weekday), "土 12-05");
     // And English's region doesn't change theirs.
     let french = with_language(Language::Fr, || {
         crate::with_dates(DateFormat::Auto, Some("US"), || crate::date(2026, 12, 5, DateForm::Short))
     });
     assert_eq!(french, "5 déc.");
+}
+
+#[test]
+fn japanese_sets_the_half_of_the_day_before_the_time() {
+    let clock = |h, m, hours24| with_language(Language::Ja, || crate::time_of_day(h, m, hours24));
+    assert_eq!(clock(21, 5, false), "午後9:05");
+    assert_eq!(clock(9, 5, false), "午前9:05");
+    assert_eq!(clock(12, 0, false), "午後0:00");
+    assert_eq!(clock(21, 5, true), "21:05");
+    assert_eq!(with_language(Language::En, || crate::time_of_day(21, 5, false)), "9:05 PM");
 }
 
 #[test]

@@ -73,6 +73,16 @@ describe("the languages' words", () => {
     expect(news(3)).toBe("3 isteğinizde yenilik var.");
     expect(t("notices.seasonList", { lng: "tr", count: 3, list: "1–3" })).toBe("Sezon 1–3");
   });
+
+  it("are counted in Japanese in one form, with a counter after the number", () => {
+    const news = (count: number) => t("notices.news", { lng: "ja", count });
+    expect(news(1)).toBe("1件のリクエストに新しい動きがあります。");
+    expect(news(3)).toBe("3件のリクエストに新しい動きがあります。");
+    expect(t("notices.seasonList", { lng: "ja", count: 1, list: "2" })).toBe("シーズン2");
+    expect(t("notices.ready", { lng: "ja", title: t("notices.quoted", { lng: "ja", title: "Heat" }) })).toBe(
+      "「Heat」を視聴できるようになりました。",
+    );
+  });
 });
 
 describe("the desktop's language", () => {
@@ -104,6 +114,9 @@ describe("the desktop's language", () => {
     expect(supportedLanguage("tr")).toBe("tr");
     expect(supportedLanguage("tr-TR")).toBe("tr");
     expect(supportedLanguage("TR_cy")).toBe("tr");
+    expect(supportedLanguage("ja")).toBe("ja");
+    expect(supportedLanguage("ja-JP")).toBe("ja");
+    expect(supportedLanguage("JA_jp")).toBe("ja");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });

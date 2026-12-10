@@ -71,6 +71,10 @@
     "tomorrow": "morgen",
     "dayAt": "{{day}} um {{time}}"
   },
+  "clock": {
+    "am": "{{time}} AM",
+    "pm": "{{time}} PM"
+  },
   "bytes": {
     "B": "B",
     "KB": "KB",

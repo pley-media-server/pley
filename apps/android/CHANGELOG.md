@@ -8,6 +8,23 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Japanese (日本語).
+
+### Fixed
+
+- The month a birthday age limit ends is written as the language writes it,
+  "2030年12月" in Chinese and Japanese, as on the web.
+- An error shown alone in Chinese, and the phone's notice that it was signed
+  out, end with "。", not ".".
+- In Chinese, the dashboard's note that the server can't be reached and a
+  request's note on the TV follow "。" with no space.
+- In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
+  not "A, B 和 C".
+- In Chinese, the hint under an age limit set by birthday and the libraries'
+  note on their order follow "。" with no space.
+
 ## [0.1.27] - 2026-12-10
 
 ### Added
