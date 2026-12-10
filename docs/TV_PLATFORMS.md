@@ -1084,7 +1084,7 @@ and the music's reports share one queue, which the switch waits up to
 
 ### Language
 
-The native app is in English, French, Spanish, German, Polish, Turkish and Chinese, in the language
+The native app is in English, French, Spanish, German, Polish, Turkish, Chinese and Korean, in the language
 [API.md](API.md#language) describes: the account's, else the one picked on
 this TV, else the TV's own when Pley has it, else the server's, else
 English (`packages/tv/test/fixtures/language.json` pins the order for both
@@ -1093,8 +1093,8 @@ Samsung apps). Simplified and Traditional Chinese are separate languages:
 `zh-MO` tag picks 繁體中文. The app ships Roboto with its Latin and Latin
 Extended letters in one file a weight (`shared/res/fonts`, made by
 `scripts/fonts.py`), so Polish's ą, ę, ł, ś and ż and Turkish's ğ, ı, İ and ş are
-drawn in Roboto like the rest; Chinese is drawn in the TV's own
-fonts.
+drawn in Roboto like the rest; Chinese and Korean are drawn in the TV's
+own fonts.
 
 Choose your server and typing an address have a small globe at the bottom
 right, the sign-in code at the top right on the logo's line, as the web
@@ -1102,7 +1102,7 @@ Samsung app has it (`ButtonKind.Small`: 32 tall, no fill until focused),
 naming the language shown by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it. OK opens a side
 panel: "Automatic (English)" (the TV's language where Pley has it, else
 the server's, else English), then English, Français, Español, Deutsch,
-Polski, Türkçe, 简体中文 and 繁體中文, the choice in force checked. A choice shows at once, the screen drawn again in
+Polski, Türkçe, 简体中文, 繁體中文 and 한국어, the choice in force checked. A choice shows at once, the screen drawn again in
 it with the globe focused and an address being typed kept, and is kept in
 the TV's preferences (`pley.deviceLanguage`); Automatic forgets it. Signed
 in, an account's own language comes first, and its Automatic is this
@@ -1117,7 +1117,7 @@ the next page, which the profile brings its own language to.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français, Español, Deutsch, Polski, Türkçe, 简体中文 and 繁體中文, each in itself. Choosing
+Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文 and 한국어, each in itself. Choosing
 one sends `PUT /api/me/language`, and the app shows it once the server has
 it. A Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -1149,7 +1149,10 @@ of its language), and keeps the TV's own 12- or 24-hour clock
 (`SystemSettings.LocaleTimeFormat24HourEnabled`, else the language's).
 Chinese writes the month first in every form ("11月 4", "周六 11月 1"), as
 item pages do; Turkish writes the weekday last ("1 Kas Cmt") and its 12-hour
-mark first ("ÖS 9:05"), as Android does. A choice shows at once, the pages drawn again as for another
+mark first ("ÖS 9:05"); Korean writes the year first ("2026년 11월 1일"), the
+weekday after the day ("11월 1일 (토)"), the month as its number in the
+formats that name it ("1 11월 2026") and its 12-hour mark first ("오후 9:05"),
+as Android does. A choice shows at once, the pages drawn again as for another
 language, and so does a change to the server's formats or the TV's region
 or clock. Item pages' release dates, requests' days and times, Live TV's
 guide days and times and the player's clock follow them. The rule is Core's `DateFormats`, and its
@@ -1163,11 +1166,11 @@ catalogs (i18next's: nested keys, `{{name}}` for values, `_one`, `_few`,
 `Strings` (`Strings.T("signin.servers.title")`, `Strings.Count(key, n)`).
 JSON rather than .NET's resx: the same files and format as the rest of
 Pley, so the web app's words carry over as they are, plurals by CLDR's
-rules, which resx has no form for (Chinese has only `other`; Polish has
+rules, which resx has no form for (Chinese and Korean have only `other`; Polish has
 `one`, `few`, `many` and `other`), and no satellite assemblies to package.
 A word a language lacks shows in English. The Core's tests hold every
 language to English's keys, its own plural forms and the same values,
-French, Spanish, German, Polish and Turkish to their punctuation.
+French, Spanish, German, Polish, Turkish and Korean to their punctuation.
 
 ### Appearance
 

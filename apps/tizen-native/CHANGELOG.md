@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Korean (한국어).
+
 ## [0.1.21] - 2026-12-10
 
 ### Added
