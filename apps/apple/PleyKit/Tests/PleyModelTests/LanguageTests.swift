@@ -187,7 +187,7 @@ struct LanguageTests {
 
     /// Japanese has one form, other, for every count: the counter follows the number, whose
     /// thousands take a comma.
-    @Test(arguments: zip([1, 2, 0, 1000], ["1本", "2本", "0本", "1,000本"]))
+    @Test(arguments: zip([1, 2, 0, 1000], ["1本の映画", "2本の映画", "0本の映画", "1,000本の映画"]))
     func japaneseCountsTakeTheirOneForm(_ count: Int, _ words: String) {
         #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .japanese,
                                      locale: Locale(identifier: "ja")) == words)
