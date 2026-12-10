@@ -165,6 +165,8 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("5 Ara 2026");
     setLanguage("zh-CN");
     expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12月 5");
+    // Its whole month's name is another ("十二月"): a date writes the number either way.
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");
     // Japanese names a month by its number, as Chinese does.
     setLanguage("ja");
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");

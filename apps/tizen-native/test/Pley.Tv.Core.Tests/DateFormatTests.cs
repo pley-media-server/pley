@@ -189,6 +189,8 @@ public class DateFormatTests
         Assert.Equal("5 diciembre 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("es"), "dmy"));
         Assert.Equal("12月 5", DateFormats.Date(day, DateForm.Short, CultureInfo.GetCultureInfo("zh-CN"), "mdy"));
         Assert.Equal("12月 5, 2026", DateFormats.Date(day, DateForm.Full, CultureInfo.GetCultureInfo("zh-TW"), "mdy"));
+        // Chinese's whole month's name is another ("十二月"): a date writes the number either way.
+        Assert.Equal("5 12月 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("zh-CN"), "dmy"));
         // Japanese names a month by its number, as Chinese does.
         Assert.Equal("5 12月 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("ja"), "dmy"));
         Assert.Equal("土 5 12月", DateFormats.Date(day, DateForm.Weekday, CultureInfo.GetCultureInfo("ja-JP"), "dmy"));

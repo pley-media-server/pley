@@ -239,7 +239,8 @@ public static class DateFormats
     /// its own. Spanish joins a day, a month written out and the year with "de": "12 de marzo de 2024".
     /// German writes the day with a period, and a comma after the weekday: "12. März 2024", "Sa., 1. Nov.".
     /// Turkish puts the weekday last: "1 Kas Cmt". Japanese writes the year, the month and the day with their
-    /// counters, and the weekday after them: "2024年3月12日", "11月1日(土)", as Android's ICU does.
+    /// counters, and the weekday after them: "2024年3月12日", "11月1日(土)", as Android's ICU does; the
+    /// counters are the culture's, from its long date without the weekday and its month and day.
     /// </summary>
     static string AutomaticIn(DateTime day, DateForm form, CultureInfo c)
     {
@@ -247,11 +248,12 @@ public static class DateFormats
         var language = c.TwoLetterISOLanguageName;
         if (language == "ja")
         {
+            var monthDay = c.DateTimeFormat.MonthDayPattern;
             return day.ToString(form switch
             {
-                DateForm.Short => "M月d日",
-                DateForm.Weekday => "M月d日(ddd)",
-                _ => "yyyy年M月d日",
+                DateForm.Short => monthDay,
+                DateForm.Weekday => monthDay + "(ddd)",
+                _ => c.DateTimeFormat.LongDatePattern.Replace("dddd", "").Trim(),
             }, c);
         }
         if (language == "de")
@@ -308,15 +310,17 @@ public static class DateFormats
     }
 
     /// <summary>
-    /// A month's name, short or whole: English's own, "12月" in Chinese and Japanese, else the culture's as a
-    /// date says it. .NET's custom formats name the month so when the day is in the pattern
-    /// (Polish's "5 grudnia", where the month alone is "grudzień"), so the day is written with it
-    /// and taken off again.
+    /// A month's name, short or whole: English's own, else the culture's as a date says it. .NET's custom
+    /// formats name the month so when the day is in the pattern (Polish's "5 grudnia", where the month
+    /// alone is "grudzień"), so the day is written with it and taken off again. A culture that names a
+    /// month by its number (Chinese's and Japanese's "12月") gives its short name alone: the day's digits
+    /// can't be taken out of it, and the whole name may be another ("十二月").
     /// </summary>
     static string MonthName(DateTime day, bool whole, bool english, CultureInfo c)
     {
         if (english) return whole ? EnglishMonths[day.Month - 1] : EnglishMonths[day.Month - 1].Substring(0, 3);
-        if (c.TwoLetterISOLanguageName is "zh" or "ja") return $"{day.Month.ToString(CultureInfo.InvariantCulture)}月";
+        var alone = c.DateTimeFormat.GetAbbreviatedMonthName(day.Month);
+        if (alone.Any(char.IsDigit)) return alone;
         var written = day.ToString(whole ? "d MMMM" : "d MMM", c);
         var name = new string(written.Where(ch => !char.IsDigit(ch)).ToArray()).TrimStart(' ', '.', ',', ' ').TrimEnd(' ', ',', ' ');
         // Spanish writes "5 de diciembre": the "de" goes with the day.

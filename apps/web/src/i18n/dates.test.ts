@@ -248,6 +248,8 @@ describe("dates in the other languages", () => {
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 diciembre 2026");
     await setLanguage("zh-CN");
     expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12月 5");
+    // Its whole month's name is another ("十二月"): a date writes the number either way.
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");
   });
 
   it("keeps each language's words for the morning and the afternoon on 12 hours", async () => {

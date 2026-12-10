@@ -284,13 +284,15 @@ const ENGLISH: DateWords = {
  * The other languages' names come from Intl. A month's name is taken from
  * the day and month written together: that keeps Polish's "grudnia", the
  * month's name as a date says it, where the month alone is "grudzień", and
- * leaves out Spanish's "de" ("5 de diciembre"). Chinese and Japanese write
- * the month's number: "12月", which Intl gives without its 月.
+ * leaves out Spanish's "de" ("5 de diciembre"). A language that names a
+ * month by its number (Chinese's and Japanese's "12月", which Intl's parts
+ * give without its 月) takes the month alone, short, as Intl writes it: the
+ * whole name may be another ("十二月").
  */
 const localWords: DateWords = {
   month(date, long) {
-    const language = currentLanguage();
-    if (language === "zh-CN" || language === "zh-TW" || language === "ja") return `${date.getMonth() + 1}月`;
+    const alone = intl({ month: "short" }).format(date);
+    if (/\d/.test(alone)) return alone;
     const parts = intl({ day: "numeric", month: long ? "long" : "short" }).formatToParts(date);
     return parts.find((part) => part.type === "month")?.value ?? "";
   },

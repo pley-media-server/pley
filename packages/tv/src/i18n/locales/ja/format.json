@@ -57,6 +57,10 @@
     "tomorrow": "明日",
     "dayAt": "{{day}} {{time}}"
   },
+  "clock": {
+    "am": "午前{{time}}",
+    "pm": "午後{{time}}"
+  },
   "bytes": {
     "B": "B",
     "KB": "KB",
