@@ -16,6 +16,8 @@ describes how they are made.
 
 - On a 12-hour clock, Chinese writes 下午 or 上午 before the time ("下午9:05"), as
   the other apps do.
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
 
 ## [0.1.23] - 2026-12-10
 

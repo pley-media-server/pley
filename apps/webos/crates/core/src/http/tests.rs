@@ -205,6 +205,22 @@ fn errors_are_in_the_language_shown_but_the_servers_words_stay_its_own() {
 }
 
 #[test]
+fn sentences_follow_a_chinese_or_japanese_full_stop_with_no_space() {
+    assert_eq!(
+        join_sentences([Some("ディスクがいっぱいです。"), None, Some("2時間後に再試行します")]),
+        "ディスクがいっぱいです。2時間後に再試行します"
+    );
+    assert_eq!(join_sentences([Some("磁盘已满！"), Some(""), Some("稍后再试。")]), "磁盘已满！稍后再试。");
+    assert_eq!(
+        join_sentences([Some("Disk full."), Some("Trying again in 2 hours")]),
+        "Disk full. Trying again in 2 hours"
+    );
+    // A server's English message keeps its space before Japanese words.
+    assert_eq!(join_sentences([Some("Disk full."), Some("2時間後に再試行します")]), "Disk full. 2時間後に再試行します");
+    assert_eq!(join_sentences([None, None]), "");
+}
+
+#[test]
 fn queries_and_forms_encode_as_javascript_does() {
     assert_eq!(
         with_query(

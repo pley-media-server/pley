@@ -265,3 +265,16 @@ pub fn sentence(text: &str) -> String {
     }
     out
 }
+
+/// Sentences one after another, the empty ones left out: a space between them, but none after
+/// Chinese's or Japanese's "。", "！" or "？", which those languages write with no space after them.
+pub fn join_sentences<'a>(parts: impl IntoIterator<Item = Option<&'a str>>) -> String {
+    let mut out = String::new();
+    for part in parts.into_iter().flatten().filter(|p| !p.is_empty()) {
+        if !out.is_empty() && !out.ends_with(['。', '！', '？']) {
+            out.push(' ');
+        }
+        out.push_str(part);
+    }
+    out
+}
