@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-10
+
 ### Added
 
 - Turkish (Türkçe).
@@ -1136,7 +1138,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
