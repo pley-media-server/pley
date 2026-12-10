@@ -207,19 +207,19 @@
     },
     "about": {
       "midnight": "照明を消して、ポップコーンを",
-      "midday": "ミッドナイト、ただしブランチ",
+      "midday": "真夜中、でもブランチ",
       "starlight": "シャンパン、二日酔いなし",
       "twilight": "夕焼け、日焼けなし",
       "moonlight": "タキシードモード",
-      "nightshade": "シダの陰に潜んで",
-      "greenlight": "室内で草に触れる",
-      "sunshine": "ジュースボックス公認",
-      "blacklight": "色はゼロ"
+      "nightshade": "シダの陰にひそむ",
+      "greenlight": "室内で森林浴",
+      "sunshine": "ジュースパック公認",
+      "blacklight": "色はゼロ、気負いもゼロ"
     },
     "accent": {
       "title": "アクセント",
-      "hint": "ボタン、リンク、その他のフォーカス項目に反映されます。",
-      "own": "標準",
+      "hint": "ボタン、リンク、その他の目立つ要素に使われます。",
+      "own": "既定",
       "names": {
         "sky": "スカイ",
         "violet": "バイオレット",
