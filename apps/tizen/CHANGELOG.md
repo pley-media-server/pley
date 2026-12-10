@@ -31,6 +31,9 @@ describes how they are made.
 - Live TV's group search finds a name with a dotted İ ("türkiye" finds
   "TÜRKİYE"), and in Turkish a subtitle titled "İNGİLİZCE SDH" is listed
   as "İngilizce – SDH".
+- On 2019 sets, rows scrolled up on Home, Discover, a library's Recommended
+  tab and the other pages of rows are hidden above the focused one, where
+  they stayed on screen over the text at the top.
 
 ## [0.1.21] - 2026-12-06
 
