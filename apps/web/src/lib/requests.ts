@@ -620,8 +620,9 @@ export function problemText(...args: Parameters<typeof problemWords>): string {
   return text ? `${sentence(title)} ${text}` : title;
 }
 
+/** `text` with a capital first, the language shown's: Turkish's "i" is "İ". */
 function capitalize(text: string): string {
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+  return text ? text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1) : text;
 }
 
 /** Words that end as a sentence does, with a full stop if they had none. */

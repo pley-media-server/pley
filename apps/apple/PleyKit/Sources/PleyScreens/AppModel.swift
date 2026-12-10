@@ -1973,11 +1973,12 @@ public func describe(_ error: any Error) -> String {
 }
 
 /// `text` as a sentence: a capital first, a full stop last. The app's own
-/// texts come in lower case without one, as the Android app's do.
-public func asSentence(_ text: String) -> String {
+/// texts come in lower case without one, as the Android app's do. The
+/// capital is the language shown's: Turkish writes "i" as "İ".
+public func asSentence(_ text: String, locale: Locale = ShownLanguage.locale) -> String {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let first = trimmed.first else { return trimmed }
-    let capital = first.uppercased() + trimmed.dropFirst()
+    let capital = String(first).uppercased(with: locale) + trimmed.dropFirst()
     return ".…!?".contains(capital.last!) ? capital : capital + "."
 }
 

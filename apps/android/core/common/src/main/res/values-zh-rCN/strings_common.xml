@@ -8,6 +8,7 @@
     <string name="language_zh_hant" translatable="false">繁體中文</string>
     <string name="language_pl" translatable="false">Polski</string>
     <string name="language_de" translatable="false">Deutsch</string>
+    <string name="language_tr" translatable="false">Türkçe</string>
 
     <!--
       Why a request failed (errorText), in lower case and without a full

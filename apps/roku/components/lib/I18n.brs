@@ -1,6 +1,6 @@
 ' The languages the app is in: English, French, Spanish, German, Polish,
-' and Simplified and Traditional Chinese, and the words of each, looked up
-' with t().
+' Turkish, and Simplified and Traditional Chinese, and the words of each,
+' looked up with t().
 '
 ' The words are in locales/<language>/<area>.json, in the format of the
 ' other apps' catalogs (i18next's: nested keys, {{name}} for values,
@@ -17,12 +17,12 @@
 ' for each request, the tests) reads that instead.
 
 function i18nLanguages() as object
-    return ["en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"]
+    return ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"]
 end function
 
 ' The language Pley has for a tag ("fr-CA", "FR_ca", "fr" → "fr",
-' "pl_PL" → "pl", "de_AT" → "de", "zh-Hant" → "zh-TW", "zh" → "zh-CN");
-' "" for none.
+' "pl_PL" → "pl", "de_AT" → "de", "tr_TR" → "tr", "zh-Hant" → "zh-TW",
+' "zh" → "zh-CN"); "" for none.
 function i18nSupported(tag as dynamic) as string
     if GetInterface(tag, "ifString") = invalid then return ""
     parts = LCase(tag.Trim().Replace("_", "-")).Split("-")
@@ -155,10 +155,10 @@ function i18nHasCjk(text as dynamic) as boolean
 end function
 
 ' A language's name in itself: "English", "Français", "Español",
-' "Deutsch", "Polski", "简体中文", "繁體中文". The Chinese keys need quotes:
-' a hyphen in a BrightScript name would read as a minus.
+' "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文". The Chinese keys
+' need quotes: a hyphen in a BrightScript name would read as a minus.
 function i18nName(language as string) as string
-    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski", de: "Deutsch" }
+    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski", de: "Deutsch", tr: "Türkçe" }
     name = names[language]
     if name = invalid then return language
     return name
@@ -185,17 +185,18 @@ end sub
 ' --- Counting ---
 
 ' The plural form of n in language, as CLDR has it: English "one" is
-' exactly 1, as is German's; French "one" is 0 to 1.99…; Spanish "one" is
-' 1. French and Spanish say "many" for a whole number of millions
-' (1 000 000, 2 000 000…); Chinese has only "other". Polish counts in four: "one" is 1, "few" a
-' whole number ending in 2 to 4 but not 12 to 14 (2, 3, 24), "many" every
-' other whole number (0, 5, 12, 25), "other" one with a fraction (1,5).
+' exactly 1, as are German's and Turkish's; French "one" is 0 to 1.99…;
+' Spanish "one" is 1. French and Spanish say "many" for a whole number of
+' millions (1 000 000, 2 000 000…); Chinese has only "other". Polish
+' counts in four: "one" is 1, "few" a whole number ending in 2 to 4 but
+' not 12 to 14 (2, 3, 24), "many" every other whole number (0, 5, 12,
+' 25), "other" one with a fraction (1,5).
 function i18nPluralForm(language as string, n as dynamic) as string
     if language = "zh-CN" or language = "zh-TW" then return "other"
     value = i18nNumeric(n)
     if value < 0 then value = -value
     whole = Int(value)
-    if language = "en" or language = "de"
+    if language = "en" or language = "de" or language = "tr"
         if value = 1 then return "one"
         return "other"
     end if
@@ -219,10 +220,10 @@ end function
 ' --- Numbers ---
 
 ' n as the language shown writes it: "12,345" in English and Chinese,
-' "12 345" in French and Polish (a no-break space), "12.345" in Spanish
-' and German; Spanish and Polish group from five digits ("1234"), German
-' from four ("1.234"). Decimals, when given, after "." or "," (a "." in
-' Chinese, a "," in German and Polish).
+' "12 345" in French and Polish (a no-break space), "12.345" in Spanish,
+' German and Turkish; Spanish and Polish group from five digits ("1234"),
+' German and Turkish from four ("1.234"). Decimals, when given, after "."
+' or "," (a "." in Chinese, a "," in German, Polish and Turkish).
 function i18nNumber(n as dynamic, decimals = 0 as integer) as string
     value = i18nNumeric(n)
     language = i18nLanguage()
@@ -247,7 +248,7 @@ function i18nNumber(n as dynamic, decimals = 0 as integer) as string
         ' Roku's system font may not have U+202F.
         group = Chr(160)
         point = ","
-    else if language = "es" or language = "de"
+    else if language = "es" or language = "de" or language = "tr"
         group = "."
         point = ","
     else if language = "pl"
@@ -286,6 +287,21 @@ function i18nDigits(whole as dynamic) as string
     if GetInterface(whole, "ifLongInt") <> invalid or GetInterface(whole, "ifInt") <> invalid then return whole.ToStr()
     if whole < 2147483647 and whole > -2147483647 then return Int(whole).ToStr()
     return Str(whole).Trim()
+end function
+
+' text in capitals, as the language shown writes them: Turkish's i is İ
+' in capitals and its ı is I ("Canlı" → "CANLI", "Diğer gruplar" →
+' "DİĞER GRUPLAR"), where UCase gives every i an I whatever the language.
+' Turkish's own letters are written in capitals here too, as UCase may
+' leave them.
+function i18nUpper(text as string) as string
+    if i18nLanguage() = "tr"
+        capitals = { "i": "İ", "ı": "I", "ç": "Ç", "ğ": "Ğ", "ö": "Ö", "ş": "Ş", "ü": "Ü" }
+        for each letter in capitals
+            text = text.Replace(letter, capitals[letter])
+        end for
+    end if
+    return UCase(text)
 end function
 
 ' --- Words ---

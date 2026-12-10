@@ -15,6 +15,7 @@ pub enum Language {
     Es,
     De,
     Pl,
+    Tr,
     ZhCn,
     ZhTw,
 }
@@ -27,6 +28,7 @@ impl Language {
             Self::Es => "es",
             Self::De => "de",
             Self::Pl => "pl",
+            Self::Tr => "tr",
             Self::ZhCn => "zh-CN",
             Self::ZhTw => "zh-TW",
         }
@@ -45,6 +47,7 @@ impl Language {
             "zh" => Some(Self::ZhCn),
             "pl" => Some(Self::Pl),
             "de" => Some(Self::De),
+            "tr" => Some(Self::Tr),
             _ => None,
         }
     }
@@ -66,7 +69,7 @@ impl Language {
     }
 
     fn notices(self) -> &'static Map<String, Value> {
-        static CATALOGS: OnceLock<[Map<String, Value>; 7]> = OnceLock::new();
+        static CATALOGS: OnceLock<[Map<String, Value>; 8]> = OnceLock::new();
         let catalogs = CATALOGS.get_or_init(|| {
             let notices = |json: &str| match serde_json::from_str::<Value>(json) {
                 Ok(Value::Object(mut catalog)) => match catalog.remove("notices") {
@@ -81,6 +84,7 @@ impl Language {
                 notices(include_str!("../../src/locales/es.json")),
                 notices(include_str!("../../src/locales/de.json")),
                 notices(include_str!("../../src/locales/pl.json")),
+                notices(include_str!("../../src/locales/tr.json")),
                 notices(include_str!("../../src/locales/zh-CN.json")),
                 notices(include_str!("../../src/locales/zh-TW.json")),
             ]
@@ -116,8 +120,8 @@ impl Language {
     /// millions, and Polish has three.
     fn plural(self, count: usize) -> &'static str {
         match self {
-            // German counts as English does.
-            Self::En | Self::De => {
+            // German and Turkish count as English does.
+            Self::En | Self::De | Self::Tr => {
                 if count == 1 {
                     "one"
                 } else {
@@ -199,14 +203,25 @@ mod tests {
         assert_eq!(Language::of("de-AT"), Some(Language::De));
         assert_eq!(Language::of("de_CH"), Some(Language::De));
         assert_eq!(Language::pick(None, &device(&["de-DE", "en-US"]), Some("fr")), Language::De);
+        assert_eq!(Language::of("tr"), Some(Language::Tr));
+        assert_eq!(Language::of("tr-TR"), Some(Language::Tr));
+        assert_eq!(Language::of("TR_cy"), Some(Language::Tr));
+        assert_eq!(Language::pick(None, &device(&["tr-TR", "en-US"]), Some("fr")), Language::Tr);
         assert_eq!(Language::of(""), None);
     }
 
     #[test]
     fn each_language_has_its_words_and_english_fills_in() {
-        for language in
-            [Language::En, Language::Fr, Language::Es, Language::De, Language::Pl, Language::ZhCn, Language::ZhTw]
-        {
+        for language in [
+            Language::En,
+            Language::Fr,
+            Language::Es,
+            Language::De,
+            Language::Pl,
+            Language::Tr,
+            Language::ZhCn,
+            Language::ZhTw,
+        ] {
             for key in ["quoted", "andSpecials", "specials", "ready", "specialsReady", "approved", "declined"] {
                 assert!(!language.notices().get(key).and_then(Value::as_str).unwrap_or_default().is_empty(), "{key}");
             }
@@ -217,6 +232,8 @@ mod tests {
         assert_eq!(Language::Pl.say("ready", &[("title", "„Heat”")]), "„Heat” można już oglądać.");
         assert_eq!(Language::De.say("quoted", &[("title", "Heat")]), "„Heat“");
         assert_eq!(Language::De.say("ready", &[("title", "„Heat“")]), "„Heat“ ist bereit zum Ansehen.");
+        assert_eq!(Language::Tr.say("quoted", &[("title", "Heat")]), "“Heat”");
+        assert_eq!(Language::Tr.say("ready", &[("title", "“Heat”")]), "“Heat” izlemeye hazır.");
         assert_eq!(Language::Es.say("missing", &[]), "", "nothing for a key no language has");
     }
 
@@ -233,6 +250,12 @@ mod tests {
         assert_eq!(Language::De.say_counted("seasonList", 3, &[("list", "1–3")]), "Staffeln 1–3");
         assert_eq!(Language::De.plural(1), "one");
         assert_eq!(Language::De.plural(2_000_000), "other");
+        // Turkish keeps the noun singular after a number, in both forms.
+        assert_eq!(Language::Tr.say_counted("news", 1, &[]), "1 isteğinizde yenilik var.");
+        assert_eq!(Language::Tr.say_counted("news", 0, &[]), "0 isteğinizde yenilik var.");
+        assert_eq!(Language::Tr.say_counted("seasonList", 3, &[("list", "1–3")]), "Sezon 1–3");
+        assert_eq!(Language::Tr.plural(1), "one");
+        assert_eq!(Language::Tr.plural(0), "other");
         assert_eq!(Language::ZhCn.plural(2_000_000), "other");
         assert_eq!(Language::Fr.plural(2_000_000), "many");
         assert_eq!(Language::En.plural(2_000_000), "other");
