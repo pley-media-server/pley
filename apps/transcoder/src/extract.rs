@@ -1797,7 +1797,9 @@ impl Picture {
     /// properties it needs. libplacebo tone maps as it does the video
     /// ([`PLACEBO_FALLBACK_PEAK`]).
     fn hdr(width: u32, video: Option<&MediaStream>, caps: &Capabilities) -> Self {
-        let placebo = caps.tonemappers.contains(&Tonemapper::Libplacebo);
+        // Not on a Mac with pley-ffmpeg, whose tonemapx reshapes profile 5,
+        // where libplacebo is for HDR10+ transcodes.
+        let placebo = caps.tonemappers.contains(&Tonemapper::Libplacebo) && !caps.placebo_for_hdr10plus;
         let zscale = caps.tonemappers.contains(&Tonemapper::Zscale);
         if placebo && (!zscale || video.is_some_and(MediaStream::is_dolby_vision_only)) {
             let fallback = if caps.placebo_fallback_peak { format!(":{PLACEBO_FALLBACK_PEAK}") } else { String::new() };
@@ -2129,6 +2131,15 @@ mod tests {
             picture.vf.starts_with("setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc,zscale="),
             "{picture:?}"
         );
+        // On a Mac with pley-ffmpeg, the CPU's tone mapper reshapes it:
+        // libplacebo, through MoltenVK, is for HDR10+ transcodes.
+        let mac = Capabilities {
+            placebo_for_hdr10plus: true,
+            tonemapx: true,
+            ..caps(&[Tonemapper::Zscale, Tonemapper::Libplacebo])
+        };
+        let picture = Picture::hdr(640, Some(&p5), &mac);
+        assert!(picture.init.is_empty() && picture.vf.contains("tonemapx="), "{picture:?}");
         // Unknown video (the probe failed) or no tone mapper.
         assert_eq!(Picture::hdr(640, None, &caps(&[Tonemapper::Libplacebo])).init, VULKAN_DEVICE.as_slice());
         assert_eq!(Picture::hdr(640, Some(&p5), &caps(&[Tonemapper::Opencl])), Picture::plain(640));

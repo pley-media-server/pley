@@ -833,6 +833,12 @@ pub struct Capabilities {
     /// times faster than `High` and looks almost the same.
     #[serde(default)]
     pub placebo_software: bool,
+    /// libplacebo works on the GPU but comes after the other tone mappers:
+    /// on a Mac, whose frames reach it through memory (MoltenVK maps none
+    /// of VideoToolbox's). Automatic takes it for HDR10+ only, whose scene
+    /// metadata no other tone mapper reads, where it keeps up.
+    #[serde(default)]
+    pub placebo_for_hdr10plus: bool,
     /// libplacebo takes `shader_cache` (FFmpeg 8 and later): compiled
     /// shaders are kept on disk, so tone mapping starts sooner.
     #[serde(default)]

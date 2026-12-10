@@ -215,6 +215,7 @@ before using what it names:
 | `tonemap_lut` | on a Mac, the CPU tone maps with pley-ffmpeg's `tonemap_lut`, which passed its start-up test, rather than `tonemapx`, but for Dolby Vision profile 5 ([Tone mapping](#tone-mapping)) |
 | `tonemap_speed?` | `{high, balanced, fast}`: frames a second libplacebo tone maps 4K to 4K at each quality ([libplacebo quality](#libplacebo-quality)) |
 | `placebo_software` | libplacebo runs on a CPU's Vulkan (Mesa's llvmpipe), where no GPU is: it tone maps at `fast` ([libplacebo quality](#libplacebo-quality)) |
+| `placebo_for_hdr10plus` | libplacebo works on the GPU but comes last: a Mac's with pley-ffmpeg, through MoltenVK. Automatic takes it for HDR10+ ([Tone mapping](#tone-mapping)) |
 | `amf_upload` | FFmpeg uploads AMF's frames to the AMD GPU ([AMF on Windows](#amf-on-windows)) |
 | `h264_metadata` | FFmpeg has the `h264_metadata` bitstream filter, which writes the color primaries `h264_amf` and the sample aspect ratio `h264_rkmpp` leave out |
 | `hevc_metadata` | FFmpeg has the `hevc_metadata` bitstream filter, which writes the sample aspect ratio `hevc_rkmpp` leaves out |
@@ -1317,6 +1318,21 @@ available tone mapper:
 - With Vulkan on the CPU only (Mesa's llvmpipe), libplacebo comes last; only
   profile 5 picks it, at `fast` ([libplacebo quality](#libplacebo-quality)),
   where nothing before it reshapes it (OpenCL with BT.2390, `tonemapx`).
+- With pley-ffmpeg on a Mac libplacebo comes last too
+  (`placebo_for_hdr10plus`): it runs on MoltenVK, Vulkan on Metal, and
+  FFmpeg hands it VideoToolbox's frames through memory, while the Mac's own
+  tone mapper keeps them on the GPU
+  ([On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs)).
+  Automatic takes it for HDR10+, whose scene metadata no other tone mapper
+  reads, where its measured speed keeps up with the video
+  ([libplacebo quality](#libplacebo-quality)) and Dolby Vision's metadata
+  isn't read instead; where it fails before its first segment, the CPU's
+  table takes over, as for the Mac's own. Thumbnails and seek previews are
+  tone mapped on the CPU there, profile 5 by `tonemapx`. Conversions between HDR formats and the
+  `libplacebo` setting take it too. With Homebrew's FFmpeg, which has
+  neither the Mac's tone mapper nor the table, libplacebo stays first.
+  MoltenVK has no Vulkan Video, so the Vulkan decoding and encoding tests
+  don't run on a Mac.
 - libplacebo tone maps by the stream's own metadata (`peak_detect=0`), so
   segments from different FFmpeg processes match at the seams. Thumbnails and
   seek previews do the same. Its curve is ITU-R BT.2390's EETF
@@ -1511,7 +1527,8 @@ tone mapper into the encoder without a frame leaving the GPU (status
 `tonemap_cuda: true` or `tonemap_videotoolbox: true`, `pipeline: gpu`),
 in place of OpenCL, which gets the frames through memory, and of the CPU.
 libplacebo, where it tone maps, goes on doing so: it reads HDR10+ and
-profile 7's enhancement layer too. Where:
+profile 7's enhancement layer too. On a Mac it comes after the Mac's own
+but for HDR10+ ([Tone mapping](#tone-mapping)). Where:
 
 - the encoder is the GPU's own (NVENC, VideoToolbox), hardware decoding is
   on, and the GPU decodes the codec without leaving it (`gpu_pipelines`);

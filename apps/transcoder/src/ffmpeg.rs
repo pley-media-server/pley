@@ -24,7 +24,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 36;
+const DETECTION_REVISION: u32 = 37;
 
 /// Why Dolby Vision profile 5 plays with off colors: no tone mapper chosen
 /// applies its reshaping.
@@ -1112,9 +1112,13 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     // libplacebo on a CPU's Vulkan (Mesa's llvmpipe) tone maps several
     // times slower than zscale: it comes last then, for Dolby Vision
     // profile 5 where nothing else reshapes it. The CPU's tone mapper is
-    // tonemapx where it passed, else zimg's chain.
+    // tonemapx where it passed, else zimg's chain. With pley-ffmpeg on a Mac
+    // (its tonemap_lut passed) libplacebo comes last too: MoltenVK gets
+    // VideoToolbox's frames through memory, while Metal's tone mapper and
+    // the CPU's table are made for them. Homebrew's FFmpeg has neither.
     let cpu = zscale || tonemapx;
-    let mappers = if libplacebo_on_gpu {
+    let mac = cfg!(target_os = "macos") && tonemapx && tonemap_lut;
+    let mappers = if libplacebo_on_gpu && !mac {
         [(libplacebo, Tonemapper::Libplacebo), (opencl, Tonemapper::Opencl), (cpu, Tonemapper::Zscale)]
     } else {
         [(opencl, Tonemapper::Opencl), (cpu, Tonemapper::Zscale), (libplacebo, Tonemapper::Libplacebo)]
@@ -1129,6 +1133,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     caps.tonemap_lut = tonemapx && tonemap_lut;
     caps.dolby_vision = libplacebo || reshapes_on_the_cpu(&caps);
     caps.placebo_software = libplacebo && !libplacebo_on_gpu;
+    caps.placebo_for_hdr10plus = libplacebo && libplacebo_on_gpu && mac;
     // FFmpeg 7.1 (Debian 13's) has no `shader_cache`, and a graph naming
     // it fails: the tests above leave it out, so they can't tell.
     caps.placebo_shader_cache =
@@ -1343,7 +1348,8 @@ async fn detect_gpu_pipelines(
             vec!["-c:v", "h264_amf"],
         ));
     }
-    let vulkan = libplacebo && hwaccel("vulkan");
+    // MoltenVK, a Mac's Vulkan, has no Vulkan Video.
+    let vulkan = libplacebo && hwaccel("vulkan") && !cfg!(target_os = "macos");
     if candidates.is_empty() && !vulkan {
         return GpuDetection::default();
     }

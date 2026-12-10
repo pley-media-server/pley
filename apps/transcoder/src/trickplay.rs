@@ -258,7 +258,10 @@ impl Trickplay {
 
         let range = video.dynamic_range();
         let caps = &self.ff.caps;
-        let placebo = range.is_hdr() && caps.tonemappers.contains(&Tonemapper::Libplacebo);
+        // Not on a Mac with pley-ffmpeg, whose CPU tone maps as its GPU does
+        // and reshapes profile 5, where libplacebo is for HDR10+ transcodes.
+        let placebo =
+            range.is_hdr() && caps.tonemappers.contains(&Tonemapper::Libplacebo) && !caps.placebo_for_hdr10plus;
         let picture = if placebo {
             // Handles Dolby Vision profile 5 too (its RPU is on every keyframe).
             // Tone mapped as the video is, by the stream's metadata.
