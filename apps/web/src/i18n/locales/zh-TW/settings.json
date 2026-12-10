@@ -10,7 +10,8 @@
       "requests": "請求",
       "server": "伺服器",
       "transcoder": "轉碼器",
-      "network": "網路"
+      "network": "網路",
+      "webhooks": "Webhook"
     }
   },
   "form": {
@@ -1065,5 +1066,227 @@
     "paired": "配對於 {{date}}",
     "forget": "忘記 {{device}}",
     "forgotten": "已忘記 {{device}}"
+  },
+  "webhooks": {
+    "title": "Webhook",
+    "description": "把 Pley 上發生的事告訴其他服務：新增電影時在 Discord 發訊息，電影開始時調暗燈光，有人請求影集時推播通知到手機。",
+    "add": "新增 Webhook",
+    "couldntLoad": "無法載入 Webhook",
+    "unavailable": "Webhook 需要伺服器的 secret.key，但伺服器目前無法使用它：原因請見記錄檔。",
+    "atMost": "一台伺服器最多保存 {{max}} 個 Webhook。",
+    "empty": {
+      "title": "還沒有 Webhook",
+      "description": "選擇 Pley 要把動態告訴誰。接著選擇事件，儲存前還可以傳送測試。"
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "頻道裡的一則訊息"
+      },
+      "slack": {
+        "name": "Slack",
+        "hint": "頻道裡的一則訊息；也適用於 Mattermost"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "來自你的機器人的訊息"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "手機上的推播通知"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "來自你的 Gotify 伺服器的推播通知"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "用於自動化的 Webhook 觸發條件"
+      },
+      "pley": {
+        "name": "自訂",
+        "hint": "Pley 的簽章 JSON：適用於 n8n、Node-RED 和指令碼"
+      }
+    },
+    "addressHelp": {
+      "discord": "在 Discord 中：頻道設定 → 整合 → Webhook → 新 Webhook → 複製 Webhook 網址。",
+      "slack": "在 Slack 中：一個啟用了 Incoming Webhooks 的應用程式 → Add New Webhook to Workspace → Copy。Mattermost 和 Rocket.Chat 的傳入 Webhook 也可以。",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>，token 是 @BotFather 給你的機器人的權杖。",
+      "ntfy": "主題的位址，在 ntfy.sh 或你自己的伺服器上：https://ntfy.sh/<topic>。受保護的主題需要 Authorization 標頭（見下方「標頭」）。",
+      "gotify": "你的伺服器的 /message 位址，加上一個應用程式的權杖：https://gotify.example.com/message?token=<token>。",
+      "homeassistant": "在 Home Assistant 中：一個帶有 Webhook 觸發條件的自動化。它的位址是 http://<home assistant>:8123/api/webhook/<webhook id>。",
+      "pley": "接收 Webhook 的位址。每次傳遞都有簽章：用新增 Webhook 後顯示的密鑰來驗證。"
+    },
+    "groups": {
+      "playback": "播放",
+      "library": "媒體櫃",
+      "requests": "請求"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "開始播放",
+          "short": "開始"
+        },
+        "paused": {
+          "label": "暫停播放",
+          "short": "暫停"
+        },
+        "resumed": {
+          "label": "繼續播放",
+          "short": "繼續"
+        },
+        "stopped": {
+          "label": "停止播放",
+          "short": "停止"
+        },
+        "watched": {
+          "label": "一部作品播放完畢",
+          "short": "播放完畢"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "新增了作品",
+          "short": "新作品"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "有人請求作品",
+          "short": "已請求"
+        },
+        "approved": {
+          "label": "請求獲得核准",
+          "short": "已核准"
+        },
+        "declined": {
+          "label": "請求遭到拒絕",
+          "short": "已拒絕"
+        },
+        "available": {
+          "label": "請求的內容可以觀看了",
+          "short": "可觀看"
+        },
+        "failed": {
+          "label": "請求無法傳送到 Radarr 或 Sonarr",
+          "short": "傳送失敗"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "測試",
+          "short": "測試"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "新增 Webhook",
+      "editTitle": "編輯 {{name}}",
+      "createdTitle": "{{name}} 已就緒",
+      "newSecretTitle": "{{name}} 有了新的簽章密鑰",
+      "sendTo": "傳送到",
+      "address": "位址",
+      "addressSaved": "已為 {{origin}} 儲存：輸入新位址即可變更",
+      "addressHidden": "只顯示主機：服務會把密鑰放在位址的其餘部分。",
+      "addressUnreadable": "這台伺服器的 secret.key 無法讀取已儲存的位址：請重新輸入。",
+      "needAddress": "請輸入要傳送到的位址。",
+      "plainHttp": "透過 http，Pley 傳送的內容可能在途中被讀取。網際網路上的位址請使用 https://。",
+      "name": "名稱",
+      "nameHint": "在此清單和測試訊息中顯示的名稱。",
+      "needName": "請為 Webhook 命名。",
+      "events": "事件",
+      "eventsHint": "會傳送給它的內容。",
+      "noEvents": "請至少選擇一個事件。",
+      "limits": "僅限部分媒體櫃或人員",
+      "libraries": "媒體櫃",
+      "allLibraries": "所有媒體櫃",
+      "librariesHint": "直播電視和請求不屬於任何媒體櫃：無論你怎麼選，都會傳送。",
+      "people": "人員",
+      "everyone": "所有人",
+      "peopleHint": "傳送誰的播放和請求。",
+      "pickOne": "請至少選擇一個媒體櫃和一個人，或全部。",
+      "headers": "標頭",
+      "headersHint": "隨每次傳遞送出，用於需要把密鑰放在標頭裡的服務。值儲存後不會再顯示。",
+      "addHeader": "新增標頭",
+      "headerName": "標頭名稱",
+      "headerValue": "值",
+      "headerSaved": "已儲存：輸入新值以取代",
+      "removeHeader": "移除 {{name}}",
+      "needValue": "請輸入每個標頭的值。",
+      "retypeHeaders": "新位址需要重新輸入標頭的值：已儲存的值只會送往已儲存的位址。",
+      "secret": "簽章密鑰",
+      "secretHint": "接收端用它驗證每次傳遞的簽章。",
+      "previousUntil": "上一個密鑰將在{{when}}停止簽章。",
+      "newSecret": "新密鑰",
+      "rotateTitle": "產生新的簽章密鑰？",
+      "rotateMessage": "目前的密鑰會在 24 小時內繼續一同簽章，方便你更新接收端。",
+      "test": "傳送測試",
+      "testUnsigned": "傳送到尚未儲存位址的測試不會簽章。",
+      "save": "儲存",
+      "create": "新增 Webhook",
+      "saved": "Webhook 已儲存",
+      "created": "已新增 {{name}}"
+    },
+    "secretShown": {
+      "title": "複製簽章密鑰",
+      "text": "它不會再次顯示。接收端用它驗證每次傳遞的 webhook-signature 標頭，與 Standard Webhooks 函式庫的做法相同：",
+      "notCopied": "無法複製：請選取密鑰後自行複製。"
+    },
+    "result": {
+      "delivered": "已送達",
+      "failed": "未送達",
+      "ms": "{{ms}} 毫秒"
+    },
+    "failure": {
+      "unreachable": "無法連線：{{why}}",
+      "timeout": "10 秒內沒有回應",
+      "forbidden": "它的位址只指向 Pley 不傳送 Webhook 的地方",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}}：{{message}}",
+      "redirected": "HTTP {{status}}：一個重新導向，Pley 不會跟隨。請填寫它指向的位址。",
+      "sealed": "無法用這台伺服器的 secret.key 讀取它的位址：請重新輸入",
+      "expired": "未能及時傳送",
+      "dropped": "已捨棄：等待的傳遞過多",
+      "disabled": "未傳送：Webhook 已關閉",
+      "changed": "未傳送：Webhook 的格式已變更"
+    },
+    "list": {
+      "off": "已關閉",
+      "delivered": "{{when}}已送達",
+      "nothingYet": "尚未傳送任何內容",
+      "failedInARow_other": "連續 {{count}} 次失敗",
+      "waiting_other": "{{count}} 個等待傳送",
+      "unreadable": "無法用這台伺服器的 secret.key 讀取它的位址：請編輯並重新輸入位址。",
+      "more": "+{{count}}",
+      "librariesGone_other": "{{count}} 個已刪除的媒體櫃",
+      "usersGone_other": "{{count}} 個已刪除的帳戶",
+      "turnOn": "開啟 {{name}}",
+      "turnOff": "關閉 {{name}}",
+      "test": "向 {{name}} 傳送測試",
+      "deliveries": "{{name}} 的傳遞記錄",
+      "edit": "編輯 {{name}}",
+      "remove": "移除 {{name}}",
+      "removeTitle": "移除 {{name}}？",
+      "removeMessage": "它將不再收到事件，傳給它的記錄也會被清除。",
+      "removed": "已移除 {{name}}"
+    },
+    "log": {
+      "title": "傳遞記錄 · {{name}}",
+      "subtitle": "傳送到 {{origin}} 的內容，最新的在前：每個 Webhook 保留最近 50 筆。",
+      "couldntLoad": "無法載入傳遞記錄",
+      "empty": "尚未傳送任何內容",
+      "emptyHint": "傳送一次測試就能在這裡看到。",
+      "delivered": "已送達",
+      "failed": "失敗",
+      "pending": "等待中",
+      "test": "測試",
+      "attempts_other": "嘗試 {{count}} 次",
+      "nextTry": "下次嘗試：{{when}}",
+      "sendAgain": "重新傳送",
+      "sentAgain": "已加入重新傳送佇列",
+      "show": "查看傳送內容",
+      "hide": "隱藏傳送內容"
+    }
   }
 }

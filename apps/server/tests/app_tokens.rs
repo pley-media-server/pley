@@ -73,9 +73,9 @@ const FIRST_PARTY: &[(&str, &str)] = &[
 
 /// Administration no app reaches, not even with `server` (what it opens is
 /// in APP_ROUTES): collections, editing titles' details, what holds the
-/// server's keys, passwords and providers' addresses, which stay with the
-/// web app, as do a Plex import and AirPlay pairings, and Live TV's lineup
-/// and tuners, managed there with its sources.
+/// server's keys, passwords and providers' addresses (webhooks among them),
+/// which stay with the web app, as do a Plex import and AirPlay pairings,
+/// and Live TV's lineup and tuners, managed there with its sources.
 const ADMIN: &[(&str, &str)] = &[
     ("POST", "/api/libraries/{id}/collections"),
     ("PATCH", "/api/collections/{id}"),
@@ -139,6 +139,15 @@ const ADMIN: &[(&str, &str)] = &[
     ("GET", "/api/live/lineup/page"),
     ("GET", "/api/live/tuners"),
     ("DELETE", "/api/live/tuners/{channel}"),
+    ("GET", "/api/webhooks"),
+    ("POST", "/api/webhooks"),
+    ("POST", "/api/webhooks/test"),
+    ("PATCH", "/api/webhooks/{id}"),
+    ("DELETE", "/api/webhooks/{id}"),
+    ("POST", "/api/webhooks/{id}/test"),
+    ("POST", "/api/webhooks/{id}/secret"),
+    ("GET", "/api/webhooks/{id}/deliveries"),
+    ("POST", "/api/webhooks/{id}/deliveries/{delivery}/retry"),
 ];
 
 /// Routes that take pley's own page's cookie and nothing else: allowing
@@ -1500,7 +1509,7 @@ async fn no_answer_an_app_reaches_carries_the_servers_secrets() {
     app.media_file("movies/Film (2020).mkv", 2048);
     app.library(&admin, "Movies", "movies", "movies").await;
     // Every key and password the server keeps, set as the web app sets them.
-    let secrets = [
+    let mut secrets = vec![
         "tmdb-secret-1111",
         "tvdb-secret-2222",
         "subtitles-key-3333",
@@ -1509,6 +1518,8 @@ async fn no_answer_an_app_reaches_carries_the_servers_secrets() {
         "sonarr-secret-6666",
         "provider-pass-7777",
         "fanart-secret-8888",
+        "webhook-path-9999",
+        "webhook-header-0000",
     ];
     let saved = app
         .put(
@@ -1547,6 +1558,18 @@ async fn no_answer_an_app_reaches_carries_the_servers_secrets() {
     .execute(&app.state.db.write)
     .await
     .unwrap();
+    // A webhook with a key in its address, a header's and its signing secret.
+    let webhook = app
+        .post(
+            "/api/webhooks",
+            &admin,
+            json!({"name": "Chat", "format": "pley", "url": format!("https://hooks.example.com/{}", secrets[8]),
+                   "events": ["playback.started"], "headers": [{"name": "Authorization", "value": secrets[9]}]}),
+        )
+        .await;
+    assert_eq!(webhook.status, StatusCode::CREATED, "{:?}", webhook.body);
+    let signing = webhook.body["secret"].as_str().unwrap().to_owned();
+    secrets.push(&signing);
 
     // The widest token an app can hold: pley's own, every scope, on the
     // administrator's account.
@@ -1565,7 +1588,7 @@ async fn no_answer_an_app_reaches_carries_the_servers_secrets() {
             }
         }
         let text = String::from_utf8_lossy(&text);
-        for secret in secrets {
+        for secret in &secrets {
             assert!(!text.contains(secret), "{method} {uri} carries {secret}: {text}");
         }
         read += 1;

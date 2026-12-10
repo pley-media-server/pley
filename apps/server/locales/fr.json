@@ -55,6 +55,49 @@
       "noTvdbId": "TMDB ne connaît aucun identifiant TheTVDB pour cette série, dont Sonarr a besoin : ajoutez-la à Sonarr à la main",
       "qualityProfile": "choisissez le profil de qualité de {{service}} dans Paramètres → Demandes",
       "rootFolder": "choisissez le dossier racine de {{service}} dans Paramètres → Demandes"
+    },
+    "told": {
+      "refused": "{{service}} a refusé la demande",
+      "unexpected": "{{service}} a répondu de façon inattendue",
+      "unsaved": "Pley n’a pas pu enregistrer le résultat de l’envoi"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}} a lancé {{title}}",
+      "paused": "{{user}} a mis {{title}} en pause",
+      "resumed": "{{user}} a repris {{title}}",
+      "stopped": "{{user}} a arrêté {{title}}",
+      "watched": "{{user}} a fini {{title}}",
+      "on": "Sur {{device}}",
+      "at": "À {{percent}} %"
+    },
+    "added": {
+      "one": "Nouveau dans {{library}} : {{title}}",
+      "many_one": "{{count}} nouveau titre dans {{library}}",
+      "many_other": "{{count}} nouveaux titres dans {{library}}",
+      "episodes_one": "{{show}} : {{count}} nouvel épisode",
+      "episodes_other": "{{show}} : {{count}} nouveaux épisodes",
+      "more_one": "et {{count}} autre",
+      "more_other": "et {{count}} autres"
+    },
+    "request": {
+      "created": "{{user}} a demandé {{title}}",
+      "approvedAsAsked": "Approuvée dès la demande",
+      "approved": "{{title}} a été approuvé",
+      "declined": "{{title}} a été refusé",
+      "available": "{{title}} est prêt à être regardé",
+      "availableMore": "La suite de {{title}} est prête à être regardée",
+      "failed": "{{title}} n’a pas pu être envoyé au téléchargement",
+      "askedBy": "Demandé par {{user}}",
+      "reason": "Motif : {{reason}}",
+      "seasons_one": "Saison {{seasons}}",
+      "seasons_other": "Saisons {{seasons}}",
+      "allSeasons": "Toutes les saisons"
+    },
+    "test": {
+      "title": "Test de Pley",
+      "text": "Si vous lisez ceci, {{name}} fonctionne."
     }
   }
 }

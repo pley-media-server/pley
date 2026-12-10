@@ -1063,6 +1063,20 @@ impl Tuners {
             .collect()
     }
 
+    /// Every account's viewers whose players are still there, as
+    /// [`Self::playing`] lists one account's: for webhooks.
+    pub fn playing_all(&self) -> Vec<RemoteViewer> {
+        let viewers = self.viewers.lock();
+        viewers
+            .values()
+            .filter(|v| {
+                is_there(&viewers, v)
+                    && !viewers.values().any(|session| session.user_id == v.user_id && v.reads_for(session))
+            })
+            .map(RemoteViewer::from)
+            .collect()
+    }
+
     /// Viewer `session_id`, whoever's it is, while its player is there.
     pub fn present(&self, session_id: &str) -> Option<RemoteViewer> {
         let viewers = self.viewers.lock();

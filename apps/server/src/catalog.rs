@@ -1430,6 +1430,9 @@ pub async fn record_progress(
             .await?
             .rows_affected();
         tx.commit().await?;
+        if !counted {
+            events.notice(crate::events::Notice::Watched { user_id, item_id });
+        }
         // Watched, or a rewatch's resume point cleared; the reports that
         // follow during the credits change nothing.
         if !counted || back {

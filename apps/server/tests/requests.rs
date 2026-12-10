@@ -15,7 +15,7 @@ use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use futures::StreamExt;
 use parking_lot::Mutex;
-use pley::events::{Audience, ServerEvent};
+use pley::events::{Audience, Notice, RequestChange, ServerEvent};
 use pley::requests::RequestStatus;
 use serde_json::{Value, json};
 use tokio::sync::broadcast::Receiver;
@@ -2412,4 +2412,51 @@ async fn labels_a_profile_never_sees_keep_titles_out_of_discover() {
     assert_eq!(shown.status, StatusCode::OK, "{}", shown.text());
     let trending = w.app.get("/api/discover/trending", &w.ann).await;
     assert_eq!(common::titles(&trending.body["results"]), ["The Matrix"], "{}", trending.text());
+}
+
+/// What webhooks were told of requests since `notices` last looked: each
+/// change, the status it left, why, and the title it found.
+fn told(
+    notices: &mut tokio::sync::broadcast::Receiver<Notice>,
+) -> Vec<(RequestChange, RequestStatus, Option<String>, Option<i64>)> {
+    std::iter::from_fn(|| notices.try_recv().ok())
+        .filter_map(|notice| match notice {
+            Notice::Request(r) => Some((r.change, r.status, r.reason, r.item_id)),
+            Notice::Watched { .. } => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn webhooks_hear_of_requests_as_they_change_and_not_what_radarr_said() {
+    let w = world().await;
+    w.turn_on(json!({})).await;
+    *w.services.refusals.lock() = 1;
+    let mut notices = w.app.state.events.notices();
+    // An administrator's request is approved as it is made: made, approved
+    // already. Radarr refuses it: its own words can name the server's
+    // folders ("Root folder is not writable"), which aren't told.
+    let asked = w.ask(&w.admin, json!({"kind": "movie", "tmdb_id": 604})).await;
+    assert_eq!(asked.status, StatusCode::CREATED, "{}", asked.text());
+    w.app.state.requests.settled().await;
+    assert_eq!(
+        told(&mut notices),
+        vec![
+            (RequestChange::Created, RequestStatus::Approved, None, None),
+            (RequestChange::Failed, RequestStatus::Failed, Some("Radarr refused the request".into()), None),
+        ]
+    );
+    // Ann's, found in a library: available, with the title it found.
+    let asked = w.ask(&w.ann, json!({"kind": "movie", "tmdb_id": 603})).await;
+    assert_eq!(asked.status, StatusCode::CREATED, "{}", asked.text());
+    w.add(w.movies, &["movies/The Matrix (1999).mkv"]).await;
+    w.identify("The Matrix", "tmdb_id = 603").await;
+    w.app.state.requests.sync().await.unwrap();
+    let heard = told(&mut notices);
+    assert_eq!(heard.len(), 2, "{heard:?}");
+    assert_eq!((heard[0].0, heard[0].1), (RequestChange::Created, RequestStatus::Pending));
+    assert_eq!((heard[1].0, heard[1].1), (RequestChange::Available, RequestStatus::Available));
+    let found = w.app.get(&format!("/api/requests/{}", asked.body["id"]), &w.ann).await;
+    assert!(heard[1].3.is_some());
+    assert_eq!(heard[1].3, found.body["item_id"].as_i64());
 }

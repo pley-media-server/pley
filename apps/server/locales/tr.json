@@ -55,6 +55,49 @@
       "noTvdbId": "TMDB bu dizi için Sonarr’ın gerektirdiği TheTVDB kimliğini bilmiyor: diziyi Sonarr’a elle ekleyin",
       "qualityProfile": "Ayarlar → İstekler bölümünden {{service}} için kalite profilini seçin",
       "rootFolder": "Ayarlar → İstekler bölümünden {{service}} için kök klasörü seçin"
+    },
+    "told": {
+      "refused": "{{service}} isteği reddetti",
+      "unexpected": "{{service}} beklenmeyen bir yanıt verdi",
+      "unsaved": "Pley gönderimin nasıl sonuçlandığını kaydedemedi"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}}, {{title}} içeriğini oynatmaya başladı",
+      "paused": "{{user}}, {{title}} içeriğini duraklattı",
+      "resumed": "{{user}}, {{title}} içeriğini sürdürdü",
+      "stopped": "{{user}}, {{title}} içeriğini durdurdu",
+      "watched": "{{user}}, {{title}} içeriğini bitirdi",
+      "on": "Cihaz: {{device}}",
+      "at": "%{{percent}} noktasında"
+    },
+    "added": {
+      "one": "{{library}} kitaplığında yeni: {{title}}",
+      "many_one": "{{library}} kitaplığında {{count}} yeni içerik",
+      "many_other": "{{library}} kitaplığında {{count}} yeni içerik",
+      "episodes_one": "{{show}}: {{count}} yeni bölüm",
+      "episodes_other": "{{show}}: {{count}} yeni bölüm",
+      "more_one": "ve {{count}} tane daha",
+      "more_other": "ve {{count}} tane daha"
+    },
+    "request": {
+      "created": "{{user}}, {{title}} için istekte bulundu",
+      "approvedAsAsked": "İstendiği anda onaylandı",
+      "approved": "{{title}} onaylandı",
+      "declined": "{{title}} reddedildi",
+      "available": "{{title}} izlemeye hazır",
+      "availableMore": "{{title}} için daha fazlası izlemeye hazır",
+      "failed": "{{title}} indirilmek üzere gönderilemedi",
+      "askedBy": "İsteyen: {{user}}",
+      "reason": "Neden: {{reason}}",
+      "seasons_one": "Sezon {{seasons}}",
+      "seasons_other": "Sezonlar {{seasons}}",
+      "allSeasons": "Tüm sezonlar"
+    },
+    "test": {
+      "title": "Pley'den test",
+      "text": "Bunu okuyabiliyorsanız {{name}} çalışıyor."
     }
   }
 }

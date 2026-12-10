@@ -55,7 +55,8 @@ details.
   [Watch state on other devices](#watch-state-on-other-devices)
 - [Live TV](#live-tv)
 - [Users](#users-admin), [Invitations](#invitations),
-  [System](#system-admin), [Moving from Plex](#moving-from-plex-admin)
+  [System](#system-admin), [Webhooks](#webhooks-admin),
+  [Moving from Plex](#moving-from-plex-admin)
 
 ## Conventions
 
@@ -5339,6 +5340,64 @@ interface TranscoderStatus {
   }[];
 }
 ```
+
+## Webhooks *(admin)*
+
+What other services are told of what happens on the server
+([WEBHOOKS.md](WEBHOOKS.md) has the events, the formats and the signature).
+These routes are the web app's: no app reaches them, `server` included.
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| GET | `/api/webhooks` | `admin` | `{ webhooks: Webhook[], available, max }`: `available` is false while the server can't use its `secret.key`, when none can be added or sent |
+| POST | `/api/webhooks` | `admin` | `{ name, format, url, events, library_ids?, user_ids?, headers?, enabled? (true) }` → `201` `Webhook` and `secret`, shown this once |
+| PATCH | `/api/webhooks/{id}` | `admin` | The same fields, each optional (`null` limits to all) → `Webhook`, with `secret`, shown this once, when a new `url` made one because the saved one couldn't be read (Pley's own format). A new `url` takes every header's `value` again; while the address stays, a header without one keeps its saved value. Turned off, what waits isn't sent; given another `format`, what was made for the one before isn't. What waits is sent at once |
+| DELETE | `/api/webhooks/{id}` | `admin` | `204`, with its deliveries |
+| POST | `/api/webhooks/{id}/test` | `admin` | `{ name?, format?, headers? }` (the form's, not saved yet: a header without a `value` keeps its saved one, and without `headers` the saved ones go) → `TestResult`: a `webhook.test` sent now to the saved address, signed, and kept in its deliveries. Delivered, what waits is sent at once |
+| POST | `/api/webhooks/test` | `admin` | `{ name?, format, url, headers? }` → `TestResult`: a test to an address not saved yet, every header's value typed, unsigned |
+| POST | `/api/webhooks/{id}/secret` | `admin` | → `Webhook` and its new `secret`, shown this once; the one before signs beside it for 24 hours (`previous_secret_until`) |
+| GET | `/api/webhooks/{id}/deliveries` | `admin` | `Delivery[]`, newest first, 100 at most: those waiting, and the last 50 done |
+| POST | `/api/webhooks/{id}/deliveries/{delivery}/retry` | `admin` | `202`: a failed delivery queued again, under its `webhook-id`; `409` while the webhook is off, or when it was made for the format the webhook had before |
+
+- `format`: `pley`, `discord`, `slack`, `telegram`, `ntfy` or `gotify`. A
+  Telegram address names its `chat_id`, and an ntfy one its topic.
+- `url`: `http` or `https`, 2,048 characters at most, never a link-local
+  or a cloud's metadata address, nor one that isn't a host's (`400`).
+- `events`: at least one of `playback.started`, `playback.paused`,
+  `playback.resumed`, `playback.stopped`, `playback.watched`,
+  `library.added`, `request.created`, `request.approved`,
+  `request.declined`, `request.available`, `request.failed`.
+- `library_ids`, `user_ids`: libraries and accounts that exist, 200 and
+  500 at most; `null` or left out for all.
+- `headers`: `[{ name, value? }]`, 8 at most; a name of 64 characters, a
+  value of 2,048, printable ASCII. Pley sets `Content-Type`, `Host`, the
+  connection's headers and `webhook-*` itself (`400`).
+
+`Webhook`: `{ id, name, format, origin, events, library_ids, user_ids,
+headers, enabled, readable, previous_secret_until, created_at, updated_at,
+last, failing, pending, retrying }`. `origin` is the address's scheme, host
+and port, and `headers` their names alone: neither the address nor a value
+is ever sent back. `readable` is false when this server's `secret.key`
+can't open what was saved (a database brought over without it): a new
+`url` sets it again, with a new secret. `last` (`{ delivered, at, status,
+error }`) is the last delivery tried; `failing`, how many tried failed one
+after another since the last delivered; `pending`, how many wait;
+`retrying`, the error of the last attempt at one that waits.
+
+`TestResult`: `{ ok, status, ms, error }`.
+
+`Delivery`: `{ id, event, format, summary, body, test, created_at, state,
+attempts, next_at, status, error, duration_ms, done_at }`. `format` is the
+webhook's it was made for; `state` is `pending`, `delivered` or `failed`;
+`summary` says what happened, in the server's language; `body` is what was
+sent (without ntfy's topic, which is the address's). `error` is the last
+attempt's:
+`{ code: "unreachable", why }`, `timeout`, `forbidden` (the address's name
+resolves only to addresses webhooks don't go to), `{ code: "refused",
+status, message }` (`message`: the service's own, when it gave one),
+`{ code: "redirected", status }`, `sealed` (the address can't be opened
+with this server's `secret.key`), `expired`, `dropped`, `disabled` or
+`changed` (made for the format the webhook had before).
 
 ## Moving from Plex *(admin)*
 

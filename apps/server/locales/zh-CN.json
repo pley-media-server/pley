@@ -55,6 +55,49 @@
       "noTvdbId": "TMDB 不知道这部剧的 TheTVDB ID，而 Sonarr 需要它：请手动添加到 Sonarr",
       "qualityProfile": "在 设置 → 请求 中选择 {{service}} 的质量配置",
       "rootFolder": "在 设置 → 请求 中选择 {{service}} 的根文件夹"
+    },
+    "told": {
+      "refused": "{{service}} 拒绝了该请求",
+      "unexpected": "{{service}} 返回了意外内容",
+      "unsaved": "Pley 无法保存发送结果"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}} 开始播放 {{title}}",
+      "paused": "{{user}} 暂停了 {{title}}",
+      "resumed": "{{user}} 继续播放 {{title}}",
+      "stopped": "{{user}} 停止了 {{title}}",
+      "watched": "{{user}} 已播完 {{title}}",
+      "on": "设备：{{device}}",
+      "at": "停在 {{percent}}%"
+    },
+    "added": {
+      "one": "{{library}} 新增：{{title}}",
+      "many_one": "{{library}} 新增 {{count}} 项",
+      "many_other": "{{library}} 新增 {{count}} 项",
+      "episodes_one": "{{show}}：新增 {{count}} 集",
+      "episodes_other": "{{show}}：新增 {{count}} 集",
+      "more_one": "还有 {{count}} 项",
+      "more_other": "还有 {{count}} 项"
+    },
+    "request": {
+      "created": "{{user}} 请求了 {{title}}",
+      "approvedAsAsked": "提交时即已批准",
+      "approved": "{{title}} 已获批准",
+      "declined": "{{title}} 已被拒绝",
+      "available": "{{title}} 现在可以观看了",
+      "availableMore": "{{title}} 有更多内容可以观看了",
+      "failed": "{{title}} 无法发送去下载",
+      "askedBy": "请求者：{{user}}",
+      "reason": "原因：{{reason}}",
+      "seasons_one": "第 {{seasons}} 季",
+      "seasons_other": "第 {{seasons}} 季",
+      "allSeasons": "全部季"
+    },
+    "test": {
+      "title": "来自 Pley 的测试",
+      "text": "如果你能看到这条消息，说明 {{name}} 正常工作。"
     }
   }
 }

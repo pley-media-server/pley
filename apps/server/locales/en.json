@@ -55,6 +55,49 @@
       "noTvdbId": "TMDB knows no TheTVDB id for this show, which Sonarr needs: add it to Sonarr by hand",
       "qualityProfile": "choose {{service}}'s quality profile in Settings → Requests",
       "rootFolder": "choose {{service}}'s root folder in Settings → Requests"
+    },
+    "told": {
+      "refused": "{{service}} refused the request",
+      "unexpected": "{{service}} answered something unexpected",
+      "unsaved": "Pley couldn't save how sending it went"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}} started playing {{title}}",
+      "paused": "{{user}} paused {{title}}",
+      "resumed": "{{user}} resumed {{title}}",
+      "stopped": "{{user}} stopped {{title}}",
+      "watched": "{{user}} finished {{title}}",
+      "on": "On {{device}}",
+      "at": "At {{percent}}%"
+    },
+    "added": {
+      "one": "New in {{library}}: {{title}}",
+      "many_one": "{{count}} new title in {{library}}",
+      "many_other": "{{count}} new titles in {{library}}",
+      "episodes_one": "{{show}}: {{count}} new episode",
+      "episodes_other": "{{show}}: {{count}} new episodes",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
+    },
+    "request": {
+      "created": "{{user}} asked for {{title}}",
+      "approvedAsAsked": "Approved as asked",
+      "approved": "{{title}} was approved",
+      "declined": "{{title}} was declined",
+      "available": "{{title}} is ready to watch",
+      "availableMore": "More of {{title}} is ready to watch",
+      "failed": "{{title}} couldn't be sent for download",
+      "askedBy": "Asked by {{user}}",
+      "reason": "Reason: {{reason}}",
+      "seasons_one": "Season {{seasons}}",
+      "seasons_other": "Seasons {{seasons}}",
+      "allSeasons": "All seasons"
+    },
+    "test": {
+      "title": "Test from Pley",
+      "text": "If you can read this, {{name}} works."
     }
   }
 }
