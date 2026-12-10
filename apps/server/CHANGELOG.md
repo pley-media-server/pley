@@ -24,6 +24,11 @@ describes how they are made.
 - Two sentences in Chinese about a request, such as why it can't be made and
   what to do, follow one another with no space after "。".
 
+### Fixed
+
+- HDR video whose file doesn't say its bit depth is 10-bit to the apps and
+  to players, as it is to the server.
+
 ## [0.1.25] - 2026-12-10
 
 ### Added

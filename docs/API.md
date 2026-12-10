@@ -417,7 +417,7 @@ interface MediaStream {
   width?: number;
   height?: number;
   frame_rate?: number;
-  bit_depth?: number;
+  bit_depth?: number;               // the probe's; 10 for HEVC it gave none for that is Main 10, or HDR with no profile
   hdr?: boolean;
   dynamic_range?: "sdr" | "hdr10" | "hdr10plus" | "hlg" | "dolby_vision"; // "hdr10plus": PQ with HDR10+ in its frames
   dv_profile?: number;              // Dolby Vision profile (5, 7, 8, …)
