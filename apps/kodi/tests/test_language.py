@@ -39,7 +39,7 @@ class CatalogTest(unittest.TestCase):
     def test_every_language_has_every_word_with_the_same_values(self):
         english = catalog("en")
         self.assertGreater(len(english), 400)
-        for language_ in ("fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"):
+        for language_ in ("fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"):
             found = catalog(language_)
             self.assertEqual(sorted(found), sorted(english), language_)
             for id_, text in found.items():
@@ -56,7 +56,7 @@ class CatalogTest(unittest.TestCase):
                 return re.findall(r'msgctxt "(#\d+)"\nmsgid "(.*)"', f.read())
 
         english = entries("en")
-        for language_ in ("fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"):
+        for language_ in ("fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"):
             self.assertEqual(entries(language_), english, language_)
         with open(os.path.join(i18n.ROOT, i18n.FOLDERS["en"], "strings.po"), encoding="utf-8") as f:
             self.assertNotRegex(f.read(), r'msgstr "[^"]', "English's words are its msgids")
@@ -89,7 +89,7 @@ class CatalogTest(unittest.TestCase):
             for language_ in ("de", "tr"):
                 found = catalog(language_)
                 self.assertEqual({found[few], found[many]}, {found[other]}, "%s: %s" % (language_, name))
-            for language_ in ("zh-CN", "zh-TW"):
+            for language_ in ("zh-CN", "zh-TW", "ja"):
                 found = catalog(language_)
                 self.assertEqual({found[one], found[few], found[many]}, {found[other]}, "%s: %s" % (language_, name))
 
@@ -168,6 +168,15 @@ class CatalogTest(unittest.TestCase):
             # A suffix follows a word's sounds, which a value's aren't known:
             # never one on a value ("%s’de"), the sentence says it another way.
             self.assertIsNone(re.search(r"(%[sd]|\})[’'-]?\w", text), "tr #%d has a suffix on a value: %s" % (id_, text))
+
+    def test_japanese_quotes_and_punctuates_its_own_way(self):
+        for id_, text in catalog("ja").items():
+            # 「…」, never English's “…”; full-width marks after Japanese words.
+            self.assertIsNone(re.search(r"[“”\"']", text), "ja #%d quotes as English does (「」): %s" % (id_, text))
+            self.assertEqual(text.count("「"), text.count("」"), "ja #%d: %s" % (id_, text))
+            self.assertNotIn("...", text, "ja #%d has three dots (…): %s" % (id_, text))
+            self.assertIsNone(re.search(r"[^\x00-\x7f][.,:;?!]", text), "ja #%d has a half-width mark: %s" % (id_, text))
+            self.assertIsNone(re.search(r"[ 　][、。：？]", text), "ja #%d has a space before its mark: %s" % (id_, text))
 
     def test_spanish_opens_its_questions_and_exclamations(self):
         for id_, text in catalog("es").items():
@@ -259,6 +268,9 @@ class PickTest(unittest.TestCase):
         self.assertEqual(i18n.supported("tr"), "tr")
         self.assertEqual(i18n.supported("tr-TR"), "tr")
         self.assertEqual(i18n.supported("TR_cy"), "tr")
+        self.assertEqual(i18n.supported("ja"), "ja")
+        self.assertEqual(i18n.supported("ja-JP"), "ja")
+        self.assertEqual(i18n.supported("JA_jp"), "ja")
         self.assertIsNone(i18n.supported("it-IT"))
         self.assertIsNone(i18n.supported("auto"))
         self.assertIsNone(i18n.supported(""))
@@ -274,6 +286,7 @@ class FormsTest(unittest.TestCase):
                          ["other", "one", "other", "other", "many", "other"])
         self.assertEqual([i18n.plural_form("zh-CN", n) for n in (0, 1, 1.5, 2, 1_000_000)], ["other"] * 5)
         self.assertEqual([i18n.plural_form("zh-TW", n) for n in (0, 1, 1.5, 2, 1_000_000)], ["other"] * 5)
+        self.assertEqual([i18n.plural_form("ja", n) for n in (0, 1, 1.5, 2, 1_000_000)], ["other"] * 5)
         self.assertEqual(
             [i18n.plural_form("pl", n) for n in (1, 2, 5, 12, 22, 25, 1.5)],
             ["one", "few", "many", "many", "few", "many", "other"],
@@ -306,12 +319,16 @@ class FormsTest(unittest.TestCase):
         self.assertEqual(i18n.number(1234, "tr"), "1.234", "Turkish groups from four digits")
         self.assertEqual(i18n.number(1234567, "tr"), "1.234.567")
         self.assertEqual(i18n.decimal(7.43, 1, "tr"), "7,4")
+        self.assertEqual(i18n.number(1234, "ja"), "1,234", "Japanese groups with a comma")
+        self.assertEqual(i18n.number(1234567, "ja"), "1,234,567")
+        self.assertEqual(i18n.decimal(7.43, 1, "ja"), "7.4", "and writes a decimal point")
 
     def test_capitals_as_each_language_writes_them(self):
         self.assertEqual(i18n.upper("Yeni: Filmler", "tr"), "YENİ: FİLMLER", "Turkish's dotted İ")
         self.assertEqual(i18n.upper("En yüksek puanlı", "tr"), "EN YÜKSEK PUANLI", "and its dotless I")
         self.assertEqual(i18n.upper("New in Films", "en"), "NEW IN FILMS")
         self.assertEqual(i18n.upper("Neu in Filme", "de"), "NEU IN FILME")
+        self.assertEqual(i18n.upper("Moviesの新着", "ja"), "MOVIESの新着", "Japanese has no capitals, a name may")
 
 
 class Shown(unittest.TestCase):
@@ -458,6 +475,29 @@ class LanguageTest(Shown):
         self.assertEqual([words.relative(now + h * 3600, now) for h in (1, 5)], ["1 saat sonra", "5 saat sonra"])
         self.assertEqual(words.relative(now - 3 * words.DAY, now), "3 gün önce")
 
+    def test_japanese_has_one_form_and_writes_its_own_dates_and_numbers(self):
+        self.show(account="ja")
+        self.assertEqual(kodi.text("sign_out"), "サインアウト")
+        # One form: a counter follows the number, whatever it is.
+        self.assertEqual([kodi.count("movies", n) for n in (0, 1, 2)], ["0本", "1本", "2本"])
+        self.assertEqual(kodi.count("episodes", 1), "1話")
+        self.assertEqual(kodi.count("movies", 12345), "12,345本")
+        self.assertEqual(kodi.counted("count_of_movies", 25) % ("12", "25"), "12/25本")
+        self.assertEqual([words.stars(v) for v in (1, 2, 3, 10)], ["星½", "星1", "星1½", "星5"])
+        self.assertEqual(words.date("2026-05-13"), "2026年5月13日")
+        self.assertEqual(words.rating(7.43), "7.4")
+        self.assertEqual(words.size(24_000_000_000), "22.4 GB")
+        self.assertEqual(words.episode_label(1, 3), "S1 · E3")
+        self.assertEqual(words.runtime(112 * 60_000), "1時間52分")
+        self.assertEqual(words.runtime(45 * 60_000), "45分")
+        self.assertEqual(words.time_left(30 * 60_000, 56 * 60_000), "残り26分")
+        self.assertEqual(words.seasons_label([0, 1, 2]), "シーズン1–2とスペシャル")
+        now = 1_800_000_000
+        self.assertEqual([words.relative(now + h * 3600, now) for h in (1, 5)], ["1時間後", "5時間後"])
+        self.assertEqual(words.relative(now - 3 * words.DAY, now), "3日前")
+        label = window.featured_label({"item": {"library_id": 1}}, [{"id": 1, "name": "映画"}])
+        self.assertEqual(kodi.upper(label), "映画の新着")
+
     def test_turkish_capitals_keep_the_dotted_i(self):
         self.show(account="tr")
         label = window.featured_label({"item": {"library_id": 1}}, [{"id": 1, "name": "Filmler"}])
@@ -509,7 +549,7 @@ class LanguageTest(Shown):
         self.addCleanup(xbmc.region.clear)
         at = time.mktime((2026, 12, 5, 21, 5, 0, 0, 0, -1))
         xbmc.region.update({"time": "%I:%M:%S %p", "meridiem": "AM/PM"})
-        for language in ("en", "fr", "zh-CN", "pl", "tr"):
+        for language in ("en", "fr", "zh-CN", "pl", "tr", "ja"):
             self.show(kodi_language="en", choice=language)
             self.assertEqual(livetv.clock(at), "9:05 PM", language)
         xbmc.region["time"] = "%H:%M:%S"
@@ -536,6 +576,10 @@ class LanguageTest(Shown):
         self.assertEqual(words.date("2026-12-05"), "5 Ara 2026", "Turkish's own way, in a region that puts the month first")
         self.assertEqual(words.day("2026-12-05", at), "5 Ara")
         self.assertEqual(livetv.day(time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1)), at), "9 Ara Çar")
+        self.show(choice="ja")
+        self.assertEqual(words.date("2026-12-05"), "2026年12月5日", "Japanese's own way: year, month, day")
+        self.assertEqual(words.day("2026-12-05", at), "12月5日")
+        self.assertEqual(livetv.day(time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1)), at), "12月9日(水)")
         xbmc.region["time"] = "%H:%M:%S"
         self.assertEqual(livetv.clock(at), "21:05")
 
@@ -568,7 +612,8 @@ class ProfileLanguageTest(Shown):
         self.show(kodi_language="fr")
         self.assertEqual(
             [label for _, label in language.choices()],
-            ["Automatique (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文"],
+            ["Automatique (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文",
+             "日本語"],
         )
 
     def test_a_choice_is_saved_and_shown(self):
@@ -625,6 +670,18 @@ class ProfileLanguageTest(Shown):
         self.assertEqual(kodi.language(), "tr")
         self.assertEqual(kodi.text("settings"), "Ayarlar")
         self.assertEqual(self.show(kodi_language="tr", region="TR"), "tr", "Kodi in Turkish")
+
+    def test_japanese_comes_after_chinese_and_can_be_picked(self):
+        self.show()
+        self.assertEqual(language.choices()[9], ("ja", "日本語"))
+        self.assertEqual(len(language.choices()), 10, "the last")
+        client = self.Client()
+        found, _, _ = self.choose(client, 9)
+        self.assertEqual(client.puts, [("/api/me/language", {"language": "ja"})])
+        self.assertEqual(found["language"], "ja")
+        self.assertEqual(kodi.language(), "ja")
+        self.assertEqual(kodi.text("settings"), "設定")
+        self.assertEqual(self.show(kodi_language="ja", region="JP"), "ja", "Kodi in Japanese")
 
     def test_the_one_in_force_changes_nothing(self):
         client = self.Client()

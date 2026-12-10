@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Japanese, with dates, numbers and counts written the Japanese way
+  ("2026年12月5日", "3本"). Kodi shows Japanese with its "Arial based"
+  skin fonts.
+
 ## [0.1.18] - 2026-12-10
 
 ### Added
