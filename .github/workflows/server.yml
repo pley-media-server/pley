@@ -299,20 +299,21 @@ jobs:
           persist-credentials: false
       - name: Inno Setup
         run: choco install innosetup --version=6.7.1 --no-progress -y
-      # The script compiles; releases build it around the real programs.
+      # The script compiles; releases build it around the real programs, with
+      # the FFmpeg in the release folder, as here.
       - name: Build the installer
         shell: pwsh
         run: |
           $release = New-Item -ItemType Directory dist/pley-server-0.0.0-windows-x86_64
-          $ffmpeg = New-Item -ItemType Directory dist/ffmpeg/bin
+          $ffmpeg = New-Item -ItemType Directory "$release/ffmpeg/bin"
           Set-Content -Path "$release/pley.exe", "$release/pley-transcoder.exe", "$ffmpeg/ffmpeg.exe", "$ffmpeg/ffprobe.exe" -Value "stand-in"
           ./scripts/build-installer.ps1 -Release $release -Ffmpeg $ffmpeg
 
-  # pley-ffmpeg's Windows build, which the installers carry: the FFmpeg
-  # workflow publishes it from master when its recipe changes (deploy/ffmpeg,
-  # `tag.sh windows`). A release takes the published one, and waits for it;
-  # elsewhere a recipe not yet published is built here, so a change that
-  # breaks it fails before it reaches master.
+  # pley-ffmpeg's Windows build, which the archives and installers carry: the
+  # FFmpeg workflow publishes it from master when its recipe changes
+  # (deploy/ffmpeg, `tag.sh windows`). A release takes the published one, and
+  # waits for it; elsewhere a recipe not yet published is built here, so a
+  # change that breaks it fails before it reaches master.
   windows-ffmpeg:
     name: Windows FFmpeg
     runs-on: ubuntu-latest
@@ -825,11 +826,13 @@ jobs:
 
   # ---- Release (called by release.yml) ---------------------------------------
 
-  # The archives: pley-server-<version>-<os>-<arch>, with the transcoder.
+  # The archives: pley-server-<version>-<os>-<arch>, with the transcoder, and
+  # on Windows pley-ffmpeg (the windows-ffmpeg job; x64, which ARM64 Windows
+  # runs emulated) in ffmpeg\, with its license and sources.
   build:
     name: Build (${{ matrix.target }})
     if: inputs.release
-    needs: [web, web-dist, rust, msrv, windows-installer, licenses]
+    needs: [web, web-dist, rust, msrv, windows-installer, windows-ffmpeg, licenses]
     strategy:
       fail-fast: false
       matrix:
@@ -861,13 +864,18 @@ jobs:
       - name: musl toolchain
         if: endsWith(matrix.target, '-linux-musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - if: runner.os == 'Windows'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-ffmpeg
+          path: ${{ runner.temp }}/pley-ffmpeg
       # No build cache: release binaries are built from scratch.
       - name: Build (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         env:
           TARGET: ${{ matrix.target }}
-        run: ./scripts/build.ps1 -SkipWeb -Target $env:TARGET -Archive
+        run: ./scripts/build.ps1 -SkipWeb -Target $env:TARGET -Archive -Ffmpeg "$env:RUNNER_TEMP/pley-ffmpeg/bin"
       - name: Build (Linux, macOS)
         if: runner.os != 'Windows'
         env:
@@ -887,7 +895,7 @@ jobs:
   installer:
     name: Windows installers
     if: inputs.release
-    needs: [build, windows-ffmpeg]
+    needs: build
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -899,22 +907,17 @@ jobs:
           pattern: release-*-pc-windows-msvc
           path: archives
           merge-multiple: true
-      # The FFmpeg the installers carry: pley-ffmpeg's Windows build (the
-      # windows-ffmpeg job; x64, which ARM64 Windows runs emulated), with its
-      # license and sources beside bin.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: windows-ffmpeg
-          path: ffmpeg
       - name: Inno Setup
         run: choco install innosetup --version=6.7.1 --no-progress -y
+      # The FFmpeg the installers carry is the archive's: pley-ffmpeg's
+      # Windows build, with its license and sources beside bin.
       - name: Build the installers
         shell: pwsh
         run: |
-          $ffmpeg = (Resolve-Path ffmpeg/bin).Path
           foreach ($zip in Get-ChildItem archives/pley-*-windows-*.zip) {
             Expand-Archive $zip -DestinationPath staging
-            ./scripts/build-installer.ps1 -Release "staging/$($zip.BaseName)" -Ffmpeg $ffmpeg
+            $release = "staging/$($zip.BaseName)"
+            ./scripts/build-installer.ps1 -Release $release -Ffmpeg "$release/ffmpeg/bin"
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
