@@ -8,6 +8,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The app is in Turkish too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Turkish way.
+
+### Fixed
+
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+
 ## [0.1.19] - 2026-12-09
 
 ### Fixed

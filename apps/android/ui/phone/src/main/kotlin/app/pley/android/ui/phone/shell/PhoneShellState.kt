@@ -221,7 +221,7 @@ class PhoneShellState internal constructor(
     }
 
     private fun sentence(text: String): String {
-        val capital = text.replaceFirstChar { it.uppercase() }
+        val capital = text.replaceFirstChar { it.titlecase(resources.configuration.locales[0]) }
         return if (capital.endsWith('.') || capital.endsWith('…')) capital else "$capital."
     }
 }

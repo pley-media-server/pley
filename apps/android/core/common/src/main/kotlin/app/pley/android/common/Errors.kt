@@ -1,5 +1,7 @@
 package app.pley.android.common
 
+import java.util.Locale
+
 /**
  * An error whose words are already written for people: one of the app's
  * ([text], in every language), or the server's own sentence (its message,
@@ -36,8 +38,12 @@ fun errorText(error: Throwable): UiText = when (error) {
 /** Why [error] happened, as a sentence for people: "No answer in time." */
 fun errorSentence(error: Throwable): UiText = UiText.Sentence(errorText(error))
 
-/** [text] as a sentence: a capital first, a full stop last (the app's own texts come in lower case, without one). */
-fun asSentence(text: String): String {
-    val capital = text.trim().replaceFirstChar { it.uppercase() }
+/**
+ * [text] as a sentence: a capital first, a full stop last (the app's own
+ * texts come in lower case, without one). The capital is [locale]'s, the
+ * language shown: Turkish writes "i" as "İ".
+ */
+fun asSentence(text: String, locale: Locale = Locale.ROOT): String {
+    val capital = text.trim().replaceFirstChar { it.titlecase(locale) }
     return if (capital.isEmpty() || capital.last() in ".…!?") capital else "$capital."
 }

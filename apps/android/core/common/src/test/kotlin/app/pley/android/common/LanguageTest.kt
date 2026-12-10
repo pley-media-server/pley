@@ -27,6 +27,9 @@ class LanguageTest {
         assertEquals(Language.Polish, Language.of("pl"))
         assertEquals(Language.Polish, Language.of("pl-PL"))
         assertEquals(Language.Polish, Language.of("pl_PL"))
+        assertEquals(Language.Turkish, Language.of("tr"))
+        assertEquals(Language.Turkish, Language.of("tr-TR"))
+        assertEquals(Language.Turkish, Language.of("TR_tr"))
         assertNull(Language.of("it"))
         assertNull(Language.of("français"))
         assertNull(Language.of(""))
@@ -69,6 +72,7 @@ class LanguageTest {
         assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.ITALY, Locale.TAIWAN)))
         assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("zh-Hant"))))
         assertEquals(Language.Polish, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("pl-PL"), Locale.US)))
+        assertEquals(Language.Turkish, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("tr-TR"), Locale.US)))
         assertNull(Language.ofDevice(italian))
     }
 
@@ -88,5 +92,22 @@ class LanguageTest {
         )
         assertEquals(Locale.forLanguageTag("pl"), Language.localeOf(Language.Polish, device))
         assertEquals(Locale.forLanguageTag("pl-PL"), Language.localeOf(Language.Polish, listOf(Locale.forLanguageTag("pl-PL"))))
+        assertEquals(Locale.forLanguageTag("tr"), Language.localeOf(Language.Turkish, device))
+        assertEquals(Locale.forLanguageTag("tr-TR"), Language.localeOf(Language.Turkish, listOf(Locale.forLanguageTag("tr-TR"))))
+    }
+
+    @Test
+    fun aTagReadsTheSameOnADeviceInTurkish() {
+        // Turkish lower-cases "I" to a dotless "ı": a tag is read without the device's language.
+        val before = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+        try {
+            assertEquals(Language.TraditionalChinese, Language.of("ZH-HANT"))
+            assertEquals(Language.SimplifiedChinese, Language.of("ZH-HANS"))
+            assertEquals(Language.Turkish, Language.of("TR"))
+            assertNull(Language.of("IT"))
+        } finally {
+            Locale.setDefault(before)
+        }
     }
 }

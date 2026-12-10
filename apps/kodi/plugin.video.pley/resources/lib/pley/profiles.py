@@ -104,5 +104,5 @@ def sentence(words: str) -> str:
     words = (words or "").strip()
     if not words:
         return ""
-    words = words[0].upper() + words[1:]
+    words = kodi.upper(words[0]) + words[1:]
     return words if words.endswith((".", "!", "?")) else words + "."

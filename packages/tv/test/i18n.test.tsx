@@ -5,6 +5,7 @@ import { render } from "preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { catalogs } from "../src/i18n/catalogs";
 import {
+  capitalFirst,
   currentLanguage,
   currentLocale,
   formatDate,
@@ -15,11 +16,13 @@ import {
   pluralForm,
   setDeviceLanguages,
   setLanguage,
+  smallFirst,
   supportedLanguage,
   t,
   Trans,
   type Key,
 } from "../src/i18n";
+import { sentence } from "../src/ui/screens/common";
 // Shared with the native Samsung app's tests, which must answer the same.
 import fixture from "./fixtures/language.json";
 
@@ -147,6 +150,14 @@ describe("the languages' words", () => {
         expect(text, `de:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
       }
     });
+
+    it(`tr/${area}.json puts no suffix on a value, and writes ellipses`, () => {
+      for (const [key, text] of Object.entries(flatten(file("tr", area)))) {
+        // A suffix follows the word's vowels, which a value's words can't tell: "{{name}}'de" is wrong for some.
+        expect(text, `tr:${area}:${key}: no suffix after {{value}}`).not.toMatch(/\}\}['’]?[a-zçğıöşü]/);
+        expect(text, `tr:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
+      }
+    });
   }
 });
 
@@ -179,6 +190,11 @@ describe("t", () => {
     setLanguage("de");
     expect([0, 1, 2].map(digits)).toEqual(["0 Ziffern eingegeben", "1 Ziffer eingegeben", "2 Ziffern eingegeben"]);
     expect(t("format.counts.movies", { count: 12345 })).toBe("12.345 Filme");
+    // Turkish counts as English does, and a noun after a number stays singular.
+    setLanguage("tr");
+    expect([0, 1, 2].map(digits)).toEqual(["0 rakam girildi", "1 rakam girildi", "2 rakam girildi"]);
+    expect(t("format.counts.movies", { count: 12345 })).toBe("12.345 film");
+    expect(t("requests.download.progress", { percent: 50 })).toBe("İndiriliyor: %50");
   });
 
   it("counts in Polish's four forms", () => {
@@ -278,6 +294,9 @@ describe("the language shown", () => {
     expect(supportedLanguage("de")).toBe("de");
     expect(supportedLanguage("de-AT")).toBe("de");
     expect(supportedLanguage("de_CH")).toBe("de");
+    expect(supportedLanguage("tr")).toBe("tr");
+    expect(supportedLanguage("tr-TR")).toBe("tr");
+    expect(supportedLanguage("TR_tr")).toBe("tr");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
     expect(supportedLanguage("")).toBeUndefined();
@@ -316,5 +335,25 @@ describe("the language shown", () => {
     expect([formatNumber(7.4), formatNumber(1234), formatNumber(1234567)]).toEqual(["7,4", "1.234", "1.234.567"]);
     expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13. Mai 2026");
     expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
+  });
+
+  it("writes numbers and dates as Turkish does", () => {
+    setDeviceLanguages(() => ["tr-TR"]);
+    setLanguage("tr");
+    expect(currentLocale()).toBe("tr-TR");
+    // A decimal comma, groups of three with a dot from four digits, and the percent sign first.
+    expect([formatNumber(7.4), formatNumber(1234), formatNumber(1234567)]).toEqual(["7,4", "1.234", "1.234.567"]);
+    expect(formatNumber(0.5, { style: "percent" })).toBe("%50");
+    expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13 Mayıs 2026");
+    expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
+  });
+});
+
+describe("capitals", () => {
+  it("are the language shown's: Turkish's i is İ in capitals, and its I is ı in small letters", () => {
+    expect([capitalFirst("info"), smallFirst("Info")]).toEqual(["Info", "info"]);
+    setLanguage("tr");
+    expect([capitalFirst("istek reddedildi"), capitalFirst("ılık"), smallFirst("Işık"), smallFirst("İstek")]).toEqual(["İstek reddedildi", "Ilık", "ışık", "istek"]);
+    expect(sentence("istek reddedildi")).toBe("İstek reddedildi.");
   });
 });

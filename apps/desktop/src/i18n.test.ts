@@ -66,6 +66,13 @@ describe("the languages' words", () => {
     expect(seasons(12, "1–12")).toBe("Sezony 1–12");
     expect(seasons(22, "1–22")).toBe("Sezony 1–22");
   });
+
+  it("are counted in Turkish as in English, the noun staying singular after a number", () => {
+    const news = (count: number) => t("notices.news", { lng: "tr", count });
+    expect(news(1)).toBe("1 isteğinizde yenilik var.");
+    expect(news(3)).toBe("3 isteğinizde yenilik var.");
+    expect(t("notices.seasonList", { lng: "tr", count: 3, list: "1–3" })).toBe("Sezon 1–3");
+  });
 });
 
 describe("the desktop's language", () => {
@@ -94,6 +101,9 @@ describe("the desktop's language", () => {
     expect(supportedLanguage("de")).toBe("de");
     expect(supportedLanguage("de-AT")).toBe("de");
     expect(supportedLanguage("de_CH")).toBe("de");
+    expect(supportedLanguage("tr")).toBe("tr");
+    expect(supportedLanguage("tr-TR")).toBe("tr");
+    expect(supportedLanguage("TR_cy")).toBe("tr");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });

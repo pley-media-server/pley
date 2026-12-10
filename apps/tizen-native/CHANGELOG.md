@@ -8,6 +8,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Turkish (Türkçe).
+
+### Fixed
+
+- Live TV's group search finds a name with a dotless ı ("IŞIK" finds
+  "Işıklar"), as it already found one with a dotted İ.
+
 ## [0.1.20] - 2026-12-09
 
 ### Fixed

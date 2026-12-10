@@ -619,6 +619,13 @@ class MusicLibraryTest {
         assertEquals("Night Drive", playlistNamed("meine Playlist Night Drive"))
         assertEquals("road trip", playlistNamed("die Wiedergabeliste road trip"))
         assertEquals("Night Drive", playlistNamed("meiner Playlist Night Drive"))
+        // Turkish says the word after the name, with its ending, and may say "called" between them.
+        assertEquals("Night Drive", playlistNamed("Night Drive çalma listemi"))
+        assertEquals("road trip", playlistNamed("benim road trip çalma listem"))
+        assertEquals("Night Drive", playlistNamed("Night Drive adlı çalma listesini"))
+        assertEquals("Yol Şarkıları", playlistNamed("Yol Şarkıları isimli oynatma listemi"))
+        assertEquals("Night Drive", playlistNamed("Night Drive Çalma Listesi"))
+        assertEquals("road trip", playlistNamed("road trip playlistimi"))
         // Not a playlist said: nothing to take from it, a name with the word inside it included.
         assertNull(playlistNamed("Night Drive"))
         assertNull(playlistNamed("Setlists"))

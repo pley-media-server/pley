@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Turkish, with dates, numbers and counts written the Turkish way, and
+  capitals with Turkish's dotted İ.
+
 ## [0.1.17] - 2026-12-09
 
 ### Fixed

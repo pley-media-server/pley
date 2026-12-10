@@ -8,6 +8,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Turkish (Türkçe).
+
+### Fixed
+
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+
 ## [0.1.26] - 2026-12-09
 
 ### Fixed

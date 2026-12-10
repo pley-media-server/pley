@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Turkish (Türkçe), for your account or on this TV.
+
 ## [0.1.22] - 2026-12-09
 
 ### Fixed
