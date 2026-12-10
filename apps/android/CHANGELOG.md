@@ -18,6 +18,8 @@ describes how they are made.
   "2030年12月" in Chinese and Japanese, as on the web.
 - An error shown alone in Chinese, and the phone's notice that it was signed
   out, end with "。", not ".".
+- In Chinese, the dashboard's note that the server can't be reached and a
+  request's note on the TV follow "。" with no space.
 
 ## [0.1.27] - 2026-12-10
 

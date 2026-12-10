@@ -62,6 +62,16 @@ class UiTextTest {
     }
 
     @Test
+    fun sentencesFollowAChineseOrJapaneseFullStopWithNoSpace() {
+        assertEquals("サーバーに接続できません。表示中の情報は古い可能性があります。", joinSentences("サーバーに接続できません。", "表示中の情報は古い可能性があります。"))
+        assertEquals("请求已关闭！稍后再试。", joinSentences("请求已关闭！", null, "", "稍后再试。"))
+        assertEquals("No answer in time. What shows may be out of date.", joinSentences("No answer in time.", "What shows may be out of date."))
+        // A server's English message keeps its space before Japanese words.
+        assertEquals("Disk full. 後でもう一度お試しください。", joinSentences("Disk full.", "後でもう一度お試しください。"))
+        assertEquals("", joinSentences(null, null))
+    }
+
+    @Test
     fun anErrorSaysTheAppsWordsOrTheServersAsTheyAre() {
         val written = object : IOException("you were signed out: sign in again"), UserFacing {}
         assertEquals(UiText.raw("you were signed out: sign in again"), errorText(written))

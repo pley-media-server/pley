@@ -54,5 +54,18 @@ fun asSentence(text: String, locale: Locale = Locale.ROOT): String {
     }
 }
 
+/**
+ * Sentences one after another, the empty ones left out: a space between
+ * them, but none after Chinese's or Japanese's "。", "！" or "？", which those
+ * languages write with no space after them.
+ */
+fun joinSentences(vararg parts: String?): String = buildString {
+    for (part in parts) {
+        if (part.isNullOrEmpty()) continue
+        if (isNotEmpty() && last() !in "。！？") append(' ')
+        append(part)
+    }
+}
+
 /** Whether [c] is Japanese or Chinese writing: CJK punctuation, kana, a CJK character, or a full-width form. */
 private fun wideScript(c: Char): Boolean = c in '\u3000'..'\u30ff' || c in '\u3400'..'\u9fff' || c in '\uff00'..'\uffef'
