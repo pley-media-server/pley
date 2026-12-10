@@ -24,28 +24,28 @@
     <string name="session_method_downloaded">ダウンロード済み</string>
     <string name="session_error_download_needs_server">このダウンロードはこのデバイスではオフラインで再生できません。再生するにはサーバーに接続してください。</string>
     <string name="session_drive_unplayable">このテレビはこのファイルをそのまま再生できません。ドライブ上のファイルには変換するサーバーがありません。</string>
-    <string name="session_drive_stuck">このテレビはこのファイルを再生できません。映像が始まりませんでした。変換するサーバーがないため、別のコピーをお試しください。</string>
+    <string name="session_drive_stuck">このテレビではこのファイルを再生できません。映像が開始されませんでした。変換するサーバーがないため、別のコピーを試してください。</string>
     <string name="session_drive_unreadable">この動画を読み取れません。ドライブが取り外された可能性があります。</string>
     <string name="session_drive_speed_undecodable">このファイルでは使えません。音声はそのままレシーバーに送られ、ここではデコードできません</string>
     <string name="session_method_remux">ダイレクトストリーム</string>
-    <string name="session_method_transcode">トランスコード</string>
-    <string name="session_method_remux_audio">ダイレクトストリーム · 音声のトランスコード</string>
-    <string name="session_fallback_unplayable">このデバイスで元のファイルを再生できませんでした。</string>
-    <string name="session_fallback_audio_unplayable">このデバイスで元の音声を再生できませんでした。</string>
-    <string name="session_fallback_not_smooth">このデバイスでは元のファイルがスムーズに再生されませんでした。</string>
-    <string name="session_slow_server">サーバーの処理がこの動画に追いつきません。画質を下げてお試しください。</string>
+    <string name="session_method_transcode">トランスコード中</string>
+    <string name="session_method_remux_audio">ダイレクトストリーム · 音声をトランスコード</string>
+    <string name="session_fallback_unplayable">このデバイスではオリジナルのファイルを再生できませんでした。</string>
+    <string name="session_fallback_audio_unplayable">このデバイスではオリジナルの音声を再生できませんでした。</string>
+    <string name="session_fallback_not_smooth">このデバイスではオリジナルがスムーズに再生されませんでした。</string>
+    <string name="session_slow_server">サーバーの処理がこの動画に追いつきません。画質を下げてみてください。</string>
 
     <string name="session_row_video">映像</string>
     <string name="session_row_audio">音声</string>
     <string name="session_row_bitrate">ビットレート</string>
     <string name="session_row_encoder">エンコーダー</string>
-    <string name="session_row_hdr">表示方法</string>
+    <string name="session_row_hdr">表示形式</string>
     <string name="session_row_subtitles">字幕</string>
     <string name="session_row_speed">速度</string>
     <string name="session_tone_mapped">SDR（%1$sでトーンマッピング）</string>
     <string name="session_burned_in">焼き込み</string>
-    <string name="session_speed">%1$s×（実時間比）</string>
-    <string name="session_speed_ready">%1$s×（実時間比） · %2$d秒分準備済み</string>
+    <string name="session_speed">実時間の%1$s倍</string>
+    <string name="session_speed_ready">実時間の%1$s倍 · %2$d秒分準備済み</string>
     <string name="session_pipeline_hybrid">GPUとCPU</string>
     <string name="session_pipeline_copy">コピー</string>
 
@@ -69,13 +69,13 @@
     </plurals>
     <string name="session_search_added">字幕を追加しました</string>
 
-    <string name="session_error_unplayable">この動画はこのデバイスでは再生できません。</string>
-    <string name="session_error_stuck">この動画はこのデバイスでは再生できません。毎回同じ位置で止まります。</string>
-    <string name="session_error_short">この動画は再生を始める位置より前に終わっています。</string>
+    <string name="session_error_unplayable">この動画はこのデバイスで再生できません。</string>
+    <string name="session_error_stuck">この動画はこのデバイスで再生できません。毎回同じ位置で止まります。</string>
+    <string name="session_error_short">この動画は再生開始位置より前で終わっています。</string>
     <string name="session_error_stopped">再生が止まり、再開できませんでした。</string>
-    <string name="session_error_network">サーバーの電源が入っていて、このデバイスが同じネットワークにあることを確認してください。</string>
+    <string name="session_error_network">サーバーの電源が入っていて、このデバイスが同じネットワークにあるか確認してください。</string>
     <string name="session_error_unreachable">%1$sサーバーの電源が入っていて、このデバイスが同じネットワークにあることを確認してください。</string>
     <string name="session_error_engine">再生に失敗しました（%1$s）。</string>
-    <string name="session_error_no_file">この項目には再生できるファイルがありません。</string>
+    <string name="session_error_no_file">この作品には再生できるファイルがありません。</string>
     <string name="session_sign_in_to_play">再生するにはサインインしてください</string>
 </resources>

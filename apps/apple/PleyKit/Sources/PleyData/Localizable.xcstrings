@@ -714,7 +714,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ゴシック"
+            "value" : "ゴシック体"
           }
         },
         "pl" : {
@@ -767,7 +767,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "明朝"
+            "value" : "明朝体"
           }
         },
         "pl" : {

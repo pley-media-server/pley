@@ -223,11 +223,11 @@ msgstr "最初から再生"
 
 msgctxt "#30102"
 msgid "Info"
-msgstr "情報"
+msgstr "詳細"
 
 msgctxt "#30103"
 msgid "In My List"
-msgstr "マイリストに登録済み"
+msgstr "マイリストに追加済み"
 
 msgctxt "#30104"
 msgid "Trailer"
@@ -283,11 +283,11 @@ msgstr "すべて表示"
 
 msgctxt "#30117"
 msgid "Unavailable"
-msgstr "利用できません"
+msgstr "利用不可"
 
 msgctxt "#30118"
 msgid "Search movies, shows, people…"
-msgstr "映画、番組、人物を検索…"
+msgstr "映画、テレビ番組、人物を検索…"
 
 msgctxt "#30119"
 msgid "Search your libraries"
@@ -355,7 +355,7 @@ msgstr "このページを読み込めませんでした"
 
 msgctxt "#30135"
 msgid "No libraries yet"
-msgstr "ライブラリがまだありません"
+msgstr "まだライブラリがありません"
 
 msgctxt "#30136"
 msgid "Ask whoever runs this Pley server to share a library with you."
@@ -379,7 +379,7 @@ msgstr "監督"
 
 msgctxt "#30141"
 msgid "Created by"
-msgstr "クリエイター"
+msgstr "制作"
 
 msgctxt "#30142"
 msgid "Starring"
@@ -495,11 +495,11 @@ msgstr "または[B]%s[/B]にアクセスして"
 
 msgctxt "#30174"
 msgid "and enter this code"
-msgstr "このコードを入力してください"
+msgstr "このコードを入力"
 
 msgctxt "#30175"
 msgid "Your phone must be on the same Wi-Fi as this TV."
-msgstr "スマートフォンはこのテレビと同じWi-Fiに接続している必要があります。"
+msgstr "スマートフォンはこのテレビと同じWi-Fiに接続してください。"
 
 msgctxt "#30176"
 msgid "Or open Pley on a signed-in device: Link a device."
@@ -523,7 +523,7 @@ msgstr "プレイリストに追加"
 
 msgctxt "#30181"
 msgid "New video playlist"
-msgstr "新しいビデオプレイリスト"
+msgstr "新しい動画プレイリスト"
 
 msgctxt "#30182"
 msgid "New music playlist"
@@ -547,11 +547,11 @@ msgstr "このフィルターを保存"
 
 msgctxt "#30188"
 msgid "Sort libraries"
-msgstr "ライブラリの並べ替え"
+msgstr "ライブラリを並べ替え"
 
 msgctxt "#30189"
 msgid "Use the server's order"
-msgstr "サーバーの順序を使用"
+msgstr "サーバーの並び順を使う"
 
 msgctxt "#30190"
 msgid "Move up"
@@ -567,11 +567,11 @@ msgstr "先頭"
 
 msgctxt "#30193"
 msgid "After %s"
-msgstr "%sの後"
+msgstr "%s以降"
 
 msgctxt "#30194"
 msgid "Sorting libraries needs a newer Pley on the server."
-msgstr "ライブラリを並べ替えるには、サーバーのPleyを更新する必要があります。"
+msgstr "ライブラリを並べ替えるには、サーバーのPleyを新しくする必要があります。"
 
 msgctxt "#30195"
 msgid "Audio and subtitles"
@@ -591,7 +591,7 @@ msgstr "字幕の言語"
 
 msgctxt "#30199"
 msgid "The file's default"
-msgstr "ファイルのデフォルト"
+msgstr "ファイルの既定"
 
 msgctxt "#30200"
 msgid "Same as the audio language"
@@ -615,7 +615,7 @@ msgstr "常に表示"
 
 msgctxt "#30205"
 msgid "This server doesn't let the app change these: change them on the web"
-msgstr "このサーバーではアプリから変更できません。Webで変更してください"
+msgstr "このサーバーではアプリから変更できません。ウェブで変更してください"
 
 msgctxt "#30206"
 msgid "Saved"
@@ -671,7 +671,7 @@ msgstr "トラックが見つかりません"
 
 msgctxt "#30219"
 msgid "Who's watching?"
-msgstr "視聴するのは誰ですか？"
+msgstr "誰が視聴しますか？"
 
 msgctxt "#30220"
 msgid "Switch profile"
@@ -691,7 +691,7 @@ msgstr "PINの入力ミスが多すぎます。数分後にもう一度お試し
 
 msgctxt "#30224"
 msgid "This profile's PIN is locked after too many wrong tries. Its owner or an administrator can reset it."
-msgstr "入力ミスが多すぎたため、このプロフィールのPINはロックされています。プロフィールの所有者か管理者がリセットできます。"
+msgstr "誤入力が多すぎたため、このプロフィールのPINはロックされています。所有者か管理者がリセットできます。"
 
 msgctxt "#30225"
 msgid "You can't switch to this profile."
@@ -699,11 +699,11 @@ msgstr "このプロフィールには切り替えられません。"
 
 msgctxt "#30226"
 msgid "This profile can't be used from the app."
-msgstr "このプロフィールはアプリから使用できません。"
+msgstr "このプロフィールはアプリから使えません。"
 
 msgctxt "#30227"
 msgid "This sign-in can't switch profiles: sign in again to allow it."
-msgstr "このサインインではプロフィールを切り替えられません。許可するにはもう一度サインインしてください。"
+msgstr "このサインインではプロフィールを切り替えられません。切り替えるには、もう一度サインインしてください。"
 
 msgctxt "#30228"
 msgid "%s needs a password. Sign in again with a code and choose %s on your phone or computer."
@@ -731,7 +731,7 @@ msgstr "プレイリストから削除"
 
 msgctxt "#30234"
 msgid "Rename playlist"
-msgstr "プレイリスト名を変更"
+msgstr "プレイリストの名前を変更"
 
 msgctxt "#30235"
 msgid "Delete playlist"
@@ -743,7 +743,7 @@ msgstr "プレイリストを削除しますか？"
 
 msgctxt "#30237"
 msgid "“%s” will be deleted. What's in it stays in your libraries."
-msgstr "「%s」を削除します。中身はライブラリに残ります。"
+msgstr "「%s」を削除します。中の作品はライブラリに残ります。"
 
 msgctxt "#30238"
 msgid "Delete"
@@ -771,11 +771,11 @@ msgstr "未評価"
 
 msgctxt "#30244"
 msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Server."
-msgstr "このサーバーでは字幕検索が設定されていません。管理者がWebの［設定］→［サーバー］で設定します。"
+msgstr "このサーバーでは字幕検索が設定されていません。管理者がウェブの「設定 → サーバー」で設定できます。"
 
 msgctxt "#30245"
 msgid "Finding subtitles needs a newer Pley server."
-msgstr "字幕を検索するには、新しいPleyサーバーが必要です。"
+msgstr "字幕を探すには、新しいPleyサーバーが必要です。"
 
 msgctxt "#30246"
 msgid "%s isn't on your network and its connection isn't encrypted. Open it by its https address."
@@ -819,7 +819,7 @@ msgstr "すべての接続が使用中です"
 
 msgctxt "#30259"
 msgid "No channels yet"
-msgstr "チャンネルがまだありません"
+msgstr "まだチャンネルがありません"
 
 msgctxt "#30260"
 msgid "Channels appear here once an administrator adds an IPTV provider."
@@ -827,7 +827,7 @@ msgstr "管理者がIPTVプロバイダーを追加すると、ここにチャ�
 
 msgctxt "#30261"
 msgid "Add your IPTV provider's playlist or Xtream Codes account on the web, in Settings → Live TV."
-msgstr "Webの［設定］→［ライブTV］で、IPTVプロバイダーのプレイリストかXtream Codesアカウントを追加してください。"
+msgstr "ウェブの「設定 → ライブTV」で、IPTVプロバイダーのプレイリストかXtream Codesアカウントを追加してください。"
 
 msgctxt "#30262"
 msgid "Today"
@@ -843,7 +843,7 @@ msgstr "昨日"
 
 msgctxt "#30265"
 msgid "Nothing in the guide now"
-msgstr "現在、番組表に番組がありません"
+msgstr "現在、番組表に情報はありません"
 
 msgctxt "#30266"
 msgid "No guide"
@@ -855,11 +855,11 @@ msgstr "この後"
 
 msgctxt "#30268"
 msgid "Live"
-msgstr "生放送"
+msgstr "ライブ"
 
 msgctxt "#30269"
 msgid "New"
-msgstr "新着"
+msgstr "新作"
 
 msgctxt "#30270"
 msgid "No channel %s"
@@ -891,11 +891,11 @@ msgstr "他のユーザー"
 
 msgctxt "#30278"
 msgid "Watch here instead"
-msgstr "このデバイスで視聴"
+msgstr "代わりにここで視聴"
 
 msgctxt "#30447"
 msgid "Discover"
-msgstr "探す"
+msgstr "見つける"
 
 msgctxt "#30448"
 msgid "Your requests"
@@ -935,7 +935,7 @@ msgstr "TMDBに「%s」は見つかりません"
 
 msgctxt "#30457"
 msgid "Details and pictures from TMDB."
-msgstr "詳細と画像はTMDBより。"
+msgstr "詳細と画像はTMDBから取得しています。"
 
 msgctxt "#30458"
 msgid "In library"
@@ -943,7 +943,7 @@ msgstr "ライブラリにあり"
 
 msgctxt "#30459"
 msgid "Partly in library"
-msgstr "一部ライブラリにあり"
+msgstr "一部がライブラリにあり"
 
 msgctxt "#30460"
 msgid "Requested"
@@ -951,7 +951,7 @@ msgstr "リクエスト済み"
 
 msgctxt "#30461"
 msgid "Declined"
-msgstr "拒否"
+msgstr "拒否済み"
 
 msgctxt "#30462"
 msgid "Request"
@@ -959,7 +959,7 @@ msgstr "リクエスト"
 
 msgctxt "#30463"
 msgid "Request more seasons"
-msgstr "シーズンを追加でリクエスト"
+msgstr "他のシーズンをリクエスト"
 
 msgctxt "#30464"
 msgid "Following"
@@ -983,7 +983,7 @@ msgstr "拒否されました：「%s」。"
 
 msgctxt "#30469"
 msgid "You can ask again %s."
-msgstr "%sから再リクエストできます。"
+msgstr "%s、もう一度リクエストできます。"
 
 msgctxt "#30470"
 msgid "Waiting for approval"
@@ -995,11 +995,11 @@ msgstr "承認済み"
 
 msgctxt "#30472"
 msgid "Out %s"
-msgstr "%sに公開"
+msgstr "%s公開"
 
 msgctxt "#30473"
 msgid "Airs %s"
-msgstr "%sに放送"
+msgstr "%s放送"
 
 msgctxt "#30474"
 msgid "Not out yet"
@@ -1043,7 +1043,7 @@ msgstr "まだダウンロードに送信できていません。管理者が確
 
 msgctxt "#30484"
 msgid "Trying again %s."
-msgstr "%sに再試行します。"
+msgstr "%s、再試行します。"
 
 msgctxt "#30485"
 msgid "Waiting to download"
@@ -1063,11 +1063,11 @@ msgstr "他のユーザーのリクエスト"
 
 msgctxt "#30489"
 msgid "Ready, in a library you can't open: ask an administrator"
-msgstr "視聴可能ですが、開けないライブラリにあります。管理者にお問い合わせください"
+msgstr "準備ができましたが、あなたが開けないライブラリにあります。管理者に問い合わせてください"
 
 msgctxt "#30490"
 msgid "You can ask for %s."
-msgstr "あと%sリクエストできます。"
+msgstr "%sをリクエストできます。"
 
 msgctxt "#30491"
 msgid "Limits: %s per 7 days."
@@ -1075,15 +1075,15 @@ msgstr "上限：7日間で%s。"
 
 msgctxt "#30492"
 msgid "You've asked for all the movies you can for now: you can ask for more %s."
-msgstr "現在リクエストできる映画の上限に達しました。%sに追加でリクエストできます。"
+msgstr "現在リクエストできる映画の上限に達しました。%s、さらにリクエストできます。"
 
 msgctxt "#30493"
 msgid "You've asked for all the seasons you can for now: you can ask for more %s."
-msgstr "現在リクエストできるシーズンの上限に達しました。%sに追加でリクエストできます。"
+msgstr "現在リクエストできるシーズンの上限に達しました。%s、さらにリクエストできます。"
 
 msgctxt "#30494"
 msgid "You've asked for all you can for now: more movies %s, more seasons %s."
-msgstr "現在リクエストできる上限に達しました。映画は%s、シーズンは%sに追加でリクエストできます。"
+msgstr "現在リクエストできる上限に達しました。次にリクエストできるのは映画が%s、シーズンが%sです。"
 
 msgctxt "#30495"
 msgid "later"
@@ -1115,7 +1115,7 @@ msgstr "シーズンを選んでください。"
 
 msgctxt "#30502"
 msgid "Withdraw"
-msgstr "取り下げる"
+msgstr "取り下げ"
 
 msgctxt "#30503"
 msgid "Withdraw your request for “%s”?"
@@ -1167,7 +1167,7 @@ msgstr "%s（「%s」）を視聴できるようになりました。"
 
 msgctxt "#30516"
 msgid "Requests are off"
-msgstr "リクエストは無効です"
+msgstr "リクエストはオフです"
 
 msgctxt "#30517"
 msgid "This server doesn't take requests for movies and shows."
@@ -1175,11 +1175,11 @@ msgstr "このサーバーは映画や番組のリクエストを受け付けて
 
 msgctxt "#30518"
 msgid "Requests aren't open to this account"
-msgstr "このアカウントはリクエストできません"
+msgstr "このアカウントはリクエストを利用できません"
 
 msgctxt "#30519"
 msgid "An administrator can let it ask for movies and shows."
-msgstr "管理者が映画や番組をリクエストできるようにできます。"
+msgstr "管理者が映画や番組をリクエストできるように設定できます。"
 
 msgctxt "#30520"
 msgid "TMDB isn't answering"
@@ -1191,7 +1191,7 @@ msgstr "TMDBがこのサーバーのキーを拒否しました"
 
 msgctxt "#30522"
 msgid "Check it on the web, in Settings → Server."
-msgstr "Webの［設定］→［サーバー］で確認してください。"
+msgstr "ウェブの「設定 → サーバー」で確認してください。"
 
 msgctxt "#30523"
 msgid "An administrator needs to check it."
@@ -1199,7 +1199,7 @@ msgstr "管理者による確認が必要です。"
 
 msgctxt "#30524"
 msgid "You can ask for more %s."
-msgstr "%sに追加でリクエストできます。"
+msgstr "%s、さらにリクエストできます。"
 
 msgctxt "#30525"
 msgid "You can ask for at most %s per 7 days: pick fewer."
@@ -1287,7 +1287,7 @@ msgstr "「%s」の検索結果"
 
 msgctxt "#30279"
 msgid "This server requires two-step sign-in: your phone sets it up if you haven't yet."
-msgstr "このサーバーでは2段階認証が必要です。まだ設定していない場合は、スマートフォンで設定します。"
+msgstr "このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定されます。"
 
 msgctxt "#30550"
 msgid "Another device answers at %s's address"
@@ -1323,7 +1323,7 @@ msgstr "ライブTVが停止しました"
 
 msgctxt "#30558"
 msgid "This channel isn't being watched any more."
-msgstr "このチャンネルは視聴されなくなりました。"
+msgstr "このチャンネルはもう視聴されていません。"
 
 msgctxt "#30559"
 msgid "Watch again"
@@ -1371,7 +1371,7 @@ msgstr "−%d秒"
 
 msgctxt "#30570"
 msgid "Jumped to %s"
-msgstr "%sにジャンプしました"
+msgstr "%sに移動しました"
 
 msgctxt "#30571"
 msgid "Audio: %s"
@@ -1391,7 +1391,7 @@ msgstr "画質：%s"
 
 msgctxt "#30575"
 msgid "Couldn't switch to the remote's profile"
-msgstr "リモコンのプロフィールに切り替えられませんでした"
+msgstr "リモコン側のプロフィールに切り替えられませんでした"
 
 msgctxt "#30577"
 msgid "Category"
@@ -1589,7 +1589,7 @@ msgstr "昨日"
 
 msgctxt "#30643"
 msgid "Specials"
-msgstr "スペシャル"
+msgstr "特別編"
 
 msgctxt "#30644"
 msgid "Season %s"
@@ -1621,7 +1621,7 @@ msgstr "シーズン%s"
 #. %s: Seasons 1–3
 msgctxt "#30650"
 msgid "%s and specials"
-msgstr "%sとスペシャル"
+msgstr "%sと特別編"
 
 msgctxt "#30651"
 msgid "Bitrate unknown"
@@ -1667,7 +1667,7 @@ msgstr "監督"
 
 msgctxt "#30661"
 msgid "Creator"
-msgstr "クリエイター"
+msgstr "制作"
 
 msgctxt "#30662"
 msgid "Writer"
@@ -1704,7 +1704,7 @@ msgstr "ブルガリア語"
 
 msgctxt "#30672"
 msgid "Catalan"
-msgstr "カタルーニャ語"
+msgstr "カタロニア語"
 
 msgctxt "#30673"
 msgid "Chinese"
@@ -1780,7 +1780,7 @@ msgstr "ノルウェー語"
 
 msgctxt "#30691"
 msgid "Persian"
-msgstr "ペルシャ語"
+msgstr "ペルシア語"
 
 msgctxt "#30692"
 msgid "Polish"
@@ -1873,22 +1873,22 @@ msgstr "%s話"
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30308"
 msgid "%s album"
-msgstr "アルバム%s枚"
+msgstr "%s枚のアルバム"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30309"
 msgid "%s albums"
-msgstr "アルバム%s枚"
+msgstr "%s枚のアルバム"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30310"
 msgid "%s albums"
-msgstr "アルバム%s枚"
+msgstr "%s枚のアルバム"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30311"
 msgid "%s albums"
-msgstr "アルバム%s枚"
+msgstr "%s枚のアルバム"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30312"
@@ -1913,62 +1913,62 @@ msgstr "%s曲"
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30316"
 msgid "%s movie"
-msgstr "%s本"
+msgstr "%s本の映画"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30317"
 msgid "%s movies"
-msgstr "%s本"
+msgstr "%s本の映画"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30318"
 msgid "%s movies"
-msgstr "%s本"
+msgstr "%s本の映画"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30319"
 msgid "%s movies"
-msgstr "%s本"
+msgstr "%s本の映画"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30320"
 msgid "%s show"
-msgstr "%s番組"
+msgstr "%s本の番組"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30321"
 msgid "%s shows"
-msgstr "%s番組"
+msgstr "%s本の番組"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30322"
 msgid "%s shows"
-msgstr "%s番組"
+msgstr "%s本の番組"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30323"
 msgid "%s shows"
-msgstr "%s番組"
+msgstr "%s本の番組"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30324"
 msgid "%s artist"
-msgstr "アーティスト%s人"
+msgstr "%s人のアーティスト"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30325"
 msgid "%s artists"
-msgstr "アーティスト%s人"
+msgstr "%s人のアーティスト"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30326"
 msgid "%s artists"
-msgstr "アーティスト%s人"
+msgstr "%s人のアーティスト"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30327"
 msgid "%s artists"
-msgstr "アーティスト%s人"
+msgstr "%s人のアーティスト"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30328"
@@ -1993,22 +1993,22 @@ msgstr "%s件"
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30332"
 msgid "%s title"
-msgstr "%s作品"
+msgstr "%s件の作品"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30333"
 msgid "%s titles"
-msgstr "%s作品"
+msgstr "%s件の作品"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30334"
 msgid "%s titles"
-msgstr "%s作品"
+msgstr "%s件の作品"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30335"
 msgid "%s titles"
-msgstr "%s作品"
+msgstr "%s件の作品"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30336"
@@ -2133,42 +2133,42 @@ msgstr "%s日前"
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30360"
 msgid "%s more movie"
-msgstr "映画%s本"
+msgstr "あと%s本の映画"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30361"
 msgid "%s more movies"
-msgstr "映画%s本"
+msgstr "あと%s本の映画"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30362"
 msgid "%s more movies"
-msgstr "映画%s本"
+msgstr "あと%s本の映画"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30363"
 msgid "%s more movies"
-msgstr "映画%s本"
+msgstr "あと%s本の映画"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30364"
 msgid "%s more season"
-msgstr "%sシーズン"
+msgstr "あと%sシーズン"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30365"
 msgid "%s more seasons"
-msgstr "%sシーズン"
+msgstr "あと%sシーズン"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30366"
 msgid "%s more seasons"
-msgstr "%sシーズン"
+msgstr "あと%sシーズン"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30367"
 msgid "%s more seasons"
-msgstr "%sシーズン"
+msgstr "あと%sシーズン"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30368"
@@ -2273,22 +2273,22 @@ msgstr "承認を待っています。コードの有効期限は残り%s分で�
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30388"
 msgid "%s of your requests has news"
-msgstr "リクエスト%s件に更新があります"
+msgstr "%s件のリクエストに新しい動きがあります"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30389"
 msgid "%s of your requests have news"
-msgstr "リクエスト%s件に更新があります"
+msgstr "%s件のリクエストに新しい動きがあります"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30390"
 msgid "%s of your requests have news"
-msgstr "リクエスト%s件に更新があります"
+msgstr "%s件のリクエストに新しい動きがあります"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30391"
 msgid "%s of your requests have news"
-msgstr "リクエスト%s件に更新があります"
+msgstr "%s件のリクエストに新しい動きがあります"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30392"
@@ -2333,22 +2333,22 @@ msgstr "ライブラリに%s/%s話"
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30400"
 msgid "%s collection"
-msgstr "コレクション%s件"
+msgstr "%s件のコレクション"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30401"
 msgid "%s collections"
-msgstr "コレクション%s件"
+msgstr "%s件のコレクション"
 
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30402"
 msgid "%s collections"
-msgstr "コレクション%s件"
+msgstr "%s件のコレクション"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30403"
 msgid "%s collections"
-msgstr "コレクション%s件"
+msgstr "%s件のコレクション"
 
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30404"
@@ -2398,7 +2398,7 @@ msgstr "ホームのバナー"
 #. The Home banner setting's hint
 msgctxt "#30851"
 msgid "Featured titles at the top of Home"
-msgstr "ホームの上部におすすめ作品を表示"
+msgstr "ホームの上部に注目のタイトルを表示"
 
 #. Over a title Home's banner features, in capitals: %s is its library
 msgctxt "#30852"
@@ -2413,7 +2413,7 @@ msgstr "新着"
 #. Over a title Home's banner features from My List, in capitals
 msgctxt "#30854"
 msgid "On your list"
-msgstr "マイリストから"
+msgstr "マイリストに追加済み"
 
 #. Over a top rated title Home's banner features, in capitals: %s is its library
 msgctxt "#30855"
@@ -2436,7 +2436,7 @@ msgstr "オーディオブック"
 #. A book's writers: By A and B
 msgctxt "#30872"
 msgid "By %s"
-msgstr "著者：%s"
+msgstr "著：%s"
 
 #. A book's narrators
 msgctxt "#30873"
@@ -2446,7 +2446,7 @@ msgstr "朗読：%s"
 #. A book's series, and its place in it
 msgctxt "#30874"
 msgid "%s, book %s"
-msgstr "%s 第%s巻"
+msgstr "%s、第%s巻"
 
 #. Between the last two names of a list: A, B and C
 msgctxt "#30875"
@@ -2459,11 +2459,11 @@ msgstr "もう一度聴く"
 
 msgctxt "#30877"
 msgid "Mark as finished"
-msgstr "聴取済みにする"
+msgstr "聴き終わりにする"
 
 msgctxt "#30878"
 msgid "Mark as not finished"
-msgstr "未聴取にする"
+msgstr "聴き終わりを取り消す"
 
 #. A book's files, in order
 msgctxt "#30879"
@@ -2481,7 +2481,7 @@ msgstr "チャプター%d"
 #. A book's part, heard to its end
 msgctxt "#30882"
 msgid "Finished"
-msgstr "聴取済み"
+msgstr "聴き終わり"
 
 #. The part of a book Play goes on from
 msgctxt "#30883"
@@ -2555,12 +2555,12 @@ msgstr "アクセント"
 
 msgctxt "#30804"
 msgid "Affects buttons, links and other focal items."
-msgstr "ボタン、リンク、その他の注目要素に適用されます。"
+msgstr "ボタン、リンク、その他の目立つ要素に使われます。"
 
 #. The theme's own accent
 msgctxt "#30805"
 msgid "Default"
-msgstr "標準"
+msgstr "既定"
 
 #. A theme's name
 msgctxt "#30806"
@@ -2615,7 +2615,7 @@ msgstr "照明を消して、ポップコーンを"
 #. A theme's caption, under its name
 msgctxt "#30816"
 msgid "Midnight, but it's brunch"
-msgstr "真夜中なのにブランチ気分"
+msgstr "真夜中、でもブランチ"
 
 #. A theme's caption, under its name
 msgctxt "#30817"
@@ -2635,12 +2635,12 @@ msgstr "タキシードモード"
 #. A theme's caption, under its name
 msgctxt "#30820"
 msgid "Lurking in the ferns"
-msgstr "シダの茂みに潜んで"
+msgstr "シダの陰にひそむ"
 
 #. A theme's caption, under its name
 msgctxt "#30821"
 msgid "Touch grass, indoors"
-msgstr "おうちで森林浴"
+msgstr "室内で森林浴"
 
 #. A theme's caption, under its name
 msgctxt "#30822"
@@ -2650,7 +2650,7 @@ msgstr "ジュースパック公認"
 #. A theme's caption, under its name
 msgctxt "#30823"
 msgid "Zero colors given"
-msgstr "色なんて気にしない"
+msgstr "色はゼロ、気負いもゼロ"
 
 #. An accent's name
 msgctxt "#30824"

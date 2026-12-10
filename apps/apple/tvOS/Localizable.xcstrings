@@ -2876,7 +2876,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "続ける"
+            "value" : "続行"
           }
         },
         "pl" : {
@@ -5208,7 +5208,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この番組は終了しました。"
+            "value" : "放送は終了しました。"
           }
         },
         "pl" : {
@@ -5383,7 +5383,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld件の接続がすべて視聴中です："
+                  "value" : "%lld件の接続が視聴中です："
                 }
               }
             }
@@ -5752,7 +5752,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "生放送"
+            "value" : "ライブ"
           }
         },
         "pl" : {
@@ -5911,7 +5911,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このプロフィールではライブTVを利用できません。管理者がPleyのWebアプリの［設定］→［ライブTV］で利用可能にできます。"
+            "value" : "このプロフィールではライブTVを利用できません。管理者がPleyのウェブアプリの「設定 → ライブTV」で利用可能にできます。"
           }
         },
         "pl" : {
@@ -6600,7 +6600,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "映画とテレビ"
+            "value" : "映画とテレビ番組"
           }
         },
         "pl" : {
@@ -6865,7 +6865,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新着"
+            "value" : "新作"
           }
         },
         "pl" : {
@@ -6918,7 +6918,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新規プレイリスト"
+            "value" : "新しいプレイリスト"
           }
         },
         "pl" : {
@@ -7236,7 +7236,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "チャンネルはまだありません。管理者がPleyのWebアプリでIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。"
+            "value" : "チャンネルはまだありません。管理者がPleyのウェブアプリでIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。"
           }
         },
         "pl" : {
@@ -7342,7 +7342,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このチャンネルには番組表がありません"
+            "value" : "このチャンネルの番組表はありません"
           }
         },
         "pl" : {
@@ -7448,7 +7448,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このネットワーク上にサーバーが見つかりません。サーバーの［設定］→［ネットワーク］でBonjourをオンにするか、アドレスで追加してください。"
+            "value" : "このネットワーク上にサーバーが見つかりません。サーバーの「設定 → ネットワーク」でBonjourをオンにするか、アドレスで追加してください。"
           }
         },
         "pl" : {
@@ -7660,7 +7660,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在、番組表に番組がありません"
+            "value" : "現在、番組表に情報はありません"
           }
         },
         "pl" : {
@@ -8667,7 +8667,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "その他のチャンネル"
+            "value" : "他のチャンネル"
           }
         },
         "pl" : {
@@ -10045,7 +10045,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近再生した項目"
+            "value" : "最近再生"
           }
         },
         "pl" : {
@@ -10257,7 +10257,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "視聴履歴から削除"
+            "value" : "履歴から削除"
           }
         },
         "pl" : {
@@ -10416,7 +10416,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "名前変更"
+            "value" : "名前を変更"
           }
         },
         "pl" : {
@@ -10469,7 +10469,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プレイリスト名を変更"
+            "value" : "プレイリストの名前を変更"
           }
         },
         "pl" : {
@@ -11370,7 +11370,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "さらに表示"
+            "value" : "もっと見る"
           }
         },
         "pl" : {
@@ -12483,7 +12483,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ファイルのデフォルト"
+            "value" : "ファイルの既定"
           }
         },
         "pl" : {
@@ -13543,7 +13543,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバーの順序を使用"
+            "value" : "サーバーの並び順を使う"
           }
         },
         "pl" : {
@@ -13702,7 +13702,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ビデオ"
+            "value" : "映像"
           }
         },
         "pl" : {
@@ -13861,7 +13861,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスで視聴"
+            "value" : "代わりにここで視聴"
           }
         },
         "pl" : {
@@ -14020,7 +14020,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サインインするすべてのデバイスで使われるPleyの言語です。「自動」は各デバイスの言語に従います。"
+            "value" : "サインインするすべてのデバイスで、あなたに表示されるPleyの言語です。「自動」では各デバイスの言語に従います。"
           }
         },
         "pl" : {
@@ -14179,7 +14179,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "視聴するのは誰ですか？"
+            "value" : "誰が視聴しますか？"
           }
         },
         "pl" : {

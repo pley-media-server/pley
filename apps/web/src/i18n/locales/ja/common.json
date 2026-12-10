@@ -58,10 +58,10 @@
       "tr": "Türkçe",
       "ja": "日本語"
     },
-    "accountHint": "サインインするすべてのデバイスで、あなたに表示される Pley の言語です。「自動」では各デバイスの言語に従います。",
-    "serverHint": "サーバー自身が表示する言葉と、Pley がまだ対応していない言語のデバイスで使われる言語です。各ユーザーは自分のアカウントページで個別に選べます。",
+    "accountHint": "サインインするすべてのデバイスで、あなたに表示されるPleyの言語です。「自動」では各デバイスの言語に従います。",
+    "serverHint": "サーバー自身が表示する言葉と、Pleyがまだ対応していない言語のデバイスで使われる言語です。各ユーザーは自分のアカウントページで個別に選べます。",
     "automatic": "自動（{{language}}）",
-    "serverLabel": "Pley の言語",
+    "serverLabel": "Pleyの言語",
     "choose": "言語を選択",
     "dateFormat": "日付の形式",
     "timeFormat": "時刻の形式",
@@ -92,7 +92,7 @@
     "episodeShort": "S{{season}} · E{{episode}}",
     "seasonShort": "S{{season}}",
     "episodeOnly": "E{{episode}}",
-    "anyHdr": "すべての HDR",
+    "anyHdr": "すべてのHDR",
     "bytes": {
       "B": "B",
       "KB": "KB",
@@ -117,7 +117,7 @@
       "videoTranscode": "映像のトランスコード",
       "video": "映像",
       "copy": "{{stream}}（コピー）",
-      "decode": "{{decoder}} デコード",
+      "decode": "{{decoder}}デコード",
       "size": "サイズ {{n}}/{{total}}",
       "burnIn": "字幕の焼き込み"
     },
@@ -151,8 +151,8 @@
     "sameAsUsername": "パスワードをユーザー名と同じにすることはできません。"
   },
   "twoStep": {
-    "codesFor": "{{username}} の Pley 回復コード",
-    "codesForOn": "{{server}} の {{username}} の Pley 回復コード",
+    "codesFor": "{{username}}のPley回復コード",
+    "codesForOn": "{{server}}の{{username}}のPley回復コード",
     "codesHint": "各コードは、認証アプリのコードの代わりに1回だけサインインに使えます。"
   },
   "play": {
@@ -202,11 +202,11 @@
     },
     "activity": {
       "label": "全員のアクティビティを表示",
-      "hint": "Tautulli などのツール用です。すべてのアカウントとプロフィールの名前と写真、それぞれが視聴しているものを見られます。"
+      "hint": "Tautulliなどのツール用です。すべてのアカウントとプロフィールの名前と写真、それぞれが視聴しているものを見られます。"
     },
     "manage": {
       "label": "ライブラリを管理",
-      "hint": "Kometa などのツール用です。"
+      "hint": "Kometaなどのツール用です。"
     },
     "onlyFrom": "{{places}}からのみ",
     "homeNetwork": "ホームネットワーク"
@@ -274,11 +274,11 @@
     "seasonList_other": "シーズン{{list}}",
     "andSpecials": "{{seasons}}と特別編",
     "soon": "まもなく",
-    "inMinutes": "{{n}}分後に",
-    "inHours_other": "{{count, number}}時間後に",
-    "inDays_other": "{{count, number}}日後に",
-    "todayAt": "今日の{{time}}に",
-    "tomorrowAt": "明日の{{time}}に",
+    "inMinutes": "{{n}}分後",
+    "inHours_other": "{{count, number}}時間後",
+    "inDays_other": "{{count, number}}日後",
+    "todayAt": "今日の{{time}}",
+    "tomorrowAt": "明日の{{time}}",
     "badge": {
       "library": "ライブラリにあり",
       "partial": "一部がライブラリにあり",
@@ -288,14 +288,14 @@
     "canAsk": "{{list}}をリクエストできます。",
     "moreMovies_other": "あと{{count, number}}本の映画",
     "moreSeasons_other": "あと{{count, number}}シーズン",
-    "moviesUsedUp": "今リクエストできる映画はすべてリクエストしました。",
-    "moviesUsedUpUntil": "今リクエストできる映画はすべてリクエストしました。{{when}}さらにリクエストできます。",
-    "seasonsUsedUp": "今リクエストできるシーズンはすべてリクエストしました。",
-    "seasonsUsedUpUntil": "今リクエストできるシーズンはすべてリクエストしました。{{when}}さらにリクエストできます。",
-    "allUsedUp": "今リクエストできるものはすべてリクエストしました。",
-    "allUsedUpUntil": "今リクエストできるものはすべてリクエストしました：{{when}}。",
-    "moreMoviesWhen": "映画は{{when}}さらにリクエスト可能",
-    "moreSeasonsWhen": "シーズンは{{when}}さらにリクエスト可能",
+    "moviesUsedUp": "現在リクエストできる映画の上限に達しました。",
+    "moviesUsedUpUntil": "現在リクエストできる映画の上限に達しました。{{when}}、さらにリクエストできます。",
+    "seasonsUsedUp": "現在リクエストできるシーズンの上限に達しました。",
+    "seasonsUsedUpUntil": "現在リクエストできるシーズンの上限に達しました。{{when}}、さらにリクエストできます。",
+    "allUsedUp": "現在リクエストできる上限に達しました。",
+    "allUsedUpUntil": "現在リクエストできる上限に達しました。{{when}}。",
+    "moreMoviesWhen": "映画は{{when}}、さらにリクエスト可能",
+    "moreSeasonsWhen": "シーズンは{{when}}、さらにリクエスト可能",
     "limits": "上限：7日間で{{list}}。",
     "movies_other": "{{count, number}}本の映画",
     "seasons_other": "{{count, number}}シーズン",
@@ -312,7 +312,7 @@
     "notOut": "未公開",
     "declined": "拒否されました。",
     "declinedBecause": "拒否されました：{{reason}}。",
-    "askAgain": "{{when}}もう一度リクエストできます。",
+    "askAgain": "{{when}}、もう一度リクエストできます。",
     "restricted": "このアカウントの年齢制限を超えています。",
     "download": {
       "downloading": "ダウンロード中",
@@ -335,7 +335,7 @@
       "failed": "送信できませんでした",
       "notSent": "未送信",
       "notSentLine": "まだダウンロードに送信できていません。管理者が確認します。",
-      "retry": "{{when}}再試行します。"
+      "retry": "{{when}}、再試行します。"
     },
     "asked": {
       "following": "{{title}}を視聴できるようになったらお知らせします。",
@@ -370,28 +370,28 @@
     "problem": {
       "off": "リクエストはオフです",
       "offText": "このサーバーは映画や番組のリクエストを受け付けていません。",
-      "tmdbKey": "TMDB がこのサーバーのキーを拒否しました",
+      "tmdbKey": "TMDBがこのサーバーのキーを拒否しました",
       "tmdbKeyManage": "設定 → サーバーで確認してください。",
       "tmdbKeyText": "管理者による確認が必要です。",
-      "tmdbDown": "TMDB が応答しません",
+      "tmdbDown": "TMDBが応答しません",
       "tmdbDownText": "少し待ってから再試行してください。",
       "noAccess": "このアカウントはリクエストを利用できません",
       "noAccessText": "管理者が映画や番組をリクエストできるように設定できます。",
       "signIn": "映画や番組をリクエストするには、もう一度サインインしてください",
       "declined": "拒否されました。",
-      "askMore": "{{when}}さらにリクエストできます。",
+      "askMore": "{{when}}、さらにリクエストできます。",
       "atMostMovies_other": "リクエストできる映画は7日間で最大{{count, number}}本です。数を減らしてください。",
       "atMostSeasons_other": "リクエストできるシーズンは7日間で最大{{count, number}}シーズンです。数を減らしてください。",
       "overLimit": "上限を超えています。数を減らしてください。",
-      "removeWhen": "{{when}}削除できます。",
-      "tryAgainWhen": "{{when}}再試行できます。"
+      "removeWhen": "{{when}}、削除できます。",
+      "tryAgainWhen": "{{when}}、再試行できます。"
     }
   },
   "importTitle": {
-    "running": "{{percent}} · Plex からインポート中",
-    "done": "Plex からのインポート完了",
-    "failed": "Plex からのインポートに失敗しました",
-    "cancelled": "Plex からのインポートを停止しました",
-    "interrupted": "Plex からのインポートが中断されました"
+    "running": "{{percent}} · Plexからインポート中",
+    "done": "Plexからのインポート完了",
+    "failed": "Plexからのインポートに失敗しました",
+    "cancelled": "Plexからのインポートを停止しました",
+    "interrupted": "Plexからのインポートが中断されました"
   }
 }

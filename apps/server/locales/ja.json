@@ -18,15 +18,15 @@
     "other": "その他"
   },
   "tray": {
-    "open": "Pley を開く(&O)",
+    "open": "Pleyを開く(&O)",
     "scan": "すべてのライブラリをスキャン(&S)",
     "logs": "ログを表示(&L)",
-    "autostart": "ログイン時に Pley を起動(&I)",
-    "quit": "Pley を終了(&Q)",
+    "autostart": "ログイン時にPleyを起動(&I)",
+    "quit": "Pleyを終了(&Q)",
     "mac": {
       "scan": "すべてのライブラリをスキャン",
       "logs": "ログを表示",
-      "autostart": "ログイン時に Pley を起動"
+      "autostart": "ログイン時にPleyを起動"
     },
     "status": {
       "idle": "待機中",
@@ -41,18 +41,18 @@
   "requests": {
     "addedByHand": "手動で追加",
     "notAnswering": "{{service}}が応答しません",
-    "unsaved": "Pley は送信結果を保存できませんでした：{{why}}",
+    "unsaved": "Pleyは送信結果を保存できませんでした：{{why}}",
     "arr": {
-      "unauthorized": "{{service}}が API キーを拒否しました",
+      "unauthorized": "{{service}}がAPIキーを拒否しました",
       "unreachable": "{{service}}に接続できません：{{why}}",
       "refused": "{{service}}が拒否しました：{{why}}",
       "unexpected": "{{service}}から予期しない応答がありました：{{why}}",
-      "redirected": "リダイレクトが返されました。そのサービス自身の設定に表示されるベース URL を含めたアドレスを入力してください",
-      "tooLarge": "応答が {{size}} MB を超えています",
+      "redirected": "リダイレクトが返されました。そのサービス自身の設定に表示されるベースURLを含めたアドレスを入力してください",
+      "tooLarge": "応答が {{size}} MBを超えています",
       "noMovie": "検索で映画が見つかりませんでした",
-      "noId": "応答に ID がありません",
+      "noId": "応答にIDがありません",
       "noShow": "TheTVDB ID {{tvdb}} の番組が見つかりませんでした",
-      "noTvdbId": "TMDB にはこの番組の TheTVDB ID がありませんが、Sonarr には必要です。Sonarr に手動で追加してください",
+      "noTvdbId": "TMDBにはこの番組のTheTVDB IDがありませんが、Sonarrには必要です。Sonarrに手動で追加してください",
       "qualityProfile": "設定 → リクエストで{{service}}の品質プロファイルを選択してください",
       "rootFolder": "設定 → リクエストで{{service}}のルートフォルダーを選択してください"
     }

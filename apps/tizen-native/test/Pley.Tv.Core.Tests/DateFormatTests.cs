@@ -322,7 +322,7 @@ public sealed class DateFormatInUseTests : IDisposable
         Strings.Use("ja");
         Assert.Equal("日付の形式", SettingsText.DateFormat);
         Assert.Equal("時刻の形式", SettingsText.TimeFormat);
-        Assert.Equal("24時間（21:05）", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Assert.Equal("24時間制（21:05）", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
         Strings.Use("zh-TW");
         Assert.Equal("時鐘格式", SettingsText.TimeFormat);
         Assert.Equal("2026-12-05", SettingsText.DateFormatLabel("ymd", new DateTime(2026, 12, 5, 12, 0, 0)));

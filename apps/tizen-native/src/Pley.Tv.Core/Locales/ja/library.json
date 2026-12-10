@@ -11,7 +11,7 @@
     "rating": "評価",
     "userRating": "あなたの評価",
     "release": "公開日",
-    "duration": "再生時間",
+    "duration": "長さ",
     "lastPlayed": "最終再生日",
     "bitrate": "ビットレート"
   },
@@ -44,9 +44,9 @@
     "category": "カテゴリー",
     "allCategories": "すべてのカテゴリー"
   },
-  "anyHdr": "HDRすべて",
+  "anyHdr": "すべてのHDR",
   "bitrateUnknown": "ビットレート不明",
-  "jump": "文字へ移動: {{letter}}",
+  "jump": "文字へ移動：{{letter}}",
   "count": {
     "movies_other": "{{count, number}}本の映画",
     "shows_other": "{{count, number}}本の番組",
@@ -55,9 +55,9 @@
     "collections_other": "{{count, number}}件のコレクション"
   },
   "countOf": {
-    "movies_other": "{{shown, number}} / {{count, number}}本の映画",
-    "shows_other": "{{shown, number}} / {{count, number}}本の番組",
-    "artists_other": "{{shown, number}} / {{count, number}}人のアーティスト"
+    "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
+    "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
+    "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
   },
   "messages": {
     "failed": "このライブラリを読み込めませんでした",
@@ -65,14 +65,14 @@
     "missingBody": "削除されたか、このプロフィールでは表示できない可能性があります。",
     "emptyTitle": "このライブラリは空です",
     "emptyBody": "まだ何もありません。サーバーが追加すると作品が表示されます。",
-    "noMatchesTitle": "一致するものはありません",
-    "noMatchesBody": "現在のフィルターに一致するものはこのライブラリにありません。",
+    "noMatchesTitle": "一致するものがありません",
+    "noMatchesBody": "このライブラリには現在のフィルターに一致するものがありません。",
     "recommendedFailed": "おすすめを読み込めませんでした",
-    "recommendedEmptyTitle": "おすすめはまだありません",
+    "recommendedEmptyTitle": "まだおすすめはありません",
     "recommendedEmptyBody": "ライブラリに作品が入ると、おすすめが表示されます。",
     "collectionsFailed": "コレクションを読み込めませんでした",
-    "collectionsEmptyTitle": "コレクションはまだありません",
-    "collectionsEmptyMovies": "同じTMDBコレクションの映画が2本以上このライブラリに入ると、ここにまとめて表示されます。",
+    "collectionsEmptyTitle": "まだコレクションがありません",
+    "collectionsEmptyMovies": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
     "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。"
   },
   "retry": "再試行",
@@ -81,33 +81,33 @@
     "title": "ライブラリ",
     "failed": "ライブラリを読み込めませんでした",
     "scanning": "スキャン中…",
-    "sort": "ライブラリの並べ替え",
+    "sort": "ライブラリを並べ替え",
     "done": "完了",
     "serverOrder": "サーバーの並び順を使う",
     "open": "開く",
     "move": "移動",
-    "sortingHint": "ライブラリを選ぶと移動できます。並び順はすべてのデバイスに反映されます。",
+    "sortingHint": "移動するライブラリを選んでください。並び順はすべてのデバイスに適用されます。",
     "movingHint": "矢印キーで移動、OKでここに置く、戻るで元に戻す",
     "needsNewerServer": "ライブラリを並べ替えるには、サーバーのPleyを新しくする必要があります。",
-    "noneTitle": "ライブラリはまだありません",
+    "noneTitle": "まだライブラリがありません",
     "noneBody": "サーバーの所有者にライブラリの追加を依頼してください。"
   },
   "smartFilter": {
-    "genre": "ジャンル: {{value}}",
-    "label": "ラベル: {{value}}",
-    "studio": "スタジオ: {{value}}",
-    "rated": "年齢制限: {{value}}",
+    "genre": "ジャンル：{{value}}",
+    "label": "ラベル：{{value}}",
+    "studio": "スタジオ：{{value}}",
+    "rated": "年齢制限：{{value}}",
     "watched": "視聴済み",
     "unwatched": "未視聴",
     "inProgress": "視聴中",
     "notInProgress": "視聴中以外",
     "from": "{{value}}年",
-    "after": "{{value}}年より後",
-    "before": "{{value}}年より前",
+    "after": "{{value}}以降",
+    "before": "{{value}}以前",
     "decade": "{{value}}年代",
     "limit": "最大{{value}}件",
-    "other": "{{name}}: {{value}}",
-    "sortedBy": "並べ替え: {{name}}",
+    "other": "{{name}}：{{value}}",
+    "sortedBy": "並べ替え：{{name}}",
     "sort": {
       "titleSort": {
         "asc": "タイトル順",
@@ -130,11 +130,11 @@
         "desc": "評価の高い順"
       },
       "userRating": {
-        "asc": "あなたの評価の低い順",
-        "desc": "あなたの評価の高い順"
+        "asc": "自分の評価の低い順",
+        "desc": "自分の評価の高い順"
       },
       "lastViewedAt": {
-        "asc": "最終再生日の古い順",
+        "asc": "最後に再生した日の古い順",
         "desc": "最近再生した順"
       },
       "duration": {

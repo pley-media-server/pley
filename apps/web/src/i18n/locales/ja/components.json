@@ -40,7 +40,7 @@
     "inBoth": "ラベルを「常に表示」と「常に非表示」の両方にすることはできません：{{labels}}。",
     "unrated": {
       "title": "レーティングのない映画は非表示になります",
-      "text": "TMDB キーがない場合、映画のレーティングは NFO ファイルからのみ取得されます。<settings>TMDB キーを追加</settings>"
+      "text": "TMDBキーがない場合、映画のレーティングはNFOファイルからのみ取得されます。<settings>TMDBキーを追加</settings>"
     }
   },
   "labelPicker": {
@@ -84,7 +84,7 @@
     "panel": "ダウンロード",
     "hint": "ダウンロードしたものは、サーバーに接続できないときも、アカウントメニューの「{{place}}」から再生できます。",
     "why": {
-      "notMedia": "Pley が保存するのは音声ファイルと動画ファイルだけです。",
+      "notMedia": "Pleyが保存するのは音声ファイルと動画ファイルだけです。",
       "notSaved": "ファイルを保存できませんでした。",
       "invalidAddress": "このサーバーのアドレスは無効です。",
       "noAnswer": "サーバーが応答しませんでした。",
@@ -121,7 +121,7 @@
     "shows_other": "{{count, number}}本の番組"
   },
   "connectionBanner": {
-    "offline": "Pley はオフラインです",
+    "offline": "Pleyはオフラインです",
     "retrying": "再接続中…",
     "downloads": "ダウンロード"
   },
@@ -158,8 +158,8 @@
   },
   "metadataNotice": {
     "dismiss": "閉じる",
-    "tmdbKey": "映画のポスター、あらすじ、キャストは TMDB から取得します。これには API キーが必要です。<settings>設定で無料のキーを追加</settings>すると表示されます。",
-    "missingKey": "まだ詳細がありません。映画の詳細は TMDB から取得しますが、API キーが必要です。<settings>設定で無料のキーを追加</settings>してください。"
+    "tmdbKey": "映画のポスター、あらすじ、キャストはTMDBから取得します。これにはAPIキーが必要です。<settings>設定で無料のキーを追加</settings>すると表示されます。",
+    "missingKey": "まだ詳細がありません。映画の詳細はTMDBから取得しますが、APIキーが必要です。<settings>設定で無料のキーを追加</settings>してください。"
   },
   "partOfCollections": {
     "partOf": "収録コレクション"
@@ -173,7 +173,7 @@
     "playingOn": "{{device}}で再生中",
     "starting": "{{device}}で開始しています…",
     "otherProfile": "{{device}}は{{profile}}さんのプロフィールを使用中です。先にあなたのプロフィールに切り替わります。",
-    "enterPin": "PIN を入力",
+    "enterPin": "PINを入力",
     "pairWith": "{{device}}とペアリング",
     "pairWhy": "{{device}}に表示されているコードを入力してください。以後、家族の誰でもこのデバイスで再生できます。",
     "showCodeAgain": "コードが表示されていない場合は、もう一度表示"
@@ -228,7 +228,7 @@
   },
   "sidebar": {
     "main": "メイン",
-    "pleyHome": "Pley ホーム",
+    "pleyHome": "Pleyホーム",
     "menu": "メニュー",
     "closeMenu": "メニューを閉じる",
     "home": "ホーム",
@@ -249,7 +249,7 @@
   },
   "sortLibraries": {
     "title": "ライブラリを並べ替え",
-    "hint": "Pley を使うすべてのデバイスで、あなたの並び順になります。",
+    "hint": "Pleyを使うすべてのデバイスで、あなたの並び順になります。",
     "list": "あなたのライブラリ",
     "useServerOrder": "サーバーの並び順を使う",
     "backInServerOrder": "ライブラリをサーバーの並び順に戻しました",
@@ -262,7 +262,7 @@
   },
   "starRating": {
     "label": "あなたの評価",
-    "stars_other": "星{{count, number}}つ",
+    "stars_other": "星{{count, number}}",
     "notRated": "未評価",
     "yourRating": "あなたの評価：{{stars}}",
     "rateIt": "評価する"

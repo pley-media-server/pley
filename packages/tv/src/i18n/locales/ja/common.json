@@ -26,6 +26,6 @@
     "nothingAnswers": "応答がありません。",
     "noAnswerInTime": "時間内に応答がありませんでした。",
     "anotherDevice": "別のデバイスが応答しています。",
-    "refused": "サーバーに拒否されました (HTTP {{status}})"
+    "refused": "サーバーに拒否されました（HTTP {{status}}）"
   }
 }

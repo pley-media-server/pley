@@ -41,7 +41,7 @@
     "reachHint": "サーバーの電源が入っていて、このデバイスが同じネットワークにあるか確認してください。",
     "errorTitle": "再生エラー",
     "errors": {
-      "noHls": "このブラウザーは HLS ストリームを再生できません。",
+      "noHls": "このブラウザーはHLSストリームを再生できません。",
       "failed": "再生に失敗しました（{{details}}）。",
       "cantPlay": "この動画はお使いのブラウザーで再生できません。",
       "sameSpot": "この動画はこのブラウザーで再生できません。毎回同じ位置で止まります。",
@@ -50,7 +50,7 @@
   },
   "page": {
     "goBack": "戻る",
-    "cantPlay": "この項目を再生できません",
+    "cantPlay": "この作品を再生できません",
     "nothingToPlay": "再生するものがありません",
     "noFiles": "この項目にはメディアファイルがありません。"
   },
@@ -84,7 +84,7 @@
     "audioTranscoding": "音声をトランスコード中",
     "pipeline": {
       "gpu": "GPU",
-      "hybrid": "GPU と CPU",
+      "hybrid": "GPUとCPU",
       "cpu": "CPU",
       "copy": "コピー"
     },
@@ -116,7 +116,7 @@
     "subtitlesOff": "オフ",
     "automaticNow": "現在 {{quality}}",
     "automaticHint": "状況に合わせて自動で調整",
-    "fileTooBig": "字幕ファイルは2 MB までです。",
+    "fileTooBig": "字幕ファイルは2 MBまでです。",
     "added": "追加済み",
     "deleteTrack": "{{track}}を削除",
     "deleteForEveryone": "全員から削除しますか？",
@@ -183,7 +183,7 @@
     "stoppedElsewhere": "別のデバイスから再生が停止されました。",
     "stoppedByAdmin": "サーバーの管理者が再生を停止しました。",
     "failed": "再生に失敗しました",
-    "noHls": "このブラウザーは HLS ストリームを再生できません",
+    "noHls": "このブラウザーはHLSストリームを再生できません",
     "noSound": "音声出力がありません。スピーカーまたはヘッドホンを確認してください"
   },
   "book": {

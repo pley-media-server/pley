@@ -69,7 +69,7 @@
   "counts": {
     "seasons_other": "{{count, number}}シーズン",
     "episodes_other": "{{count, number}}話",
-    "albums_other": "アルバム{{count, number}}枚"
+    "albums_other": "{{count, number}}枚のアルバム"
   },
   "channels": {
     "mono": "モノラル",
@@ -119,15 +119,15 @@
     "dolbyVision": "Dolby Vision",
     "primaries": "色域",
     "transfer": "伝達特性",
-    "matrix": "マトリクス",
+    "matrix": "マトリックス",
     "bitrate": "ビットレート",
     "title": "タイトル",
-    "channels": "チャンネル",
+    "channels": "チャンネル数",
     "sampleRate": "サンプリングレート",
     "language": "言語",
     "flags": "フラグ",
-    "format": "フォーマット",
-    "default": "デフォルト",
+    "format": "形式",
+    "default": "既定",
     "forced": "強制",
     "beside": "メディアと同じ場所",
     "picture": "画像",

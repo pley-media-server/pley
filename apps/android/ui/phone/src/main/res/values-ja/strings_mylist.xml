@@ -5,5 +5,5 @@
     <string name="item_not_in_my_list">マイリストに未追加</string>
     <string name="item_action_add_to_my_list">マイリストに追加</string>
     <string name="item_action_remove_from_my_list">マイリストから削除</string>
-    <string name="item_action_remove_from_continue_watching">「視聴中の作品」から削除</string>
+    <string name="item_action_remove_from_continue_watching">視聴中の作品から削除</string>
 </resources>

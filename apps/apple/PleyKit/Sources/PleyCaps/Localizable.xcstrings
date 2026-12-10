@@ -795,7 +795,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dolby Visionプロファイル：%@"
+            "value" : "Dolby Visionのプロファイル：%@"
           }
         },
         "pl" : {

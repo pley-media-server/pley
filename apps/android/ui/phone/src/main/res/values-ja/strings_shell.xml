@@ -27,6 +27,6 @@
     <string name="kit_rating_label">あなたの評価</string>
     <string name="kit_rating_none">未評価</string>
     <plurals name="kit_rating_stars">
-        <item quantity="other">星%1$s個</item>
+        <item quantity="other">星%1$s</item>
     </plurals>
 </resources>

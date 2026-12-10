@@ -27,7 +27,7 @@
     <string name="caps_match_always">常に</string>
     <string name="caps_match_unknown">不明（Android 11以前）</string>
     <string name="caps_no_screen">画面：不明</string>
-    <string name="caps_audio_decode">オーディオデコーダー：%1$s</string>
+    <string name="caps_audio_decode">音声デコーダー：%1$s</string>
     <string name="caps_passthrough">パススルー：%1$s、チャンネル数：%2$d、出力：%3$s</string>
     <string name="caps_quirks">個別の調整：%1$s</string>
     <string name="caps_player_flags">プレーヤー：非同期キューイング %1$s、トンネリング %2$s、Dolby Vision+HDR10+ %3$s</string>

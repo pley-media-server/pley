@@ -1,7 +1,7 @@
 {
   "watched": "視聴済み",
   "smart": "スマート",
-  "nothingToPlay": "再生できるものがありません",
+  "nothingToPlay": "再生するものがありません",
   "actions": {
     "markWatched": "視聴済みにする",
     "markUnwatched": "未視聴にする",
@@ -25,7 +25,7 @@
   "counts": {
     "seasons_other": "{{count, number}}シーズン",
     "episodes_other": "{{count, number}}話",
-    "albums_other": "アルバム{{count, number}}枚",
+    "albums_other": "{{count, number}}枚のアルバム",
     "tracks_other": "{{count, number}}曲"
   },
   "seasons": {
@@ -60,7 +60,7 @@
     "other": "特典映像"
   },
   "roles": {
-    "actor": "俳優",
+    "actor": "出演",
     "creator": "制作",
     "director": "監督",
     "writer": "脚本",
@@ -76,7 +76,7 @@
       "directing": "監督",
       "creating": "制作",
       "writing": "脚本",
-      "producing": "製作"
+      "producing": "プロデュース"
     },
     "inLibraries": "ライブラリに{{counts}}",
     "notFound": "人物が見つかりません。このリンクの人物の作品はライブラリにありません。",
@@ -108,11 +108,11 @@
     "decade": "{{value}}年代",
     "limit": "最大{{value}}件",
     "other": "{{name}}：{{value}}",
-    "sortedBy": "{{name}}順",
+    "sortedBy": "並べ替え：{{name}}",
     "sort": {
       "titleSort": {
         "asc": "タイトル順",
-        "desc": "タイトルの逆順"
+        "desc": "タイトル順（逆順）"
       },
       "year": {
         "asc": "古い順",
@@ -131,11 +131,11 @@
         "desc": "評価の高い順"
       },
       "userRating": {
-        "asc": "あなたの評価の低い順",
-        "desc": "あなたの評価の高い順"
+        "asc": "自分の評価の低い順",
+        "desc": "自分の評価の高い順"
       },
       "lastViewedAt": {
-        "asc": "最後に再生したのが古い順",
+        "asc": "最後に再生した日の古い順",
         "desc": "最近再生した順"
       },
       "duration": {
@@ -176,7 +176,7 @@
       "direct": "ダイレクト再生",
       "remux": "ダイレクトストリーム",
       "remuxAudio": "ダイレクトストリーム · 音声をトランスコード",
-      "transcode": "トランスコード"
+      "transcode": "トランスコード中"
     },
     "video": "映像",
     "audio": "音声",
@@ -191,7 +191,7 @@
     "speed": "速度",
     "toneMapped": "SDR（{{method}}でトーンマッピング）",
     "realTime": "実時間の{{speed}}倍",
-    "realTimeReady": "実時間の{{speed}}倍 · {{seconds, number}}秒準備済み",
+    "realTimeReady": "実時間の{{speed}}倍 · {{seconds, number}}秒分準備済み",
     "chapter": "チャプター{{number}}"
   }
 }

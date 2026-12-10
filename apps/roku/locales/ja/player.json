@@ -21,7 +21,7 @@
     "sync": "字幕の同期",
     "syncNow": "字幕の同期：{{offset}}",
     "chapters": "チャプター",
-    "find": "字幕を探す…",
+    "find": "字幕を検索…",
     "details": "再生の詳細",
     "backGoesBack": "戻るボタンで戻ります。"
   },
@@ -45,7 +45,7 @@
   "errors": {
     "cantPlay": "この作品を再生できません",
     "unplayable": "この動画はこのRokuでは再生できません。",
-    "endsEarly": "この動画は、再生を始める位置より前で終わっています。",
+    "endsEarly": "この動画は再生開始位置より前で終わっています。",
     "stalled": "再生が止まり、再開できませんでした。",
     "cantReach": "{{server}}に接続できません",
     "cantReachText": "Pley for Rokuは{{address}}のサーバーに接続できません。サーバーの電源が入っていて、このテレビがサーバーと同じネットワークにあるか確認してください。",
@@ -61,7 +61,7 @@
     "automaticHint": "状況に合わせて自動で調整します。"
   },
   "find": {
-    "title": "字幕を探す",
+    "title": "字幕を検索",
     "language": "字幕の言語",
     "searching": "字幕を探しています…",
     "languageEntry": "言語：{{language}}",
@@ -72,10 +72,10 @@
     "subtitles": "字幕",
     "madeForFile": "このファイル用",
     "hearingImpaired": "聴覚障害者向け",
-    "downloads_other": "{{count, number}}ダウンロード",
+    "downloads_other": "{{count, number}}回ダウンロード",
     "adding": "{{name}}を追加中…",
     "noTrack": "サーバーから字幕が返ってきませんでした。",
-    "notSetUp": "このサーバーでは字幕検索が設定されていません。管理者がWebの「設定 → サーバー」で設定できます。",
+    "notSetUp": "このサーバーでは字幕検索が設定されていません。管理者がウェブの「設定 → サーバー」で設定できます。",
     "needsNewer": "字幕を探すには、新しいPleyサーバーが必要です。",
     "unreachable": "サーバーに接続できません。",
     "failed": "問題が発生しました。もう一度お試しください。"
@@ -115,21 +115,21 @@
     "bitDepth": "ビット深度",
     "primaries": "色域",
     "transfer": "伝達特性",
-    "matrix": "マトリクス",
+    "matrix": "マトリックス",
     "bitrate": "ビットレート",
     "title": "タイトル",
-    "channels": "チャンネル",
+    "channels": "チャンネル数",
     "sampleRate": "サンプリングレート",
     "language": "言語",
     "flags": "フラグ",
-    "format": "フォーマット",
+    "format": "形式",
     "formatPicture": "{{codec}}、画像",
     "formatText": "{{codec}}、テキスト",
     "level": "レベル{{level}}",
     "fps": "{{fps}} fps",
     "fpsInterlaced": "{{fps}} fps、インターレース",
     "bits": "{{n}}ビット",
-    "default": "デフォルト",
+    "default": "既定",
     "beside": "メディアと同じ場所",
     "dvProfile": "プロファイル{{profile}}",
     "noBaseLayer": "互換ベースレイヤーなし",
@@ -144,7 +144,7 @@
     "none": "なし",
     "dolbyVision": "Dolby Vision：プロファイル {{list}}",
     "video": "映像：{{list}}",
-    "audioDecoded": "デコードする音声：{{list}}",
+    "audioDecoded": "デコードできる音声：{{list}}",
     "sent": "レシーバーへ送信：{{list}}",
     "nothing": "なし",
     "sound": "サウンド：{{sound}}",
@@ -167,7 +167,7 @@
   "cast": {
     "playingFrom": "{{device}}から再生中",
     "playingFromAnother": "別のデバイスから再生中",
-    "nothingToPlay": "再生できるものがありません",
+    "nothingToPlay": "再生するものがありません",
     "switchFailed": "リモコン側のプロフィールに切り替えられませんでした"
   },
   "settings": {
@@ -179,7 +179,7 @@
     "rows": {
       "fileDefault": "ファイルの既定",
       "sameAsAudio": "音声の言語と同じ",
-      "readOnly": "{{row}} · Webで変更"
+      "readOnly": "{{row}} · ウェブで変更"
     },
     "modes": {
       "off": {
@@ -190,7 +190,7 @@
       "forced": {
         "label": "外国語の会話のみ",
         "row": "外国語の会話のみ",
-        "hint": "看板や外国語の会話用の強制字幕のみを表示します。"
+        "hint": "看板や外国語の会話用の強制字幕だけを表示します。"
       },
       "foreign": {
         "label": "音声が別の言語のとき",
@@ -200,7 +200,7 @@
       "always": {
         "label": "常に表示",
         "row": "常に表示",
-        "hint": "あなたの言語の字幕があれば、いつでも表示します。"
+        "hint": "あなたの言語の字幕があれば、常に表示します。"
       }
     }
   },

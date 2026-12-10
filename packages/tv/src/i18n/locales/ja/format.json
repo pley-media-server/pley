@@ -32,7 +32,7 @@
     "shows_other": "{{count, number}}本の番組",
     "artists_other": "{{count, number}}人のアーティスト",
     "items_other": "{{count, number}}件",
-    "titles_other": "{{count, number}}作品",
+    "titles_other": "{{count, number}}件の作品",
     "collections_other": "{{count, number}}件のコレクション"
   },
   "duration": {
@@ -72,7 +72,7 @@
     "name": "名前",
     "container": "コンテナ",
     "size": "サイズ",
-    "duration": "再生時間",
+    "duration": "長さ",
     "overallBitrate": "全体のビットレート",
     "codec": "コーデック",
     "profile": "プロファイル",
@@ -98,7 +98,7 @@
     "text": "テキスト",
     "dvProfile": "プロファイル{{profile}}",
     "noBaseLayer": "互換ベースレイヤーなし",
-    "baseLayer": "{{range}}互換ベースレイヤー",
+    "baseLayer": "{{range}}互換のベースレイヤー",
     "fullLayer": "フルエンハンスメントレイヤー",
     "minimalLayer": "最小エンハンスメントレイヤー"
   },

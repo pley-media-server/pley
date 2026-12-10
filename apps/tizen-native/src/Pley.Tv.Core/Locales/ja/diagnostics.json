@@ -20,15 +20,15 @@
     "high": "高"
   },
   "lines": {
-    "tv": "テレビ: {{model}}",
-    "panel": "パネル: {{panel}}",
+    "tv": "テレビ：{{model}}",
+    "panel": "パネル：{{panel}}",
     "hdr": "HDR: {{formats}} · Dolby Visionを表示できるSamsungテレビはありません",
     "none": "なし",
-    "video": "映像: {{decoders}}",
-    "audioDecoded": "デコードできる音声: {{formats}}",
-    "sent": "レシーバーへ送信: {{formats}}",
-    "sentWithOutput": "レシーバーへ送信: {{formats}}（音声出力 {{output}}）",
+    "video": "映像：{{decoders}}",
+    "audioDecoded": "デコードできる音声：{{formats}}",
+    "sent": "レシーバーへ送信：{{formats}}",
+    "sentWithOutput": "レシーバーへ送信：{{formats}}（音声出力 {{output}}）",
     "nothing": "なし",
-    "streams": "ストリーム: HLS {{segments}}"
+    "streams": "ストリーム：HLS {{segments}}"
   }
 }

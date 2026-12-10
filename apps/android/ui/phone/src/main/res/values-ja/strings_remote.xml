@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="remote_starting_on">%1$sで開始中…</string>
+    <string name="remote_starting_on">%1$sで開始しています…</string>
     <string name="remote_playing_on">%1$sで再生中</string>
     <string name="remote_paused_on">%1$sで一時停止中</string>
     <plurals name="remote_button_playing">
@@ -14,7 +14,7 @@
     <string name="remote_live_tv">ライブTV</string>
 
     <string name="remote_ready">再生可能</string>
-    <string name="remote_on_profile">%1$sのプロフィールで使用中</string>
+    <string name="remote_on_profile">%1$sさんのプロフィールを使用中</string>
     <string name="remote_open_device">操作パネルを表示</string>
     <string name="remote_back_to_devices">デバイス一覧に戻る</string>
 

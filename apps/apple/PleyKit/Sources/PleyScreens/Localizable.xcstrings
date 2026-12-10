@@ -237,7 +237,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声フィンガープリント %@/%@"
+            "value" : "音声フィンガープリント %@ / %@"
           }
         },
         "pl" : {
@@ -502,7 +502,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "合計%@"
+            "value" : "合計 %@"
           }
         },
         "pl" : {
@@ -555,7 +555,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はすべてのデバイスからサインアウトされ、アカウントが再び有効になるまでサインインも再生もできなくなります。"
+            "value" : "%@はすべてのデバイスからサインアウトされ、アカウントが再び有効になるまでサインインも再生もできません。"
           }
         },
         "pl" : {
@@ -608,7 +608,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はサインアウトされ、次回のサインイン時に2段階認証を再設定します"
+            "value" : "%@をサインアウトしました。次回のサインイン時に2段階サインインを設定し直します"
           }
         },
         "pl" : {
@@ -767,7 +767,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイス %@ · 空き %@"
+            "value" : "このデバイス上 %@ · 空き %@"
           }
         },
         "pl" : {
@@ -873,7 +873,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@の%2$@をすぐに停止します。"
+            "value" : "%1$@の%2$@はすぐに停止します。"
           }
         },
         "pl" : {
@@ -1032,7 +1032,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はすべてのデバイスからサインアウトされました"
+            "value" : "%@をすべての場所からサインアウトしました"
           }
         },
         "pl" : {
@@ -1191,7 +1191,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 第%@巻"
+            "value" : "%@、第%@巻"
           }
         },
         "pl" : {
@@ -1350,7 +1350,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@。Pleyを停止し、pley.dbとその-wal、-shmファイルを別の場所に移動して、最新のバックアップをその場所にコピーしてください。"
+            "value" : "%@。Pleyを停止し、pley.dbとその-wal、-shmファイルを別の場所に移して、最新のバックアップをそこにコピーしてください。"
           }
         },
         "pl" : {
@@ -1682,7 +1682,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "実行中%lld / 最大%lld"
+            "value" : "実行中 %lld / 最大 %lld"
           }
         },
         "pl" : {
@@ -1804,7 +1804,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "アルバム%lld枚"
+                  "value" : "%lld枚のアルバム"
                 }
               }
             }
@@ -1977,7 +1977,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "アーティスト%lld人"
+                  "value" : "%lld人のアーティスト"
                 }
               }
             }
@@ -2376,7 +2376,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "コレクション%lld件"
+                  "value" : "%lld件のコレクション"
                 }
               }
             }
@@ -3813,7 +3813,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "ライブラリ%lld件"
+                  "value" : "%lld件のライブラリ"
                 }
               }
             }
@@ -4159,7 +4159,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld本"
+                  "value" : "%lld本の映画"
                 }
               }
             }
@@ -4904,7 +4904,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld件生成"
+                  "value" : "%lld件作成"
                 }
               }
             }
@@ -5769,7 +5769,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld番組"
+                  "value" : "%lld本の番組"
                 }
               }
             }
@@ -5942,7 +5942,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "残り登録枠%lld件"
+                  "value" : "残り%lld人登録可能"
                 }
               }
             }
@@ -6288,7 +6288,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld件を1回ずつ保存"
+                  "value" : "%lld件（それぞれ1回だけ保存）"
                 }
               }
             }
@@ -6461,7 +6461,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld作品"
+                  "value" : "%lld件の作品"
                 }
               }
             }
@@ -6897,7 +6897,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2段階認証"
+            "value" : "2FA"
           }
         },
         "pl" : {
@@ -6950,7 +6950,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2段階認証未設定"
+            "value" : "2FA未設定"
           }
         },
         "pl" : {
@@ -7056,7 +7056,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ラベルを常に表示と非表示の両方にはできません：%@。"
+            "value" : "ラベルを「常に表示」と「常に非表示」の両方にすることはできません：%@。"
           }
         },
         "pl" : {
@@ -7109,7 +7109,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロフィールの名前、画像、PINはWeb版のPleyで変更します。"
+            "value" : "プロフィールの名前、画像、PINはウェブ版のPleyで変更します。"
           }
         },
         "pl" : {
@@ -7162,7 +7162,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アカウント、プロフィール、表示される内容"
+            "value" : "アカウント、プロフィール、表示できるもの"
           }
         },
         "pl" : {
@@ -8116,7 +8116,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理者のリクエストは自動的に承認されます。"
+            "value" : "管理者のリクエストは、その場で承認されます。"
           }
         },
         "pl" : {
@@ -8593,7 +8593,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@により許可"
+            "value" : "%@が許可"
           }
         },
         "pl" : {
@@ -8805,7 +8805,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "他の管理者の役割、サインイン、デバイス、アカウントはPleyのWebアプリで変更します。"
+            "value" : "他の管理者の役割、サインイン、デバイス、アカウントはPleyのウェブアプリで変更します。"
           }
         },
         "pl" : {
@@ -8911,7 +8911,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リンクを知っている人は誰でも自分のアカウントを作成できます。ここで選んだアクセス権で、このサーバーのフレンド（家族メンバーではありません）として参加します。"
+            "value" : "リンクを知っている人は誰でも自分のアカウントを作成できます。ここで選んだアクセス権で、このサーバーの友達（家族のメンバーではなく）として参加します。"
           }
         },
         "pl" : {
@@ -8964,7 +8964,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リクエストを承認"
+            "value" : "リクエストの承認"
           }
         },
         "pl" : {
@@ -9123,7 +9123,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "映画や番組をリクエスト"
+            "value" : "映画や番組のリクエスト"
           }
         },
         "pl" : {
@@ -9229,7 +9229,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「探す」で映画や番組をリクエストできます。年齢制限を超える作品は表示されません。"
+            "value" : "「見つける」で映画や番組をリクエストします。年齢制限を超える作品は表示されません。"
           }
         },
         "pl" : {
@@ -9282,7 +9282,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリにない映画や番組を「探す」でリクエストできます。"
+            "value" : "「見つける」で、ライブラリにない映画や番組をリクエストします。"
           }
         },
         "pl" : {
@@ -9335,7 +9335,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最大%@"
+            "value" : "最大%@件"
           }
         },
         "pl" : {
@@ -10158,7 +10158,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先頭に戻る"
+            "value" : "最上位に戻る"
           }
         },
         "pl" : {
@@ -10529,7 +10529,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "著者：%@"
+            "value" : "著：%@"
           }
         },
         "pl" : {
@@ -10794,7 +10794,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "作品のラベルで指定します。ラベルはPleyのWebアプリで作品の「詳細を編集」から設定します。"
+            "value" : "タイトルのラベルで指定します。ラベルはPleyのウェブアプリで、タイトルの「詳細を編集」から設定します。"
           }
         },
         "pl" : {
@@ -10900,7 +10900,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タイトル順（Z→A）"
+            "value" : "タイトル順（逆順）"
           }
         },
         "pl" : {
@@ -11059,7 +11059,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリ、ユーザー、サーバー設定を管理できます。"
+            "value" : "ライブラリ、ユーザー、サーバーの設定を管理できます。"
           }
         },
         "pl" : {
@@ -11112,7 +11112,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再び有効になるまで、サインインも再生もできません。"
+            "value" : "再び有効にするまで、サインインも再生もできません。"
           }
         },
         "pl" : {
@@ -11589,7 +11589,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "種類とメディアのあるフォルダーを選んでください。Pleyがスキャンし、常に最新の状態に保ちます。"
+            "value" : "種類と、メディアが入っているフォルダーを選んでください。Pleyがスキャンし、常に最新の状態に保ちます。"
           }
         },
         "pl" : {
@@ -11854,7 +11854,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンテナー"
+            "value" : "コンテナ"
           }
         },
         "pl" : {
@@ -11907,7 +11907,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "聴取中の作品"
+            "value" : "続きを聴く"
           }
         },
         "pl" : {
@@ -12278,7 +12278,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "削除できませんでした：%@"
+            "value" : "削除できません：%@"
           }
         },
         "pl" : {
@@ -13232,7 +13232,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロセッサーとメモリを読み取れませんでした：%@"
+            "value" : "プロセッサーとメモリーを読み取れませんでした：%@"
           }
         },
         "pl" : {
@@ -13656,7 +13656,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リンクを作成して誰かに送りましょう。表示できるライブラリと、必要に応じて年齢制限を選べます。"
+            "value" : "リンクを作成して送ってください。見られるライブラリと、任意で年齢制限を選べます。"
           }
         },
         "pl" : {
@@ -13974,7 +13974,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "配信データ量"
+            "value" : "配信したデータ"
           }
         },
         "pl" : {
@@ -14080,7 +14080,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コピーなしでGPU上でデコード、フィルター、エンコード"
+            "value" : "GPU上でコピーなしにデコード、フィルター、エンコード"
           }
         },
         "pl" : {
@@ -14133,7 +14133,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "標準"
+            "value" : "既定"
           }
         },
         "pl" : {
@@ -15564,7 +15564,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ダウンロードしています。マイページの「ダウンロード」にあります。"
+            "value" : "ダウンロード中です。マイページの「ダウンロード」にあります。"
           }
         },
         "pl" : {
@@ -16200,7 +16200,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "各自が並べ替えない限り、全員にこの順序で表示されます。"
+            "value" : "各自で並べ替えない限り、全員にこの順で表示されます。"
           }
         },
         "pl" : {
@@ -17154,7 +17154,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pleyが映画、番組、音楽を監視するフォルダー。"
+            "value" : "Pleyが映画、テレビ番組、音楽を探すフォルダーです。"
           }
         },
         "pl" : {
@@ -17207,7 +17207,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フォルダー、スキャン、順序"
+            "value" : "フォルダー、スキャン、並び順"
           }
         },
         "pl" : {
@@ -17260,7 +17260,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スマートフォンとリカバリーコードの両方をなくした人向け"
+            "value" : "スマートフォンと回復コードをなくした人のために"
           }
         },
         "pl" : {
@@ -17313,7 +17313,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "強制的に完全再スキャン"
+            "value" : "完全に再スキャン"
           }
         },
         "pl" : {
@@ -17698,7 +17698,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」の完全再スキャンを開始しました"
+            "value" : "「%@」の完全な再スキャンを開始しました"
           }
         },
         "pl" : {
@@ -17751,7 +17751,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声が字幕の言語でないときは、すべての字幕が表示されます。"
+            "value" : "音声が字幕の言語でないときに、すべての字幕を表示します。"
           }
         },
         "pl" : {
@@ -18228,7 +18228,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDBのコレクションに映画をまとめます。Kometaなどの外部ツールでコレクションを管理している場合はオフにしてください。"
+            "value" : "TMDBのコレクションに沿って映画をまとめます。Kometaなど外部ツールでコレクションを管理している場合はオフにしてください。"
           }
         },
         "pl" : {
@@ -18440,7 +18440,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HWセッション"
+            "value" : "ハードウェアセッション"
           }
         },
         "pl" : {
@@ -18758,7 +18758,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "例外に含まれる"
+            "value" : "例外で使用中"
           }
         },
         "pl" : {
@@ -18864,7 +18864,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "後から追加するライブラリも含みます。"
+            "value" : "あとで追加するライブラリも含まれます。"
           }
         },
         "pl" : {
@@ -19447,7 +19447,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最終再生日の古い順"
+            "value" : "最後に再生した日の古い順"
           }
         },
         "pl" : {
@@ -19871,7 +19871,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アカウントを作成するリンク"
+            "value" : "アカウントを作成できるリンク"
           }
         },
         "pl" : {
@@ -20454,7 +20454,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバーを管理"
+            "value" : "サーバーの管理"
           }
         },
         "pl" : {
@@ -20613,7 +20613,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理対象のプロフィール"
+            "value" : "管理対象プロフィール"
           }
         },
         "pl" : {
@@ -20666,7 +20666,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "聴取済みにする"
+            "value" : "聴き終わりにする"
           }
         },
         "pl" : {
@@ -20878,7 +20878,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リクエスト可（自動承認）"
+            "value" : "リクエスト可（自動で承認）"
           }
         },
         "pl" : {
@@ -20931,7 +20931,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リクエスト可（管理者の承認が必要）"
+            "value" : "リクエスト可（管理者が承認）"
           }
         },
         "pl" : {
@@ -21090,7 +21090,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メモリ"
+            "value" : "メモリー"
           }
         },
         "pl" : {
@@ -21991,7 +21991,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このアカウントを使用しているアプリはありません。"
+            "value" : "このアカウントを使っているアプリはありません。"
           }
         },
         "pl" : {
@@ -22203,7 +22203,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」を含むチャンネル名、番号、放送中の番組はありません。"
+            "value" : "名前、番号、放送中の番組に「%@」を含むチャンネルはありません。"
           }
         },
         "pl" : {
@@ -22468,7 +22468,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "お気に入りはまだありません"
+            "value" : "まだお気に入りがありません"
           }
         },
         "pl" : {
@@ -22627,7 +22627,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "招待はまだありません"
+            "value" : "まだ招待がありません"
           }
         },
         "pl" : {
@@ -22733,7 +22733,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリがまだありません"
+            "value" : "まだライブラリがありません"
           }
         },
         "pl" : {
@@ -22786,7 +22786,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリはまだありません。"
+            "value" : "まだライブラリがありません。"
           }
         },
         "pl" : {
@@ -23051,7 +23051,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "パスワードなし：あなたのプロフィールから切り替える子どもやゲスト用です。"
+            "value" : "パスワードなし：あなたのプロフィールから切り替える、子どもやゲスト用です。"
           }
         },
         "pl" : {
@@ -23104,7 +23104,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プレイリストはまだありません"
+            "value" : "まだプレイリストがありません"
           }
         },
         "pl" : {
@@ -23157,7 +23157,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」の結果はありません"
+            "value" : "「%@」の検索結果はありません"
           }
         },
         "pl" : {
@@ -23369,7 +23369,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在、トランスコードジョブはありません。"
+            "value" : "現在トランスコードのジョブはありません。"
           }
         },
         "pl" : {
@@ -23634,7 +23634,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "視聴中でない"
+            "value" : "視聴中以外"
           }
         },
         "pl" : {
@@ -23740,7 +23740,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新されていません：%@時点の数値です"
+            "value" : "更新が止まっています。この数値は%@時点のものです"
           }
         },
         "pl" : {
@@ -23846,7 +23846,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ダウンロードしたものはまだありません"
+            "value" : "まだダウンロードはありません"
           }
         },
         "pl" : {
@@ -23899,7 +23899,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最後まで再生されたものはまだありません。"
+            "value" : "まだ最後まで再生されたものはありません。"
           }
         },
         "pl" : {
@@ -24323,7 +24323,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生できるものはまだありません"
+            "value" : "まだ再生するものがありません"
           }
         },
         "pl" : {
@@ -24482,7 +24482,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登録数"
+            "value" : "登録できる人数"
           }
         },
         "pl" : {
@@ -24641,7 +24641,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "マイリストから"
+            "value" : "マイリストに追加済み"
           }
         },
         "pl" : {
@@ -24694,7 +24694,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アカウントを管理者にできるのはPleyのWebアプリだけです。"
+            "value" : "アカウントを管理者にできるのはPleyのウェブアプリだけです。"
           }
         },
         "pl" : {
@@ -24747,7 +24747,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバーを管理できるのは管理者のみです"
+            "value" : "サーバーを管理できるのは管理者だけです"
           }
         },
         "pl" : {
@@ -24853,7 +24853,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "看板や外国語の会話用の強制字幕のみ表示します。"
+            "value" : "看板や外国語の会話用の強制字幕だけを表示します。"
           }
         },
         "pl" : {
@@ -24959,7 +24959,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理対象のプロフィールで内部的にのみ使用されます。"
+            "value" : "管理対象プロフィールでは内部でのみ使われます。"
           }
         },
         "pl" : {
@@ -25012,7 +25012,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あなたにだけ表示されます（例：リンクの送り先）。"
+            "value" : "あなたにだけ表示されます（例：誰に送るリンクか）。"
           }
         },
         "pl" : {
@@ -25171,7 +25171,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意、4～8桁。このプロフィールに切り替えるときに必要です。"
+            "value" : "任意、4～8桁の数字。このプロフィールに切り替えるときに必要です。"
           }
         },
         "pl" : {
@@ -25489,7 +25489,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフの場合、ダウンロードはWi-Fi接続を待ちます"
+            "value" : "オフの場合はWi-Fiを待ちます"
           }
         },
         "pl" : {
@@ -25701,7 +25701,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GPUとCPUを併用"
+            "value" : "一部GPU、一部CPU"
           }
         },
         "pl" : {
@@ -26019,7 +26019,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリを1つ以上選ぶか、すべて許可してください。"
+            "value" : "ライブラリを1つ以上選ぶか、すべてを許可してください。"
           }
         },
         "pl" : {
@@ -26072,7 +26072,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリを1つ以上選ぶか、すべて共有してください。"
+            "value" : "ライブラリを1つ以上選ぶか、すべてを共有してください。"
           }
         },
         "pl" : {
@@ -27079,7 +27079,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在、Pleyは何も配信していません。"
+            "value" : "Pleyは現在何も送信していません。"
           }
         },
         "pl" : {
@@ -27397,7 +27397,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "製作"
+            "value" : "プロデュース"
           }
         },
         "pl" : {
@@ -27768,7 +27768,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レーティング：%@"
+            "value" : "年齢制限：%@"
           }
         },
         "pl" : {
@@ -27874,7 +27874,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レーティングの基準"
+            "value" : "レーティング制度"
           }
         },
         "pl" : {
@@ -27980,7 +27980,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "追加日の新しい順"
+            "value" : "最近追加した順"
           }
         },
         "pl" : {
@@ -28033,7 +28033,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近の再生"
+            "value" : "最近再生"
           }
         },
         "pl" : {
@@ -28086,7 +28086,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最終再生日の新しい順"
+            "value" : "最近再生した順"
           }
         },
         "pl" : {
@@ -28245,7 +28245,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "推奨される構成：%@"
+            "value" : "推奨の構成：%@"
           }
         },
         "pl" : {
@@ -28563,7 +28563,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@を視聴履歴から削除"
+            "value" : "%@を履歴から削除"
           }
         },
         "pl" : {
@@ -29003,7 +29003,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "未使用のファイルを%1$lld件削除しました（%2$@）"
+                  "value" : "使われていないファイルを%1$lld件削除しました（%2$@）"
                 }
               }
             }
@@ -30326,7 +30326,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "配信セグメント数"
+            "value" : "配信したセグメント"
           }
         },
         "pl" : {
@@ -30485,7 +30485,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Web版Pleyの［設定］→［サーバー］で設定してください。"
+            "value" : "ウェブ版Pleyの「設定 → サーバー」で設定してください。"
           }
         },
         "pl" : {
@@ -30538,7 +30538,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設定すると、このプロフィールは通常のアカウントになります。"
+            "value" : "パスワードを設定すると、このプロフィールは通常のアカウントになります。"
           }
         },
         "pl" : {
@@ -30644,7 +30644,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリをフレンドと共有しましょう。リンクごとに、相手は自分のアカウントを作成できます。"
+            "value" : "友達とライブラリを共有します。各リンクから、相手が自分のアカウントを作成できます。"
           }
         },
         "pl" : {
@@ -30750,7 +30750,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "さらに表示"
+            "value" : "もっと見る"
           }
         },
         "pl" : {
@@ -30856,7 +30856,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロフィールの切り替え画面に表示され、家族同士で切り替えられます。"
+            "value" : "プロフィールの切り替え画面に表示され、家族どうしで切り替えられます。"
           }
         },
         "pl" : {
@@ -31333,7 +31333,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべてのデバイスで%@をサインアウトしますか？"
+            "value" : "%@をすべての場所からサインアウトしますか？"
           }
         },
         "pl" : {
@@ -31386,7 +31386,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべてのデバイスでサインアウト"
+            "value" : "すべての場所からサインアウト"
           }
         },
         "pl" : {
@@ -31598,7 +31598,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "パスワードの後に認証アプリのコードでサインインします。"
+            "value" : "パスワードの後に、認証アプリのコードでサインインします。"
           }
         },
         "pl" : {
@@ -31651,7 +31651,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "パスワードの後に認証アプリのコードでサインインします。オフにすると%@はすべてのデバイスからサインアウトされ、次回のサインイン時に再設定します。"
+            "value" : "パスワードの後に、認証アプリのコードでサインインします。オフにすると、%@はすべての場所からサインアウトされ、次回のサインイン時にもう一度設定します。"
           }
         },
         "pl" : {
@@ -31863,7 +31863,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@順"
+            "value" : "並べ替え：%@"
           }
         },
         "pl" : {
@@ -32022,7 +32022,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "チャンネルにスターを付けると、ここに表示されます。"
+            "value" : "チャンネルに星を付けると、ここに表示されます。"
           }
         },
         "pl" : {
@@ -32128,7 +32128,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ステータス"
+            "value" : "状態"
           }
         },
         "pl" : {
@@ -32287,7 +32287,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%3$@で%2$@の%1$@を停止"
+            "value" : "%3$@で再生中の%2$@の%1$@を停止"
           }
         },
         "pl" : {
@@ -32764,7 +32764,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕の言語の字幕があれば、常に表示されます。"
+            "value" : "あなたの言語の字幕があれば、常に表示します。"
           }
         },
         "pl" : {
@@ -32817,7 +32817,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕を保存しました"
+            "value" : "字幕の設定を保存しました"
           }
         },
         "pl" : {
@@ -33241,7 +33241,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PINは4～8桁にしてください。"
+            "value" : "PINは4～8桁の数字にしてください。"
           }
         },
         "pl" : {
@@ -33347,7 +33347,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@のTMDBコレクションは、加えた変更も含めて削除されます。"
+            "value" : "%@にあるTMDBのコレクションが、加えた変更も含めて削除されます。"
           }
         },
         "pl" : {
@@ -33506,7 +33506,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ファイルのデフォルト"
+            "value" : "ファイルの既定"
           }
         },
         "pl" : {
@@ -33559,7 +33559,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "制限は毎年%@の1日に引き上げられ、%@に終了します。"
+            "value" : "制限は毎年%@1日に引き上げられ、%@に終了します。"
           }
         },
         "pl" : {
@@ -33612,7 +33612,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リンクで1人以上が登録できるようにしてください。"
+            "value" : "リンクでは1人以上が登録できるようにしてください。"
           }
         },
         "pl" : {
@@ -33665,7 +33665,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リンクは使えなくなります。このリンクで作成済みのアカウントは残ります。"
+            "value" : "リンクは使えなくなります。このリンクですでに作成されたアカウントは残ります。"
           }
         },
         "pl" : {
@@ -33771,7 +33771,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このシステムではプロセッサーとメモリを計測できません。"
+            "value" : "このシステムではプロセッサーとメモリーを計測できません。"
           }
         },
         "pl" : {
@@ -33877,7 +33877,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバーの設定、ネットワーク、トランスコーダー、リクエスト、ライブTVはPleyのWebアプリで変更します。"
+            "value" : "サーバーの設定、ネットワーク、トランスコーダー、リクエスト、ライブTVはPleyのウェブアプリで変更します。"
           }
         },
         "pl" : {
@@ -34248,7 +34248,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスのすべてのダウンロードを、すべてのサーバーとプロフィールについて削除します。"
+            "value" : "このデバイスにあるすべてのサーバーとプロフィールのダウンロードを削除します。"
           }
         },
         "pl" : {
@@ -34301,7 +34301,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスはサインイン時にサーバーの管理を許可されていませんでした。コードではなくブラウザでもう一度サインインし、「サーバーを管理」にチェックを入れてください。この項目がないサーバーは更新が必要です。"
+            "value" : "このデバイスはサインイン時にサーバーの管理を許可されていませんでした。コードではなくブラウザーでもう一度サインインし、「サーバーを管理」にチェックを入れてください。この項目がないサーバーは更新が必要です。"
           }
         },
         "pl" : {
@@ -34619,7 +34619,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサインインでは変更できません。Web版Pleyで変更してください。"
+            "value" : "このサインインでは変更できません。ウェブ版Pleyで変更してください。"
           }
         },
         "pl" : {
@@ -34778,7 +34778,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全年齢向けの作品のみ（すべての国のレーティング）。"
+            "value" : "全年齢向けの作品のみ（全世界のレーティングから判断）。"
           }
         },
         "pl" : {
@@ -34831,7 +34831,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@など、全年齢向けの作品のみ（すべての国）。"
+            "value" : "%@など、全年齢向けの作品のみ（全世界の制度）。"
           }
         },
         "pl" : {
@@ -34884,7 +34884,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld歳に適した作品（すべての国のレーティング）。"
+            "value" : "%lld歳に適した作品（全世界のレーティングから判断）。"
           }
         },
         "pl" : {
@@ -34937,7 +34937,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld歳に適した作品：%@以下のレーティング（すべての国）。"
+            "value" : "%lld歳に適した作品：%@と、それより穏やかなレーティング（全世界の制度）。"
           }
         },
         "pl" : {
@@ -34990,7 +34990,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これらのラベルのいずれかが付いた作品は、レーティングにかかわらず表示されません。"
+            "value" : "これらのラベルが付いた作品は、レーティングにかかわらず表示されません。"
           }
         },
         "pl" : {
@@ -35043,7 +35043,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これらのラベルのいずれかが付いた作品は、年齢制限を超えていても表示されます。"
+            "value" : "これらのラベルが付いた作品は、年齢制限を超えていても表示されます。"
           }
         },
         "pl" : {
@@ -35202,7 +35202,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トーンマップ"
+            "value" : "トーンマッピング"
           }
         },
         "pl" : {
@@ -35785,7 +35785,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2段階認証"
+            "value" : "2段階サインイン"
           }
         },
         "pl" : {
@@ -35838,7 +35838,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@の2段階認証をオフにしました"
+            "value" : "%@の2段階サインインをオフにしました"
           }
         },
         "pl" : {
@@ -36156,7 +36156,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レーティングのない映画は非表示"
+            "value" : "レーティングのない映画は非表示になります"
           }
         },
         "pl" : {
@@ -36368,7 +36368,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@まで（誕生日に基づき%lld歳）"
+            "value" : "%@まで（誕生日から%lld歳）"
           }
         },
         "pl" : {
@@ -36474,7 +36474,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld歳まで（誕生日に基づく）"
+            "value" : "%lld歳まで（誕生日から）"
           }
         },
         "pl" : {
@@ -37177,7 +37177,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ビデオ"
+            "value" : "映像"
           }
         },
         "pl" : {
@@ -37230,7 +37230,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ビデオストリームをコピー（再エンコードなし）"
+            "value" : "映像ストリームを再エンコードせずにコピー"
           }
         },
         "pl" : {
@@ -37283,7 +37283,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wi-Fi接続を待っています"
+            "value" : "Wi-Fiを待っています"
           }
         },
         "pl" : {
@@ -37548,7 +37548,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pleyがアプリやブラウザに送信するデータ"
+            "value" : "Pleyがアプリやブラウザーに送っているデータ"
           }
         },
         "pl" : {
@@ -37601,7 +37601,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生中のコンテンツ"
+            "value" : "再生中の内容"
           }
         },
         "pl" : {
@@ -37654,7 +37654,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生中のコンテンツ、サーバーの負荷、ストレージ"
+            "value" : "再生中のもの、サーバーの負荷とストレージ"
           }
         },
         "pl" : {
@@ -37760,7 +37760,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サインインできる人、各ユーザーに表示される内容、家族のプロフィール。"
+            "value" : "サインインできる人、各ユーザーが見られるもの、家族のプロフィールです。"
           }
         },
         "pl" : {
@@ -37813,7 +37813,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TMDBキーがない場合、映画のレーティングはNFOファイルからのみ取得されます。キーはPleyのWebアプリで追加します。"
+            "value" : "TMDBのキーがない場合、映画のレーティングはNFOファイルからのみ取得されます。キーはPleyのウェブアプリで追加できます。"
           }
         },
         "pl" : {
@@ -38184,7 +38184,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自分の名前、パスワード、PIN、2段階認証、デバイス、アプリはPleyのWebアプリの「アカウント」で変更します。"
+            "value" : "自分の名前、パスワード、PIN、2段階サインイン、デバイス、アプリは、Pleyのウェブアプリの「アカウント」で変更します。"
           }
         },
         "pl" : {
@@ -38522,7 +38522,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "平均%lldミリ秒"
+            "value" : "平均 %lld ms"
           }
         },
         "pl" : {
@@ -38575,7 +38575,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕焼き込み"
+            "value" : "字幕の焼き込み"
           }
         },
         "pl" : {
@@ -38628,7 +38628,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」と名乗っています"
+            "value" : "自称「%@」"
           }
         },
         "pl" : {
@@ -38734,7 +38734,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に作成"
+            "value" : "作成：%@"
           }
         },
         "pl" : {
@@ -38787,7 +38787,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に期限切れ"
+            "value" : "期限切れ：%@"
           }
         },
         "pl" : {
@@ -38840,7 +38840,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有効期限 %@"
+            "value" : "有効期限：%@"
           }
         },
         "pl" : {
@@ -38946,7 +38946,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最終使用 %@"
+            "value" : "最終アクティブ：%@"
           }
         },
         "pl" : {
@@ -39543,7 +39543,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レーティング%@"
+            "value" : "年齢制限：%@"
           }
         },
         "pl" : {
@@ -39596,7 +39596,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "削除しても安全"
+            "value" : "削除しても問題ありません"
           }
         },
         "pl" : {
@@ -39649,7 +39649,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@にスキャン"
+            "value" : "スキャン：%@"
           }
         },
         "pl" : {
@@ -40020,7 +40020,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ビデオ"
+            "value" : "映像"
           }
         },
         "pl" : {
@@ -40073,7 +40073,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ビデオトランスコード"
+            "value" : "映像のトランスコード"
           }
         },
         "pl" : {
@@ -40126,7 +40126,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "指定の時間帯を待機"
+            "value" : "指定した時間帯を待機"
           }
         },
         "pl" : {
@@ -40179,7 +40179,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "指定の時間帯を待機（%@から）"
+            "value" : "指定した時間帯を待機（%@から）"
           }
         },
         "pl" : {
@@ -40232,7 +40232,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しいライブラリのスキャンまたはインポート中は待機"
+            "value" : "新しいライブラリのスキャンやインポート中は待機"
           }
         },
         "pl" : {
@@ -40285,7 +40285,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "他のプログラムがプロセッサーを使用している間は待機"
+            "value" : "他のプログラムがプロセッサーを使っている間は待機"
           }
         },
         "pl" : {
@@ -40338,7 +40338,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生中は待機"
+            "value" : "何かを再生している間は待機"
           }
         },
         "pl" : {
@@ -40444,7 +40444,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すぐに視聴されそうなものから先に、残りは空いている時間帯に"
+            "value" : "すぐに視聴されそうなものを優先し、残りは視聴の少ない時間帯に処理"
           }
         },
         "pl" : {
@@ -40497,7 +40497,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すぐに視聴されそうなものから先に、残りは空いている時間帯に（%@から）"
+            "value" : "すぐに視聴されそうなものを優先し、残りは視聴の少ない時間帯に処理（%@から）"
           }
         },
         "pl" : {

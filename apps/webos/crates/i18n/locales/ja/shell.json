@@ -21,7 +21,7 @@
   "cast": {
     "playingFrom": "{{device}}から再生中",
     "playingFromAnother": "別のデバイスから再生中",
-    "nothingToPlay": "再生できるものがありません",
+    "nothingToPlay": "再生するものがありません",
     "switchFailed": "リモコン側のプロフィールに切り替えられませんでした"
   },
   "placeholder": {
@@ -48,7 +48,7 @@
     "discoverSearch": "TMDBで：{{query}}",
     "title": "TMDBの{{kind}} {{id}}",
     "requests": "リクエスト",
-    "channel": "チャンネル {{id}}",
+    "channel": "チャンネル{{id}}",
     "player": "作品 {{id}}を再生中",
     "settingsSection": "設定：{{section}}",
     "history": "視聴履歴",

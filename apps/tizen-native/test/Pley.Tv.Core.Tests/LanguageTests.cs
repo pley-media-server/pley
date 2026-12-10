@@ -848,7 +848,7 @@ public sealed class SignInWordsTests : IDisposable
         Assert.Equal("1話", Strings.Count("format.count.episodes", 1));
         Assert.Equal("サーバーを選択", Strings.T("signin.servers.title"));
         Assert.Equal("「リビング」を削除しますか？", Strings.T("signin.servers.forgetTitle", ("name", "リビング")));
-        Assert.Equal("nas:7539に接続できませんでした: 応答がありません",
+        Assert.Equal("nas:7539に接続できませんでした：応答がありません",
             new ConnectProblem.Unreachable("nas:7539", Transports.Reason(NetworkFailure.NothingAnswers)).Text);
         // A sentence made of Japanese words ends in 。, not ".".
         Assert.Equal("このコードはもう使えません。新しいコードを取得してください。", Errors.AsSentence(Strings.T("signin.errors.codeSpent")));

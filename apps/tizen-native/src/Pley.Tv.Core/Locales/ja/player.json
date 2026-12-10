@@ -34,7 +34,7 @@
   "subtitles": {
     "off": "オフ",
     "offToast": "字幕オフ",
-    "shown": "字幕: {{track}}",
+    "shown": "字幕：{{track}}",
     "failed": "この字幕を読み込めませんでした。",
     "sync": "同期",
     "syncHint": "OKでリセット"
@@ -61,8 +61,8 @@
       "darkBox": "暗いボックス"
     },
     "fonts": {
-      "sansSerif": "サンセリフ",
-      "serif": "セリフ",
+      "sansSerif": "ゴシック体",
+      "serif": "明朝体",
       "monospace": "等幅",
       "casual": "カジュアル"
     }
@@ -81,7 +81,7 @@
     "lowered": "画質を{{quality}}に下げました",
     "loweredNetwork": "接続に合わせて下げました",
     "loweredDevice": "このデバイスに合わせて下げました",
-    "playOriginal": "オリジナルを再生",
+    "playOriginal": "オリジナルで再生",
     "playOriginalHint": "オリジナルをもう一度試す",
     "transcodeToast": "{{note}}「オリジナルを再生」は「画質」にあります。",
     "slowServer": "サーバーの処理がこの動画に追いつきません。画質を下げてみてください。",
@@ -99,7 +99,7 @@
     "direct": "ダイレクト再生",
     "remux": "ダイレクトストリーム",
     "transcode": "トランスコード中",
-    "remuxAudio": "ダイレクトストリーム · 音声をトランスコード中"
+    "remuxAudio": "ダイレクトストリーム · 音声をトランスコード"
   },
   "details": {
     "title": "再生の詳細",
@@ -137,14 +137,14 @@
     "output": "出力",
     "track": "トラック",
     "off": "オフ",
-    "shown": "表示",
+    "shown": "表示方法",
     "fromServerText": "サーバーからのテキスト",
     "fromServerPictures": "サーバーからの画像",
     "burnedInByServer": "サーバーで焼き込み",
     "convertsTo": "変換先",
     "bitrate": "ビットレート",
     "decoder": "デコーダー",
-    "videoDecoder": "ビデオデコーダー",
+    "videoDecoder": "映像デコーダー",
     "hardware": "{{decoder}}（ハードウェア）",
     "software": "{{decoder}}（ソフトウェア）",
     "decoded": "デコード",
@@ -155,7 +155,7 @@
     "droppedOf": "{{frames}}中{{dropped}}",
     "buffer": "バッファー",
     "ahead": "{{seconds}}秒先まで",
-    "bufferedAhead": "先読みバッファー",
+    "bufferedAhead": "先読み済み",
     "stalls": "停止回数",
     "firstFrame": "最初のフレーム"
   },
@@ -184,8 +184,8 @@
     "paused": "一時停止中",
     "playing": "再生中",
     "jumpedTo": "{{time}}に移動しました",
-    "audio": "音声: {{track}}",
-    "quality": "画質: {{quality}}"
+    "audio": "音声：{{track}}",
+    "quality": "画質：{{quality}}"
   },
   "errors": {
     "title": "この作品を再生できません",
@@ -196,10 +196,10 @@
     "stuck": "この動画はこのデバイスで再生できません。毎回同じ位置で止まります。",
     "short": "この動画は再生開始位置より前で終わっています。",
     "stopped": "再生が止まり、再開できませんでした。",
-    "network": "サーバーの電源が入っていて、このデバイスが同じネットワークにあることを確認してください。",
+    "network": "サーバーの電源が入っていて、このデバイスが同じネットワークにあるか確認してください。",
     "failed": "再生に失敗しました（{{details}}）。",
     "noFile": "この作品には再生できるファイルがありません。",
-    "serverTooOld": "このサーバーは古すぎてこのテレビで再生できません。アップデートしてください。"
+    "serverTooOld": "このサーバーは古すぎるため、このテレビで再生できません。サーバーを更新してください。"
   },
   "stopped": {
     "byAdmin": "サーバーの管理者が再生を停止しました。",

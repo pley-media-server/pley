@@ -6,18 +6,18 @@
   },
   "network": {
     "nothingAnswers": "応答がありません",
-    "noAnswerInTime": "時間内に応答がありませんでした",
+    "noAnswerInTime": "時間内に応答がありません",
     "unknownAddress": "このネットワークでは不明なアドレスです",
     "secureConnection": "安全な接続に失敗しました",
     "cancelled": "キャンセルされました",
-    "anotherDevice": "別のデバイスが応答しています",
+    "anotherDevice": "そのアドレスでは別のデバイスが応答しています",
     "serverFailed": "サーバーが応答できませんでした",
     "connectionFailed": "サーバーへの接続に失敗しました"
   },
   "errors": {
     "notPley": "Pleyサーバーではありません",
     "unreadable": "サーバーの応答を読み取れません。Pleyの最新版か確認してください",
-    "refused": "サーバーに拒否されました (HTTP {{status}})",
+    "refused": "サーバーに拒否されました（HTTP {{status}}）",
     "offlineTitle": "サーバーに接続できません",
     "offlineBody": "{{reason}}サーバーの電源が入っていて、このデバイスが同じネットワークにあることを確認してください。"
   }

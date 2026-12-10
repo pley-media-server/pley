@@ -6,9 +6,9 @@
     <string name="book_failed">この本を読み込めませんでした</string>
     <string name="book_nothing_to_play">再生するものがありません。この本にはパートがありません。</string>
     <string name="book_play">再生</string>
-    <string name="book_by">著者：%1$s</string>
+    <string name="book_by">著：%1$s</string>
     <string name="book_read_by">朗読：%1$s</string>
-    <string name="book_series_place">%1$s 第%2$s巻</string>
+    <string name="book_series_place">%1$s、第%2$s巻</string>
     <string name="book_and">と</string>
     <string name="book_resume">続きから再生</string>
     <string name="book_listen_again">もう一度聴く</string>

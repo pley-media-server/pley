@@ -10,8 +10,8 @@
   "timeFormat": {
     "label": "時刻の形式",
     "automatic": "自動（{{example}}）",
-    "hours24": "24時間（{{example}}）",
-    "hours12": "12時間（{{example}}）"
+    "hours24": "24時間制（{{example}}）",
+    "hours12": "12時間制（{{example}}）"
   },
   "title": "設定",
   "categories": {
@@ -26,7 +26,7 @@
     "signOut": "サインアウト"
   },
   "profile": {
-    "roleManaged": "管理されたプロフィール",
+    "roleManaged": "管理対象プロフィール",
     "switchProfile": "プロフィールを切り替え",
     "audioLanguage": "音声の言語",
     "subtitles": "字幕",
@@ -37,18 +37,18 @@
     "readOnly": "このサーバーではアプリから変更できません。ウェブで変更してください",
     "saved": "保存しました",
     "history": "視聴履歴",
-    "sortLibraries": "ライブラリの並べ替え",
+    "sortLibraries": "ライブラリを並べ替え",
     "sortLibrariesValue": "あなたの並び順（すべてのデバイス）",
-    "alwaysStartAs": "常にこのプロフィールで開始",
+    "alwaysStartAs": "起動時のプロフィール",
     "usedLast": "最後に使ったプロフィール",
     "manageWeb": "ウェブでアカウントを管理",
-    "manageWebValue": "名前、画像、パスワード、PIN、2段階認証、デバイスとアプリ"
+    "manageWebValue": "名前、画像、パスワード、PIN、2段階サインイン、デバイスとアプリ"
   },
   "subtitleModes": {
     "off": "オフ",
     "offHint": "オンにするまで字幕は表示されません。",
     "forced": "外国語の会話のみ",
-    "forcedHint": "看板や外国語の会話用の強制字幕のみを表示します。",
+    "forcedHint": "看板や外国語の会話用の強制字幕だけを表示します。",
     "foreign": "音声が別の言語のとき",
     "foreignHint": "音声が字幕の言語でないときに、すべての字幕を表示します。",
     "always": "常に表示",
@@ -56,7 +56,7 @@
   },
   "web": {
     "title": "ウェブでアカウントを管理",
-    "body": "スマートフォンでコードをスキャンするか、同じネットワーク上のスマートフォンやパソコンで次のアドレスを開いてください:"
+    "body": "スマートフォンでコードをスキャンするか、同じネットワーク上のスマートフォンやパソコンで次のアドレスにアクセスしてください："
   },
   "signOut": {
     "title": "サインアウトしますか？",
@@ -66,14 +66,14 @@
   "playback": {
     "quality": "画質",
     "original": "オリジナル",
-    "originalHint": "最高画質。低速な接続ではバッファリングすることがあります。",
+    "originalHint": "最高画質。接続が遅いとバッファリングすることがあります。",
     "automatic": "自動",
     "automaticHint": "状況に合わせて自動で調整します。",
     "preset": "{{mbps}} Mbps {{lines}}",
     "autoplay": "次のエピソードを自動再生",
     "autoplayHint": "10秒のカウントダウン後",
     "details": "再生の詳細",
-    "detailsHint": "動画の再生方法（ダイレクト、リマックス、トランスコード）を画面に表示"
+    "detailsHint": "動画の再生方法（ダイレクト、リマックス、トランスコード）を動画の上に表示"
   },
   "audio": {
     "intro": "サラウンド音声をテレビやレシーバーに送るか、ここでデコードします。",
@@ -103,8 +103,8 @@
       "darkBox": "暗いボックス"
     },
     "fonts": {
-      "sans": "サンセリフ",
-      "serif": "セリフ",
+      "sans": "ゴシック体",
+      "serif": "明朝体",
       "monospace": "等幅",
       "casual": "カジュアル"
     },

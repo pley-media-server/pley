@@ -23,8 +23,8 @@
     "secret": {
       "showKey": "キーを表示",
       "hideKey": "キーを隠す",
-      "showPin": "PIN を表示",
-      "hidePin": "PIN を隠す"
+      "showPin": "PINを表示",
+      "hidePin": "PINを隠す"
     }
   },
   "server": {
@@ -38,73 +38,73 @@
     "metadata": {
       "title": "メタデータ",
       "description": "ポスター、あらすじ、評価、キャスト、エピソードのタイトル。",
-      "tmdbKey": "TMDB API キー",
-      "tmdbKeyHint": "映画、コレクション、マッチの修正には TMDB を使います。無料のキーは <a>themoviedb.org/settings/api</a> で取得できます。キーがない場合、映画はファイル名とローカルのアートワーク、または NFO ファイルの内容のままになります。",
-      "testTmdb": "TMDB キーをテスト",
+      "tmdbKey": "TMDB APIキー",
+      "tmdbKeyHint": "映画、コレクション、マッチの修正にはTMDBを使います。無料のキーは <a>themoviedb.org/settings/api</a> で取得できます。キーがない場合、映画はファイル名とローカルのアートワーク、またはNFOファイルの内容のままになります。",
+      "testTmdb": "TMDBキーをテスト",
       "tvShows": "テレビ番組",
-      "tvShowsHint": "「自動」では、キーがあれば TMDB、次にキーがあれば TheTVDB、どちらもなければキー不要の <a>TVmaze</a> を使います。取得元を変更すると、すべての番組を取得し直します。",
+      "tvShowsHint": "「自動」では、キーがあればTMDB、次にキーがあればTheTVDB、どちらもなければキー不要の <a>TVmaze</a> を使います。取得元を変更すると、すべての番組を取得し直します。",
       "automatic": "自動（{{source}}）",
-      "needsKey": "{{source}}（API キーが必要）",
+      "needsKey": "{{source}}（APIキーが必要）",
       "tvmazeNoKey": "TVmaze（キー不要）",
-      "testTvmaze": "TVmaze をテスト",
-      "tvdbKey": "TheTVDB API キー",
-      "tvdbKeyHint": "テレビ番組に TheTVDB を使う場合にのみ必要です。<a>thetvdb.com/api-information</a> で取得できます。",
+      "testTvmaze": "TVmazeをテスト",
+      "tvdbKey": "TheTVDB APIキー",
+      "tvdbKeyHint": "テレビ番組にTheTVDBを使う場合にのみ必要です。<a>thetvdb.com/api-information</a> で取得できます。",
       "tvdbPin": "TheTVDB PIN",
-      "tvdbPinHint": "ユーザーサポート型のキーには、サブスクライバー PIN も必要です。それ以外のキーでは空欄のままにしてください。",
-      "testTvdb": "TheTVDB キーをテスト",
+      "tvdbPinHint": "ユーザーサポート型のキーには、サブスクライバーPINも必要です。それ以外のキーでは空欄のままにしてください。",
+      "testTvdb": "TheTVDBキーをテスト",
       "music": "音楽のメタデータ",
-      "musicHint": "ジャンルとリリース日は <a>MusicBrainz</a> から、カバーのないアルバムのカバーは Cover Art Archive から取得します。ファイルのタグが優先されます。キーは不要です。初回の取得にはアルバム1枚あたり約1秒かかります。",
-      "musicToggle": "MusicBrainz から音楽のメタデータを取得",
-      "testMusicBrainz": "MusicBrainz をテスト",
-      "fanartKey": "fanart.tv API キー",
-      "fanartKeyHint": "MusicBrainz にないアーティストの写真と背景です。無料の個人用キーは <a>fanart.tv/get-an-api-key</a> で取得できます。アーティストのフォルダーにある画像が優先されます。",
+      "musicHint": "ジャンルとリリース日は <a>MusicBrainz</a> から、カバーのないアルバムのカバーはCover Art Archiveから取得します。ファイルのタグが優先されます。キーは不要です。初回の取得にはアルバム1枚あたり約1秒かかります。",
+      "musicToggle": "MusicBrainzから音楽のメタデータを取得",
+      "testMusicBrainz": "MusicBrainzをテスト",
+      "fanartKey": "fanart.tv APIキー",
+      "fanartKeyHint": "MusicBrainzにないアーティストの写真と背景です。無料の個人用キーは <a>fanart.tv/get-an-api-key</a> で取得できます。アーティストのフォルダーにある画像が優先されます。",
       "testFanart": "fanart.tv キーをテスト",
       "books": "オーディオブックのメタデータ",
-      "booksHint": "あらすじ、年、カバーを、タイトルと著者から <openlibrary>Open Library</openlibrary> で取得します。Libation や OpenAudible が書き込むように、ファイルに Audible の ASIN がある本は、ナレーター、シリーズ、ジャンルも <audnexus>Audnexus</audnexus> から取得します。ファイルのタグが優先されます。キーは不要です。",
-      "booksToggle": "Open Library と Audnexus からオーディオブックのメタデータを取得",
-      "testBooks": "Open Library と Audnexus をテスト",
-      "nfo": "NFO ファイル",
-      "nfoHint": "Kodi、Jellyfin、Radarr、Sonarr が映画や番組の隣に保存する NFO ファイルです。その ID でマッチが決まり、その詳細はメタデータ取得元より優先されます。あなたの編集はそれよりも優先されます。Pley が NFO ファイルを変更することはありません。",
-      "nfoToggle": "NFO ファイルを読み込む",
+      "booksHint": "あらすじ、年、カバーを、タイトルと著者から <openlibrary>Open Library</openlibrary> で取得します。LibationやOpenAudibleが書き込むように、ファイルにAudibleのASINがある本は、ナレーター、シリーズ、ジャンルも <audnexus>Audnexus</audnexus> から取得します。ファイルのタグが優先されます。キーは不要です。",
+      "booksToggle": "Open LibraryとAudnexusからオーディオブックのメタデータを取得",
+      "testBooks": "Open LibraryとAudnexusをテスト",
+      "nfo": "NFOファイル",
+      "nfoHint": "Kodi、Jellyfin、Radarr、Sonarrが映画や番組の隣に保存するNFOファイルです。そのIDでマッチが決まり、その詳細はメタデータ取得元より優先されます。あなたの編集はそれよりも優先されます。PleyがNFOファイルを変更することはありません。",
+      "nfoToggle": "NFOファイルを読み込む",
       "language": "タイトルとあらすじ",
-      "languageHint": "TMDB と TheTVDB 用です。TVmaze は英語です。",
-      "attribution": "この製品は TMDB API を使用していますが、TMDB による承認または認定を受けたものではありません。テレビ番組のメタデータは <tvdb>TheTVDB</tvdb> から取得しています。TVmaze のテレビ番組データは <license>CC BY-SA</license> でライセンスされています。MusicBrainz の音楽データと Open Library のオーディオブックデータはパブリックドメインです。Audnexus のオーディオブックデータとカバー、fanart.tv のアーティストの写真は、それぞれの所有者に帰属します。"
+      "languageHint": "TMDBとTheTVDB用です。TVmazeは英語です。",
+      "attribution": "この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。テレビ番組のメタデータは <tvdb>TheTVDB</tvdb> から取得しています。TVmazeのテレビ番組データは <license>CC BY-SA</license> でライセンスされています。MusicBrainzの音楽データとOpen Libraryのオーディオブックデータはパブリックドメインです。Audnexusのオーディオブックデータとカバー、fanart.tv のアーティストの写真は、それぞれの所有者に帰属します。"
     },
     "subtitles": {
       "title": "字幕",
-      "description": "プレーヤーの字幕メニューから、映画やエピソードの字幕を OpenSubtitles で検索します。",
-      "key": "OpenSubtitles API キー",
+      "description": "プレーヤーの字幕メニューから、映画やエピソードの字幕をOpenSubtitlesで検索します。",
+      "key": "OpenSubtitles APIキー",
       "keyHint": "サーバーごとに専用のキーが必要です。<a>opensubtitles.com/consumers</a> でコンシューマーを作成してください。キーがない場合、字幕の検索はオフになります。",
-      "account": "OpenSubtitles アカウント",
+      "account": "OpenSubtitlesアカウント",
       "accountHint": "任意。ダウンロード数は、キーの少ない上限ではなく、このアカウントの1日の上限で数えられます。",
-      "username": "OpenSubtitles のユーザー名",
+      "username": "OpenSubtitlesのユーザー名",
       "usernamePlaceholder": "ユーザー名",
-      "password": "OpenSubtitles のパスワード",
+      "password": "OpenSubtitlesのパスワード",
       "passwordPlaceholder": "パスワード",
       "passwordSaved": "保存済み",
-      "test": "OpenSubtitles をテスト"
+      "test": "OpenSubtitlesをテスト"
     },
     "scanning": {
       "title": "ライブラリのスキャン",
       "watch": "フォルダーの変更を監視",
       "watchHint": "新しいファイル、変更されたファイル、削除されたファイルを自動で反映します。",
       "watchToggle": "フォルダーを監視",
-      "strm": ".strm ファイル",
-      "strmHint": ".strm ファイルを使ってウェブアドレスの動画を再生します。",
-      "strmToggle": ".strm ファイルを読み込む",
-      "strmProbe": ".strm ファイルのメディア情報を事前に取得",
-      "strmProbeHint": "ライブラリをスキャンするたびに、新しい .strm ファイルのアドレスにアクセスし、動画のメディア情報（トラック、長さ、サイズ）を保存します。",
-      "strmProbeToggle": ".strm ファイルのメディア情報を事前に取得",
+      "strm": ".strmファイル",
+      "strmHint": ".strmファイルを使ってウェブアドレスの動画を再生します。",
+      "strmToggle": ".strmファイルを読み込む",
+      "strmProbe": ".strmファイルのメディア情報を事前に取得",
+      "strmProbeHint": "ライブラリをスキャンするたびに、新しい .strmファイルのアドレスにアクセスし、動画のメディア情報（トラック、長さ、サイズ）を保存します。",
+      "strmProbeToggle": ".strmファイルのメディア情報を事前に取得",
       "markers": "オープニングとクレジットを検出",
-      "markersHint": "バックグラウンドでエピソードの音声を比較し、「オープニングをスキップ」と「クレジットをスキップ」を表示します。Intro や Credits という名前のチャプターは常に使われます。",
-      "noChromaprint": "この FFmpeg には Chromaprint がないため、オープニングとクレジットはチャプターでのみ指定できます。",
+      "markersHint": "バックグラウンドでエピソードの音声を比較し、「オープニングをスキップ」と「クレジットをスキップ」を表示します。IntroやCreditsという名前のチャプターは常に使われます。",
+      "noChromaprint": "このFFmpegにはChromaprintがないため、オープニングとクレジットはチャプターでのみ指定できます。",
       "seekPreviews": "シークプレビュー",
       "seekPreviewsHint": "映画やエピソードを初めて開いたときに、シークバーの上に表示するサムネイルをバックグラウンドで作成します。",
       "wholeLibraries": "ライブラリ全体のプレビュー",
       "wholeLibrariesHint": "スキャンのたびに、足りないシークプレビューとチャプター画像を作成します。",
       "needsSeekPreviews": "「シークプレビュー」が必要です。",
       "interval": "定期スキャンの間隔",
-      "intervalHint": "フルスキャンの間隔（分）。0 にすると定期スキャンをオフにします。",
+      "intervalHint": "フルスキャンの間隔（分）。0にすると定期スキャンをオフにします。",
       "minutes": "分"
     },
     "libraryWork": {
@@ -140,7 +140,7 @@
     "apps": {
       "title": "アプリ",
       "thirdParty": "他の発行元のアプリ",
-      "thirdPartyHint": "Pley の公式アプリは常にサインインできます。オンにすると、他の発行元のアプリを許可できるようになります。オフにすると、それらのアプリはサインアウトされます。"
+      "thirdPartyHint": "Pleyの公式アプリは常にサインインできます。オンにすると、他の発行元のアプリを許可できるようになります。オフにすると、それらのアプリはサインアウトされます。"
     }
   },
   "watchingHours": {
@@ -163,15 +163,15 @@
     "unavailableBecause": "トランスコーダーを利用できません：{{error}}",
     "connection": "接続",
     "external": "外部トランスコーダー：{{url}}",
-    "managed": "このコンピューターで Pley が起動しています。",
+    "managed": "このコンピューターでPleyが起動しています。",
     "test": "トランスコーダーをテスト",
     "folder": {
       "label": "トランスコードフォルダー",
-      "hint": "ストリームのセグメント、変換したダウンロード、キャッシュを保存します。空き容量のある高速なローカルディスクを使ってください。使えない場合、Pley はデータフォルダーを使います。",
-      "savedNextStart": "保存しました。Pley は次回の起動時からこのフォルダーを使います",
-      "problem": "<folder>{{folder}}</folder> を使えなかったため（{{reason}}）、既定のフォルダーを使っています。Pley は次回の起動時にもう一度試します。",
-      "next": "Pley の次回の起動から：<folder>{{folder}}</folder>",
-      "fixed": "Pley のコマンドラインまたは環境変数（PLEY_TRANSCODE_DIR）で指定されています。",
+      "hint": "ストリームのセグメント、変換したダウンロード、キャッシュを保存します。空き容量のある高速なローカルディスクを使ってください。使えない場合、Pleyはデータフォルダーを使います。",
+      "savedNextStart": "保存しました。Pleyは次回の起動時からこのフォルダーを使います",
+      "problem": "<folder>{{folder}}</folder> を使えなかったため（{{reason}}）、既定のフォルダーを使っています。Pleyは次回の起動時にもう一度試します。",
+      "next": "Pleyの次回の起動から：<folder>{{folder}}</folder>",
+      "fixed": "Pleyのコマンドラインまたは環境変数（PLEY_TRANSCODE_DIR）で指定されています。",
       "change": "変更…",
       "useDefault": "既定を使う"
     },
@@ -182,27 +182,27 @@
       "detected": "検出されたエンコーダー：{{encoders}}",
       "accelHint": "映像のトランスコードに使うエンコーダーです。",
       "softwareInstead": "{{reason}}：代わりにソフトウェアでエンコードします。",
-      "rockchipChipUnknown": "Rockchip のビデオエンジンが搭載チップを読み取れないため、H.264 のデコードとエンコードはできますが、HEVC、VP9、AV1 はできません。Docker では、コンテナに security_opt: systempaths=unconfined を指定し、AppArmor が動いている場合は apparmor=unconfined も指定してください。",
+      "rockchipChipUnknown": "Rockchipのビデオエンジンが搭載チップを読み取れないため、H.264のデコードとエンコードはできますが、HEVC、VP9、AV1はできません。Dockerでは、コンテナに security_opt: systempaths=unconfinedを指定し、AppArmorが動いている場合はapparmor=unconfinedも指定してください。",
       "decoding": "ハードウェアデコード",
-      "decodingHint": "可能な場合は GPU でデコードします。",
-      "decodedOnCpu": "{{reason}}：動画は CPU でデコードされます。",
-      "vulkanAlwaysOn": "Vulkan では常にオンで、GPU でデコードします。",
-      "vulkanNeedsIt": "Vulkan にはこの設定が必要です。代わりにソフトウェアでエンコードします。",
+      "decodingHint": "可能な場合はGPUでデコードします。",
+      "decodedOnCpu": "{{reason}}：動画はCPUでデコードされます。",
+      "vulkanAlwaysOn": "Vulkanでは常にオンで、GPUでデコードします。",
+      "vulkanNeedsIt": "Vulkanにはこの設定が必要です。代わりにソフトウェアでエンコードします。",
       "preset": "ソフトウェアエンコーダーのプリセット",
-      "presetHint": "速いプリセットほど CPU の使用量は減りますが、ファイルが大きくなります（libx264 と libx265）。「自動」ではコンピューターの負荷に合わせて調整します。",
+      "presetHint": "速いプリセットほどCPUの使用量は減りますが、ファイルが大きくなります（libx264とlibx265）。「自動」ではコンピューターの負荷に合わせて調整します。",
       "presetAuto": "自動（負荷に合わせて調整）",
-      "tonemap": "HDR トーンマッピング",
+      "tonemap": "HDRトーンマッピング",
       "tonemapAvailable": "利用可能：{{list}}",
-      "tonemapAvailableDv": "利用可能：{{list}} · Dolby Vision 対応",
-      "tonemapHint": "トランスコード時に HDR10、HLG、Dolby Vision を SDR に変換します。",
-      "dolbyVisionNeeds": "Dolby Vision には、libplacebo を含む FFmpeg と、Vulkan で使える GPU が必要です：<builds/>。--ffmpeg と --ffprobe、または pley.toml で Pley に指定してください。",
+      "tonemapAvailableDv": "利用可能：{{list}} · Dolby Vision対応",
+      "tonemapHint": "トランスコード時にHDR10、HLG、Dolby VisionをSDRに変換します。",
+      "dolbyVisionNeeds": "Dolby Visionには、libplaceboを含むFFmpegと、Vulkanで使えるGPUが必要です：<builds/>。--ffmpeg と --ffprobe、または pley.toml でPleyに指定してください。",
       "tonemapInstead": "{{reason}}：{{fallback}}",
       "tonemapWithAnother": "{{reason}}：代わりに別の方法でトーンマッピングします。",
       "builds": {
-        "windows": "Pley の Windows インストーラーに含まれるもの、<gyan>gyan.dev のフルビルド</gyan>、または <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "linux": "Pley の Docker イメージに含まれるもの、または <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "macos": "Homebrew の ffmpeg-full",
-        "any": "Pley の Docker イメージや Windows インストーラーに含まれるもの、Windows では <gyan>gyan.dev のフルビルド</gyan>、Windows と Linux では <jellyfin>jellyfin-ffmpeg</jellyfin>、Mac では Homebrew の ffmpeg-full"
+        "windows": "PleyのWindowsインストーラーに含まれるもの、<gyan>gyan.dev のフルビルド</gyan>、または <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "linux": "PleyのDockerイメージに含まれるもの、または <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "macos": "Homebrewのffmpeg-full",
+        "any": "PleyのDockerイメージやWindowsインストーラーに含まれるもの、Windowsでは <gyan>gyan.dev のフルビルド</gyan>、WindowsとLinuxでは <jellyfin>jellyfin-ffmpeg</jellyfin>、MacではHomebrewのffmpeg-full"
       }
     },
     "load": {
@@ -217,11 +217,11 @@
       "maxJobsManaged": "トランスコーダー自体は最大{{max}}件まで実行します（pley.toml の transcoder_max_jobs）。",
       "maxJobsExternal": "トランスコーダー自体は最大{{max}}件まで実行します（--max-jobs）。",
       "throttle": "トランスコードを抑制",
-      "throttleHint": "バッファーができたら、実時間の速度で変換します。他の再生のために CPU、GPU、ディスクを節約できます。",
-      "noThrottling": "この FFmpeg ではトランスコードを抑制できません。FFmpeg 6.1 以降が必要です。",
+      "throttleHint": "バッファーができたら、実時間の速度で変換します。他の再生のためにCPU、GPU、ディスクを節約できます。",
+      "noThrottling": "このFFmpegではトランスコードを抑制できません。FFmpeg 6.1以降が必要です。",
       "memory": "メモリーでトランスコード",
-      "memoryHint": "セグメントをディスクではなく RAM に保存します。",
-      "memoryHintUpTo": "セグメントをディスクではなく RAM に保存します。最大{{size}}。",
+      "memoryHint": "セグメントをディスクではなくRAMに保存します。",
+      "memoryHintUpTo": "セグメントをディスクではなくRAMに保存します。最大{{size}}。",
       "notInMemory": "{{reason}}。"
     }
   },
@@ -233,54 +233,54 @@
     "disabled": "無効",
     "noneAvailable": "利用可能なものなし",
     "accelNeeds": {
-      "nvenc": "NVIDIA のグラフィックカードが必要",
-      "qsv": "Intel のグラフィックチップが必要",
-      "amf": "AMD のグラフィックカードが必要",
-      "vaapi": "Intel または AMD のグラフィックチップが必要",
-      "videotoolbox": "VideoToolbox を含む FFmpeg が必要",
-      "rkmpp": "Rockchip のチップと Rockchip のカーネルが必要"
+      "nvenc": "NVIDIAのグラフィックカードが必要",
+      "qsv": "Intelのグラフィックチップが必要",
+      "amf": "AMDのグラフィックカードが必要",
+      "vaapi": "IntelまたはAMDのグラフィックチップが必要",
+      "videotoolbox": "VideoToolboxを含むFFmpegが必要",
+      "rkmpp": "RockchipのチップとRockchipのカーネルが必要"
     },
     "tonemapNeeds": {
-      "libplacebo": "libplacebo と Vulkan 対応 GPU が必要",
-      "opencl": "OpenCL 対応 GPU が必要",
-      "zscale": "この FFmpeg には zscale がありません"
+      "libplacebo": "libplaceboとVulkan対応GPUが必要",
+      "opencl": "OpenCL対応GPUが必要",
+      "zscale": "このFFmpegにはzscaleがありません"
     },
-    "linuxOnly": "Linux のみ",
-    "macosOnly": "macOS のみ",
-    "notOnMacos": "macOS では不可",
+    "linuxOnly": "Linuxのみ",
+    "macosOnly": "macOSのみ",
+    "notOnMacos": "macOSでは不可",
     "notWith": "{{name}}とは併用不可",
-    "noGpuDecoder": "FFmpeg がデコードに使えるグラフィックカードがありません",
-    "fitLibplaceboOnly": "「自動」に設定しました：{{accel}}は libplacebo でのみトーンマッピングします。",
+    "noGpuDecoder": "FFmpegがデコードに使えるグラフィックカードがありません",
+    "fitLibplaceboOnly": "「自動」に設定しました：{{accel}}はlibplaceboでのみトーンマッピングします。",
     "fitUnreached": "「自動」に設定しました：ここでは{{tonemap}}から{{accel}}を使えません。",
-    "fitDecoding": "オンにしました：{{accel}}は GPU でデコードします。",
-    "presetHevc": "ここでは{{name}}が H.264 をエンコードします。この設定は HEVC と、代わりにソフトウェアでエンコードする場合に適用されます。",
-    "presetHdr": "ここでは{{name}}がエンコードします。この設定は HDR を保つトランスコードと、代わりにソフトウェアでエンコードする場合に適用されます。",
-    "presetHdrDownloads": "ここでは{{name}}がエンコードします。この設定は HDR を保つダウンロードと、代わりにソフトウェアでエンコードする場合に適用されます。",
-    "hdrToSdr": "ここでは{{name}}が10ビット HEVC をエンコードしません。再生時は、HDR 対応の画面でも、はるかに遅いソフトウェアエンコーダーで HDR を保つ代わりに、SDR にトーンマッピングします。ダウンロードでは HDR を保ちます。",
+    "fitDecoding": "オンにしました：{{accel}}はGPUでデコードします。",
+    "presetHevc": "ここでは{{name}}がH.264をエンコードします。この設定はHEVCと、代わりにソフトウェアでエンコードする場合に適用されます。",
+    "presetHdr": "ここでは{{name}}がエンコードします。この設定はHDRを保つトランスコードと、代わりにソフトウェアでエンコードする場合に適用されます。",
+    "presetHdrDownloads": "ここでは{{name}}がエンコードします。この設定はHDRを保つダウンロードと、代わりにソフトウェアでエンコードする場合に適用されます。",
+    "hdrToSdr": "ここでは{{name}}が10ビットHEVCをエンコードしません。再生時は、HDR対応の画面でも、はるかに遅いソフトウェアエンコーダーでHDRを保つ代わりに、SDRにトーンマッピングします。ダウンロードではHDRを保ちます。",
     "presetSoftware": "ここでは{{name}}がエンコードします。この設定は、代わりにソフトウェアでエンコードする場合にのみ適用されます。",
     "newerTranscoder": "新しいトランスコーダーが必要",
     "notAvailableHere": "ここでは利用不可",
     "needsThrottling": "抑制が必要",
-    "tonemappedWith": "代わりに{{name}}で HDR をトーンマッピングします。",
-    "noTonemapper": "使えるトーンマッパーがないため、HDR が色あせて見える場合があります。"
+    "tonemappedWith": "代わりに{{name}}でHDRをトーンマッピングします。",
+    "noTonemapper": "使えるトーンマッパーがないため、HDRが色あせて見える場合があります。"
   },
   "network": {
     "documentTitle": "ネットワークの設定",
     "title": "ネットワーク",
-    "description": "Pley がブラウザーやアプリからの接続を待ち受ける場所です。変更はすぐに反映され、<file>{{file}}</file> に保存されます。",
+    "description": "Pleyがブラウザーやアプリからの接続を待ち受ける場所です。変更はすぐに反映され、<file>{{file}}</file> に保存されます。",
     "couldntLoad": "ネットワークの設定を読み込めませんでした",
     "modes": {
       "local": {
         "label": "このコンピューターのみ",
-        "hint": "このコンピューター上のリバースプロキシー（Caddy、nginx、IIS）が HTTPS で Pley を提供する場合、または Pley を単独で使う場合。"
+        "hint": "このコンピューター上のリバースプロキシー（Caddy、nginx、IIS）がHTTPSでPleyを提供する場合、またはPleyを単独で使う場合。"
       },
       "networks": {
         "label": "このコンピューターと選択したネットワーク",
-        "hint": "それらのネットワーク上のデバイスは、そのネットワークでのこのコンピューターのアドレスで Pley に接続します。"
+        "hint": "それらのネットワーク上のデバイスは、そのネットワークでのこのコンピューターのアドレスでPleyに接続します。"
       },
       "all": {
         "label": "すべてのネットワーク",
-        "hint": "あとから加わるもの（別の Wi-Fi、VPN）も含みます。"
+        "hint": "あとから加わるもの（別のWi-Fi、VPN）も含みます。"
       }
     },
     "kinds": {
@@ -289,84 +289,84 @@
       "public": "パブリックネットワーク"
     },
     "listeners": {
-      "jellyfin": "Jellyfin 互換 API",
-      "plex": "Plex 互換 API",
+      "jellyfin": "Jellyfin互換API",
+      "plex": "Plex互換API",
       "discovery": "検出（UDP）"
     },
     "apis": {
       "jellyfin": {
-        "portLabel": "Jellyfin のポート",
-        "portHint": "Jellyfin 本体のポートは {{port}} です。",
-        "hint": "Infuse などの Jellyfin アプリ用です。",
+        "portLabel": "Jellyfinのポート",
+        "portHint": "Jellyfin本体のポートは {{port}} です。",
+        "hint": "InfuseなどのJellyfinアプリ用です。",
         "fixed": "--jellyfin-bind または PLEY_JELLYFIN_BIND で設定されています。",
-        "portChoice": "Jellyfin 互換 API のポート",
-        "portRange": "Jellyfin 互換 API のポートは1～65535の数値です。",
-        "samePort": "Jellyfin 互換 API または Pley に別のポートを選んでください。"
+        "portChoice": "Jellyfin互換APIのポート",
+        "portRange": "Jellyfin互換APIのポートは1～65535の数値です。",
+        "samePort": "Jellyfin互換APIまたはPleyに別のポートを選んでください。"
       },
       "plex": {
-        "portLabel": "Plex のポート",
-        "portHint": "Plex 本体のポートは {{port}} です。",
-        "hint": "Kometa や Tautulli などのツール用です。",
+        "portLabel": "Plexのポート",
+        "portHint": "Plex本体のポートは {{port}} です。",
+        "hint": "KometaやTautulliなどのツール用です。",
         "fixed": "--plex-bind または PLEY_PLEX_BIND で設定されています。",
-        "portChoice": "Plex 互換 API のポート",
-        "portRange": "Plex 互換 API のポートは1～65535の数値です。",
-        "samePort": "Plex 互換 API または Pley に別のポートを選んでください。"
+        "portChoice": "Plex互換APIのポート",
+        "portRange": "Plex互換APIのポートは1～65535の数値です。",
+        "samePort": "Plex互換APIまたはPleyに別のポートを選んでください。"
       }
     },
-    "onPleyPort": "Pley のポート（{{port}}）",
+    "onPleyPort": "Pleyのポート（{{port}}）",
     "ownPort": "専用のポート",
     "problems": {
       "port": "ポートは1～65535の数値です。",
-      "sharedPort": "Jellyfin 互換 API と Plex 互換 API は同じポートを使えません。",
+      "sharedPort": "Jellyfin互換APIとPlex互換APIは同じポートを使えません。",
       "noNetwork": "ネットワークを選ぶか、「このコンピューターのみ」を選んでください。",
-      "hostName": "Bonjour のホスト名は、英字、数字、ハイフンで63文字以内にしてください。先頭と末尾にはハイフンを使えません。"
+      "hostName": "Bonjourのホスト名は、英字、数字、ハイフンで63文字以内にしてください。先頭と末尾にはハイフンを使えません。"
     },
     "adapters": {
       "label": "ネットワーク",
       "notConnected": "未接続",
-      "elsewhere": "現在このコンピューターにはありません。接続されると、Pley はそこで待ち受けます。",
+      "elsewhere": "現在このコンピューターにはありません。接続されると、Pleyはそこで待ち受けます。",
       "none": "ネットワークアダプターが見つかりません。"
     },
     "listenOn": "待ち受け先",
     "fixedBind": "コマンドラインまたは環境変数の <code>--bind</code> か <code>PLEY_BIND</code> で設定されています。そちらで変更してください。",
-    "firewall": "Pley に接続できるネットワークの種類は Windows ファイアウォールが決めます。Pley のセットアップでは、別の選択をしない限り、プライベートネットワークとドメインネットワークからの接続を許可します（変更するにはセットアップをもう一度実行してください）。",
+    "firewall": "Pleyに接続できるネットワークの種類はWindowsファイアウォールが決めます。Pleyのセットアップでは、別の選択をしない限り、プライベートネットワークとドメインネットワークからの接続を許可します（変更するにはセットアップをもう一度実行してください）。",
     "port": "ポート",
-    "portHint": "ウェブアプリと Pley アプリが使うポートです。",
+    "portHint": "ウェブアプリとPleyアプリが使うポートです。",
     "localOnly": "ネットワークのみ：デバイスはこのコンピューター自身のアドレスには接続できません。",
-    "containerNetwork": "Pley は Docker 独自のネットワークで動いているため、あなたのネットワーク上のデバイスからは自動で見つけられず、アドレスの入力が必要です。ホストネットワーク、または Unraid の br0 を使うと、Pley があなたのネットワークに参加します。",
+    "containerNetwork": "PleyはDocker独自のネットワークで動いているため、あなたのネットワーク上のデバイスからは自動で見つけられず、アドレスの入力が必要です。ホストネットワーク、またはUnraidのbr0を使うと、Pleyがあなたのネットワークに参加します。",
     "discovery": {
-      "label": "Pley アプリから検出可能",
+      "label": "Pleyアプリから検出可能",
       "fixed": "--no-discovery または PLEY_NO_DISCOVERY でオフになっています。",
-      "hint": "これらのネットワーク上の Pley アプリが、このサーバーを自動で見つけます。"
+      "hint": "これらのネットワーク上のPleyアプリが、このサーバーを自動で見つけます。"
     },
     "bonjour": {
-      "label": "Apple デバイスから検出可能（Bonjour）",
+      "label": "Appleデバイスから検出可能（Bonjour）",
       "fixed": "--no-bonjour、--no-discovery、PLEY_NO_BONJOUR、または PLEY_NO_DISCOVERY でオフになっています。",
-      "hint": "オンにしない限りオフです。Apple デバイスはこれを使ってこのサーバーを見つけます。オフの場合は、アドレスの入力が必要です。",
+      "hint": "オンにしない限りオフです。Appleデバイスはこれを使ってこのサーバーを見つけます。オフの場合は、アドレスの入力が必要です。",
       "hostName": "ホスト名",
-      "hostNameHint": "Apple デバイスが Pley に接続する名前です。空欄の場合は {{host}}.local になります。一覧にはサーバー名（設定 → サーバー）で表示されます。",
+      "hostNameHint": "AppleデバイスがPleyに接続する名前です。空欄の場合は {{host}}.local になります。一覧にはサーバー名（設定 → サーバー）で表示されます。",
       "announcedOn": "通知先",
-      "announcedOnHint": "VPN、仮想マシンやコンテナのネットワーク、ゲスト Wi-Fi がある場合は、Pley を見つけてほしいデバイスのネットワークを選んでください。各ネットワークには、そのネットワークでの Pley のアドレスだけが通知されます。",
-      "every": "Pley が待ち受けるすべてのネットワーク",
+      "announcedOnHint": "VPN、仮想マシンやコンテナのネットワーク、ゲストWi-Fiがある場合は、Pleyを見つけてほしいデバイスのネットワークを選んでください。各ネットワークには、そのネットワークでのPleyのアドレスだけが通知されます。",
+      "every": "Pleyが待ち受けるすべてのネットワーク",
       "everyHint": "あとから加わるものも含みます。100.64.x.x のもの（Tailscale）は選択した場合のみ。",
-      "elsewhere": "現在 Pley が待ち受けているネットワークではありません。待ち受けるようになると通知されます。"
+      "elsewhere": "現在Pleyが待ち受けているネットワークではありません。待ち受けるようになると通知されます。"
     },
     "listening": {
       "title": "現在の待ち受け",
       "retries": "まだ待ち受けられないアドレスは、30秒ごとに再試行します。",
-      "onPleyPort": "{{name}}（Pley のポート）",
+      "onPleyPort": "{{name}}（Pleyのポート）",
       "cantListen": "待ち受けできません：{{error}}"
     },
-    "unusual": "Pley は {{addresses}} で待ち受けています。このページではできるだけ近い形で表示しています。保存すると置き換えられます。",
+    "unusual": "Pleyは {{addresses}} で待ち受けています。このページではできるだけ近い形で表示しています。保存すると置き換えられます。",
     "savedWaiting": "保存しました。残りは可能になりしだい待ち受けます",
-    "listensNow": "Pley は現在そこで待ち受けています",
+    "listensNow": "Pleyは現在そこで待ち受けています",
     "wouldStop": "このページを開いている場所での待ち受けが止まり、ここでは使えなくなります。",
     "pageMoves": "このページは新しいポートに移動します。"
   },
   "proxy": {
     "title": "リバースプロキシー経由で接続",
-    "description": "一部のプロキシーは、ポートを付けずにアドレスを渡します（nginx の <code>$host</code>、Nginx Proxy Manager）。その場合 Pley はポートなしで名乗るため、アプリが接続を拒否します。そのように Pley に接続するときのポート付きのアドレスを追加するか、プロキシーがポートを渡すように設定してください（<code>proxy_set_header Host $http_host;</code>）。",
-    "openedAt": "Pley を <address>{{here}}</address> で開きましたが、Pley には <address>{{seen}}</address> と伝えられています。このアドレスではアプリがサインインできません。",
+    "description": "一部のプロキシーは、ポートを付けずにアドレスを渡します（nginxの <code>$host</code>、Nginx Proxy Manager）。その場合Pleyはポートなしで名乗るため、アプリが接続を拒否します。そのようにPleyに接続するときのポート付きのアドレスを追加するか、プロキシーがポートを渡すように設定してください（<code>proxy_set_header Host $http_host;</code>）。",
+    "openedAt": "Pleyを <address>{{here}}</address> で開きましたが、Pleyには <address>{{seen}}</address> と伝えられています。このアドレスではアプリがサインインできません。",
     "add": "{{address}}を追加",
     "remove": "{{address}}を削除",
     "address": "ポート付きのアドレス"
@@ -380,7 +380,7 @@
   },
   "libraries": {
     "title": "ライブラリ",
-    "description": "Pley が映画、テレビ番組、音楽を探すフォルダーです。",
+    "description": "Pleyが映画、テレビ番組、音楽を探すフォルダーです。",
     "sharedOrder": "各自で並べ替えない限り、全員にこの順で表示されます。",
     "items": {
       "movies_other": "{{count, number}}本の映画",
@@ -397,7 +397,7 @@
     "scan": "スキャン",
     "moreActions": "その他の操作",
     "forceRescan": "完全に再スキャン",
-    "labelsPending": "Plex のラベルを待っています。「常に非表示」のラベルがあるプロフィールには、それを取り込むインポートが終わるまで、このライブラリは表示されません。",
+    "labelsPending": "Plexのラベルを待っています。「常に非表示」のラベルがあるプロフィールには、それを取り込むインポートが終わるまで、このライブラリは表示されません。",
     "showNow": "今すぐ表示",
     "rescanStarted": "「{{name}}」の完全な再スキャンを開始しました",
     "scanStarted": "「{{name}}」をスキャン中",
@@ -409,9 +409,9 @@
     "add": "ライブラリを追加",
     "couldntLoad": "ライブラリを読み込めませんでした",
     "emptyTitle": "最初のライブラリを追加",
-    "emptyDescription": "種類と、メディアが入っているフォルダーを選んでください。Pley がスキャンし、常に最新の状態に保ちます。",
+    "emptyDescription": "種類と、メディアが入っているフォルダーを選んでください。Pleyがスキャンし、常に最新の状態に保ちます。",
     "deleteTitle": "ライブラリを削除しますか？",
-    "deleteMessage": "<name>{{name}}</name> とその視聴履歴が Pley から削除されます。メディアファイルには影響しません。",
+    "deleteMessage": "<name>{{name}}</name> とその視聴履歴がPleyから削除されます。メディアファイルには影響しません。",
     "deleted": "「{{name}}」を削除しました",
     "kinds": {
       "movies": {
@@ -450,11 +450,11 @@
       "typePath": "…またはフォルダーのパスを入力",
       "folderPath": "フォルダーのパス",
       "layout": "おすすめの構成：<path>{{layout}}</path>",
-      "tmdbCollections": "TMDB からコレクションを作成",
-      "tmdbCollectionsHint": "TMDB のコレクションに沿って映画をまとめます。Kometa など外部ツールでコレクションを管理している場合はオフにしてください。",
-      "tmdbCollectionsOffTitle": "TMDB のコレクションを削除しますか？",
-      "tmdbCollectionsOffMessage": "<name>{{name}}</name> の TMDB のコレクションが、加えた変更も含めて削除されます。",
-      "nothingMounted": "Pley はコンテナで動いていますが、まだメディアフォルダーがマウントされていません。<path>/media</path> にマウントしてから（Docker では <path>-v /your/media:/media:ro</path>）、コンテナを再起動してください。"
+      "tmdbCollections": "TMDBからコレクションを作成",
+      "tmdbCollectionsHint": "TMDBのコレクションに沿って映画をまとめます。Kometaなど外部ツールでコレクションを管理している場合はオフにしてください。",
+      "tmdbCollectionsOffTitle": "TMDBのコレクションを削除しますか？",
+      "tmdbCollectionsOffMessage": "<name>{{name}}</name> のTMDBのコレクションが、加えた変更も含めて削除されます。",
+      "nothingMounted": "Pleyはコンテナで動いていますが、まだメディアフォルダーがマウントされていません。<path>/media</path> にマウントしてから（Dockerでは <path>-v /your/media:/media:ro</path>）、コンテナを再起動してください。"
     }
   },
   "users": {
@@ -467,11 +467,11 @@
     "badges": {
       "admin": "管理者",
       "managed": "管理対象",
-      "home": "ホーム",
+      "home": "家族",
       "disabled": "無効",
       "pin": "PIN",
       "twoStep": "2FA",
-      "twoStepMissing": "2FA 未設定"
+      "twoStepMissing": "2FA未設定"
     },
     "deleteTitle": "ユーザーを削除しますか？",
     "deleteMessage": "<name>{{name}}</name> はアクセスできなくなり、視聴履歴と設定が削除されます。",
@@ -496,7 +496,7 @@
     "apps": {
       "title": "アプリ",
       "none": "このアカウントを使っているアプリはありません。",
-      "pleyApp": "Pley 公式アプリ",
+      "pleyApp": "Pley公式アプリ",
       "callsItself": "自称「{{name}}」",
       "using": "{{name}}を使用中",
       "allowedBy": "{{name}}が許可",
@@ -513,7 +513,7 @@
       "managedText": "パスワードなし：あなたのプロフィールから切り替える、子どもやゲスト用です。",
       "administrator": "管理者",
       "username": "ユーザー名",
-      "usernameManagedHint": "管理対象プロフィールはユーザー名でサインインしませんが、Tautulli などのツールに表示されることがあります。",
+      "usernameManagedHint": "管理対象プロフィールはユーザー名でサインインしませんが、Tautulliなどのツールに表示されることがあります。",
       "displayName": "表示名",
       "displayNameHint": "プロフィールの切り替え画面とメニューに表示されます。",
       "password": "パスワード",
@@ -524,7 +524,7 @@
       "keepPasswordHint": "今のパスワードのままにするには空欄にしてください。",
       "adminHint": "ライブラリ、ユーザー、サーバーの設定を管理できます。",
       "managedNotAdmin": "管理対象プロフィールは管理者にできません。",
-      "home": "このホームのメンバー",
+      "home": "この家族のメンバー",
       "homeHint": "プロフィールの切り替え画面に表示され、家族どうしで切り替えられます。",
       "disabled": "無効",
       "disabledHint": "再び有効にするまで、サインインも再生もできません。",
@@ -535,13 +535,13 @@
       "requestAsk": "リクエスト可（管理者が承認）",
       "requestAuto": "リクエスト可（自動で承認）",
       "requestOff": "リクエスト不可",
-      "pin": "プロフィールの PIN",
-      "pinSet": "このプロフィールには PIN があります。変更するには新しい PIN を入力してください。",
+      "pin": "プロフィールのPIN",
+      "pinSet": "このプロフィールにはPINがあります。変更するには新しいPINを入力してください。",
       "pinHint": "任意、4～8桁の数字。このプロフィールに切り替えるときに必要です。",
-      "keepPin": "PIN をそのままにする",
-      "removePin": "PIN を削除",
+      "keepPin": "PINをそのままにする",
+      "removePin": "PINを削除",
       "enterUsername": "ユーザー名を入力してください。",
-      "pinDigits": "PIN は4～8桁の数字にしてください。",
+      "pinDigits": "PINは4～8桁の数字にしてください。",
       "pickLibrary": "ライブラリを1つ以上選ぶか、すべてを許可してください。",
       "added": "{{name}}を追加しました",
       "saved": "{{name}}を保存しました",
@@ -580,7 +580,7 @@
     "deleted": "招待を削除しました",
     "create": {
       "createLink": "リンクを作成",
-      "intro": "リンクを持っている人は誰でも自分のアカウントを作成できます。ここで選んだアクセス権で、このサーバーの友達（ホームのメンバーではない）として参加します。",
+      "intro": "リンクを知っている人は誰でも自分のアカウントを作成できます。ここで選んだアクセス権で、このサーバーの友達（家族のメンバーではなく）として参加します。",
       "expires": "リンクの有効期限",
       "uses": "登録できる人数",
       "note": "メモ",
@@ -598,11 +598,11 @@
   "requests": {
     "title": "リクエスト",
     "unsupported": "このサーバーはリクエストを受け付けていません",
-    "unsupportedHint": "映画や番組をリクエストできるようにするには、Pley を更新してください。",
-    "description": "ユーザーは、ライブラリにない映画や番組を TMDB で見つけてリクエストします。あなたがそれぞれを承認または拒否します。",
+    "unsupportedHint": "映画や番組をリクエストできるようにするには、Pleyを更新してください。",
+    "description": "ユーザーは、ライブラリにない映画や番組をTMDBで見つけてリクエストします。あなたがそれぞれを承認または拒否します。",
     "take": "リクエストを受け付ける",
     "takeHint": "リクエストできるすべてのアカウントのメニューに、「見つける」と「リクエスト」が表示されます。",
-    "needsTmdb": "TMDB API キーが必要です。<a>サーバー</a>で追加してください。",
+    "needsTmdb": "TMDB APIキーが必要です。<a>サーバー</a>で追加してください。",
     "movies": "7日間あたりの映画数",
     "moviesHint": "各アカウントが任意の7日間にリクエストできる数です。管理者には制限がありません。",
     "seasons": "7日間あたりのシーズン数",
@@ -612,35 +612,35 @@
     "seasonUnit_other": "シーズン",
     "whoMayAsk": "誰がリクエストでき、誰のリクエストがその場で承認されるかは、<a>ユーザー</a>でアカウントごとに設定します。管理者のリクエストは常に承認されます。",
     "arr": {
-      "radarr": "承認された映画は Radarr に追加され、Radarr が検索してダウンロードします。",
-      "sonarr": "承認された番組は、リクエストされたシーズンとともに Sonarr に追加され、Sonarr が検索してダウンロードします。",
+      "radarr": "承認された映画はRadarrに追加され、Radarrが検索してダウンロードします。",
+      "sonarr": "承認された番組は、リクエストされたシーズンとともにSonarrに追加され、Sonarrが検索してダウンロードします。",
       "connecting": "{{name}}に接続中…",
       "asking": "{{name}}に問い合わせ中…",
       "connectToChoose": "接続すると、品質プロファイルとフォルダーを選べます。",
       "address": "アドレス",
-      "addressHint": "Pley が{{name}}に接続するアドレスです（例：{{example}}）。空欄：承認したものは手動で追加します。",
-      "forgetsKey": "アドレスなしで保存すると、API キーも消去されます。",
-      "apiKey": "API キー",
-      "apiKeyHint": "{{name}}の Settings → General → Security にあります。",
+      "addressHint": "Pleyが{{name}}に接続するアドレスです（例：{{example}}）。空欄：承認したものは手動で追加します。",
+      "forgetsKey": "アドレスなしで保存すると、APIキーも消去されます。",
+      "apiKey": "APIキー",
+      "apiKeyHint": "{{name}}のSettings → General → Securityにあります。",
       "keySaved": "保存済み",
-      "typeKey": "このアドレス用の{{name}}の API キーを入力してください。保存済みのキーは、保存したときのアドレスにしか送られません。",
+      "typeKey": "このアドレス用の{{name}}のAPIキーを入力してください。保存済みのキーは、保存したときのアドレスにしか送られません。",
       "connect": "接続",
       "qualityProfile": "品質プロファイル",
       "noneChosen": "未選択",
       "approvingFails": "選択するまで承認は失敗します。",
       "rootFolder": "ルートフォルダー",
       "minimumAvailability": "最低限の公開状況",
-      "minimumAvailabilityHint": "リクエストされた映画のリリースを Radarr が取得してよいタイミングです。",
+      "minimumAvailabilityHint": "リクエストされた映画のリリースをRadarrが取得してよいタイミングです。",
       "availability": {
         "announced": "発表済み",
         "in_cinemas": "劇場公開中",
         "released": "リリース済み"
       },
       "languageProfile": "言語プロファイル",
-      "languageProfileHint": "Sonarr 3 用です。Sonarr 4 にはありません。",
-      "sonarrFirst": "Sonarr の最初のもの",
+      "languageProfileHint": "Sonarr 3用です。Sonarr 4にはありません。",
+      "sonarrFirst": "Sonarrの最初のもの",
       "animeProfile": "アニメの品質プロファイル",
-      "animeProfileHint": "TMDB がアニメとして扱う作品用です。",
+      "animeProfileHint": "TMDBがアニメとして扱う作品用です。",
       "profileAbove": "上の品質プロファイル",
       "animeFolder": "アニメのルートフォルダー",
       "folderAbove": "上のルートフォルダー",
@@ -670,7 +670,7 @@
       "transcode": "トランスコード"
     },
     "players": {
-      "pley": "Pley アプリ",
+      "pley": "Pleyアプリ",
       "plex": "Plex API",
       "jellyfin": "Jellyfin API",
       "cast": "Google Cast",
@@ -679,11 +679,11 @@
     "pipelines": {
       "gpu": {
         "label": "GPU",
-        "title": "GPU 上でコピーなしにデコード、フィルター、エンコード"
+        "title": "GPU上でコピーなしにデコード、フィルター、エンコード"
       },
       "hybrid": {
         "label": "ハイブリッド",
-        "title": "一部 GPU、一部 CPU"
+        "title": "一部GPU、一部CPU"
       },
       "cpu": {
         "label": "CPU",
@@ -721,12 +721,12 @@
       "labelOn": "{{device}}で再生中の{{user}}の{{title}}を停止"
     },
     "preparing": "準備中…",
-    "segments": "{{ready}}/{{total}} セグメント",
+    "segments": "{{ready}}/{{total}}セグメント",
     "transcoder": {
       "title": "トランスコーダー",
       "available": "利用可能",
       "unavailable": "利用不可",
-      "managed": "Pley が管理",
+      "managed": "Pleyが管理",
       "external": "外部",
       "status": "状態",
       "version": "バージョン",
@@ -807,7 +807,7 @@
   },
   "resources": {
     "title": "リソース",
-    "pleyHint": "サーバー、トランスコーダー、それぞれの FFmpeg",
+    "pleyHint": "サーバー、トランスコーダー、それぞれのFFmpeg",
     "system": "システム",
     "summary": "{{title}}：{{values}}",
     "noReadings": "{{title}}：まだ計測値がありません",
@@ -822,12 +822,12 @@
     "inAll": "合計 {{size}}",
     "network": "ネットワーク",
     "fastest": "最高 {{speed}}",
-    "pleyNetworkHint": "Pley がアプリやブラウザーに送っているデータ",
+    "pleyNetworkHint": "Pleyがアプリやブラウザーに送っているデータ",
     "upload": "アップロード",
     "download": "ダウンロード",
     "clients": "クライアント",
     "clientCount_other": "現在{{count}}件",
-    "noClients": "Pley は現在何も送信していません。",
+    "noClients": "Pleyは現在何も送信していません。",
     "others": "その他"
   },
   "storage": {
@@ -836,7 +836,7 @@
     "removed_other": "使われていないファイルを{{count, number}}件削除しました（{{size}}）",
     "nothingToClean": "クリーンアップするものはありません",
     "damaged": "データベースが破損しています",
-    "damagedHint": "{{problem}}。Pley を停止し、pley.db とその -wal、-shm ファイルを別の場所に移して、最新のバックアップをそこにコピーしてください。",
+    "damagedHint": "{{problem}}。Pleyを停止し、pley.dbとその-wal、-shmファイルを別の場所に移して、最新のバックアップをそこにコピーしてください。",
     "pictures": "画像",
     "storedOnce_other": "{{count, number}}件（それぞれ1回だけ保存）",
     "generated": "生成されたファイル",
@@ -849,62 +849,62 @@
     "noBackups": "まだバックアップはありません。"
   },
   "plexImport": {
-    "title": "Plex からインポート",
-    "setupTitle": "Plex からの移行",
+    "title": "Plexからインポート",
+    "setupTitle": "Plexからの移行",
     "stepOf": "ステップ {{step}}/{{total}}",
     "signIn": {
-      "title": "Plex でサインイン",
-      "description": "Pley は Plex 自身のサインインを通じて Plex サーバーを読み取ります。許可したものだけを見て、インポートが終われば何も保持しません。",
-      "button": "Plex でサインイン",
-      "waiting": "Plex を待っています…",
+      "title": "Plexでサインイン",
+      "description": "PleyはPlex自身のサインインを通じてPlexサーバーを読み取ります。許可したものだけを見て、インポートが終われば何も保持しません。",
+      "button": "Plexでサインイン",
+      "waiting": "Plexを待っています…",
       "noWindow": "ウィンドウが開きませんか？",
-      "openPage": "Plex のサインインページを開く",
-      "expired": "Plex のサインインページの有効期限が切れました。もう一度サインインしてください。",
+      "openPage": "Plexのサインインページを開く",
+      "expired": "Plexのサインインページの有効期限が切れました。もう一度サインインしてください。",
       "again": "もう一度サインイン",
-      "withToken": "代わりに Plex トークンを使う",
-      "token": "Plex トークン",
-      "tokenHint": "別の方法でサインインするサーバー用です。Pley はサインインの情報と一緒にこれも消去します。",
+      "withToken": "代わりにPlexトークンを使う",
+      "token": "Plexトークン",
+      "tokenHint": "別の方法でサインインするサーバー用です。Pleyはサインインの情報と一緒にこれも消去します。",
       "useToken": "このトークンを使う"
     },
     "server": {
       "title": "どのサーバーですか？",
-      "description": "あなたのアカウントが所有する Plex サーバーです。",
-      "none": "この Plex アカウントは Plex サーバーを所有していません。サーバーを所有するアカウントでサインインしてください。",
-      "sharedOnly": "このアカウントが開ける Plex サーバーは他の人のものです（{{servers}}）。全員の視聴履歴とホームの制限を移行できるのは、サーバーを所有するアカウントだけなので、そのアカウントでサインインしてください。Plex のページですぐにサインインされてしまう場合は、先にそのアカウントに切り替えてください。",
+      "description": "あなたのアカウントが所有するPlexサーバーです。",
+      "none": "このPlexアカウントはPlexサーバーを所有していません。サーバーを所有するアカウントでサインインしてください。",
+      "sharedOnly": "このアカウントが開けるPlexサーバーは他の人のものです（{{servers}}）。全員の視聴履歴とホームの制限を移行できるのは、サーバーを所有するアカウントだけなので、そのアカウントでサインインしてください。Plexのページですぐにサインインされてしまう場合は、先にそのアカウントに切り替えてください。",
       "otherAccount": "別のアカウントでサインイン",
-      "finding": "Plex サーバーを探しています…",
+      "finding": "Plexサーバーを探しています…",
       "connecting": "{{name}}に接続中…",
-      "version": "バージョン {{version}}",
+      "version": "バージョン{{version}}",
       "address": "またはアドレス",
-      "addressHint": "Plex が示すアドレスで Pley がサーバーに接続できない場合に入力します。"
+      "addressHint": "Plexが示すアドレスでPleyがサーバーに接続できない場合に入力します。"
     },
     "plan": {
-      "reading": "Plex のライブラリを読み取っています…",
-      "couldntRead": "Pley は Plex サーバーを読み取れませんでした"
+      "reading": "Plexのライブラリを読み取っています…",
+      "couldntRead": "PleyはPlexサーバーを読み取れませんでした"
     },
     "libraries": {
       "title": "{{server}}のライブラリ",
       "description": "移行するライブラリを選んでください。",
       "none": "このサーバーには映画、番組、音楽のライブラリがありません。",
       "status": {
-        "matched": "Pley にあり",
+        "matched": "Pleyにあり",
         "unsure": "要確認",
-        "not_in_pley": "Pley にない"
+        "not_in_pley": "Pleyにない"
       },
       "folders_other": "{{count, number}}個のフォルダー",
-      "plexSees": "Plex では <path>{{folder}}</path> です。Pley ではどこにありますか？",
-      "browseFor": "Pley で{{folder}}がある場所を参照",
-      "unsureHint": "一部のファイルがこのライブラリにないため、それらについて Plex が持つ情報は移行されません。",
+      "plexSees": "Plexでは <path>{{folder}}</path> です。Pleyではどこにありますか？",
+      "browseFor": "Pleyで{{folder}}がある場所を参照",
+      "unsureHint": "一部のファイルがこのライブラリにないため、それらについてPlexが持つ情報は移行されません。",
       "problem": {
-        "no_folders": "少なくとも1つのフォルダーについて、Pley での場所を指定してください。"
+        "no_folders": "少なくとも1つのフォルダーについて、Pleyでの場所を指定してください。"
       },
       "pickOne": "移行するライブラリを1つ以上選んでください。",
       "goesInto": "移行先：<name>{{name}}</name>",
       "bring": "{{name}}を移行",
       "check": {
-        "found": "Plex のファイルはここにあります",
-        "none_found": "Plex のファイルはここに1つもありません",
-        "missing": "Pley はこのフォルダーを開けません"
+        "found": "Plexのファイルはここにあります",
+        "none_found": "Plexのファイルはここに1つもありません",
+        "missing": "Pleyはこのフォルダーを開けません"
       },
       "size": {
         "movies_other": "{{count, number}}本の映画",
@@ -916,34 +916,34 @@
     },
     "people": {
       "title": "移行するユーザー",
-      "description": "Plex ホームの各メンバーは、視聴したものと Plex で設定された制限とともに、プロフィールになります。",
+      "description": "Plexホームの各メンバーは、視聴したものとPlexで設定された制限とともに、プロフィールになります。",
       "you": "あなたのアカウント：あなたとして移行",
       "found": "以前のインポートで作成したプロフィール",
       "newProfile": "新しいプロフィール",
       "bring": "{{name}}を移行",
-      "hasPin": "Plex の PIN あり",
+      "hasPin": "PlexのPINあり",
       "noLimits": "制限なし：すべて見られます。",
       "anyAge": "全年齢",
       "showLabel": "常に表示：{{label}}",
       "hideLabel": "常に非表示：{{label}}",
       "leftOver_other": "プロフィールに保存できるラベルは120文字以内で50件までです。次のラベルは除外されます：{{labels}}",
-      "notKept": "Pley は Plex の次のルールを保持できないため、代わりにより多くを非表示にします：",
-      "pin": "Plex の PIN",
-      "pinHint": "すでに PIN がない限り、Pley のプロフィールにも同じ PIN が設定されます。空欄の場合は、あなたが設定するまで PIN はありません。"
+      "notKept": "PleyはPlexの次のルールを保持できないため、代わりにより多くを非表示にします：",
+      "pin": "PlexのPIN",
+      "pinHint": "すでにPINがない限り、Pleyのプロフィールにも同じPINが設定されます。空欄の場合は、あなたが設定するまでPINはありません。"
     },
     "bring": {
       "title": "移行するもの",
-      "description": "ライブラリとユーザーは、どれを選んでも移行されます。Pley で一から始めたいものはオフにしてください。",
+      "description": "ライブラリとユーザーは、どれを選んでも移行されます。Pleyで一から始めたいものはオフにしてください。",
       "watchHistory": "視聴履歴",
       "watchHistoryHint": "視聴済みの作品、再開位置、評価、すべての再生記録。",
       "collections": "コレクションとプレイリスト",
-      "collectionsHint": "コレクションをその順序とラベルとともに、また各ユーザーのプレイリストを移行します。スマートコレクションは Pley がルールを再現できる場合に移行されますが、スマートプレイリストは移行されません。",
+      "collectionsHint": "コレクションをその順序とラベルとともに、また各ユーザーのプレイリストを移行します。スマートコレクションはPleyがルールを再現できる場合に移行されますが、スマートプレイリストは移行されません。",
       "edits": "マッチと編集",
-      "editsHint": "Plex でのマッチどおりにタイトルをマッチし、Plex で編集した項目は Pley での編集として移行します。Kometa は設定した項目をロックするので、その変更も移行されます。",
+      "editsHint": "Plexでのマッチどおりにタイトルをマッチし、Plexで編集した項目はPleyでの編集として移行します。Kometaは設定した項目をロックするので、その変更も移行されます。",
       "start": "インポートを開始"
     },
     "progress": {
-      "title": "Plex からインポート中",
+      "title": "Plexからインポート中",
       "description": "大きなサーバーでは時間がかかることがあります。この画面を閉じても、インポートは続きます。",
       "starting": "開始しています…",
       "scan": {
@@ -954,7 +954,7 @@
       "steps": {
         "scanning": "新しいライブラリをスキャン中",
         "profiles": "プロフィールを作成中",
-        "matching": "Plex のタイトルを Pley で検索中",
+        "matching": "PlexのタイトルをPleyで検索中",
         "labels": "ラベルと追加日を移行中",
         "watch_state": "全員の視聴状況を移行中",
         "history": "全員の再生記録を移行中",
@@ -962,13 +962,13 @@
         "collections": "コレクションを移行中",
         "playlists": "プレイリストを移行中",
         "fetching": "ポスターと詳細を取得中",
-        "matching_again": "残りの Plex のタイトルを検索中"
+        "matching_again": "残りのPlexのタイトルを検索中"
       },
       "stop": "インポートを停止",
       "stopTitle": "インポートを停止しますか？",
-      "stopMessage": "すでに移行したものは残ります。Pley は Plex のサインイン情報も消去するため、もう一度インポートするときはサインインから始めます。",
-      "inTitle": "Plex のデータが移行されました",
-      "inDescription": "全員の視聴状況が Pley に移行されました。現在ポスターと詳細を取得しており、その後残りの Plex のタイトルを探します。今すぐ視聴を始められます。レポートは設定 › ライブラリの「Plex からインポート」に表示されます。",
+      "stopMessage": "すでに移行したものは残ります。PleyはPlexのサインイン情報も消去するため、もう一度インポートするときはサインインから始めます。",
+      "inTitle": "Plexのデータが移行されました",
+      "inDescription": "全員の視聴状況がPleyに移行されました。現在ポスターと詳細を取得しており、その後残りのPlexのタイトルを探します。今すぐ視聴を始められます。レポートは設定 › ライブラリの「Plexからインポート」に表示されます。",
       "counts": {
         "profiles_other": "{{count, number}}件のプロフィール",
         "edits_other": "{{count, number}}件の編集"
@@ -977,15 +977,15 @@
       "library": {
         "walking": "ファイルを検索中",
         "probing": "ファイルを読み取り中",
-        "matching": "Plex のタイトルを検索中"
+        "matching": "Plexのタイトルを検索中"
       }
     },
     "report": {
-      "done": "Plex のライブラリが Pley に移行されました",
+      "done": "PlexのライブラリがPleyに移行されました",
       "failed": "インポートに失敗しました",
       "cancelled": "インポートを停止しました",
       "lost": "インポートが中断されました",
-      "lostHint": "実行中に Pley が再起動したため、レポートはありません。それまでに移行したものは残ります。もう一度インポートすると、残りが重複なしで移行されます。まだ Plex のラベルを待っているライブラリは、設定 › ライブラリに表示されます。",
+      "lostHint": "実行中にPleyが再起動したため、レポートはありません。それまでに移行したものは残ります。もう一度インポートすると、残りが重複なしで移行されます。まだPlexのラベルを待っているライブラリは、設定 › ライブラリに表示されます。",
       "doneHint": "移行された内容です。あとでもう一度インポートすると、新しいものが重複なしで移行されます。",
       "partHint": "停止するまでに移行したものは残ります。もう一度インポートすると、残りが重複なしで移行されます。",
       "took": "所要時間：{{time}}",
@@ -999,31 +999,31 @@
       "missedTitles": "見つからなかったもの",
       "people": "ユーザー",
       "profileCreated": "新しいプロフィール",
-      "pinKept": "Plex の PIN",
-      "pinNone": "Plex では PIN がありましたが、Pley では PIN がありません。設定 › ユーザーでプロフィールに PIN を設定できます。",
+      "pinKept": "PlexのPIN",
+      "pinNone": "PlexではPINがありましたが、PleyではPINがありません。設定 › ユーザーでプロフィールにPINを設定できます。",
       "watched_other": "{{count, number}}件視聴済み",
       "resumed_other": "{{count, number}}件再開可能",
       "rated_other": "{{count, number}}件評価済み",
       "plays_other": "{{count, number}}回再生",
       "skipped": {
-        "pin_needed": "移行されませんでした：Plex が PIN を求めました。",
-        "refused": "移行されませんでした：Plex がこのユーザーとしての Pley の接続を許可しませんでした。",
-        "no_access": "移行されませんでした：このユーザーはこの Plex サーバーを開けません。"
+        "pin_needed": "移行されませんでした：PlexがPINを求めました。",
+        "refused": "移行されませんでした：PlexがこのユーザーとしてのPleyの接続を許可しませんでした。",
+        "no_access": "移行されませんでした：このユーザーはこのPlexサーバーを開けません。"
       },
-      "incomplete": "Plex が一部のリストを拒否したため、視聴したものの一部は移行されませんでした。",
-      "playlistsIncomplete": "Plex が一部のプレイリストを拒否したため、すべては移行されませんでした。",
-      "notKept": "Pley が保持できなかったルール。代わりにより多くを非表示にします：",
-      "notKeptOwnLimit": "Pley が保持できなかったルール。プロフィールは Pley での年齢制限をそのまま使います：",
-      "closed_other": "{{libraries}}はこのプロフィールには開かれません。Plex で共有されていた以上のものが含まれているためです。設定 › ユーザーで開けるようにできます。",
-      "labelsPending": "まだ Plex のラベルを待っているため、「常に非表示」のラベルがあるプロフィールにはこのライブラリが表示されません。このライブラリをもう一度インポートするとラベルが移行されます。または、設定 › ライブラリで今すぐ表示できます。",
-      "missedUnlabelled": "Pley が見つけられなかったタイトルには Plex のラベルがないため、このプロフィールの「常に非表示」のラベルでは非表示になりません。",
-      "matchesFixed_other": "{{count, number}}件のタイトルを Plex と同じくマッチ",
+      "incomplete": "Plexが一部のリストを拒否したため、視聴したものの一部は移行されませんでした。",
+      "playlistsIncomplete": "Plexが一部のプレイリストを拒否したため、すべては移行されませんでした。",
+      "notKept": "Pleyが保持できなかったルール。代わりにより多くを非表示にします：",
+      "notKeptOwnLimit": "Pleyが保持できなかったルール。プロフィールはPleyでの年齢制限をそのまま使います：",
+      "closed_other": "{{libraries}}はこのプロフィールには開かれません。Plexで共有されていた以上のものが含まれているためです。設定 › ユーザーで開けるようにできます。",
+      "labelsPending": "まだPlexのラベルを待っているため、「常に非表示」のラベルがあるプロフィールにはこのライブラリが表示されません。このライブラリをもう一度インポートするとラベルが移行されます。または、設定 › ライブラリで今すぐ表示できます。",
+      "missedUnlabelled": "Pleyが見つけられなかったタイトルにはPlexのラベルがないため、このプロフィールの「常に非表示」のラベルでは非表示になりません。",
+      "matchesFixed_other": "{{count, number}}件のタイトルをPlexと同じくマッチ",
       "collectionsMade_other": "{{count, number}}件のコレクションを作成",
       "collectionItems_other": "{{count, number}}件のタイトルをコレクションに追加",
       "smartLeft_other": "{{count, number}}件のスマートコレクションとプレイリストは移行されませんでした",
       "playlists_other": "{{count, number}}件のプレイリスト",
-      "edits": "Plex での編集",
-      "editsHint": "Kometa などのツールは設定した項目をロックするため、ほとんどのタイトルで編集されている項目は、そうしたツールによるものと考えられます。",
+      "edits": "Plexでの編集",
+      "editsHint": "Kometaなどのツールは設定した項目をロックするため、ほとんどのタイトルで編集されている項目は、そうしたツールによるものと考えられます。",
       "fields": {
         "title": "タイトル",
         "sort_title": "並べ替え用タイトル",
@@ -1039,28 +1039,28 @@
     },
     "startWatching": "視聴を始める",
     "status": {
-      "fillingIn": "Pley が取得するにつれて、タイトルに詳細とポスターが表示されます。",
-      "running": "Plex からインポート中：{{step}}",
-      "runningStep": "Plex からインポート中、ステップ {{at}}/{{steps}}：{{step}}",
-      "runningAt": "Plex からインポート中、ステップ {{at}}/{{steps}}",
+      "fillingIn": "Pleyが取得するにつれて、タイトルに詳細とポスターが表示されます。",
+      "running": "Plexからインポート中：{{step}}",
+      "runningStep": "Plexからインポート中、ステップ {{at}}/{{steps}}：{{step}}",
+      "runningAt": "Plexからインポート中、ステップ {{at}}/{{steps}}",
       "overall": "インポート全体",
       "count": "{{done}} / {{total}}",
-      "done": "{{date}}に Plex からインポートしました",
-      "failed": "{{date}}の Plex からのインポートは失敗しました",
-      "cancelled": "{{date}}の Plex からのインポートは停止されました",
-      "interrupted": "{{date}}に開始した Plex からのインポートは、Pley の再起動で中断されました",
+      "done": "{{date}}にPlexからインポートしました",
+      "failed": "{{date}}のPlexからのインポートは失敗しました",
+      "cancelled": "{{date}}のPlexからのインポートは停止されました",
+      "interrupted": "{{date}}に開始したPlexからのインポートは、Pleyの再起動で中断されました",
       "showSteps": "ステップを表示",
       "hideSteps": "ステップを隠す",
       "report": "移行された内容を表示"
     }
   },
   "castDevices": {
-    "label": "Google Cast と AirPlay のデバイスにキャスト",
-    "hint": "家族の「他のデバイスで再生」に、サーバーのネットワーク上の Chromecast、Google TV、Apple TV などの Google Cast と AirPlay のデバイスが表示され、Pley がそこで再生します。オフの場合、Pley はそれらを探しません。"
+    "label": "Google CastとAirPlayのデバイスにキャスト",
+    "hint": "家族の「他のデバイスで再生」に、サーバーのネットワーク上のChromecast、Google TV、Apple TVなどのGoogle CastとAirPlayのデバイスが表示され、Pleyがそこで再生します。オフの場合、Pleyはそれらを探しません。"
   },
   "airplay": {
-    "title": "AirPlay デバイス",
-    "description": "サーバーはこれらのデバイスとペアリングしています。削除すると、次にキャストするときに再びコードを求められます。デバイス側の一覧からも Pley を削除してください。",
+    "title": "AirPlayデバイス",
+    "description": "サーバーはこれらのデバイスとペアリングしています。削除すると、次にキャストするときに再びコードを求められます。デバイス側の一覧からもPleyを削除してください。",
     "pairedBy": "{{date}}に{{name}}がペアリング",
     "paired": "{{date}}にペアリング",
     "forget": "{{device}}を削除",

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="admin_dashboard_now_playing">再生中</string>
-    <string name="admin_dashboard_nobody_watching">現在、視聴している人はいません。</string>
+    <string name="admin_dashboard_nobody_watching">現在、誰も視聴していません。</string>
     <string name="admin_dashboard_stale_title">更新が止まっています。この数値は%1$s時点のものです</string>
     <string name="admin_dashboard_stale_text">サーバーが応答すると再び更新されます。</string>
     <string name="admin_dashboard_method_direct">ダイレクト再生</string>
@@ -11,11 +11,11 @@
     <string name="admin_dashboard_player_plex">Plex API</string>
     <string name="admin_dashboard_player_jellyfin">Jellyfin API</string>
     <string name="admin_dashboard_state_playing">再生中</string>
-    <string name="admin_dashboard_state_paused">一時停止</string>
+    <string name="admin_dashboard_state_paused">一時停止中</string>
     <string name="admin_dashboard_state_buffering">バッファリング中</string>
     <string name="admin_dashboard_state_stopped">停止</string>
     <string name="admin_dashboard_pipeline_gpu">GPU</string>
-    <string name="admin_dashboard_pipeline_gpu_title">コピーなしでGPU上でデコード、フィルター、エンコード</string>
+    <string name="admin_dashboard_pipeline_gpu_title">GPU上でコピーなしにデコード、フィルター、エンコード</string>
     <string name="admin_dashboard_pipeline_hybrid">ハイブリッド</string>
     <string name="admin_dashboard_pipeline_hybrid_title">一部GPU、一部CPU</string>
     <string name="admin_dashboard_pipeline_cpu">CPU</string>
@@ -27,12 +27,12 @@
     <string name="admin_dashboard_job_idle">待機中</string>
     <string name="admin_dashboard_job_finished">完了</string>
     <string name="admin_dashboard_job_failed">失敗</string>
-    <string name="admin_dashboard_waits_playing">何かを再生中は待機</string>
-    <string name="admin_dashboard_waits_busy">ほかのプログラムがプロセッサーを使用中は待機</string>
-    <string name="admin_dashboard_waits_auto">すぐに視聴されそうなものを先に、残りは空いている時間帯に</string>
-    <string name="admin_dashboard_waits_auto_from">すぐに視聴されそうなものを先に、残りは空いている時間帯に（%1$sから）</string>
-    <string name="admin_dashboard_waits_hours">指定の時間帯まで待機</string>
-    <string name="admin_dashboard_waits_hours_from">指定の時間帯まで待機（%1$sから）</string>
+    <string name="admin_dashboard_waits_playing">何かを再生している間は待機</string>
+    <string name="admin_dashboard_waits_busy">他のプログラムがプロセッサーを使っている間は待機</string>
+    <string name="admin_dashboard_waits_auto">すぐに視聴されそうなものを優先し、残りは視聴の少ない時間帯に処理</string>
+    <string name="admin_dashboard_waits_auto_from">すぐに視聴されそうなものを優先し、残りは視聴の少ない時間帯に処理（%1$sから）</string>
+    <string name="admin_dashboard_waits_hours">指定した時間帯を待機</string>
+    <string name="admin_dashboard_waits_hours_from">指定した時間帯を待機（%1$sから）</string>
     <string name="admin_dashboard_stop_title">再生を停止</string>
     <string name="admin_dashboard_stopped">再生を停止しました</string>
     <string name="admin_dashboard_stop">停止</string>
@@ -43,7 +43,7 @@
     <string name="admin_dashboard_stop_label_on">%3$sで再生中の%2$sの%1$sを停止</string>
     <string name="admin_dashboard_preparing">準備中…</string>
     <string name="admin_dashboard_segments" tools:ignore="PluralsCandidate">%1$s/%2$sセグメント</string>
-    <string name="admin_dashboard_size">サイズ %1$d / %2$d</string>
+    <string name="admin_dashboard_size">サイズ %1$d/%2$d</string>
     <string name="admin_dashboard_transcoder">トランスコーダー</string>
     <string name="admin_dashboard_available">利用可能</string>
     <string name="admin_dashboard_unavailable">利用不可</string>
@@ -62,19 +62,19 @@
     <string name="admin_dashboard_supported">対応</string>
     <string name="admin_dashboard_not_supported">非対応</string>
     <string name="admin_dashboard_jobs">ジョブ</string>
-    <string name="admin_dashboard_job_count" tools:ignore="PluralsCandidate">実行中%1$d / 最大%2$d</string>
+    <string name="admin_dashboard_job_count" tools:ignore="PluralsCandidate">実行中 %1$d / 最大 %2$d</string>
     <string name="admin_dashboard_transcoder_unavailable">トランスコーダーの状態を取得できません：%1$s</string>
     <string name="admin_dashboard_none">なし</string>
-    <string name="admin_dashboard_no_jobs">現在、トランスコードのジョブはありません。</string>
+    <string name="admin_dashboard_no_jobs">現在トランスコードのジョブはありません。</string>
     <string name="admin_dashboard_job_video">映像</string>
     <string name="admin_dashboard_job_audio">音声</string>
     <string name="admin_dashboard_job_codecs">エンコーダー / デコーダー</string>
-    <string name="admin_dashboard_job_tone_map">トーンマップ</string>
+    <string name="admin_dashboard_job_tone_map">トーンマッピング</string>
     <string name="admin_dashboard_job_speed">速度</string>
     <string name="admin_dashboard_job_fps">FPS</string>
     <string name="admin_dashboard_job_segments">セグメント</string>
     <plurals name="admin_dashboard_restarts">
-        <item quantity="other">再起動%1$d回</item>
+        <item quantity="other">%1$d回再起動</item>
     </plurals>
     <string name="admin_dashboard_burn_in">字幕の焼き込み</string>
     <string name="admin_dashboard_copied">%1$s（コピー）</string>
@@ -83,25 +83,25 @@
     <plurals name="admin_dashboard_created">
         <item quantity="other">%1$s件作成</item>
     </plurals>
-    <string name="admin_dashboard_hw_sessions">HWセッション</string>
+    <string name="admin_dashboard_hw_sessions">ハードウェアセッション</string>
     <string name="admin_dashboard_segments_served">配信したセグメント</string>
     <plurals name="admin_dashboard_produced">
-        <item quantity="other">%1$s件生成</item>
+        <item quantity="other">%1$s件作成</item>
     </plurals>
     <string name="admin_dashboard_data_served">配信したデータ</string>
     <string name="admin_dashboard_on_disk">ディスク上 %1$s</string>
     <string name="admin_dashboard_probes">プローブ</string>
     <string name="admin_dashboard_average">平均 %1$d ms</string>
     <string name="admin_dashboard_failures">失敗</string>
-    <string name="admin_dashboard_thumbs_and_subs">サムネイル%1$s件 · 字幕%2$s件</string>
+    <string name="admin_dashboard_thumbs_and_subs">サムネイル %1$s · 字幕 %2$s</string>
     <string name="admin_dashboard_recently_played">最近再生</string>
-    <string name="admin_dashboard_nothing_played">最後まで再生されたものはまだありません。</string>
-    <string name="admin_dashboard_show_more">さらに表示</string>
+    <string name="admin_dashboard_nothing_played">まだ最後まで再生されたものはありません。</string>
+    <string name="admin_dashboard_show_more">もっと見る</string>
     <string name="admin_dashboard_remove">%1$sを履歴から削除</string>
     <string name="admin_dashboard_library_scans">ライブラリのスキャン</string>
     <string name="admin_dashboard_scan_queued">待機中</string>
     <string name="admin_dashboard_scan_walking">ファイルを検索中</string>
-    <string name="admin_dashboard_scan_probing">メディアを解析中</string>
+    <string name="admin_dashboard_scan_probing">メディアを分析中</string>
     <string name="admin_dashboard_scan_metadata">メタデータを取得中</string>
     <string name="admin_dashboard_scan_done">完了</string>
     <string name="admin_dashboard_finding_markers">オープニングとクレジットを検出中</string>
@@ -120,19 +120,19 @@
     <string name="admin_dashboard_uptime">稼働時間</string>
     <string name="admin_dashboard_data_directory">データディレクトリ</string>
     <string name="admin_dashboard_movies">映画</string>
-    <string name="admin_dashboard_shows">番組</string>
+    <string name="admin_dashboard_shows">テレビ番組</string>
     <plurals name="admin_dashboard_episodes">
         <item quantity="other">%1$s話</item>
     </plurals>
     <string name="admin_dashboard_artists">アーティスト</string>
     <plurals name="admin_dashboard_albums">
-        <item quantity="other">アルバム%1$s枚</item>
+        <item quantity="other">%1$s枚のアルバム</item>
     </plurals>
     <string name="admin_dashboard_tracks">トラック</string>
     <string name="admin_dashboard_files">ファイル</string>
     <string name="admin_dashboard_users">ユーザー</string>
     <plurals name="admin_dashboard_libraries">
-        <item quantity="other">ライブラリ%1$s個</item>
+        <item quantity="other">%1$s件のライブラリ</item>
     </plurals>
     <string name="admin_dashboard_resources">リソース</string>
     <string name="admin_dashboard_pley_hint">サーバー、トランスコーダー、それぞれのFFmpeg</string>
@@ -145,7 +145,7 @@
     <string name="admin_dashboard_unmeasurable">このシステムではプロセッサーとメモリーを計測できません。</string>
     <string name="admin_dashboard_cpu">CPU</string>
     <plurals name="admin_dashboard_processors">
-        <item quantity="other">プロセッサー%1$d個</item>
+        <item quantity="other">%1$dプロセッサー</item>
     </plurals>
     <string name="admin_dashboard_memory">メモリー</string>
     <string name="admin_dashboard_in_all">合計 %1$s</string>
@@ -154,19 +154,19 @@
     <string name="admin_dashboard_clean_up_title">ストレージをクリーンアップしますか？</string>
     <string name="admin_dashboard_clean_up_body">使われなくなった画像とシークプレビュー、古いキャッシュファイルを削除します。</string>
     <plurals name="admin_dashboard_removed">
-        <item quantity="other">未使用のファイル%1$s件（%2$s）を削除しました</item>
+        <item quantity="other">使われていないファイルを%1$s件削除しました（%2$s）</item>
     </plurals>
     <string name="admin_dashboard_nothing_to_clean">クリーンアップするものはありません</string>
     <string name="admin_dashboard_damaged">データベースが破損しています</string>
     <string name="admin_dashboard_damaged_hint">%1$s。Pleyを停止し、pley.dbとその-wal、-shmファイルを別の場所に移して、最新のバックアップをそこにコピーしてください。</string>
     <string name="admin_dashboard_pictures">画像</string>
     <plurals name="admin_dashboard_stored_once">
-        <item quantity="other">%1$s件（重複なしで保存）</item>
+        <item quantity="other">%1$s件（それぞれ1回だけ保存）</item>
     </plurals>
     <string name="admin_dashboard_generated">生成済み</string>
     <plurals name="admin_dashboard_previews_of">
-        <item quantity="other">%1$s件のファイルのプレビュー</item>
+        <item quantity="other">%1$sファイルのプレビュー</item>
     </plurals>
     <string name="admin_dashboard_cache">キャッシュ</string>
-    <string name="admin_dashboard_safe_to_delete">削除しても安全</string>
+    <string name="admin_dashboard_safe_to_delete">削除しても問題ありません</string>
 </resources>

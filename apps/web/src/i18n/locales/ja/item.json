@@ -1,5 +1,5 @@
 {
-  "loadError": "この項目を読み込めませんでした",
+  "loadError": "この作品を読み込めませんでした",
   "playTitle": "{{title}}を再生",
   "playTitleOn": "{{title}}を他のデバイスで再生…",
   "pauseTitle": "{{title}}を一時停止",
@@ -104,7 +104,7 @@
     "details": {
       "title": "詳細を編集",
       "hint": "編集した項目はロック <lock/> され、メタデータを更新しても保持されます。ロックを解除すると、次の更新で再び取得されます。",
-      "nfoHint": "隣にある NFO ファイルの項目はメタデータ取得元より優先され、ここでの編集はそれよりも優先されます。",
+      "nfoHint": "隣にあるNFOファイルの項目はメタデータ取得元より優先され、ここでの編集はそれよりも優先されます。",
       "genresPlaceholder": "ドラマ、スリラー",
       "namesPlaceholder": "1行に1人ずつ",
       "locked": "ロック中：クリックで解除",
@@ -112,7 +112,7 @@
       "ratingCountry": "国：{{country}}",
       "ratingRegion": "設定 › サーバーで指定したサーバーの国のレーティングで判断します",
       "ratingCommon": "サーバーの国にはここで使えるレーティングがないため、米国などで広く使われるレーティングで判断します",
-      "fromNfo": "NFO ファイルから",
+      "fromNfo": "NFOファイルから",
       "fields": {
         "title": "タイトル",
         "sort_title": "並べ替え用タイトル",
@@ -135,16 +135,16 @@
     },
     "match": {
       "title": "マッチを修正",
-      "byHand": "ここで手動でマッチしました。元に戻すまで、隣の NFO ファイルでこのマッチは変わりません。",
+      "byHand": "ここで手動でマッチしました。元に戻すまで、隣のNFOファイルでこのマッチは変わりません。",
       "bookByHand": "ここで手動でマッチしました。元に戻すまで、更新や本のファイルでこのマッチは変わりません。",
       "undo": "マッチの修正を元に戻す",
       "undone": "マッチの修正を元に戻しました",
       "matched": "「{{title}}」にマッチしました",
       "noMatches": "一致するものがありません。別のタイトルを試すか、年を外してください。",
       "current": "現在",
-      "bookTitle": "タイトルまたは Audible の ASIN",
+      "bookTitle": "タイトルまたはAudibleのASIN",
       "author": "著者",
-      "noBookMatches": "一致するものがありません。別のタイトルを試すか、著者を外すか、本の ASIN を入力してください。",
+      "noBookMatches": "一致するものがありません。別のタイトルを試すか、著者を外すか、本のASINを入力してください。",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
     },
@@ -161,8 +161,8 @@
       "upload": "画像をアップロード…",
       "uploading": "アップロード中…",
       "loadError": "{{error}} 画像のアップロードは引き続きできます。",
-      "none": "TMDB にはこの項目の他のアートワークがありません。",
-      "noCovers": "Open Library と Audible にはこの本のカバーがありません。別の本にマッチしている場合は、先にマッチを修正してください。"
+      "none": "TMDBにはこの項目の他のアートワークがありません。",
+      "noCovers": "Open LibraryとAudibleにはこの本のカバーがありません。別の本にマッチしている場合は、先にマッチを修正してください。"
     }
   },
   "request": {
@@ -194,7 +194,7 @@
     },
     "fps": "{{value}} fps",
     "bitDepth": "{{depth}}ビット",
-    "dvLevel": "DV レベル {{level}}",
+    "dvLevel": "DVレベル {{level}}",
     "imageBased": "画像ベース",
     "text": "テキスト",
     "external": "外部",
@@ -239,7 +239,7 @@
     "emptyMovies": "このコレクションにはまだ何もありません。映画のページから、またはポスターを右クリックして追加してください。",
     "emptyShows": "このコレクションにはまだ何もありません。番組のページから、またはポスターを右クリックして追加してください。",
     "deleteTitle": "コレクションを削除しますか？",
-    "deleteAutomatic": "「{{title}}」は TMDB をもとに作成されています。これらの映画のメタデータを次に更新すると、再び作成されます。",
+    "deleteAutomatic": "「{{title}}」はTMDBをもとに作成されています。これらの映画のメタデータを次に更新すると、再び作成されます。",
     "deleteMovies": "「{{title}}」を削除します。中の映画はライブラリに残ります。",
     "deleteShows": "「{{title}}」を削除します。中の番組はライブラリに残ります。",
     "deleted": "コレクションを削除しました",
@@ -253,7 +253,7 @@
     "title": "タイトル",
     "summary": "説明",
     "order": "並び順",
-    "orderHint": "ここで変更したタイトルや説明は、TMDB のメタデータを更新しても保持されます。",
+    "orderHint": "ここで変更したタイトルや説明は、TMDBのメタデータを更新しても保持されます。",
     "sorts": {
       "release": "公開日",
       "title": "タイトル",
@@ -272,7 +272,7 @@
     "customHint": "このコレクションのポスターとして使う画像をアップロードします。",
     "customHas": "このコレクションはアップロードした画像を使っています。別の画像をアップロードすると置き換わります。",
     "postersHint": "最初の4枚までのポスターを並べて表示します。1枚だけの場合はそのポスターを表示します。",
-    "postersTmdb": "TMDB のこのコレクションのポスター。TMDB にない場合は最初のポスターを使います。",
+    "postersTmdb": "TMDBのこのコレクションのポスター。TMDBにない場合は最初のポスターを使います。",
     "postersIconHint": "最初の4枚のポスターを並べ、下部の色付きの帯にアイコンを表示します。",
     "colorHint": "専用の色の上にアイコンを表示します。",
     "color": "色",
@@ -332,8 +332,8 @@
   "collections": {
     "loadError": "コレクションを読み込めませんでした",
     "empty": "まだコレクションがありません",
-    "moviesHint": "同じ TMDB コレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
-    "moviesHintAdmin": "同じ TMDB コレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。独自のコレクションも作成できます。",
+    "moviesHint": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
+    "moviesHintAdmin": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。独自のコレクションも作成できます。",
     "showsHintAdmin": "番組を独自のコレクションにまとめられます。",
     "noneHere": "このライブラリにはまだコレクションがありません。",
     "type": "種類",
@@ -341,7 +341,7 @@
       "all": "すべての種類",
       "manual": "手動で作成",
       "smart": "スマート",
-      "tmdb": "TMDB から"
+      "tmdb": "TMDBから"
     },
     "category": "カテゴリー",
     "allCategories": "すべてのカテゴリー",
@@ -391,7 +391,7 @@
     "upTo": "{{part}}まで",
     "parts": "パート",
     "chapters": "チャプター",
-    "heard": "聴き終わりました",
+    "heard": "聴き終わり",
     "markListened": "聴いたことにする",
     "markUnlistened": "未聴にする",
     "listened": "聴いた",
@@ -412,7 +412,7 @@
     "moveDown": "{{title}}を下へ移動",
     "moved": "{{title}}を{{total}}件中{{position}}番目に移動しました",
     "fromLabel": "ラベル「{{label}}」から",
-    "pleys": "Pley の既定",
+    "pleys": "Pleyの既定",
     "taken": "この名前は別のカテゴリーで使われています。"
   },
   "rows": {
@@ -423,9 +423,9 @@
     "moved": "{{title}}を{{total}}件中{{position}}番目に移動しました",
     "recommendedTitle": "おすすめの行",
     "recommendedHint": "このライブラリの「おすすめ」タブで、「視聴中の作品」の後に全員に表示されるコレクションの行です。",
-    "restore": "Pley の既定に戻す",
+    "restore": "Pleyの既定に戻す",
     "restored_other": "{{count, number}}件のコレクションを戻しました",
-    "nothingToRestore": "戻すものはありません。Pley のコレクションはすべてあります",
+    "nothingToRestore": "戻すものはありません。Pleyのコレクションはすべてあります",
     "noRows": "まだ行がありません。",
     "add": "行を追加",
     "pick": "コレクションを選択",

@@ -2,7 +2,7 @@
 <resources>
     <string name="player_back">戻る</string>
     <string name="player_pip">ピクチャー・イン・ピクチャー</string>
-    <string name="player_settings">再生設定</string>
+    <string name="player_settings">再生の設定</string>
 
     <string name="player_play">再生</string>
     <string name="player_pause">一時停止</string>
@@ -44,7 +44,7 @@
     <string name="player_next_in">%1$d秒後に次へ</string>
     <string name="player_cancel">キャンセル</string>
 
-    <string name="player_error_title">この項目は再生できません</string>
+    <string name="player_error_title">この作品を再生できません</string>
     <string name="player_offline_title">サーバーに接続できません</string>
     <string name="player_try_again">再試行</string>
     <string name="player_play_original">オリジナルで再生</string>
@@ -63,7 +63,7 @@
     <string name="player_background_none">なし</string>
     <string name="player_background_box">暗いボックス</string>
     <string name="player_none">なし</string>
-    <string name="player_default">デフォルト</string>
+    <string name="player_default">既定</string>
     <string name="player_details_device">このデバイス</string>
     <string name="player_details_decoder">デコーダー</string>
     <string name="player_details_hardware">%1$s（ハードウェア）</string>
@@ -71,7 +71,7 @@
     <string name="player_details_picture">映像</string>
     <string name="player_details_frame_rate">%1$s fps</string>
     <string name="player_details_display">ディスプレイ</string>
-    <string name="player_details_dropped">ドロップしたフレーム</string>
+    <string name="player_details_dropped">ドロップフレーム</string>
     <string name="player_details_dropped_of">%2$d中%1$d</string>
     <string name="player_details_audio_out">音声出力</string>
     <plurals name="player_details_channels">

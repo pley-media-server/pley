@@ -16,17 +16,17 @@
     "loading": "読み込み中…",
     "noAlbums": "アルバムが見つかりません。",
     "noTracks": "トラックが見つかりません",
-    "nothingToPlay": "トラックがないため、再生できません。",
+    "nothingToPlay": "再生するものがありません。トラックがありません。",
     "artistNotFound": "アーティストが見つかりません",
     "albumNotFound": "アルバムが見つかりません",
-    "notFoundBody": "削除されたか、このプロフィールからは見られない可能性があります。",
+    "notFoundBody": "削除されたか、このプロフィールでは表示できない可能性があります。",
     "offline": "サーバーに接続できません",
     "artistFailed": "このアーティストを読み込めませんでした",
     "albumFailed": "このアルバムを読み込めませんでした",
     "disc": "ディスク{{number}}"
   },
   "count": {
-    "albums_other": "アルバム{{count, number}}枚",
+    "albums_other": "{{count, number}}枚のアルバム",
     "tracks_other": "{{count, number}}曲"
   },
   "nowPlaying": {

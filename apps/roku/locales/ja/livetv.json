@@ -14,7 +14,7 @@
     "moreGroups": "その他のグループ",
     "noGroup": "グループなし",
     "region_other": "{{region}}  ·  {{count, number}}グループ",
-    "resultsFor": "「{{search}}」の結果"
+    "resultsFor": "「{{search}}」の検索結果"
   },
   "search": {
     "rail": "検索",
@@ -28,9 +28,9 @@
   },
   "page": {
     "notOpen": "このアカウントはライブTVを利用できません。",
-    "notOpenHint": "管理者がWebの「設定 → ライブTV」で利用を許可できます。",
+    "notOpenHint": "管理者がウェブの「設定 → ライブTV」で利用を許可できます。",
     "noChannels": "チャンネルはまだありません。",
-    "noChannelsHint": "管理者がWebの「設定 → ライブTV」でIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。",
+    "noChannelsHint": "管理者がウェブの「設定 → ライブTV」でIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。",
     "loadingGuide": "番組表を読み込み中…",
     "channelCount_other": "{{count, number}}チャンネル",
     "noMatch": "名前、番号、放送中の番組に「{{search}}」を含むチャンネルはありません。",
@@ -40,9 +40,9 @@
     "guideHint": "OK：視聴   ·   オプション（*）：お気に入り   ·   再生：現在   ·   リプレイ：検索",
     "cardsHint": "OK：視聴   ·   オプション（*）：お気に入り   ·   リプレイ：検索"
   },
-  "channelRange": "全{{total, number}}チャンネル中{{from, number}}〜{{to, number}}",
+  "channelRange": "全{{total, number}}チャンネル中{{from, number}}～{{to, number}}",
   "unnamedChannel": "チャンネル{{id}}",
-  "nothingNow": "現在の番組表に番組がありません",
+  "nothingNow": "現在、番組表に情報はありません",
   "noGuide": "番組表なし",
   "noGuideHere": "このチャンネルの番組表はありません",
   "guide": {
@@ -53,7 +53,7 @@
   "program": {
     "untitled": "無題",
     "live": "ライブ",
-    "new": "新着"
+    "new": "新作"
   },
   "time": {
     "tomorrow": "明日",
@@ -85,26 +85,26 @@
     "stalled": "停止し、再開できませんでした。",
     "channelStopped": "{{channel}}が停止しました",
     "watchAgain": "もう一度視聴",
-    "otherChannels": "ほかのチャンネル",
-    "watchHere": "こちらで視聴する",
+    "otherChannels": "他のチャンネル",
+    "watchHere": "代わりにここで視聴",
     "watchHereFor": "{{channel}}の代わりにこちらで視聴"
   },
   "trouble": {
     "busy": "すべての接続が使用中です",
     "didntStart": "{{channel}}を開始できませんでした",
-    "notPlaying": "{{channel}}は放送されていません",
+    "notPlaying": "{{channel}}は再生されていません",
     "gone": "このチャンネルはもうありません",
     "goneHint": "非表示にされたか、ソースが削除された可能性があります。",
     "notOpen": "このアカウントはライブTVを利用できません",
-    "notOpenHint": "管理者がWebの「設定 → ライブTV」で利用を許可できます。",
+    "notOpenHint": "管理者がウェブの「設定 → ライブTV」で利用を許可できます。",
     "stopped": "ライブTVが停止しました",
     "notWatched": "このチャンネルはもう視聴されていません。",
     "stoppedByAdmin": "サーバーの管理者がライブTVを停止しました。",
     "stoppedElsewhere": "別のデバイスからライブTVが停止されました。",
     "you": "あなた（別のデバイス）",
-    "someoneElse": "ほかのユーザー",
+    "someoneElse": "他のユーザー",
     "people_other": "{{count, number}}人",
-    "connectionsWatching_other": "{{count, number}}件の接続で視聴中：",
-    "joinHint": "視聴中のチャンネルには参加できます。またはどれかが停止してからもう一度お試しください。"
+    "connectionsWatching_other": "{{count, number}}件の接続が視聴中です：",
+    "joinHint": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。"
   }
 }

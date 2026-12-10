@@ -85,7 +85,7 @@
     <string name="format_season">シーズン%1$d</string>
     <string name="format_episode">エピソード%1$d</string>
     <string name="format_season_unnumbered">シーズン</string>
-    <string name="format_specials">スペシャル</string>
+    <string name="format_specials">特別編</string>
     <plurals name="format_seasons">
         <item quantity="other">%1$sシーズン</item>
     </plurals>
@@ -93,7 +93,7 @@
         <item quantity="other">%1$s話</item>
     </plurals>
     <plurals name="format_albums">
-        <item quantity="other">アルバム%1$s枚</item>
+        <item quantity="other">%1$s枚のアルバム</item>
     </plurals>
     <string name="format_watched">視聴済み</string>
     <plurals name="format_unwatched">
@@ -109,7 +109,7 @@
     <string name="format_bit_depth">%1$dビット</string>
     <string name="format_bitrate_unknown">ビットレート不明</string>
     <string name="format_version">バージョン%1$d</string>
-    <string name="format_any_hdr">HDR（すべて）</string>
+    <string name="format_any_hdr">すべてのHDR</string>
     <string name="format_bytes">%1$s B</string>
     <string name="format_kilobytes">%1$s KB</string>
     <string name="format_megabytes">%1$s MB</string>
@@ -129,8 +129,8 @@
     <string name="format_dv_profile">プロファイル%1$s</string>
     <string name="format_dv_base_layer">%1$s互換のベースレイヤー</string>
     <string name="format_dv_no_base_layer">互換ベースレイヤーなし</string>
-    <string name="format_dv_full_layer">フル拡張レイヤー</string>
-    <string name="format_dv_minimal_layer">最小拡張レイヤー</string>
+    <string name="format_dv_full_layer">フルエンハンスメントレイヤー</string>
+    <string name="format_dv_minimal_layer">最小エンハンスメントレイヤー</string>
 
     <string name="format_language_und">不明</string>
     <string name="format_language_mul">複数</string>

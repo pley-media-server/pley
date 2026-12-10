@@ -30,7 +30,7 @@
     <string name="tv_music_nothing_playing">再生中のものはありません</string>
     <string name="tv_music_nothing_playing_body">アルバムやアーティストを再生すると、ここに表示されます。</string>
     <string name="tv_music_error_offline">サーバーに接続できません。</string>
-    <string name="tv_music_error_signed_out">再生するには、もう一度サインインしてください。</string>
+    <string name="tv_music_error_signed_out">再生するにはもう一度サインインしてください。</string>
     <string name="tv_music_error_stopped">サーバーが再生を停止しました。</string>
     <string name="tv_music_error_unplayable">このトラックは再生できません。</string>
     <plurals name="tv_music_error_unplayable_next">

@@ -873,7 +873,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "状況に合わせて自動調整"
+            "value" : "状況に合わせて自動で調整"
           }
         },
         "pl" : {
@@ -1244,7 +1244,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスに合わせて低下"
+            "value" : "このデバイスに合わせて下げました"
           }
         },
         "pl" : {
@@ -1297,7 +1297,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接続状況に合わせて低下"
+            "value" : "接続に合わせて下げました"
           }
         },
         "pl" : {
@@ -2092,7 +2092,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再接続しています…"
+            "value" : "再接続中…"
           }
         },
         "pl" : {
@@ -2357,7 +2357,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生するには、もう一度サインインしてください。"
+            "value" : "再生するにはもう一度サインインしてください。"
           }
         },
         "pl" : {
@@ -2622,7 +2622,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスではオリジナルをスムーズに再生できませんでした。"
+            "value" : "このデバイスではオリジナルがスムーズに再生されませんでした。"
           }
         },
         "pl" : {
@@ -3205,7 +3205,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この項目には再生できるファイルがありません。"
+            "value" : "この作品には再生できるファイルがありません。"
           }
         },
         "pl" : {
@@ -3364,7 +3364,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスではこのビデオを再生できません。"
+            "value" : "この動画はこのデバイスで再生できません。"
           }
         },
         "pl" : {
@@ -3417,7 +3417,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トランスコード"
+            "value" : "トランスコード中"
           }
         },
         "pl" : {

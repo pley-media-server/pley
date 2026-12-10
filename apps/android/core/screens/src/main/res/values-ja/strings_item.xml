@@ -23,5 +23,5 @@
     <string name="item_media_text">テキスト</string>
     <string name="item_media_external">外部</string>
     <string name="item_media_forced">強制</string>
-    <string name="item_media_default">デフォルト</string>
+    <string name="item_media_default">既定</string>
 </resources>

@@ -3,7 +3,7 @@
     <string name="music_library_recent">最近</string>
     <string name="music_library_recently_played">最近再生</string>
     <string name="music_library_recently_added">最近追加</string>
-    <string name="music_library_recently_added_in">%1$sに最近追加</string>
+    <string name="music_library_recently_added_in">最近追加：%1$s</string>
     <string name="music_library_artists">アーティスト</string>
     <string name="music_library_playlists">プレイリスト</string>
     <string name="music_library_albums">アルバム</string>

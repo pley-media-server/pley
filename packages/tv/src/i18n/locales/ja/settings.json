@@ -21,8 +21,8 @@
   "timeFormat": {
     "label": "時刻の形式",
     "automatic": "自動（{{example}}）",
-    "hours24": "24時間（{{example}}）",
-    "hours12": "12時間（{{example}}）"
+    "hours24": "24時間制（{{example}}）",
+    "hours12": "12時間制（{{example}}）"
   },
   "title": "設定",
   "categories": {
@@ -37,7 +37,7 @@
     "signout": "サインアウト"
   },
   "profile": {
-    "managed": "管理されたプロフィール",
+    "managed": "管理対象プロフィール",
     "switch": "プロフィールを切り替え",
     "audioLanguage": "音声の言語",
     "fileDefault": "ファイルの既定",
@@ -47,13 +47,13 @@
     "changeOnWeb": "ウェブで変更",
     "readOnly": "このサーバーではアプリから変更できません。ウェブで変更してください",
     "history": "視聴履歴",
-    "sortLibraries": "ライブラリの並べ替え",
+    "sortLibraries": "ライブラリを並べ替え",
     "sortNeedsNewer": "サーバーのPleyを新しくする必要があります",
     "yourOrder": "あなたの並び順（すべてのデバイス）",
-    "alwaysStartAs": "常にこのプロフィールで開始",
+    "alwaysStartAs": "起動時のプロフィール",
     "usedLast": "最後に使ったプロフィール",
     "web": "ウェブでアカウントを管理",
-    "webHint": "名前、画像、パスワード、PIN、2段階認証、デバイスとアプリ"
+    "webHint": "名前、画像、パスワード、PIN、2段階サインイン、デバイスとアプリ"
   },
   "modes": {
     "off": {
@@ -62,7 +62,7 @@
     },
     "forced": {
       "label": "外国語の会話のみ",
-      "hint": "看板や外国語の会話用の強制字幕のみを表示します。"
+      "hint": "看板や外国語の会話用の強制字幕だけを表示します。"
     },
     "foreign": {
       "label": "音声が別の言語のとき",
@@ -82,7 +82,7 @@
     "autoplay": "次のエピソードを自動再生",
     "autoplayHint": "10秒のカウントダウン後",
     "details": "再生の詳細",
-    "detailsHint": "動画の再生方法（ダイレクト、リマックス、トランスコード）を画面に表示",
+    "detailsHint": "動画の再生方法（ダイレクト、リマックス、トランスコード）を動画の上に表示",
     "player": "プレーヤー",
     "playerAuto": "自動",
     "playerAutoHint": "AVPlay。AVPlayでシークできないファイルではテレビのウェブプレーヤー",
@@ -109,8 +109,8 @@
     "outline": "なし（縁取りあり）",
     "font": "字幕のフォント",
     "fonts": {
-      "default": "標準",
-      "serif": "セリフ",
+      "default": "既定",
+      "serif": "明朝体",
       "mono": "等幅",
       "casual": "カジュアル"
     },
@@ -144,25 +144,25 @@
       "mid": "中",
       "high": "高"
     },
-    "line": "{{label}}: {{value}}",
+    "line": "{{label}}：{{value}}",
     "thisTv": "このテレビ",
     "plays": "再生できるもの",
     "checking": "このテレビで再生できるものを確認中…",
     "failed": "このテレビの確認に失敗しました。",
     "again": "もう一度確認",
     "caps": {
-      "tv": "テレビ: {{model}}",
-      "tvFirmware": "テレビ: {{model}}（ファームウェア {{firmware}}）",
+      "tv": "テレビ：{{model}}",
+      "tvFirmware": "テレビ：{{model}}（ファームウェア {{firmware}}）",
       "tizen": "Tizen {{version}}（{{year}}年モデル）",
-      "panel": "パネル: {{panel}}",
+      "panel": "パネル：{{panel}}",
       "hdr": "HDR: {{list}} · Dolby Visionを表示できるSamsungテレビはありません",
       "none": "なし",
-      "video": "映像: {{list}}",
-      "audio": "デコードできる音声: {{list}}",
-      "receiver": "レシーバーへ送信: {{list}}",
-      "receiverOutput": "レシーバーへ送信: {{list}}（音声出力 {{output}}）",
+      "video": "映像：{{list}}",
+      "audio": "デコードできる音声：{{list}}",
+      "receiver": "レシーバーへ送信：{{list}}",
+      "receiverOutput": "レシーバーへ送信：{{list}}（音声出力 {{output}}）",
       "nothing": "なし",
-      "streams": "ストリーム: HLS {{list}}"
+      "streams": "ストリーム：HLS {{list}}"
     }
   },
   "about": {
@@ -180,16 +180,16 @@
   },
   "web": {
     "title": "ウェブでアカウントを管理",
-    "body": "スマートフォンでコードをスキャンするか、同じネットワーク上のスマートフォンやパソコンで次のアドレスを開いてください:"
+    "body": "スマートフォンでコードをスキャンするか、同じネットワーク上のスマートフォンやパソコンで次のアドレスにアクセスしてください："
   },
   "history": {
     "title": "視聴履歴",
     "loadFailed": "視聴履歴を読み込めませんでした",
-    "empty": "履歴はまだありません",
-    "emptyText": "最後まで見た映画やエピソード、聴き終えた曲がここに表示されます。",
+    "empty": "まだ履歴がありません",
+    "emptyText": "最後まで観た映画やエピソード、聴いた曲がここに表示されます。",
     "plays_other": "{{count}}回再生",
     "loadingMore": "読み込み中…",
-    "remove": "「{{title}}」を履歴から削除"
+    "remove": "{{title}}を履歴から削除"
   },
   "theme": {
     "title": "テーマ",

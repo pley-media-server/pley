@@ -20,7 +20,7 @@
     <string name="downloads_retry">再試行</string>
     <string name="downloads_delete">ダウンロードを削除</string>
     <string name="downloads_cancel">ダウンロードをキャンセル</string>
-    <string name="downloads_open">ページに移動</string>
+    <string name="downloads_open">ページへ移動</string>
 
     <string name="downloads_download">ダウンロード</string>
     <string name="downloads_downloaded">ダウンロード済み</string>

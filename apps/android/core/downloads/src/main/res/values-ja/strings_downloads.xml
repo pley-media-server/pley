@@ -5,7 +5,7 @@
 
     <string name="downloads_notification_downloading">%1$sをダウンロード中</string>
     <string name="downloads_notification_progress">%1$s / %2$s</string>
-    <string name="downloads_notification_progress_more">%1$s / %2$s · ほか%3$d件</string>
+    <string name="downloads_notification_progress_more">%1$s / %2$s · 他%3$d件</string>
     <string name="downloads_notification_waiting">ダウンロードはWi-Fiを待っています</string>
     <string name="downloads_notification_waiting_text">Wi-Fi接続時、または設定で許可されていればモバイルデータ通信で再開します。</string>
     <string name="downloads_notification_waiting_server">ダウンロードはサーバーを待っています</string>

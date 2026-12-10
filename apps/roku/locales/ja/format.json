@@ -7,14 +7,14 @@
     "left": "残り{{time}}"
   },
   "episode": {
-    "both": "S{{season}} · E{{episode}}",
+    "both": "S{{season}} E{{episode}}",
     "episode": "E{{episode}}"
   },
   "counts": {
     "movies_other": "{{count, number}}本の映画",
     "shows_other": "{{count, number}}本の番組",
     "artists_other": "{{count, number}}人のアーティスト",
-    "titles_other": "{{count, number}}作品",
+    "titles_other": "{{count, number}}件の作品",
     "moviesOf_other": "{{count, number}}本中{{shown, number}}本の映画",
     "showsOf_other": "{{count, number}}本中{{shown, number}}本の番組",
     "artistsOf_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
@@ -94,7 +94,7 @@
   "languages": {
     "ara": "アラビア語",
     "bul": "ブルガリア語",
-    "cat": "カタルーニャ語",
+    "cat": "カタロニア語",
     "chi": "中国語",
     "hrv": "クロアチア語",
     "cze": "チェコ語",

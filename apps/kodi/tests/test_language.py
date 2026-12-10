@@ -479,9 +479,9 @@ class LanguageTest(Shown):
         self.show(account="ja")
         self.assertEqual(kodi.text("sign_out"), "サインアウト")
         # One form: a counter follows the number, whatever it is.
-        self.assertEqual([kodi.count("movies", n) for n in (0, 1, 2)], ["0本", "1本", "2本"])
+        self.assertEqual([kodi.count("movies", n) for n in (0, 1, 2)], ["0本の映画", "1本の映画", "2本の映画"])
         self.assertEqual(kodi.count("episodes", 1), "1話")
-        self.assertEqual(kodi.count("movies", 12345), "12,345本")
+        self.assertEqual(kodi.count("movies", 12345), "12,345本の映画")
         self.assertEqual(kodi.counted("count_of_movies", 25) % ("12", "25"), "12/25本")
         self.assertEqual([words.stars(v) for v in (1, 2, 3, 10)], ["星½", "星1", "星1½", "星5"])
         self.assertEqual(words.date("2026-05-13"), "2026年5月13日")
@@ -491,7 +491,7 @@ class LanguageTest(Shown):
         self.assertEqual(words.runtime(112 * 60_000), "1時間52分")
         self.assertEqual(words.runtime(45 * 60_000), "45分")
         self.assertEqual(words.time_left(30 * 60_000, 56 * 60_000), "残り26分")
-        self.assertEqual(words.seasons_label([0, 1, 2]), "シーズン1–2とスペシャル")
+        self.assertEqual(words.seasons_label([0, 1, 2]), "シーズン1–2と特別編")
         now = 1_800_000_000
         self.assertEqual([words.relative(now + h * 3600, now) for h in (1, 5)], ["1時間後", "5時間後"])
         self.assertEqual(words.relative(now - 3 * words.DAY, now), "3日前")

@@ -13,8 +13,8 @@
     "couldNotLoad": "読み込めませんでした",
     "seeAll": "すべて表示",
     "progress": "{{title}}：{{stage}}",
-    "tmdbCredit": "詳細と画像は TMDB から取得しています。",
-    "tmdbEndorsement": "この製品は TMDB API を使用していますが、TMDB による承認または認定を受けたものではありません。",
+    "tmdbCredit": "詳細と画像はTMDBから取得しています。",
+    "tmdbEndorsement": "この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。",
     "checkKey": "キーを確認",
     "signIn": "サインイン",
     "pickSeason": "シーズンを選んでください。",
@@ -26,7 +26,7 @@
   },
   "off": {
     "title": "リクエストはオフです",
-    "text": "オンにすると、ユーザーが映画や番組をリクエストでき、承認したものが Radarr や Sonarr に送られます。",
+    "text": "オンにすると、ユーザーが映画や番組をリクエストでき、承認したものがRadarrやSonarrに送られます。",
     "setUp": "リクエストを設定"
   },
   "discover": {
@@ -40,13 +40,13 @@
     },
     "backToSearch": "検索に戻る",
     "resultsFor": "「{{query}}」の検索結果",
-    "searchFailed": "TMDB を検索できませんでした",
-    "nothingFound": "TMDB に「{{query}}」は見つかりません",
+    "searchFailed": "TMDBを検索できませんでした",
+    "nothingFound": "TMDBに「{{query}}」は見つかりません",
     "nothingFoundHint": "別の綴りや、原語のタイトルで試してください。",
     "backToDiscover": "「見つける」に戻る",
     "emptyList": "現在ここには何もありません",
-    "emptyListAgeLimit": "TMDB がここに挙げている作品は、このプロフィールの年齢制限を超えています。",
-    "emptyListToday": "今日の TMDB のこのリストには何もありません。",
+    "emptyListAgeLimit": "TMDBがここに挙げている作品は、このプロフィールの年齢制限を超えています。",
+    "emptyListToday": "今日のTMDBのこのリストには何もありません。",
     "trendingNow": "今のトレンド",
     "moreAboutIt": "詳しく見る",
     "waiting_other": "件待機中",
@@ -54,14 +54,14 @@
     "seeYourRequests": "あなたのリクエストを表示"
   },
   "page": {
-    "manageHint": "ユーザーがリクエストしたものです。承認すると、Radarr や Sonarr に接続していればそこにタイトルが送られます。",
+    "manageHint": "ユーザーがリクエストしたものです。承認すると、RadarrやSonarrに接続していればそこにタイトルが送られます。",
     "ownHint": "あなたがリクエストしたものやフォローしているものと、その進み具合です。",
     "signInToDecide": "ここで承認や拒否をするには、もう一度サインインしてください。",
     "loadFailed": "リクエストを読み込めませんでした",
     "tabs": {
       "attention": "要対応",
       "all": "すべてのリクエスト",
-      "mine": "あなたの分"
+      "mine": "自分"
     },
     "statusGroup": "状態",
     "kindGroup": "種類",
@@ -135,7 +135,7 @@
     "more": "{{title}}のその他の操作",
     "markedByHand": "「{{title}}」を手動で追加済みにしました。",
     "unfollowed": "「{{title}}」のお知らせは届かなくなります。",
-    "deleteText": "<strong>{{title}}</strong> をリクエストまたはフォローしている全員から削除されます。Radarr と Sonarr にあるものはそのまま残ります。",
+    "deleteText": "<strong>{{title}}</strong> をリクエストまたはフォローしている全員から削除されます。RadarrとSonarrにあるものはそのまま残ります。",
     "askAgain": "再びリクエストできるようになります。",
     "noMore": "これ以上リクエストされなくなります。",
     "noMoreUnlessFollowed": "フォローしている人が残さない限り、これ以上リクエストされなくなります。"
@@ -179,7 +179,7 @@
     "askedAlready": "すでに他のユーザーがリクエストしています。",
     "requests_other": "リクエスト",
     "cast": "キャスト",
-    "loadFailed": "このタイトルを読み込めませんでした"
+    "loadFailed": "この作品を読み込めませんでした"
   },
   "picker": {
     "title": "どのシーズンにしますか？",

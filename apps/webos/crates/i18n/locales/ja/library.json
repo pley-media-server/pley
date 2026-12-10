@@ -16,7 +16,7 @@
     "bitrate": "ビットレート"
   },
   "chips": {
-    "filter": "絞り込み",
+    "filter": "フィルター",
     "unwatched": "未視聴",
     "genre": "ジャンル",
     "year": "年"
@@ -26,7 +26,7 @@
     "order": "順序",
     "ascending": "昇順",
     "descending": "降順",
-    "filter": "絞り込み",
+    "filter": "フィルター",
     "show": "表示",
     "all": "すべて",
     "unwatched": "未視聴",
@@ -39,7 +39,7 @@
     "allResolutions": "すべての解像度",
     "dynamicRange": "ダイナミックレンジ",
     "allDynamicRanges": "すべてのダイナミックレンジ",
-    "clearFilters": "絞り込みを解除",
+    "clearFilters": "フィルターをクリア",
     "saveAs": "名前を付けて保存…",
     "unchosen": {
       "genre": "すべてのジャンル",
@@ -56,7 +56,7 @@
     "artists_other": "{{count, number}}人のアーティスト",
     "items_other": "{{count, number}}件",
     "collections_other": "{{count, number}}件のコレクション",
-    "titles_other": "{{count, number}}作品"
+    "titles_other": "{{count, number}}件の作品"
   },
   "countOf": {
     "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
@@ -67,17 +67,17 @@
     "offline": "サーバーに接続できません",
     "failed": "このライブラリを読み込めませんでした",
     "missingTitle": "このライブラリはありません",
-    "missingBody": "削除されたか、このプロフィールからは見られない可能性があります。",
+    "missingBody": "削除されたか、このプロフィールでは表示できない可能性があります。",
     "emptyTitle": "このライブラリは空です",
     "emptyBody": "まだ何もありません。サーバーが追加すると作品が表示されます。",
-    "noMatchesTitle": "一致するものはありません",
-    "noMatchesBody": "現在の絞り込み条件に一致するものはこのライブラリにありません。",
+    "noMatchesTitle": "一致するものがありません",
+    "noMatchesBody": "このライブラリには現在のフィルターに一致するものがありません。",
     "recommendedFailed": "おすすめを読み込めませんでした",
-    "recommendedEmptyTitle": "おすすめはまだありません",
+    "recommendedEmptyTitle": "まだおすすめはありません",
     "recommendedEmptyBody": "ライブラリに作品が入ると、おすすめが表示されます。",
     "collectionsFailed": "コレクションを読み込めませんでした",
-    "collectionsEmptyTitle": "コレクションはまだありません",
-    "collectionsEmptyMovies": "同じTMDBコレクションの映画が2本以上このライブラリに入ると、ここにまとめて表示されます。",
+    "collectionsEmptyTitle": "まだコレクションがありません",
+    "collectionsEmptyMovies": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
     "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。"
   },
   "retry": "再試行",
@@ -89,15 +89,15 @@
     "scanning": "スキャン中…",
     "sort": "ライブラリを並べ替え",
     "done": "完了",
-    "serverOrder": "サーバーの順序を使う",
+    "serverOrder": "サーバーの並び順を使う",
     "open": "開く",
     "move": "移動",
     "sortingHint": "移動するライブラリを選んでください。並び順はすべてのデバイスに適用されます。",
-    "movingHint": "矢印で移動、OKでここに置く、戻るで元に戻す",
-    "needsNewerServer": "ライブラリの並べ替えには、サーバーに新しいPleyが必要です。",
-    "refused": "このサーバーではアプリからライブラリを並べ替えられません。Webで並べ替えてください",
+    "movingHint": "矢印キーで移動、OKでここに置く、戻るで元に戻す",
+    "needsNewerServer": "ライブラリを並べ替えるには、サーバーのPleyを新しくする必要があります。",
+    "refused": "このサーバーではアプリからライブラリを並べ替えられません。ウェブで並べ替えてください",
     "raced": "その間にライブラリが変更されました。もう一度お試しください",
-    "noneTitle": "ライブラリがまだありません",
+    "noneTitle": "まだライブラリがありません",
     "noneBody": "サーバーの所有者にライブラリの追加を依頼してください。",
     "retry": "再試行"
   },
@@ -107,12 +107,12 @@
     "smart": "スマート",
     "failed": "コレクションを読み込めませんでした",
     "failedOne": "このコレクションを読み込めませんでした",
-    "noneTitle": "コレクションはまだありません",
+    "noneTitle": "まだコレクションがありません",
     "noneBody": "同じTMDBコレクションの映画が2本以上ライブラリに入ると、ここにまとめて表示されます。",
     "play": "再生",
     "shuffle": "シャッフル再生",
     "empty": "このコレクションにはまだ何もありません。",
-    "noEpisodes": "この番組にはまだエピソードがないため、再生できません",
+    "noEpisodes": "再生するものがありません。この番組にはまだエピソードがありません",
     "byRelease": "公開日順",
     "byTitle": "タイトル順",
     "customOrder": "カスタム順",
@@ -135,11 +135,11 @@
     "decade": "{{value}}年代",
     "limit": "最大{{value}}件",
     "other": "{{name}}：{{value}}",
-    "sortedBy": "{{name}}順",
+    "sortedBy": "並べ替え：{{name}}",
     "sort": {
       "titleSort": {
         "asc": "タイトル順",
-        "desc": "タイトルの逆順"
+        "desc": "タイトル順（逆順）"
       },
       "year": {
         "asc": "古い順",
@@ -158,11 +158,11 @@
         "desc": "評価の高い順"
       },
       "userRating": {
-        "asc": "あなたの評価の低い順",
-        "desc": "あなたの評価の高い順"
+        "asc": "自分の評価の低い順",
+        "desc": "自分の評価の高い順"
       },
       "lastViewedAt": {
-        "asc": "最後に再生したのが古い順",
+        "asc": "最後に再生した日の古い順",
         "desc": "最近再生した順"
       },
       "duration": {

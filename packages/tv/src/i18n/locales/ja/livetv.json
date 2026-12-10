@@ -4,10 +4,10 @@
   "channels": "チャンネル",
   "live": "ライブ",
   "marks": {
-    "live": "LIVE",
-    "new": "NEW"
+    "live": "ライブ",
+    "new": "新作"
   },
-  "nothingNow": "現在、番組表に番組はありません",
+  "nothingNow": "現在、番組表に情報はありません",
   "noGuide": "番組表なし",
   "noGuideHere": "このチャンネルの番組表はありません",
   "noChannel": "チャンネル{{number}}はありません",
@@ -47,23 +47,23 @@
     "didntLoad": "ライブTVを読み込めませんでした",
     "setUpTitle": "ウェブでライブTVを設定",
     "setUpHint": "ウェブ版Pleyの「設定 → ライブTV」で、IPTVプロバイダーのプレイリストかXtream Codesアカウントを追加してください。チャンネルと番組表がここに表示されます。",
-    "noChannelsTitle": "チャンネルはまだありません",
+    "noChannelsTitle": "まだチャンネルがありません",
     "noChannelsHint": "管理者がIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。",
     "channelCount_other": "{{count, number}}チャンネル",
-    "noFavourites": "お気に入りはまだありません",
+    "noFavourites": "まだお気に入りがありません",
     "noFavouritesHint": "メニューキーかプレーヤーでチャンネルをお気に入りにすると、ここに表示されます。",
     "nothingWatched": "まだ何も視聴していません",
     "nothingWatchedHint": "視聴したチャンネルがここに表示されます。",
     "noMatch": "一致するチャンネルはありません",
     "noMatchHint": "名前、番号、放送中の番組に「{{search}}」を含むチャンネルはありません。",
-    "empty": "チャンネルはありません",
+    "empty": "ここにはチャンネルがありません",
     "emptyHint": "このグループには表示できるチャンネルがありません。",
     "searchAgain": "もう一度検索"
   },
   "program": {
     "episode": "S{{season}} E{{episode}}",
     "episodeOnly": "E{{episode}}",
-    "noDescription": "番組表にこれ以上の情報はありません。",
+    "noDescription": "番組表にはこれ以上の情報がありません。",
     "ended": "放送は終了しました。",
     "nothingThen": "番組表にこの時間の情報はありません。",
     "nothingForChannel": "番組表にこのチャンネルの情報はありません。",
@@ -71,7 +71,7 @@
     "watchChannel": "チャンネルを視聴"
   },
   "cards": {
-    "now": "{{name}}、放送中: {{title}}"
+    "now": "{{name}}、放送中：{{title}}"
   },
   "guide": {
     "watch": "{{name}}。視聴",
@@ -92,15 +92,15 @@
     "watchAgain": "もう一度視聴",
     "otherChannels": "他のチャンネル",
     "next": "次  {{time}} · {{title}}",
-    "connectionsWatching_other": "{{count}}件の接続がすべて使用中です:",
+    "connectionsWatching_other": "{{count}}件の接続が視聴中です：",
     "watchHere": "代わりにここで視聴",
-    "andMore": "ほか{{count}}件",
-    "joinHint": "視聴中のチャンネルには参加できます。または、いずれかを停止してからもう一度お試しください。",
+    "andMore": "他{{count}}件",
+    "joinHint": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。",
     "tuning": "{{name}}を選局中",
     "tuningNow": "選局中…",
     "radio": "ラジオ",
     "playing": "{{name}}、再生中",
-    "noChannels": "チャンネルはありません。"
+    "noChannels": "ここにはチャンネルがありません。"
   },
   "trouble": {
     "you": "あなた（別のデバイス）",
@@ -116,9 +116,9 @@
     "notPlaying": "{{channel}}は再生されていません",
     "didntStart": "{{channel}}を開始できませんでした",
     "olderTitle": "ライブTVにはサーバーのPleyを新しくする必要があります",
-    "olderMessage": "このサーバーはテレビのプレーヤーにライブチャンネルを送信できません。サーバーのPleyをアップデートしてから、もう一度お試しください。",
+    "olderMessage": "このサーバーはテレビのプレーヤーにライブチャンネルを送信できません。サーバーのPleyを更新してから、もう一度お試しください。",
     "channelStopped": "{{channel}}が停止しました",
-    "playerSaid": "テレビのプレーヤーの応答: {{detail}}",
+    "playerSaid": "テレビのプレーヤーの応答：{{detail}}",
     "startedLate": "時間内に開始しませんでした",
     "streamEnded": "ストリームが終了しました",
     "stalled": "停止しました"

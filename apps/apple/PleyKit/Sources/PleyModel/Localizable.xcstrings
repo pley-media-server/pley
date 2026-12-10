@@ -396,7 +396,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@が「%2$@」をリクエストしました（%3$@）。"
+            "value" : "%1$@が「%2$@」（%3$@）をリクエストしました。"
           }
         },
         "pl" : {
@@ -555,7 +555,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@では再生できません"
+            "value" : "%@ではそれを再生できません"
           }
         },
         "pl" : {
@@ -661,7 +661,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@がこのサーバーに接続できません"
+            "value" : "%@からこのサーバーに接続できません"
           }
         },
         "pl" : {
@@ -926,7 +926,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はオフになりました"
+            "value" : "%@はもうオンになっていません"
           }
         },
         "pl" : {
@@ -979,7 +979,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@は再生を終了しました。"
+            "value" : "%@はもう再生していません。"
           }
         },
         "pl" : {
@@ -1297,7 +1297,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はまだ再試行を受け付けません。しばらくお待ちください。"
+            "value" : "%@はまだ次の試行を受け付けません。少しお待ちください。"
           }
         },
         "pl" : {
@@ -1419,7 +1419,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "アルバム%lld枚"
+                  "value" : "%lld枚のアルバム"
                 }
               }
             }
@@ -1592,7 +1592,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "アーティスト%lld人"
+                  "value" : "%lld人のアーティスト"
                 }
               }
             }
@@ -2111,7 +2111,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld件を送信できませんでした"
+                  "value" : "送信できなかったもの%lld件"
                 }
               }
             }
@@ -3721,7 +3721,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "映画あと%lld本"
+                  "value" : "あと%lld本の映画"
                 }
               }
             }
@@ -4067,7 +4067,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld本"
+                  "value" : "%lld本の映画"
                 }
               }
             }
@@ -4171,7 +4171,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリに%lld/%lld話"
+            "value" : "全%2$lld話中%1$lld話がライブラリにあり"
           }
         },
         "pl" : {
@@ -4293,7 +4293,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "リクエスト%lld件に更新があります"
+                  "value" : "%lld件のリクエストに新しい動きがあります"
                 }
               }
             }
@@ -4639,7 +4639,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld件のリクエストが対応待ちです"
+                  "value" : "%lld件のリクエストが対応を待っています"
                 }
               }
             }
@@ -5331,7 +5331,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld番組"
+                  "value" : "%lld本の番組"
                 }
               }
             }
@@ -6378,7 +6378,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "俳優"
+            "value" : "出演"
           }
         },
         "pl" : {
@@ -6537,7 +6537,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に放送"
+            "value" : "%@放送"
           }
         },
         "pl" : {
@@ -6696,7 +6696,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理者が映画や番組をリクエストできるようにできます。"
+            "value" : "管理者が映画や番組をリクエストできるように設定できます。"
           }
         },
         "pl" : {
@@ -6855,7 +6855,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設定内容で承認"
+            "value" : "設定の選択内容で承認"
           }
         },
         "pl" : {
@@ -6961,7 +6961,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リクエストの承認、拒否、進捗の確認"
+            "value" : "リクエストの承認、拒否、進行状況の確認"
           }
         },
         "pl" : {
@@ -8127,7 +8127,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「探す」を読み込めませんでした"
+            "value" : "「見つける」を読み込めませんでした"
           }
         },
         "pl" : {
@@ -8498,7 +8498,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クリエイター"
+            "value" : "制作"
           }
         },
         "pl" : {
@@ -8551,7 +8551,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クリエイター"
+            "value" : "制作"
           }
         },
         "pl" : {
@@ -8816,7 +8816,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拒否"
+            "value" : "拒否済み"
           }
         },
         "pl" : {
@@ -8922,7 +8922,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拒否されました。%@から再リクエストできます。"
+            "value" : "拒否されました。%@、もう一度リクエストできます。"
           }
         },
         "pl" : {
@@ -9028,7 +9028,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拒否されました：「%1$@」。%2$@から再リクエストできます。"
+            "value" : "拒否されました：「%1$@」。%2$@、もう一度リクエストできます。"
           }
         },
         "pl" : {
@@ -9081,7 +9081,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "標準"
+            "value" : "既定"
           }
         },
         "pl" : {
@@ -9346,7 +9346,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "詳細と画像はTMDBより。"
+            "value" : "詳細と画像はTMDBから取得しています。"
           }
         },
         "pl" : {
@@ -9505,7 +9505,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "探す"
+            "value" : "見つける"
           }
         },
         "pl" : {
@@ -9823,7 +9823,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これで家族の誰でもこのデバイスで再生できます。"
+            "value" : "ペアリングすると、家族の誰でもこのデバイスで再生できます。"
           }
         },
         "pl" : {
@@ -10035,7 +10035,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "特典映像"
+            "value" : "特集映像"
           }
         },
         "pl" : {
@@ -10088,7 +10088,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「探す」で映画や番組を見つけて、ライブラリにないものをリクエストできます。"
+            "value" : "「見つける」で映画や番組を探して、ライブラリにないものをリクエストしてください。"
           }
         },
         "pl" : {
@@ -10247,7 +10247,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバーの設定で修正してください：Webの［設定］→［サーバー］。"
+            "value" : "ウェブのサーバー設定「設定 → サーバー」で修正してください。"
           }
         },
         "pl" : {
@@ -10936,7 +10936,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再び応答すると、詳細と画像が表示されます。"
+            "value" : "TMDBが再び応答すると、詳細と画像が戻ります。"
           }
         },
         "pl" : {
@@ -11254,7 +11254,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シダの茂みに潜んで"
+            "value" : "シダの陰にひそむ"
           }
         },
         "pl" : {
@@ -11519,7 +11519,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "真夜中なのにブランチ気分"
+            "value" : "真夜中、でもブランチ"
           }
         },
         "pl" : {
@@ -12155,7 +12155,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コードが表示されませんか？もう一度表示"
+            "value" : "コードが表示されていない場合は、もう一度表示"
           }
         },
         "pl" : {
@@ -12526,7 +12526,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在、何もありません"
+            "value" : "現在ここには何もありません"
           }
         },
         "pl" : {
@@ -12844,7 +12844,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」の結果はまだありません"
+            "value" : "「%@」はまだ見つかっていません"
           }
         },
         "pl" : {
@@ -13003,7 +13003,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に公開"
+            "value" : "%@公開"
           }
         },
         "pl" : {
@@ -13162,7 +13162,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一部ライブラリにあり"
+            "value" : "一部がライブラリにあり"
           }
         },
         "pl" : {
@@ -14010,7 +14010,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@での進行状況"
+            "value" : "%@の再生位置"
           }
         },
         "pl" : {
@@ -14222,7 +14222,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生の準備ができました"
+            "value" : "再生可能"
           }
         },
         "pl" : {
@@ -14328,7 +14328,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "視聴可能ですが、開けないライブラリにあります。管理者にお問い合わせください"
+            "value" : "準備ができましたが、あなたが開けないライブラリにあります。管理者に問い合わせてください"
           }
         },
         "pl" : {
@@ -14992,7 +14992,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シーズンを追加でリクエスト"
+            "value" : "他のシーズンをリクエスト"
           }
         },
         "pl" : {
@@ -15151,7 +15151,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リクエストは無効です"
+            "value" : "リクエストはオフです"
           }
         },
         "pl" : {
@@ -15204,7 +15204,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このアカウントはリクエストできません"
+            "value" : "このアカウントはリクエストを利用できません"
           }
         },
         "pl" : {
@@ -15257,7 +15257,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このアカウントはリクエストできません。"
+            "value" : "このアカウントはリクエストを利用できません。"
           }
         },
         "pl" : {
@@ -15310,7 +15310,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "判断待ちのリクエストと、送信できなかったリクエストがここに表示されます。"
+            "value" : "判断待ちのリクエストや送信できなかったリクエストがここに表示されます。"
           }
         },
         "pl" : {
@@ -15363,7 +15363,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あなたがリクエストしたもの、フォロー中のものがここに表示されます。"
+            "value" : "あなたがリクエストまたはフォローしたものがここに表示されます。"
           }
         },
         "pl" : {
@@ -16317,7 +16317,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「他のデバイスで再生」でここに送信できます"
+            "value" : "「他のデバイスで再生」でここに送れます"
           }
         },
         "pl" : {
@@ -16476,7 +16476,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "さらに表示"
+            "value" : "もっと見る"
           }
         },
         "pl" : {
@@ -16582,7 +16582,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シャッフル再生…"
+            "value" : "他のデバイスでシャッフル再生…"
           }
         },
         "pl" : {
@@ -17165,7 +17165,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スペシャル"
+            "value" : "特別編"
           }
         },
         "pl" : {
@@ -18119,7 +18119,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に表示されているコードと違います。"
+            "value" : "%@に表示されたコードと違います。"
           }
         },
         "pl" : {
@@ -18331,7 +18331,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この製品はTMDB APIを使用していますが、TMDBによる承認や認定を受けたものではありません。"
+            "value" : "この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。"
           }
         },
         "pl" : {
@@ -18490,7 +18490,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リクエストが多すぎます。しばらくしてからもう一度お試しください"
+            "value" : "操作が多すぎます。少し待ってから再試行してください"
           }
         },
         "pl" : {
@@ -18543,7 +18543,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リクエストが多すぎます。しばらくしてからもう一度お試しください。"
+            "value" : "操作が多すぎます。少し待ってからもう一度お試しください。"
           }
         },
         "pl" : {
@@ -18596,7 +18596,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "おうちで森林浴"
+            "value" : "室内で森林浴"
           }
         },
         "pl" : {
@@ -18755,7 +18755,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "別のつづりか、原語のタイトルで試してください。"
+            "value" : "別の表記か、原語のタイトルで試してください。"
           }
         },
         "pl" : {
@@ -18914,7 +18914,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に再試行します。"
+            "value" : "%@、再試行します。"
           }
         },
         "pl" : {
@@ -19073,7 +19073,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に表示されているコードを入力"
+            "value" : "%@に表示されたコードを入力"
           }
         },
         "pl" : {
@@ -19762,7 +19762,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取り下げる"
+            "value" : "取り下げ"
           }
         },
         "pl" : {
@@ -19974,7 +19974,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@から再リクエストできます"
+            "value" : "%@、もう一度リクエストできます"
           }
         },
         "pl" : {
@@ -20027,7 +20027,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あと%@と%@をリクエストできます。"
+            "value" : "%@と%@をリクエストできます。"
           }
         },
         "pl" : {
@@ -20080,7 +20080,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あと%@リクエストできます。"
+            "value" : "%@をリクエストできます。"
           }
         },
         "pl" : {
@@ -20133,7 +20133,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "7日間にリクエストできるのは最大%@です。"
+            "value" : "リクエストできるのは7日間で最大%@です。"
           }
         },
         "pl" : {
@@ -20239,7 +20239,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に追加でリクエストできます"
+            "value" : "%@、さらにリクエストできます"
           }
         },
         "pl" : {
@@ -20345,7 +20345,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在リクエストできる映画の上限に達しました。%@に追加でリクエストできます。"
+            "value" : "現在リクエストできる映画の上限に達しました。%@、さらにリクエストできます。"
           }
         },
         "pl" : {
@@ -20398,7 +20398,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在リクエストできるシーズンの上限に達しました。%@に追加でリクエストできます。"
+            "value" : "現在リクエストできるシーズンの上限に達しました。%@、さらにリクエストできます。"
           }
         },
         "pl" : {
@@ -20504,7 +20504,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在リクエストできる上限に達しました。映画は%@、シーズンは%@に追加でリクエストできます。"
+            "value" : "現在リクエストできる上限に達しました。次にリクエストできるのは映画が%@、シーズンが%@です。"
           }
         },
         "pl" : {
@@ -20716,7 +20716,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "色なんて気にしない"
+            "value" : "色はゼロ、気負いもゼロ"
           }
         },
         "pl" : {
@@ -22257,7 +22257,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複数言語"
+            "value" : "複数"
           }
         },
         "pl" : {
@@ -22976,7 +22976,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拒否"
+            "value" : "拒否済み"
           }
         },
         "pl" : {
@@ -23094,7 +23094,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拒否"
+            "value" : "拒否済み"
           }
         },
         "pl" : {
@@ -23259,7 +23259,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今"
+            "value" : "1分以内"
           }
         },
         "pl" : {
