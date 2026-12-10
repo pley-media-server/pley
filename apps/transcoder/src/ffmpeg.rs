@@ -1040,7 +1040,10 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         test_filter(ffmpeg, &[], &vf).await
     };
     let tonemapx_test = async { has("tonemapx") && test_tonemapx(ffmpeg).await };
-    let tonemap_lut_test = async { has("tonemap_lut") && test_tonemap_lut(ffmpeg).await };
+    // The table tone maps on the CPU on a Mac only, where it is the faster
+    // and its GPU reads the same table: on x86, tonemapx's AVX2 does a frame
+    // in a quarter to three quarters of the table's CPU time.
+    let tonemap_lut_test = async { cfg!(target_os = "macos") && has("tonemap_lut") && test_tonemap_lut(ffmpeg).await };
     // Whether -readrate works, and -readrate_catchup with it (FFmpeg 8).
     let readrate_test = async {
         let reads = |catchup: &'static [&'static str]| {

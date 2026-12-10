@@ -1347,17 +1347,10 @@ impl Plan {
                             let cpu = if ff.caps.tonemapx {
                                 let reshape =
                                     src.is_dolby_vision_only() && ff.reshapes_dolby_vision(Tonemapper::Zscale);
-                                let peak = src.hdr10_peak.filter(|_| src.has_hdr10_base());
-                                // NVIDIA's curve is tonemapx's, but tonemapx
-                                // reads no metadata: HDR10 whose peak media
-                                // info doesn't say, which no probe asks of
-                                // the frames for these plans, gets the table,
-                                // which reads it there, as the Mac's does.
-                                let peak_unknown = peak.is_none() && src.has_hdr10_base();
                                 CpuTonemap::Tonemapx(Tonemapx {
-                                    peak,
+                                    peak: src.hdr10_peak.filter(|_| src.has_hdr10_base()),
                                     reshape,
-                                    lut: (own == Tonemapper::Videotoolbox || peak_unknown)
+                                    lut: own == Tonemapper::Videotoolbox
                                         && ff.caps.tonemap_lut
                                         && !reshape
                                         && table_tone_maps(src),
@@ -1718,11 +1711,25 @@ impl Plan {
     /// ([`MediaStream::hdr10_peak`]): tonemapx reads no metadata itself,
     /// and would take 1000 cd/m² for a film mastered brighter, its
     /// highlights darker than its mid-tones.
+    ///
+    /// So is tonemapx standing in for NVIDIA's own tone mapping (its
+    /// `cpu_fallback`), which reads the metadata itself, but only where
+    /// media info predates its being read: a stream whose frames carry none
+    /// is tone mapped from 1000 cd/m² by both, and isn't read again at
+    /// every start for a fallback the job may never take.
     pub fn wants_hdr10_peak(&self, media: &MediaInfo) -> Option<i64> {
-        // tonemap_lut reads the frames' metadata itself.
-        let v = self.video.as_ref().filter(|v| !v.copy && v.tonemapx.is_some_and(|t| t.peak.is_none() && !t.lut))?;
+        let v = self.video.as_ref().filter(|v| !v.copy)?;
         let src = media.stream(v.stream_index)?;
-        (src.has_hdr10_base() && crate::probe::hdr10_peak_wanted(src)).then_some(v.stream_index)
+        // tonemap_lut reads the frames' metadata itself.
+        let unread = |t: &Tonemapx| t.peak.is_none() && !t.lut;
+        let wanted = match (v.tonemapx, v.cpu_fallback) {
+            (Some(t), _) => unread(&t) && crate::probe::hdr10_peak_wanted(src),
+            (None, Some(CpuTonemap::Tonemapx(t))) if self.tonemaps_on_own_gpu() => {
+                unread(&t) && src.hdr10_metadata.is_none()
+            }
+            _ => false,
+        };
+        (wanted && src.has_hdr10_base()).then_some(v.stream_index)
     }
 
     /// Whether libplacebo tone maps its video, on the GPU.
@@ -7676,21 +7683,24 @@ mod tests {
             (Pipeline::Software, Some(Tonemapper::Zscale), None)
         );
         assert!(v.tonemapx.is_some() && !args_string(&on_cpu, 0, 2).contains("tonemap_cuda"));
-        // tonemapx reads no metadata and no probe asks the frames for these
-        // plans: where media info doesn't say HDR10's peak, the CPU takes
-        // the table, which reads it there; told the peak, tonemapx.
-        let mut lut = nvidia();
-        lut.caps.cuda_tonemap = true;
-        lut.caps.tonemap_lut = true;
+        // tonemapx, standing in, reads no metadata: media info from before
+        // it was read has the first frames read for its peak, as for the
+        // CPU's own plans; a known peak, or frames known to carry none
+        // (1000 cd/m² for both tone mappers), doesn't.
         let stand_in = |media: &MediaInfo| {
-            let plan = Plan::build(&request(), media, &lut, None).unwrap();
-            assert!(plan.tonemaps_on_own_gpu() && plan.wants_hdr10_peak(media).is_none());
-            plan.without_gpu_tonemapping().video.unwrap().tonemapx.unwrap()
+            let plan = Plan::build(&request(), media, &ff, None).unwrap();
+            assert!(plan.tonemaps_on_own_gpu());
+            (plan.wants_hdr10_peak(media), plan.without_gpu_tonemapping().video.unwrap().tonemapx.unwrap())
         };
-        assert_eq!(stand_in(&hdr10), Tonemapx { peak: None, reshape: false, lut: true });
+        let mut unread = hdr10.clone();
+        unread.streams[0].hdr10_metadata = None;
+        assert_eq!(stand_in(&unread), (Some(0), Tonemapx { peak: None, reshape: false, lut: false }));
         let mut told = hdr10.clone();
         told.streams[0].hdr10_peak = Some(4000);
-        assert_eq!(stand_in(&told), Tonemapx { peak: Some(4000), reshape: false, lut: false });
+        assert_eq!(stand_in(&told), (None, Tonemapx { peak: Some(4000), reshape: false, lut: false }));
+        let mut none = hdr10.clone();
+        none.streams[0].hdr10_metadata = Some(false);
+        assert_eq!(stand_in(&none).0, None);
 
         // Without HDR10's brightness: from 1000 cd/m², in tens of them.
         hdr10.streams[0].hdr10_metadata = Some(false);

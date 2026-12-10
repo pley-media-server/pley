@@ -212,7 +212,7 @@ before using what it names:
 | `placebo_fallback_peak` | libplacebo takes `fallback_peak` (Pley's FFmpeg): HDR10 without metadata of its brightness is tone mapped from 1000 cd/m² ([Tone mapping](#tone-mapping)) |
 | `opencl_bt2390` | `tonemap_opencl` has BT.2390 (pley-ffmpeg, jellyfin-ffmpeg), and is given it ([Tone mapping](#tone-mapping)) |
 | `tonemapx` | the CPU tone maps with `tonemapx` (pley-ffmpeg, jellyfin-ffmpeg), which passed its start-up test, rather than zimg ([Tone mapping](#tone-mapping)) |
-| `tonemap_lut` | the CPU tone maps with pley-ffmpeg's `tonemap_lut`, which passed its start-up test, rather than `tonemapx`, but for Dolby Vision profile 5 ([Tone mapping](#tone-mapping)) |
+| `tonemap_lut` | on a Mac, the CPU tone maps with pley-ffmpeg's `tonemap_lut`, which passed its start-up test, rather than `tonemapx`, but for Dolby Vision profile 5 ([Tone mapping](#tone-mapping)) |
 | `tonemap_speed?` | `{high, balanced, fast}`: frames a second libplacebo tone maps 4K to 4K at each quality ([libplacebo quality](#libplacebo-quality)) |
 | `placebo_software` | libplacebo runs on a CPU's Vulkan (Mesa's llvmpipe), where no GPU is: it tone maps at `fast` ([libplacebo quality](#libplacebo-quality)) |
 | `amf_upload` | FFmpeg uploads AMF's frames to the AMD GPU ([AMF on Windows](#amf-on-windows)) |
@@ -1351,7 +1351,7 @@ available tone mapper:
   and HDR10+ whose frames carry no mastering display is tone mapped there from
   1000 cd/m² too (`peak=10`, in 100 cd/m²), as libplacebo does it; a
   stream with content light levels alone is taken for 1000 cd/m² as well.
-- On the CPU, pley-ffmpeg's `tonemap_lut` tone maps where it passed its
+- On a Mac's CPU, pley-ffmpeg's `tonemap_lut` tone maps where it passed its
   start-up test (`tonemap_lut`), but for Dolby Vision profile 5, which it
   can't reshape. It makes libplacebo's BT.2390 picture, by a 65×65×65
   table of the whole conversion from YCbCr to YCbCr, built when the
@@ -1374,7 +1374,10 @@ available tone mapper:
   tonemap_lut=[w=1920:h=1080:]format=yuv420p
   ```
   It writes NV12 (`format=nv12`) from the P010 a GPU scaled, for the
-  GPU's encoder.
+  GPU's encoder. Elsewhere `tonemapx` stays the CPU's tone mapper: on x86
+  its AVX2 takes a quarter to three quarters of the table's CPU time a
+  frame (17.6 ms against 61.3 for 1080p a GPU scaled, 27.9 against 38.9
+  for 4K made 1080p, 62.6 against 261.7 for 4K at its size).
 - Otherwise `tonemapx` (pley-ffmpeg's and jellyfin-ffmpeg's, Jellyfin's
   CPU tone mapper) tone maps where it passed its start-up test
   (`tonemapx`), from planar frames and from P010; zimg's chain otherwise.

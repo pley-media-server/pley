@@ -24,8 +24,8 @@ describes how they are made.
 
 - The Windows archive comes with FFmpeg, the same as the installer's, in its
   `ffmpeg` folder.
-- HDR made SDR on the processor or on a Mac's GPU looks as it does with
-  libplacebo, with more detail in highlights and truer colors.
+- HDR made SDR on a Mac, on its GPU or its processor, looks as it does
+  with libplacebo, with more detail in highlights and truer colors.
 
 ### Fixed
 

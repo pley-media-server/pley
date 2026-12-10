@@ -65,7 +65,7 @@ GPU, `tonemap_cuda` tone maps NVDEC's frames for NVENC, and
 `subtitles_cuda` and `overlay_cuda` lay subtitles on them. On a Mac,
 VideoToolbox decodes without waiting on each frame, `tonemap_videotoolbox`
 scales and tone maps its frames in one pass in Metal, through the same
-table that `tonemap_lut` tone maps with on the CPU, `subtitles_videotoolbox`
+table that `tonemap_lut` tone maps with on a Mac's CPU, `subtitles_videotoolbox`
 draws text into them where they lie in memory the CPU and GPU share, and
 `overlay_videotoolbox` lays picture subtitles on them:
 
