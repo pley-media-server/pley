@@ -12,6 +12,11 @@ describes how they are made.
 
 - Korean (한국어).
 
+### Fixed
+
+- A user's age limit that follows a birthday says when it ends in the
+  language's own order: "2030년 12월" in Korean, "2030年12月" in Chinese.
+
 ## [0.1.27] - 2026-12-10
 
 ### Added
