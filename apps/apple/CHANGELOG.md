@@ -35,6 +35,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and Mac your recent searches as chips and Discover as a card.
 - A library's title is a menu that switches to another library, and Filter has a dot while a
   filter is on.
+- Movie and show libraries filter by resolution (4K, 1080p, 720p, SD) and dynamic range (Any
+  HDR, HDR including Dolby Vision and HDR+, Dolby Vision, HDR+, HLG, SDR) where they have more
+  than one, and posters carry their quality badges ("4K", "DV") while filtered by either or
+  sorted by bitrate.
 - A library's collections are grouped by category, with a filter by
   category, and a collection's page shows its category. A row's See
   all, and on iPhone, iPad and Mac its title, opens its collection, and
