@@ -141,7 +141,7 @@ struct LanguageTests {
         #expect(automatic(.polish) == "Automatycznie (Français)")
         #expect(automatic(.german) == "Automatisch (Français)")
         #expect(automatic(.turkish) == "Otomatik (Français)")
-        #expect(automatic(.korean) == "자동 (Français)")
+        #expect(automatic(.korean) == "자동(Français)")
         #expect(Language.label(.spanish, automatic: .french) == "Español")
     }
 
