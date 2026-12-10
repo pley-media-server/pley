@@ -1223,12 +1223,14 @@ impl Plan {
                             "Rockchip's MPP can't read the device tree, so it decodes no HEVC, VP9 or AV1".to_owned()
                         } else if !decodes {
                             format!("no start-up test showed Rockchip's decoder taking {key}")
-                        } else if src.video_bit_depth() == Some(8)
-                            && !crate::ffmpeg::MAIN10_KEYS.contains(&key.as_str())
-                        {
-                            // HDR whose probe said 8 bits: the P010 test
-                            // runs on the 10-bit clips alone (and AV1's).
-                            format!("the video is {key} in 8 bits, and only 10-bit video is tested through RGA in P010")
+                        } else if !crate::ffmpeg::MAIN10_KEYS.contains(&key.as_str()) {
+                            // HDR by a key RGA's P010 test doesn't run for
+                            // (a probe that said 8 bits or none, H.264,
+                            // VP9, 4:2:2): only `MAIN10_KEYS`' clips do.
+                            format!(
+                                "RGA's 10-bit frames (P010) are tested from {} alone, not {key}",
+                                crate::ffmpeg::MAIN10_KEYS.join(" and ")
+                            )
                         } else {
                             format!("no start-up test showed RGA bringing {key} to memory in 10 bits (P010)")
                         };
@@ -4196,8 +4198,19 @@ mod tests {
         eight.streams[0].bit_depth = Some(8);
         assert_eq!(
             cpu_decoding(&Plan::build(&request(), &eight, &ff, None).unwrap()).as_deref(),
-            Some("the video is hevc in 8 bits, and only 10-bit video is tested through RGA in P010")
+            Some("RGA's 10-bit frames (P010) are tested from hevc10 and av1 alone, not hevc")
         );
+        // Nor HDR whose probe said no depth in a codec that has none of
+        // its own to fall back on, decoded by its 8-bit key.
+        for key in ["h264", "vp9"] {
+            let mut other = media(DynamicRange::Hdr10, None);
+            other.streams[0].codec = key.into();
+            let ff = rockchip(&["hevc", "hevc10", key], &["hevc10"]);
+            assert_eq!(
+                cpu_decoding(&Plan::build(&request(), &other, &ff, None).unwrap()),
+                Some(format!("RGA's 10-bit frames (P010) are tested from hevc10 and av1 alone, not {key}"))
+            );
+        }
 
         // Dolby Vision that OpenCL tone maps by its metadata: FFmpeg's own
         // decoder brings it, on the CPU. HDR10 still comes through RGA.
@@ -4302,7 +4315,10 @@ mod tests {
                 plan.ffmpeg_args(&ctx, 0, 2).iter().map(|a| a.to_string_lossy().into_owned()).collect();
             let args = args.join(" ");
             assert!(args.contains("-c:v libx264"), "{args}");
-            assert!(!args.contains("drm_prime") || args.contains("hwdownload"), "{args}");
+            // Nothing of the chip's: neither its decoder nor RGA.
+            for chips in ["drm_prime", "-hwaccel rkmpp", "rkmpp=rk", "scale_rkrga", "hwdownload"] {
+                assert!(!args.contains(chips), "{chips} in {args}");
+            }
             let said = plan.video_plan(&media, Some(&ff.caps.encoders[1])).unwrap();
             assert_eq!(said.decoder.as_deref(), Some("cpu"));
             // So the CPU decodes for MPP's encoder too, and the job says
@@ -4314,6 +4330,22 @@ mod tests {
         ff.caps.rockchip_chip_unknown = true;
         let plan = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
         assert_eq!(cpu_decoding(&plan).as_deref(), Some("no start-up test showed RGA bringing hevc to memory"));
+
+        // Each codec by its own test: RGA brings 8-bit HEVC to memory here,
+        // not 10-bit, which passed straight into the encoder alone.
+        let mut ff = rockchip(&["hevc", "hevc10"], &[]);
+        ff.caps.gpu_pipelines[0].to_memory = vec!["hevc".into()];
+        let eight = Plan::build(&request(), &media(DynamicRange::Sdr, None), &ff, None).unwrap();
+        let v = eight.video.as_ref().unwrap();
+        assert_eq!((v.pipeline, v.hw_decode.as_deref()), (Pipeline::Gpu(HwAccel::Rkmpp), Some("rkmpp")));
+        let mut ten = media(DynamicRange::Sdr, None);
+        ten.streams[0].bit_depth = Some(10);
+        let plan = Plan::build(&request(), &ten, &ff, None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.pipeline, v.hw_decode.as_deref()), (Pipeline::Software, None));
+        assert_eq!(cpu_decoding(&plan).as_deref(), Some("no start-up test showed RGA bringing hevc10 to memory"));
+        let args = args_string(&plan, 0, 2);
+        assert!(!args.contains("drm_prime") && !args.contains("scale_rkrga"), "{args}");
     }
 
     /// Why the job says the CPU decodes for Rockchip's encoder, if it does.

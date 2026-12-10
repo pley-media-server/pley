@@ -965,7 +965,10 @@ smaller renditions:
   never waits for FFmpeg: H.264 is `avc1…`, HEVC `hvc1…` (FFmpeg is made to
   tag it so), and VP9 and AV1, copied into fMP4 only, `vp09.PP.LL.DD` and
   `av01.P.LLM.DD` (RFC 6381; the level from the stream, or the lowest its
-  size and frame rate take).
+  size and frame rate take; the depth from the probe, or where it gave
+  none, VP9's profile's, 8 bits for 0 and 1 and 10 for 2 and 3, else 10
+  bits for HDR and 8 for SDR; VP9 over 8 bits with no profile is profile
+  2).
 - Only the rendition the player asked for last has a running process; the
   others stop, keeping what they made.
 - They expire with the job. The job's status is the playing rendition's
@@ -1291,9 +1294,9 @@ the start-up test.
   open), HEVC, whose 10-bit clip is a start-up test of its own, is 10 bits
   for `Main 10`, and for HDR with no profile either; other video is 8
   bits, as is HEVC otherwise.
-  The server's playback decisions, the depth the Plex- and
-  Jellyfin-compatible APIs give, HLS's codec names and the probe's rule
-  that untagged 10-bit BT.2020 is HDR10 all take the depth this way.
+  The server's playback decisions, the depth its API and the Plex- and
+  Jellyfin-compatible APIs give, HLS's name for HEVC and the probe's rule
+  that untagged 10-bit BT.2020 is HDR10 all start from this depth.
 - **Vulkan decoding** (into libplacebo) counts for a codec only when the
   start-up test's frames reach the filters in Vulkan memory. GPUs whose
   driver lacks Vulkan video decoding (AMD's for Vega graphics on Windows,

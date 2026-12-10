@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- HDR video whose file doesn't say its bit depth is 10-bit to the apps and
+  to players, as it is to the server.
+
 ## [0.1.25] - 2026-12-10
 
 ### Added
