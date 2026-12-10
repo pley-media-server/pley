@@ -13,7 +13,8 @@ describes how they are made.
 - Japanese, with dates, numbers and counts written the Japanese way
   ("2026年12月5日", "3本"). Kodi shows Japanese with its "Arial based"
   skin fonts.
-- Korean, with dates, numbers and counts written the Korean way. On
+- Korean, with dates, times, numbers and counts written the Korean way
+  ("2026년 12월 5일", "오후 9:05" on a 12-hour clock). On
   Kodi's default skin, set Settings → Interface → Skin → Fonts to Arial
   based to read it.
 
