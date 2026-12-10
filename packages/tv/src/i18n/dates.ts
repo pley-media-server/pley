@@ -96,12 +96,30 @@ export function uses24Hours(device24: boolean, format: TimeFormat = timeFormat.v
   return written === "auto" ? device24 : written === "24";
 }
 
-/** A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one. */
+/**
+ * The words Chinese and Japanese write before a 12-hour time for the morning and
+ * the afternoon, as every other app writes them ("午後9:05", "下午9:05"); the
+ * other languages write "AM" and "PM" after it.
+ */
+const HALVES_OF_THE_DAY: Partial<Record<string, readonly [string, string]>> = {
+  ja: ["午前", "午後"],
+  "zh-CN": ["上午", "下午"],
+  "zh-TW": ["上午", "下午"],
+};
+
+/**
+ * A time of day: "21:05" on a 24-hour clock, "9:05 PM" ("午後9:05" in Japanese,
+ * "下午9:05" in Chinese) on a 12-hour one. Japanese counts its hours from 0, as
+ * its clocks do: noon is "午後0:00".
+ */
 export function writeTime(date: Date, hours24: boolean): string {
   const h = date.getHours();
   const m = pad2(date.getMinutes());
   if (hours24) return `${pad2(h)}:${m}`;
-  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const language = currentLanguage();
+  const h12 = h % 12 === 0 && language !== "ja" ? 12 : h % 12;
+  const halves = HALVES_OF_THE_DAY[language];
+  if (halves) return `${halves[h < 12 ? 0 : 1]}${h12}:${m}`;
   return `${h12}:${m} ${h < 12 ? "AM" : "PM"}`;
 }
 

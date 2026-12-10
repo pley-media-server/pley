@@ -1054,8 +1054,9 @@ tests run against it.
   "12.345" ("12,345" in Chinese and Japanese; Spanish and Polish group
   from five digits, "1234", German and Turkish from four, "1.234"); "Nov
   4", "4 nov.", "4 lis", "4. Nov.", "4 Kas" or "11月4日", unless another
-  Date format is picked; times as the Time format says, Japanese's 12-hour
-  clock with 午前 or 午後 before the time ("午後9:05"). Turkish puts the
+  Date format is picked; times as the Time format says, Chinese's and
+  Japanese's 12-hour clock with its words before the time ("下午9:05",
+  "午後9:05", Japanese's hours counted from 0: "午後0:30"). Turkish puts the
   percent sign before the number ("%42"). Counts take CLDR's plural forms:
   one and other in English, German and Turkish, one, many and other in
   French and Spanish, only other in Chinese and Japanese, and one, few,

@@ -34,6 +34,8 @@ interface Fixture {
   dates: ({ language: string; date: string; format: string } & Partial<Record<DateForm, string>>)[];
   automaticEnglish: ({ region: string | null; date: string } & Record<DateForm, string>)[];
   times: { format: string; device24: boolean; time: string; out: string }[];
+  automaticJapanese: ({ date: string } & Record<DateForm, string>)[];
+  twelveHourWords: { language: string; time: string; out: string }[];
   serverDefault: { kind: "date" | "time"; device: string; server: string | null; out: string }[];
 }
 const fixture = JSON.parse(raw) as Fixture;
@@ -99,6 +101,21 @@ describe("date and time formats, as the shared fixture has them", () => {
       const at = new Date(2026, 11, 5, h, m);
       const got = writeTime(at, uses24Hours(c.device24, c.format as TimeFormat));
       expect([c.format, c.device24, c.time, got]).toEqual([c.format, c.device24, c.time, c.out]);
+    }
+  });
+
+  it("writes Japanese's Automatic with the year first", async () => {
+    await setLanguage("ja");
+    for (const c of fixture.automaticJapanese) {
+      for (const form of FORMS) expect([c.date, form, writeDate(day(c.date), form, "auto")]).toEqual([c.date, form, c[form]]);
+    }
+  });
+
+  it("writes a 12-hour time in Chinese and Japanese with their own words first", async () => {
+    for (const c of fixture.twelveHourWords) {
+      await setLanguage(c.language as Language);
+      const [h, m] = c.time.split(":").map(Number);
+      expect([c.language, c.time, writeTime(new Date(2026, 11, 5, h, m), false)]).toEqual([c.language, c.time, c.out]);
     }
   });
 });

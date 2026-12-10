@@ -523,6 +523,26 @@ fn dates_are_written_as_the_shared_rule_writes_them() {
             assert_eq!(out, c[key].as_str().unwrap(), "{key} of {c}");
         }
     }
+    for c in fixture["automaticJapanese"].as_array().unwrap() {
+        let (y, m, d) = ymd(&c["date"]);
+        for (key, form) in FORMS {
+            let out = with_language(Language::Ja, || {
+                crate::with_dates(crate::DateFormat::Auto, None, || crate::date(y, m, d, form))
+            });
+            assert_eq!(out, c[key].as_str().unwrap(), "{key} of {c}");
+        }
+    }
+}
+
+#[test]
+fn a_twelve_hour_time_in_chinese_and_japanese_has_its_own_words_first() {
+    let fixture: Value = serde_json::from_str(DATES).unwrap();
+    for c in fixture["twelveHourWords"].as_array().unwrap() {
+        let language = supported(c["language"].as_str()).unwrap();
+        let (h, m) = c["time"].as_str().unwrap().split_once(':').unwrap();
+        let out = with_language(language, || crate::time_of_day(h.parse().unwrap(), m.parse().unwrap(), false));
+        assert_eq!(out, c["out"].as_str().unwrap(), "{c}");
+    }
 }
 
 #[test]
@@ -587,7 +607,7 @@ fn japanese_sets_the_half_of_the_day_before_the_time() {
     let clock = |h, m, hours24| with_language(Language::Ja, || crate::time_of_day(h, m, hours24));
     assert_eq!(clock(21, 5, false), "午後9:05");
     assert_eq!(clock(9, 5, false), "午前9:05");
-    assert_eq!(clock(12, 0, false), "午後12:00");
+    assert_eq!(clock(12, 0, false), "午後0:00");
     assert_eq!(clock(21, 5, true), "21:05");
     assert_eq!(with_language(Language::En, || crate::time_of_day(21, 5, false)), "9:05 PM");
 }

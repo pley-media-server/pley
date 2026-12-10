@@ -107,6 +107,31 @@ public class DateFormatFixtureTests
                 (format, device24, time, DateFormats.Time(at, DateFormats.Uses24Hours(device24, format), English)));
         }
     }
+
+    [Fact]
+    public void Writes_Japaneses_Automatic_with_the_year_first()
+    {
+        var japanese = Languages.CultureOf("ja", Array.Empty<string>());
+        foreach (var c in Fixture.GetProperty("automaticJapanese").EnumerateArray())
+        {
+            var date = Text(c, "date")!;
+            foreach (var (form, name) in Forms)
+                Assert.Equal((date, name, Text(c, name)), (date, name, DateFormats.Date(Day(date), form, japanese, DateFormats.Automatic)));
+        }
+    }
+
+    [Fact]
+    public void Writes_a_twelve_hour_time_in_Chinese_and_Japanese_with_their_own_words_first()
+    {
+        foreach (var c in Fixture.GetProperty("twelveHourWords").EnumerateArray())
+        {
+            var language = Text(c, "language")!;
+            var time = Text(c, "time")!;
+            var at = DateTime.ParseExact("2026-12-05 " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            var culture = Languages.CultureOf(language, Array.Empty<string>());
+            Assert.Equal((language, time, Text(c, "out")), (language, time, DateFormats.Time(at, false, culture)));
+        }
+    }
 }
 
 /// <summary>The formats as kept on the TV, and the words of the other languages' dates.</summary>

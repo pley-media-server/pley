@@ -15,6 +15,8 @@ describes how they are made.
 
 ### Fixed
 
+- On a 12-hour clock, Chinese writes no space after 下午 or 上午 ("下午9:05"), as
+  the other apps do.
 - A message about requests in Chinese ends in "。", not ".".
 
 ## [0.1.20] - 2026-12-10

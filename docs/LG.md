@@ -222,7 +222,8 @@ one is picked. Date format offers 5 Dec 2026, Dec 5, 2026, 05.12.2026,
 date; its Automatic writes a date as the language shown does, except
 English, whose order follows the region of the TV's menus' language
 (`localeInfo`'s `en-GB` writes the day first, `en-US` or none the month
-first). Time format offers 24-hour ("21:05") and 12-hour ("9:05 PM"); its
+first). Time format offers 24-hour ("21:05") and 12-hour ("9:05 PM",
+"下午9:05" in Chinese, "午後9:05" in Japanese, which counts its hours from 0); its
 Automatic is the TV's own clock setting (`localeInfo.clock`, else its
 region's custom). Where an administrator set a default date or time
 format for the server, Automatic takes it instead, and its example shows

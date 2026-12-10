@@ -15,6 +15,8 @@ describes how they are made.
 
 ### Fixed
 
+- On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
+  not "9:05 PM".
 - A message in Chinese that the app ends with a full stop ends in "。"
   rather than ".".
 

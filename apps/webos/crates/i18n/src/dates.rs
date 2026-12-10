@@ -299,14 +299,16 @@ fn automatic(year: i64, month: u32, day: u32, form: DateForm) -> String {
 }
 
 /// A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one (in the language shown's
-/// words for the half of the day: "9:05 p. m."; Japanese sets them first, "午後9:05").
+/// words for the half of the day: "9:05 p. m."; Chinese and Japanese set them first, with no
+/// space, "下午9:05" and "午後9:05", as every app writes them). Japanese counts its hours from 0,
+/// as its clocks do: noon is "午後0:00".
 pub fn time_of_day(hours: u32, minutes: u32, hours24: bool) -> String {
     if hours24 {
         return format!("{hours:02}:{minutes:02}");
     }
-    let h12 = if hours.is_multiple_of(12) { 12 } else { hours % 12 };
+    let h12 = if hours.is_multiple_of(12) && language() != Language::Ja { 12 } else { hours % 12 };
     let half = if hours < 12 { t!("format.clock.am") } else { t!("format.clock.pm") };
-    if language() == Language::Ja {
+    if matches!(language(), Language::Ja | Language::ZhCn | Language::ZhTw) {
         return format!("{half}{h12}:{minutes:02}");
     }
     format!("{h12}:{minutes:02} {half}")

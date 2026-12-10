@@ -99,11 +99,28 @@ describe("date and time formats, as the shared fixture has them", () => {
     }
   });
 
+  it("writes Japanese's Automatic with the year first", () => {
+    setLanguage("ja");
+    for (const c of fixture.automaticJapanese) {
+      for (const form of FORMS) {
+        expect([c.date, form, writeDate(day(c.date), form, "auto")]).toEqual([c.date, form, (c as Record<string, string>)[form]]);
+      }
+    }
+  });
+
   it("writes times on the clock picked, else the device's", () => {
     for (const c of fixture.times) {
       const [h, m] = c.time.split(":").map(Number);
       const at = new Date(2026, 11, 5, h, m);
       expect([c.format, c.device24, c.time, writeTime(at, uses24Hours(c.device24, c.format as TimeFormat))]).toEqual([c.format, c.device24, c.time, c.out]);
+    }
+  });
+
+  it("writes a 12-hour time in Chinese and Japanese with their own words first", () => {
+    for (const c of fixture.twelveHourWords) {
+      setLanguage(c.language as Language);
+      const [h, m] = c.time.split(":").map(Number);
+      expect([c.language, c.time, writeTime(new Date(2026, 11, 5, h, m), false)]).toEqual([c.language, c.time, c.out]);
     }
   });
 });

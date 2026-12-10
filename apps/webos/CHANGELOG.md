@@ -12,6 +12,11 @@ describes how they are made.
 
 - Japanese (日本語), for your account or on this TV.
 
+### Fixed
+
+- On a 12-hour clock, Chinese writes 下午 or 上午 before the time ("下午9:05"), as
+  the other apps do.
+
 ## [0.1.23] - 2026-12-10
 
 ### Added

@@ -192,16 +192,17 @@ public static class DateFormats
     /// A time of day: "21:05", "09:05" on a 24-hour clock; "9:05 PM", "12:30 AM" on a 12-hour one,
     /// with the AM and PM words of <paramref name="culture"/> (the language shown's without) in
     /// the other languages, as the app wrote its times before ("下午9:05" in Chinese, "午後9:05" in Japanese, "ÖS 9:05" in Turkish).
+    /// Japanese counts its hours from 0, as its clocks and Android's ICU do: noon is "午後0:00".
     /// </summary>
     public static string Time(DateTime at, bool hours24, CultureInfo? culture = null)
     {
         var minutes = Two(at.Minute);
         if (hours24) return $"{Two(at.Hour)}:{minutes}";
-        var hour = at.Hour % 12 == 0 ? 12 : at.Hour % 12;
+        var c = culture ?? Strings.Culture;
+        var hour = at.Hour % 12 == 0 && c.TwoLetterISOLanguageName != "ja" ? 12 : at.Hour % 12;
         var clock = $"{hour.ToString(CultureInfo.InvariantCulture)}:{minutes}";
         var am = at.Hour < 12;
         var english = culture == null ? Strings.Language == Languages.English : IsEnglish(culture);
-        var c = culture ?? Strings.Culture;
         var mark = english ? null : am ? c.DateTimeFormat.AMDesignator : c.DateTimeFormat.PMDesignator;
         if (string.IsNullOrWhiteSpace(mark)) return $"{clock} {(am ? "AM" : "PM")}";
         return c.TwoLetterISOLanguageName switch

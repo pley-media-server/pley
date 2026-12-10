@@ -544,7 +544,9 @@ instead, [KODI.md](KODI.md)).
   language.
 - **Time format:** Automatic (the TV's own 12- or 24-hour setting,
   `tizen.time.getTimeFormat()`), 24-hour ("21:05") or 12-hour
-  ("9:05 PM").
+  ("9:05 PM"). Chinese and Japanese write the half of the day first, in
+  their own words, as every app does ("下午9:05", "午後9:05"); Japanese
+  counts its hours from 0, as its clocks do ("午後0:30").
 - **Where they show:** item pages' release dates, requests' days and
   times, Live TV's guide days and programs' times, and the player's
   clock. A date has four forms: with the year ("5 Dec 2026"), with the
@@ -1157,7 +1159,7 @@ Chinese writes the month first in every form ("11月 4", "周六 11月 1"), as
 item pages do; Turkish writes the weekday last ("1 Kas Cmt") and its 12-hour
 mark first ("ÖS 9:05"), and Japanese the year first with its counters
 ("2026年11月1日", "11月1日(土)") and its 12-hour mark before the time
-("午後9:05"), as Android does. A choice shows at once, the pages drawn again as for another
+("午後9:05", noon "午後0:00"), as Android does. A choice shows at once, the pages drawn again as for another
 language, and so does a change to the server's formats or the TV's region
 or clock. Item pages' release dates, requests' days and times, Live TV's
 guide days and times and the player's clock follow them. The rule is Core's `DateFormats`, and its

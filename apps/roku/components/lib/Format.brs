@@ -522,12 +522,13 @@ function fmtTimeOfDay(at as dynamic, zone as integer) as string
     return fmtClockText(date.GetHours(), date.GetMinutes(), fmtTwelveHour())
 end function
 
-' A time of day: "9:05 PM" on a 12-hour clock ("9:05 p. m.", "下午 9:05",
+' A time of day: "9:05 PM" on a 12-hour clock ("9:05 p. m.", "下午9:05",
 ' "午後9:05" in the words of the language shown), else "21:05", "09:05".
+' Japanese counts its hours from 0, as its clocks do: noon is "午後0:00".
 function fmtClockText(hours as integer, minutes as integer, twelve as boolean) as string
     if not twelve then return fmtTwo(hours) + ":" + fmtTwo(minutes)
     shown = hours mod 12
-    if shown = 0 then shown = 12
+    if shown = 0 and i18nLanguage() <> "ja" then shown = 12
     time = shown.ToStr() + ":" + fmtTwo(minutes)
     if hours >= 12 then return t("format.clock.pm", { time: time })
     return t("format.clock.am", { time: time })

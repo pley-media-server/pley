@@ -82,6 +82,31 @@ sub test_dates_write_times_on_the_clock_picked_else_the_rokus()
     end for
 end sub
 
+sub test_dates_write_japaneses_automatic_with_the_year_first()
+    fixture = datesTestFixture()
+    if fixture = invalid then return
+    i18nUse("ja")
+    for each c in fixture.automaticJapanese
+        day = datesTestDay(c.date)
+        for each form in ["full", "long", "short", "weekday"]
+            tkEqual(fmtWriteDate(day[0], day[1], day[2], form, "auto"), c.Lookup(form), c.date + " " + form)
+        end for
+    end for
+    i18nUse("en")
+end sub
+
+' Chinese and Japanese write the half of the day first, in their own words.
+sub test_dates_write_a_twelve_hour_time_in_chinese_and_japanese_words()
+    fixture = datesTestFixture()
+    if fixture = invalid then return
+    for each c in fixture.twelveHourWords
+        i18nUse(c.language)
+        parts = c.time.Split(":")
+        tkEqual(fmtClockText(parts[0].ToInt(), parts[1].ToInt(), true), c.out, c.language + " " + c.time)
+    end for
+    i18nUse("en")
+end sub
+
 sub test_dates_read_back_what_was_kept()
     tkEqual(fmtDateFormatOf("dmy-dots"), "dmy-dots")
     tkEqual(fmtDateFormatOf("d/m/y"), "auto")
