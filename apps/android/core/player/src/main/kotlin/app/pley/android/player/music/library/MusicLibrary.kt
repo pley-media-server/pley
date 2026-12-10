@@ -300,7 +300,7 @@ class MusicLibrary(
         val said = query.trim()
         // "Play the album Night Drive" is the album, before a playlist of that name or an artist whose name holds it.
         if (spoken == null) focused(focus, said)?.let { return it }
-        val names = listOfNotNull(spoken, said.takeIf { it.isNotEmpty() }, playlistNamed(said)).distinctBy { it.lowercase() }
+        val names = (listOfNotNull(spoken, said.takeIf { it.isNotEmpty() }) + playlistNames(said)).distinctBy { it.lowercase() }
         // The profile's own playlists first: the search doesn't list them, and "my Road Trip playlist" names one exactly.
         val playlists = try {
             musicPlaylists()
@@ -912,15 +912,23 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 }
 
 /**
- * The name in a request that says it is a playlist, as people put it in
+ * The names in a request that says it is a playlist, as people put it in
  * English, French, Spanish, German, Polish, Turkish and Korean ("my Night
  * Drive playlist", "la playlist Night Drive", "mi lista Night Drive", "moją
  * playlistę Night Drive", "meine Playlist Night Drive", "Night Drive adlı
- * çalma listemi", "내 Night Drive 재생목록"); `null` when [said] doesn't.
+ * çalma listemi", "내 Night Drive 재생목록"); none when [said] doesn't.
+ * Korean's "called" is 라는 after a vowel and 이라는 after a consonant, so
+ * a name said before 이라는 may end in that 이 or not: "고양이라는
+ * 재생목록" names 고양이, "음악이라는 재생목록" 음악. Both are given, the
+ * whole name first, for the playlists to tell.
  */
-internal fun playlistNamed(said: String): String? {
-    val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return null
-    return (found.groupValues[1].ifEmpty { found.groupValues[2] }).trim().takeIf { it.isNotEmpty() }
+internal fun playlistNames(said: String): List<String> {
+    val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return emptyList()
+    val name = found.groupValues[1].ifEmpty { found.groupValues[2] }.trim()
+    if (name.isEmpty()) return emptyList()
+    val called = found.groups[3] != null
+    val short = if (called && name.endsWith('이')) name.dropLast(1).trim() else ""
+    return listOf(name, short).filter { it.isNotEmpty() }
 }
 
 /**
@@ -940,6 +948,6 @@ private const val PLAYLIST_WORDS =
         "플레이리스트를|플레이리스트|재생 목록을|재생 목록|재생목록을|재생목록"
 private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim|나의|내"
 private val PLAYLIST_SAID = Regex(
-    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?)(?:이?라는)? (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
+    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?)(라는)? (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),
 )
