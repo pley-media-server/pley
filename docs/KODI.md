@@ -566,7 +566,10 @@ answers.
   format, so the server's default formats, which the other apps' Automatic
   takes, don't apply here. Times (the Live TV guide's) take
   Kodi's time format in every language: 24-hour ("21:05") or 12-hour
-  ("9:05 PM", with the AM and PM of Kodi's region). Dates always name
+  ("9:05 PM", with the AM and PM of Kodi's region). A region's Chinese or
+  Japanese words go before the time, as every app writes them ("下午9:05",
+  "午後9:05"), and the add-on in Japanese counts the hours from 0 ("午後0:00"
+  at noon). Dates always name
   the month: Kodi offers none of the numeric styles (05.12.2026,
   2026-12-05), since its short date format is numeric in every region.
   English takes its order from Kodi's long date format, day first ("5 Dec

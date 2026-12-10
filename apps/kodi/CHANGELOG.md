@@ -18,6 +18,8 @@ describes how they are made.
 
 - A message in Chinese that the add-on ends with a full stop ends in "。", not
   ".".
+- On a 12-hour clock in a Chinese region, the Live TV guide writes "下午9:05",
+  as the other apps do, not "9:05 下午".
 
 ## [0.1.18] - 2026-12-10
 
