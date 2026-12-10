@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Korean, with dates, numbers and counts written the Korean way. On
+  Kodi's default skin, set Settings → Interface → Skin → Fonts to Arial
+  based to read it.
+
 ## [0.1.18] - 2026-12-10
 
 ### Added
