@@ -189,6 +189,16 @@ fn errors_are_in_the_language_shown_but_the_servers_words_stay_its_own() {
             "No se puede leer la respuesta del servidor: ¿es Pley y está actualizado?"
         );
     });
+    // Japanese ends its sentences with its own full stop; the server's English keeps a point.
+    with_language(Language::Ja, || {
+        assert_eq!(
+            ApiError::Net(NetError::TimedOut).problem(),
+            "時間内に応答がありません。サーバーの電源が入っていて、このデバイスが同じネットワークにあるか確認してください。"
+        );
+        assert_eq!(ApiError::SignedOut.problem(), "サインアウトされました。もう一度サインインしてください。");
+        let theirs = Response::json(404, &serde_json::json!({"code": "not_found", "message": "item 42 not found"}));
+        assert_eq!(ApiError::from_response(&theirs).problem(), "Item 42 not found.");
+    });
 }
 
 #[test]

@@ -247,14 +247,15 @@ impl std::error::Error for ApiError {}
 
 /// `text` as a sentence: trimmed, its first letter capitalized as the language
 /// shown writes it ("istek" is "İstek" in Turkish), a full stop added unless it
-/// ends in `.`, `…`, `!` or `?` (the TV app's `sentence`).
+/// ends in `.`, `…`, `!` or `?` (the TV app's `sentence`). Words ending in Chinese
+/// or Japanese take their own full stop, 。, as they end with ！ or ？ too.
 pub fn sentence(text: &str) -> String {
     let mut out = pley_i18n::upper_first(text.trim());
     if out.is_empty() {
         return out;
     }
-    if !out.ends_with(['.', '…', '!', '?']) {
-        out.push('.');
+    if !out.ends_with(['.', '…', '!', '?', '。', '！', '？']) {
+        out.push(if out.chars().next_back().is_some_and(|c| c >= '\u{2E80}') { '。' } else { '.' });
     }
     out
 }

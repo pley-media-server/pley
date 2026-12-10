@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Japanese (日本語), for your account or on this TV.
+
 ## [0.1.23] - 2026-12-10
 
 ### Added
