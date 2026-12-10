@@ -85,8 +85,9 @@ describe("the languages' words", () => {
 
   it("Korean puts no particle right after a value", () => {
     // 은/는, 이/가, 을/를, 과/와 and (으)로 follow a word's last sound, which a
-    // value's isn't known: the sentence says it another way, as the other apps' checks ask.
-    const particle = /\}\}[”’]?(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])/;
+    // value's isn't known, and so does "to be" (이라는/라는, 이고, 이나,
+    // 이에요/예요): the sentence says it another way. Every app's check has this pattern.
+    const particle = /\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))/;
     for (const namespace of namespaces) {
       for (const [key, text] of Object.entries(catalog("ko", namespace) ?? {})) {
         expect(particle.test(text), `ko:${namespace}:${key} puts a particle on a value: ${text}`).toBe(false);

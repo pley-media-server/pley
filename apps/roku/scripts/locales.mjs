@@ -160,11 +160,15 @@ export function checkLocales(root) {
         }
         if (language === "ko") {
           // Korean quotes as English's (“…”), and hangs no particle on a
-          // value ({{name}}을): whether the value ends in a vowel or a
-          // consonant picks the particle, which the words can't know.
+          // value ({{name}}을), nor "to be" ({{name}}이라는, 라는, 이고,
+          // 이나, 이에요, 예요): whether the value ends in a vowel or a
+          // consonant picks them, which the words can't know. Every app's
+          // check has this pattern.
           const count = (c) => [...text].filter((x) => x === c).length;
           if (/["„«»]/.test(text) || count("“") !== count("”")) problems.push(`${where} needs Korean quotes (“…”): ${text}`);
-          if (/\}\}”?[은는이가을를과와로]/u.test(text)) problems.push(`${where} hangs a particle on a value: ${text}`);
+          if (/\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))/.test(text)) {
+            problems.push(`${where} hangs a particle on a value: ${text}`);
+          }
         }
       }
     }

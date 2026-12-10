@@ -233,8 +233,9 @@ public class CatalogTests
             Assert.False(text.Contains("..."), $"ko:{key} has three dots (…): {text}");
             Assert.False(text.IndexOfAny(new[] { '"', '„' }) >= 0, $"ko:{key} has a straight or a low quote (“…”): {text}");
             Assert.True(text.Count(c => c == '“') == text.Count(c => c == '”'), $"ko:{key} opens a quote it doesn't close (“…”): {text}");
-            // 은/는, 이/가, 을/를, 과/와 and (으)로 follow the sound a word ends in, which a value's can't tell.
-            Assert.False(Regex.IsMatch(text, @"\}\}[”’]?(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])"), $"ko:{key} puts a particle on a value: {text}");
+            // 은/는, 이/가, 을/를, 과/와 and (으)로 follow the sound a word ends in, which a value's can't tell, and so
+            // does "to be" (이라는/라는, 이고, 이나, 이에요/예요). Every app's check has this pattern.
+            Assert.False(Regex.IsMatch(text, @"\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))"), $"ko:{key} puts a particle on a value: {text}");
         }
     }
 

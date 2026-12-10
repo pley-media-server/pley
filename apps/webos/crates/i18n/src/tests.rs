@@ -247,17 +247,45 @@ fn french_spanish_polish_german_and_turkish_are_punctuated_as_they_write() {
 #[test]
 fn korean_is_punctuated_as_it_writes() {
     // Korean quotes “so”, writes … for three points, and hangs no particle on a value that goes in
-    // ("{{name}}을"): whether the value ends in a vowel or a consonant picks the particle, which
-    // the words can't know.
+    // ("{{name}}을"), nor "to be" ("{{name}}이라는", 라는, 이고, 이나, 이에요, 예요): whether the
+    // value ends in a vowel or a consonant picks them, which the words can't know.
     for (key, text) in &words_of("ko") {
         assert!(!text.contains(['"', '\'', '„']), "ko {key} quotes as another language does: {text}");
         assert_eq!(text.matches('“').count(), text.matches('”').count(), "ko {key}: {text}");
         assert!(!text.contains("..."), "ko {key} writes three points rather than …: {text}");
-        for end in ["}}", "}}”"] {
-            for particle in ['은', '는', '이', '가', '을', '를', '과', '와', '로'] {
-                assert!(!text.contains(&format!("{end}{particle}")), "ko {key}: a particle on a value: {text}");
-            }
-        }
+        assert!(!particle_on_value(text), "ko {key}: a particle on a value: {text}");
+    }
+}
+
+/// Whether a Korean text has a particle right after a value, as every app's check has it:
+/// `\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))`.
+fn particle_on_value(text: &str) -> bool {
+    let syllable = |c: Option<char>| c.is_some_and(|c| ('가'..='힣').contains(&c));
+    text.match_indices("}}").any(|(at, end)| {
+        let after = &text[at + end.len()..];
+        let after = after.strip_prefix(['”', '’']).unwrap_or(after);
+        ["이", "라는", "라고", "예요"].iter().any(|form| after.starts_with(form))
+            || ["은", "는", "가", "을", "를", "과", "와", "으로", "로"]
+                .iter()
+                .any(|particle| after.strip_prefix(*particle).is_some_and(|rest| !syllable(rest.chars().next())))
+    })
+}
+
+#[test]
+fn a_particle_on_a_value_is_found() {
+    for text in [
+        "{{name}}을 재생",
+        "“{{name}}”은",
+        "{{name}}이라는",
+        "{{name}}라는",
+        "{{n}}이고",
+        "{{n}}이나",
+        "{{name}}이에요",
+    ] {
+        assert!(particle_on_value(text), "{text}");
+    }
+    for text in ["{{n}}가지", "{{count}}개", "{{name}} 재생", "로그인됨: {{name}}", "{{n}}로그"] {
+        assert!(!particle_on_value(text), "{text}");
     }
 }
 

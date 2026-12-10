@@ -153,8 +153,11 @@ describe("the languages' words", () => {
 
     it(`ko/${area}.json puts no particle that depends on the value's last sound after it, and writes ellipses`, () => {
       for (const [key, text] of Object.entries(flatten(file("ko", area)))) {
-        // 은/는, 이/가, 을/를, 과/와 and (으)로 follow the word's last sound, which a value can't tell: reworded.
-        expect(text, `ko:${area}:${key}: no 은/는/이/가/을/를/과/와/로 after {{value}}`).not.toMatch(/\}\}[”’]?(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])/);
+        // 은/는, 이/가, 을/를, 과/와 and (으)로 follow the word's last sound, which a value can't tell, and so does
+        // "to be" (이라는/라는, 이고, 이나, 이에요/예요): reworded. Every app's check has this pattern.
+        expect(text, `ko:${area}:${key}: no particle or 이라는/라는/이고/이나/이에요 after {{value}}`).not.toMatch(
+          /\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))/,
+        );
         expect(text, `ko:${area}:${key}: “…”, not "…"`).not.toMatch(/"/);
         expect(text, `ko:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
       }

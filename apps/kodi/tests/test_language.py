@@ -176,9 +176,11 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(text.count("“"), text.count("”"), "ko #%d: %s" % (id_, text))
             self.assertIsNone(re.search(r"[ \u00a0][:;?!]", text), "ko #%d has a space before its mark: %s" % (id_, text))
             # A particle such as 은/는, 이/가 or 을/를 follows a word's last
-            # sound, which a value's isn't known: never one right after a
-            # value, the sentence says it another way ("%s 프로필을").
-            particle = r"(%[sd]”?|\}|\[/B\])(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])"
+            # sound, which a value's isn't known, and so does "to be"
+            # (이라는/라는, 이고, 이나, 이에요/예요): never one right after a
+            # value, the sentence says it another way ("%s 프로필을"). Every
+            # app's check has this pattern, after its own values.
+            particle = r"(%[sd]|\}|\[/B\])[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))"
             self.assertIsNone(re.search(particle, text), "ko #%d has a particle on a value: %s" % (id_, text))
 
     def test_spanish_opens_its_questions_and_exclamations(self):
