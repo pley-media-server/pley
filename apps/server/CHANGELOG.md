@@ -15,6 +15,11 @@ describes how they are made.
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
 
+### Changed
+
+- The Windows archive comes with FFmpeg, the same as the installer's, in its
+  `ffmpeg` folder.
+
 ### Fixed
 
 - More HDR video is decoded on the GPU, and is transcoded for players that

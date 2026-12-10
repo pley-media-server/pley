@@ -184,10 +184,10 @@ the release back. What waits for the next release, a higher version or
 entries under Unreleased, passes.
 
 Server's Rust jobs test the transcoder with pley-ffmpeg, the FFmpeg Pley
-ships, where it has one: on Windows the build the installers carry, and on
-Linux the Docker image's, which runs on Debian 13 only, so the transcoder's
-tests run there in a Debian 13 container, as the image runs them; the rest
-of the tests run on the runner itself. `scripts/pley-ffmpeg.ps1` takes the
+ships, where it has one: on Windows the build the archives and installers
+carry, and on Linux the Docker image's, which runs on Debian 13 only, so the
+transcoder's tests run there in a Debian 13 container, as the image runs
+them; the rest of the tests run on the runner itself. `scripts/pley-ffmpeg.ps1` takes the
 build the branch's recipe names; while that isn't published yet, master's,
 or on master the one before.
 macOS, for which there is none, has Homebrew's `ffmpeg-full`. The jobs set
