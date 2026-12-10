@@ -13,6 +13,11 @@ describes how they are made.
 - Pley is also in Korean (한국어), picked with the globe or under
   Settings → Profile → Language.
 
+### Fixed
+
+- In Chinese, a 12-hour time puts its 上午 or 下午 first ("下午9:05"), as
+  Pley's other apps write it, instead of "9:05 PM".
+
 ## [0.1.22] - 2026-12-10
 
 ### Added

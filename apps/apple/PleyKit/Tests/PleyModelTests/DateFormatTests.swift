@@ -40,11 +40,14 @@ struct DateFormatTests {
     }
 
     private struct Time: Decodable, CustomTestStringConvertible {
+        var language: String?
         var format: String
         var device24: Bool
         var time: String
         var out: String
-        var testDescription: String { "\(format) on a \(device24 ? 24 : 12)-hour device at \(time)" }
+        var testDescription: String {
+            "\(language ?? "en") \(format) on a \(device24 ? 24 : 12)-hour device at \(time)"
+        }
     }
 
     private struct ServerDefault: Decodable, CustomTestStringConvertible {
@@ -140,12 +143,13 @@ struct DateFormatTests {
     private func theTimeFormatWritesTheSameTimes(_ c: Time) throws {
         let format = try #require(TimeFormat(rawValue: c.format))
         let hours24 = DateFormats.uses24Hours(device24: c.device24, format: format)
-        #expect(DateFormats.time(Self.moment("2026-12-05", c.time), hours24: hours24, zone: Self.utc) == c.out)
+        #expect(DateFormats.time(Self.moment("2026-12-05", c.time), hours24: hours24,
+                                 locale: Locale(identifier: c.language ?? "en"), zone: Self.utc) == c.out)
     }
 
     @Test func theFixtureIsRead() {
-        #expect(Self.fixture.dates.count == 32 && Self.fixture.automaticEnglish.count == 4
-            && Self.fixture.times.count == 8 && Self.fixture.serverDefault.count == 9)
+        #expect(Self.fixture.dates.count == 38 && Self.fixture.automaticEnglish.count == 4
+            && Self.fixture.times.count == 12 && Self.fixture.serverDefault.count == 9)
     }
 
     /// Other languages name the month as a date does, without Spanish's "de".

@@ -96,13 +96,20 @@ export function uses24Hours(device24: boolean, format: TimeFormat = timeFormat.v
   return written === "auto" ? device24 : written === "24";
 }
 
-/** A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one. */
+/**
+ * A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one.
+ * Korean and Chinese put their own words for the half of the day first,
+ * as the other apps write them: "오후 9:05", "下午9:05".
+ */
 export function writeTime(date: Date, hours24: boolean): string {
   const h = date.getHours();
   const m = pad2(date.getMinutes());
   if (hours24) return `${pad2(h)}:${m}`;
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${m} ${h < 12 ? "AM" : "PM"}`;
+  const time = `${h % 12 === 0 ? 12 : h % 12}:${m}`;
+  const lang = currentLanguage();
+  if (lang === "ko") return `${h < 12 ? "오전" : "오후"} ${time}`;
+  if (lang === "zh-CN" || lang === "zh-TW") return `${h < 12 ? "上午" : "下午"}${time}`;
+  return `${time} ${h < 12 ? "AM" : "PM"}`;
 }
 
 const AUTOMATIC: Record<DateForm, Intl.DateTimeFormatOptions> = {

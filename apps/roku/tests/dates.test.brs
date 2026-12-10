@@ -76,6 +76,10 @@ sub test_dates_write_times_on_the_clock_picked_else_the_rokus()
     fixture = datesTestFixture()
     if fixture = invalid then return
     for each c in fixture.times
+        ' A time with no language is English's.
+        language = c.language
+        if language = invalid then language = "en"
+        i18nUse(language)
         parts = c.time.Split(":")
         twelve = not fmtUses24Hours(c.device24, c.format)
         tkEqual(fmtClockText(parts[0].ToInt(), parts[1].ToInt(), twelve), c.out, c.format + " " + c.time)

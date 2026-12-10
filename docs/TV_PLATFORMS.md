@@ -541,7 +541,8 @@ instead, [KODI.md](KODI.md)).
   language.
 - **Time format:** Automatic (the TV's own 12- or 24-hour setting,
   `tizen.time.getTimeFormat()`), 24-hour ("21:05") or 12-hour
-  ("9:05 PM").
+  ("9:05 PM"; Korean and Chinese put their word for the half of the day
+  first, "오후 9:05", "下午9:05").
 - **Where they show:** item pages' release dates, requests' days and
   times, Live TV's guide days and programs' times, and the player's
   clock. A date has four forms: with the year ("5 Dec 2026"), with the

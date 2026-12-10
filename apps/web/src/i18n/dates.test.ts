@@ -33,7 +33,7 @@ interface Fixture {
   englishOrder: { region: string | null; out: string }[];
   dates: ({ language: string; date: string; format: string } & Partial<Record<DateForm, string>>)[];
   automaticEnglish: ({ region: string | null; date: string } & Record<DateForm, string>)[];
-  times: { format: string; device24: boolean; time: string; out: string }[];
+  times: { language?: string; format: string; device24: boolean; time: string; out: string }[];
   serverDefault: { kind: "date" | "time"; device: string; server: string | null; out: string }[];
 }
 const fixture = JSON.parse(raw) as Fixture;
@@ -93,12 +93,13 @@ describe("date and time formats, as the shared fixture has them", () => {
     }
   });
 
-  it("writes times on the clock picked, else the browser's", () => {
+  it("writes times on the clock picked, else the browser's", async () => {
     for (const c of fixture.times) {
+      await setLanguage((c.language ?? "en") as Language);
       const [h, m] = c.time.split(":").map(Number);
       const at = new Date(2026, 11, 5, h, m);
       const got = writeTime(at, uses24Hours(c.device24, c.format as TimeFormat));
-      expect([c.format, c.device24, c.time, got]).toEqual([c.format, c.device24, c.time, c.out]);
+      expect([c.language, c.format, c.device24, c.time, got]).toEqual([c.language, c.format, c.device24, c.time, c.out]);
     }
   });
 });

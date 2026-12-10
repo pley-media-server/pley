@@ -545,10 +545,12 @@ fn times_are_written_as_the_shared_rule_writes_them() {
     let cases = fixture["times"].as_array().unwrap();
     assert!(!cases.is_empty());
     for c in cases {
+        // A time with no language is English's.
+        let language = supported(Some(c["language"].as_str().unwrap_or("en"))).unwrap();
         let format = crate::TimeFormat::from_id(c["format"].as_str().unwrap()).unwrap();
         let (h, m) = c["time"].as_str().unwrap().split_once(':').unwrap();
         let hours24 = format.hours24(c["device24"].as_bool().unwrap());
-        let out = with_language(Language::En, || crate::time_of_day(h.parse().unwrap(), m.parse().unwrap(), hours24));
+        let out = with_language(language, || crate::time_of_day(h.parse().unwrap(), m.parse().unwrap(), hours24));
         assert_eq!(out, c["out"].as_str().unwrap(), "{c}");
     }
 }

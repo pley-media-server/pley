@@ -57,7 +57,8 @@ class FixtureTest(unittest.TestCase):
 
     def test_times_with_kodis_clock_for_the_devices(self):
         clocks = {True: "%H:%M:%S", False: "%I:%M:%S %p"}
-        for case in CASES["times"]:
+        # English's: a 12-hour clock's words are Kodi's region's (meridiem_of), not the language's.
+        for case in [c for c in CASES["times"] if c.get("language", "en") == "en"]:
             hour, minute = (int(part) for part in case["time"].split(":"))
             hours_24 = dates.hours24(clocks[case["device24"]]) if case["format"] == "auto" else case["format"] == "24"
             with self.subTest(case=case):

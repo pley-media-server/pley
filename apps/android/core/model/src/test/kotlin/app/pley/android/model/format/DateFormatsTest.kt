@@ -99,7 +99,8 @@ class DateFormatsTest {
 
     @Test
     fun timesFollowTheTimeFormatElseTheDevice() {
-        for (case in cases("times")) {
+        // English's: the other languages' times are ICU's, which DateTimesTest checks on Android's.
+        for (case in cases("times").filter { (it.string("language") ?: "en") == "en" }) {
             val hours24 = uses24Hours(case.getValue("device24").jsonPrimitive.boolean, TimeStyle.of(case.string("format")))
             val time = LocalTime.parse(case.string("time"))
             assertEquals("${case.string("format")} ${case.string("time")}", case.string("out"), writeTime(time, hours24))

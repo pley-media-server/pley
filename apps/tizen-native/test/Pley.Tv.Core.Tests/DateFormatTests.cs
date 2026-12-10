@@ -99,12 +99,15 @@ public class DateFormatFixtureTests
     {
         foreach (var c in Fixture.GetProperty("times").EnumerateArray())
         {
+            // A time with no language is English's.
+            var language = c.TryGetProperty("language", out _) ? Text(c, "language")! : "en";
+            var culture = language == "en" ? English : Languages.CultureOf(language, Array.Empty<string>());
             var format = Text(c, "format")!;
             var device24 = c.GetProperty("device24").GetBoolean();
             var time = Text(c, "time")!;
             var at = DateTime.ParseExact("2026-12-05 " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            Assert.Equal((format, device24, time, Text(c, "out")),
-                (format, device24, time, DateFormats.Time(at, DateFormats.Uses24Hours(device24, format), English)));
+            Assert.Equal((language, format, device24, time, Text(c, "out")),
+                (language, format, device24, time, DateFormats.Time(at, DateFormats.Uses24Hours(device24, format), culture)));
         }
     }
 }
