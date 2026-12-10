@@ -9,11 +9,18 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.25] - 2026-12-10
+
 ### Added
 
 - Turkish (`tr`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
+
+### Changed
+
+- The Windows archive comes with FFmpeg, the same as the installer's, in its
+  `ffmpeg` folder.
 
 ### Fixed
 
@@ -1535,7 +1542,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04

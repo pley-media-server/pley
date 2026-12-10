@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.22] - 2026-12-10
+
 ### Added
 
 - Pley is also in Turkish, picked with the globe or under Settings →
@@ -23,7 +25,8 @@ describes how they are made.
 - A skip or a resume part way through a 4K HDR or Dolby Vision video
   played as it is on a 2019 or older TV keeps the video's own sound
   (Dolby, 5.1) where the TV's player can seek in it, rather than
-  converting it to stereo for the rest of the video.
+  converting it to stereo for the rest of the video, also on a TV that
+  had already learned it can't seek in such videos.
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
 - Live TV no longer covers a channel's picture with the radio card when
@@ -31,6 +34,9 @@ describes how they are made.
 - Live TV's group search finds a name with a dotted İ ("türkiye" finds
   "TÜRKİYE"), and in Turkish a subtitle titled "İNGİLİZCE SDH" is listed
   as "İngilizce – SDH".
+- On 2019 sets, rows scrolled up on Home, Discover, a library's Recommended
+  tab and the other pages of rows are hidden above the focused one, where
+  they stayed on screen over the text at the top.
 
 ## [0.1.21] - 2026-12-06
 
@@ -329,7 +335,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03

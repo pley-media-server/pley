@@ -672,7 +672,10 @@ fonts; the first screen drawn from saved data before any network; compiled
 for Chrome 56 with small polyfills; laid out at 960×540 and zoomed to the
 TV's graphics plane. Only `transform` and `opacity` animate, rows and grids
 draw only what is near the screen, and focus resting 400 ms on a title
-prefetches what playing it needs.
+prefetches what playing it needs. What scrolls out of view is cut off by a
+box with `overflow: hidden`, never `clip-path`: on a 2019 set, rows under a
+`clip-path` stayed on screen where the grid's `overflow: hidden` box cut
+them off.
 
 ### What a Samsung TV plays
 
@@ -786,8 +789,10 @@ with a base layer, every profile but 5, as Jellyfin plays it there) plays
 the same address on `<video>` at the place before a remux, with the
 file's own audio: a remux on a set before 2020 has AAC stereo. No Samsung
 TV shows Dolby Vision, so both players show such a file's base layer.
-One `<video>` can't open goes to the remux. What each player refuses is remembered
-apart. `<video>` takes a seek as made when it lands within 5 s of the
+One `<video>` can't open goes to the remux. What each player refuses is
+remembered apart; what a TV learned before `<video>` took HDR files
+(December 2026) is forgotten once, as it would skip `<video>` for those
+files. `<video>` takes a seek as made when it lands within 5 s of the
 place, or nearer it than where it was (a keyframe), or, for one shorter
 than 30 s, anywhere but where it was; one still fetching over a slow
 network is left to the session's stall clock.

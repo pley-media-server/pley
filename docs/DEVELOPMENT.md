@@ -44,7 +44,7 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
   ([LG.md](LG.md#the-tv-build)); its tests and simulator need only Rust.
 - FFmpeg and ffprobe on `PATH` or configured, version 9 recommended (6.1
   or newer throttles transcodes). Prefer pley-ffmpeg, the FFmpeg Pley
-  ships in the Docker image and the Windows installer: FFmpeg 9 with
+  ships in the Docker image and on Windows: FFmpeg 9 with
   libplacebo, the hardware encoders and patches for Intel GPUs, which
   [deploy/ffmpeg](../deploy/ffmpeg/README.md) builds.
   `scripts/pley-ffmpeg.ps1 -Platform windows -Destination <folder>` puts
