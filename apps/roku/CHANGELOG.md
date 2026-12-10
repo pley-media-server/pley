@@ -16,6 +16,12 @@ describes how they are made.
   kana and the common kanji (JIS level 1), and with the curly quotes,
   dashes, accented letters (Ł, ğ, ő), Greek and Cyrillic English shows, in
   one weight of type.
+- The app is in Korean too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Korean way.
+  Titles, people, channels and profile names from the server show in
+  Korean in full, not as empty boxes, with the curly quotes, dashes,
+  accented letters (Ł, ğ, ő), Greek and Cyrillic English shows, in one
+  weight of type: Korean titles aren't bold.
 
 ### Fixed
 

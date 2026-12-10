@@ -13,6 +13,10 @@ describes how they are made.
 - Japanese, with dates, numbers and counts written the Japanese way
   ("2026年12月5日", "3本"). Kodi shows Japanese with its "Arial based"
   skin fonts.
+- Korean, with dates, times, numbers and counts written the Korean way
+  ("2026년 12월 5일", "오후 9:05" on a 12-hour clock). On
+  Kodi's default skin, set Settings → Interface → Skin → Fonts to Arial
+  based to read it.
 
 ### Fixed
 
@@ -24,6 +28,8 @@ describes how they are made.
   as the other apps do, not "9:05 下午".
 - In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
   not "A, B 和 C".
+- In Chinese, the notice that a show's seasons are ready to watch puts the
+  show's name in its quotes, not the seasons'.
 
 ## [0.1.18] - 2026-12-10
 

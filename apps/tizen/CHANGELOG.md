@@ -12,6 +12,8 @@ describes how they are made.
 
 - Pley is also in Japanese (日本語), picked with the globe or under
   Settings → Profile → Language.
+- Pley is also in Korean (한국어), picked with the globe or under
+  Settings → Profile → Language.
 
 ### Fixed
 

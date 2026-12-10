@@ -11,6 +11,7 @@ describes how they are made.
 ### Added
 
 - Japanese (日本語).
+- Korean (한국어).
 
 ### Fixed
 

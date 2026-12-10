@@ -11,6 +11,7 @@ describes how they are made.
 ### Added
 
 - Japanese, for the server picker, downloads and notifications.
+- Korean, for the server picker, downloads and notifications.
 
 ### Fixed
 

@@ -11,11 +11,13 @@ describes how they are made.
 ### Added
 
 - Japanese (日本語).
+- Korean (한국어).
 
 ### Fixed
 
 - The month a birthday age limit ends is written as the language writes it,
-  "2030年12月" in Chinese and Japanese, as on the web.
+  "2030年12月" in Chinese and Japanese, "2030년 12월" in Korean, as on the
+  web.
 - An error shown alone in Chinese, and the phone's notice that it was signed
   out, end with "。", not ".".
 - In Chinese, the dashboard's note that the server can't be reached and a

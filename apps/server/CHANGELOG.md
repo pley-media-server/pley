@@ -17,6 +17,10 @@ describes how they are made.
   follow your device's language. Dates are written the Japanese way
   (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
   reach the local network.
+- Korean (`ko`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language. On a Mac
+  in Korean, the Mac app asks in Korean to reach the local network.
 
 ### Fixed
 

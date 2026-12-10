@@ -11,6 +11,7 @@ describes how they are made.
 ### Added
 
 - Japanese (日本語), for your account or on this TV.
+- Korean (한국어), for your account or on this TV.
 
 ### Fixed
 
