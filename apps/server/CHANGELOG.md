@@ -28,6 +28,9 @@ describes how they are made.
   with libplacebo, with more detail in highlights and truer colors, and
   Dolby Vision and HDR10+ are tone mapped scene by scene, by their own
   metadata.
+- The FFmpeg the Docker image, the Windows installer and the Mac app bring
+  is 9.1: audio is made AAC five times faster (from TrueHD, say), at the
+  bitrate asked for, and DTS is made AC-3 a third faster.
 
 ### Fixed
 
