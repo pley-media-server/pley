@@ -16,7 +16,8 @@ describes how they are made.
 
 - The month a birthday age limit ends is written as the language writes it,
   "2030年12月" in Chinese and Japanese, as on the web.
-- An error shown alone in Chinese ends with "。", not ".".
+- An error shown alone in Chinese, and the phone's notice that it was signed
+  out, end with "。", not ".".
 
 ## [0.1.27] - 2026-12-10
 
