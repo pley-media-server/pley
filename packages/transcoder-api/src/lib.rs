@@ -342,13 +342,15 @@ impl MediaStream {
 
     /// The video's bits per component: as probed, else for HEVC, the one
     /// codec the start-up tests decode in 10 bits as a key of its own
-    /// (`hevc10`): 12 or 10 where its profile names them (`Main 10`), 10
-    /// for HDR with no profile either, which HDR10, HLG and Dolby Vision
-    /// are in at least. ffprobe says neither the pixel format nor the depth
-    /// of a stream whose decoder it couldn't open, and 10-bit HEVC taken
-    /// for 8-bit matches no 10-bit start-up test. A profile that names no
-    /// depth stands: `Main` is 8 bits whatever the tags say, and `Rext` is
-    /// 12 bits, or 4:2:2.
+    /// (`hevc10`): 10 where its profile is `Main 10`, the one HEVC profile
+    /// FFmpeg names for a depth, and 10 for HDR with no profile either,
+    /// which HDR10, HLG and Dolby Vision are in at least. ffprobe says
+    /// neither the pixel format nor the depth of a stream whose decoder it
+    /// couldn't open, and 10-bit HEVC taken for 8-bit matches no 10-bit
+    /// start-up test. A profile that names no
+    /// depth stands: `Main` is 8 bits whatever the tags say, `Rext` is
+    /// 12 bits, or 4:2:2, and a number alone is a profile ffprobe has no
+    /// name for.
     pub fn video_bit_depth(&self) -> Option<i64> {
         if self.bit_depth.is_some() || self.codec != "hevc" {
             return self.bit_depth;
@@ -356,13 +358,7 @@ impl MediaStream {
         let profile = self.profile.as_deref().unwrap_or_default();
         let hdr = self.dynamic_range() != DynamicRange::Sdr
             || matches!(self.color_transfer.as_deref(), Some("smpte2084" | "arib-std-b67"));
-        if profile.contains("12") {
-            Some(12)
-        } else if profile.contains("10") || (hdr && profile.is_empty()) {
-            Some(10)
-        } else {
-            None
-        }
+        (profile == "Main 10" || (hdr && profile.is_empty())).then_some(10)
     }
 
     /// [`decode_key`] of this video, at [`MediaStream::video_bit_depth`].
@@ -2036,7 +2032,10 @@ mod tests {
         assert_eq!(stream(None, DynamicRange::Sdr, Some("arib-std-b67")).decode_key(), "hevc10");
         assert_eq!(stream(Some("Main 10"), DynamicRange::Sdr, None).decode_key(), "hevc10");
         assert_eq!(stream(Some("Main"), DynamicRange::Sdr, Some("bt709")).decode_key(), "hevc");
-        assert_eq!(stream(Some("Main 12"), DynamicRange::Hdr10, None).decode_key(), "hevc-12");
+        // A number alone is a profile ffprobe has no name for, not a depth
+        // (no HEVC profile is named for 12 bits: that is Rext).
+        assert_eq!(stream(Some("12"), DynamicRange::Hdr10, None).video_bit_depth(), None);
+        assert_eq!(stream(Some("10"), DynamicRange::Hdr10, None).video_bit_depth(), None);
         // A profile that names no depth stands: Main is 8 bits whatever the
         // tags say, and Rext is 12 bits or 4:2:2.
         assert_eq!(stream(Some("Main"), DynamicRange::Hdr10, Some("smpte2084")).decode_key(), "hevc");
