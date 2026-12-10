@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW"];
+const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"];
 // The plural forms each language counts in, as CLDR has them.
 const FORMS = {
   en: ["one", "other"],
@@ -20,6 +20,7 @@ const FORMS = {
   pl: ["one", "few", "many", "other"],
   de: ["one", "other"],
   tr: ["one", "other"],
+  ja: ["other"],
 };
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 const VALUE = /\{\{\s*([^,}\s]+)[^}]*\}\}/g;

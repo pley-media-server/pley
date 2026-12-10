@@ -240,6 +240,12 @@ sub test_dates_name_the_month_as_a_date_says_it()
     tkEqual(fmtWriteDate(2026, 12, 5, "weekday", "auto"), "12月5日 周六")
     i18nUse("zh-TW")
     tkEqual(fmtWriteDate(2026, 12, 5, "weekday", "auto"), "12月5日 週六")
+    i18nUse("ja")
+    tkEqual(fmtWriteDate(2026, 12, 5, "full", "auto"), "2026年12月5日")
+    tkEqual(fmtWriteDate(2026, 12, 5, "long", "auto"), "2026年12月5日")
+    tkEqual(fmtWriteDate(2026, 12, 5, "short", "auto"), "12月5日")
+    tkEqual(fmtWriteDate(2026, 12, 5, "weekday", "auto"), "12月5日(土)")
+    tkEqual(fmtWriteDate(2026, 12, 5, "full", "ymd"), "2026-12-05")
 end sub
 
 sub test_dates_know_the_day_of_the_week()

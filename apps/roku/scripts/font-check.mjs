@@ -1,15 +1,16 @@
-// Checks the Chinese fonts against the words. The app draws Chinese in Noto
-// Sans SC and TC cut to its characters (scripts/subset-roku-cjk.py at the
-// repository root), and a character its font lacks shows on the Roku as an
-// empty box: each font (fonts/noto-sc-*.ttf for zh-CN, noto-tc-* for
-// zh-TW) has every character of its language's words and every Chinese
-// character the code writes, as the language list's 简体中文 and 繁體中文.
-// scripts/test.mjs runs it before the unit tests.
+// Checks the Chinese and Japanese fonts against the words. The app draws
+// Chinese in Noto Sans SC and TC and Japanese in Noto Sans JP, cut to its
+// characters (scripts/subset-roku-cjk.py at the repository root), and a
+// character its font lacks shows on the Roku as an empty box: each font
+// (fonts/noto-sc-*.ttf for zh-CN, noto-tc-* for zh-TW, noto-jp-* for ja)
+// has every character of its language's words and every Chinese or
+// Japanese character the code writes, as the language list's 简体中文,
+// 繁體中文 and 日本語. scripts/test.mjs runs it before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const FONTS = { "zh-CN": "noto-sc", "zh-TW": "noto-tc" };
+const FONTS = { "zh-CN": "noto-sc", "zh-TW": "noto-tc", ja: "noto-jp" };
 const WEIGHTS = [400, 500, 700];
 
 /** The characters a TrueType font draws, by its Unicode cmap (formats 4 and 12). */
@@ -71,12 +72,13 @@ function strings(value, out) {
   return out;
 }
 
-/** What each Chinese font lacks, as problems ([] when they have it all). */
+/** What each Chinese and Japanese font lacks, as problems ([] when they have it all). */
 export function checkFonts(root) {
-  // The code's Chinese in components/**/*.brs: CJK's characters and
-  // punctuation (U+2E80 to U+9FFF) and its compatibility and full-width
-  // forms (U+F900 on). Not the small capitals between, as Live.brs's ꜰ and
-  // ꜱ, which the app reads in channels' names but never writes.
+  // The code's Chinese and Japanese in components/**/*.brs: CJK's
+  // characters, kana and punctuation (U+2E80 to U+9FFF) and its
+  // compatibility and full-width forms (U+F900 on). Not the small capitals
+  // between, as Live.brs's ꜰ and ꜱ, which the app reads in channels' names
+  // but never writes.
   const code = new Set();
   for (const file of files(join(root, "components"), (name) => name.endsWith(".brs"))) {
     for (const c of readFileSync(file, "utf8")) {

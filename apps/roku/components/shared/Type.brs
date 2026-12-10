@@ -8,9 +8,9 @@ function uiFont(weight as string, size as integer) as object
 end function
 
 ' The family the language shown is drawn in: Roboto, or for Chinese Noto
-' Sans SC or TC, which have its characters where Roboto and the Roku's own
-' font have none (fonts/, cut to the app's words by
-' scripts/subset-roku-cjk.py).
+' Sans SC or TC and for Japanese Noto Sans JP, which have its characters
+' where Roboto and the Roku's own font have none (fonts/, cut to the app's
+' words by scripts/subset-roku-cjk.py).
 function uiFontFamily() as string
     return i18nFontFamily(i18nLanguage())
 end function
@@ -28,9 +28,9 @@ function uiFontOf(family as string, weight as string, size as integer) as object
     return font
 end function
 
-' A font for words that may be Chinese where the language shown isn't, as
-' the language list's 简体中文 and 繁體中文: Noto Sans SC, which has their
-' characters and the Latin ones.
+' A font for words that may be Chinese or Japanese where the language
+' shown isn't, as the language list's 简体中文, 繁體中文 and 日本語: Noto
+' Sans SC, which has their characters and the Latin ones.
 function uiFontFor(text as string, weight as string, size as integer) as object
     if uiFontFamily() = "roboto" and i18nHasCjk(text) then return uiFontOf("noto-sc", weight, size)
     return uiFont(weight, size)

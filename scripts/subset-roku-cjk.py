@@ -1,20 +1,21 @@
-"""Cuts Noto Sans SC and TC to the characters Pley for Roku writes.
+"""Cuts Noto Sans SC, TC and JP to the characters Pley for Roku writes.
 
-Roboto and the Roku's own font have no Chinese characters, so the Roku app
-draws Chinese in Noto Sans SC and TC (OFL-1.1, google/fonts ofl/notosanssc
-and ofl/notosanstc), cut to what it needs: each script's font gets its own
-language's words (apps/roku/locales/zh-CN, zh-TW), the characters the code
-writes itself, both languages' names, and printable ASCII and Latin-1, as
-static weights 400, 500 and 700 (Roboto's regular, medium and bold).
-Noto Sans TC lacks the 简 of 简体中文, which the language list shows in
-Traditional Chinese too: the TC font takes a character it lacks from the
-SC font of its weight, the same design.
+Roboto and the Roku's own font have no Chinese or Japanese characters, so
+the Roku app draws Chinese in Noto Sans SC and TC and Japanese in Noto Sans
+JP (OFL-1.1, google/fonts ofl/notosanssc, ofl/notosanstc and
+ofl/notosansjp), each in its own region's forms, cut to what it needs:
+each font gets its own language's words (apps/roku/locales/zh-CN, zh-TW,
+ja), the characters the code writes itself, the three languages' names,
+and printable ASCII and Latin-1, as static weights 400, 500 and 700
+(Roboto's regular, medium and bold). Noto Sans TC and JP lack the 简 of
+简体中文, which the language list shows in every language: a font takes a
+character it lacks from the SC font of its weight, the same design.
 
   pip install fonttools
-  python scripts/subset-roku-cjk.py <dir with NotoSansSC[wght].ttf and NotoSansTC[wght].ttf>
+  python scripts/subset-roku-cjk.py <dir with NotoSansSC[wght].ttf, NotoSansTC[wght].ttf and NotoSansJP[wght].ttf>
 
-Run it again when the Chinese words change; the Roku app's tests
-(apps/roku/scripts/font-check.mjs) say when a font lacks a character.
+Run it again when the Chinese or Japanese words change; the Roku app's
+tests (apps/roku/scripts/font-check.mjs) say when a font lacks a character.
 """
 import copy
 import glob
@@ -58,7 +59,7 @@ for path in glob.glob(os.path.join(app, 'components', '**', '*.brs'), recursive=
     with open(path, encoding='utf-8') as f:
         code.update(c for c in f.read() if ord(c) > 0x2E7F)
 base = {chr(c) for c in range(0x20, 0x7F)} | {chr(c) for c in range(0xA0, 0x100)}
-base |= set('简体中文繁體中文') | set('，。、：；！？「」『』（）《》〈〉…—·％　')
+base |= set('简体中文繁體中文日本語') | set('，。、：；！？「」『』（）《》〈〉…—·％　・〜')
 
 
 def borrow(font, donor, chars):
@@ -85,8 +86,8 @@ def borrow(font, donor, chars):
     return lacking
 
 
-# SC first: TC borrows from the SC font of its weight.
-for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW')]:
+# SC first: TC and JP borrow from the SC font of its weight.
+for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja')]:
     chars = base | code | chars_of(language)
     source = os.path.join(fonts, f'NotoSans{script}[wght].ttf')
     for weight in (400, 500, 700):
@@ -104,7 +105,7 @@ for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW')]:
         subsetter.populate(text=''.join(sorted(chars)))
         subsetter.subset(static)
         borrowed = []
-        if script == 'TC':
+        if script != 'SC':
             borrowed = borrow(static, TTFont(os.path.join(out, f'noto-sc-{weight}.ttf')), chars)
         target = os.path.join(out, f'noto-{script.lower()}-{weight}.ttf')
         # The source's date, not today's: the same fonts each run.

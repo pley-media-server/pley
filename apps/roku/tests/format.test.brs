@@ -170,6 +170,23 @@ sub test_format_chinese_times_use_the_24_hour_clock()
     i18nUse("en")
 end sub
 
+' Japanese: 24 hours by default, 午前 and 午後 before the time on a 12-hour
+' clock, counters after the number, one form for every count.
+sub test_format_in_japanese()
+    now = 1793534400
+    i18nUse("ja")
+    tkFalse(fmtTwelveHour(), "Japanese writes 24 hours")
+    tkEqual(fmtTimeOfDay(now + 9 * 3600 + 300, 0), "21:05")
+    tkEqual(fmtClockText(21, 5, true), "午後9:05")
+    tkEqual(fmtClockText(9, 5, true), "午前9:05")
+    tkEqual(t("format.counts.movies", { count: 1 }), "1本の映画")
+    tkEqual(t("format.counts.movies", { count: 12345 }), "12,345本の映画")
+    tkEqual(t("titles.counts.episodes", { count: 3 }), "3話")
+    tkEqual(fmtUntil(now + 3 * 3600, now), "3時間後")
+    tkEqual(fmtUntil(now + 23 * 3600 + 2400, now), "明日")
+    i18nUse("en")
+end sub
+
 ' Polish: a decimal comma, groups from five digits, 24 hours, a short
 ' month after the day, four forms for counts.
 sub test_format_in_polish()
