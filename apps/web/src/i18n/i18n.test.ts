@@ -83,6 +83,17 @@ describe("the languages' words", () => {
     });
   }
 
+  it("Korean puts no particle right after a value", () => {
+    // 은/는, 이/가, 을/를, 과/와 and (으)로 follow a word's last sound, which a
+    // value's isn't known: the sentence says it another way, as the other apps' checks ask.
+    const particle = /\}\}[”’]?(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])/;
+    for (const namespace of namespaces) {
+      for (const [key, text] of Object.entries(catalog("ko", namespace) ?? {})) {
+        expect(particle.test(text), `ko:${namespace}:${key} puts a particle on a value: ${text}`).toBe(false);
+      }
+    }
+  });
+
   it("every language has the same namespaces", () => {
     const namespaces = (language: string) =>
       Object.keys(files)

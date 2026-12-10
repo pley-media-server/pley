@@ -251,7 +251,7 @@
       "advanced": "고급",
       "userAgent": "사용자 에이전트",
       "userAgentHint": "일부 제공업체는 지정한 앱(예: VLC)에서만 재생됩니다. 비워 두면 Pley의 값을 씁니다.",
-      "found_other": "{{groups}}에서 {{channels}}을 찾았습니다",
+      "found_other": "{{groups}}에서 {{channels}} 찾음",
       "foundChannels_other": "채널 {{count, number}}개",
       "foundGroups_other": "그룹 {{count, number}}개",
       "guideFound": "편성표:",
