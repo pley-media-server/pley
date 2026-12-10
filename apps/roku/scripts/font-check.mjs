@@ -8,8 +8,10 @@
 // 繁體中文 and 日本語. Japanese, which draws the server's titles, names and
 // channels in its one weight (noto-jp-500), also has what Japanese text is
 // written with: every kana, the 2,965 kanji of JIS X 0208's first level and
-// its symbols, CJK punctuation and the full-width forms. scripts/test.mjs
-// runs it before the unit tests.
+// its symbols, CJK punctuation and the full-width forms; and every character
+// of worldText that English's Roboto draws, so a title with “”, –, Ł, ğ or
+// Ж shows them in Japanese as it does in English. scripts/test.mjs runs it
+// before the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -46,6 +48,32 @@ export function japaneseText() {
   }
   // Noto Sans JP draws every one but ≒.
   chars.delete("≒");
+  return chars;
+}
+
+/**
+ * What the server's titles and names are written with beyond ASCII, Latin-1
+ * and Japanese (as subset-roku-cjk.py's world_text): General Punctuation's
+ * dashes, quotes and bullets, Latin Extended-A and B and Latin Extended
+ * Additional, the combining accents, Greek, Cyrillic, and the currency and
+ * letterlike signs.
+ */
+export function worldText() {
+  const chars = new Set();
+  const ranges = [
+    [0x0100, 0x024f],
+    [0x0300, 0x036f],
+    [0x0370, 0x03ff],
+    [0x0400, 0x04ff],
+    [0x1e00, 0x1eff],
+    [0x2010, 0x2027],
+    [0x2030, 0x203a],
+    [0x20a0, 0x20bf],
+    [0x2100, 0x214f],
+  ];
+  for (const [lo, hi] of ranges) {
+    for (let c = lo; c <= hi; c++) chars.add(String.fromCodePoint(c));
+  }
   return chars;
 }
 
@@ -125,7 +153,12 @@ export function checkFonts(root) {
   const problems = [];
   for (const [language, family] of Object.entries(FONTS)) {
     const wanted = new Set(code);
-    if (language === "ja") for (const c of japaneseText()) wanted.add(c);
+    if (language === "ja") {
+      for (const c of japaneseText()) wanted.add(c);
+      // Japanese draws the server's titles: what English draws of them, it does.
+      const roboto = fontCharacters(join(root, "fonts", "roboto-500.ttf"));
+      for (const c of worldText()) if (roboto.has(c.codePointAt(0))) wanted.add(c);
+    }
     for (const file of files(join(root, "locales", language), (name) => name.endsWith(".json"))) {
       for (const text of strings(JSON.parse(readFileSync(file, "utf8")), [])) {
         for (const c of text) if (c >= " ") wanted.add(c);

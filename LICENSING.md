@@ -218,7 +218,8 @@ What each build contains of others' work, and where its notices are:
   files from googlefonts/roboto-3-classic), Chinese in Noto Sans SC and
   TC and Japanese in Noto Sans JP (OFL-1.1, from google/fonts, cut to the
   app's characters, and Japanese's to common Japanese text, by
-  `scripts/subset-roku-cjk.py`); their notices are
+  `scripts/subset-roku-cjk.py`, which gives Japanese's the Latin, Greek and
+  Cyrillic letters Noto Sans JP lacks from Roboto); their notices are
   beside bslib's (`licenses/lucide.txt`, `licenses/roboto.txt`,
   `licenses/noto-sans.txt`), and Settings → Open-source licenses lists
   all four.

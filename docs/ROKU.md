@@ -1287,14 +1287,19 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   is written with: every kana (half-width katakana among them), the 2,965
   kanji of JIS X 0208's first level and its symbols (all but ≒, which
   Noto Sans JP lacks), CJK punctuation and the full-width forms; a rarer
-  kanji shows as an empty box. That cut takes about 0.65 MB of the
+  kanji shows as an empty box. It also has what titles hold beyond ASCII
+  and Latin-1, which English draws in Roboto: curly quotes and dashes, the
+  Latin letters of Europe and Vietnam (Ł, ğ, ő, ș), Greek, Cyrillic, and
+  signs such as € ™ №; those Noto Sans JP lacks are Roboto Medium's,
+  scaled to its units. That cut takes about 0.7 MB of the
   package, which Roku holds to 4 MB, so Japanese has one weight, Medium
   (`noto-jp-500.ttf`), for its regular, medium and bold text
   (`i18nFontFile`), and only the features a shaper applies to horizontal
   text. The font check (`scripts/font-check.mjs`, run by the tests) asks
   each Chinese font, in its three weights, and the Japanese one for every
   character of its language's words and the code's, and the Japanese one
-  for all of that Japanese text too. The scene
+  for all of that Japanese text too, and for every one of those other
+  characters that Roboto draws. The scene
   gives every screen it makes Pley's type wherever the screen's markup
   still names a system font (`uiRestyle`, by size: the Roku doesn't say
   which are bold).
