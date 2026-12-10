@@ -31,7 +31,7 @@ for three places:
   Releases' Mac app and arm64 archive carry it beside the transcoder, which
   runs it before Homebrew's.
 
-`ffmpeg -version` names all three `9.0.2-pley`.
+`ffmpeg -version` names all three `9.1-pley`.
 
 ## The patches
 
@@ -76,7 +76,7 @@ tonemap_videotoolbox=w=1920:h=1080:lut=1:apply_dovi=0:t=bt709:m=bt709:p=bt709:r=
 
 [patches/series](patches/series) lists them in the order they apply. Each
 keeps jellyfin-ffmpeg's number and name, and says at its top what it does
-and what changed when it was moved from FFmpeg 8.1 to 9.0.2.
+and what changed when it was moved from FFmpeg 8.1 to 9.1.
 
 | Patches | What they bring |
 |---|---|
@@ -84,11 +84,11 @@ and what changed when it was moved from FFmpeg 8.1 to 9.0.2.
 | 0053 | `tonemapx`, tone mapping on the CPU with BT.2390 and Dolby Vision (`apply_dovi`), in NEON on arm64 and SSE4.2 or AVX2 on x86, on all the filter threads |
 | 0009, 0010, 0011, 0012, 0040, 0072 | Quick Sync's and D3D11VA's frames, 10-bit ones too, shared with OpenCL and back to the encoder without a copy |
 | 0013, 0030 | D3D11 on an Intel GPU: the adapter picked by `vendor=`, surfaces laid out as Quick Sync's |
-| 0017, 0019, 0020, 0036, 0059, 0064, 0071, 0099, 0105 | Quick Sync: `vpp_qsv` tone maps HDR without HDR10 metadata and takes `passthrough`, the encoders take frames from OpenCL and leave low-power mode when the GPU refuses it, old Intel drivers start |
+| 0017, 0019, 0020, 0036, 0059, 0064, 0071, 0105 | Quick Sync: `vpp_qsv` tone maps HDR without HDR10 metadata and takes `passthrough`, the encoders take frames from OpenCL and leave low-power mode when the GPU refuses it, old Intel drivers start |
 | 0033 | HEVC 4:2:2 and 4:4:4 decoded with D3D11VA on an Intel GPU |
-| 0070, 0103 | VAAPI: `tonemap_vaapi` without mastering display metadata, 64-bit timestamps in `deinterlace_vaapi` |
+| 0070 | VAAPI: `tonemap_vaapi` without mastering display metadata |
 | 0085 | libplacebo's SDR output isn't tagged with HDR10's metadata |
-| 0058, 0067, 0068, 0098, 0106 | `ffmpeg` itself: picture subtitles burned in without the same picture uploaded for every frame, filter graphs that end in hardware frames, no stall or crash at a stream's end or change |
+| 0058, 0067, 0068, 0106 | `ffmpeg` itself: picture subtitles burned in without the same picture uploaded for every frame, filter graphs that end in hardware frames, no crash at a stream's end or change |
 | 1001 | Pley's own, experimental: `dovi_compose` rebuilds Dolby Vision profile 7's full picture from its base layer, its full enhancement layer (split out by FFmpeg's `dovi_split`) and their metadata, as ETSI GS CCM 001's composer does, on the CPU; the brightness its metadata gives each scene goes on as HDR10+ |
 | 1002 | Pley's own: libplacebo's `fallback_peak`, the peak taken for HDR10 that carries no metadata of its brightness, rather than PQ's 10000 cd/m², which made such video far too dark |
 | 1003 | Pley's own: `tonemapx` keeps one buffer for Dolby Vision's metadata, where it took a new one at every frame of profile 5 and kept them all |
@@ -113,7 +113,7 @@ disc, which is why the transcoder uses it only when asked
 ([TRANSCODER.md](../../docs/TRANSCODER.md#profile-7s-full-enhancement-layer)).
 
 The rest of jellyfin-ffmpeg's series is left out: what is for AMD's AMF,
-filters, decoders and options Pley doesn't use, what FFmpeg 9.0.2 already
+filters, decoders and options Pley doesn't use, what FFmpeg 9.1 already
 has, and the patches that only change a default (the Quick Sync encoders'
 B-frames, VAAPI's scaler and its encoders' depth): what Pley wants there,
 its transcoder asks for.
@@ -124,7 +124,7 @@ The arm64 image only:
 
 - [rockchip/series](rockchip/series): jellyfin-ffmpeg's patch 0042 (MPP's
   decoders and encoders, RGA's `scale_rkrga`), applied after Pley's series;
-  its header says what changed for FFmpeg 9.0.2.
+  its header says what changed for FFmpeg 9.1.
 - MPP and RGA from
   [nyanmisaka/rk-mirrors](https://github.com/nyanmisaka/rk-mirrors) at the
   commits jellyfin-ffmpeg 8.1.3-2 builds (Rockchip publishes no releases).

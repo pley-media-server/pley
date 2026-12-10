@@ -5,17 +5,21 @@ Origin: https://github.com/jellyfin/jellyfin-ffmpeg/blob/v8.1.3-2/debian/patches
 bwdif_videotoolbox: interlaced video deinterlaced by Metal on
 VideoToolbox's frames, beside FFmpeg's yadif_videotoolbox.
 
-Moved to FFmpeg 9.0.2: the filter is named in configure at 9.0.2's line.
+Moved to FFmpeg 9.1: the filter is named in configure at 9.1's line.
+9.1 stops yadif_videotoolbox releasing Metal objects it doesn't own, as
+this patch did (FFmpeg's 7f2e5cdd7c3a), and lets yadif's filters return
+an error (2b99c068db09): bwdif_videotoolbox follows both, running its
+kernel in an autorelease pool and returning its errors.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
 it changes.
 ---
 diff --git a/configure b/configure
-index 2ab9221..2c37405 100755
+index 7fbc87d7..397a8857 100755
 --- a/configure
 +++ b/configure
-@@ -4165,6 +4165,7 @@ boxblur_opencl_filter_deps="opencl gpl"
+@@ -4145,6 +4145,7 @@ boxblur_opencl_filter_deps="opencl gpl"
  bs2b_filter_deps="libbs2b"
  bwdif_cuda_filter_deps="ffnvcodec"
  bwdif_cuda_filter_deps_any="cuda_nvcc cuda_llvm"
@@ -24,13 +28,13 @@ index 2ab9221..2c37405 100755
  chromaber_vulkan_filter_deps="vulkan spirv_compiler"
  color_vulkan_filter_deps="vulkan spirv_compiler"
 diff --git a/libavfilter/Makefile b/libavfilter/Makefile
-index 97b86c8..ef9bcca 100644
+index 59388740..2d6f9a24 100644
 --- a/libavfilter/Makefile
 +++ b/libavfilter/Makefile
 @@ -223,6 +223,10 @@ OBJS-$(CONFIG_BOXBLUR_OPENCL_FILTER)         += vf_avgblur_opencl.o opencl.o \
  OBJS-$(CONFIG_BWDIF_FILTER)                  += vf_bwdif.o bwdifdsp.o yadif_common.o
  OBJS-$(CONFIG_BWDIF_CUDA_FILTER)             += vf_bwdif_cuda.o vf_bwdif_cuda.ptx.o \
-                                                 yadif_common.o
+                                                 yadif_common.o cuda/load_helper.o
 +OBJS-$(CONFIG_BWDIF_VIDEOTOOLBOX_FILTER)     += vf_bwdif_videotoolbox.o \
 +                                                metal/vf_bwdif_videotoolbox.metallib.o \
 +                                                metal/utils.o \
@@ -39,7 +43,7 @@ index 97b86c8..ef9bcca 100644
  OBJS-$(CONFIG_CAS_FILTER)                    += vf_cas.o
  OBJS-$(CONFIG_CCREPACK_FILTER)               += vf_ccrepack.o
 diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
-index d20df02..bddbfb1 100644
+index 3c7ccc62..5a5cce67 100644
 --- a/libavfilter/allfilters.c
 +++ b/libavfilter/allfilters.c
 @@ -204,6 +204,7 @@ extern const FFFilter ff_vf_boxblur;
@@ -52,7 +56,7 @@ index d20df02..bddbfb1 100644
  extern const FFFilter ff_vf_ccrepack;
 diff --git a/libavfilter/metal/vf_bwdif_videotoolbox.metal b/libavfilter/metal/vf_bwdif_videotoolbox.metal
 new file mode 100644
-index 0000000..bcaacb3
+index 00000000..bcaacb35
 --- /dev/null
 +++ b/libavfilter/metal/vf_bwdif_videotoolbox.metal
 @@ -0,0 +1,270 @@
@@ -327,7 +331,7 @@ index 0000000..bcaacb3
 +    dst.write(pred.xyyy, pos);
 +}
 diff --git a/libavfilter/metal/vf_yadif_videotoolbox.metal b/libavfilter/metal/vf_yadif_videotoolbox.metal
-index 8a3d41a..d05737f 100644
+index 8a3d41a3..d05737f9 100644
 --- a/libavfilter/metal/vf_yadif_videotoolbox.metal
 +++ b/libavfilter/metal/vf_yadif_videotoolbox.metal
 @@ -88,7 +88,7 @@ T spatial_predictor(T a, T b, T c, T d, T e, T f, T g,
@@ -362,10 +366,10 @@ index 8a3d41a..d05737f 100644
  
 diff --git a/libavfilter/vf_bwdif_videotoolbox.m b/libavfilter/vf_bwdif_videotoolbox.m
 new file mode 100644
-index 0000000..0eed84f
+index 00000000..5e7c4967
 --- /dev/null
 +++ b/libavfilter/vf_bwdif_videotoolbox.m
-@@ -0,0 +1,449 @@
+@@ -0,0 +1,458 @@
 +/*
 + * Copyright (C) 2018 Philip Langdale <philipl@overt.org>
 + *               2020 Aman Karmani <aman@tmm1.net>
@@ -444,38 +448,39 @@ index 0000000..0eed84f
 +    BWDIFVTContext *s = ctx->priv;
 +    YADIFContext *y = &s->yadif;
 +    bool is_field_end = y->current_field == YADIF_FIELD_END;
-+    id<MTLCommandBuffer> buffer = s->mtlQueue.commandBuffer;
-+    id<MTLComputeCommandEncoder> encoder = buffer.computeCommandEncoder;
-+    struct mtlBwdifParams *params = (struct mtlBwdifParams *)s->mtlParamsBuffer.contents;
-+    *params = (struct mtlBwdifParams){
-+        .channels = channels,
-+        .parity = parity,
-+        .tff = tff,
-+        .is_second_field = !(parity ^ tff),
-+        .skip_spatial_check = s->yadif.mode&2,
-+        .is_field_end = is_field_end
-+    };
++    @autoreleasepool {
++        id<MTLCommandBuffer> buffer = s->mtlQueue.commandBuffer;
++        id<MTLComputeCommandEncoder> encoder = buffer.computeCommandEncoder;
++        struct mtlBwdifParams *params = (struct mtlBwdifParams *)s->mtlParamsBuffer.contents;
++        *params = (struct mtlBwdifParams){
++            .channels = channels,
++            .parity = parity,
++            .tff = tff,
++            .is_second_field = !(parity ^ tff),
++            .skip_spatial_check = s->yadif.mode&2,
++            .is_field_end = is_field_end
++        };
 +
-+    [encoder setTexture:dst  atIndex:0];
-+    [encoder setTexture:prev atIndex:1];
-+    [encoder setTexture:cur  atIndex:2];
-+    [encoder setTexture:next atIndex:3];
-+    [encoder setBuffer:s->mtlParamsBuffer offset:0 atIndex:4];
-+    ff_metal_compute_encoder_dispatch(s->mtlDevice, s->mtlPipeline, encoder, dst.width, dst.height);
-+    [encoder endEncoding];
++        [encoder setTexture:dst  atIndex:0];
++        [encoder setTexture:prev atIndex:1];
++        [encoder setTexture:cur  atIndex:2];
++        [encoder setTexture:next atIndex:3];
++        [encoder setBuffer:s->mtlParamsBuffer offset:0 atIndex:4];
++        ff_metal_compute_encoder_dispatch(s->mtlDevice, s->mtlPipeline, encoder, dst.width, dst.height);
++        [encoder endEncoding];
 +
-+    [buffer commit];
-+    [buffer waitUntilCompleted];
++        [buffer commit];
++        [buffer waitUntilCompleted];
++    }
 +}
 +
-+static void filter(AVFilterContext *ctx, AVFrame *dst,
-+                   int parity, int tff) API_AVAILABLE(macos(10.11), ios(8.0))
++static int filter(AVFilterContext *ctx, AVFrame *dst,
++                  int parity, int tff) API_AVAILABLE(macos(10.11), ios(8.0))
 +{
 +    BWDIFVTContext *s = ctx->priv;
 +    YADIFContext *y = &s->yadif;
-+    int i;
 +
-+    for (i = 0; i < y->csp->nb_components; i++) {
++    for (int i = 0; i < y->csp->nb_components; i++) {
 +        int pixel_size, channels;
 +        const AVComponentDescriptor *comp = &y->csp->comp[i];
 +        CVMetalTextureRef prev, cur, next, dest;
@@ -492,7 +497,7 @@ index 0000000..0eed84f
 +        channels = comp->step / pixel_size;
 +        if (pixel_size > 2 || channels > 2) {
 +            av_log(ctx, AV_LOG_ERROR, "Unsupported pixel format: %s\n", y->csp->name);
-+            goto exit;
++            return AVERROR(EINVAL);
 +        }
 +        switch (pixel_size) {
 +        case 1:
@@ -503,7 +508,7 @@ index 0000000..0eed84f
 +            break;
 +        default:
 +            av_log(ctx, AV_LOG_ERROR, "Unsupported pixel format: %s\n", y->csp->name);
-+            goto exit;
++            return AVERROR(EINVAL);
 +        }
 +
 +        av_log(ctx, AV_LOG_TRACE,
@@ -514,6 +519,15 @@ index 0000000..0eed84f
 +        cur  = ff_metal_texture_from_pixbuf(ctx, s->textureCache, (CVPixelBufferRef)y->cur->data[3], i, format);
 +        next = ff_metal_texture_from_pixbuf(ctx, s->textureCache, (CVPixelBufferRef)y->next->data[3], i, format);
 +        dest = ff_metal_texture_from_pixbuf(ctx, s->textureCache, (CVPixelBufferRef)dst->data[3], i, format);
++
++        if (!prev || !cur || !next || !dest) {
++            av_log(ctx, AV_LOG_ERROR, "Failed to create Metal texture for plane %d\n", i);
++            if (prev) CFRelease(prev);
++            if (cur)  CFRelease(cur);
++            if (next) CFRelease(next);
++            if (dest) CFRelease(dest);
++            return AVERROR_EXTERNAL;
++        }
 +
 +        tex_prev = CVMetalTextureGetTexture(prev);
 +        tex_cur  = CVMetalTextureGetTexture(cur);
@@ -535,8 +549,7 @@ index 0000000..0eed84f
 +        y->current_field = YADIF_FIELD_NORMAL;
 +    }
 +
-+exit:
-+    return;
++    return 0;
 +}
 +
 +static av_cold void do_uninit(AVFilterContext *ctx) API_AVAILABLE(macos(10.11), ios(8.0))
@@ -816,20 +829,10 @@ index 0000000..0eed84f
 +    .flags_internal = FF_FILTER_FLAG_HWFRAME_AWARE,
 +};
 diff --git a/libavfilter/vf_yadif_videotoolbox.m b/libavfilter/vf_yadif_videotoolbox.m
-index f8eb0c6..9372086 100644
+index 4c7dc261..586151fb 100644
 --- a/libavfilter/vf_yadif_videotoolbox.m
 +++ b/libavfilter/vf_yadif_videotoolbox.m
-@@ -95,9 +95,6 @@ static void call_kernel(AVFilterContext *ctx,
- 
-     [buffer commit];
-     [buffer waitUntilCompleted];
--
--    ff_objc_release(&encoder);
--    ff_objc_release(&buffer);
- }
- 
- static void filter(AVFilterContext *ctx, AVFrame *dst,
-@@ -436,7 +433,8 @@ static int config_output(AVFilterLink *link)
+@@ -442,7 +442,8 @@ static int config_output(AVFilterLink *link)
      .p.name         = "yadif_videotoolbox",
      .p.description  = NULL_IF_CONFIG_SMALL("YADIF for VideoToolbox frames using Metal compute"),
      .p.priv_class   = &yadif_videotoolbox_class,

@@ -6,18 +6,18 @@ tonemap_videotoolbox: HDR10, HLG and Dolby Vision (apply_dovi) tone
 mapped by Metal on VideoToolbox's frames, with BT.2390 among its curves,
 so that a Mac decodes, tone maps and encodes on its GPU.
 
-Moved to FFmpeg 9.0.2: the filter is named in configure, the Makefile
-and allfilters.c at 9.0.2's lines.
+Moved to FFmpeg 9.1: the filter is named in configure, the Makefile
+and allfilters.c at 9.1's lines.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
 it changes.
 ---
 diff --git a/configure b/configure
-index 67999e9..2ab9221 100755
+index b6160dbe..7fbc87d7 100755
 --- a/configure
 +++ b/configure
-@@ -4294,6 +4294,7 @@ tinterlace_pad_test_deps="tinterlace_filter"
+@@ -4276,6 +4276,7 @@ tinterlace_pad_test_deps="tinterlace_filter"
  tonemap_filter_deps="const_nan"
  tonemapx_filter_deps="const_nan"
  tonemap_vaapi_filter_deps="vaapi VAProcFilterParameterBufferHDRToneMapping"
@@ -26,10 +26,10 @@ index 67999e9..2ab9221 100755
  transpose_opencl_filter_deps="opencl"
  transpose_vaapi_filter_deps="vaapi VAProcPipelineCaps_rotation_flags"
 diff --git a/libavfilter/Makefile b/libavfilter/Makefile
-index b7eedfd..97b86c8 100644
+index 5bb9fd06..59388740 100644
 --- a/libavfilter/Makefile
 +++ b/libavfilter/Makefile
-@@ -548,6 +548,9 @@ OBJS-$(CONFIG_TONEMAPX_FILTER)               += vf_tonemapx.o
+@@ -552,6 +552,9 @@ OBJS-$(CONFIG_TONEMAPX_FILTER)               += vf_tonemapx.o
  OBJS-$(CONFIG_TONEMAP_OPENCL_FILTER)         += vf_tonemap_opencl.o opencl.o \
                                                  opencl/tonemap.o opencl/colorspace_common.o
  OBJS-$(CONFIG_TONEMAP_VAAPI_FILTER)          += vf_tonemap_vaapi.o vaapi_vpp.o
@@ -40,10 +40,10 @@ index b7eedfd..97b86c8 100644
  OBJS-$(CONFIG_TRANSPOSE_FILTER)              += vf_transpose.o
  OBJS-$(CONFIG_TRANSPOSE_CUDA_FILTER)         += vf_transpose_cuda.o vf_transpose_cuda.ptx.o \
 diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
-index d4e74d5..d20df02 100644
+index d288d85a..3c7ccc62 100644
 --- a/libavfilter/allfilters.c
 +++ b/libavfilter/allfilters.c
-@@ -513,6 +513,7 @@ extern const FFFilter ff_vf_tonemap_cuda;
+@@ -517,6 +517,7 @@ extern const FFFilter ff_vf_tonemap_cuda;
  extern const FFFilter ff_vf_tonemapx;
  extern const FFFilter ff_vf_tonemap_opencl;
  extern const FFFilter ff_vf_tonemap_vaapi;
@@ -53,7 +53,7 @@ index d4e74d5..d20df02 100644
  extern const FFFilter ff_vf_transpose_cuda;
 diff --git a/libavfilter/metal/vf_tonemap_videotoolbox.metal b/libavfilter/metal/vf_tonemap_videotoolbox.metal
 new file mode 100644
-index 0000000..47b6f8d
+index 00000000..47b6f8d8
 --- /dev/null
 +++ b/libavfilter/metal/vf_tonemap_videotoolbox.metal
 @@ -0,0 +1,908 @@
@@ -967,7 +967,7 @@ index 0000000..47b6f8d
 +}
 diff --git a/libavfilter/vf_tonemap_videotoolbox.m b/libavfilter/vf_tonemap_videotoolbox.m
 new file mode 100644
-index 0000000..40b6579
+index 00000000..40b65796
 --- /dev/null
 +++ b/libavfilter/vf_tonemap_videotoolbox.m
 @@ -0,0 +1,1230 @@

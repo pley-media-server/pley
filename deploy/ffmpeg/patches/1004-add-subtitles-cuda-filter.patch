@@ -17,10 +17,10 @@ a few kilobytes when the text changes.
 Under FFmpeg's licence (LGPL 2.1 or later), as the files it adds.
 ---
 diff --git a/configure b/configure
-index 2c37405..4df0449 100755
+index 397a8857..a482e8bc 100755
 --- a/configure
 +++ b/configure
-@@ -4287,6 +4287,8 @@ sr_filter_deps="avformat swscale"
+@@ -4269,6 +4269,8 @@ sr_filter_deps="avformat swscale"
  sr_filter_select="dnn"
  stereo3d_filter_deps="gpl"
  subtitles_filter_deps="avformat avcodec libass"
@@ -30,10 +30,10 @@ index 2c37405..4df0449 100755
  pixfmts_super2xsai_test_deps="super2xsai_filter"
  tinterlace_filter_deps="gpl"
 diff --git a/libavfilter/Makefile b/libavfilter/Makefile
-index ef9bcca..f186062 100644
+index 2d6f9a24..b4316be6 100644
 --- a/libavfilter/Makefile
 +++ b/libavfilter/Makefile
-@@ -528,6 +528,8 @@ OBJS-$(CONFIG_SSIM360_FILTER)                += vf_ssim360.o framesync.o
+@@ -532,6 +532,8 @@ OBJS-$(CONFIG_SSIM360_FILTER)                += vf_ssim360.o framesync.o
  OBJS-$(CONFIG_STEREO3D_FILTER)               += vf_stereo3d.o
  OBJS-$(CONFIG_STREAMSELECT_FILTER)           += f_streamselect.o framesync.o
  OBJS-$(CONFIG_SUBTITLES_FILTER)              += vf_subtitles.o
@@ -43,10 +43,10 @@ index ef9bcca..f186062 100644
  OBJS-$(CONFIG_SWAPRECT_FILTER)               += vf_swaprect.o
  OBJS-$(CONFIG_SWAPUV_FILTER)                 += vf_swapuv.o
 diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
-index bddbfb1..3bfd0ba 100644
+index 5a5cce67..20f695cf 100644
 --- a/libavfilter/allfilters.c
 +++ b/libavfilter/allfilters.c
-@@ -493,6 +493,7 @@ extern const FFFilter ff_vf_ssim360;
+@@ -497,6 +497,7 @@ extern const FFFilter ff_vf_ssim360;
  extern const FFFilter ff_vf_stereo3d;
  extern const FFFilter ff_vf_streamselect;
  extern const FFFilter ff_vf_subtitles;
@@ -56,7 +56,7 @@ index bddbfb1..3bfd0ba 100644
  extern const FFFilter ff_vf_swapuv;
 diff --git a/libavfilter/vf_subtitles_cuda.c b/libavfilter/vf_subtitles_cuda.c
 new file mode 100644
-index 0000000..28903ec
+index 00000000..28903ecd
 --- /dev/null
 +++ b/libavfilter/vf_subtitles_cuda.c
 @@ -0,0 +1,745 @@
@@ -807,7 +807,7 @@ index 0000000..28903ec
 +};
 diff --git a/libavfilter/vf_subtitles_cuda.cu b/libavfilter/vf_subtitles_cuda.cu
 new file mode 100644
-index 0000000..91b7d9f
+index 00000000..91b7d9f1
 --- /dev/null
 +++ b/libavfilter/vf_subtitles_cuda.cu
 @@ -0,0 +1,142 @@

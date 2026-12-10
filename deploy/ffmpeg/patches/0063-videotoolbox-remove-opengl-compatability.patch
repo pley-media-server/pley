@@ -5,7 +5,7 @@ Origin: https://github.com/jellyfin/jellyfin-ffmpeg/blob/v8.1.3-2/debian/patches
 VideoToolbox's decoder no longer asks for buffers OpenGL can take as
 textures: nothing in FFmpeg reads them through OpenGL.
 
-Applies to FFmpeg 9.0.2 as it is.
+Applies to FFmpeg 9.1 as it is.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files

@@ -17,10 +17,10 @@ subtitle is on screen, this touches only the pixels under the text.
 Under FFmpeg's licence (LGPL 2.1 or later), as the files it changes.
 ---
 diff --git a/configure b/configure
-index 4df0449..d96c567 100755
+index a482e8bc..b880bd22 100755
 --- a/configure
 +++ b/configure
-@@ -4289,6 +4289,7 @@ stereo3d_filter_deps="gpl"
+@@ -4271,6 +4271,7 @@ stereo3d_filter_deps="gpl"
  subtitles_filter_deps="avformat avcodec libass"
  subtitles_cuda_filter_deps="ffnvcodec libass"
  subtitles_cuda_filter_deps_any="cuda_nvcc cuda_llvm"
@@ -29,10 +29,10 @@ index 4df0449..d96c567 100755
  pixfmts_super2xsai_test_deps="super2xsai_filter"
  tinterlace_filter_deps="gpl"
 diff --git a/libavfilter/Makefile b/libavfilter/Makefile
-index 748fe7a..e44f8a5 100644
+index 419a3436..5cf54002 100644
 --- a/libavfilter/Makefile
 +++ b/libavfilter/Makefile
-@@ -530,6 +530,7 @@ OBJS-$(CONFIG_STREAMSELECT_FILTER)           += f_streamselect.o framesync.o
+@@ -534,6 +534,7 @@ OBJS-$(CONFIG_STREAMSELECT_FILTER)           += f_streamselect.o framesync.o
  OBJS-$(CONFIG_SUBTITLES_FILTER)              += vf_subtitles.o
  OBJS-$(CONFIG_SUBTITLES_CUDA_FILTER)         += vf_subtitles_cuda.o vf_subtitles_cuda.ptx.o \
                                                  cuda/load_helper.o
@@ -41,10 +41,10 @@ index 748fe7a..e44f8a5 100644
  OBJS-$(CONFIG_SWAPRECT_FILTER)               += vf_swaprect.o
  OBJS-$(CONFIG_SWAPUV_FILTER)                 += vf_swapuv.o
 diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
-index f893b39..9ecea3e 100644
+index a7794c88..6f4edfb1 100644
 --- a/libavfilter/allfilters.c
 +++ b/libavfilter/allfilters.c
-@@ -494,6 +494,7 @@ extern const FFFilter ff_vf_stereo3d;
+@@ -498,6 +498,7 @@ extern const FFFilter ff_vf_stereo3d;
  extern const FFFilter ff_vf_streamselect;
  extern const FFFilter ff_vf_subtitles;
  extern const FFFilter ff_vf_subtitles_cuda;
@@ -54,7 +54,7 @@ index f893b39..9ecea3e 100644
  extern const FFFilter ff_vf_swapuv;
 diff --git a/libavfilter/vf_subtitles_videotoolbox.c b/libavfilter/vf_subtitles_videotoolbox.c
 new file mode 100644
-index 0000000..b58d22d
+index 00000000..b58d22d3
 --- /dev/null
 +++ b/libavfilter/vf_subtitles_videotoolbox.c
 @@ -0,0 +1,667 @@

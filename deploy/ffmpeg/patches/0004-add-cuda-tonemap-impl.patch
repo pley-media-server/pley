@@ -7,19 +7,19 @@ CUDA on an NVIDIA GPU, with BT.2390 among its curves, so that frames
 NVDEC decodes reach NVENC without leaving the GPU. clang's CUDA builds
 take ptx60 and fast math.
 
-Moved to FFmpeg 9.0.2: its additions to colorspace.c and colorspace.h
+Moved to FFmpeg 9.1: its additions to colorspace.c and colorspace.h
 are left out, as 0007 makes the same ones, and the filter is named in
-configure, the Makefile and allfilters.c at 9.0.2's lines.
+configure, the Makefile and allfilters.c at 9.1's lines.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
 it changes.
 ---
 diff --git a/configure b/configure
-index 4f0db33..0e1144e 100755
+index c1b1b0e4..0928f71b 100755
 --- a/configure
 +++ b/configure
-@@ -3586,6 +3586,8 @@ scale_cuda_filter_deps="ffnvcodec"
+@@ -3558,6 +3558,8 @@ scale_cuda_filter_deps="ffnvcodec"
  scale_cuda_filter_deps_any="cuda_nvcc cuda_llvm"
  thumbnail_cuda_filter_deps="ffnvcodec"
  thumbnail_cuda_filter_deps_any="cuda_nvcc cuda_llvm"
@@ -28,7 +28,7 @@ index 4f0db33..0e1144e 100755
  transpose_cuda_filter_deps="ffnvcodec"
  transpose_cuda_filter_deps_any="cuda_nvcc cuda_llvm"
  overlay_cuda_filter_deps="ffnvcodec"
-@@ -5069,6 +5071,15 @@ if enabled cuda_nvcc; then
+@@ -5056,6 +5058,15 @@ if enabled cuda_nvcc; then
      if $nvcc $nvccflags_default 2>&1 | grep -qi unsupported; then
          nvccflags_default="-gencode arch=compute_75,code=sm_75 -O2"
      fi
@@ -43,8 +43,8 @@ index 4f0db33..0e1144e 100755
 +    test ${clang_version%%[!0-9]*} -ge 15 && append nvccflags_default "--cuda-feature=+ptx60"
  fi
  
- set_default arch cc cxx doxygen pkg_config ranlib strip sysinclude \
-@@ -7227,7 +7238,7 @@ fi
+ set_default arch cc doxygen pkg_config ranlib strip sysinclude \
+@@ -7125,7 +7136,7 @@ fi
  if enabled cuda_nvcc; then
      nvccflags="$nvccflags -ptx"
  else
@@ -54,10 +54,10 @@ index 4f0db33..0e1144e 100755
  fi
  
 diff --git a/ffbuild/common.mak b/ffbuild/common.mak
-index 059de5a..290f69f 100644
+index d03764df..600dd21e 100644
 --- a/ffbuild/common.mak
 +++ b/ffbuild/common.mak
-@@ -45,6 +45,7 @@ ASFLAGS    := $(CPPFLAGS) $(ASFLAGS)
+@@ -48,6 +48,7 @@ ASFLAGS    := $(CPPFLAGS) $(ASFLAGS)
  # end up in CXXFLAGS.
  $(call PREPEND,CXXFLAGS, CPPFLAGS)
  X86ASMFLAGS += $(IFLAGS:%=%/) -I$(<D)/ -Pconfig.asm
@@ -66,10 +66,10 @@ index 059de5a..290f69f 100644
  HOSTCCFLAGS = $(IFLAGS) $(HOSTCPPFLAGS) $(HOSTCFLAGS)
  LDFLAGS    := $(ALLFFLIBS:%=$(LD_PATH)lib%) $(LDFLAGS)
 diff --git a/libavfilter/Makefile b/libavfilter/Makefile
-index 5443427..b8e1ac7 100644
+index c6773477..ec588de9 100644
 --- a/libavfilter/Makefile
 +++ b/libavfilter/Makefile
-@@ -539,6 +539,8 @@ OBJS-$(CONFIG_TMEDIAN_FILTER)                += vf_xmedian.o framesync.o
+@@ -543,6 +543,8 @@ OBJS-$(CONFIG_TMEDIAN_FILTER)                += vf_xmedian.o framesync.o
  OBJS-$(CONFIG_TMIDEQUALIZER_FILTER)          += vf_tmidequalizer.o
  OBJS-$(CONFIG_TMIX_FILTER)                   += vf_mix.o framesync.o
  OBJS-$(CONFIG_TONEMAP_FILTER)                += vf_tonemap.o
@@ -79,10 +79,10 @@ index 5443427..b8e1ac7 100644
  OBJS-$(CONFIG_TONEMAP_OPENCL_FILTER)         += vf_tonemap_opencl.o opencl.o \
                                                  opencl/tonemap.o opencl/colorspace_common.o
 diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
-index 95ba2f2..2dcb28f 100644
+index ee249cb7..797b1195 100644
 --- a/libavfilter/allfilters.c
 +++ b/libavfilter/allfilters.c
-@@ -508,6 +508,7 @@ extern const FFFilter ff_vf_tmedian;
+@@ -512,6 +512,7 @@ extern const FFFilter ff_vf_tmedian;
  extern const FFFilter ff_vf_tmidequalizer;
  extern const FFFilter ff_vf_tmix;
  extern const FFFilter ff_vf_tonemap;
@@ -92,7 +92,7 @@ index 95ba2f2..2dcb28f 100644
  extern const FFFilter ff_vf_tonemap_vaapi;
 diff --git a/libavfilter/cuda/colorspace_common.h b/libavfilter/cuda/colorspace_common.h
 new file mode 100644
-index 0000000..94a5e36
+index 00000000..94a5e366
 --- /dev/null
 +++ b/libavfilter/cuda/colorspace_common.h
 @@ -0,0 +1,358 @@
@@ -456,7 +456,7 @@ index 0000000..94a5e36
 +#endif /* AVFILTER_CUDA_COLORSPACE_COMMON_H */
 diff --git a/libavfilter/cuda/host_util.c b/libavfilter/cuda/host_util.c
 new file mode 100644
-index 0000000..899d366
+index 00000000..899d3660
 --- /dev/null
 +++ b/libavfilter/cuda/host_util.c
 @@ -0,0 +1,74 @@
@@ -536,7 +536,7 @@ index 0000000..899d366
 +}
 diff --git a/libavfilter/cuda/host_util.h b/libavfilter/cuda/host_util.h
 new file mode 100644
-index 0000000..e307499
+index 00000000..e3074997
 --- /dev/null
 +++ b/libavfilter/cuda/host_util.h
 @@ -0,0 +1,30 @@
@@ -571,7 +571,7 @@ index 0000000..e307499
 +
 +#endif /* AVFILTER_CUDA_HOST_UTIL_H */
 diff --git a/libavfilter/cuda/load_helper.c b/libavfilter/cuda/load_helper.c
-index d64dce7..77ec051 100644
+index d64dce72..77ec0516 100644
 --- a/libavfilter/cuda/load_helper.c
 +++ b/libavfilter/cuda/load_helper.c
 @@ -31,11 +31,9 @@
@@ -645,7 +645,7 @@ index d64dce7..77ec051 100644
 +    return ret;
  }
 diff --git a/libavfilter/cuda/load_helper.h b/libavfilter/cuda/load_helper.h
-index 455bf36..44c580f 100644
+index 455bf36a..44c580f7 100644
 --- a/libavfilter/cuda/load_helper.h
 +++ b/libavfilter/cuda/load_helper.h
 @@ -25,4 +25,11 @@
@@ -662,7 +662,7 @@ index 455bf36..44c580f 100644
  #endif /* AVFILTER_CUDA_LOAD_HELPER_H */
 diff --git a/libavfilter/cuda/pixfmt.h b/libavfilter/cuda/pixfmt.h
 new file mode 100644
-index 0000000..90abe3f
+index 00000000..90abe3fb
 --- /dev/null
 +++ b/libavfilter/cuda/pixfmt.h
 @@ -0,0 +1,225 @@
@@ -893,7 +893,7 @@ index 0000000..90abe3f
 +#endif /* AVFILTER_CUDA_PIXFMT_H */
 diff --git a/libavfilter/cuda/shared.h b/libavfilter/cuda/shared.h
 new file mode 100644
-index 0000000..d8f26fe
+index 00000000..d8f26fe8
 --- /dev/null
 +++ b/libavfilter/cuda/shared.h
 @@ -0,0 +1,33 @@
@@ -932,7 +932,7 @@ index 0000000..d8f26fe
 +#endif /* AVFILTER_CUDA_SHARED_H */
 diff --git a/libavfilter/cuda/tonemap.cu b/libavfilter/cuda/tonemap.cu
 new file mode 100644
-index 0000000..3d5c0f4
+index 00000000..3d5c0f4b
 --- /dev/null
 +++ b/libavfilter/cuda/tonemap.cu
 @@ -0,0 +1,663 @@
@@ -1601,7 +1601,7 @@ index 0000000..3d5c0f4
 +}
 diff --git a/libavfilter/cuda/tonemap.h b/libavfilter/cuda/tonemap.h
 new file mode 100644
-index 0000000..9173ce3
+index 00000000..9173ce31
 --- /dev/null
 +++ b/libavfilter/cuda/tonemap.h
 @@ -0,0 +1,43 @@
@@ -1650,7 +1650,7 @@ index 0000000..9173ce3
 +#endif /* AVFILTER_CUDA_TONEMAP_H */
 diff --git a/libavfilter/cuda/util.h b/libavfilter/cuda/util.h
 new file mode 100644
-index 0000000..471db67
+index 00000000..471db67d
 --- /dev/null
 +++ b/libavfilter/cuda/util.h
 @@ -0,0 +1,102 @@
@@ -1758,7 +1758,7 @@ index 0000000..471db67
 +#endif /* AVFILTER_CUDA_UTIL_H */
 diff --git a/libavfilter/vf_tonemap_cuda.c b/libavfilter/vf_tonemap_cuda.c
 new file mode 100644
-index 0000000..902485f
+index 00000000..902485f3
 --- /dev/null
 +++ b/libavfilter/vf_tonemap_cuda.c
 @@ -0,0 +1,1284 @@

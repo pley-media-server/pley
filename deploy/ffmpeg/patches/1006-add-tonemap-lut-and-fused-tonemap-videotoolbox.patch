@@ -23,10 +23,10 @@ that takes over from it then make the same picture, within 0.3 dB.
 Under FFmpeg's licence (LGPL 2.1 or later), as the files it changes.
 ---
 diff --git a/libavfilter/Makefile b/libavfilter/Makefile
-index 6b2d5a4..748fe7a 100644
+index b4316be6..419a3436 100644
 --- a/libavfilter/Makefile
 +++ b/libavfilter/Makefile
-@@ -551,10 +551,11 @@ OBJS-$(CONFIG_TONEMAP_FILTER)                += vf_tonemap.o
+@@ -555,10 +555,11 @@ OBJS-$(CONFIG_TONEMAP_FILTER)                += vf_tonemap.o
  OBJS-$(CONFIG_TONEMAP_CUDA_FILTER)           += vf_tonemap_cuda.o cuda/tonemap.ptx.o \
                                                  cuda/host_util.o cuda/load_helper.o
  OBJS-$(CONFIG_TONEMAPX_FILTER)               += vf_tonemapx.o
@@ -40,10 +40,10 @@ index 6b2d5a4..748fe7a 100644
                                                  metal/utils.o
  OBJS-$(CONFIG_TPAD_FILTER)                   += vf_tpad.o
 diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
-index 547dde6..f893b39 100644
+index 20f695cf..a7794c88 100644
 --- a/libavfilter/allfilters.c
 +++ b/libavfilter/allfilters.c
-@@ -513,6 +513,7 @@ extern const FFFilter ff_vf_tmix;
+@@ -517,6 +517,7 @@ extern const FFFilter ff_vf_tmix;
  extern const FFFilter ff_vf_tonemap;
  extern const FFFilter ff_vf_tonemap_cuda;
  extern const FFFilter ff_vf_tonemapx;
@@ -52,7 +52,7 @@ index 547dde6..f893b39 100644
  extern const FFFilter ff_vf_tonemap_vaapi;
  extern const FFFilter ff_vf_tonemap_videotoolbox;
 diff --git a/libavfilter/metal/vf_tonemap_videotoolbox.metal b/libavfilter/metal/vf_tonemap_videotoolbox.metal
-index 3d0b8ba..f0f8350 100644
+index 3d0b8bad..f0f83507 100644
 --- a/libavfilter/metal/vf_tonemap_videotoolbox.metal
 +++ b/libavfilter/metal/vf_tonemap_videotoolbox.metal
 @@ -88,6 +88,43 @@ constant short delinearize_type [[function_constant(35)]];
@@ -221,7 +221,7 @@ index 3d0b8ba..f0f8350 100644
          constant float *dovi_pivots = dovi_buf + 24;
 diff --git a/libavfilter/tonemap_lut.c b/libavfilter/tonemap_lut.c
 new file mode 100644
-index 0000000..9ddc5d2
+index 00000000..9ddc5d2b
 --- /dev/null
 +++ b/libavfilter/tonemap_lut.c
 @@ -0,0 +1,740 @@
@@ -967,7 +967,7 @@ index 0000000..9ddc5d2
 +}
 diff --git a/libavfilter/tonemap_lut.h b/libavfilter/tonemap_lut.h
 new file mode 100644
-index 0000000..f2cd709
+index 00000000..f2cd7097
 --- /dev/null
 +++ b/libavfilter/tonemap_lut.h
 @@ -0,0 +1,63 @@
@@ -1036,7 +1036,7 @@ index 0000000..f2cd709
 +#endif /* AVFILTER_TONEMAP_LUT_H */
 diff --git a/libavfilter/vf_tonemap_lut.c b/libavfilter/vf_tonemap_lut.c
 new file mode 100644
-index 0000000..48881e4
+index 00000000..48881e48
 --- /dev/null
 +++ b/libavfilter/vf_tonemap_lut.c
 @@ -0,0 +1,540 @@
@@ -1581,7 +1581,7 @@ index 0000000..48881e4
 +    .p.flags       = AVFILTER_FLAG_SLICE_THREADS,
 +};
 diff --git a/libavfilter/vf_tonemap_videotoolbox.m b/libavfilter/vf_tonemap_videotoolbox.m
-index 40b6579..8342f43 100644
+index 40b65796..8342f43b 100644
 --- a/libavfilter/vf_tonemap_videotoolbox.m
 +++ b/libavfilter/vf_tonemap_videotoolbox.m
 @@ -26,6 +26,7 @@
