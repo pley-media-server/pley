@@ -79,6 +79,7 @@ Then [first start](docs/CONFIGURATION.md#first-start), and
 [Storage](docs/STORAGE.md) ·
 [API](docs/API.md) ·
 [Compatibility APIs](docs/COMPATIBILITY.md) ·
+[Webhooks](docs/WEBHOOKS.md) ·
 [Transcoder](docs/TRANSCODER.md) ·
 [Development](docs/DEVELOPMENT.md) ·
 [Releasing](docs/RELEASING.md) ·

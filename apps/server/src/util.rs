@@ -122,6 +122,22 @@ pub fn utc_secs(time: &str) -> Option<i64> {
     Some(day + h * 3600 + m * 60 + s)
 }
 
+/// Unix seconds → `2024-05-01T12:30:45Z` (RFC 3339, UTC).
+pub fn rfc3339(secs: i64) -> String {
+    let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // Days since 1970-01-01 as a date (Howard Hinnant's civil_from_days).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z", rest / 3600, rest % 3600 / 60, rest % 60)
+}
+
 /// An ISO 8601 time in UTC (`Z` or no zone) or with an offset
 /// (`2024-05-01T14:30:45+02:00`, `…-0500`, `…-05`) → unix seconds.
 pub fn iso_secs(time: &str) -> Option<i64> {

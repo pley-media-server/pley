@@ -216,10 +216,10 @@ Apps sign in on Pley's own page with OAuth 2.1.
   and stop it, and whoever holds an administrator's phone signed in with
   `server` can change who may sign in and what they see. No app reads or
   changes what holds the server's keys and passwords: its settings,
-  network and transcoder, Radarr and Sonarr, backups and Live TV's sources
-  stay with the web app, as does Live TV's lineup, and no answer an app
-  can reach carries a key, a password or a provider's address
-  (tests/app_tokens.rs checks every one).
+  network and transcoder, Radarr and Sonarr, webhooks, backups and Live
+  TV's sources stay with the web app, as does Live TV's lineup, and no
+  answer an app can reach carries a key, a password or a provider's
+  address (tests/app_tokens.rs checks every one).
   Such a token can't change the account's own name, password, PIN or
   two-step sign-in, nor see or sign out its devices and apps, nor take the
   account's own role, which whoever holds a lost phone could otherwise take
@@ -667,6 +667,63 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   through the server but those of its own requests.
 - TMDB's pictures are fetched 8 at once, 10 MB each at most, and kept up
   to 256 MB in all.
+
+### Webhooks
+
+Administrators may have Pley tell other services what happens on it
+([docs/WEBHOOKS.md](docs/WEBHOOKS.md)): who plays what on which device,
+titles added, requests and who made them.
+
+- Only administrators see and change webhooks, from the web app: no app's
+  token reaches them, `server` included.
+- A webhook's address, signing secrets and headers' values are sealed in
+  the database (ChaCha20-Poly1305) with a key derived from `secret.key`, so
+  a copy of the database or its backups doesn't hand them out: the
+  whole address, as some services put their key in the host name. The
+  settings show an address's scheme, host and port alone (most put their
+  key in the rest), a signing secret once, and a header's value never. A saved header's value goes only to the address it was saved
+  with: a new address takes it again.
+- Webhooks go to `http` and `https` addresses, this computer's and the
+  home network's included (Home Assistant, a script), as Radarr and Sonarr
+  do. Never to a link-local address, where clouds answer for the machine
+  itself, nor to a cloud's other metadata addresses (fd00:ec2::254,
+  fd20:ce::254, fd00:c1::a9fe:a9fe, 168.63.129.16, 100.100.100.200,
+  192.0.0.0/24), an unspecified, multicast, broadcast or
+  reserved address, or an IPv6 address carrying one of those: neither one
+  typed in, checked as it is saved and before each delivery, nor one a
+  name resolves to, checked on the connection itself. Redirects aren't
+  followed. With a proxy configured for Pley (`HTTPS_PROXY`), the proxy
+  resolves names, and only addresses written as numbers are checked.
+- A delivery takes 10 seconds at most. Of an answer, only an error's is
+  read, 64 KiB at most, and its message is kept only when it is the
+  service's own (a JSON `message` or `error`, a short word), with whatever
+  it quotes of the address or the headers taken out before it is cut to
+  300 characters (parts shorter than 4 characters, and the path's shorter
+  than 8 but ntfy's topic, aside), and its line breaks, line separators
+  and bidi controls made spaces: never a page, so a webhook can't be used
+  to read what answers at an address of the network.
+- Deliveries of Pley's own format are signed (HMAC-SHA256, as Standard
+  Webhooks sign theirs) with a timestamp and an id, so a receiver can
+  refuse forged, replayed and repeated ones. A new secret leaves the old
+  one signing beside it for 24 hours. A test of an address not saved yet
+  is unsigned: no secret of the webhook's goes anywhere but its address.
+- Titles and names are escaped where a chat service would read them as
+  markup: they can't mention everyone on Discord, Slack or Mattermost, nor
+  hide links.
+- Deliveries carry no file's path, network address or key. A playback is
+  named by a hash of its session's id, never the id, which on the
+  compatibility APIs stands for the token that started it; a request that
+  couldn't be sent says why in Pley's words, not Radarr's or Sonarr's,
+  which can name the server's folders. What a household watches does leave
+  the server, to the service a webhook names; the form warns before a
+  plain `http` address beyond the home network.
+- What waits is bounded: 500 deliveries a webhook (playback events dropped
+  first), a day at most (5 minutes for playback events), 50 kept once
+  done, and 30 playback events a minute from each account's playbacks. A
+  receiver that is down is asked once at each step of the backoff, not
+  once for each event. Adding, changing and removing webhooks, and new
+  secrets, are in the log with the administrator's name and the address's
+  host alone, without its first part where it has three or more.
 
 ### Moving from Plex
 

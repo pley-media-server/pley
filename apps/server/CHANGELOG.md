@@ -9,6 +9,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Webhooks, in Settings → Webhooks: Pley tells Discord, Slack, Telegram,
+  ntfy, Gotify, Home Assistant or your own service when playback starts,
+  pauses, resumes or stops, a title is played to its end, titles are
+  added, and requests are made, decided, ready or can't be sent. Send a
+  test before saving, limit a webhook to some libraries or people, and see
+  every delivery and why one failed. Pley's own format is signed as
+  Standard Webhooks sign theirs, and what can't be delivered is tried again.
+
 ### Fixed
 
 - HDR video whose file doesn't say its bit depth is 10-bit to the apps and

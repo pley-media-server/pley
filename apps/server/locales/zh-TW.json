@@ -55,6 +55,51 @@
       "noTvdbId": "TMDB 不知道這部影集的 TheTVDB ID，而 Sonarr 需要它：請手動新增到 Sonarr",
       "qualityProfile": "在 設定 → 請求 中選擇 {{service}} 的品質設定",
       "rootFolder": "在 設定 → 請求 中選擇 {{service}} 的根資料夾"
+    },
+    "told": {
+      "refused": "{{service}} 拒絕了該請求",
+      "unexpected": "{{service}} 回傳了非預期的內容",
+      "unsaved": "Pley 無法儲存傳送結果"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}} 開始播放 {{title}}",
+      "paused": "{{user}} 暫停了 {{title}}",
+      "resumed": "{{user}} 繼續播放 {{title}}",
+      "stopped": "{{user}} 停止了 {{title}}",
+      "watched": "{{user}} 已播完 {{title}}",
+      "on": "裝置：{{device}}",
+      "at": "停在 {{percent}}%"
+    },
+    "episode": "S{{season}} · E{{episode}}",
+    "episodeOnly": "E{{episode}}",
+    "added": {
+      "one": "{{library}} 新增：{{title}}",
+      "many_one": "{{library}} 新增 {{count}} 項",
+      "many_other": "{{library}} 新增 {{count}} 項",
+      "episodes_one": "{{show}}：新增 {{count}} 集",
+      "episodes_other": "{{show}}：新增 {{count}} 集",
+      "more_one": "還有 {{count}} 項",
+      "more_other": "還有 {{count}} 項"
+    },
+    "request": {
+      "created": "{{user}} 請求了 {{title}}",
+      "approvedAsAsked": "提交時即已核准",
+      "approved": "{{title}} 已獲核准",
+      "declined": "{{title}} 已被拒絕",
+      "available": "{{title}} 現在可以觀看了",
+      "availableMore": "{{title}} 有更多內容可以觀看了",
+      "failed": "{{title}} 無法送去下載",
+      "askedBy": "請求者：{{user}}",
+      "reason": "原因：{{reason}}",
+      "seasons_one": "第 {{seasons}} 季",
+      "seasons_other": "第 {{seasons}} 季",
+      "allSeasons": "全部季"
+    },
+    "test": {
+      "title": "來自 Pley 的測試",
+      "text": "如果你能看到這則訊息，代表 {{name}} 運作正常。"
     }
   }
 }

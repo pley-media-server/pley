@@ -57,6 +57,59 @@
       "noTvdbId": "TMDB nie zna identyfikatora TheTVDB tego serialu, a Sonarr go wymaga: dodaj serial ręcznie w aplikacji Sonarr",
       "qualityProfile": "wybierz profil jakości dla aplikacji {{service}} w sekcji Ustawienia → Prośby",
       "rootFolder": "wybierz folder główny dla aplikacji {{service}} w sekcji Ustawienia → Prośby"
+    },
+    "told": {
+      "refused": "Aplikacja {{service}} odrzuciła prośbę",
+      "unexpected": "Nieoczekiwana odpowiedź aplikacji {{service}}",
+      "unsaved": "Nie udało się zapisać wyniku wysyłania"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}} odtwarza {{title}}",
+      "paused": "{{user}} wstrzymuje {{title}}",
+      "resumed": "{{user}} wznawia {{title}}",
+      "stopped": "{{user}} zatrzymuje {{title}}",
+      "watched": "{{user}} kończy {{title}}",
+      "on": "Na urządzeniu {{device}}",
+      "at": "Na {{percent}}%"
+    },
+    "episode": "S{{season}} · O{{episode}}",
+    "episodeOnly": "O{{episode}}",
+    "added": {
+      "one": "Nowość w bibliotece {{library}}: {{title}}",
+      "many_one": "{{count}} nowy tytuł w bibliotece {{library}}",
+      "many_few": "{{count}} nowe tytuły w bibliotece {{library}}",
+      "many_many": "{{count}} nowych tytułów w bibliotece {{library}}",
+      "many_other": "{{count}} nowego tytułu w bibliotece {{library}}",
+      "episodes_one": "{{show}}: {{count}} nowy odcinek",
+      "episodes_few": "{{show}}: {{count}} nowe odcinki",
+      "episodes_many": "{{show}}: {{count}} nowych odcinków",
+      "episodes_other": "{{show}}: {{count}} nowego odcinka",
+      "more_one": "i jeszcze {{count}}",
+      "more_few": "i jeszcze {{count}}",
+      "more_many": "i jeszcze {{count}}",
+      "more_other": "i jeszcze {{count}}"
+    },
+    "request": {
+      "created": "{{user}} prosi o {{title}}",
+      "approvedAsAsked": "Zatwierdzona od razu",
+      "approved": "Zatwierdzono: {{title}}",
+      "declined": "Odrzucono: {{title}}",
+      "available": "Można już oglądać: {{title}}",
+      "availableMore": "Więcej do obejrzenia: {{title}}",
+      "failed": "Nie udało się wysłać do pobrania: {{title}}",
+      "askedBy": "Prośba od: {{user}}",
+      "reason": "Powód: {{reason}}",
+      "seasons_one": "Sezon {{seasons}}",
+      "seasons_few": "Sezony {{seasons}}",
+      "seasons_many": "Sezony {{seasons}}",
+      "seasons_other": "Sezony {{seasons}}",
+      "allSeasons": "Wszystkie sezony"
+    },
+    "test": {
+      "title": "Test z Pley",
+      "text": "Jeśli to widzisz, {{name}} działa."
     }
   }
 }

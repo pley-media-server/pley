@@ -1,7 +1,7 @@
 //! HTTP API (`/api/*`, see docs/API.md) plus the web UI fallback.
 
 mod accounts;
-mod activity;
+pub(crate) mod activity;
 mod admin;
 pub(crate) mod auth;
 mod browse;
@@ -23,6 +23,7 @@ mod requests;
 mod subtitles;
 mod two_step;
 mod watchlist;
+mod webhooks;
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -252,6 +253,16 @@ pub fn router(state: AppState) -> Router {
         .route("/network", get(admin::get_network).put(admin::put_network))
         .route("/network/airplay", get(admin::airplay_pairings))
         .route("/network/airplay/{id}", delete(admin::unpair_airplay))
+        .route("/webhooks", get(webhooks::list).post(webhooks::create).layer(DefaultBodyLimit::max(webhooks::BODY_MAX)))
+        .route("/webhooks/test", post(webhooks::test_draft).layer(DefaultBodyLimit::max(webhooks::BODY_MAX)))
+        .route(
+            "/webhooks/{id}",
+            patch(webhooks::update).delete(webhooks::delete).layer(DefaultBodyLimit::max(webhooks::BODY_MAX)),
+        )
+        .route("/webhooks/{id}/test", post(webhooks::test).layer(DefaultBodyLimit::max(webhooks::BODY_MAX)))
+        .route("/webhooks/{id}/secret", post(webhooks::rotate_secret))
+        .route("/webhooks/{id}/deliveries", get(webhooks::deliveries))
+        .route("/webhooks/{id}/deliveries/{delivery}/retry", post(webhooks::redeliver))
         .route("/fs", post(admin::browse_fs))
         .fallback(|| async { AppError::not_found("no such endpoint") })
         .layer(SetResponseHeaderLayer::if_not_present(header::CACHE_CONTROL, HeaderValue::from_static("no-store")));

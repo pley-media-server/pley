@@ -10,7 +10,8 @@
       "requests": "Demandes",
       "server": "Serveur",
       "transcoder": "Transcodeur",
-      "network": "Réseau"
+      "network": "Réseau",
+      "webhooks": "Webhooks"
     }
   },
   "form": {
@@ -1157,5 +1158,237 @@
     "paired": "Associé le {{date}}",
     "forget": "Oublier {{device}}",
     "forgotten": "{{device}} oublié"
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "description": "Prévenez d’autres services de ce qui se passe sur Pley : un message sur Discord quand un film est ajouté, les lumières tamisées quand un film commence, une notification sur votre téléphone quand quelqu’un demande une série.",
+    "add": "Ajouter un webhook",
+    "couldntLoad": "Impossible de charger les webhooks",
+    "unavailable": "Les webhooks ont besoin du secret.key du serveur, qu’il ne peut pas utiliser pour le moment : son journal dit pourquoi.",
+    "atMost": "Un serveur garde {{max}} webhooks au plus.",
+    "empty": {
+      "title": "Aucun webhook pour l’instant",
+      "description": "Choisissez où Pley doit signaler ce qui se passe. Vous choisirez ensuite les événements, et pourrez envoyer un test avant d’enregistrer."
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "Un message dans un salon"
+      },
+      "slack": {
+        "name": "Slack",
+        "hint": "Un message dans un canal ; Mattermost aussi"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "Un message de votre bot"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "Une notification sur votre téléphone"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "Une notification de votre serveur Gotify"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "Un déclencheur webhook pour vos automatisations"
+      },
+      "pley": {
+        "name": "Le vôtre",
+        "hint": "Le JSON de Pley, signé : pour n8n, Node-RED et les scripts"
+      }
+    },
+    "addressHelp": {
+      "discord": "Dans Discord : paramètres du salon → Intégrations → Webhooks → Nouveau webhook → Copier l’URL du webhook.",
+      "slack": "Dans Slack : une application avec les Incoming Webhooks activés → Add New Webhook to Workspace → Copy. Les webhooks entrants de Mattermost et de Rocket.Chat fonctionnent aussi.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>, avec le jeton que @BotFather a donné à votre bot.",
+      "ntfy": "L’adresse du sujet, sur ntfy.sh ou votre propre serveur : https://ntfy.sh/<topic>. Un sujet protégé demande un en-tête Authorization (En-têtes, plus bas).",
+      "gotify": "L’adresse /message de votre serveur avec le jeton d’une application : https://gotify.example.com/message?token=<token>.",
+      "homeassistant": "Dans Home Assistant : une automatisation avec un déclencheur Webhook. Son adresse est http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "L’adresse qui reçoit le webhook. Chaque envoi est signé : vérifiez-le avec le secret affiché une fois le webhook ajouté."
+    },
+    "groups": {
+      "playback": "Lecture",
+      "library": "Bibliothèque",
+      "requests": "Demandes"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "La lecture commence",
+          "short": "Commence"
+        },
+        "paused": {
+          "label": "La lecture est mise en pause",
+          "short": "En pause"
+        },
+        "resumed": {
+          "label": "La lecture reprend",
+          "short": "Reprend"
+        },
+        "stopped": {
+          "label": "La lecture s’arrête",
+          "short": "S’arrête"
+        },
+        "watched": {
+          "label": "Un titre est lu jusqu’au bout",
+          "short": "Lu jusqu’au bout"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "Des titres sont ajoutés",
+          "short": "Titres ajoutés"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "Quelqu’un demande un titre",
+          "short": "Demandé"
+        },
+        "approved": {
+          "label": "Une demande est approuvée",
+          "short": "Approuvée"
+        },
+        "declined": {
+          "label": "Une demande est refusée",
+          "short": "Refusée"
+        },
+        "available": {
+          "label": "Une demande est prête à être regardée",
+          "short": "Prête"
+        },
+        "failed": {
+          "label": "Une demande ne peut pas être envoyée à Radarr ou Sonarr",
+          "short": "Non envoyée"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "Test",
+          "short": "Test"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "Ajouter un webhook",
+      "editTitle": "Modifier {{name}}",
+      "createdTitle": "{{name}} est prêt",
+      "newSecretTitle": "{{name}} a un nouveau secret de signature",
+      "sendTo": "Envoyer à",
+      "address": "Adresse",
+      "addressSaved": "Enregistrée pour {{origin}} : saisissez une nouvelle adresse pour la changer",
+      "addressHidden": "Seul son hôte est affiché : les services mettent leur clé dans le reste de l’adresse.",
+      "addressUnreadable": "Le secret.key de ce serveur ne peut pas lire l’adresse enregistrée : saisissez-la à nouveau.",
+      "needAddress": "Indiquez l’adresse où envoyer.",
+      "plainHttp": "En http, ce que Pley envoie peut être lu en chemin. Utilisez https:// pour une adresse sur Internet.",
+      "name": "Nom",
+      "nameHint": "Son nom dans cette liste, et dans les messages de test.",
+      "needName": "Donnez un nom au webhook.",
+      "events": "Événements",
+      "eventsHint": "Ce qui lui est envoyé.",
+      "noEvents": "Choisissez au moins un événement.",
+      "limits": "Seulement certaines bibliothèques ou personnes",
+      "libraries": "Bibliothèques",
+      "allLibraries": "Toutes les bibliothèques",
+      "librariesHint": "La TV en direct et les demandes ne sont dans aucune bibliothèque : elles sont envoyées quel que soit votre choix.",
+      "people": "Personnes",
+      "everyone": "Tout le monde",
+      "peopleHint": "Les personnes dont les lectures et les demandes sont envoyées.",
+      "pickOne": "Choisissez au moins une bibliothèque et une personne, ou toutes.",
+      "headers": "En-têtes",
+      "headersHint": "Envoyés avec chaque envoi, pour un service qui veut une clé dans un en-tête. Une valeur n’est jamais réaffichée.",
+      "addHeader": "Ajouter un en-tête",
+      "headerName": "Nom de l’en-tête",
+      "headerValue": "Valeur",
+      "headerSaved": "Enregistrée : saisissez pour la remplacer",
+      "removeHeader": "Retirer {{name}}",
+      "needValue": "Saisissez la valeur de chaque en-tête.",
+      "retypeHeaders": "Une nouvelle adresse demande à nouveau les valeurs des en-têtes : les valeurs enregistrées ne vont qu’à l’adresse enregistrée.",
+      "secret": "Secret de signature",
+      "secretHint": "Votre récepteur vérifie avec lui la signature de chaque envoi.",
+      "previousUntil": "Le précédent cesse de signer {{when}}.",
+      "newSecret": "Nouveau secret",
+      "rotateTitle": "Créer un nouveau secret de signature ?",
+      "rotateMessage": "L’actuel continue de signer à côté pendant 24 heures, le temps de mettre à jour votre récepteur.",
+      "test": "Envoyer un test",
+      "testUnsigned": "Un test vers une adresse pas encore enregistrée n’est pas signé.",
+      "save": "Enregistrer",
+      "create": "Ajouter le webhook",
+      "saved": "Webhook enregistré",
+      "created": "{{name}} ajouté"
+    },
+    "secretShown": {
+      "title": "Copiez le secret de signature",
+      "text": "Il n’est plus affiché ensuite. Votre récepteur vérifie avec lui l’en-tête webhook-signature de chaque envoi, comme le font les bibliothèques Standard Webhooks :",
+      "notCopied": "Copie impossible : sélectionnez le secret et copiez-le vous-même."
+    },
+    "result": {
+      "delivered": "Livré",
+      "failed": "Non livré",
+      "ms": "{{ms}} ms"
+    },
+    "failure": {
+      "unreachable": "Connexion impossible : {{why}}",
+      "timeout": "Pas de réponse en 10 secondes",
+      "forbidden": "Son adresse ne mène que là où Pley n’envoie pas de webhooks",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}} : {{message}}",
+      "redirected": "HTTP {{status}} : une redirection, que Pley ne suit pas. Indiquez l’adresse vers laquelle elle mène.",
+      "sealed": "Son adresse ne peut pas être lue avec le secret.key de ce serveur : saisissez-la à nouveau",
+      "expired": "Pas envoyé à temps pour ce qu’il annonce",
+      "dropped": "Abandonné : trop d’envois attendaient",
+      "disabled": "Pas envoyé : le webhook a été désactivé",
+      "changed": "Pas envoyé : le webhook ne le prend plus"
+    },
+    "list": {
+      "off": "Désactivé",
+      "delivered": "Livré {{when}}",
+      "nothingYet": "Rien d’envoyé pour l’instant",
+      "failedInARow_one": "{{count}} échec",
+      "failedInARow_many": "{{count}} échecs d’affilée",
+      "failedInARow_other": "{{count}} échecs d’affilée",
+      "waiting_one": "{{count}} en attente d’envoi",
+      "waiting_many": "{{count}} en attente d’envoi",
+      "waiting_other": "{{count}} en attente d’envoi",
+      "unreadable": "Son adresse ne peut pas être lue avec le secret.key de ce serveur : modifiez-le et saisissez l’adresse à nouveau.",
+      "more": "+{{count}}",
+      "librariesGone_one": "{{count}} bibliothèque supprimée",
+      "librariesGone_many": "{{count}} de bibliothèques supprimées",
+      "librariesGone_other": "{{count}} bibliothèques supprimées",
+      "usersGone_one": "{{count}} compte supprimé",
+      "usersGone_many": "{{count}} de comptes supprimés",
+      "usersGone_other": "{{count}} comptes supprimés",
+      "turnOn": "Activer {{name}}",
+      "turnOff": "Désactiver {{name}}",
+      "test": "Envoyer un test à {{name}}",
+      "deliveries": "Envois de {{name}}",
+      "edit": "Modifier {{name}}",
+      "remove": "Retirer {{name}}",
+      "removeTitle": "Retirer {{name}} ?",
+      "removeMessage": "Il ne reçoit plus d’événements, et ce qui lui a été envoyé est oublié.",
+      "removed": "{{name}} retiré"
+    },
+    "log": {
+      "title": "Envois · {{name}}",
+      "subtitle": "Ce qui a été envoyé à {{origin}}, du plus récent au plus ancien : chaque webhook garde ses 50 derniers.",
+      "couldntLoad": "Impossible de charger les envois",
+      "empty": "Rien d’envoyé pour l’instant",
+      "emptyHint": "Envoyez un test pour en voir un ici.",
+      "delivered": "Livré",
+      "failed": "Échoué",
+      "pending": "En attente",
+      "test": "Test",
+      "attempts_one": "{{count}} tentative",
+      "attempts_many": "{{count}} tentatives",
+      "attempts_other": "{{count}} tentatives",
+      "nextTry": "prochain essai {{when}}",
+      "sendAgain": "Renvoyer",
+      "sentAgain": "Prêt à être renvoyé",
+      "show": "Voir ce qui a été envoyé",
+      "hide": "Masquer ce qui a été envoyé"
+    }
   }
 }

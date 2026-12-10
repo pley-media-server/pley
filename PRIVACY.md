@@ -90,6 +90,13 @@ address and what it asks, under their own privacy policies.
 - **Moving from Plex**: the server signs in to plex.tv, reads the Plex
   server it is pointed at, and takes each Plex user's picture from Plex or
   Gravatar.
+- **Webhooks**: the addresses its administrator adds in Settings →
+  Webhooks are told what happens on the server, as the administrator
+  chooses: who plays what and on which device, titles added, requests and
+  who made them. They go to whoever runs that address (Discord, Slack,
+  Telegram, ntfy, Gotify, Home Assistant, or the administrator's own
+  service), never with a file's path, a network address or a session's id
+  ([docs/WEBHOOKS.md](docs/WEBHOOKS.md)).
 - **Other apps and tools** its administrator lets in, through the
   Jellyfin-compatible and compatibility APIs (Tautulli, Kometa and the
   like), read what those APIs give them; Tautulli, the server's watch

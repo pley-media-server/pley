@@ -134,11 +134,30 @@ pub fn t(language: &str, key: &str) -> String {
 
 /// [`t`], with each `{{name}}` replaced by its value.
 pub fn t_with(language: &str, key: &str, values: &[(&str, &str)]) -> String {
-    let mut text = t(language, key);
-    for (name, value) in values {
-        text = text.replace(&format!("{{{{{name}}}}}"), value);
+    fill(&t(language, key), values)
+}
+
+/// `text` with each `{{name}}` replaced by its value, in one pass: a value
+/// holding a `{{name}}` of its own (a display name, say) is put in as it
+/// is, never filled in turn. A name without a value stays.
+fn fill(text: &str, values: &[(&str, &str)]) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("{{") {
+        out.push_str(&rest[..start]);
+        let inside = &rest[start + 2..];
+        let Some(end) = inside.find("}}") else {
+            out.push_str(&rest[start..]);
+            return out;
+        };
+        match values.iter().find(|(name, _)| *name == &inside[..end]) {
+            Some((_, value)) => out.push_str(value),
+            None => out.push_str(&rest[start..start + end + 4]),
+        }
+        rest = &inside[end + 2..];
     }
-    text
+    out.push_str(rest);
+    out
 }
 
 /// [`t_with`] for words that depend on `count` (`{{count}}` in them):
@@ -184,6 +203,15 @@ fn lookup(language: &str, key: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn values_fill_the_words_once() {
+        let filled = fill("{{user}} started {{title}}", &[("user", "{{title}}"), ("title", "Heat (1995)")]);
+        assert_eq!(filled, "{{title}} started Heat (1995)");
+        assert_eq!(fill("{{count}} of {{all}} {{unknown}}", &[("count", "2"), ("all", "3")]), "2 of 3 {{unknown}}");
+        assert_eq!(fill("open {{ and {{", &[("x", "y")]), "open {{ and {{");
+        assert_eq!(fill("no values", &[]), "no values");
+    }
 
     /// The forms a language's catalog has for a counted key: English's
     /// `_one` and `_other`, and in Polish `_few` and `_many` too.

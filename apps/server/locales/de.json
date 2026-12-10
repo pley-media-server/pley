@@ -55,6 +55,51 @@
       "noTvdbId": "TMDB kennt für diese Serie keine TheTVDB-ID, die Sonarr aber braucht: Füge sie in Sonarr von Hand hinzu",
       "qualityProfile": "wähle das Qualitätsprofil von {{service}} unter Einstellungen → Anfragen",
       "rootFolder": "wähle den Stammordner von {{service}} unter Einstellungen → Anfragen"
+    },
+    "told": {
+      "refused": "{{service}} hat die Anfrage abgelehnt",
+      "unexpected": "{{service}} hat etwas Unerwartetes geantwortet",
+      "unsaved": "Pley konnte nicht speichern, wie das Senden gelaufen ist"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}} hat {{title}} gestartet",
+      "paused": "{{user}} hat {{title}} pausiert",
+      "resumed": "{{user}} hat {{title}} fortgesetzt",
+      "stopped": "{{user}} hat {{title}} gestoppt",
+      "watched": "{{user}} hat {{title}} beendet",
+      "on": "Auf {{device}}",
+      "at": "Bei {{percent}} %"
+    },
+    "episode": "S{{season}} · F{{episode}}",
+    "episodeOnly": "F{{episode}}",
+    "added": {
+      "one": "Neu in {{library}}: {{title}}",
+      "many_one": "{{count}} neuer Titel in {{library}}",
+      "many_other": "{{count}} neue Titel in {{library}}",
+      "episodes_one": "{{show}}: {{count}} neue Folge",
+      "episodes_other": "{{show}}: {{count}} neue Folgen",
+      "more_one": "und {{count}} weiterer",
+      "more_other": "und {{count}} weitere"
+    },
+    "request": {
+      "created": "{{user}} hat {{title}} angefragt",
+      "approvedAsAsked": "Beim Anfragen genehmigt",
+      "approved": "{{title}} wurde genehmigt",
+      "declined": "{{title}} wurde abgelehnt",
+      "available": "{{title}} ist jetzt verfügbar",
+      "availableMore": "Mehr von {{title}} ist jetzt verfügbar",
+      "failed": "{{title}} konnte nicht zum Herunterladen gesendet werden",
+      "askedBy": "Angefragt von {{user}}",
+      "reason": "Grund: {{reason}}",
+      "seasons_one": "Staffel {{seasons}}",
+      "seasons_other": "Staffeln {{seasons}}",
+      "allSeasons": "Alle Staffeln"
+    },
+    "test": {
+      "title": "Test von Pley",
+      "text": "Wenn du das lesen kannst, funktioniert {{name}}."
     }
   }
 }

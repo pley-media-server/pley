@@ -10,7 +10,8 @@
       "requests": "Solicitudes",
       "server": "Servidor",
       "transcoder": "Transcodificador",
-      "network": "Red"
+      "network": "Red",
+      "webhooks": "Webhooks"
     }
   },
   "form": {
@@ -1157,5 +1158,237 @@
     "paired": "Vinculado el {{date}}",
     "forget": "Olvidar {{device}}",
     "forgotten": "{{device}} olvidado"
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "description": "Cuéntales a otros servicios lo que pasa en Pley: un mensaje en Discord cuando se añade una película, las luces atenuadas cuando empieza una, una notificación en tu móvil cuando alguien pide una serie.",
+    "add": "Añadir webhook",
+    "couldntLoad": "No se pudieron cargar los webhooks",
+    "unavailable": "Los webhooks necesitan el secret.key del servidor, que ahora no puede usar: su registro dice por qué.",
+    "atMost": "Un servidor guarda {{max}} webhooks como máximo.",
+    "empty": {
+      "title": "Aún no hay webhooks",
+      "description": "Elige adónde debe avisar Pley de lo que pasa. Después eliges los eventos y puedes enviar una prueba antes de guardar."
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "Un mensaje en un canal"
+      },
+      "slack": {
+        "name": "Slack",
+        "hint": "Un mensaje en un canal; también Mattermost"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "Un mensaje de tu bot"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "Una notificación en tu móvil"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "Una notificación de tu servidor Gotify"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "Un disparador webhook para tus automatizaciones"
+      },
+      "pley": {
+        "name": "El tuyo",
+        "hint": "El JSON de Pley, firmado: para n8n, Node-RED y scripts"
+      }
+    },
+    "addressHelp": {
+      "discord": "En Discord: ajustes del canal → Integraciones → Webhooks → Nuevo webhook → Copiar URL de webhook.",
+      "slack": "En Slack: una app con Incoming Webhooks activado → Add New Webhook to Workspace → Copy. Los webhooks entrantes de Mattermost y Rocket.Chat también sirven.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>, con el token que @BotFather le dio a tu bot.",
+      "ntfy": "La dirección del tema, en ntfy.sh o en tu propio servidor: https://ntfy.sh/<topic>. Un tema protegido necesita una cabecera Authorization (Cabeceras, abajo).",
+      "gotify": "La dirección /message de tu servidor con el token de una aplicación: https://gotify.example.com/message?token=<token>.",
+      "homeassistant": "En Home Assistant: una automatización con un disparador Webhook. Su dirección es http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "La dirección que recibe el webhook. Cada entrega va firmada: compruébala con el secreto que se muestra al añadir el webhook."
+    },
+    "groups": {
+      "playback": "Reproducción",
+      "library": "Biblioteca",
+      "requests": "Solicitudes"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "Empieza una reproducción",
+          "short": "Empieza"
+        },
+        "paused": {
+          "label": "Se pausa una reproducción",
+          "short": "Se pausa"
+        },
+        "resumed": {
+          "label": "Se reanuda una reproducción",
+          "short": "Se reanuda"
+        },
+        "stopped": {
+          "label": "Se detiene una reproducción",
+          "short": "Se detiene"
+        },
+        "watched": {
+          "label": "Un título se reproduce hasta el final",
+          "short": "Hasta el final"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "Se añaden títulos",
+          "short": "Títulos añadidos"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "Alguien pide un título",
+          "short": "Pedido"
+        },
+        "approved": {
+          "label": "Se aprueba una solicitud",
+          "short": "Aprobada"
+        },
+        "declined": {
+          "label": "Se rechaza una solicitud",
+          "short": "Rechazada"
+        },
+        "available": {
+          "label": "Una solicitud ya se puede ver",
+          "short": "Lista"
+        },
+        "failed": {
+          "label": "Una solicitud no se puede enviar a Radarr o Sonarr",
+          "short": "No enviada"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "Prueba",
+          "short": "Prueba"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "Añadir un webhook",
+      "editTitle": "Editar {{name}}",
+      "createdTitle": "{{name}} está listo",
+      "newSecretTitle": "{{name}} tiene un nuevo secreto de firma",
+      "sendTo": "Enviar a",
+      "address": "Dirección",
+      "addressSaved": "Guardada para {{origin}}: escribe una dirección nueva para cambiarla",
+      "addressHidden": "Solo se muestra su host: los servicios ponen su clave en el resto de la dirección.",
+      "addressUnreadable": "El secret.key de este servidor no puede leer la dirección guardada: escríbela de nuevo.",
+      "needAddress": "Indica la dirección a la que enviar.",
+      "plainHttp": "Por http, lo que envía Pley se puede leer por el camino. Usa https:// para una dirección en internet.",
+      "name": "Nombre",
+      "nameHint": "Cómo se llama en esta lista y en los mensajes de prueba.",
+      "needName": "Ponle un nombre al webhook.",
+      "events": "Eventos",
+      "eventsHint": "Lo que se le envía.",
+      "noEvents": "Elige al menos un evento.",
+      "limits": "Solo algunas bibliotecas o personas",
+      "libraries": "Bibliotecas",
+      "allLibraries": "Todas las bibliotecas",
+      "librariesHint": "La TV en directo y las solicitudes no están en ninguna biblioteca: se envían elijas lo que elijas.",
+      "people": "Personas",
+      "everyone": "Todos",
+      "peopleHint": "De quién se envían las reproducciones y solicitudes.",
+      "pickOne": "Elige al menos una biblioteca y una persona, o todas.",
+      "headers": "Cabeceras",
+      "headersHint": "Se envían con cada entrega, para un servicio que quiere una clave en una cabecera. Un valor no se vuelve a mostrar.",
+      "addHeader": "Añadir cabecera",
+      "headerName": "Nombre de la cabecera",
+      "headerValue": "Valor",
+      "headerSaved": "Guardado: escribe para reemplazarlo",
+      "removeHeader": "Quitar {{name}}",
+      "needValue": "Escribe el valor de cada cabecera.",
+      "retypeHeaders": "Una dirección nueva necesita otra vez los valores de las cabeceras: los guardados solo van a la dirección guardada.",
+      "secret": "Secreto de firma",
+      "secretHint": "Tu receptor comprueba con él la firma de cada entrega.",
+      "previousUntil": "El anterior deja de firmar {{when}}.",
+      "newSecret": "Nuevo secreto",
+      "rotateTitle": "¿Crear un nuevo secreto de firma?",
+      "rotateMessage": "El actual sigue firmando junto a él durante 24 horas, mientras actualizas tu receptor.",
+      "test": "Enviar prueba",
+      "testUnsigned": "Una prueba a una dirección aún no guardada no se firma.",
+      "save": "Guardar",
+      "create": "Añadir webhook",
+      "saved": "Webhook guardado",
+      "created": "{{name}} añadido"
+    },
+    "secretShown": {
+      "title": "Copia el secreto de firma",
+      "text": "No se vuelve a mostrar. Tu receptor comprueba con él la cabecera webhook-signature de cada entrega, como hacen las bibliotecas de Standard Webhooks:",
+      "notCopied": "No se pudo copiar: selecciona el secreto y cópialo tú."
+    },
+    "result": {
+      "delivered": "Entregado",
+      "failed": "No entregado",
+      "ms": "{{ms}} ms"
+    },
+    "failure": {
+      "unreachable": "No se pudo conectar: {{why}}",
+      "timeout": "Sin respuesta en 10 segundos",
+      "forbidden": "Su dirección solo lleva adonde Pley no envía webhooks",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}}: {{message}}",
+      "redirected": "HTTP {{status}}: una redirección, que Pley no sigue. Indica la dirección a la que lleva.",
+      "sealed": "Su dirección no se puede leer con el secret.key de este servidor: escríbela de nuevo",
+      "expired": "No se envió a tiempo para lo que cuenta",
+      "dropped": "Descartado: esperaban demasiadas entregas",
+      "disabled": "No enviado: el webhook se desactivó",
+      "changed": "No enviado: el webhook ya no lo acepta"
+    },
+    "list": {
+      "off": "Desactivado",
+      "delivered": "Entregado {{when}}",
+      "nothingYet": "Aún no se ha enviado nada",
+      "failedInARow_one": "{{count}} fallo",
+      "failedInARow_many": "{{count}} fallos seguidos",
+      "failedInARow_other": "{{count}} fallos seguidos",
+      "waiting_one": "{{count}} esperando para enviarse",
+      "waiting_many": "{{count}} esperando para enviarse",
+      "waiting_other": "{{count}} esperando para enviarse",
+      "unreadable": "Su dirección no se puede leer con el secret.key de este servidor: edítalo y escribe la dirección de nuevo.",
+      "more": "+{{count}}",
+      "librariesGone_one": "{{count}} biblioteca eliminada",
+      "librariesGone_many": "{{count}} de bibliotecas eliminadas",
+      "librariesGone_other": "{{count}} bibliotecas eliminadas",
+      "usersGone_one": "{{count}} cuenta eliminada",
+      "usersGone_many": "{{count}} de cuentas eliminadas",
+      "usersGone_other": "{{count}} cuentas eliminadas",
+      "turnOn": "Activar {{name}}",
+      "turnOff": "Desactivar {{name}}",
+      "test": "Enviar una prueba a {{name}}",
+      "deliveries": "Entregas de {{name}}",
+      "edit": "Editar {{name}}",
+      "remove": "Quitar {{name}}",
+      "removeTitle": "¿Quitar {{name}}?",
+      "removeMessage": "Deja de recibir eventos, y se olvida lo que se le envió.",
+      "removed": "{{name}} quitado"
+    },
+    "log": {
+      "title": "Entregas · {{name}}",
+      "subtitle": "Lo que se envió a {{origin}}, lo más reciente primero: cada webhook guarda sus últimas 50.",
+      "couldntLoad": "No se pudieron cargar las entregas",
+      "empty": "Aún no se ha enviado nada",
+      "emptyHint": "Envía una prueba para ver una aquí.",
+      "delivered": "Entregado",
+      "failed": "Fallido",
+      "pending": "Esperando",
+      "test": "Prueba",
+      "attempts_one": "{{count}} intento",
+      "attempts_many": "{{count}} intentos",
+      "attempts_other": "{{count}} intentos",
+      "nextTry": "próximo intento {{when}}",
+      "sendAgain": "Enviar de nuevo",
+      "sentAgain": "En cola para enviarse de nuevo",
+      "show": "Ver lo enviado",
+      "hide": "Ocultar lo enviado"
+    }
   }
 }

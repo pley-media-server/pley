@@ -147,6 +147,10 @@ In the web and desktop apps, on Android, and on iPhone, iPad and Mac.
 - Manage libraries, users and invites, and see the dashboard, from an
   Android phone, an iPhone or an iPad ([ANDROID.md](ANDROID.md),
   [APPLE.md](APPLE.md#managing-the-server)).
+- Webhooks tell Discord, Slack, Telegram, ntfy, Gotify, Home Assistant or
+  your own service when playback starts, pauses or stops, titles are
+  added, and requests are made or ready; tested before they're saved,
+  signed, retried, with a log of what was sent ([WEBHOOKS.md](WEBHOOKS.md)).
 
 ## Compatibility APIs
 

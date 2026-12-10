@@ -10,7 +10,8 @@
       "requests": "请求",
       "server": "服务器",
       "transcoder": "转码器",
-      "network": "网络"
+      "network": "网络",
+      "webhooks": "Webhook"
     }
   },
   "form": {
@@ -1065,5 +1066,227 @@
     "paired": "配对于 {{date}}",
     "forget": "忘记 {{device}}",
     "forgotten": "已忘记 {{device}}"
+  },
+  "webhooks": {
+    "title": "Webhook",
+    "description": "把 Pley 上发生的事告诉其他服务：添加电影时在 Discord 发消息，电影开始时调暗灯光，有人请求剧集时推送通知到手机。",
+    "add": "添加 Webhook",
+    "couldntLoad": "无法加载 Webhook",
+    "unavailable": "Webhook 需要服务器的 secret.key，但服务器目前无法使用它：原因见日志。",
+    "atMost": "一台服务器最多保存 {{max}} 个 Webhook。",
+    "empty": {
+      "title": "还没有 Webhook",
+      "description": "选择 Pley 要把动态告诉谁。接着选择事件，保存前还可以发送测试。"
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "频道里的一条消息"
+      },
+      "slack": {
+        "name": "Slack",
+        "hint": "频道里的一条消息；也适用于 Mattermost"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "来自你的机器人的消息"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "手机上的推送通知"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "来自你的 Gotify 服务器的推送通知"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "用于自动化的 Webhook 触发器"
+      },
+      "pley": {
+        "name": "自定义",
+        "hint": "Pley 的签名 JSON：适用于 n8n、Node-RED 和脚本"
+      }
+    },
+    "addressHelp": {
+      "discord": "在 Discord 中：频道设置 → 整合 → Webhook → 新 Webhook → 复制 Webhook URL。",
+      "slack": "在 Slack 中：一个开启了 Incoming Webhooks 的应用 → Add New Webhook to Workspace → Copy。Mattermost 和 Rocket.Chat 的传入 Webhook 也可以。",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>，token 是 @BotFather 给你的机器人的令牌。",
+      "ntfy": "主题的地址，在 ntfy.sh 或你自己的服务器上：https://ntfy.sh/<topic>。受保护的主题需要 Authorization 请求头（见下方“请求头”）。",
+      "gotify": "你的服务器的 /message 地址，加上一个应用的令牌：https://gotify.example.com/message?token=<token>。",
+      "homeassistant": "在 Home Assistant 中：一个带 Webhook 触发器的自动化。它的地址是 http://<home assistant>:8123/api/webhook/<webhook id>。",
+      "pley": "接收 Webhook 的地址。每次投递都带签名：用添加 Webhook 后显示的密钥来验证。"
+    },
+    "groups": {
+      "playback": "播放",
+      "library": "媒体库",
+      "requests": "请求"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "开始播放",
+          "short": "开始"
+        },
+        "paused": {
+          "label": "暂停播放",
+          "short": "暂停"
+        },
+        "resumed": {
+          "label": "继续播放",
+          "short": "继续"
+        },
+        "stopped": {
+          "label": "停止播放",
+          "short": "停止"
+        },
+        "watched": {
+          "label": "一部作品播放完毕",
+          "short": "播放完毕"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "添加了新作品",
+          "short": "新作品"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "有人请求作品",
+          "short": "已请求"
+        },
+        "approved": {
+          "label": "请求获得批准",
+          "short": "已批准"
+        },
+        "declined": {
+          "label": "请求被拒绝",
+          "short": "已拒绝"
+        },
+        "available": {
+          "label": "请求的内容可以观看了",
+          "short": "可观看"
+        },
+        "failed": {
+          "label": "请求无法发送到 Radarr 或 Sonarr",
+          "short": "发送失败"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "测试",
+          "short": "测试"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "添加 Webhook",
+      "editTitle": "编辑 {{name}}",
+      "createdTitle": "{{name}} 已就绪",
+      "newSecretTitle": "{{name}} 有了新的签名密钥",
+      "sendTo": "发送到",
+      "address": "地址",
+      "addressSaved": "已为 {{origin}} 保存：输入新地址即可更改",
+      "addressHidden": "只显示主机：服务会把密钥放在地址的其余部分。",
+      "addressUnreadable": "这台服务器的 secret.key 无法读取已保存的地址：请重新输入。",
+      "needAddress": "请输入要发送到的地址。",
+      "plainHttp": "通过 http，Pley 发送的内容可能在途中被读取。互联网上的地址请使用 https://。",
+      "name": "名称",
+      "nameHint": "在此列表和测试消息中显示的名称。",
+      "needName": "请为 Webhook 命名。",
+      "events": "事件",
+      "eventsHint": "会发送给它的内容。",
+      "noEvents": "请至少选择一个事件。",
+      "limits": "仅限部分媒体库或人员",
+      "libraries": "媒体库",
+      "allLibraries": "所有媒体库",
+      "librariesHint": "直播电视和请求不属于任何媒体库：无论你怎么选，都会发送。",
+      "people": "人员",
+      "everyone": "所有人",
+      "peopleHint": "发送谁的播放和请求。",
+      "pickOne": "请至少选择一个媒体库和一个人，或全部。",
+      "headers": "请求头",
+      "headersHint": "随每次投递发送，用于需要把密钥放在请求头里的服务。值保存后不再显示。",
+      "addHeader": "添加请求头",
+      "headerName": "请求头名称",
+      "headerValue": "值",
+      "headerSaved": "已保存：输入新值以替换",
+      "removeHeader": "移除 {{name}}",
+      "needValue": "请输入每个请求头的值。",
+      "retypeHeaders": "新地址需要重新输入请求头的值：已保存的值只会发往已保存的地址。",
+      "secret": "签名密钥",
+      "secretHint": "接收方用它验证每次投递的签名。",
+      "previousUntil": "上一个密钥将在{{when}}停止签名。",
+      "newSecret": "新密钥",
+      "rotateTitle": "生成新的签名密钥？",
+      "rotateMessage": "当前密钥会在 24 小时内继续一同签名，方便你更新接收方。",
+      "test": "发送测试",
+      "testUnsigned": "发送到尚未保存的地址的测试不会签名。",
+      "save": "保存",
+      "create": "添加 Webhook",
+      "saved": "Webhook 已保存",
+      "created": "已添加 {{name}}"
+    },
+    "secretShown": {
+      "title": "复制签名密钥",
+      "text": "它不会再次显示。接收方用它验证每次投递的 webhook-signature 请求头，与 Standard Webhooks 库的做法相同：",
+      "notCopied": "无法复制：请选中密钥后自行复制。"
+    },
+    "result": {
+      "delivered": "已送达",
+      "failed": "未送达",
+      "ms": "{{ms}} 毫秒"
+    },
+    "failure": {
+      "unreachable": "无法连接：{{why}}",
+      "timeout": "10 秒内没有响应",
+      "forbidden": "它的地址只指向 Pley 不发送 Webhook 的位置",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}}：{{message}}",
+      "redirected": "HTTP {{status}}：一个重定向，Pley 不会跟随。请填写它指向的地址。",
+      "sealed": "无法用这台服务器的 secret.key 读取它的地址：请重新输入",
+      "expired": "未能及时发送",
+      "dropped": "已丢弃：等待的投递过多",
+      "disabled": "未发送：Webhook 已关闭",
+      "changed": "未发送：Webhook 已不再接收它"
+    },
+    "list": {
+      "off": "已关闭",
+      "delivered": "{{when}}已送达",
+      "nothingYet": "尚未发送任何内容",
+      "failedInARow_other": "连续 {{count}} 次失败",
+      "waiting_other": "{{count}} 个等待发送",
+      "unreadable": "无法用这台服务器的 secret.key 读取它的地址：请编辑并重新输入地址。",
+      "more": "+{{count}}",
+      "librariesGone_other": "{{count}} 个已删除的媒体库",
+      "usersGone_other": "{{count}} 个已删除的账户",
+      "turnOn": "开启 {{name}}",
+      "turnOff": "关闭 {{name}}",
+      "test": "向 {{name}} 发送测试",
+      "deliveries": "{{name}} 的投递记录",
+      "edit": "编辑 {{name}}",
+      "remove": "移除 {{name}}",
+      "removeTitle": "移除 {{name}}？",
+      "removeMessage": "它将不再收到事件，发给它的记录也会被清除。",
+      "removed": "已移除 {{name}}"
+    },
+    "log": {
+      "title": "投递记录 · {{name}}",
+      "subtitle": "发送到 {{origin}} 的内容，最新的在前：每个 Webhook 保留最近 50 条。",
+      "couldntLoad": "无法加载投递记录",
+      "empty": "尚未发送任何内容",
+      "emptyHint": "发送一次测试即可在这里看到。",
+      "delivered": "已送达",
+      "failed": "失败",
+      "pending": "等待中",
+      "test": "测试",
+      "attempts_other": "尝试 {{count}} 次",
+      "nextTry": "下次尝试：{{when}}",
+      "sendAgain": "重新发送",
+      "sentAgain": "已加入重新发送队列",
+      "show": "查看发送内容",
+      "hide": "隐藏发送内容"
+    }
   }
 }

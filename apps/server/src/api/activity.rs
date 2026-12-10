@@ -58,7 +58,7 @@ pub struct SessionInfo {
 }
 
 /// What plays `session`, as [`SessionInfo::player`] says it.
-fn player_of(session: &crate::playback::Session) -> &'static str {
+pub(crate) fn player_of(session: &crate::playback::Session) -> &'static str {
     use crate::playback::Api;
     if let Some(protocol) = crate::nearby::Protocol::of(&session.device_id) {
         return protocol.word();

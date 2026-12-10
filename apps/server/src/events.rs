@@ -1,4 +1,5 @@
-//! In-process event bus feeding the `/api/events` Server-Sent Events stream.
+//! In-process event bus feeding the `/api/events` Server-Sent Events stream,
+//! and the webhooks' notices ([`Notice`]) on a channel of their own.
 
 use serde::Serialize;
 use tokio::sync::broadcast;
@@ -6,6 +7,55 @@ use tokio::sync::broadcast;
 use crate::discover::TitleKind;
 use crate::playback::Control;
 use crate::requests::{RequestStatus, RequestUser};
+
+/// What webhooks tell of that the event streams don't carry, once each
+/// however many people hear of it (`crate::webhooks`). These never reach a
+/// stream: they go on a channel of their own.
+#[derive(Debug, Clone)]
+pub enum Notice {
+    /// A request was made, decided, became available or couldn't be sent.
+    Request(Box<RequestNotice>),
+    /// Account `user_id` played title `item_id` to its end: a play counted
+    /// in its history.
+    Watched { user_id: i64, item_id: i64 },
+}
+
+/// What happened to a request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RequestChange {
+    Created,
+    Approved,
+    Declined,
+    /// It, or some more of its seasons, can be watched.
+    Available,
+    Failed,
+}
+
+/// A request as it is when it changed.
+#[derive(Debug, Clone)]
+pub struct RequestNotice {
+    pub change: RequestChange,
+    pub id: i64,
+    pub kind: TitleKind,
+    pub title: String,
+    pub year: Option<i64>,
+    pub tmdb_id: i64,
+    pub tvdb_id: Option<i64>,
+    pub imdb_id: Option<String>,
+    /// The seasons asked for (a show's; `None`: all of them).
+    pub seasons: Option<Vec<i64>>,
+    /// Available: the seasons that just became ready, and whether all it
+    /// asks for is.
+    pub seasons_ready: Option<Vec<i64>>,
+    pub complete: Option<bool>,
+    pub status: RequestStatus,
+    /// Its maker.
+    pub user_id: i64,
+    /// Why it was declined, or couldn't be sent, in the server's language.
+    pub reason: Option<String>,
+    pub poster_path: Option<String>,
+    pub item_id: Option<i64>,
+}
 
 /// Whom a request's event is for: the accounts it names (its maker, its
 /// followers) and whether managers get it too
@@ -376,6 +426,7 @@ impl ServerEvent {
 #[derive(Clone)]
 pub struct EventBus {
     tx: broadcast::Sender<ServerEvent>,
+    notices: broadcast::Sender<Notice>,
 }
 
 impl Default for EventBus {
@@ -387,11 +438,21 @@ impl Default for EventBus {
 impl EventBus {
     pub fn new() -> Self {
         let (tx, _) = broadcast::channel(512);
-        Self { tx }
+        let (notices, _) = broadcast::channel(256);
+        Self { tx, notices }
     }
 
     pub fn send(&self, event: ServerEvent) {
         let _ = self.tx.send(event);
+    }
+
+    /// Tells the webhooks of `notice`.
+    pub fn notice(&self, notice: Notice) {
+        let _ = self.notices.send(notice);
+    }
+
+    pub fn notices(&self) -> broadcast::Receiver<Notice> {
+        self.notices.subscribe()
     }
 
     /// `sessions_changed` to each of these users once, however many of

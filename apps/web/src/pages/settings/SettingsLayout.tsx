@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
-import { Cpu, Inbox, LayoutDashboard, LibraryBig, MailPlus, Network, Server, Tv2, Users } from "lucide-react";
+import { Cpu, Inbox, LayoutDashboard, LibraryBig, MailPlus, Network, Server, Tv2, Users, Webhook } from "lucide-react";
 import { RequireAdmin } from "@/auth";
 import { SectionedPage } from "@/components/SideNav";
 import { PageSpinner } from "@/components/ui";
@@ -18,6 +18,7 @@ const NAV = [
   { to: "/settings/server", label: "server", icon: Server },
   { to: "/settings/transcoder", label: "transcoder", icon: Cpu },
   { to: "/settings/network", label: "network", icon: Network },
+  { to: "/settings/webhooks", label: "webhooks", icon: Webhook },
 ] as const;
 
 export function SettingsLayout() {

@@ -1156,8 +1156,9 @@ On phones and tablets, an administrator manages the server's libraries,
 accounts and invitations, and sees its dashboard, as Settings in the web
 app does: Me → **Manage server** lists those parts, in the web's order,
 and each does what its web page does. The server's settings, its network,
-the transcoder and Live TV's sources hold its keys and passwords, and stay
-in the web app: the server doesn't let apps read or change them. Requests'
+the transcoder, Live TV's sources and webhooks hold its keys and
+passwords, and stay in the web app: the server doesn't let apps read or
+change them. Requests'
 settings and Live TV's channels and tuners are managed there too, and the
 page says where they are. Moving from Plex, which signs in to Plex, and
 forgetting AirPlay pairings are done in the web app as well. The app asks
@@ -2038,8 +2039,8 @@ base64 -w0 pley-release.keystore   # the ANDROID_KEYSTORE_BASE64 secret
 
 - Downloads are on phones and tablets only; TVs stream everything.
 - Managing the server is on phones and tablets only, and leaves the
-  server's settings, network, transcoder, requests and Live TV to the web
-  app.
+  server's settings, network, transcoder, requests, Live TV and webhooks
+  to the web app.
 - No Watch Next row on phones or Fire TV.
 - Android Auto's videos are in the sideloaded build only. Its Artists tab
   lists the first 500 artists of a library by name and its Books tab the
