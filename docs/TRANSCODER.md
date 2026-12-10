@@ -1284,7 +1284,14 @@ the start-up test.
   H.264, 4:4:4, 12 bits) stays off the GPU pipelines and Vulkan decoding,
   decoded by `d3d11va`, `vaapi`, `cuda` or `videotoolbox`, which hand what
   the GPU can't decode to the CPU. For example, Intel's decoders fail on
-  4:2:2 H.264.
+  4:2:2 H.264. A video's depth is its probe's; where ffprobe couldn't
+  say it (it gives no pixel format for a stream whose decoder it couldn't
+  open), HEVC, whose 10-bit clip is a start-up test of its own, is 10 bits
+  for `Main 10`, and for HDR with no profile either; other video is 8
+  bits, as is HEVC otherwise.
+  The server's playback decisions, the depth the Plex- and
+  Jellyfin-compatible APIs give, HLS's codec names and the probe's rule
+  that untagged 10-bit BT.2020 is HDR10 all take the depth this way.
 - **Vulkan decoding** (into libplacebo) counts for a codec only when the
   start-up test's frames reach the filters in Vulkan memory. GPUs whose
   driver lacks Vulkan video decoding (AMD's for Vega graphics on Windows,
