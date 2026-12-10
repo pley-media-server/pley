@@ -523,6 +523,11 @@ struct Runtime {
     /// A process tone mapping on the Mali GPU ([`Plan::tonemaps_on_mali`])
     /// failed before its first segment: the CPU tone maps from then on.
     mali_failed: bool,
+    /// NVIDIA's or the Mac's own tone mapping failed before its first
+    /// segment, or its own subtitles at any point: the CPU does them from
+    /// then on, the GPU's decoder and encoder kept
+    /// ([`Plan::without_own_gpu_filters`]).
+    own_gpu_failed: bool,
     /// The latest process tone maps on the CPU in the Mali GPU's place, its
     /// job's or [`OPENCL_FAILURES`] others' having failed there
     /// ([`JobManager::mali_fails`]).
@@ -1840,7 +1845,8 @@ impl JobManager {
             // (any more): no warning of it.
             job.runtime.lock().warnings.retain(|w| w != MALI_FAILED);
         }
-        let failed_on_gpu = qsv_decode_failed || rkmpp_decode_failed || mali_off;
+        let own_gpu_failed = job.runtime.lock().own_gpu_failed;
+        let failed_on_gpu = qsv_decode_failed || rkmpp_decode_failed || mali_off || own_gpu_failed;
         let adjusted = (share.is_some() || bitrate.is_some() || failed_on_gpu).then(|| {
             let mut plan = share.map_or_else(|| plan.clone(), |s| plan.with_share(s));
             if qsv_decode_failed {
@@ -1848,6 +1854,9 @@ impl JobManager {
             }
             if mali_off {
                 plan = plan.without_mali_tonemapping();
+            }
+            if own_gpu_failed {
+                plan = plan.without_own_gpu_filters();
             }
             if rkmpp_decode_failed {
                 plan = plan.without_rkmpp_decoding();
@@ -2787,6 +2796,18 @@ impl Job {
                 // encoder kept. A second failure is the decoder's, and so was
                 // the first (below).
                 rt.mali_failed = true;
+            } else if !rt.own_gpu_failed
+                && rt.encoder_override.is_none()
+                && ((made_nothing && self.plan.tonemaps_on_own_gpu()) || self.plan.burns_on_own_gpu())
+            {
+                // So is NVIDIA's or the Mac's own tone mapping failing before
+                // it made anything, or its own subtitles whenever (the first
+                // may come late): the CPU does them for the next process, the
+                // GPU's decoder and encoder kept, as a conversion does, and
+                // this one doesn't count against the segment. A second
+                // failure is the encoder's or the video's (below).
+                tracing::warn!(job = %self.id, "the GPU's own tone mapping or subtitles failed: on the CPU instead");
+                rt.own_gpu_failed = true;
             } else if made_nothing && !rt.qsv_decode_failed && self.quick_sync_decoded(&rt) {
                 // So is Quick Sync's own decoder failing before it made
                 // anything, which has no software fallback: the next process
@@ -2994,6 +3015,8 @@ impl Job {
         let rt = self.runtime.lock();
         let mut video = if rt.mali_off {
             self.plan.without_mali_tonemapping().video_plan(&self.media, rt.encoder_override.as_ref())
+        } else if rt.own_gpu_failed {
+            self.plan.without_own_gpu_filters().video_plan(&self.media, rt.encoder_override.as_ref())
         } else {
             self.plan.video_plan(&self.media, rt.encoder_override.as_ref())
         };
@@ -5521,6 +5544,92 @@ mod tests {
         let Some(long_ago) = Instant::now().checked_sub(LATCH_HOLDS + Duration::from_secs(1)) else { return };
         jobs.opencl_failed.lock().values_mut().for_each(|at| *at = long_ago);
         assert!(!jobs.mali_fails(&hdr_job("sixth")));
+    }
+
+    /// NVIDIA's own tone mapping failing before its first segment is its
+    /// own failure, not the encoder's: the next process tone maps on the
+    /// CPU, NVENC kept, and the segment is tried again. A second failure
+    /// is the encoder's.
+    #[tokio::test]
+    async fn the_gpus_own_tone_mapping_gives_way_to_the_cpu_where_it_fails() {
+        use pley_transcoder_api::{
+            Capabilities, DynamicRange, GpuPipeline, HwAccel, StreamKind, Tonemapper, VideoRequest,
+        };
+        let dir = crate::testing::tempdir();
+        let nvenc = EncoderInfo {
+            name: "h264_nvenc".into(),
+            codec: VideoCodec::H264,
+            hardware: true,
+            accel: HwAccel::Nvenc,
+            main10: false,
+            low_power: false,
+            reorder_frames: None,
+        };
+        let ff = Ffmpeg {
+            ffmpeg: dir.path().join("no-ffmpeg"),
+            ffprobe: dir.path().join("no-ffprobe"),
+            caps: Capabilities {
+                ffmpeg_available: true,
+                encoders: vec![nvenc],
+                hwaccels: vec!["cuda".into()],
+                gpu_pipelines: vec![GpuPipeline {
+                    accel: HwAccel::Nvenc,
+                    codecs: vec!["hevc10".into()],
+                    ..Default::default()
+                }],
+                tonemappers: vec![Tonemapper::Zscale],
+                tonemapx: true,
+                cuda_tonemap: true,
+                ffmpeg_version: Some("9.0.2-pley".into()),
+                ..Default::default()
+            },
+            segment_times_relative: true,
+        };
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "hevc".into(),
+            width: Some(3840),
+            height: Some(2160),
+            bit_depth: Some(10),
+            dynamic_range: Some(DynamicRange::Hdr10),
+            hdr10_metadata: Some(true),
+            hdr10_peak: Some(1000),
+            frame_rate: Some(24.0),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(8_000), streams: vec![video], ..Default::default() };
+        let req = JobRequest {
+            input: "/media/movie.mkv".into(),
+            video: Some(VideoRequest { max_height: Some(1080), ..Default::default() }),
+            ..Default::default()
+        };
+        let mut film = job(dir.path(), vec![0, 4_000, 8_000]);
+        film.plan = Plan::build(&req, &media, &ff, None).unwrap();
+        film.media = Arc::new(media);
+        assert!(film.plan.tonemaps_on_own_gpu());
+        let (tail, metrics) = (Mutex::new(VecDeque::new()), Metrics::default());
+        let fail = |job: &Job| {
+            job.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+            job.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        };
+
+        fail(&film);
+        {
+            let rt = film.runtime.lock();
+            assert!(rt.own_gpu_failed && !rt.hardware_failed);
+            assert_eq!(rt.failures.get(&1), None, "the segment is tried again");
+        }
+        // tonemapx, still into NVENC.
+        let shown = film.status().video.unwrap();
+        assert_eq!(
+            (shown.tonemapper_name(), shown.encoder.as_deref(), shown.tonemap_cuda),
+            (Some("tonemapx"), Some("h264_nvenc"), false)
+        );
+        // Failing there too: the encoder's.
+        fail(&film);
+        let rt = film.runtime.lock();
+        assert!(rt.hardware_failed);
+        assert_eq!(rt.failures.get(&1), Some(&1));
     }
 
     /// Quick Sync's own decoder has no software fallback: a process whose
