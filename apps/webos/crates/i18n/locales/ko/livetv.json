@@ -61,7 +61,7 @@
   "player": {
     "tuning": "채널 맞추는 중…",
     "live": "라이브",
-    "radio": "소리만",
+    "radio": "오디오 전용",
     "hint": "▲▼ 채널 변경 · 확인: 채널 목록 · 확인 길게: 더 보기",
     "channels": "채널",
     "channelGroups": "채널 그룹",
@@ -72,7 +72,7 @@
     "backToGuide": "편성표로 돌아가기",
     "noChannel": "{{number}}번 채널 없음",
     "thisChannel": "이 채널",
-    "heldByYou": "다른 기기의 나",
+    "heldByYou": "나(다른 기기)",
     "someoneElse": "다른 사람",
     "people_other": "{{count}}명",
     "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",

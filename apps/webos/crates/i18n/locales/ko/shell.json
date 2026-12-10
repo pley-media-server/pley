@@ -37,7 +37,7 @@
     "collection": "컬렉션 {{id}}",
     "mergedCollection": "컬렉션 {{ids}}",
     "playlist": "재생목록 {{id}}",
-    "addToPlaylist": "“{{title}}” 재생목록에 추가",
+    "addToPlaylist": "재생목록에 “{{title}}” 추가",
     "newPlaylist": "새 재생목록",
     "item": "항목 {{id}}",
     "itemActions": "항목 {{id}}의 작업",

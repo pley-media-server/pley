@@ -24,9 +24,9 @@
     <string name="tv_onboarding_continue">계속</string>
     <string name="tv_onboarding_access_denied">집에 있는 서버를 찾고 연결하려면 Pley가 네트워크의 기기에 접근해야 합니다.</string>
     <string name="tv_onboarding_open_settings">설정 열기</string>
-    <string name="tv_onboarding_problem_unreachable">%1$s에 연결할 수 없었습니다: %2$s</string>
+    <string name="tv_onboarding_problem_unreachable">%1$s에 연결하지 못했습니다: %2$s</string>
     <string name="tv_onboarding_problem_not_pley">%1$s에서 응답이 있지만 Pley가 아닙니다.</string>
-    <string name="tv_onboarding_problem_unencrypted">%1$s 연결은 암호화되지 않았습니다: 시청 내용이 전송 중에 노출될 수 있습니다. https 주소가 있으면 그 주소를 사용하고, 그래도 계속하려면 연결을 다시 누르세요.</string>
+    <string name="tv_onboarding_problem_unencrypted">%1$s 연결은 암호화되지 않아 시청 내용이 전송 중에 노출될 수 있습니다. https 주소가 있으면 그 주소를 사용하고, 그래도 계속하려면 연결을 다시 누르세요.</string>
     <string name="tv_onboarding_problem_address">nas, 192.168.1.20 또는 pley.example.com 같은 주소를 입력하세요.</string>
     <string name="tv_onboarding_address_title">서버 주소를 입력하세요</string>
     <string name="tv_onboarding_address_placeholder">192.168.1.20 또는 pley.example.com</string>
@@ -34,7 +34,7 @@
     <string name="tv_onboarding_connect">연결</string>
     <string name="tv_onboarding_checking">확인 중…</string>
     <string name="tv_onboarding_link_title">Pley에 로그인</string>
-    <string name="tv_onboarding_two_step_required">이 서버는 2단계 로그인이 필요합니다: 아직 설정하지 않았다면 휴대폰에서 설정합니다.</string>
+    <string name="tv_onboarding_two_step_required">이 서버는 2단계 로그인이 필요합니다. 아직 설정하지 않았다면 휴대폰에서 설정하게 됩니다.</string>
     <string name="tv_onboarding_link_scan_step">휴대폰으로 코드를 스캔하거나</string>
     <string name="tv_onboarding_link_go_to">다음 주소로 이동하여</string>
     <string name="tv_onboarding_link_enter_step">이 코드를 입력하세요</string>
@@ -45,7 +45,7 @@
     <string name="tv_onboarding_waiting">승인 대기 중…</string>
     <string name="tv_onboarding_getting_code">코드 받는 중…</string>
     <string name="tv_onboarding_declined">요청이 거절되었습니다</string>
-    <string name="tv_onboarding_expired">코드가 만료되었습니다: 새 코드를 받으려면 확인을 누르세요</string>
+    <string name="tv_onboarding_expired">코드가 만료되었습니다. 새 코드를 받으려면 확인을 누르세요</string>
     <string name="tv_onboarding_new_code">새 코드 받기</string>
     <string name="tv_onboarding_retrying">서버에 연결할 수 없습니다. %1$d초 후 다시 시도합니다</string>
     <string name="tv_onboarding_signed_in">%1$s 님으로 로그인됨</string>
@@ -63,7 +63,7 @@
     <string name="tv_onboarding_ok">확인</string>
     <string name="tv_onboarding_use_another">다른 프로필 사용</string>
     <string name="tv_onboarding_approve_title">휴대폰에서 승인하세요</string>
-    <string name="tv_onboarding_approve_body">%1$s 님의 프로필은 비밀번호가 필요합니다: Pley에 로그인된 휴대폰에서 이 코드를 승인하고 거기서 %1$s 님을 선택하세요.</string>
+    <string name="tv_onboarding_approve_body">%1$s 님의 프로필은 비밀번호가 필요합니다. Pley에 로그인된 휴대폰에서 이 코드를 승인하고 거기서 %1$s 님을 선택하세요.</string>
     <string name="tv_onboarding_another_profile">다른 프로필로 로그인</string>
     <string name="tv_onboarding_another_body">Pley에 로그인된 휴대폰에서 이 코드를 승인하고 거기서 프로필을 선택하세요.</string>
     <string name="tv_onboarding_retry">다시 시도</string>

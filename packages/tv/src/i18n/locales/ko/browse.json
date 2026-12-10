@@ -32,7 +32,7 @@
     "loading": "홈 화면을 불러오는 중",
     "myList": "내 목록",
     "featured": {
-      "newIn": "{{library}} 신규",
+      "newIn": "{{library}}에 새로 추가됨",
       "new": "신규",
       "onList": "내 목록에 있음"
     }
@@ -65,7 +65,7 @@
     "dynamicRange": "다이내믹 레인지",
     "allDynamicRanges": "모든 다이내믹 레인지",
     "anyHdr": "모든 HDR",
-    "saveAs": "다른 이름으로 저장…",
+    "saveAs": "필터 저장…",
     "sortBy": "정렬 기준",
     "order": "순서",
     "ascending": "오름차순",
@@ -260,7 +260,7 @@
     "seasonEpisode": "시즌 {{season}} · 에피소드 {{episode}}",
     "aired": "방영일 {{date}}",
     "partOf": "{{title}}에 포함",
-    "requestMore": "시즌 더 요청하기",
+    "requestMore": "시즌 더 요청",
     "audioSubtitles": "오디오 및 자막",
     "trailer": "예고편",
     "details": "상세 정보",
@@ -353,7 +353,7 @@
     "newMusic": "새 음악 재생목록",
     "newVideo": "새 동영상 재생목록",
     "yours": "내 재생목록",
-    "noneMusic": "아직 음악 재생목록이 없습니다. 위에서 이름을 정하세요.",
-    "noneVideo": "아직 동영상 재생목록이 없습니다. 위에서 이름을 정하세요."
+    "noneMusic": "아직 음악 재생목록이 없습니다. 위에서 이름을 정해 만드세요.",
+    "noneVideo": "아직 동영상 재생목록이 없습니다. 위에서 이름을 정해 만드세요."
   }
 }

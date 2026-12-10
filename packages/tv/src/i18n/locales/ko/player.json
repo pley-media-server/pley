@@ -40,7 +40,7 @@
     "episode": "다음 재생 · {{episode}}",
     "playNow": "지금 재생",
     "playNowIn": "지금 재생({{seconds}})",
-    "nextIn": "{{seconds}}초 후 다음"
+    "nextIn": "{{seconds}}초 후 다음 재생"
   },
   "speed": {
     "normal": "보통"
@@ -130,8 +130,8 @@
     "subtitles": "자막",
     "burnedIn": "영상에 입힘",
     "speed": "속도",
-    "realTime": "실시간의 {{speed}}×",
-    "realTimeReady": "실시간의 {{speed}}× · {{seconds}}초 준비됨"
+    "realTime": "실시간 대비 {{speed}}×",
+    "realTimeReady": "실시간 대비 {{speed}}× · {{seconds}}초 준비됨"
   },
   "info": {
     "title": "재생 정보",
@@ -149,7 +149,7 @@
     "formatPicture": "{{codec}}, 이미지",
     "formatText": "{{codec}}, 텍스트",
     "language": "언어",
-    "shown": "표시",
+    "shown": "표시 방식",
     "burnedIn": "서버에서 영상에 입힘",
     "drawnHere": "이 TV가 표시",
     "thisTv": "이 TV",
@@ -161,12 +161,12 @@
     "software": "{{decoder}}(소프트웨어)",
     "output": "출력",
     "currentBitrate": "현재 비트레이트",
-    "droppedFrames": "드롭된 프레임",
+    "droppedFrames": "누락된 프레임",
     "dropped": "드롭",
     "framesOf": "{{frames}}개 중 {{dropped}}개",
     "bufferedAhead": "미리 버퍼링됨",
     "buffer": "버퍼",
-    "secondsAhead": "{{seconds}}초 앞",
+    "secondsAhead": "{{seconds}}초 분량",
     "stalls": "끊김",
     "firstFrame": "첫 프레임"
   },

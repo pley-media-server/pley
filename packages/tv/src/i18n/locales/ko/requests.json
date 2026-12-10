@@ -18,7 +18,7 @@
   "quoted": "“{{text}}”",
   "badge": {
     "library": "라이브러리에 있음",
-    "partial": "일부 라이브러리에 있음",
+    "partial": "라이브러리에 일부 있음",
     "requested": "요청됨",
     "declined": "거절됨"
   },
@@ -38,7 +38,7 @@
   },
   "season": {
     "library": "라이브러리에 있음",
-    "partial": "일부 라이브러리에 있음",
+    "partial": "라이브러리에 일부 있음",
     "requested": "요청됨",
     "declined": "거절됨",
     "notAired": "아직 방영 안 됨",
@@ -164,7 +164,7 @@
     "following": "알림 받는 중",
     "stopFollowing": "알림 끄기",
     "tellMeToo": "나도 알림 받기",
-    "requestMoreSeasons": "시즌 더 요청하기",
+    "requestMoreSeasons": "시즌 더 요청",
     "overview": "개요"
   },
   "askedAlready": "이미 다른 사람이 요청했습니다.",

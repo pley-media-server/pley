@@ -65,10 +65,10 @@
     "keyUnchecked": "Pley가 TMDB에 연결하지 못해 이 키를 확인할 수 없습니다. 확인하지 않은 채로 두거나 다시 시도하세요.",
     "keepUnchecked": "확인하지 않은 키 유지",
     "appleDevices": "Apple 기기",
-    "findIt": "이 서버를 직접 찾음",
+    "findIt": "이 서버를 자동으로 찾음",
     "needAddress": "주소가 필요함",
     "bonjour": "Apple 기기가 이 서버를 찾음",
-    "bonjourHint": "네트워크에 있는 iPhone, iPad, Mac, Apple TV가 이 서버를 직접 찾습니다. 끄면 주소를 입력해야 합니다."
+    "bonjourHint": "네트워크에 있는 iPhone, iPad, Mac, Apple TV가 이 서버를 자동으로 찾습니다. 끄면 주소를 입력해야 합니다."
   },
   "setupStart": {
     "title": "어떻게 시작할까요?",
@@ -328,7 +328,7 @@
       "using": "{{name}} 사용 중",
       "allowedBy": "{{name}} 님이 허용함",
       "lastActive": "마지막 활동 {{when}}",
-      "allowed": "허용함 {{when}}",
+      "allowed": "{{when}} 허용함",
       "signOut": "{{name}} 로그아웃",
       "signedOut": "{{name}} 로그아웃함"
     },
@@ -356,10 +356,10 @@
     "notCopied": "토큰을 복사하지 못했습니다",
     "lastUsed": "마지막 사용 {{when}}",
     "notUsed": "아직 사용 안 함",
-    "made": "만든 날짜 {{when}}",
-    "revoke": "취소",
-    "revokeNamed": "{{name}} 취소",
-    "revoked": "{{name}} 취소함"
+    "made": "{{when}} 만듦",
+    "revoke": "폐기",
+    "revokeNamed": "{{name}} 폐기",
+    "revoked": "{{name}} 토큰을 폐기했습니다"
   },
   "consent": {
     "title": "{{app}}에서 Pley 계정을 사용하려고 합니다",
@@ -465,7 +465,7 @@
     "banner": {
       "label": "추천 작품",
       "new": "신규",
-      "newIn": "{{library}} 신규",
+      "newIn": "{{library}}에 새로 추가됨",
       "onMyList": "내 목록에 있음",
       "moreInfo": "상세 정보",
       "show": "{{title}} 보기"
@@ -527,7 +527,7 @@
     "dynamicRange": "다이내믹 레인지",
     "allDynamicRanges": "모든 다이내믹 레인지",
     "clearFilters": "필터 지우기",
-    "saveAs": "다른 이름으로 저장…",
+    "saveAs": "필터 저장…",
     "cardSize": "카드 크기",
     "cantLoad": "이 라이브러리를 불러올 수 없습니다",
     "noMatches": "일치하는 항목 없음",

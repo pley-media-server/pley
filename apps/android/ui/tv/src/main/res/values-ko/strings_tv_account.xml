@@ -18,7 +18,7 @@
     <string name="tv_account_file_default">파일 기본값</string>
     <string name="tv_account_same_as_audio">오디오 언어와 같음</string>
     <string name="tv_account_change_on_web">웹에서 변경</string>
-    <string name="tv_account_defaults_read_only">이 서버는 앱에서 변경하는 것을 허용하지 않습니다: 웹에서 변경하세요</string>
+    <string name="tv_account_defaults_read_only">이 서버에서는 앱에서 이 설정을 바꿀 수 없습니다. 웹에서 변경하세요</string>
     <string name="tv_account_saved">저장했습니다</string>
     <string name="tv_account_subtitles_off">끄기</string>
     <string name="tv_account_subtitles_off_hint">직접 켜기 전까지 자막이 꺼져 있습니다.</string>
@@ -48,7 +48,7 @@
     </plurals>
     <string name="tv_account_history_empty_title">아직 기록이 없습니다</string>
     <string name="tv_account_history_empty">끝까지 본 영화, 에피소드와 끝까지 들은 곡이 여기에 표시됩니다.</string>
-    <string name="tv_account_history_failed">시청 기록을 불러올 수 없었습니다</string>
+    <string name="tv_account_history_failed">시청 기록을 불러오지 못했습니다</string>
     <string name="tv_account_history_more">더 보기</string>
     <string name="tv_account_history_loading">불러오는 중…</string>
     <string name="tv_account_history_remove">기록에서 %1$s 제거</string>
@@ -83,7 +83,7 @@
     <string name="tv_settings_passthrough_intro">서라운드 사운드를 TV나 리시버로 보내거나 여기서 디코딩합니다.</string>
     <string name="tv_settings_format_dts_hd">DTS-HD 및 DTS:X</string>
     <string name="tv_settings_passthrough_auto">자동</string>
-    <string name="tv_settings_passthrough_auto_hint">TV나 리시버가 재생할 수 있다고 알릴 때</string>
+    <string name="tv_settings_passthrough_auto_hint">TV나 리시버가 재생할 수 있다고 알리는 대로</string>
     <string name="tv_settings_passthrough_on">켬</string>
     <string name="tv_settings_passthrough_on_hint">항상 패스스루</string>
     <string name="tv_settings_passthrough_off">끔</string>

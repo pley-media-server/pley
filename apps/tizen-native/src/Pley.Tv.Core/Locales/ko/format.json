@@ -29,7 +29,7 @@
   },
   "tile": {
     "watched": "시청함",
-    "unwatched_other": "시청 안 함 {{count}}개"
+    "unwatched_other": "안 본 에피소드 {{count}}개"
   },
   "relative": {
     "never": "없음",

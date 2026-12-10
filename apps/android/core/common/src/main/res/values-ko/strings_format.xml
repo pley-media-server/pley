@@ -94,7 +94,7 @@
     </plurals>
     <string name="format_watched">시청함</string>
     <plurals name="format_unwatched">
-        <item quantity="other">%1$d개 시청 안 함</item>
+        <item quantity="other">안 본 에피소드 %1$d개</item>
     </plurals>
     <string name="format_finished">다 들음</string>
     <string name="format_unknown">알 수 없음</string>
@@ -127,7 +127,7 @@
     <string name="format_dv_minimal_layer">최소 향상 레이어</string>
     <string name="format_language_und">알 수 없음</string>
     <string name="format_language_mul">여러 언어</string>
-    <string name="format_language_zxx">언어 없음</string>
+    <string name="format_language_zxx">언어 콘텐츠 없음</string>
     <string name="format_language_qaa">원어</string>
     <string name="format_language_cmn">표준 중국어</string>
 </resources>

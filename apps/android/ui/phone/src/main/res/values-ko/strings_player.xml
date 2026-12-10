@@ -36,7 +36,7 @@
     <string name="player_brightness">밝기</string>
     <string name="player_play_now">지금 재생</string>
     <string name="player_play_now_in">지금 재생(%1$d)</string>
-    <string name="player_next_in">%1$d초 후 다음</string>
+    <string name="player_next_in">%1$d초 후 다음 재생</string>
     <string name="player_cancel">취소</string>
     <string name="player_error_title">이 항목을 재생할 수 없습니다</string>
     <string name="player_offline_title">서버에 연결할 수 없습니다</string>
@@ -64,7 +64,7 @@
     <string name="player_details_picture">화면</string>
     <string name="player_details_frame_rate">%1$s fps</string>
     <string name="player_details_display">디스플레이</string>
-    <string name="player_details_dropped">드롭된 프레임</string>
+    <string name="player_details_dropped">누락된 프레임</string>
     <string name="player_details_dropped_of">%2$d개 중 %1$d개</string>
     <string name="player_details_audio_out">오디오 출력</string>
     <plurals name="player_details_channels">

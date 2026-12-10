@@ -14,7 +14,7 @@
     <string name="downloads_notification_converting_text">서버가 이 휴대폰에 맞게 만드는 중 · %1$d%%</string>
     <string name="downloads_error_missing">다운로드한 파일이 없습니다</string>
     <string name="downloads_error_no_space">이 기기에 공간이 부족합니다</string>
-    <string name="downloads_error_no_conversions">서버가 더 작은 다운로드를 만들 수 없습니다: 설정 → 다운로드에서 원본을 선택하세요</string>
+    <string name="downloads_error_no_conversions">서버가 더 작은 다운로드를 만들 수 없습니다. 설정 → 다운로드에서 원본을 선택하세요</string>
     <string name="downloads_error_conversion">서버가 이 기기에 맞게 만들지 못했습니다</string>
     <string name="downloads_error_conversion_said">서버가 이 기기에 맞게 만들지 못했습니다: %1$s</string>
     <string name="downloads_error_sign_in">다운로드하려면 서버에 다시 로그인하세요</string>

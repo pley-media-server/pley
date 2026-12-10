@@ -2,7 +2,7 @@
 <resources>
     <string name="tv_playlists_title">재생목록</string>
     <string name="tv_playlists_new">새 재생목록</string>
-    <string name="tv_playlists_failed">재생목록을 불러올 수 없었습니다</string>
+    <string name="tv_playlists_failed">재생목록을 불러오지 못했습니다</string>
     <string name="tv_playlists_none_title">아직 재생목록이 없습니다</string>
     <string name="tv_playlists_none_body">여기서 만들거나, 영화, 프로그램, 앨범, 에피소드의 “재생목록에 추가”를 사용하세요(포스터에서 확인 버튼을 길게 눌러도 됩니다).</string>
     <string name="tv_playlists_retry">다시 시도</string>
@@ -14,7 +14,7 @@
     <string name="tv_playlist_shuffle">셔플 재생</string>
     <string name="tv_playlist_rename">이름 바꾸기</string>
     <string name="tv_playlist_delete">삭제</string>
-    <string name="tv_playlist_failed">이 재생목록을 불러올 수 없었습니다</string>
+    <string name="tv_playlist_failed">이 재생목록을 불러오지 못했습니다</string>
     <string name="tv_playlist_not_found">재생목록을 찾을 수 없습니다</string>
     <string name="tv_playlist_not_found_body">삭제되었거나 다른 프로필의 재생목록입니다.</string>
     <string name="tv_playlist_back">뒤로</string>
@@ -48,8 +48,8 @@
     <string name="tv_add_new_music">새 음악 재생목록</string>
     <string name="tv_add_create">만들기</string>
     <string name="tv_add_yours">내 재생목록</string>
-    <string name="tv_add_none_video">아직 동영상 재생목록이 없습니다: 위에서 이름을 정하세요.</string>
-    <string name="tv_add_none_music">아직 음악 재생목록이 없습니다: 위에서 이름을 정하세요.</string>
+    <string name="tv_add_none_video">아직 동영상 재생목록이 없습니다. 위에서 이름을 정해 만드세요.</string>
+    <string name="tv_add_none_music">아직 음악 재생목록이 없습니다. 위에서 이름을 정해 만드세요.</string>
     <string name="tv_add_added">%1$s에 추가함</string>
     <string name="tv_add_added_many">%2$s에 항목 %1$s개 추가함</string>
     <string name="tv_add_nothing">추가할 항목이 없습니다</string>

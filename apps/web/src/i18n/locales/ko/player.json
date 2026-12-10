@@ -97,7 +97,7 @@
     "subtitles": "자막",
     "burnedIn": "영상에 입힘",
     "speed": "속도",
-    "realTime": "실시간의 {{speed}}×",
+    "realTime": "실시간 대비 {{speed}}×",
     "ready": "{{seconds}}초 준비됨"
   },
   "settings": {

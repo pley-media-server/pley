@@ -20507,7 +20507,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "관리"
+            "value" : "관리 프로필"
           }
         },
         "pl" : {
@@ -21567,7 +21567,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "안 함"
+            "value" : "만료 없음"
           }
         },
         "pl" : {
@@ -21726,7 +21726,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 신규"
+            "value" : "%@에 새로 추가됨"
           }
         },
         "pl" : {
@@ -38628,7 +38628,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이름: “%@”"
+            "value" : "자칭 “%@”"
           }
         },
         "pl" : {

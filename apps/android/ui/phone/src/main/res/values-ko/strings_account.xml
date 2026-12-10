@@ -23,7 +23,7 @@
     <string name="account_audio_and_subtitles">오디오 및 자막</string>
     <string name="account_defaults_footer">작품별로 트랙을 고르기 전까지 사용됩니다. 고른 트랙은 작품마다 기억됩니다.</string>
     <string name="account_defaults_web_only">이 서버에서는 웹에서만 변경할 수 있습니다.</string>
-    <string name="account_defaults_read_only">이 서버는 앱에서 변경하는 것을 허용하지 않습니다: 웹에서 변경하세요</string>
+    <string name="account_defaults_read_only">이 서버에서는 앱에서 이 설정을 바꿀 수 없습니다. 웹에서 변경하세요</string>
     <string name="account_change_on_web">웹에서 변경</string>
     <string name="account_audio_language">오디오 언어</string>
     <string name="account_subtitles">자막</string>
@@ -43,7 +43,7 @@
     <string name="account_saved_subtitle_language">자막 언어를 저장했습니다</string>
     <string name="account_history_empty_title">아직 기록이 없습니다</string>
     <string name="account_history_empty">끝까지 본 영화, 에피소드와 끝까지 들은 곡이 여기에 표시됩니다.</string>
-    <string name="account_history_failed">시청 기록을 불러올 수 없었습니다</string>
+    <string name="account_history_failed">시청 기록을 불러오지 못했습니다</string>
     <string name="account_history_more">더 보기</string>
     <string name="account_history_loading">더 불러오는 중…</string>
     <string name="account_history_remove">기록에서 %1$s 제거</string>

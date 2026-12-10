@@ -20,9 +20,9 @@
     <string name="admin_browser_body">이 휴대폰의 브라우저로 로그인해야만 서버를 관리할 수 있는데, 서버 페이지를 여는 브라우저가 없습니다. 브라우저를 설치한 뒤 돌아와서 다시 로그인하세요.</string>
     <string name="admin_not_admin_title">관리자만 서버를 관리할 수 있습니다</string>
     <string name="admin_not_admin_body">이 휴대폰에서 관리하려면 관리자 계정으로 로그인하세요.</string>
-    <string name="admin_load_failed">이 페이지를 불러올 수 없었습니다</string>
+    <string name="admin_load_failed">이 페이지를 불러오지 못했습니다</string>
     <string name="admin_lost_title">더 이상 이 서버를 관리할 수 없습니다</string>
-    <string name="admin_lost_body">서버가 이 휴대폰의 관리를 허용하지 않게 되었습니다: 계정의 관리자 역할이나 이 로그인의 권한이 회수되었거나, 다른 프로필로 로그인했습니다.</string>
+    <string name="admin_lost_body">서버가 이 휴대폰의 관리를 허용하지 않게 되었습니다. 계정의 관리자 역할이나 이 로그인의 권한이 회수되었거나, 다른 프로필로 로그인했습니다.</string>
     <string name="admin_lost_action">내 정보로 돌아가기</string>
     <string name="admin_loading">불러오는 중…</string>
     <string name="admin_save">저장</string>

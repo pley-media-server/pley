@@ -143,7 +143,7 @@ msgstr "서버가 켜져 있고 이 기기가 같은 네트워크에 있는지 �
 
 msgctxt "#30074"
 msgid "Waiting for approval. The code works for less than a minute more."
-msgstr "승인을 기다리는 중입니다. 코드는 1분이 채 남지 않았습니다."
+msgstr "승인을 기다리는 중입니다. 코드 유효 시간이 1분도 남지 않았습니다."
 
 msgctxt "#30076"
 msgid "Signed in"
@@ -159,7 +159,7 @@ msgstr "서버 관리자가 재생을 중지했습니다."
 
 msgctxt "#30079"
 msgid "Playback was stopped from another of your devices."
-msgstr "회원님의 다른 기기에서 재생을 중지했습니다."
+msgstr "내 다른 기기에서 재생을 중지했습니다."
 
 msgctxt "#30040"
 msgid "Server"
@@ -539,7 +539,7 @@ msgstr "전체"
 
 msgctxt "#30185"
 msgid "Save as…"
-msgstr "다른 이름으로 저장…"
+msgstr "필터 저장…"
 
 msgctxt "#30186"
 msgid "Save these filters"
@@ -779,7 +779,7 @@ msgstr "자막을 찾으려면 최신 Pley 서버가 필요합니다."
 
 msgctxt "#30246"
 msgid "%s isn't on your network and its connection isn't encrypted. Open it by its https address."
-msgstr "%s 서버는 회원님의 네트워크에 있지 않으며 연결이 암호화되어 있지 않습니다. https 주소로 여세요."
+msgstr "%s 서버는 내 네트워크에 있지 않으며 연결이 암호화되어 있지 않습니다. https 주소로 여세요."
 
 msgctxt "#30247"
 msgid "Live TV"
@@ -843,7 +843,7 @@ msgstr "어제"
 
 msgctxt "#30265"
 msgid "Nothing in the guide now"
-msgstr "지금은 편성표에 없음"
+msgstr "지금 편성표에 방송이 없습니다"
 
 msgctxt "#30266"
 msgid "No guide"
@@ -851,7 +851,7 @@ msgstr "편성표 없음"
 
 msgctxt "#30267"
 msgid "Later"
-msgstr "나중에"
+msgstr "이후 방송"
 
 msgctxt "#30268"
 msgid "Live"
@@ -883,7 +883,7 @@ msgstr "채널 검색"
 
 msgctxt "#30275"
 msgid "You, on another device"
-msgstr "회원님의 다른 기기"
+msgstr "나(다른 기기)"
 
 msgctxt "#30276"
 msgid "Someone else"
@@ -943,7 +943,7 @@ msgstr "라이브러리에 있음"
 
 msgctxt "#30459"
 msgid "Partly in library"
-msgstr "일부 라이브러리에 있음"
+msgstr "라이브러리에 일부 있음"
 
 msgctxt "#30460"
 msgid "Requested"
@@ -1063,7 +1063,7 @@ msgstr "다른 사람이 요청함"
 
 msgctxt "#30489"
 msgid "Ready, in a library you can't open: ask an administrator"
-msgstr "준비되었지만 회원님이 열 수 없는 라이브러리에 있습니다. 관리자에게 문의하세요"
+msgstr "준비되었지만 열 수 없는 라이브러리에 있습니다. 관리자에게 문의하세요"
 
 msgctxt "#30490"
 msgid "You can ask for %s."
@@ -1287,7 +1287,7 @@ msgstr "“%s” 검색 결과"
 
 msgctxt "#30279"
 msgid "This server requires two-step sign-in: your phone sets it up if you haven't yet."
-msgstr "이 서버는 2단계 로그인이 필요합니다. 아직 설정하지 않았다면 휴대폰에서 설정합니다."
+msgstr "이 서버는 2단계 로그인이 필요합니다. 아직 설정하지 않았다면 휴대폰에서 설정하게 됩니다."
 
 msgctxt "#30550"
 msgid "Another device answers at %s's address"
@@ -2403,7 +2403,7 @@ msgstr "홈 상단에 추천 작품 표시"
 #. Over a title Home's banner features, in capitals: %s is its library
 msgctxt "#30852"
 msgid "New in %s"
-msgstr "%s 신규"
+msgstr "%s에 새로 추가됨"
 
 #. Over a title Home's banner features, in capitals, when its library has no name
 msgctxt "#30853"

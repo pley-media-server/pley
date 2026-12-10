@@ -190,8 +190,8 @@
     },
     "speed": "속도",
     "toneMapped": "SDR(톤 매핑: {{method}})",
-    "realTime": "실시간의 {{speed}}×",
-    "realTimeReady": "실시간의 {{speed}}× · {{seconds, number}}초 준비됨",
+    "realTime": "실시간 대비 {{speed}}×",
+    "realTimeReady": "실시간 대비 {{speed}}× · {{seconds, number}}초 준비됨",
     "chapter": "챕터 {{number}}"
   }
 }

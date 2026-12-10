@@ -5504,7 +5504,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "시청 안 한 에피소드 %lld개"
+                  "value" : "안 본 에피소드 %lld개"
                 }
               }
             }
@@ -10936,7 +10936,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다시 응답하면 상세 정보와 이미지가 돌아옵니다."
+            "value" : "다시 응답하면 상세 정보와 이미지가 다시 표시됩니다."
           }
         },
         "pl" : {
@@ -11678,7 +11678,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기타 작업"
+            "value" : "더 많은 작업"
           }
         },
         "pl" : {
@@ -13162,7 +13162,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "일부 라이브러리에 있음"
+            "value" : "라이브러리에 일부 있음"
           }
         },
         "pl" : {
@@ -14328,7 +14328,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "준비되었지만 내가 열 수 없는 라이브러리에 있습니다. 관리자에게 문의하세요"
+            "value" : "준비되었지만 열 수 없는 라이브러리에 있습니다. 관리자에게 문의하세요"
           }
         },
         "pl" : {
@@ -22434,7 +22434,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "언어 없음"
+            "value" : "언어 콘텐츠 없음"
           }
         },
         "pl" : {

@@ -15,12 +15,12 @@
     <string name="tv_home_empty_body">라이브러리가 비어 있습니다. 라이브러리 폴더에 미디어를 추가하고 스캔하세요.</string>
     <string name="tv_home_scanning">라이브러리 스캔 중…</string>
     <string name="tv_home_scanning_body">새 항목은 찾는 즉시 여기에 표시됩니다.</string>
-    <string name="tv_home_failed">홈 화면을 불러올 수 없었습니다</string>
+    <string name="tv_home_failed">홈 화면을 불러오지 못했습니다</string>
     <string name="tv_home_retry">다시 시도</string>
     <string name="tv_home_nothing_to_play">재생할 항목이 없습니다</string>
     <string name="tv_home_loading">홈 화면 불러오는 중</string>
     <string name="tv_libraries_title">라이브러리</string>
-    <string name="tv_libraries_failed">라이브러리를 불러올 수 없었습니다</string>
+    <string name="tv_libraries_failed">라이브러리를 불러오지 못했습니다</string>
     <string name="tv_libraries_scanning">스캔 중…</string>
     <string name="tv_libraries_sort">라이브러리 정렬</string>
     <string name="tv_libraries_sort_done">완료</string>

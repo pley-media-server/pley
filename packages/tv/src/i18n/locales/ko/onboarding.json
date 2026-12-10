@@ -37,7 +37,7 @@
   },
   "link": {
     "title": "Pley에 로그인",
-    "twoStepRequired": "이 서버는 2단계 로그인이 필요합니다. 아직 설정하지 않았다면 휴대폰에서 설정됩니다.",
+    "twoStepRequired": "이 서버는 2단계 로그인이 필요합니다. 아직 설정하지 않았다면 휴대폰에서 설정하게 됩니다.",
     "changeServer": "서버 변경",
     "approveTitle": "휴대폰에서 승인",
     "approveIntro": "{{name}} 프로필에는 비밀번호가 필요합니다. Pley에 로그인한 휴대폰에서 이 코드를 승인하고 {{name}} 프로필을 선택하세요.",

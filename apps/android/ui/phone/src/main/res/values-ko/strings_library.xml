@@ -34,7 +34,7 @@
     <string name="library_dynamic_range">다이내믹 레인지</string>
     <string name="library_all_dynamic_ranges">모든 다이내믹 레인지</string>
     <string name="library_clear_filters">필터 지우기</string>
-    <string name="library_save_as">다른 이름으로 저장…</string>
+    <string name="library_save_as">필터 저장…</string>
     <plurals name="library_count_movies">
         <item quantity="other">영화 %s편</item>
     </plurals>
@@ -56,17 +56,17 @@
     <plurals name="library_count_collections">
         <item quantity="other">컬렉션 %s개</item>
     </plurals>
-    <string name="library_failed">이 라이브러리를 불러올 수 없었습니다</string>
+    <string name="library_failed">이 라이브러리를 불러오지 못했습니다</string>
     <string name="library_missing_title">이 라이브러리가 없습니다</string>
     <string name="library_missing_body">삭제되었거나 이 프로필에서 볼 수 없는 라이브러리일 수 있습니다.</string>
     <string name="library_empty_title">이 라이브러리는 비어 있습니다</string>
     <string name="library_empty_body">아직 아무것도 없습니다. 서버가 작품을 추가하면 표시됩니다.</string>
     <string name="library_no_matches_title">일치하는 항목 없음</string>
     <string name="library_no_matches_body">이 라이브러리에 현재 필터와 일치하는 항목이 없습니다.</string>
-    <string name="library_recommended_failed">추천을 불러올 수 없었습니다</string>
+    <string name="library_recommended_failed">추천을 불러오지 못했습니다</string>
     <string name="library_recommended_empty_title">아직 추천할 항목이 없습니다</string>
     <string name="library_recommended_empty_body">라이브러리에 항목이 생기면 추천이 표시됩니다.</string>
-    <string name="library_collections_failed">컬렉션을 불러올 수 없었습니다</string>
+    <string name="library_collections_failed">컬렉션을 불러오지 못했습니다</string>
     <string name="library_collections_empty_title">아직 컬렉션이 없습니다</string>
     <string name="library_collections_empty_movies">같은 TMDB 컬렉션의 영화가 이 라이브러리에 두 편 이상 있으면 여기에 묶여 표시됩니다.</string>
     <string name="library_collections_empty_shows">이 라이브러리에는 아직 컬렉션이 없습니다.</string>
@@ -81,8 +81,8 @@
     <string name="collection_movies">영화</string>
     <string name="collection_shows">TV 프로그램</string>
     <string name="collection_empty_movies">이 컬렉션에는 아직 아무것도 없습니다.</string>
-    <string name="collection_failed">이 컬렉션을 불러올 수 없었습니다</string>
-    <string name="collection_nothing_to_play">재생할 항목이 없습니다: 이 프로그램에는 아직 에피소드가 없습니다</string>
+    <string name="collection_failed">이 컬렉션을 불러오지 못했습니다</string>
+    <string name="collection_nothing_to_play">재생할 항목이 없습니다. 이 프로그램에는 아직 에피소드가 없습니다</string>
     <string name="collections_title">컬렉션</string>
     <plurals name="library_count_books">
         <item quantity="other">책 %s권</item>

@@ -47,7 +47,7 @@
     <string name="remote_no_answer">%1$s에서 응답이 없습니다.</string>
     <string name="remote_gone">%1$s에서 더 이상 재생하지 않습니다.</string>
     <string name="remote_cant">%1$s에서는 할 수 없는 작업입니다.</string>
-    <string name="remote_too_many">요청이 너무 많습니다: 잠시 후 다시 시도하세요.</string>
+    <string name="remote_too_many">요청이 너무 많습니다. 잠시 후 다시 시도하세요.</string>
     <string name="play_on">다른 기기에서 재생…</string>
     <string name="play_on_live">다른 기기에서 시청…</string>
     <string name="play_on_shuffle">다른 기기에서 셔플 재생…</string>
@@ -63,13 +63,13 @@
     <string name="remote_airplay">AirPlay</string>
     <string name="play_on_unreachable">%1$s 기기가 이 서버에 연결할 수 없습니다.</string>
     <string name="play_on_failed">%1$s에서 재생하지 못했습니다.</string>
-    <string name="play_on_connections_full">%1$s에서 채널을 재생할 수 없습니다: 실시간 TV 연결이 모두 사용 중입니다.</string>
+    <string name="play_on_connections_full">%1$s에서 채널을 재생할 수 없습니다. 실시간 TV 연결이 모두 사용 중입니다.</string>
     <string name="play_on_pair_title">%1$s 기기와 페어링</string>
     <string name="play_on_code_title">%1$s에 표시된 코드를 입력하세요</string>
     <string name="play_on_code_body">그러면 가족 모두가 그 기기에서 재생할 수 있습니다.</string>
     <string name="play_on_show_code_again">코드가 보이지 않나요? 다시 표시</string>
     <string name="play_on_wrong_code">%1$s에 표시된 코드가 아닙니다.</string>
-    <string name="play_on_pairing_wait">%1$s 기기가 아직 다른 시도를 받지 않습니다: 잠시 기다리세요.</string>
+    <string name="play_on_pairing_wait">%1$s 기기가 아직 다른 시도를 받지 않습니다. 잠시 기다리세요.</string>
     <string name="play_on_pairing_failed">%1$s 기기와 페어링하지 못했습니다.</string>
-    <string name="play_on_pair_first">%1$s 기기는 먼저 페어링해야 합니다: 다른 기기에서 재생…에서 다시 선택하세요.</string>
+    <string name="play_on_pair_first">%1$s 기기는 먼저 페어링해야 합니다. 다른 기기에서 재생…에서 다시 선택하세요.</string>
 </resources>

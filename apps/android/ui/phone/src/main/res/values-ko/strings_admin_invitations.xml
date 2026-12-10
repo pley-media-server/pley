@@ -13,7 +13,7 @@
     <plurals name="admin_invitations_days">
         <item quantity="other">%1$d일</item>
     </plurals>
-    <string name="admin_invitations_never">안 함</string>
+    <string name="admin_invitations_never">만료 없음</string>
     <plurals name="admin_invitations_sign_ups_left">
         <item quantity="other">가입 %1$d회 남음</item>
     </plurals>

@@ -33,7 +33,7 @@
     "stopFollowing": "알림 끄기",
     "tellMeToo": "나도 알림 받기",
     "askedAlready": "이미 다른 사람이 요청했습니다.",
-    "moreSeasons": "시즌 더 요청하기",
+    "moreSeasons": "시즌 더 요청",
     "readyElsewhere": "준비되었지만 열 수 없는 라이브러리에 있습니다. 관리자에게 문의하세요",
     "noAccess": "이 계정은 요청을 사용할 수 없습니다.",
     "failed": "이 작품을 불러오지 못했습니다",
@@ -47,7 +47,7 @@
   },
   "badge": {
     "inLibrary": "라이브러리에 있음",
-    "partlyInLibrary": "일부 라이브러리에 있음",
+    "partlyInLibrary": "라이브러리에 일부 있음",
     "requested": "요청됨",
     "declined": "거절됨"
   },
@@ -135,7 +135,7 @@
     "tmdbKeyManage": "웹의 서버 설정(설정 → 서버)에서 수정하세요.",
     "tmdbKeyBody": "관리자가 확인해야 합니다.",
     "tmdbDown": "TMDB가 응답하지 않습니다",
-    "tmdbDownBody": "TMDB가 다시 응답하면 상세 정보와 이미지가 돌아옵니다.",
+    "tmdbDownBody": "TMDB가 다시 응답하면 상세 정보와 이미지가 다시 표시됩니다.",
     "askAgain": "{{when}} 다시 요청할 수 있습니다",
     "askMore": "{{when}} 더 요청할 수 있습니다",
     "notFound": "TMDB에 없는 작품입니다",

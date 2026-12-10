@@ -7660,7 +7660,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지금은 편성표에 없음"
+            "value" : "지금 편성표에 방송이 없습니다"
           }
         },
         "pl" : {
@@ -12059,7 +12059,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "소리만"
+            "value" : "오디오 전용"
           }
         },
         "pl" : {

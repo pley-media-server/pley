@@ -33,7 +33,7 @@
     <string name="downloads_downloaded_item">%1$s 다운로드됨</string>
     <string name="downloads_downloading_item">%1$s 다운로드 중, %2$d%%</string>
     <string name="downloads_status_item">%1$s, %2$s</string>
-    <string name="downloads_failed_toast">다운로드할 수 없었습니다: %1$s</string>
+    <string name="downloads_failed_toast">다운로드하지 못했습니다: %1$s</string>
     <string name="downloads_started">다운로드 중입니다. 내 정보의 다운로드에서 볼 수 있습니다.</string>
     <string name="downloads_started_action">다운로드</string>
     <string name="downloads_offline_action">다운로드</string>

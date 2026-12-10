@@ -103,7 +103,7 @@
     "noChannels": "채널이 없습니다."
   },
   "trouble": {
-    "you": "다른 기기의 나",
+    "you": "나(다른 기기)",
     "someoneElse": "다른 사람",
     "people_other": "{{count}}명",
     "stopped": "실시간 TV가 중지되었습니다",

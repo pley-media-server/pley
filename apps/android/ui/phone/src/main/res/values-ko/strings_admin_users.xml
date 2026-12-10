@@ -5,8 +5,8 @@
     <string name="admin_users_empty">사용자 없음</string>
     <string name="admin_users_you">(나)</string>
     <string name="admin_users_badge_admin">관리자</string>
-    <string name="admin_users_badge_managed">관리</string>
-    <string name="admin_users_badge_home">홈</string>
+    <string name="admin_users_badge_managed">관리 프로필</string>
+    <string name="admin_users_badge_home">가족</string>
     <string name="admin_users_badge_disabled">사용 중지됨</string>
     <string name="admin_users_badge_pin">PIN</string>
     <string name="admin_users_badge_two_step">2FA</string>
@@ -31,7 +31,7 @@
     <string name="admin_users_apps_title">앱</string>
     <string name="admin_users_apps_none">이 계정을 사용하는 앱이 없습니다.</string>
     <string name="admin_users_apps_pley_app">Pley 공식 앱</string>
-    <string name="admin_users_apps_calls_itself">앱 이름: “%1$s”</string>
+    <string name="admin_users_apps_calls_itself">자칭 “%1$s”</string>
     <string name="admin_users_apps_using">사용 중: %1$s</string>
     <string name="admin_users_apps_allowed_by">허용한 사람: %1$s</string>
     <string name="admin_users_apps_last_active">마지막 활동 %1$s</string>
@@ -59,7 +59,7 @@
     <string name="admin_users_new_password">새 비밀번호</string>
     <string name="admin_users_own_password">내 이름, 비밀번호, PIN, 2단계 로그인, 기기 및 앱은 Pley 웹 앱의 계정에서 변경합니다.</string>
     <string name="admin_users_managed_password_hint">비밀번호를 설정하면 이 프로필은 일반 계정이 됩니다.</string>
-    <string name="admin_users_no_password_hint">이 계정에는 비밀번호가 없습니다: 로그인할 수 있도록 설정하세요.</string>
+    <string name="admin_users_no_password_hint">이 계정에는 비밀번호가 없습니다. 로그인할 수 있도록 설정하세요.</string>
     <string name="admin_users_admin_hint">라이브러리, 사용자, 서버 설정을 관리할 수 있습니다.</string>
     <string name="admin_users_managed_not_admin">관리 프로필은 관리자가 될 수 없습니다.</string>
     <string name="admin_users_admin_in_web">계정을 관리자로 만드는 것은 Pley 웹 앱에서만 할 수 있습니다.</string>

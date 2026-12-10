@@ -143,8 +143,8 @@
     "subtitles": "자막",
     "speed": "속도",
     "toneMapped": "SDR(톤 매핑: {{method}})",
-    "realTime": "실시간의 {{speed}}×",
-    "realTimeReady": "실시간의 {{speed}}× · {{seconds}}초 준비됨",
+    "realTime": "실시간 대비 {{speed}}×",
+    "realTimeReady": "실시간 대비 {{speed}}× · {{seconds}}초 준비됨",
     "channels": "{{n}}채널",
     "pipeline": {
       "hybrid": "GPU 및 CPU",
@@ -159,7 +159,7 @@
     "network": "TV 네트워크 속도",
     "track": "트랙",
     "off": "끄기",
-    "shown": "표시됨",
+    "shown": "표시 방식",
     "burnedIn": "서버에서 영상에 입힘",
     "drawnHere": "이 TV에서 표시",
     "thisTv": "이 TV",
@@ -167,7 +167,7 @@
     "decoded": "디코딩",
     "fps": "{{fps}} fps",
     "currentBitrate": "현재 비트레이트",
-    "droppedFrames": "드롭된 프레임",
+    "droppedFrames": "누락된 프레임",
     "framesOf": "{{frames}}개 중 {{dropped}}개",
     "bufferedAhead": "미리 버퍼링됨",
     "seconds": "{{seconds}}초",
@@ -176,7 +176,7 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "드롭",
     "buffer": "버퍼",
-    "secondsAhead": "{{seconds}}초 앞섬"
+    "secondsAhead": "{{seconds}}초 분량"
   },
   "music": {
     "offline": "서버에 연결할 수 없습니다.",

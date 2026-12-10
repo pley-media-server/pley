@@ -101,7 +101,7 @@
     "notWatched": "이 채널을 더 이상 시청하는 사람이 없습니다.",
     "stoppedByAdmin": "서버 관리자가 실시간 TV를 중지했습니다.",
     "stoppedElsewhere": "다른 기기에서 실시간 TV를 중지했습니다.",
-    "you": "다른 기기의 나",
+    "you": "나(다른 기기)",
     "someoneElse": "다른 사람",
     "people_other": "{{count, number}}명",
     "connectionsWatching_other": "연결 {{count, number}}개에서 시청 중:",

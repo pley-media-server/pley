@@ -19,7 +19,7 @@
   },
   "badge": {
     "library": "라이브러리에 있음",
-    "partial": "일부 라이브러리에 있음",
+    "partial": "라이브러리에 일부 있음",
     "requested": "요청됨",
     "declined": "거절됨"
   },
@@ -69,13 +69,13 @@
   },
   "problem": {
     "off": "요청이 꺼져 있습니다",
-    "offText": "이 서버는 영화와 프로그램 요청을 받지 않습니다.",
+    "offText": "이 서버는 영화와 TV 프로그램 요청을 받지 않습니다.",
     "tmdbKey": "TMDB가 이 서버의 키를 거부했습니다",
     "tmdbKeyText": "관리자가 확인해야 합니다.",
     "tmdbKeyManage": "Pley 웹 앱의 설정 → 서버에서 고치세요.",
     "tmdbDown": "TMDB가 응답하지 않습니다",
     "noAccess": "이 계정은 요청을 이용할 수 없습니다",
-    "noAccessText": "관리자가 이 계정의 영화 및 프로그램 요청을 허용할 수 있습니다.",
+    "noAccessText": "관리자가 이 계정의 영화 및 TV 프로그램 요청을 허용할 수 있습니다.",
     "signIn": "영화와 TV 프로그램을 요청하려면 다시 로그인하세요",
     "askAgain": "{{when}} 다시 요청할 수 있습니다.",
     "askMore": "{{when}} 더 요청할 수 있습니다.",
@@ -107,7 +107,7 @@
   "buttons": {
     "signIn": "로그인",
     "request": "요청",
-    "requestMoreSeasons": "다른 시즌 요청",
+    "requestMoreSeasons": "시즌 더 요청",
     "details": "상세 정보",
     "tellMeToo": "나도 알림 받기"
   },
@@ -137,7 +137,7 @@
     "downloading": "다운로드 중",
     "importing": "라이브러리에 추가하는 중",
     "partial": "{{seasons}} 준비됨",
-    "partly": "일부 라이브러리에 있음",
+    "partly": "라이브러리에 일부 있음",
     "available": "시청 가능",
     "gone": "더 이상 라이브러리에 없음",
     "declined": "거절됨",
