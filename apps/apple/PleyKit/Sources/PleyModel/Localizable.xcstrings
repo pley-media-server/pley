@@ -6235,6 +6235,12 @@
             "value" : "Dowolny HDR"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herhangi bir HDR"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

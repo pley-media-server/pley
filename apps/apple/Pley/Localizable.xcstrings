@@ -4385,6 +4385,12 @@
             "value" : "Zakres dynamiki"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinamik aralık"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12078,6 +12084,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rozdzielczość"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çözünürlük"
           }
         },
         "zh-Hans" : {
