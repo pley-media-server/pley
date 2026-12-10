@@ -11,6 +11,29 @@ describes how they are made.
 
 ### Added
 
+- Turkish (`tr`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
+
+### Changed
+
+- The Windows archive comes with FFmpeg, the same as the installer's, in its
+  `ffmpeg` folder.
+
+### Fixed
+
+- More HDR video is decoded on the GPU, and is transcoded for players that
+  play no 10-bit video.
+- On a Rockchip board, a software encoder taking over from the chip's starts
+  at once, without a "GPU decoding failed" warning.
+- In the web app, Live TV's group search, and the one in Live TV's settings,
+  find a name with a dotted İ ("türkiye" finds "TÜRKİYE"), and in Turkish a
+  subtitle titled "İNGİLİZCE SDH" is listed as "İngilizce – SDH".
+
+## [0.1.24] - 2026-12-09
+
+### Added
+
 - Audiobook libraries sort by author, each author's books by series.
 
 ### Changed
@@ -1516,7 +1539,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03

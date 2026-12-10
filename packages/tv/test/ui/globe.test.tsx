@@ -133,6 +133,7 @@ describe("the globe on Choose your server", () => {
       "Español",
       "Deutsch",
       "Polski",
+      "Türkçe",
       "简体中文",
       "繁體中文",
     ]);
@@ -162,6 +163,7 @@ describe("the globe on Choose your server", () => {
       "Español",
       "Deutsch",
       "Polski",
+      "Türkçe",
       "简体中文",
       "繁體中文",
     ]);
@@ -192,7 +194,7 @@ describe("the globe on Choose your server", () => {
     expect(page.querySelector(".address-entry")).not.toBeNull();
     act(() => void focus.focus(globe()));
     press("ok");
-    expect(rows()).toHaveLength(8);
+    expect(rows()).toHaveLength(9);
     press("back");
     expect(document.querySelector(".side-panel")).toBeNull();
     expect(page.querySelector(".address-entry")).not.toBeNull();
@@ -220,6 +222,23 @@ describe("the globe in Polish", () => {
     expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("Wybierz serwer");
     press("ok");
     expect(checked()).toEqual(["Polski"]);
+  });
+});
+
+describe("the globe in Turkish", () => {
+  it("marks it TR, and draws the screen in it", async () => {
+    const { focus, page, press, globe, checked } = await show(<ServersScreen />);
+    act(() => void focus.focus(globe()));
+    press("ok");
+    for (let i = 0; i < 6; i++) press("down");
+    expect(focus.current?.textContent).toBe("Türkçe");
+    press("ok");
+    expect(currentLanguage()).toBe("tr");
+    expect(globe()!.textContent).toBe("TR");
+    expect(globe()!.getAttribute("aria-label")).toBe("Bir dil seçin, Türkçe");
+    expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("Sunucunuzu seçin");
+    press("ok");
+    expect(checked()).toEqual(["Türkçe"]);
   });
 });
 

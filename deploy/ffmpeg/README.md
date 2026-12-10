@@ -20,7 +20,7 @@ One source and one set of patches, built for two places:
   FFmpeg's license, a [README](windows/README.txt) and `source`, what they
   were built from, published as a files-only image,
   `ghcr.io/pley-media-server/pley-ffmpeg-windows:<tag>`. Releases' Windows
-  installers carry it.
+  archives carry it in `ffmpeg\`, and their installers too.
 
 `ffmpeg -version` names both `9.0.2-pley`.
 
@@ -118,8 +118,9 @@ by digest, which has the compiler and the libraries built for Windows
 (libzvbi, for teletext subtitles, is built with FFmpeg). It names what it
 builds in, checks that the programs load nothing but Windows' own
 libraries, and writes the folder out:
-`scripts\build-installer.ps1 -Ffmpeg dist\pley-ffmpeg-windows-x86_64\bin`
-makes an installer with it ([../windows/README.md](../windows/README.md)).
+`scripts\build.ps1 -Archive -Installer -Ffmpeg dist\pley-ffmpeg-windows-x86_64\bin`
+makes an archive and an installer with it
+([../windows/README.md](../windows/README.md)).
 
 libplacebo is rebuilt there at the image's own version with
 [windows/libplacebo-uploads.patch](windows/libplacebo-uploads.patch):

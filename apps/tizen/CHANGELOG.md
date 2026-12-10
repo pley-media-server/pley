@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley is also in Turkish, picked with the globe or under Settings →
+  Profile → Language.
+
 ### Changed
 
 - When a seek in a video played as it is starts a new session instead,
@@ -23,6 +28,9 @@ describes how they are made.
   its tile shows how far it got.
 - Live TV no longer covers a channel's picture with the radio card when
   the TV's player doesn't say how big the picture is.
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE"), and in Turkish a subtitle titled "İNGİLİZCE SDH" is listed
+  as "İngilizce – SDH".
 - On 2019 sets, rows scrolled up on Home, Discover, a library's Recommended
   tab and the other pages of rows are hidden above the focused one, where
   they stayed on screen over the text at the top.

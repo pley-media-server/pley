@@ -36,6 +36,17 @@ class UiTextTest {
     }
 
     @Test
+    fun aSentenceStartsWithTheCapitalOfTheLanguageShown() {
+        // Turkish writes a capital dotted i, where every other language writes "I".
+        val sentence = UiText.Sentence(UiText.raw("izin verilmedi"))
+        assertEquals("İzin verilmedi.", sentence.resolve(inLanguage("tr")))
+        assertEquals("Izin verilmedi.", sentence.resolve(english))
+        assertEquals("Orada yanıt veren yok.", UiText.Sentence(UiText.res(R.string.error_nothing_answers)).resolve(inLanguage("tr")))
+        assertEquals("İzin verilmedi.", asSentence("izin verilmedi", Locale.forLanguageTag("tr-TR")))
+        assertEquals("Izin verilmedi.", asSentence("izin verilmedi"))
+    }
+
+    @Test
     fun anErrorSaysTheAppsWordsOrTheServersAsTheyAre() {
         val written = object : IOException("you were signed out: sign in again"), UserFacing {}
         assertEquals(UiText.raw("you were signed out: sign in again"), errorText(written))

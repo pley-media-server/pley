@@ -107,7 +107,7 @@ function fmtCountOf(shown as dynamic, total as dynamic, kind as string) as strin
     return t("format.counts." + noun + "Of", { count: Int(httpNumber(total, 0)), shown: Int(httpNumber(shown, 0)) })
 end function
 
-' 7.5, 8 (no ".0"); "7,5" in French, Spanish, German and Polish.
+' 7.5, 8 (no ".0"); "7,5" in French, Spanish, German, Polish and Turkish.
 function fmtOneDecimal(value as dynamic) as string
     tenths = Int(value * 10 + 0.5)
     if tenths mod 10 = 0 then return i18nNumber(Int(tenths / 10))
@@ -115,7 +115,8 @@ function fmtOneDecimal(value as dynamic) as string
 end function
 
 ' 23.976, 29.97, 50: up to three decimals, trailing zeros left out, as a
-' frame rate is written ("23,976" in French, Spanish, German and Polish).
+' frame rate is written ("23,976" in French, Spanish, German, Polish and
+' Turkish).
 function fmtThreeDecimals(value as dynamic) as string
     thousandths = Int(value * 1000 + 0.5)
     decimals = 0
@@ -180,8 +181,10 @@ end function
 ' as the names need ("Słowacki" before "Szwedzki", "Węgierski" before
 ' "Wietnamski"). German's umlauts sort with their vowel and ß as "ss", as
 ' German dictionaries have them ("Dänisch" before "Deutsch"). Capitals are
-' mapped too, as LCase may leave them.
+' mapped too, as LCase may leave them. Turkish has an order of its own
+' (fmtTurkishSortKey).
 function fmtSortKey(name as string) as string
+    if i18nLanguage() = "tr" then return fmtTurkishSortKey(name)
     plain = {
         "á": "a", "à": "a", "â": "a", "ä": "a", "Á": "a", "À": "a", "Â": "a",
         "é": "e", "è": "e", "ê": "e", "ë": "e", "É": "e", "È": "e", "Ê": "e",
@@ -196,6 +199,23 @@ function fmtSortKey(name as string) as string
     key = ""
     for each letter in LCase(name).Split("")
         if plain.DoesExist(letter) then letter = plain[letter]
+        key = key + letter
+    end for
+    return key
+end function
+
+' A name as it sorts in Turkish, whose alphabet has Ç, Ğ, I (ı), Ö, Ş and
+' Ü as letters of their own, each after the one it looks like ("Çekçe"
+' after every C, ı between h and i: "Hırvatça" before "Hintçe", "Sırpça"
+' before "Slovakça"). Each sorts as the letter before it with "~" after,
+' which comes after every letter. İ and I are lowered the Turkish way,
+' which LCase doesn't know; capitals are mapped too, as LCase may leave
+' them.
+function fmtTurkishSortKey(name as string) as string
+    own = { "ç": "c~", "ğ": "g~", "ı": "h~", "ö": "o~", "ş": "s~", "ü": "u~", "Ç": "c~", "Ğ": "g~", "Ö": "o~", "Ş": "s~", "Ü": "u~" }
+    key = ""
+    for each letter in LCase(name.Replace("İ", "i").Replace("I", "ı")).Split("")
+        if own.DoesExist(letter) then letter = own[letter]
         key = key + letter
     end for
     return key
@@ -482,9 +502,9 @@ end function
 
 ' Whether times show on a 12-hour clock now: the Time format picked, else
 ' the server's default, else as the language tells the time: English on
-' the Roku's clock, the other languages (French, Spanish, German, Polish
-' and Chinese) on 24 hours, whatever a Roku set to 12 hours (most are)
-' says.
+' the Roku's clock, the other languages (French, Spanish, German, Polish,
+' Turkish and Chinese) on 24 hours, whatever a Roku set to 12 hours (most
+' are) says.
 function fmtTwelveHour() as boolean
     return not fmtUses24Hours(fmtAutomatic24(), fmtTimeFormat())
 end function
@@ -514,9 +534,9 @@ function fmtClockText(hours as integer, minutes as integer, twelve as boolean) a
 end function
 
 ' A month's name (1 to 12) as a date says it: short ("Dec", "déc.",
-' "Dez.", "gru") or whole ("December", "décembre", "Dezember", Polish's
-' "grudnia", Spanish's "diciembre" without its "de"); Chinese's "12月"
-' both.
+' "Dez.", "gru", "Ara") or whole ("December", "décembre", "Dezember",
+' "Aralık", Polish's "grudnia", Spanish's "diciembre" without its "de");
+' Chinese's "12月" both.
 function fmtMonth(month as integer, whole = false as boolean) as string
     if month < 1 or month > 12 then return ""
     keys = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]

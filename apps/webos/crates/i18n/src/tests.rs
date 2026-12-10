@@ -76,6 +76,43 @@ fn german_tags_pick_german() {
     assert_eq!((Language::De.code(), Language::De.name(), Language::De.letters()), ("de", "Deutsch", "DE"));
 }
 
+#[test]
+fn turkish_tags_pick_turkish() {
+    for tag in ["tr", "tr-TR", "tr_CY", "TR", "tr_TR.UTF-8"] {
+        assert_eq!(supported(Some(tag)), Some(Language::Tr), "{tag}");
+    }
+    assert_eq!(of_system(Some("en"), &["tr-TR".into()]), Language::Tr);
+    assert_eq!((Language::Tr.code(), Language::Tr.name(), Language::Tr.letters()), ("tr", "Türkçe", "TR"));
+}
+
+#[test]
+fn turkish_capitals_keep_the_dotted_and_the_dotless_i_apart() {
+    use crate::case::{lower_in, upper_in};
+    assert_eq!(upper_in(Language::Tr, "Diğer gruplar"), "DİĞER GRUPLAR");
+    assert_eq!(upper_in(Language::Tr, "ışık ve iz"), "IŞIK VE İZ");
+    assert_eq!(lower_in(Language::Tr, "IŞIK VE İZ"), "ışık ve iz");
+    // Every other language keeps Unicode's own mappings.
+    assert_eq!(upper_in(Language::En, "more groups"), "MORE GROUPS");
+    assert_eq!(upper_in(Language::De, "straße"), "STRASSE");
+    assert_eq!(lower_in(Language::En, "IN"), "in");
+    with_language(Language::Tr, || {
+        assert_eq!(crate::upper("Bölgeler"), "BÖLGELER");
+        assert_eq!(crate::upper_first("istek reddedildi"), "İstek reddedildi");
+        assert_eq!(crate::lower_first("Işık yok"), "ışık yok");
+        assert_eq!(crate::lower_first("İstek"), "istek");
+        assert_eq!(crate::upper_first(""), "");
+    });
+    with_language(Language::En, || {
+        assert_eq!(crate::upper_first("it failed"), "It failed");
+        assert_eq!(crate::lower_first("It failed"), "it failed");
+    });
+    // Finding words takes the dotted and the dotless i alike, whatever the language shown.
+    for text in ["İSTANBUL", "Istanbul", "istanbul", "ıstanbul"] {
+        assert_eq!(crate::caseless(text), "istanbul", "{text}");
+    }
+    assert_eq!(crate::caseless("İngilizce Yorum"), "ingilizce yorum");
+}
+
 /// Every catalog's words by their whole key.
 fn words_of(language: &str) -> std::collections::HashMap<String, String> {
     let mut words = std::collections::HashMap::new();
@@ -152,8 +189,8 @@ fn every_language_has_every_word_with_the_same_values() {
 }
 
 #[test]
-fn french_spanish_polish_and_german_are_punctuated_as_they_write() {
-    for language in ["fr", "es", "pl", "de"] {
+fn french_spanish_polish_german_and_turkish_are_punctuated_as_they_write() {
+    for language in ["fr", "es", "pl", "de", "tr"] {
         for (key, text) in &words_of(language) {
             assert!(!text.contains('\''), "{language} {key} uses a straight apostrophe: {text}");
             assert!(!text.contains("..."), "{language} {key} writes three points rather than …: {text}");
@@ -181,6 +218,17 @@ fn french_spanish_polish_and_german_are_punctuated_as_they_write() {
         for mark in [" ?", " !", " :", " ;"] {
             assert!(!text.contains(mark), "de {key}: a space before \"{}\": {text}", mark.trim());
         }
+    }
+    // Turkish quotes “so”, as English does, and sets no space before its double punctuation. Its
+    // suffixes never hang on a value that goes in ("{{name}}’in"): the value's last vowel picks
+    // the suffix, which the words can't know.
+    for (key, text) in &words_of("tr") {
+        assert!(!text.contains(['"', '„']), "tr {key} quotes as Polish or German does: {text}");
+        assert_eq!(text.matches('“').count(), text.matches('”').count(), "tr {key}: {text}");
+        for mark in [" ?", " !", " :", " ;"] {
+            assert!(!text.contains(mark), "tr {key}: a space before \"{}\": {text}", mark.trim());
+        }
+        assert!(!text.contains("}}’") && !text.contains("”’"), "tr {key}: a suffix on a value: {text}");
     }
 }
 
@@ -236,6 +284,11 @@ fn plural_forms_follow_cldr() {
         assert_eq!(plural(Language::De, n), form, "{n}");
     }
     assert_eq!(plural_forms(Language::De), &["one", "other"]);
+    // Turkish too, though its noun stays singular after a number: "1 film", "3 film".
+    for (n, form) in [(0, "other"), (1, "one"), (2, "other"), (1_000_000, "other"), (-1, "one")] {
+        assert_eq!(plural(Language::Tr, n), form, "{n}");
+    }
+    assert_eq!(plural_forms(Language::Tr), &["one", "other"]);
 }
 
 #[test]
@@ -269,6 +322,24 @@ fn numbers_are_grouped_as_each_language_writes_them() {
     assert_eq!(group(Language::De, -1234567), "-1.234.567");
     assert_eq!(write_decimal(Language::De, 7.4, 1), "7,4");
     assert_eq!(write_decimal(Language::De, 12345.5, 1), "12.345,5");
+    // Turkish as German does.
+    assert_eq!(group(Language::Tr, 999), "999");
+    assert_eq!(group(Language::Tr, 1234), "1.234");
+    assert_eq!(group(Language::Tr, -1234567), "-1.234.567");
+    assert_eq!(write_decimal(Language::Tr, 7.4, 1), "7,4");
+    assert_eq!(write_decimal(Language::Tr, 1234.5, 1), "1.234,5");
+}
+
+#[test]
+fn turkish_counts_keep_the_noun_singular_and_the_percent_first() {
+    with_language(Language::Tr, || {
+        let movies = |n: i64| t!("library.count.movies", count = n);
+        assert_eq!(movies(1), "1 film");
+        assert_eq!(movies(3), "3 film");
+        assert_eq!(movies(12_345), "12.345 film");
+        assert_eq!(t!("history.time.agoMinute", count = 5), "5 dakika önce");
+        assert_eq!(t!("requests.download.progress", percent = 42), "İndiriliyor: %42");
+    });
 }
 
 #[test]
@@ -450,6 +521,11 @@ fn other_languages_write_their_own_names_in_the_named_formats() {
     assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Long), "5. Dezember 2026");
     assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Short), "5. Dez.");
     assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Weekday), "Sa., 5. Dez.");
+    assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Full), "5 Ara 2026");
+    assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Long), "5 Aralık 2026");
+    assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Short), "5 Ara");
+    assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Weekday), "5 Ara Cmt");
+    assert_eq!(at(Language::Tr, DateFormat::DmyDots, DateForm::Full), "05.12.2026");
     // And English's region doesn't change theirs.
     let french = with_language(Language::Fr, || {
         crate::with_dates(DateFormat::Auto, Some("US"), || crate::date(2026, 12, 5, DateForm::Short))

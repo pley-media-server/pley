@@ -28,6 +28,12 @@
             "value" : "%@ s"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sn"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

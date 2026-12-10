@@ -486,6 +486,21 @@ sub test_content_titles_in_german()
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Unbekannt")
 end sub
 
+sub test_content_titles_in_turkish()
+    i18nUse("tr")
+    tkEqual(contentStarsLabel(1), "1 yıldız")
+    tkEqual(contentStarsLabel(5), "5 yıldız")
+    tkEqual(contentMediaLine(invalid), "Bit hızı bilinmiyor")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "Özel bölümler")
+    tkEqual(seasons[1].title, "2. Sezon")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "İngilizce (Zorunlu)")
+    tkEqual(contentSubtitleName({ title: "Türkçe (Zorunlu)", forced: true }, "tur"), "Türkçe (Zorunlu)", "said once, in Turkish too")
+    tkEqual(contentSubtitleName({ title: "TÜRKÇE ZORUNLU", forced: true }, "tur"), "TÜRKÇE ZORUNLU", "in capitals too")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "Bilinmiyor")
+    i18nUse("en")
+end sub
+
 sub test_content_titles_in_spanish()
     i18nUse("es")
     show = ParseJson("{""id"":99,""kind"":""show"",""title"":""Severance"",""year"":2022,""child_count"":2,""user_state"":{""position_ms"":0,""watched"":false},""files"":[]}")

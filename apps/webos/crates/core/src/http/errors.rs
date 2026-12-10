@@ -245,13 +245,14 @@ impl fmt::Display for ApiError {
 
 impl std::error::Error for ApiError {}
 
-/// `text` as a sentence: trimmed, its first letter capitalized, a full stop
-/// added unless it ends in `.`, `…`, `!` or `?` (the TV app's `sentence`).
+/// `text` as a sentence: trimmed, its first letter capitalized as the language
+/// shown writes it ("istek" is "İstek" in Turkish), a full stop added unless it
+/// ends in `.`, `…`, `!` or `?` (the TV app's `sentence`).
 pub fn sentence(text: &str) -> String {
-    let t = text.trim();
-    let mut chars = t.chars();
-    let Some(first) = chars.next() else { return String::new() };
-    let mut out: String = first.to_uppercase().chain(chars).collect();
+    let mut out = pley_i18n::upper_first(text.trim());
+    if out.is_empty() {
+        return out;
+    }
     if !out.ends_with(['.', '…', '!', '?']) {
         out.push('.');
     }
