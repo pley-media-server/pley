@@ -70,7 +70,7 @@ class FixtureTest(unittest.TestCase):
             hour, minute = (int(part) for part in case["time"].split(":"))
             marks = dates.meridiem_of(meridiem[case["language"]])
             with self.subTest(case=case):
-                self.assertEqual(dates.write_time(hour, minute, False, marks, case["language"]), case["out"])
+                self.assertEqual(dates.write_time(hour, minute, False, marks), case["out"])
 
 
 class KodiRegionTest(unittest.TestCase):
@@ -96,8 +96,12 @@ class KodiRegionTest(unittest.TestCase):
         self.assertEqual(dates.meridiem_of("/"), ("AM", "PM"))
         self.assertEqual(dates.write_time(9, 5, False, ("a.m.", "p.m.")), "9:05 a.m.")
         self.assertEqual(dates.write_time(0, 5, True), "00:05")
-        self.assertEqual(dates.write_time(21, 5, False, ("AM", "PM"), "ja"), "9:05 PM", "Kodi's own words where they're English")
-        self.assertEqual(dates.write_time(12, 0, False, ("午前", "午後"), "en"), "午後12:00", "Japanese's region, the add-on in English")
+        self.assertEqual(dates.write_time(21, 5, False, ("AM", "PM")), "9:05 PM", "Kodi's own words where they're English")
+        # The region's words decide how the hours count, whatever the add-on's language.
+        self.assertEqual(dates.write_time(12, 5, False, ("午前", "午後")), "午後0:05", "Japanese's words count from 0")
+        self.assertEqual(dates.write_time(0, 5, False, ("午前", "午後")), "午前0:05")
+        self.assertEqual(dates.write_time(12, 5, False, ("上午", "下午")), "下午12:05", "Chinese's count from 12")
+        self.assertEqual(dates.write_time(0, 5, False, ("上午", "下午")), "上午12:05")
 
 
 if __name__ == "__main__":

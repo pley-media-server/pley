@@ -183,7 +183,6 @@ def clock(ts: float) -> str:
         when.tm_min,
         dates.hours24(kodi.region("time")),
         dates.meridiem_of(kodi.region("meridiem")),
-        kodi.language(),
     )
 
 
