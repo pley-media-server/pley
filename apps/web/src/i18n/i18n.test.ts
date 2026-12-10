@@ -3,6 +3,7 @@ import { formatBytes, formatDate } from "@/lib/format";
 import {
   currentLocale,
   endSentence,
+  joinPhrases,
   joinSentences,
   i18n,
   LANGUAGES,
@@ -11,6 +12,7 @@ import {
   setDeviceLanguage,
   setLanguage,
   supportedLanguage,
+  writtenInCjk,
 } from ".";
 
 const files = import.meta.glob<{ default: unknown }>("./locales/*/*.json", { eager: true });
@@ -118,6 +120,26 @@ describe("joinSentences", () => {
     // A server's English message keeps its space before Japanese words.
     expect(joinSentences("Disk full.", "後でもう一度お試しください。")).toBe("Disk full. 後でもう一度お試しください。");
     expect(joinSentences()).toBe("");
+  });
+});
+
+describe("joinPhrases", () => {
+  it("lists with 、 after Chinese and Japanese, with commas after the rest", () => {
+    expect(joinPhrases(["映画が3日後", "シーズンが明日"])).toBe("映画が3日後、シーズンが明日");
+    expect(joinPhrases(["3天后 再请求电影", "明天 再请求剧季"])).toBe("3天后 再请求电影、明天 再请求剧季");
+    expect(joinPhrases(["more movies in 3 days", null, "more seasons tomorrow"])).toBe(
+      "more movies in 3 days, more seasons tomorrow",
+    );
+    expect(joinPhrases([])).toBe("");
+  });
+});
+
+describe("writtenInCjk", () => {
+  it("finds Chinese and Japanese writing", () => {
+    expect(writtenInCjk("と")).toBe(true);
+    expect(writtenInCjk("和")).toBe(true);
+    expect(writtenInCjk("and")).toBe(false);
+    expect(writtenInCjk("및")).toBe(false);
   });
 });
 

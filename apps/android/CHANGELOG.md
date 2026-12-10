@@ -20,6 +20,8 @@ describes how they are made.
   out, end with "。", not ".".
 - In Chinese, the dashboard's note that the server can't be reached and a
   request's note on the TV follow "。" with no space.
+- In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
+  not "A, B 和 C".
 
 ## [0.1.27] - 2026-12-10
 

@@ -17,7 +17,7 @@ import type {
   TitleKind,
 } from "@/api/requests";
 import type { Id, Timestamp } from "@/api/types";
-import { currentLocale, endSentence, joinSentences, t } from "@/i18n";
+import { currentLocale, endSentence, joinPhrases, joinSentences, t } from "@/i18n";
 import { writeDate, writeTime } from "@/i18n/dates";
 import { itemUrl, titleUrl } from "./urls";
 
@@ -180,7 +180,7 @@ export function allowanceText(allowance: Allowance, kind?: TitleKind, now = nowS
     const when = used.flatMap((p) =>
       p.next ? [t(p.movies ? "requests.moreMoviesWhen" : "requests.moreSeasonsWhen", { when: untilText(p.next, now) })] : [],
     );
-    sentences.push(when.length ? t("requests.allUsedUpUntil", { when: when.join(", ") }) : t("requests.allUsedUp"));
+    sentences.push(when.length ? t("requests.allUsedUpUntil", { when: joinPhrases(when) }) : t("requests.allUsedUp"));
   }
   const limits = limited.filter((p) => p.limit !== null);
   const counts = limits.map((p) => t(p.movies ? "requests.movies" : "requests.seasons", { count: p.limit ?? 0 }));

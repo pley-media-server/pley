@@ -220,6 +220,25 @@ export function endSentence(text: string): string {
   return /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]$/.test(text) ? `${text}。` : `${text}.`;
 }
 
+/** Whether `text` holds Chinese or Japanese writing, the characters {@link endSentence} ends with "。". */
+export function writtenInCjk(text: string): boolean {
+  return /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(text);
+}
+
+/**
+ * Phrases listed one after another, the empty ones left out: ", " between
+ * them, but "、" after Chinese or Japanese writing, which lists with it and
+ * no space ("映画が3日後、シーズンが明日").
+ */
+export function joinPhrases(parts: (string | null | undefined | false)[]): string {
+  let out = "";
+  for (const part of parts) {
+    if (!part) continue;
+    out += !out ? part : /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]$/.test(out) ? `、${part}` : `, ${part}`;
+  }
+  return out;
+}
+
 /**
  * Sentences one after another, the empty ones left out: a space between
  * them, but none after Chinese's or Japanese's "。", "！" or "？", which those

@@ -22,6 +22,8 @@ describes how they are made.
   when you can ask again, follow one another with no space after "。".
 - On a 12-hour clock in a Chinese region, the Live TV guide writes "下午9:05",
   as the other apps do, not "9:05 下午".
+- In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
+  not "A, B 和 C".
 
 ## [0.1.18] - 2026-12-10
 

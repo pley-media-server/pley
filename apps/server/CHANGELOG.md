@@ -25,6 +25,9 @@ describes how they are made.
   what to do, follow one another with no space after "。".
 - HDR video whose file doesn't say its bit depth is 10-bit to the apps and
   to players, as it is to the server.
+- In Chinese, an audiobook's writers and readers, and when you may ask for more
+  movies and seasons, are listed with "、" ("A、B、C"), not "A, B 和 C".
+- Edit details takes genres separated by "、" or "，" as well as by commas.
 
 ## [0.1.25] - 2026-12-10
 

@@ -67,5 +67,8 @@ fun joinSentences(vararg parts: String?): String = buildString {
     }
 }
 
+/** Whether [text] holds Japanese or Chinese writing, as [wideScript] reads it. */
+fun writtenInCjk(text: String): Boolean = text.any(::wideScript)
+
 /** Whether [c] is Japanese or Chinese writing: CJK punctuation, kana, a CJK character, or a full-width form. */
 private fun wideScript(c: Char): Boolean = c in '\u3000'..'\u30ff' || c in '\u3400'..'\u9fff' || c in '\uff00'..'\uffef'
