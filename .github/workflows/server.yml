@@ -515,10 +515,12 @@ jobs:
             -f lavfi -i testsrc2=s=3840x2160:r=24:d=5 -vf "$hdr,libplacebo=w=1920:h=1080:$sdr:tonemapping=bt.2390:peak_detect=0" -f null -
           # Without a device of FFmpeg's: libplacebo makes its own.
           "$ff" -hide_banner -v error -f lavfi -i testsrc2=s=640x360:d=1 -vf "$hdr,libplacebo=w=320:h=180:$sdr" -f null -
-          # Where it stops, if it does: its last words and the debugger's.
-          small=(-hide_banner -f lavfi -i testsrc2=s=640x360:d=1 -vf "$hdr,libplacebo=w=320:h=180:$sdr" -f null -)
-          "$ff" -v debug "${small[@]}" 2>&1 | tail -n 40
-          lldb --batch -o run -k "bt 40" -- "$ff" -v error "${small[@]}"
+          # The runner's virtual GPU fails textures over Metal buffers, which
+          # libplacebo uploads frames into: here FFmpeg uploads them, so its
+          # shaders (glslang, SPIRV-Cross, Metal) run whatever that does.
+          lldb --batch -o run -k "bt 30" -- "$ff" -hide_banner -v error -init_hw_device vulkan=vk -filter_hw_device vk \
+            -f lavfi -i testsrc2=s=640x360:d=1 -vf "$hdr,hwupload,libplacebo=w=320:h=180:$sdr,hwdownload,format=yuv420p" \
+            -f framemd5 -
           ls -l pley-ffmpeg/bin
           time (for _ in $(seq 50); do pley-ffmpeg/bin/ffprobe -version > /dev/null; done)
 
