@@ -15,6 +15,11 @@ describes how they are made.
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
 
+### Fixed
+
+- HDR video whose file doesn't say its bit depth is 10-bit to the apps and
+  to players, as it is to the server.
+
 ## [0.1.25] - 2026-12-10
 
 ### Added
