@@ -522,6 +522,7 @@ mod tests {
             cpu_fallback: None,
             base_layer_only: false,
             dolby_vision_only: false,
+            lut_metadata: false,
             opencl_bt2390: false,
             unknown_peak: false,
             placebo_fallback_peak: false,

@@ -924,7 +924,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         ..Default::default()
     };
     let timeout = Duration::from_secs(30);
-    let (version, probe, encoders, hwaccels, filters, muxers, bsfs, placebo_help, opencl_help) = tokio::join!(
+    let (version, probe, encoders, hwaccels, filters, muxers, bsfs, placebo_help, opencl_help, lut_help) = tokio::join!(
         run(ffmpeg, &["-hide_banner", "-version"], timeout),
         run(ffprobe, &["-hide_banner", "-version"], timeout),
         run(ffmpeg, &["-hide_banner", "-encoders"], timeout),
@@ -934,6 +934,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         run(ffmpeg, &["-hide_banner", "-bsfs"], timeout),
         run(ffmpeg, &["-hide_banner", "-h", "filter=libplacebo"], timeout),
         run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_opencl"], timeout),
+        run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_lut"], timeout),
     );
     let Some(version) = version.filter(|o| o.success) else {
         return (caps, true, false);
@@ -1127,6 +1128,10 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     caps.tonemapx = tonemapx;
     // Only beside tonemapx, which profile 5 and NVIDIA's GPU still need.
     caps.tonemap_lut = tonemapx && tonemap_lut;
+    // Pley's FFmpeg from 9.1 (patch 1010): the table, the CPU's and the
+    // Mac's GPU's, reads Dolby Vision's and HDR10+'s metadata.
+    caps.tonemap_lut_metadata =
+        caps.tonemap_lut && lut_help.as_ref().is_some_and(|o| lists_option(&o.text, "apply_dovi"));
     caps.dolby_vision = libplacebo || reshapes_on_the_cpu(&caps);
     caps.placebo_software = libplacebo && !libplacebo_on_gpu;
     // FFmpeg 7.1 (Debian 13's) has no `shader_cache`, and a graph naming

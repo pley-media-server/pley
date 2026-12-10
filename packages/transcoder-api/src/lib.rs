@@ -854,10 +854,18 @@ pub struct Capabilities {
     pub tonemapx: bool,
     /// The CPU's tone mapper is Pley's FFmpeg's `tonemap_lut`, which passed
     /// a start-up test: libplacebo's picture (BT.2390 in IPT, its gamut
-    /// mapping) from a table, scaled in the same pass. It reads no Dolby
-    /// Vision metadata: profile 5 stays with `tonemapx`.
+    /// mapping) from a table, scaled in the same pass. Without
+    /// [`Capabilities::tonemap_lut_metadata`] it reads no Dolby Vision
+    /// metadata: profile 5 stays with `tonemapx`.
     #[serde(default)]
     pub tonemap_lut: bool,
+    /// `tonemap_lut`, and the Mac's GPU, which reads the same table, read
+    /// Dolby Vision's metadata (`apply_dovi`, Pley's FFmpeg 9.1) and
+    /// HDR10+'s: the table is made again for each scene, Dolby Vision
+    /// reshaped by its RPU (profile 5 included) and tone mapped from its
+    /// scene's brightness, as libplacebo does.
+    #[serde(default)]
+    pub tonemap_lut_metadata: bool,
     /// AMF encoders get frames FFmpeg uploaded to the AMD GPU (Direct3D 11)
     /// rather than frames in system memory, which AMF copies over itself
     /// several times slower (Windows).

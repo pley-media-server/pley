@@ -141,8 +141,10 @@ pub fn placebo_still_options(video: Option<&MediaStream>) -> &'static str {
 /// source read where the Mac's GPU reads it), from P010 into NV12 (`p010`)
 /// or from planar frames into planar ones. It reads the peak from the
 /// frames as libplacebo does, the mastering display's before MaxCLL,
-/// 1000 cd/m² without either, and no Dolby Vision metadata: profile 5
-/// stays with [`tonemapx`].
+/// 1000 cd/m² without either. Where it reads Dolby Vision's and HDR10+'s
+/// metadata too ([`Capabilities::tonemap_lut_metadata`]) it is made again
+/// for each scene, by its own brightness, and reshapes Dolby Vision by its
+/// RPU, profile 5 included; without, profile 5 stays with [`tonemapx`].
 pub fn tonemap_lut(size: Option<(i64, i64)>, p010: bool) -> String {
     let size = size.map(|(w, h)| format!("w={w}:h={h}:")).unwrap_or_default();
     let format = if p010 { "nv12" } else { "yuv420p" };
@@ -152,10 +154,11 @@ pub fn tonemap_lut(size: Option<(i64, i64)>, p010: bool) -> String {
 /// The CPU's tone mapping for a still of `video` (seek previews, frame
 /// grabs), from planar frames at its size, as transcodes tone map it:
 /// [`tonemap_lut`] where FFmpeg has it, else [`tonemapx`] by its HDR10
-/// peak; profile 5 reshaped by tonemapx.
+/// peak; profile 5 reshaped by the table where it reads its metadata, else
+/// by tonemapx.
 pub fn tonemapx_still(video: Option<&MediaStream>, caps: &Capabilities) -> String {
     let reshape = video.is_some_and(MediaStream::is_dolby_vision_only);
-    if caps.tonemap_lut && video.is_none_or(table_tone_maps) {
+    if caps.tonemap_lut && video.is_none_or(|v| table_tone_maps(v, caps)) {
         return tonemap_lut(None, false);
     }
     let peak = video.and_then(|v| v.hdr10_peak.filter(|_| v.has_hdr10_base()));
@@ -174,10 +177,12 @@ fn hdr_transfer(src: &MediaStream) -> bool {
             .is_none_or(|t| matches!(t, "" | "unknown" | "unspecified" | "reserved" | "smpte2084" | "arib-std-b67"))
 }
 
-/// Whether [`tonemap_lut`]'s table tone maps `src`: PQ or HLG, but not
-/// profile 5, whose metadata it doesn't read (`tonemapx` reshapes it).
-fn table_tone_maps(src: &MediaStream) -> bool {
-    hdr_transfer(src) && !src.is_dolby_vision_only()
+/// Whether [`tonemap_lut`]'s table tone maps `src`: PQ or HLG, and
+/// profile 5 where it reads its metadata
+/// ([`Capabilities::tonemap_lut_metadata`]; `tonemapx` reshapes it
+/// otherwise).
+fn table_tone_maps(src: &MediaStream, caps: &Capabilities) -> bool {
+    hdr_transfer(src) && (!src.is_dolby_vision_only() || caps.tonemap_lut_metadata)
 }
 
 /// The peak libplacebo assumes for HDR10 that carries no metadata of its
@@ -423,15 +428,29 @@ fn own_gpu_curve(v: &VideoOut) -> String {
 
 /// The curve the Mac's GPU gets: the table Pley's patch 1006 reads, the
 /// picture [`tonemap_lut`] makes on the CPU, which takes over from it, and
-/// libplacebo; profile 5, whose metadata the table doesn't read, as
-/// NVIDIA's GPU gets it ([`own_gpu_curve`]).
+/// libplacebo. Where the table reads Dolby Vision's metadata
+/// ([`VideoOut::lut_metadata`]) Dolby Vision is reshaped and tone mapped by
+/// it ([`VT_LUT_METADATA`]), but for profile 7 made from its base layer;
+/// elsewhere profile 5, which has no picture without it, gets the curve
+/// NVIDIA's GPU gets ([`own_gpu_curve`]).
 fn vt_curve(v: &VideoOut) -> String {
-    if v.dolby_vision_only && !v.base_layer_only { own_gpu_curve(v) } else { VT_LUT.to_owned() }
+    match (v.lut_metadata, v.dolby_vision_only) {
+        _ if v.base_layer_only => VT_LUT.to_owned(),
+        (true, _) => VT_LUT_METADATA.to_owned(),
+        (false, true) => own_gpu_curve(v),
+        (false, false) => VT_LUT.to_owned(),
+    }
 }
 
 /// [`vt_curve`]'s table: the peak read from the frames as libplacebo reads
-/// it, Dolby Vision's metadata unread.
+/// it, Dolby Vision's metadata unread. Pley's FFmpeg from 9.1 reads
+/// HDR10+'s scene by scene in it.
 pub const VT_LUT: &str = "lut=1:apply_dovi=0";
+
+/// [`vt_curve`]'s table for Dolby Vision where the table reads its metadata
+/// ([`Capabilities::tonemap_lut_metadata`]): made again for each scene,
+/// reshaped by its RPU.
+pub const VT_LUT_METADATA: &str = "lut=1:apply_dovi=1";
 
 /// HDR made SDR at `w×h` on NVIDIA's GPU ([`Tonemapper::Cuda`]): scaled in
 /// 10 bits, then tone mapped at the output's size into NV12, which NVENC
@@ -634,6 +653,10 @@ pub struct VideoOut {
     /// whose metadata NVIDIA's and the Mac's own tone mappers read, as
     /// tonemapx, which takes over from them ([`own_gpu_curve`]).
     pub dolby_vision_only: bool,
+    /// The Mac's table reads Dolby Vision's and HDR10+'s metadata
+    /// ([`Capabilities::tonemap_lut_metadata`]): profile 5 too is tone
+    /// mapped by it ([`vt_curve`]).
+    pub lut_metadata: bool,
     /// OpenCL's tone mapper has BT.2390 ([`Capabilities::opencl_bt2390`]).
     pub opencl_bt2390: bool,
     /// HDR10 (HDR10+ included, whose dynamic metadata OpenCL doesn't read)
@@ -1056,6 +1079,7 @@ impl Plan {
                         cpu_fallback: None,
                         base_layer_only: false,
                         dolby_vision_only: false,
+                        lut_metadata: false,
                         opencl_bt2390: false,
                         unknown_peak: false,
                         placebo_fallback_peak: false,
@@ -1146,7 +1170,7 @@ impl Plan {
                         Tonemapx {
                             peak: src.hdr10_peak.filter(|_| src.has_hdr10_base()),
                             reshape,
-                            lut: ff.caps.tonemap_lut && !reshape && table_tone_maps(src),
+                            lut: ff.caps.tonemap_lut && table_tone_maps(src, &ff.caps),
                         }
                     });
                     let reshaped_on_cpu = tonemapx.is_some_and(|t| t.reshape);
@@ -1352,8 +1376,7 @@ impl Plan {
                                     reshape,
                                     lut: own == Tonemapper::Videotoolbox
                                         && ff.caps.tonemap_lut
-                                        && !reshape
-                                        && table_tone_maps(src),
+                                        && table_tone_maps(src, &ff.caps),
                                 })
                             } else {
                                 CpuTonemap::Zimg
@@ -1499,6 +1522,7 @@ impl Plan {
                         cpu_fallback,
                         base_layer_only: fel_base,
                         dolby_vision_only: src.is_dolby_vision_only(),
+                        lut_metadata: ff.caps.tonemap_lut_metadata,
                         opencl_bt2390: ff.caps.opencl_bt2390,
                         unknown_peak: matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
                             && src.hdr10_metadata == Some(false),
@@ -7849,6 +7873,26 @@ mod tests {
             "{args}"
         );
         assert!(plan.without_gpu_decoding().video.unwrap().tonemapx.is_some_and(|t| t.reshape && !t.lut));
+        // Where the table reads Dolby Vision's metadata, profile 5 and 8
+        // are reshaped and tone mapped by it on the GPU, and by the same
+        // table on the CPU; profile 7 made from its base layer isn't.
+        ff.caps.tonemap_lut_metadata = true;
+        let lut_metadata = "tonemap_videotoolbox=w=1920:h=1080:lut=1:apply_dovi=1:t=";
+        let plan = Plan::build(&request(), &p5, &ff, None).unwrap();
+        assert!(plan.tonemaps_on_own_gpu());
+        assert!(args_string(&plan, 0, 2).contains(lut_metadata), "{}", args_string(&plan, 0, 2));
+        let cpu = plan.without_gpu_tonemapping();
+        assert!(cpu.video.as_ref().unwrap().tonemapx.is_some_and(|t| t.reshape && t.lut));
+        assert!(args_string(&cpu, 0, 2).contains("tonemap_lut=w=1920:h=1080:format="), "{}", args_string(&cpu, 0, 2));
+        let p81 = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
+        let args = args_string(&Plan::build(&request(), &p81, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains(lut_metadata), "{args}");
+        let mut fel = ten_bit(media(DynamicRange::DolbyVision, Some(7)));
+        fel.streams[0].dv_el = Some(DolbyVisionLayer::Fel);
+        let args = args_string(&Plan::build(&request(), &fel, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains("lut=1:apply_dovi=0:t="), "{args}");
+        assert_eq!(tonemapx_still(Some(&p5.streams[0]), &ff.caps), "tonemap_lut=format=yuv420p");
+        ff.caps.tonemap_lut_metadata = false;
         ff.caps.tonemap_lut = false;
 
         // Pictures and text, each where its test passed.

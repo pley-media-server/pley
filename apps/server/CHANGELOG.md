@@ -25,7 +25,9 @@ describes how they are made.
 - The Windows archive comes with FFmpeg, the same as the installer's, in its
   `ffmpeg` folder.
 - HDR made SDR on a Mac, on its GPU or its processor, looks as it does
-  with libplacebo, with more detail in highlights and truer colors.
+  with libplacebo, with more detail in highlights and truer colors, and
+  Dolby Vision and HDR10+ are tone mapped scene by scene, by their own
+  metadata.
 
 ### Fixed
 

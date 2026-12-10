@@ -212,7 +212,8 @@ before using what it names:
 | `placebo_fallback_peak` | libplacebo takes `fallback_peak` (Pley's FFmpeg): HDR10 without metadata of its brightness is tone mapped from 1000 cd/m² ([Tone mapping](#tone-mapping)) |
 | `opencl_bt2390` | `tonemap_opencl` has BT.2390 (pley-ffmpeg, jellyfin-ffmpeg), and is given it ([Tone mapping](#tone-mapping)) |
 | `tonemapx` | the CPU tone maps with `tonemapx` (pley-ffmpeg, jellyfin-ffmpeg), which passed its start-up test, rather than zimg ([Tone mapping](#tone-mapping)) |
-| `tonemap_lut` | on a Mac, the CPU tone maps with pley-ffmpeg's `tonemap_lut`, which passed its start-up test, rather than `tonemapx`, but for Dolby Vision profile 5 ([Tone mapping](#tone-mapping)) |
+| `tonemap_lut` | on a Mac, the CPU tone maps with pley-ffmpeg's `tonemap_lut`, which passed its start-up test, rather than `tonemapx`, but for Dolby Vision profile 5 where `tonemap_lut_metadata` is false ([Tone mapping](#tone-mapping)) |
+| `tonemap_lut_metadata` | `tonemap_lut`'s table, the CPU's and the Mac's GPU's, reads Dolby Vision's metadata (it lists `apply_dovi`, pley-ffmpeg 9.1) and HDR10+'s, scene by scene ([Tone mapping](#tone-mapping)) |
 | `tonemap_speed?` | `{high, balanced, fast}`: frames a second libplacebo tone maps 4K to 4K at each quality ([libplacebo quality](#libplacebo-quality)) |
 | `placebo_software` | libplacebo runs on a CPU's Vulkan (Mesa's llvmpipe), where no GPU is: it tone maps at `fast` ([libplacebo quality](#libplacebo-quality)) |
 | `amf_upload` | FFmpeg uploads AMF's frames to the AMD GPU ([AMF on Windows](#amf-on-windows)) |
@@ -1352,15 +1353,26 @@ available tone mapper:
   1000 cd/m² too (`peak=10`, in 100 cd/m²), as libplacebo does it; a
   stream with content light levels alone is taken for 1000 cd/m² as well.
 - On a Mac's CPU, pley-ffmpeg's `tonemap_lut` tone maps where it passed its
-  start-up test (`tonemap_lut`), but for Dolby Vision profile 5, which it
-  can't reshape. It makes libplacebo's BT.2390 picture, by a 65×65×65
+  start-up test (`tonemap_lut`). It makes libplacebo's BT.2390 picture, by a 65×65×65
   table of the whole conversion from YCbCr to YCbCr, built when the
   stream starts and again when its metadata changes, read trilinearly for
   each pixel: the same table the Mac's GPU reads
   ([On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs)). It
   reads the HDR10 metadata itself, as libplacebo does: the mastering
   display's peak, else MaxCLL, else 1000 cd/m², and the mastering
-  display's primaries; HLG is tone mapped as libplacebo does it. It
+  display's primaries; HLG is tone mapped as libplacebo does it. Where it
+  reads scene metadata too (`tonemap_lut_metadata`, pley-ffmpeg 9.1), as
+  libplacebo does, the table is made again at each scene, in 5 ms on the
+  CPU's cores: HDR10+ from its scene's brightest (MaxSCL), and Dolby
+  Vision reshaped by its RPU (profile 5, and 8 and 7 but for a full
+  enhancement layer, whose residual it skips as libplacebo does), then
+  converted from its own LMS and tone mapped from its scene's peak (L1).
+  Without, profile 5 stays with `tonemapx`, and HDR10+ and the rest of
+  Dolby Vision are tone mapped by their HDR10 metadata. Against
+  libplacebo, at 1080p, on profile 8.1 with two scenes its luma came
+  within 42 dB (34 and 28 by its base layer alone), profile 5 within 42
+  (22 with BT.2390 reshaped, `tonemapx`'s and the GPU's curve before),
+  and HDR10+ within 46 (25 and 22 by its mastering display alone). It
   scales in the same pass (`w`, `h`), from planar frames or from the
   P010 a GPU scaled. Against libplacebo, on nine scenes in PQ and HLG
   (mastered at 1000 and 4000 cd/m², in P3, without metadata), its luma
@@ -1550,9 +1562,16 @@ NVIDIA's is `scale_cuda=…:format=p010le` and
 `tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0`: BT.2390
 without desaturation, by the stream's metadata and the brightest channel,
 as `tonemapx`'s is, so that renditions made on the CPU there and on the
-GPU agree. Dolby Vision profile 5, whose metadata the table doesn't read,
-gets that curve on the Mac too, `apply_dovi` left on for it to be
-reshaped; other Dolby Vision is tone mapped from its base layer, its
+GPU agree. Where the table reads scene metadata
+(`tonemap_lut_metadata`), the Mac's GPU reads Dolby Vision's by it too
+(`lut=1:apply_dovi=1`; profile 7 made from its base layer, `apply_dovi=0`):
+the table made again for each scene, as the CPU's, and the RPU's
+reshaping done in the shader before it's read, so the GPU's picture is
+the CPU's (luma within 0.1 dB). 4K profile 8.1 made 1080p ran at 790
+frames a second on an M4 Pro, against 1090 by its base layer alone.
+HDR10+ is read scene by scene there in either case. Without, Dolby Vision
+profile 5 gets NVIDIA's curve on the Mac too, `apply_dovi` left on for it
+to be reshaped; other Dolby Vision is tone mapped from its base layer, its
 metadata unread, as the CPU does. HDR10 without metadata of its brightness
 is tone mapped from 1000 cd/m² (`peak=100` on NVIDIA's, in tens of
 cd/m²).
@@ -1768,8 +1787,8 @@ video is encoded in HEVC Main 10 instead of being tone mapped.
 ### Frame grabs
 
 `/v1/thumbnail` with `hdr` tone maps Dolby Vision profile 5 through
-libplacebo and other HDR on the CPU as transcodes are: by `tonemap_lut`,
-or scaled first and tone mapped by `tonemapx` (profile 5 too, without
+libplacebo and other HDR on the CPU as transcodes are: by `tonemap_lut`
+(profile 5 too, where it reads its metadata), or scaled first and tone mapped by `tonemapx` (profile 5 too, without
 libplacebo), or by zimg. If tone mapping fails (a Vulkan device that went away, say), the
 frame is grabbed as it is.
 
