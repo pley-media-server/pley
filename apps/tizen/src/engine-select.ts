@@ -80,9 +80,16 @@ export function chooseEngine(source: EngineSource, preference: PlayerPreference,
   return { engine: "video", reason: "direct" };
 }
 
-/** What a kind of file failed on <video> by: its container and codecs. */
+/**
+ * What a kind of file failed on <video> by: its container and codecs, and its
+ * picture's range and whether it is above 1080p, so a 4K or HDR file <video>
+ * couldn't open at a seek keeps no 1080p SDR file of the same codecs off it.
+ */
 function kindOf(source: EngineSource): string {
-  return `${source.mime ?? ""}/${source.video?.codec ?? ""}/${source.audioCodec ?? ""}`;
+  const v = source.video;
+  const range = v ? (v.dvProfile !== null ? `dv${v.dvProfile}` : v.range) : "";
+  const size = v && ((v.width ?? 0) > MAX_WIDTH || (v.height ?? 0) > MAX_HEIGHT) ? "above 1080p" : "";
+  return `${source.mime ?? ""}/${v?.codec ?? ""}/${source.audioCodec ?? ""}/${range}/${size}`;
 }
 
 type Area = { left: number; top: number; width: number; height: number } | null;
