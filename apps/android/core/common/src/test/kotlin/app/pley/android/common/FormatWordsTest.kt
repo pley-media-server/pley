@@ -42,7 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, German and Polish. */
+/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, German, Polish and Turkish. */
 @RunWith(RobolectricTestRunner::class)
 class FormatWordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -56,6 +56,7 @@ class FormatWordsTest {
     private val spanish = wordsIn("es")
     private val polish = wordsIn("pl")
     private val german = wordsIn("de")
+    private val turkish = wordsIn("tr")
 
     private val counts = listOf(0, 1, 2, 5, 21, 1_000_000)
 
@@ -221,6 +222,36 @@ class FormatWordsTest {
     }
 
     @Test
+    fun turkishKeepsTheNounSingularAfterANumberAndWritesADecimalComma() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), turkish)
+        assertEquals("1 sezon", seasons(1))
+        assertEquals("3 sezon", seasons(3))
+        assertEquals("0 bölüm", cardSubtitle(item(ItemKind.Season, leafCount = 0), turkish))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3 sezon, 6 izlenmemiş", tileDescription(show, turkish))
+
+        val now = 1_700_000_000L
+        assertEquals("1 dakika önce", formatRelative(now - 60, now, turkish))
+        assertEquals("3 dakika önce", formatRelative(now - 180, now, turkish))
+        assertEquals("2 saat sonra", formatRelative(now + 7_200, now, turkish))
+        assertEquals("dün", formatRelative(now - 86_400, now, turkish))
+        assertEquals("1 saat 12 dakika", spokenDuration(4_320_000, turkish))
+        assertEquals("26 dk kaldı", formatTimeLeft(1_920_000, 3_480_000, turkish))
+        assertEquals("S1 · B3", episodeLabel(1, 3, turkish))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, 2. Sezon 5. Bölüm, 26 dakika kaldı", tileDescription(episode, turkish))
+
+        assertEquals(',', turkish.decimalSeparator)
+        assertEquals("1,5 KB", formatBytes(1536, turkish))
+        assertEquals("8,2 Mbps", formatBitrate(8_200_000, turkish))
+        assertEquals("23,976 fps", frameRateLabel(23.976, turkish))
+        // A language's name takes its capital as Turkish writes it, with the dotted İ.
+        val audio = MediaStream(index = 1, kind = StreamKind.Audio, codec = "aac", language = "eng", channels = 2)
+        assertEquals("İngilizce (AAC Stereo)", streamLabel(audio, turkish))
+    }
+
+    @Test
     fun aBookHeardToItsEndIsFinishedInEveryLanguage() {
         val book = item(ItemKind.Audiobook).copy(title = "Harbor Lights", authors = listOf("Ilse Brandt"), userState = UserState(watched = true))
         assertEquals("Harbor Lights, Ilse Brandt, finished", tileDescription(book, english))
@@ -230,6 +261,7 @@ class FormatWordsTest {
         assertEquals("Harbor Lights, Ilse Brandt, 已聽完", tileDescription(book, wordsIn("zh-TW")))
         assertEquals("Harbor Lights, Ilse Brandt, wysłuchane", tileDescription(book, polish))
         assertEquals("Harbor Lights, Ilse Brandt, zu Ende gehört", tileDescription(book, german))
+        assertEquals("Harbor Lights, Ilse Brandt, dinlendi", tileDescription(book, turkish))
         // A video is still watched.
         assertEquals("Harbor Lights, vu", tileDescription(book.copy(kind = ItemKind.Movie, authors = emptyList()), french))
     }

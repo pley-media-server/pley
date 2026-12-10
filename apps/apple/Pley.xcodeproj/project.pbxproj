@@ -344,6 +344,7 @@
 				es,
 				de,
 				pl,
+				tr,
 				zh-Hans,
 				zh-Hant,
 			);

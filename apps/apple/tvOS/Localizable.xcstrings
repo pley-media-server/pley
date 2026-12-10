@@ -28,6 +28,12 @@
             "value" : "%@ gwiazdki"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yıldız"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kod PIN profilu %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için PIN"
           }
         },
         "zh-Hans" : {
@@ -200,6 +212,24 @@
             }
           }
         },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld kanal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld kanal"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -253,6 +283,12 @@
             "value" : "%@, wczytywanie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, yükleniyor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -292,6 +328,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, wstrzymano"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, duraklatıldı"
           }
         },
         "zh-Hans" : {
@@ -335,6 +377,12 @@
             "value" : "%@, odtwarzanie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, çalıyor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -374,6 +422,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, oglądaj"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, izle"
           }
         },
         "zh-Hans" : {
@@ -417,6 +471,12 @@
             "value" : "%@. Dodaj bibliotekę na serwerze albo poproś o nią jego właściciela."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Sunucuya bir kütüphane ekleyin ya da sunucunun sahibinden isteyin."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -458,6 +518,12 @@
             "value" : "%@. Tytuły pojawią się tutaj, gdy będą w twoich bibliotekach."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Kütüphanelerinize içerik eklendiğinde burada görünür."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -497,6 +563,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld z %2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld"
           }
         },
         "zh-Hans" : {
@@ -625,6 +697,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld procent"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "yüzde %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "yüzde %lld"
                 }
               }
             }
@@ -773,6 +863,24 @@
             }
           }
         },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld yıldız"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld yıldız"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -826,6 +934,12 @@
             "value" : "O aplikacji Pley"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley hakkında"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -865,6 +979,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Akcent"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vurgu rengi"
           }
         },
         "zh-Hans" : {
@@ -908,6 +1028,12 @@
             "value" : "Dodaj serwer"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu ekle"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -947,6 +1073,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodaj do Mojej listy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listeme ekle"
           }
         },
         "zh-Hans" : {
@@ -990,6 +1122,12 @@
             "value" : "Dodaj do playlisty"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalma listesine ekle"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1029,6 +1167,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodaj do ulubionych"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorilere ekle"
           }
         },
         "zh-Hans" : {
@@ -1072,6 +1216,12 @@
             "value" : "Adres, np. 192.168.1.20"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres, örneğin 192.168.1.20"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1111,6 +1261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Albumy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albümler"
           }
         },
         "zh-Hans" : {
@@ -1154,6 +1310,12 @@
             "value" : "Wszystkie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümü"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1193,6 +1355,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wszystkie kanały"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm kanallar"
           }
         },
         "zh-Hans" : {
@@ -1236,6 +1404,12 @@
             "value" : "Zawsze uruchamiaj jako"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her zaman şu profille başla"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1275,6 +1449,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dowolny"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herhangi biri"
           }
         },
         "zh-Hans" : {
@@ -1318,6 +1498,12 @@
             "value" : "Wygląd"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görünüm"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1357,6 +1543,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wykonawcy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sanatçılar"
           }
         },
         "zh-Hans" : {
@@ -1400,6 +1592,12 @@
             "value" : "Rosnąco"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artan"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1439,6 +1637,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kto prosi: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsteyen: %@"
           }
         },
         "zh-Hans" : {
@@ -1482,6 +1686,12 @@
             "value" : "Dźwięk"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1521,6 +1731,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dźwięk i napisy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses ve altyazılar"
           }
         },
         "zh-Hans" : {
@@ -1564,6 +1780,12 @@
             "value" : "Język dźwięku"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses dili"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1603,6 +1825,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wróć do programu TV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayın akışına dön"
           }
         },
         "zh-Hans" : {
@@ -1646,6 +1874,12 @@
             "value" : "Tło"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arka plan"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1685,6 +1919,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przeglądaj według gatunku"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Türe göre göz at"
           }
         },
         "zh-Hans" : {
@@ -1728,6 +1968,12 @@
             "value" : "Przeglądanie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezinme"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1767,6 +2013,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anuluj"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İptal"
           }
         },
         "zh-Hans" : {
@@ -1810,6 +2062,12 @@
             "value" : "Kategoria"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategori"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1849,6 +2107,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kategoria: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategori: %@"
           }
         },
         "zh-Hans" : {
@@ -1892,6 +2156,12 @@
             "value" : "Numer kanału"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanal numarası"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1931,6 +2201,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kanały"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanallar"
           }
         },
         "zh-Hans" : {
@@ -1974,6 +2250,12 @@
             "value" : "Wybierz język"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dil seçin"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2013,6 +2295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wyczyść"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temizle"
           }
         },
         "zh-Hans" : {
@@ -2056,6 +2344,12 @@
             "value" : "Wyczyść filtry"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtreleri temizle"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2095,6 +2389,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wyczyść ostatnie wyszukiwania"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son aramaları temizle"
           }
         },
         "zh-Hans" : {
@@ -2138,6 +2438,12 @@
             "value" : "Zamknij"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapat"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2177,6 +2483,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kolekcja"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koleksiyon"
           }
         },
         "zh-Hans" : {
@@ -2220,6 +2532,12 @@
             "value" : "Połącz"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlan"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2259,6 +2577,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dalej"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam"
           }
         },
         "zh-Hans" : {
@@ -2302,6 +2626,12 @@
             "value" : "Nie udało się wczytać albumu"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu albüm yüklenemedi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2341,6 +2671,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się wczytać wykonawcy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sanatçı yüklenemedi"
           }
         },
         "zh-Hans" : {
@@ -2384,6 +2720,12 @@
             "value" : "Nie udało się wczytać informacji o tej osobie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kişi yüklenemedi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2423,6 +2765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się wczytać tego tytułu"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu içerik yüklenemedi"
           }
         },
         "zh-Hans" : {
@@ -2466,6 +2814,12 @@
             "value" : "Nie udało się wczytać historii. %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmişiniz yüklenemedi. %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2505,6 +2859,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utwórz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oluştur"
           }
         },
         "zh-Hans" : {
@@ -2548,6 +2908,12 @@
             "value" : "Utwórz playlistę"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalma listesi oluştur"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2587,6 +2953,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format daty"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarih biçimi"
           }
         },
         "zh-Hans" : {
@@ -2630,6 +3002,12 @@
             "value" : "Usuń"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2669,6 +3047,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usunąć „%@”?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ silinsin mi?"
           }
         },
         "zh-Hans" : {
@@ -2712,6 +3096,12 @@
             "value" : "Usuń playlistę"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalma listesini sil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2751,6 +3141,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Malejąco"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azalan"
           }
         },
         "zh-Hans" : {
@@ -2794,6 +3190,12 @@
             "value" : "Szczegóły"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayrıntılar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2833,6 +3235,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klasa urządzenia: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cihaz sınıfı: %@"
           }
         },
         "zh-Hans" : {
@@ -2876,6 +3284,12 @@
             "value" : "Diagnostyka"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanılama"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2917,6 +3331,12 @@
             "value" : "Płyta %lld"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disk %lld"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2956,6 +3376,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pobieranie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirme"
           }
         },
         "zh-Hans" : {
@@ -3040,6 +3466,12 @@
             "value" : "Zmień kolejność"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sırayı düzenle"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3079,6 +3511,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osiem"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekiz"
           }
         },
         "zh-Hans" : {
@@ -3122,6 +3560,12 @@
             "value" : "Odcinki"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölümler"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3161,6 +3605,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodatki"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekstralar"
           }
         },
         "zh-Hans" : {
@@ -3204,6 +3654,12 @@
             "value" : "Ulubione"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriler"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3243,6 +3699,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtruj"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrele"
           }
         },
         "zh-Hans" : {
@@ -3286,6 +3748,12 @@
             "value" : "Filtr: %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtre: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3325,6 +3793,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtry"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtreler"
           }
         },
         "zh-Hans" : {
@@ -3368,6 +3842,12 @@
             "value" : "Znajdź napisy"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altyazı bul"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3407,6 +3887,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pięć"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beş"
           }
         },
         "zh-Hans" : {
@@ -3450,6 +3936,12 @@
             "value" : "Czcionka"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazı tipi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3489,6 +3981,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zapomnij"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unut"
           }
         },
         "zh-Hans" : {
@@ -3532,6 +4030,12 @@
             "value" : "Cztery"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dört"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3571,6 +4075,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gatunek"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tür"
           }
         },
         "zh-Hans" : {
@@ -3614,6 +4124,12 @@
             "value" : "Pobierz nowy kod"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni kod al"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3653,6 +4169,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wejdź na %@ na telefonie lub komputerze i wpisz ten kod albo zeskanuj kod QR."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefonunuzda ya da bilgisayarınızda %@ adresine gidip bu kodu yazın ya da QR kodunu tarayın."
           }
         },
         "zh-Hans" : {
@@ -3696,6 +4218,12 @@
             "value" : "Przejdź do albumu"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albüme git"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3735,6 +4263,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przejdź do strony"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfaya git"
           }
         },
         "zh-Hans" : {
@@ -3778,6 +4312,12 @@
             "value" : "Rozmiar siatki"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izgara boyutu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3817,6 +4357,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grupy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruplar"
           }
         },
         "zh-Hans" : {
@@ -3860,6 +4406,12 @@
             "value" : "Ma nazwę jednego z twoich serwerów, ale inny adres: otwórz go tylko, jeśli jest twój."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucularınızdan birinin adını taşıyor ama başka bir adreste: yalnızca sizinse açın."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3899,6 +4451,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ukryte"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizli"
           }
         },
         "zh-Hans" : {
@@ -3942,6 +4500,12 @@
             "value" : "Historia"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmiş"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3981,6 +4545,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strona główna"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ana sayfa"
           }
         },
         "zh-Hans" : {
@@ -4024,6 +4594,12 @@
             "value" : "Jak aplikacja Pley wygląda dla ciebie na tym urządzeniu. Każdy profil ma własny motyw."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley’in bu cihazda size nasıl göründüğü. Her profil kendi seçimini saklar."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4063,6 +4639,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "W użyciu"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanımda"
           }
         },
         "zh-Hans" : {
@@ -4106,6 +4688,12 @@
             "value" : "Ten program już się skończył."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sona erdi."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4145,6 +4733,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarza to, co znajdą te filtry, w miarę zmian w bibliotece."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kütüphane değiştikçe bu filtrelerin bulduklarını oynatır."
           }
         },
         "zh-Hans" : {
@@ -4278,6 +4872,24 @@
             }
           }
         },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tek bağlantısında izlenen:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bağlantısında izlenenler:"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -4331,6 +4943,12 @@
             "value" : "Przejdź do: %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ harfine atla"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4370,6 +4988,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Język"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dil"
           }
         },
         "zh-Hans" : {
@@ -4413,6 +5037,12 @@
             "value" : "Biblioteki"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kütüphaneler"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4452,6 +5082,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Biblioteka"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kütüphane"
           }
         },
         "zh-Hans" : {
@@ -4495,6 +5131,12 @@
             "value" : "Słuchaj"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinle"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4534,6 +5176,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Na żywo"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı"
           }
         },
         "zh-Hans" : {
@@ -4577,6 +5225,12 @@
             "value" : "TV na żywo"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı TV"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4616,6 +5270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się wczytać TV na żywo"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı TV yüklenemedi"
           }
         },
         "zh-Hans" : {
@@ -4659,6 +5319,12 @@
             "value" : "TV na żywo nie jest dostępna dla tego profilu. Administrator może ją udostępnić w aplikacji internetowej Pley, w Ustawieniach → TV na żywo."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı TV bu profile açık değil. Bir yönetici bunu Pley’in web uygulamasında Ayarlar → Canlı TV bölümünden açabilir."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4698,6 +5364,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wczytywanie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yükleniyor"
           }
         },
         "zh-Hans" : {
@@ -4741,6 +5413,12 @@
             "value" : "Wczytywanie…"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yükleniyor…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4780,6 +5458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zablokowany"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilitli"
           }
         },
         "zh-Hans" : {
@@ -4823,6 +5507,12 @@
             "value" : "Profil"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ben"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4862,6 +5552,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informacje o multimediach"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medya bilgisi"
           }
         },
         "zh-Hans" : {
@@ -4905,6 +5601,12 @@
             "value" : "Więcej"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4944,6 +5646,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Podobne tytuły"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benzerleri"
           }
         },
         "zh-Hans" : {
@@ -4987,6 +5695,12 @@
             "value" : "Więcej grup"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer gruplar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5026,6 +5740,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przenieś"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taşı"
           }
         },
         "zh-Hans" : {
@@ -5069,6 +5789,12 @@
             "value" : "Przesuń w dół"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aşağı taşı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5108,6 +5834,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przesuń w górę"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarı taşı"
           }
         },
         "zh-Hans" : {
@@ -5151,6 +5883,12 @@
             "value" : "Przesuń w górę lub w dół, a potem naciśnij środek pilota"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarı ya da aşağı taşıyın, sonra Seç düğmesine basın"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5190,6 +5928,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filmy i seriale"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmler ve diziler"
           }
         },
         "zh-Hans" : {
@@ -5233,6 +5977,12 @@
             "value" : "Filmy, seriale, osoby i muzyka"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmler, diziler, kişiler ve müzik"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5272,6 +6022,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muzyka"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Müzik"
           }
         },
         "zh-Hans" : {
@@ -5315,6 +6071,12 @@
             "value" : "Biblioteki muzyczne"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Müzik kütüphaneleri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5354,6 +6116,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wymaga hasła"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parolası gerekiyor"
           }
         },
         "zh-Hans" : {
@@ -5397,6 +6165,12 @@
             "value" : "Premiera"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5436,6 +6210,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nowa playlista"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni çalma listesi"
           }
         },
         "zh-Hans" : {
@@ -5479,6 +6259,12 @@
             "value" : "Tytuł nowej playlisty"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni çalma listesinin adı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5518,6 +6304,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Następny"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki"
           }
         },
         "zh-Hans" : {
@@ -5561,6 +6353,12 @@
             "value" : "Następnie %@ · %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradaki %@ · %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5600,6 +6398,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dziewięć"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokuz"
           }
         },
         "zh-Hans" : {
@@ -5643,6 +6447,12 @@
             "value" : "Nie ma jeszcze albumów."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz albüm yok."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5682,6 +6492,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie ma jeszcze kanałów. Pojawią się tutaj, gdy administrator doda dostawcę IPTV w aplikacji internetowej Pley."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz kanal yok. Bir yönetici Pley’in web uygulamasında bir IPTV sağlayıcısı eklediğinde kanallar burada görünür."
           }
         },
         "zh-Hans" : {
@@ -5725,6 +6541,12 @@
             "value" : "Nie ma jeszcze odcinków."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz bölüm yok."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5764,6 +6586,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak programu TV dla tego kanału"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kanalın yayın akışı yok"
           }
         },
         "zh-Hans" : {
@@ -5807,6 +6635,12 @@
             "value" : "Brak informacji o tej porze"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu saat için bilgi yok"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5846,6 +6680,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie znaleziono serwerów w tej sieci. Włącz Bonjour w ustawieniach serwera (Ustawienia → Sieć) albo dodaj go po adresie."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ağda sunucu bulunamadı. Sunucunun Ayarlar → Ağ bölümünden Bonjour’u açın ya da sunucuyu adresiyle ekleyin."
           }
         },
         "zh-Hans" : {
@@ -5889,6 +6729,12 @@
             "value" : "Nie ma jeszcze utworów."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz parça yok."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5928,6 +6774,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak oceny"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puanlanmadı"
           }
         },
         "zh-Hans" : {
@@ -5971,6 +6823,12 @@
             "value" : "Nieobejrzane"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzlenmedi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6010,6 +6868,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teraz nic w programie TV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu an yayın akışında bir şey yok"
           }
         },
         "zh-Hans" : {
@@ -6053,6 +6917,12 @@
             "value" : "Nic nie jest odtwarzane"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiçbir şey çalmıyor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6092,6 +6962,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "W twoich bibliotekach nie ma tytułów tej osoby."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kütüphanelerinizde bu kişiye ait bir şey yok."
           }
         },
         "zh-Hans" : {
@@ -6135,6 +7011,12 @@
             "value" : "Na razie nie ma tu nic do odtworzenia."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burada henüz oynatılacak bir şey yok."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6174,6 +7056,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teraz odtwarzane"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi çalıyor"
           }
         },
         "zh-Hans" : {
@@ -6217,6 +7105,12 @@
             "value" : "OK"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamam"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6256,6 +7150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wyłączone"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalı"
           }
         },
         "zh-Hans" : {
@@ -6299,6 +7199,12 @@
             "value" : "Włączone"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6338,6 +7244,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teraz w TV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu an yayında"
           }
         },
         "zh-Hans" : {
@@ -6381,6 +7293,12 @@
             "value" : "W tej sieci"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ağda"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6420,6 +7338,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jeden"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir"
           }
         },
         "zh-Hans" : {
@@ -6463,6 +7387,12 @@
             "value" : "Otwórz"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aç"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6502,6 +7432,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwórz %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aç: %@"
           }
         },
         "zh-Hans" : {
@@ -6545,6 +7481,12 @@
             "value" : "Otwiera stronę"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfasını açar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6584,6 +7526,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwiera stronę. Przytrzymaj, aby usunąć."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfasını açar. Kaldırmak için basılı tutun."
           }
         },
         "zh-Hans" : {
@@ -6627,6 +7575,12 @@
             "value" : "Otwiera stronę wykonawcy"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sanatçıyı açar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6666,6 +7620,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwiera kolekcję"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koleksiyonu açar"
           }
         },
         "zh-Hans" : {
@@ -6709,6 +7669,12 @@
             "value" : "Otwiera stronę osoby"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfasını açar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6748,6 +7714,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwiera kolekcję z tej biblioteki"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kütüphanenin koleksiyonunu açar"
           }
         },
         "zh-Hans" : {
@@ -6791,6 +7763,12 @@
             "value" : "Inne kanały"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer kanallar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6830,6 +7808,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kod PIN"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN"
           }
         },
         "zh-Hans" : {
@@ -6873,6 +7857,12 @@
             "value" : "Należy do"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dahil olduğu koleksiyonlar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6912,6 +7902,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Należy do: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koleksiyon: %@"
           }
         },
         "zh-Hans" : {
@@ -6955,6 +7951,12 @@
             "value" : "Pauza"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklat"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6994,6 +7996,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wstrzymuje"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklatır"
           }
         },
         "zh-Hans" : {
@@ -7037,6 +8045,12 @@
             "value" : "Odtwórz"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynat"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7076,6 +8090,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwórz od tego miejsca"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buradan oynat"
           }
         },
         "zh-Hans" : {
@@ -7119,6 +8139,12 @@
             "value" : "Odtwórz od początku"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baştan oynat"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7158,6 +8184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatycznie odtwarzaj następny odcinek"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki bölümü otomatik oynat"
           }
         },
         "zh-Hans" : {
@@ -7201,6 +8233,12 @@
             "value" : "Odtwarzanie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatma"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7240,6 +8278,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzany"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatılıyor"
           }
         },
         "zh-Hans" : {
@@ -7283,6 +8327,12 @@
             "value" : "Playlisty"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalma listeleri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7322,6 +8372,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zawartość"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İçerik"
           }
         },
         "zh-Hans" : {
@@ -7365,6 +8421,12 @@
             "value" : "Odtwarza"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatır"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7404,6 +8466,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wznawia odtwarzanie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam ettirir"
           }
         },
         "zh-Hans" : {
@@ -7447,6 +8515,12 @@
             "value" : "Odtwarza album od tego utworu"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albümü bu parçadan çalar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7486,6 +8560,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zawartość: Filmy i seriale"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatır: Filmler ve diziler"
           }
         },
         "zh-Hans" : {
@@ -7529,6 +8609,12 @@
             "value" : "Zawartość: Muzyka"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatır: Müzik"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7568,6 +8654,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pley nie widzi twojej sieci lokalnej"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley yerel ağınızı göremiyor"
           }
         },
         "zh-Hans" : {
@@ -7611,6 +8703,12 @@
             "value" : "Położenie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konum"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7650,6 +8748,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poprzedni"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki"
           }
         },
         "zh-Hans" : {
@@ -7693,6 +8797,12 @@
             "value" : "Kod QR, aby zezwolić aplikacji Pley na dostęp"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley’e izin vermek için QR kodu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7732,6 +8842,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jakość"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalite"
           }
         },
         "zh-Hans" : {
@@ -7775,6 +8891,12 @@
             "value" : "Oceń"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puan ver"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7814,6 +8936,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ostatnie wyszukiwania"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son aramalar"
           }
         },
         "zh-Hans" : {
@@ -7857,6 +8985,12 @@
             "value" : "Ostatnio odtwarzane"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son çalınanlar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7896,6 +9030,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ostatnio oglądane"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son izlenenler"
           }
         },
         "zh-Hans" : {
@@ -7939,6 +9079,12 @@
             "value" : "Odśwież"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden yükle"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7978,6 +9124,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldır"
           }
         },
         "zh-Hans" : {
@@ -8021,6 +9173,12 @@
             "value" : "Usuń z historii"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmişten kaldır"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8060,6 +9218,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń z Mojej listy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listemden kaldır"
           }
         },
         "zh-Hans" : {
@@ -8103,6 +9267,12 @@
             "value" : "Usuń z ulubionych"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorilerden kaldır"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8142,6 +9312,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zmień nazwę"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden adlandır"
           }
         },
         "zh-Hans" : {
@@ -8185,6 +9361,12 @@
             "value" : "Zmień nazwę playlisty"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalma listesini yeniden adlandır"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8224,6 +9406,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prośby"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstekler"
           }
         },
         "zh-Hans" : {
@@ -8308,6 +9496,12 @@
             "value" : "Taki sam jak język dźwięku"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses diliyle aynı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8347,6 +9541,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zapisz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydet"
           }
         },
         "zh-Hans" : {
@@ -8390,6 +9590,12 @@
             "value" : "Zapisz jako inteligentną playlistę"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akıllı çalma listesi olarak kaydet"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8429,6 +9635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Szukaj"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ara"
           }
         },
         "zh-Hans" : {
@@ -8472,6 +9684,12 @@
             "value" : "Wyszukiwanie nie powiodło się. %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arama başarısız oldu. %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8511,6 +9729,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Szukaj filmów, seriali, osób i muzyki."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film, dizi, kişi ve müzik arayın."
           }
         },
         "zh-Hans" : {
@@ -8554,6 +9778,12 @@
             "value" : "Ponownie wyszukuje"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden arar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8593,6 +9823,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wyszukiwanie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aranıyor"
           }
         },
         "zh-Hans" : {
@@ -8636,6 +9872,12 @@
             "value" : "Wyszukiwanie…"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aranıyor…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8675,6 +9917,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pokaż wszystko"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü gör"
           }
         },
         "zh-Hans" : {
@@ -8718,6 +9966,12 @@
             "value" : "Pokaż wszystko, %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü gör, %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8757,6 +10011,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwery"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucular"
           }
         },
         "zh-Hans" : {
@@ -8800,6 +10060,12 @@
             "value" : "Ustawienia"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8839,6 +10105,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Siedem"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedi"
           }
         },
         "zh-Hans" : {
@@ -8882,6 +10154,12 @@
             "value" : "Pokaż"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göster"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8921,6 +10199,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pokaż więcej"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha fazla göster"
           }
         },
         "zh-Hans" : {
@@ -8964,6 +10248,12 @@
             "value" : "Widoczne"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gösteriliyor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9003,6 +10293,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pokazuje dostępne działania"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onunla neler yapılabileceğini gösterir"
           }
         },
         "zh-Hans" : {
@@ -9046,6 +10342,12 @@
             "value" : "Losowo"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karıştır"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9085,6 +10387,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Logowanie: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sunucusunda oturum aç"
           }
         },
         "zh-Hans" : {
@@ -9128,6 +10436,12 @@
             "value" : "Wyloguj się"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumu kapat"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9167,6 +10481,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wylogować się z serwera %@?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oturumu kapatılsın mı?"
           }
         },
         "zh-Hans" : {
@@ -9210,6 +10530,12 @@
             "value" : "Sześć"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9249,6 +10575,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rozmiar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boyut"
           }
         },
         "zh-Hans" : {
@@ -9292,6 +10624,12 @@
             "value" : "Inteligentna"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akıllı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9331,6 +10669,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sortuj"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sırala"
           }
         },
         "zh-Hans" : {
@@ -9374,6 +10718,12 @@
             "value" : "Sortuj według"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıralama ölçütü"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9413,6 +10763,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sortuj: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sırala: %@"
           }
         },
         "zh-Hans" : {
@@ -9456,6 +10812,12 @@
             "value" : "Tylko dźwięk"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca ses"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9495,6 +10857,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Język napisów"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altyazı dili"
           }
         },
         "zh-Hans" : {
@@ -9538,6 +10906,12 @@
             "value" : "Napisy"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altyazılar"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9577,6 +10951,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zmień profil"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil değiştir"
           }
         },
         "zh-Hans" : {
@@ -9620,6 +11000,12 @@
             "value" : "Przełącza na inną bibliotekę"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başka bir kütüphaneye geçer"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9659,6 +11045,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„Jak w systemie” używa stylu napisów z Ustawień Apple TV → Dostępność → Napisy i napisy kodowane. Położenie zmienia tylko napisy tekstowe."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem, Apple TV’nin Ayarlar → Erişilebilirlik → Altyazılar ve Açıklamalar bölümündeki altyazı stilinizi kullanır. Konum yalnızca metin altyazılarını taşır."
           }
         },
         "zh-Hans" : {
@@ -9702,6 +11094,12 @@
             "value" : "Kanał"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanal"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9741,6 +11139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kod wygaśnie za %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kodun kalan süresi: %@."
           }
         },
         "zh-Hans" : {
@@ -9784,6 +11188,12 @@
             "value" : "Domyślny z pliku"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyanın varsayılanı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9823,6 +11233,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Program TV nie podaje nic więcej."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayın akışında bununla ilgili başka bilgi yok."
           }
         },
         "zh-Hans" : {
@@ -9866,6 +11282,12 @@
             "value" : "Tytuły z playlisty pozostaną w twoich bibliotekach."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İçindekiler kütüphanelerinizde kalır."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9905,6 +11327,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Motyw"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
           }
         },
         "zh-Hans" : {
@@ -9948,6 +11376,12 @@
             "value" : "Trzy"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üç"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9987,6 +11421,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format godziny"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat biçimi"
           }
         },
         "zh-Hans" : {
@@ -10030,6 +11470,12 @@
             "value" : "Tytuł"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ad"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10069,6 +11515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aby znaleźć serwery w domu, zezwól aplikacji Pley w Ustawieniach → Prywatność → Sieć lokalna. Serwery można nadal dodawać po adresie."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evdeki sunucuları bulmak için Ayarlar → Gizlilik → Yerel Ağ bölümünden Pley’e izin verin. Sunucular yine de adresleriyle eklenebilir."
           }
         },
         "zh-Hans" : {
@@ -10112,6 +11564,12 @@
             "value" : "Zwiastun"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragman"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10151,6 +11609,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spróbuj ponownie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar dene"
           }
         },
         "zh-Hans" : {
@@ -10194,6 +11658,12 @@
             "value" : "Spróbuj ponownie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar dene"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10233,6 +11703,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przełącz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanala geç"
           }
         },
         "zh-Hans" : {
@@ -10276,6 +11752,12 @@
             "value" : "Dostrajanie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanal açılıyor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10315,6 +11797,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dostrajanie…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanal açılıyor…"
           }
         },
         "zh-Hans" : {
@@ -10358,6 +11846,12 @@
             "value" : "Dwa"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İki"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10397,6 +11891,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cofnij"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri al"
           }
         },
         "zh-Hans" : {
@@ -10440,6 +11940,12 @@
             "value" : "Cofnij usunięcie"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldırmayı geri al"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10479,6 +11985,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nieobejrzane"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzlenmedi"
           }
         },
         "zh-Hans" : {
@@ -10522,6 +12034,12 @@
             "value" : "Przesuwaj w górę i w dół, aby zmienić kanał. Naciśnij środek pilota, aby zobaczyć więcej."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarı ve aşağı kanal değiştirir. Seç daha fazlasını gösterir."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10561,6 +12079,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Następne"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradaki"
           }
         },
         "zh-Hans" : {
@@ -10604,6 +12128,12 @@
             "value" : "Użyj kolejności serwera"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucunun sırasını kullan"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10643,6 +12173,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Użyj kolejności bibliotek z serwera"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucunun kütüphane sırasını kullan"
           }
         },
         "zh-Hans" : {
@@ -10686,6 +12222,12 @@
             "value" : "Wersja"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürüm"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10725,6 +12267,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wideo"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
           }
         },
         "zh-Hans" : {
@@ -10768,6 +12316,12 @@
             "value" : "Widok"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görünüm"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10807,6 +12361,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oczekiwanie na twoją zgodę…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin vermeniz bekleniyor…"
           }
         },
         "zh-Hans" : {
@@ -10850,6 +12410,12 @@
             "value" : "Oglądaj tutaj"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunun yerine burada izle"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10889,6 +12455,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oglądaj teraz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi izle"
           }
         },
         "zh-Hans" : {
@@ -10932,6 +12504,12 @@
             "value" : "Obejrzane"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzlendi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10971,6 +12549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Język aplikacji Pley dla ciebie, na każdym urządzeniu, na którym się logujesz. „Automatycznie” to język danego urządzenia."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum açtığınız her cihazda Pley’in sizin için kullandığı dil. Otomatik, her cihazın dilini izler."
           }
         },
         "zh-Hans" : {
@@ -11014,6 +12598,12 @@
             "value" : "Język aplikacji Pley na tym urządzeniu."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley’in bu cihazdaki dili."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11053,6 +12643,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Co aplikacja Pley wysyła z każdym żądaniem odtwarzania"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley’in her oynatma isteğiyle gönderdikleri"
           }
         },
         "zh-Hans" : {
@@ -11096,6 +12692,12 @@
             "value" : "Kto ogląda?"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kim izliyor?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11135,6 +12737,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rok"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yıl"
           }
         },
         "zh-Hans" : {
@@ -11178,6 +12786,12 @@
             "value" : "Twoja ocena"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puanınız"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11217,6 +12831,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Twoje serwery"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucularınız"
           }
         },
         "zh-Hans" : {
@@ -11260,6 +12880,12 @@
             "value" : "Zero"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıfır"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11299,6 +12925,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "jako %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rolünde"
           }
         },
         "zh-Hans" : {
@@ -11348,6 +12980,12 @@
             "value" : "Zapisz jako…"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akıllı liste olarak kaydet"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11393,6 +13031,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sil"
           }
         },
         "zh-Hans" : {
@@ -11442,6 +13086,12 @@
             "value" : "Wyłączone"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalı"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11483,6 +13133,12 @@
             "value" : "bez nazwy"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11522,6 +13178,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bez nazwy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu sunucu"
           }
         },
         "zh-Hans" : {

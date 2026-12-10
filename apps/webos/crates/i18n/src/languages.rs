@@ -12,14 +12,23 @@ pub enum Language {
     Es,
     De,
     Pl,
+    Tr,
     ZhCn,
     ZhTw,
 }
 
 impl Language {
     /// Every language, English first: the fallback.
-    pub const ALL: [Language; 7] =
-        [Language::En, Language::Fr, Language::Es, Language::De, Language::Pl, Language::ZhCn, Language::ZhTw];
+    pub const ALL: [Language; 8] = [
+        Language::En,
+        Language::Fr,
+        Language::Es,
+        Language::De,
+        Language::Pl,
+        Language::Tr,
+        Language::ZhCn,
+        Language::ZhTw,
+    ];
 
     /// Its code, as the server and `Accept-Language` write it: "fr", "zh-CN".
     pub const fn code(self) -> &'static str {
@@ -29,6 +38,7 @@ impl Language {
             Language::Es => "es",
             Language::De => "de",
             Language::Pl => "pl",
+            Language::Tr => "tr",
             Language::ZhCn => "zh-CN",
             Language::ZhTw => "zh-TW",
         }
@@ -42,6 +52,7 @@ impl Language {
             Language::Es => "Español",
             Language::De => "Deutsch",
             Language::Pl => "Polski",
+            Language::Tr => "Türkçe",
             Language::ZhCn => "简体中文",
             Language::ZhTw => "繁體中文",
         }
@@ -55,6 +66,7 @@ impl Language {
             Language::Es => "ES",
             Language::De => "DE",
             Language::Pl => "PL",
+            Language::Tr => "TR",
             Language::ZhCn => "简",
             Language::ZhTw => "繁",
         }
@@ -70,8 +82,9 @@ impl Language {
             2 => Language::Es,
             3 => Language::De,
             4 => Language::Pl,
-            5 => Language::ZhCn,
-            6 => Language::ZhTw,
+            5 => Language::Tr,
+            6 => Language::ZhCn,
+            7 => Language::ZhTw,
             _ => Language::En,
         }
     }

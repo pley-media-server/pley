@@ -8,6 +8,22 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-10
+
+### Added
+
+- The app is in Turkish too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Turkish way.
+
+### Fixed
+
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+- Home's hero no longer shows time left for a track heard to its end and
+  played again part way; it plays from the start.
+
+## [0.1.19] - 2026-12-09
+
 ### Fixed
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
@@ -827,7 +843,9 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28

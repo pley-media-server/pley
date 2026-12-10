@@ -161,5 +161,8 @@ class LiveDetailsTest {
         assertEquals("Interlaced-Video wird in Vollbilder umgewandelt.", why("de", NotAsSent.Interlaced))
         assertEquals("Dieses Gerät spielt kein Video im Format HEVC 10 Bit ab.", why("de", NotAsSent.Video))
         assertEquals("Dieses Gerät spielt kein Audio im Format EAC3 ab.", why("de", NotAsSent.Audio))
+        assertEquals("Geçmeli video, aşamalı videoya dönüştürülür.", why("tr", NotAsSent.Interlaced))
+        assertEquals("Bu cihaz HEVC 10 bit video oynatamıyor.", why("tr", NotAsSent.Video))
+        assertEquals("Bu cihaz EAC3 ses oynatamıyor.", why("tr", NotAsSent.Audio))
     }
 }

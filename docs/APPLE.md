@@ -374,8 +374,8 @@ behind it.
   - **Language** (first on iPhone and iPad, the General tab on the Mac,
     under the profile on Apple TV): the account's language, Automatic
     ("Automatic (Français)": the language it stands for here, named in
-    itself) or English, Français, Español, Deutsch, Polski, 简体中文,
-    繁體中文, saved on the server for every device it signs in on
+    itself) or English, Français, Español, Deutsch, Polski, Türkçe,
+    简体中文, 繁體中文, saved on the server for every device it signs in on
     ([Languages](#languages)).
   - **Date format** and **Time format** (right after Language): how dates
     and times are written on this device, apart from the language, each
@@ -2204,8 +2204,8 @@ another drops it.
 
 ## Languages
 
-Pley for Apple is in English, French, Spanish, German, Polish, and
-Simplified and Traditional Chinese, as the web app and the Android app are, and
+Pley for Apple is in English, French, Spanish, German, Polish, Turkish,
+and Simplified and Traditional Chinese, as the web app and the Android app are, and
 says a thing the way they do. Apple's catalogs name the two Chineses `zh-Hans`
 and `zh-Hant`; the account's language goes to the server as `zh-CN` and
 `zh-TW`.
@@ -2256,7 +2256,7 @@ them the next time they open.
 `packages/tv/test/fixtures/date-format.json`.
 
 The globe, before signing in, shows the language by its short mark ("EN",
-"FR", "ES", "DE", "PL", "简", "繁"), small and out of the way: at the top left of
+"FR", "ES", "DE", "PL", "TR", "简", "繁"), small and out of the way: at the top left of
 the servers and the sign-in on iPhone and iPad, in the toolbar on the Mac;
 on Apple TV at the bottom right of the servers, on Add a server's line,
 and at the top right of the code screen, on its title's line. Its menu
@@ -2272,13 +2272,14 @@ language.
 How it works:
 
 - **Words** are in String Catalogs (`Localizable.xcstrings`), English the
-  source and the key, with French, Spanish, German, Polish and both
-  Chineses: one for each app target (`Pley/`, `tvOS/`, `TopShelf/`) and one
+  source and the key, with French, Spanish, German, Polish, Turkish and
+  both Chineses: one for each app target (`Pley/`, `tvOS/`, `TopShelf/`) and one
   for each PleyKit module with words, which `Package.swift` processes and its code
   finds in `Bundle.module`. Counts use the catalogs' plural variations:
   French and Spanish have `one`, `many` and `other`; Chinese has only
   `other`; Polish has `one`, `few` (2–4, 22–24…), `many` (5–21, 25–31…)
-  and `other` (fractions); German has `one` and `other`, as English does.
+  and `other` (fractions); German and Turkish have `one` and `other`, as
+  English does.
 - **The language shown** is decided by `AppModel` (`language`, `locale`)
   with `Language.pick`'s order, tested against the Samsung apps' and the
   Android app's fixture (`packages/tv/test/fixtures/language.json`), and
@@ -2304,10 +2305,10 @@ How it works:
   and a separator, are `Text(verbatim:)`, so they aren't catalog keys.
 - **Top Shelf** reads the language the app saved with its row.
 - **The check**, `scripts/check-strings.py`, fails on a catalog entry
-  without its French, Spanish, German, Polish or Chinese, a missing plural
-  form (the forms each language needs: `one`, `many`, `other` for French
-  and Spanish, only `other` for Chinese, `one`, `few`, `many`, `other` for
-  Polish, `one` and `other` for German),
+  without its French, Spanish, German, Polish, Turkish or Chinese, a
+  missing plural form (the forms each language needs: `one`, `many`,
+  `other` for French and Spanish, only `other` for Chinese, `one`, `few`,
+  `many`, `other` for Polish, `one` and `other` for German and Turkish),
   placeholders that differ from the English, or a stale entry; given the
   three app builds, also on a word in the code that no catalog has, or a
   catalog key no code uses ([Building and testing](#building-and-testing)).
@@ -2395,10 +2396,11 @@ the three apps and their UI tests, unsigned, for every change to
 simulators for a long time ([UI tests](#ui-tests)).
 
 The String Catalogs are checked by `scripts/check-strings.py`: every key
-has a French, a Spanish, a Simplified and a Traditional Chinese, a Polish
-and a German translation, every plural form each language needs (`one`,
-`many`, `other` for French and Spanish, only `other` for Chinese, `one`,
-`few`, `many`, `other` for Polish, `one` and `other` for German) and the
+has a French, a Spanish, a Simplified and a Traditional Chinese, a Polish,
+a German and a Turkish translation, every plural form each language needs
+(`one`, `many`, `other` for French and Spanish, only `other` for Chinese,
+`one`, `few`, `many`, `other` for Polish, `one` and `other` for German and
+Turkish) and the
 same placeholders as the English, and no entry is stale. Given the derived
 data of the three app builds, it also compares the catalogs with the
 strings the compiler found in the code, so a word without its translation,

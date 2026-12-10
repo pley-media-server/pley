@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.pley" name="Pley" version="0.1.16" provider-name="the Pley authors">
+<addon id="plugin.video.pley" name="Pley" version="0.1.18" provider-name="the Pley authors">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
   </requires>
@@ -33,6 +33,9 @@
     <summary lang="de_DE">Filme, Serien, Musik und Hörbücher von deinem Pley-Server</summary>
     <description lang="de_DE">Stöbere in allem, was auf deinem Pley-Server ist, und spiel es ab: Weiterschauen, Meine Liste, jede Mediathek, Suche und Playlists. Filme und Serien, die er noch nicht hat, kannst du anfragen. Pley spielt Dateien unverändert ab, wann immer Kodi es kann, und wandelt den Rest auf dem Server um. Melde dich mit einem Code an, der auf dem Bildschirm erscheint und den du auf der Verbindungsseite deines Servers eingibst.[CR][CR]Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.</description>
     <disclaimer lang="de_DE">Pley ist weder mit Plex Inc. noch mit Team Kodi verbunden.</disclaimer>
+    <summary lang="tr_TR">Pley sunucunuzdaki filmler, diziler, müzik ve sesli kitaplar</summary>
+    <description lang="tr_TR">Pley sunucunuzda ne varsa göz atın ve oynatın: İzlemeye devam et, Listem, her kütüphane, arama ve çalma listeleri. Sunucuda henüz olmayan filmleri ve dizileri de isteyebilirsiniz. Pley, Kodi’nin oynatabildiği her dosyayı olduğu gibi oynatır, gerisini sunucuda dönüştürür. Ekranda gösterilen bir kodu sunucunuzun bağlantı sayfasına girerek oturum açın.[CR][CR]Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.</description>
+    <disclaimer lang="tr_TR">Pley’in Plex Inc. veya Team Kodi ile bir bağlantısı yoktur.</disclaimer>
     <platform>all</platform>
     <license>GPL-2.0-or-later AND ISC AND MIT</license>
     <source>https://github.com/pley-media-server/pley</source>
@@ -42,13 +45,9 @@
       <fanart>resources/fanart.jpg</fanart>
     </assets>
     <!-- The version's CHANGELOG entries (scripts/release.mjs writes them). -->
-    <news>0.1.16 (2026-12-06)
+    <news>0.1.18 (2026-12-10)
 Added:
 
-- German, with dates, numbers and counts written the German way.
-
-Changed:
-
-- Times and English dates follow Kodi's Regional settings.</news>
+- Turkish, with dates, numbers and counts written the Turkish way, and capitals with Turkish's dotted İ.</news>
   </extension>
 </addon>

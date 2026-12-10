@@ -201,9 +201,12 @@ Or, from a release folder you already built:
 `scripts\build-installer.ps1 -Release dist\pley-server-<version>-windows-x86_64`.
 
 - **`-Ffmpeg <bin folder>`** picks the FFmpeg build to carry (default: the
-  one on `PATH`, following WinGet's link). Setup takes its DLLs and, from
+  release folder's own `ffmpeg\bin`, else the one on `PATH`, following
+  WinGet's link). Setup takes its DLLs and, from
   beside `bin`, its `LICENSE*`, `README.txt` and `source\` (a patched build's
-  patch and script, which the GPL requires). Releases use pley-ffmpeg's
+  patch and script, which the GPL requires). `scripts\build.ps1 -Ffmpeg`
+  puts the same in the release folder's `ffmpeg\`, and so in its `.zip`;
+  releases build the installer from that folder. Releases use pley-ffmpeg's
   Windows build, which comes as such a folder: the FFmpeg workflow
   publishes it from `deploy/ffmpeg/Dockerfile.windows`, and the release
   takes the one for the recipe it is made from

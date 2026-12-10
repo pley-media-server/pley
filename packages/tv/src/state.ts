@@ -11,6 +11,7 @@ import { xhrTransport, type Transport } from "./net/transport";
 import type { Platform, PlayerChoice, Probe } from "./platform";
 import { CAST_SWITCH_WAIT_MS, receiverQuery } from "./player/cast";
 import { Reporter } from "./player/reporter";
+import { RETIRED_SEEK_MEMORY_KEY } from "./player/seekmemory";
 import { isSummary, newsKeys, newsText, readyNews, readyText, statusFromRequest, titleKey } from "./requests";
 import type { SubtitleFont, SubtitlePosition } from "./subs/style";
 import { OffsetStore } from "./subs/sync";
@@ -331,6 +332,8 @@ export class AppState {
     this.settings.value = { ...DEFAULT_SETTINGS, ...kept, dateFormat: dateFormatOf(kept.dateFormat), timeFormat: timeFormatOf(kept.timeFormat) };
     setRegion(() => this.platform.region?.());
     setDateTimeFormats(this.settings.value.dateFormat, this.settings.value.timeFormat);
+    // Seek refusals learned under rules since changed: learned again.
+    this.store.remove(RETIRED_SEEK_MEMORY_KEY);
     const server = this.store.get(SERVER_KEY);
     if (server) {
       // Kept for the server in use before they were kept per server.

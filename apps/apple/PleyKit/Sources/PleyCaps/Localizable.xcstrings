@@ -28,6 +28,12 @@
             "value" : "%@ (poziom %@)"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (seviye %@)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ nie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hayır"
           }
         },
         "zh-Hans" : {
@@ -110,6 +122,12 @@
             "value" : "%@ tak"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ evet"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -146,6 +164,12 @@
           }
         },
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bit"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ bit"
@@ -192,6 +216,12 @@
             "value" : "%@: %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -231,6 +261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dekodery dźwięku: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses kod çözücüleri: %@"
           }
         },
         "zh-Hans" : {
@@ -359,6 +395,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Wyjście audio: %@, %lld kanału"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses çıkışı: %@, %lld kanal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses çıkışı: %@, %lld kanal"
                 }
               }
             }
@@ -507,6 +561,24 @@
             }
           }
         },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses çıkışı: %@, %lld kanal, uzamsal ses"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses çıkışı: %@, %lld kanal, uzamsal ses"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -560,6 +632,12 @@
             "value" : "Urządzenie: %@, %@ (symulator), poziom %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cihaz: %@, %@ (simülatör), seviye %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -599,6 +677,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Urządzenie: %@, %@, poziom %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cihaz: %@, %@, seviye %@"
           }
         },
         "zh-Hans" : {
@@ -642,6 +726,12 @@
             "value" : "Profile Dolby Vision: %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Vision profilleri: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -683,6 +773,12 @@
             "value" : "HDR odtwarzane bez zmian: %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olduğu gibi oynatılan HDR: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -719,6 +815,12 @@
           }
         },
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR: %@"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "HDR: %@"
@@ -765,6 +867,12 @@
             "value" : "Dekodowanie sprzętowe: %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donanımla kod çözme: %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -806,6 +914,12 @@
             "value" : "Brak dekodera wideo"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video kod çözücü yok"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -842,6 +956,12 @@
           }
         },
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: %@, %@ Hz"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ekran: %@, %@ Hz"
@@ -888,6 +1008,12 @@
             "value" : "Ekran: %@, %@ Hz, włączone „Dopasuj zawartość”"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: %@, %@ Hz, İçeriğe Uy açık"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -927,6 +1053,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ekran: nieznany"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: bilinmiyor"
           }
         },
         "zh-Hans" : {
@@ -970,6 +1102,12 @@
             "value" : "dowolny profil"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "herhangi bir profil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1009,6 +1147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dostępne"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uygun"
           }
         },
         "zh-Hans" : {
@@ -1052,6 +1196,12 @@
             "value" : "zapas jasności %@×"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boşluk payı %@×"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1091,6 +1241,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "poziom %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seviye %@"
           }
         },
         "zh-Hans" : {
@@ -1134,6 +1290,12 @@
             "value" : "tryby %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modlar %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1173,6 +1335,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "brak"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yok"
           }
         },
         "zh-Hans" : {
@@ -1216,6 +1384,12 @@
             "value" : "nie podano"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "belirtilmemiş"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1255,6 +1429,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "niedostępne"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uygun değil"
           }
         },
         "zh-Hans" : {
@@ -1298,6 +1478,12 @@
             "value" : "nieznany"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bilinmiyor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1339,6 +1525,12 @@
             "value" : "do %@"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en fazla %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1378,6 +1570,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "do %@ przy %@ kl./s"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en fazla %@, %@ fps"
           }
         },
         "zh-Hans" : {
