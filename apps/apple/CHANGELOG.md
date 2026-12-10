@@ -250,3 +250,5 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   actors, and a crew member without a named role is called 工作人员/工作人員.
 - Live TV's group search finds a name with a dotted İ ("türkiye" finds
   "TÜRKİYE").
+- On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
+  not "晚上9:05".
