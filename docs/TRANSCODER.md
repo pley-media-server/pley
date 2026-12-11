@@ -1779,11 +1779,10 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
     libplacebo's process fails before its first segment too, it no longer
     does: an encoder, a decoder or a file that fails every way isn't
     OpenCL's doing, which matters where every HDR10 job starts there.
-    Each such playback counts for half an hour (its renditions count
-    once); while three do, none goes there, so until the first of them is
-    half an hour old. A job that tried it first starts 0.6 to 1 second later
-    (on an Iris Xe, OpenCL made to fail on real jobs after its start-up
-    test passed).
+    Each such playback counts while its job goes on and up to half an hour
+    after (its renditions count once); while three do, none goes there. A
+    job that tried it first starts up to 0.8 second later (on an Iris Xe,
+    OpenCL made to fail on real jobs after its start-up test passed).
   - On an Iris Xe, a 4K60 profile 8.1 clip made 1080p goes at 330 to 350
     frames a second (5.5 to 5.9 times real time), a fifth of a core's work
     at real time, and a profile 5 one the same, where libplacebo makes 70
