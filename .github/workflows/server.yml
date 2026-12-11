@@ -115,6 +115,51 @@ env:
 
 # Actions are pinned to commits.
 jobs:
+  # What a pull request changes. The packaging checks, around stand-ins for
+  # the programs, and the Windows FFmpeg build run only for one that changes
+  # what they're made from; the Docker image is built for arm64 too only for
+  # one that changes what only its build reads, since the Rust jobs build its
+  # code on arm64 already. On master, by hand and in a release, all of them
+  # run.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docker-arches: ${{ steps.changes.outputs.docker-arches }}
+      windows-installer: ${{ steps.changes.outputs.windows-installer }}
+      windows-ffmpeg: ${{ steps.changes.outputs.windows-ffmpeg }}
+      synology: ${{ steps.changes.outputs.synology }}
+      macos-app: ${{ steps.changes.outputs.macos-app }}
+    steps:
+      # The merge commit and its first parent, the base it merges into.
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # grep reads all of its input: with pipefail, -q could fail the writer.
+          changed() {
+            [ "$EVENT" != pull_request ] ||
+              git diff --name-only HEAD^1 HEAD | grep -E "^(\.github/workflows/server\.yml\$|$1)" >/dev/null
+          }
+          if changed 'deploy/(docker|ffmpeg)/|\.dockerignore$|Cargo\.lock$'; then
+            echo 'docker-arches=[{"arch":"amd64","os":"ubuntu-latest"},{"arch":"arm64","os":"ubuntu-24.04-arm"}]'
+          else
+            echo 'docker-arches=[{"arch":"amd64","os":"ubuntu-latest"}]'
+          fi >> "$GITHUB_OUTPUT"
+          {
+            echo "windows-installer=$(changed 'deploy/windows/|scripts/build-installer\.ps1$|apps/server/assets/' && echo true)"
+            echo "windows-ffmpeg=$(changed 'deploy/ffmpeg/' && echo true)"
+            echo "synology=$(changed 'deploy/synology/|scripts/build-spk\.sh$' && echo true)"
+            echo "macos-app=$(changed 'deploy/macos/|scripts/build-app\.sh$|apps/server/assets/' && echo true)"
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   web:
     name: Web app
     runs-on: ubuntu-latest
@@ -303,6 +348,8 @@ jobs:
 
   windows-installer:
     name: Windows installer
+    needs: changes
+    if: needs.changes.outputs.windows-installer == 'true'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -328,6 +375,8 @@ jobs:
   # change that breaks it fails before it reaches master.
   windows-ffmpeg:
     name: Windows FFmpeg
+    needs: changes
+    if: needs.changes.outputs.windows-ffmpeg == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -395,6 +444,8 @@ jobs:
 
   synology-package:
     name: Synology package
+    needs: changes
+    if: needs.changes.outputs.synology == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -432,6 +483,8 @@ jobs:
 
   macos-app:
     name: macOS app
+    needs: changes
+    if: needs.changes.outputs.macos-app == 'true'
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
@@ -498,43 +551,15 @@ jobs:
         with:
           command: check licenses
 
-  # The architectures the image is built for below: both on master, and for
-  # a pull request that changes what only the image's build reads; amd64
-  # alone for the others, whose code the Rust jobs build on arm64 already.
-  docker-arches:
-    name: Docker architectures
-    if: ${{ !inputs.release }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      include: ${{ steps.arches.outputs.include }}
-    steps:
-      # The merge commit and its first parent, the base it merges into.
-      - if: github.event_name == 'pull_request'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - id: arches
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          include='[{"arch":"amd64","os":"ubuntu-latest"},{"arch":"arm64","os":"ubuntu-24.04-arm"}]'
-          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD |
-            grep -qE '^(deploy/(docker|ffmpeg)/|\.dockerignore$|Cargo\.lock$|\.github/workflows/server\.yml$)'; then
-            include='[{"arch":"amd64","os":"ubuntu-latest"}]'
-          fi
-          echo "include=$include" >> "$GITHUB_OUTPUT"
-
   docker:
     name: Docker image${{ matrix.arch != 'amd64' && format(' ({0})', matrix.arch) || '' }}
     # A release builds and publishes the image itself (image, below).
     if: ${{ !inputs.release }}
-    needs: docker-arches
+    needs: changes
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.docker-arches.outputs.include) }}
+        include: ${{ fromJSON(needs.changes.outputs.docker-arches) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     permissions:

@@ -204,8 +204,13 @@ nextest doesn't run, run on Linux x86_64.
 Server builds the Docker image for amd64 and arm64 on master. A pull request
 builds it for arm64 too only when it changes what only the image's build
 reads (`deploy/docker`, `deploy/ffmpeg`, `.dockerignore`, `Cargo.lock`, the
-workflow): the Rust jobs build its code on arm64 already. The web app is
-built beside its checks, so that the Rust jobs start sooner.
+workflow): the Rust jobs build its code on arm64 already. Likewise the
+checks of the Windows installer, the Synology package and the Mac app,
+around stand-ins for the programs, and the Windows FFmpeg job run for a pull
+request only when it changes what those are made from (`deploy/windows`,
+`deploy/synology`, `deploy/macos`, `deploy/ffmpeg`, their build scripts, the
+server's icons, the workflow). The web app is built beside its checks, so
+that the Rust jobs start sooner.
 
 Server's Windows job runs its tests under `scripts/test-watchdog.ps1`. A
 test that runs over 5 minutes is stuck: the watchdog prints its program's
