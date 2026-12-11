@@ -20,6 +20,7 @@ on:
       - Cargo.lock
       - rustfmt.toml
       - deny.toml
+      - .config/nextest.toml
       - package.json
       - bun.lock
       - bunfig.toml
@@ -60,6 +61,7 @@ on:
       - Cargo.lock
       - rustfmt.toml
       - deny.toml
+      - .config/nextest.toml
       - package.json
       - bun.lock
       - bunfig.toml
@@ -233,6 +235,11 @@ jobs:
         with:
           # Pull requests reuse master's cache without writing their own.
           save-if: ${{ github.ref == 'refs/heads/master' }}
+      # Runs the tests of every test program at once (.config/nextest.toml),
+      # where `cargo test` runs the programs one after another.
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: cargo-nextest
       - name: Format
         if: matrix.name == 'linux-x86_64'
         run: cargo fmt --all --check
@@ -240,24 +247,29 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         if: runner.os == 'macOS'
-        run: cargo test --workspace --locked
+        run: cargo nextest run --workspace --locked --profile ci
       - name: Test
         if: runner.os == 'Linux'
         run: |
-          cargo test --workspace --locked --exclude pley-transcoder
-          # The runner's user, with a home of its own: not the temporary
-          # folder, which the transcoder keeps its work out of.
+          cargo nextest run --workspace --locked --profile ci --exclude pley-transcoder
+          # The transcoder's tests, one program, whose tests cargo test runs
+          # at once too. The runner's user, with a home of its own: not the
+          # temporary folder, which the transcoder keeps its work out of.
           mkdir -p target/debian/home
           docker run --rm --user "$(id -u):$(id -g)" -e PLEY_TEST_FFMPEG \
             -e HOME="$GITHUB_WORKSPACE/target/debian/home" -e CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/debian" \
             -v "${CARGO_HOME:-$HOME/.cargo}/registry:/usr/local/cargo/registry" \
             -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
             pley-tests cargo test -p pley-transcoder --locked
+      # nextest doesn't run doc tests; they don't depend on the platform.
+      - name: Doc tests
+        if: matrix.name == 'linux-x86_64'
+        run: cargo test --doc --workspace --locked --exclude pley-transcoder
       # Tests have frozen on Windows runners only (docs/RELEASING.md, CI).
       - name: Test
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/test-watchdog.ps1 -Minutes 5 -Dumps test-dumps -- cargo test --workspace --locked
+        run: ./scripts/test-watchdog.ps1 -Minutes 5 -Dumps test-dumps -- cargo nextest run --workspace --locked --profile ci
       - name: Keep what a stuck test was doing
         if: failure() && runner.os == 'Windows'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -163,7 +163,7 @@ workflow's `on.paths` has the exact list.
 
 | Workflow | Runs for changes in |
 |---|---|
-| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd,macos}` (not their Markdown), `Cargo.*`, the root `package.json`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
+| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd,macos}` (not their Markdown), `Cargo.*`, `.config/nextest.toml`, the root `package.json`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
 | Desktop | `apps/desktop`, the root `package.json` |
 | Android | `apps/android`, `scripts/check-android.ps1` |
 | Samsung TV | `apps/tizen`, `packages/tv`, the root `package.json` and `bun.lock`, `scripts/commit.mjs` |
@@ -195,6 +195,12 @@ macOS, for which there is none, has Homebrew's `ffmpeg-full`. The jobs set
 than skip when it, or an encoder or filter they need, is missing
 ([DEVELOPMENT.md](DEVELOPMENT.md#building-and-testing)).
 
+Server's Rust jobs run the tests with [cargo-nextest](https://nexte.st)
+(`.config/nextest.toml`), each test in a process of its own and the tests of
+every test program at once; `cargo test` runs the programs one after
+another. A test still running after 10 minutes fails. Doc tests, which
+nextest doesn't run, run on Linux x86_64.
+
 Server builds the Docker image for amd64 and arm64 on master. A pull request
 builds it for arm64 too only when it changes what only the image's build
 reads (`deploy/docker`, `deploy/ffmpeg`, `.dockerignore`, `Cargo.lock`, the
@@ -202,10 +208,10 @@ workflow): the Rust jobs build its code on arm64 already. The web app is
 built beside its checks, so that the Rust jobs start sooner.
 
 Server's Windows job runs its tests under `scripts/test-watchdog.ps1`. A
-test program that runs over 5 minutes is stuck: the watchdog prints its
+test that runs over 5 minutes is stuck: the watchdog prints its program's
 threads' stacks when cdb (Debugging Tools for Windows) is there, keeps a
 minidump of it with its program and symbols as the `stuck-test-windows`
-artifact, and ends it, so the job fails at once and names the program
+artifact, and ends it, so the job fails at once and names the test
 instead of waiting for its time limit.
 
 Android's unit tests have 15 minutes for each module (`UNIT_TESTS_LIMIT`
