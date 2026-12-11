@@ -46,3 +46,4 @@
 1008-decode-asynchronously-with-videotoolbox.patch
 1009-guard-bt2390-knee-at-the-target-peak.patch
 1010-tone-map-dolby-vision-and-hdr10plus-by-the-table.patch
+1011-read-a-smaller-pictures-luma-as-libplacebo-does.patch

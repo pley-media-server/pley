@@ -1381,13 +1381,17 @@ available tone mapper:
   (22 with BT.2390 reshaped, `tonemapx`'s and the GPU's curve before),
   and HDR10+ within 46 (25 and 22 by its mastering display alone). It
   scales in the same pass (`w`, `h`), from planar frames or from the
-  P010 a GPU scaled. Against libplacebo, on nine scenes in PQ and HLG
+  P010 a GPU scaled. Made smaller, a picture's luma is read by four
+  bilinear taps placed for its ratio as libplacebo's default downscaler
+  (Hermite) weighs it, rather than a mean of the source pixels under each:
+  4K HDR10 made 1080p came within 48 dB of libplacebo rather than 43,
+  1440p within 49 rather than 45, 720p within 42 rather than 41. Against libplacebo, on nine scenes in PQ and HLG
   (mastered at 1000 and 4000 cd/m², in P3, without metadata), its luma
   came within 51 to 62 dB (PSNR); `tonemapx`'s within 16 to 37, its
-  highlights and saturated colors furthest off. It runs a little faster
-  than `tonemapx`: 4K HDR10 made 1080p at 520 frames a second on an M4
-  Pro, against `tonemapx`'s 495 behind a separate scaler, with less CPU
-  time (19.7 s against 20.3). The video plan says `tonemap_lut: true`, its
+  highlights and saturated colors furthest off. It runs a little slower
+  than `tonemapx`, for those taps: 4K HDR10 made 1080p at 517 frames a
+  second on an M4 Pro, against `tonemapx`'s 595 behind a separate
+  scaler, with 16.0 s of CPU time for 45 s of video against 13.7. The video plan says `tonemap_lut: true`, its
   `tonemap` staying `zscale`. Each process:
   ```
   tonemap_lut=[w=1920:h=1080:]format=yuv420p
@@ -1553,7 +1557,8 @@ tonemap_videotoolbox=w=1920:h=1080:lut=1:apply_dovi=0:t=bt709:m=bt709:p=bt709:r=
 On a Mac it scales and tone maps in one pass (`w`, `h`, pley-ffmpeg's):
 `scale_vt` before it cost a fifth of the frame rate, the GPU waited on
 twice a frame. It reads `tonemap_lut`'s table (`lut=1`), so the picture is
-libplacebo's, and the CPU's where it takes over: against libplacebo, on
+libplacebo's, and the CPU's where it takes over, a smaller picture's luma
+read by the same taps for the same cost as before: against libplacebo, on
 the scenes `tonemap_lut` was measured on, the GPU's luma came within 51 to
 62 dB, within 0.3 dB of the CPU's on each. The table is read
 trilinearly in floats, not by the texture unit, whose coarser weights

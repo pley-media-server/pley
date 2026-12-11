@@ -89,7 +89,7 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
 
 - **The Docker image** carries pley-ffmpeg
   ([deploy/ffmpeg](deploy/ffmpeg/README.md)): FFmpeg 9 (`--enable-gpl`, so
-  GPL) with patches from jellyfin-ffmpeg and ten of Pley's own, which are
+  GPL) with patches from jellyfin-ffmpeg and eleven of Pley's own, which are
   under FFmpeg's license as the files they change, and libplacebo (LGPL),
   unmodified, built from their release sources against Debian's libraries.
   Their licenses and sources, the patches and FFmpeg's build configuration

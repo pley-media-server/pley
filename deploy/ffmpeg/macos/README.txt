@@ -5,7 +5,7 @@ ffmpeg and ffprobe for Macs with Apple silicon, the FFmpeg that Pley's
 transcoder runs: FFmpeg built from its release source with patches from
 jellyfin-ffmpeg that decode, scale, tone map HDR and lay subtitles on with
 VideoToolbox and Metal, without frames leaving the GPU, and tone map HDR
-faster on the CPU, and ten of Pley's own. Its libraries are built in: it
+faster on the CPU, and eleven of Pley's own. Its libraries are built in: it
 needs nothing but macOS 12 or later.
 `ffmpeg -version` gives the version and the options it was configured with.
 

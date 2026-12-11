@@ -4,7 +4,7 @@ pley-ffmpeg for Windows
 ffmpeg.exe and ffprobe.exe, the FFmpeg that Pley's transcoder runs: FFmpeg
 built from its release source with patches from jellyfin-ffmpeg that keep
 Intel Quick Sync and NVIDIA transcodes on the GPU and tone map HDR faster
-on the CPU, and ten of Pley's own.
+on the CPU, and eleven of Pley's own.
 `ffmpeg -version` gives the version and the options it was configured with.
 
 Licence
