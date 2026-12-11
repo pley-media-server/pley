@@ -131,9 +131,23 @@ export class VideoEngine implements PlayerEngine {
       if (this.pendingSeek !== null) {
         const at = this.pendingSeek;
         this.pendingSeek = null;
-        if (at > 0 && Math.abs((this.video.currentTime || 0) * 1000 - at) >= SEEK_STAYED_MS) this.moveTo(at, true);
+        const here = (this.video.currentTime || 0) * 1000;
+        if (Math.abs(here - at) >= SEEK_STAYED_MS) {
+          // Not while the element knows no length that holds the place: it is asked once it does, or once it plays.
+          if (this.covers(at) || !this.wantPlay) this.moveTo(at, true);
+          else {
+            console.info("[video] no length yet, the start's seek waits", at);
+            this.landing = { target: at, origin: here, timer: null, settle: null, start: true, tries: 0 };
+          }
+        }
+        // Opened at the place, its time says: whether it plays from there is judged as a seek there is, with no seek asked yet.
+        else if (at > 0 && this.wantPlay) this.landing = { target: at, origin: 0, timer: null, settle: null, start: true, tries: 1 };
       }
       this.listener?.tracks();
+    });
+    on("durationchange", () => {
+      const l = this.landing;
+      if (l?.start && l.tries === 0 && this.covers(l.target)) this.moveTo(l.target, true, 1, l.origin);
     });
     on("loadeddata", () => {
       if (!this.wantPlay && !this.landing?.start) this.firstPicture();
@@ -192,6 +206,9 @@ export class VideoEngine implements PlayerEngine {
   pause(): void {
     this.wantPlay = false;
     this.video.pause();
+    // A start that waited to play before its place is judged is judged where it stands.
+    const l = this.landing;
+    if (l?.start && !this.played && !l.timer && !l.settle && !this.video.seeking) this.answered();
   }
 
   seekTo(ms: number): void {
@@ -230,6 +247,17 @@ export class VideoEngine implements PlayerEngine {
   }
 
   /**
+   * Whether the element knows a length that holds `ms`. Until it does, a
+   * seek there isn't asked for at a start: Samsung's web engine cuts a
+   * seek to the length it knows, which is 0 before the TV's player says
+   * it, so the seek goes to the file's start and is answered as made.
+   */
+  private covers(ms: number): boolean {
+    const d = this.video.duration;
+    return d === Infinity || d * 1000 >= ms;
+  }
+
+  /**
    * Whether the element is where the seek went: within `SEEK_LAND_NEAR_MS`
    * of the place, or nearer it than where it came from; a short seek
    * (`SEEK_JUDGED_MS`), anywhere but where it was. `playedMs`: how long it
@@ -245,22 +273,23 @@ export class VideoEngine implements PlayerEngine {
   }
 
   /**
-   * The element said a seek was made (or let it go). At the place, it is
-   * made. Elsewhere, it isn't failed yet: the pipeline may say so before
-   * its time shows the place, so it is judged once it has played on a
-   * little (`SEEK_SETTLE_MS`); a start's seek, asked before the element
-   * plays, once it plays.
+   * The element said a seek was made (or let it go). A start's, asked
+   * before the element plays, is judged once it plays, whatever its time
+   * says before. At the place, a seek is made. Elsewhere, it isn't failed
+   * yet: the pipeline may say so before its time shows the place, so it is
+   * judged once it has played on a little (`SEEK_SETTLE_MS`).
    */
   private answered(): void {
     const l = this.landing;
     if (!l) return;
     if (l.timer) clearTimeout(l.timer);
     l.timer = null;
+    if (l.start && this.wantPlay && !this.played) return;
     if (this.near(l)) {
       this.conclude(true);
       return;
     }
-    if ((l.start && this.wantPlay && !this.played) || l.settle) return;
+    if (l.settle) return;
     const mine = this.generation;
     const since = Date.now();
     l.settle = setTimeout(() => {
@@ -306,7 +335,8 @@ export class VideoEngine implements PlayerEngine {
         this.firstPicture();
       }
     }
-    if (!ok) this.listener?.seekFailed?.(l.target, false, "SEEK_NOT_LANDED");
+    // Without a length that holds the place, the seek was one the engine couldn't make as asked: the log says so.
+    if (!ok) this.listener?.seekFailed?.(l.target, false, this.covers(l.target) ? "SEEK_NOT_LANDED" : "SEEK_NOT_LANDED_NO_LENGTH");
   }
 
   private clearLanding(): void {

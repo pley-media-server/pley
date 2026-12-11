@@ -15,27 +15,21 @@ import type { MediaFile } from "../api/types";
 export interface SeekMemory {
   /** The TV's player refused a seek in item `itemId`, a file of `kind`. */
   refused(kind: string, itemId: number): void;
-  /** Seeks in files of `kind` are refused here: go straight to a remux. */
+  /** Seeks in files of `kind` are refused here: the player isn't asked for one. */
   known(kind: string): boolean;
-  /** The TV's other player (Samsung's <video>) took item `itemId`, a file of `kind`, at a seek this one refused. */
-  seekedViaElement(kind: string, itemId: number): void;
-  /** Seeks refused in files of `kind` go to the TV's other player first, rather than to a remux. */
-  seeksViaElement(kind: string): boolean;
 }
-
-/** Where a kind's seeks by the TV's other player are kept, beside its refusals. */
-const ELEMENT = "element:";
 
 export const SEEK_REFUSALS_TRUSTED = 2;
 /**
  * Where the TV keeps what it learned (`storedSeekMemory`). What a TV learned
- * before the other player took HDR files at a refused seek (2026-12) is
- * dropped with the key it was kept under (`RETIRED_SEEK_MEMORY_KEY`): two
- * refusals there would send such files' seeks straight to the remux, never
- * trying the other player, for up to 30 days.
+ * under rules since changed is dropped with the key it was kept under
+ * (`RETIRED_SEEK_MEMORY_KEYS`): before the other player took HDR files at a
+ * refused seek, and before a seek was asked again once the video played
+ * (both 2026-12). Two refusals from then would keep such files' seeks off a
+ * player that may make them now, for up to 30 days.
  */
-export const SEEK_MEMORY_KEY = "pley.seekRefusals.2";
-export const RETIRED_SEEK_MEMORY_KEY = "pley.seekRefusals";
+export const SEEK_MEMORY_KEY = "pley.seekRefusals.3";
+export const RETIRED_SEEK_MEMORY_KEYS = ["pley.seekRefusals", "pley.seekRefusals.2"];
 /** What it learned is forgotten this long after: a firmware update or files made again may seek after all. */
 export const SEEK_MEMORY_MS = 30 * 24 * 3600_000;
 
@@ -95,18 +89,6 @@ export function storedSeekMemory(
     },
     known(kind) {
       return current(read(), kind).length >= SEEK_REFUSALS_TRUSTED;
-    },
-    seekedViaElement(kind, itemId) {
-      const all = read();
-      all[ELEMENT + kind] = { items: [itemId], at: now() };
-      try {
-        store.set(key, JSON.stringify(all));
-      } catch {
-        // Storage full or blocked: the next refusal tries the other player again.
-      }
-    },
-    seeksViaElement(kind) {
-      return current(read(), ELEMENT + kind).length > 0;
     },
   };
 }

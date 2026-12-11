@@ -77,7 +77,8 @@ export interface EngineStats {
 /**
  * How a seek didn't get to its place, as the server's log shows it: the
  * player's own error for the seek (`SEEK_ERROR_…`, `seekError`), a seek it
- * said it made that plays on elsewhere (`SEEK_NOT_LANDED`), one it never
+ * said it made that plays on elsewhere (`SEEK_NOT_LANDED`; `…_NO_LENGTH`
+ * when <video> knew no length that held the place), one it never
  * answered that plays on elsewhere (`SEEK_UNANSWERED`), one still loading
  * when it was given up on (`SEEK_STILL_LOADING`), the TV's other player
  * failing to open the file there (`VIDEO_NOT_OPENED`) or not taking the
@@ -99,11 +100,13 @@ export function seekError(name: string): SeekFailure {
 /**
  * One seek's failures on the TV's two players, the first's before the
  * other's (`SEEK_ERROR_…_THEN_VIDEO_NOT_OPENED`): the log says why AVPlay
- * gave it up as well as why <video> did. Cut to the 64 the server keeps.
+ * gave it up as well as why <video> did. Kept to the 64 the server keeps.
  */
 export function bothFailed(first: SeekFailure | null, then: SeekFailure | null): SeekFailure | null {
   if (!first || !then) return first ?? then;
-  return `${first}_THEN_${then}`.slice(0, 64);
+  const both = `${first}_THEN_${then}`;
+  // Too long for the server: AVPlay's error goes without the start all its errors share, so the second name stays whole.
+  return (both.length > 64 ? both.replace("PLAYER_ERROR_", "") : both).slice(0, 64);
 }
 
 export interface EngineListener {

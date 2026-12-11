@@ -23,7 +23,8 @@ describes how they are made.
   once the video plays.
 - A skip or a resume in a kind of video the TV's main player refuses to seek
   in keeps the video's own sound where the TV's other player can play it,
-  also once the TV has learned that such videos refuse seeks.
+  also once the TV has learned that such videos refuse seeks. What a TV had
+  learned of such videos before this version is forgotten once.
 - When such a seek starts a new session all the same, the server log also
   says why the TV's other player didn't take the video.
 - On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",

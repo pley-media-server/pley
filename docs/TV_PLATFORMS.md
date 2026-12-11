@@ -755,8 +755,9 @@ refused seek asks for tells the server why (`fallback_reason`,
 `player_error`), which its log shows. For a seek, `player_error` says how
 it failed (`SeekFailure` in `packages/tv/src/player/engine.ts`): AVPlay's
 error for it (`SEEK_ERROR_…`), a seek AVPlay said it made, or never
-answered, that plays on elsewhere (`SEEK_NOT_LANDED`, `SEEK_UNANSWERED`),
-one still loading (`SEEK_STILL_LOADING`), `<video>` unable to open the
+answered, that plays on elsewhere (`SEEK_NOT_LANDED`, `SEEK_UNANSWERED`;
+`SEEK_NOT_LANDED_NO_LENGTH` when `<video>` knew no length that held the
+place), one still loading (`SEEK_STILL_LOADING`), `<video>` unable to open the
 file there (`VIDEO_NOT_OPENED`), or no try, as the TV remembers that kind
 of file refusing seeks (`SEEK_REMEMBERED`). When `<video>` fails a seek
 AVPlay refused, both are named, AVPlay's first
@@ -810,11 +811,17 @@ the same address on `<video>` at the place before a remux, with the
 file's own audio: a remux on a set before 2020 has AAC stereo. No Samsung
 TV shows Dolby Vision, so both players show such a file's base layer.
 One `<video>` can't open goes to the remux. What each player refuses is
-remembered apart; what a TV learned before `<video>` took HDR files
-(December 2026) is forgotten once, as it would skip `<video>` for those
-files. A file started part-way has the place in its address too, as a
-media fragment (`#t=`), as Jellyfin's player gives it: a pipeline that
-honors it opens the file there, and is asked for no seek. `<video>` takes
+remembered apart; what a TV learned under rules since changed (before
+`<video>` took HDR files, and before a seek was asked again once the file
+plays, both December 2026) is forgotten once, as it would keep such
+files' seeks off a player that may make them now. A file started part-way
+has the place in its address too, as a media fragment (`#t=`), as
+Jellyfin's player gives it: a pipeline that honors it opens the file
+there, and is asked for no seek unless it then plays from elsewhere. A
+start's seek isn't asked for while the element knows no length that holds
+the place (Samsung's web engine cuts a seek to the length it knows, 0
+until the TV's player says it): it is asked once the length does, or once
+the file plays. `<video>` takes
 a seek as made when it lands within 5 s of the place, or nearer it than
 where it was (a keyframe), or, for one shorter than 30 s, anywhere but
 where it was; one still fetching over a slow network is left to the

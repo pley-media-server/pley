@@ -47,8 +47,15 @@ function element(host: HTMLElement) {
   Object.defineProperty(video, "error", { get: () => error, configurable: true });
   let seeking = false;
   Object.defineProperty(video, "seeking", { get: () => seeking, configurable: true });
+  // A two-hour file, its length known with the metadata, unless the test says otherwise.
+  let duration = 7200;
+  Object.defineProperty(video, "duration", { get: () => duration, configurable: true });
   return {
     video,
+    /** The length the element knows: NaN before the TV's player said it. */
+    long(seconds: number) {
+      duration = seconds;
+    },
     get time() {
       return time;
     },
@@ -129,6 +136,103 @@ describe("a <video> engine", () => {
     expect(heard).toContain("firstFrame");
     vi.advanceTimersByTime(SEEK_WATCHDOG_MS * 2);
     expect(heard.filter((h) => h.startsWith("seekFailed"))).toEqual([]);
+    engine.release();
+  });
+
+  it("asks for the place once the file plays, when the pipeline said it opened there and plays from the start", () => {
+    const { engine, el, heard } = setup();
+    engine.prepare(source({ startMs: 600_000 }), true);
+    el.at(600);
+    el.ready(1);
+    el.fire("loadedmetadata");
+    // The pipeline's own seek there, answered before the file plays: no proof of where it plays from.
+    el.fire("seeked");
+    el.ready(4);
+    el.at(0.2);
+    el.fire("playing");
+    expect(el.time).toBe(600);
+    expect(el.video.muted).toBe(true);
+    expect(heard).not.toContain("firstFrame");
+    el.fire("seeking");
+    el.fire("seeked");
+    expect(el.video.muted).toBe(false);
+    expect(heard).toContain("firstFrame");
+    vi.advanceTimersByTime(SEEK_WATCHDOG_MS * 2);
+    expect(heard.filter((h) => h.startsWith("seekFailed"))).toEqual([]);
+    engine.release();
+  });
+
+  describe("a resume point while the element knows no length yet (Samsung's engine cuts a seek to the length it knows)", () => {
+    function noLength() {
+      const w = setup();
+      w.el.long(NaN);
+      w.engine.prepare(source({ startMs: 600_000 }), true);
+      w.el.ready(1);
+      w.el.fire("loadedmetadata");
+      return w;
+    }
+
+    it("isn't asked for at the metadata, and is as soon as the length holds it", () => {
+      const { engine, el, heard } = noLength();
+      expect(el.time).toBe(0);
+      // The place shown meanwhile is the resume point.
+      expect(engine.positionMs()).toBe(600_000);
+      el.long(7200);
+      el.fire("durationchange");
+      expect(el.time).toBe(600);
+      el.fire("seeking");
+      el.fire("seeked");
+      el.ready(4);
+      el.fire("playing");
+      expect(heard).toContain("firstFrame");
+      vi.advanceTimersByTime(SEEK_WATCHDOG_MS * 2);
+      expect(heard.filter((h) => h.startsWith("seekFailed"))).toEqual([]);
+      engine.release();
+    });
+
+    it("is asked for once the file plays when no length came, the picture and sound held back", () => {
+      const { engine, el, heard } = noLength();
+      el.ready(4);
+      el.at(0.2);
+      el.fire("playing");
+      expect(el.time).toBe(600);
+      expect(el.video.muted).toBe(true);
+      expect(heard).not.toContain("firstFrame");
+      el.fire("seeking");
+      el.fire("seeked");
+      expect(el.video.muted).toBe(false);
+      expect(heard).toContain("firstFrame");
+      engine.release();
+    });
+
+    it("names the failure when it never got there without a length", () => {
+      const { engine, el, host } = noLength();
+      const how: (string | null | undefined)[] = [];
+      engine.setListener({ status: () => undefined, firstFrame: () => undefined, error: () => undefined, tracks: () => undefined, seekFailed: (_t, _slow, name) => how.push(name) });
+      el.ready(4);
+      el.at(0.2);
+      el.fire("playing");
+      // Asked at the play, and once more after the wait: it plays on from its start.
+      for (let i = 0; i < 2; i++) {
+        el.at(0.4 + i * 2);
+        el.fire("seeked");
+        el.at(2.4 + i * 2);
+        vi.advanceTimersByTime(SEEK_SETTLE_MS);
+      }
+      expect(how).toEqual(["SEEK_NOT_LANDED_NO_LENGTH"]);
+      expect(host.querySelector("video")!.muted).toBe(false);
+      engine.release();
+    });
+  });
+
+  it("makes a seek to the start asked before the metadata, though the address opened the file at the resume point", () => {
+    const { engine, el } = setup();
+    engine.prepare(source({ startMs: 600_000 }), true);
+    engine.seekTo(0);
+    el.at(600);
+    el.ready(1);
+    el.fire("loadedmetadata");
+    expect(el.time).toBe(0);
     engine.release();
   });
 
@@ -403,6 +507,23 @@ describe("a <video> engine", () => {
       expect(el.video.muted).toBe(false);
       expect(el.video.style.visibility).toBe("");
       expect(engine.positionMs()).toBe(2_400);
+      engine.release();
+    });
+
+    it("is judged where it stands when paused before it plays: it waits for no play", () => {
+      const { engine, el, heard } = answeredAtStart();
+      el.ready(4);
+      engine.pause();
+      // Still at its start after the wait: asked again, paused as it is.
+      vi.advanceTimersByTime(SEEK_SETTLE_MS);
+      expect(el.time).toBe(600);
+      el.fire("seeking");
+      el.fire("seeked");
+      expect(heard).toContain("status ready");
+      expect(heard).toContain("firstFrame");
+      expect(el.video.muted).toBe(false);
+      vi.advanceTimersByTime(SEEK_WATCHDOG_MS * 2);
+      expect(heard.filter((h) => h.startsWith("seekFailed"))).toEqual([]);
       engine.release();
     });
 
