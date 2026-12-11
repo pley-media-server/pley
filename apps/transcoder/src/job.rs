@@ -1586,7 +1586,8 @@ impl JobManager {
     /// don't each try OpenCL while this one plays on, and no longer once
     /// its next process fails before its first segment too
     /// ([`JobManager::opencl_taken_back`]): an encoder, a decoder or a file
-    /// that fails every way isn't OpenCL's doing.
+    /// that fails every way isn't OpenCL's doing. Its renditions started
+    /// after that take libplacebo too.
     fn opencl_fails(&self, job: &Job) -> bool {
         let now = Instant::now();
         let mut failed = self.opencl_failed.lock();
@@ -1594,6 +1595,11 @@ impl JobManager {
         let given_up = failed.len() >= OPENCL_FAILURES;
         let mut rt = job.runtime.lock();
         let this = rt.opencl_failed;
+        // A rendition the playback starts after OpenCL failed one of its
+        // others takes libplacebo from its start, as that one went on with:
+        // their pictures match, and it doesn't fail the same way first. One
+        // already running keeps its tone mapper, as it would its picture.
+        let playback = rt.share.is_none() && failed.contains_key(playback_id(job));
         if this && !rt.opencl_disproved && !given_up {
             rt.opencl_counted = true;
             if failed.insert(playback_id(job).to_owned(), now).is_none() {
@@ -1605,7 +1611,7 @@ impl JobManager {
                 );
             }
         }
-        this || given_up
+        this || given_up || playback
     }
 
     /// Takes `job`'s playback out of those OpenCL failed
@@ -5436,6 +5442,14 @@ mod tests {
         assert!(!share.opencl);
         assert!(jobs.opencl_failed.lock().contains_key(playback_id(&p5)));
         assert!(jobs.gpu_share(&other, true).unwrap().opencl);
+        // Its renditions started since take libplacebo from their start; one
+        // already running on OpenCL keeps it.
+        let rendition =
+            |n: u32| Job { id: format!("{}-v{n}", p5.id), ..dolby_vision_job(dir.path(), &jobs.ff, 5, 60.0) };
+        assert!(!jobs.gpu_share(&rendition(1), true).unwrap().opencl);
+        let running = rendition(2);
+        started(&running, Some(Share { opencl: true, ..FAST }));
+        assert!(jobs.gpu_share(&running, true).unwrap().opencl);
         // Failing there too is the encoder's, as before, and so was the
         // first: the playback no longer counts against OpenCL.
         started(&p5, Some(share));
