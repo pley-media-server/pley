@@ -937,7 +937,8 @@ impl JobManager {
             .map_err(ApiError::BadRequest)?;
         // tonemapx reads no HDR10 metadata: it is told the peak, which media
         // info from before probes read it lacks, so the first frames say it
-        // now (see `Plan::wants_hdr10_peak`).
+        // now; OpenCL and NVIDIA are told one where they carry none (see
+        // `Plan::wants_hdr10_peak`).
         let media = match plan.wants_hdr10_peak(&media) {
             Some(stream) => {
                 let read = Arc::new(self.with_hdr10_metadata(&input, &media, stream).await);

@@ -1899,6 +1899,12 @@ impl Plan {
     /// media info predates its being read: a stream whose frames carry none
     /// is tone mapped from 1000 cd/m² by both, and isn't read again at
     /// every start for a fallback the job may never take.
+    ///
+    /// So are OpenCL's and NVIDIA's own tone mappers for HDR10, which read
+    /// the metadata but are told 1000 cd/m² where the frames carry none
+    /// ([`VideoOut::unknown_peak`]), and would take PQ's 10,000 otherwise,
+    /// the picture far too dark: media info from before probes looked
+    /// doesn't say which. The Mac's table reads it as libplacebo does.
     pub fn wants_hdr10_peak(&self, media: &MediaInfo) -> Option<i64> {
         let v = self.video.as_ref().filter(|v| !v.copy)?;
         let src = media.stream(v.stream_index)?;
@@ -1911,7 +1917,10 @@ impl Plan {
             }
             _ => false,
         };
-        (wanted && src.has_hdr10_base()).then_some(v.stream_index)
+        let gpu_told = (v.opencl_hdr10 || v.tonemap == Some(Tonemapper::Cuda))
+            && matches!(src.dynamic_range(), DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
+            && src.hdr10_metadata.is_none();
+        ((wanted || gpu_told) && src.has_hdr10_base()).then_some(v.stream_index)
     }
 
     /// Whether libplacebo tone maps its video, on the GPU.
@@ -6815,6 +6824,13 @@ mod tests {
         assert!(plan.opencl_could_tonemap() && !plan.quick_sync_could_tonemap(&unknown, true));
         let args = args_string(&plan.with_share(share), 0, 2);
         assert!(args.contains(&mapped(&format!("{OPENCL_BT2390_HDR10}:apply_dovi=0:peak=10"))), "{args}");
+        // Media info from before probes looked for it has the first frames
+        // read, which tell the two apart; once read, not again.
+        assert_eq!(plan.wants_hdr10_peak(&unknown), None);
+        let mut unread = hdr10.clone();
+        (unread.streams[0].hdr10_metadata, unread.streams[0].hdr10_peak) = (None, None);
+        assert_eq!(Plan::build(&request(), &unread, &ff, None).unwrap().wants_hdr10_peak(&unread), Some(0));
+        assert_eq!(Plan::build(&request(), &hdr10, &ff, None).unwrap().wants_hdr10_peak(&hdr10), None);
 
         // HDR10+ from FFmpeg's decoder as planned (libplacebo reads its
         // scene metadata), by its HDR10 metadata once moved.
