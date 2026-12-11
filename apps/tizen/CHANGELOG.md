@@ -17,6 +17,15 @@ describes how they are made.
 
 ### Fixed
 
+- On TVs from before 2020, a video played as it is that is resumed part way,
+  or skipped in before it plays, starts at that place with its own sound,
+  rather than as a stream with stereo sound: the place is asked for again
+  once the video plays.
+- A skip or a resume in a kind of video the TV's main player refuses to seek
+  in keeps the video's own sound where the TV's other player can play it,
+  also once the TV has learned that such videos refuse seeks.
+- When such a seek starts a new session all the same, the server log also
+  says why the TV's other player didn't take the video.
 - On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
   not "9:05 PM".
 - A message in Chinese that the app ends with a full stop ends in "。"

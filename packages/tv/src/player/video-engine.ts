@@ -25,6 +25,18 @@ export const SEEK_LAND_NEAR_MS = 5_000;
  */
 export const SEEK_JUDGED_MS = 30_000;
 export const SEEK_STAYED_MS = 1_000;
+/**
+ * A seek the element said it made that isn't at the place is judged again
+ * once it has had this long to play on: a TV's pipeline can say `seeked`
+ * before its time shows the place.
+ */
+export const SEEK_SETTLE_MS = 2_000;
+/**
+ * How often a seek is asked of the element before it failed: one that
+ * didn't land is asked once more, now that the element plays (a 2019
+ * Samsung set can answer a seek asked before it plays without making it).
+ */
+export const SEEK_TRIES = 2;
 
 /** How long a failed file's address is given to answer (`addressStatus`) before the failure is taken as the file's. */
 const ADDRESS_ASK_MS = 5_000;
@@ -71,8 +83,17 @@ export class VideoEngine implements PlayerEngine {
   private readonly off: (() => void)[] = [];
   /** The last picture of a source left for one made ready beside it, shown until that one shows its own. */
   private held: HTMLCanvasElement | null = null;
-  /** A seek (or the start at the resume point) the element hasn't said it made: where to, from where, and its watchdog. */
-  private landing: { target: number; origin: number; timer: ReturnType<typeof setTimeout> | null } | null = null;
+  /**
+   * A seek (or the start at the resume point, `start`) not yet known to be
+   * made: where to, from where, its watchdog (`timer`) until the element
+   * answers, the wait before one that looks failed is judged again
+   * (`settle`), and how often it was asked (`tries`).
+   */
+  private landing: Landing | null = null;
+  /** Whether the source has played yet: a start's seek is judged once it has. */
+  private played = false;
+  /** The picture and sound are held back while a start that played from elsewhere is asked for its place again. */
+  private veiled = false;
 
   constructor(host: HTMLElement, name = t("player.info.videoElement")) {
     this.name = name;
@@ -90,27 +111,32 @@ export class VideoEngine implements PlayerEngine {
     on("waiting", () => this.set("buffering"));
     on("seeking", () => this.set("buffering"));
     on("canplay", () => {
-      if (this.state !== "ended") this.set("ready");
+      if (this.state !== "ended" && !this.landing?.start) this.set("ready");
     });
     on("playing", () => {
+      this.played = true;
+      // The start's place is judged now that it plays; until it is there, the session isn't told it plays.
+      if (this.landing?.start && !this.landing.settle && !this.video.seeking) this.judge();
+      if (this.landing?.start) return;
       this.set("ready");
       this.firstPicture();
     });
     on("seeked", () => {
-      this.landed();
-      if (this.state === "buffering" && this.video.readyState >= 3) this.set("ready");
+      this.answered();
+      if (this.state === "buffering" && this.video.readyState >= 3 && !this.landing?.start) this.set("ready");
     });
     on("loadedmetadata", () => {
-      // An element can't start at a position: it seeks once the duration is known.
+      // An element can't start at a position: it seeks once the duration is known,
+      // unless the pipeline opened the file there already (the address's `#t=`).
       if (this.pendingSeek !== null) {
         const at = this.pendingSeek;
         this.pendingSeek = null;
-        if (at > 0) this.moveTo(at);
+        if (at > 0 && Math.abs((this.video.currentTime || 0) * 1000 - at) >= SEEK_STAYED_MS) this.moveTo(at, true);
       }
       this.listener?.tracks();
     });
     on("loadeddata", () => {
-      if (!this.wantPlay) this.firstPicture();
+      if (!this.wantPlay && !this.landing?.start) this.firstPicture();
     });
     on("ended", () => this.set("ended"));
     on("error", () => this.failed());
@@ -120,10 +146,15 @@ export class VideoEngine implements PlayerEngine {
     this.listener = listener;
   }
 
-  /** How the element is given `source` (LG adds its mediaOption here). */
+  /**
+   * How the element is given `source` (LG adds its mediaOption here). A
+   * file started part-way has the place in its address too, as a media
+   * fragment (`#t=`), as Jellyfin's player gives it: a pipeline that
+   * honors it opens the file there, and needs no seek.
+   */
   protected attach(source: EngineSource): void {
     this.pendingSeek = source.startMs > 0 && !source.live ? source.startMs : null;
-    this.video.src = source.url;
+    this.video.src = this.pendingSeek !== null && !source.hls ? `${source.url}#t=${(this.pendingSeek / 1000).toFixed(3)}` : source.url;
   }
 
   prepare(source: EngineSource, play: boolean): void {
@@ -132,6 +163,7 @@ export class VideoEngine implements PlayerEngine {
     this.detach();
     this.source = source;
     this.shown = false;
+    this.played = false;
     this.wantPlay = play;
     this.set("buffering");
     this.attach(source);
@@ -168,51 +200,135 @@ export class VideoEngine implements PlayerEngine {
       return;
     }
     if (this.state === "ended") this.set("buffering");
-    this.moveTo(Math.max(0, ms));
+    // A seek asked while the start's is still out takes its place, as the start's.
+    this.moveTo(Math.max(0, ms), this.landing?.start === true);
   }
 
-  /** Sets the element's time to `target`, and judges the seek once the element says it made it, or in `SEEK_WATCHDOG_MS`. */
-  private moveTo(target: number): void {
+  /**
+   * Sets the element's time to `target`; the seek is judged once the
+   * element says it made it, or in `SEEK_WATCHDOG_MS`. `start`: the
+   * source's start at its resume point. `tries`, `origin`: a seek asked
+   * again, from where it first was.
+   */
+  private moveTo(target: number, start = false, tries = 1, origin = (this.video.currentTime || 0) * 1000): void {
     this.clearLanding();
     const mine = this.generation;
-    const origin = (this.video.currentTime || 0) * 1000;
     const timer = setTimeout(() => {
       const l = this.landing;
       if (mine !== this.generation || !l || l.timer !== timer) return;
-      l.timer = null;
       // Still fetching from the place: judged when it gets there; the session's stall clock runs meanwhile.
       if (this.video.seeking) {
+        l.timer = null;
         console.info("[video] seek still loading", target);
         return;
       }
       console.info("[video] seek unanswered", target);
-      this.landed();
+      this.answered();
     }, SEEK_WATCHDOG_MS);
-    this.landing = { target, origin, timer };
+    this.landing = { target, origin, timer, settle: null, start, tries };
     this.video.currentTime = target / 1000;
   }
 
   /**
-   * The element said a seek was made (or let it go): it failed when the
-   * element's time is far from the target and no nearer it than where it
-   * came from; a short seek (`SEEK_JUDGED_MS`), only when it stayed there.
+   * Whether the element is where the seek went: within `SEEK_LAND_NEAR_MS`
+   * of the place, or nearer it than where it came from; a short seek
+   * (`SEEK_JUDGED_MS`), anywhere but where it was. `playedMs`: how long it
+   * may have played on since, from either place.
    */
-  private landed(): void {
+  private near(l: Landing, playedMs = 0): boolean {
+    const at = (this.video.currentTime || 0) * 1000;
+    const from = (place: number) => (at < place ? place - at : Math.max(0, at - place - playedMs));
+    const fromTarget = from(l.target);
+    const fromOrigin = from(l.origin);
+    const short = Math.abs(l.target - l.origin) < SEEK_JUDGED_MS;
+    return fromTarget <= SEEK_LAND_NEAR_MS || (short ? fromOrigin > SEEK_STAYED_MS : fromTarget < fromOrigin);
+  }
+
+  /**
+   * The element said a seek was made (or let it go). At the place, it is
+   * made. Elsewhere, it isn't failed yet: the pipeline may say so before
+   * its time shows the place, so it is judged once it has played on a
+   * little (`SEEK_SETTLE_MS`); a start's seek, asked before the element
+   * plays, once it plays.
+   */
+  private answered(): void {
+    const l = this.landing;
+    if (!l) return;
+    if (l.timer) clearTimeout(l.timer);
+    l.timer = null;
+    if (this.near(l)) {
+      this.conclude(true);
+      return;
+    }
+    if ((l.start && this.wantPlay && !this.played) || l.settle) return;
+    const mine = this.generation;
+    const since = Date.now();
+    l.settle = setTimeout(() => {
+      if (mine !== this.generation || this.landing !== l) return;
+      l.settle = null;
+      this.judge(this.playing() ? Date.now() - since : 0);
+    }, SEEK_SETTLE_MS);
+  }
+
+  /**
+   * A seek that wasn't at its place when the element answered: made if it
+   * is there now; else asked again, now that the element plays
+   * (`SEEK_TRIES`), a start's with its picture and sound held back; else
+   * it failed, and the session hears of it.
+   */
+  private judge(playedMs = 0): void {
+    const l = this.landing;
+    if (!l) return;
+    if (this.near(l, playedMs)) {
+      this.conclude(true);
+      return;
+    }
+    const at = (this.video.currentTime || 0) * 1000;
+    if (l.tries < SEEK_TRIES) {
+      console.info("[video] seek didn't land, asked again", l.target, at);
+      if (l.start) this.veil();
+      this.moveTo(l.target, l.start, l.tries + 1, l.origin);
+      return;
+    }
+    console.info("[video] seek didn't land", l.target, at);
+    this.conclude(false);
+  }
+
+  /** The seek is over, made or not (`ok`): a start's shows what plays, and a failed one is the session's to act on. */
+  private conclude(ok: boolean): void {
     const l = this.landing;
     if (!l) return;
     this.clearLanding();
-    const at = (this.video.currentTime || 0) * 1000;
-    const fromTarget = Math.abs(at - l.target);
-    const fromOrigin = Math.abs(at - l.origin);
-    const short = Math.abs(l.target - l.origin) < SEEK_JUDGED_MS;
-    if (fromTarget <= SEEK_LAND_NEAR_MS || (short ? fromOrigin > SEEK_STAYED_MS : fromTarget < fromOrigin)) return;
-    console.info("[video] seek didn't land", l.target, at);
-    this.listener?.seekFailed?.(l.target, false, "SEEK_NOT_LANDED");
+    if (l.start) {
+      this.unveil();
+      if (this.played || (!this.wantPlay && this.video.readyState >= 2)) {
+        if (this.state !== "ended") this.set("ready");
+        this.firstPicture();
+      }
+    }
+    if (!ok) this.listener?.seekFailed?.(l.target, false, "SEEK_NOT_LANDED");
   }
 
   private clearLanding(): void {
-    if (this.landing?.timer) clearTimeout(this.landing.timer);
+    const l = this.landing;
+    if (l?.timer) clearTimeout(l.timer);
+    if (l?.settle) clearTimeout(l.settle);
     this.landing = null;
+  }
+
+  /** Holds back the picture and the sound of a start that plays from elsewhere, while it is asked for its place again. */
+  private veil(): void {
+    if (this.veiled) return;
+    this.veiled = true;
+    this.video.muted = true;
+    this.video.style.visibility = "hidden";
+  }
+
+  private unveil(): void {
+    if (!this.veiled) return;
+    this.veiled = false;
+    this.video.muted = false;
+    this.video.style.visibility = "";
   }
 
   /** A seek in a stream the server makes, not yet made; a file's seeks are the TV's own. */
@@ -285,6 +401,7 @@ export class VideoEngine implements PlayerEngine {
 
   /** Empties the element so the pipeline lets the source go. */
   protected detach(): void {
+    this.unveil();
     this.video.pause();
     while (this.video.firstChild) this.video.removeChild(this.video.firstChild);
     this.video.removeAttribute("src");
@@ -312,7 +429,9 @@ export class VideoEngine implements PlayerEngine {
     return true;
   }
 
+  /** The element's time; while a seek isn't known to be made, the place it goes to (the element's is the old one, or 0). */
   positionMs(): number {
+    if (this.landing) return this.landing.target;
     return Math.max(0, (this.video.currentTime || 0) * 1000);
   }
 
@@ -460,6 +579,15 @@ export class VideoEngine implements PlayerEngine {
       );
     });
   }
+}
+
+interface Landing {
+  target: number;
+  origin: number;
+  timer: ReturnType<typeof setTimeout> | null;
+  settle: ReturnType<typeof setTimeout> | null;
+  start: boolean;
+  tries: number;
 }
 
 function norm(language: string | null | undefined): string {

@@ -80,9 +80,10 @@ export interface EngineStats {
  * said it made that plays on elsewhere (`SEEK_NOT_LANDED`), one it never
  * answered that plays on elsewhere (`SEEK_UNANSWERED`), one still loading
  * when it was given up on (`SEEK_STILL_LOADING`), the TV's other player
- * failing to open the file there (`VIDEO_NOT_OPENED`), or no try at all,
- * as such files refuse seeks on this TV (`SEEK_REMEMBERED`). A name of
- * letters, digits and `_`, 64 at most: the server keeps no other.
+ * failing to open the file there (`VIDEO_NOT_OPENED`) or not taking the
+ * file at all (`NO_VIDEO_…`, `PlayerEngine.switchRefusal`), or no try at
+ * all, as such files refuse seeks on this TV (`SEEK_REMEMBERED`). A name
+ * of letters, digits and `_`, 64 at most: the server keeps no other.
  */
 export type SeekFailure = string;
 
@@ -196,6 +197,12 @@ export interface PlayerEngine {
    * left as it is. False when no other player takes the file.
    */
   switchForSeek?(targetMs: number): boolean;
+  /**
+   * Why the last `switchForSeek` had no other player take the file
+   * (`NO_VIDEO_TRACK`: another audio track than the file's own plays),
+   * for the server's log; `null` when it took it, or has no other player.
+   */
+  switchRefusal?(): SeekFailure | null;
   status(): EngineStatus;
   playing(): boolean;
   audioTracks(): EngineTrack[];

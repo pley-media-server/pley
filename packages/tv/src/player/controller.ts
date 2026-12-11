@@ -61,7 +61,7 @@ import { errorName, failureText, Recovery, StruggleMeter, type EngineError, type
 import { qualityAction, remoteAction, trackAction, videoControls, type PlayerCommand } from "./remote";
 import type { Reporter } from "./reporter";
 import { badgeText } from "./seeker";
-import { seekKind, type SeekMemory } from "./seekmemory";
+import { otherPlayerKind, seekKind, type SeekMemory } from "./seekmemory";
 import { SPEEDS } from "./speed";
 
 export type Phase =
@@ -1099,9 +1099,14 @@ export class PlaybackController {
       // The TV's other player may seek in it (by HTTP range), from the same address: tried once before the remux.
       if (!onElement && this.seekOnElement(target, asked !== null, how)) return;
       if (onElement) {
+        // The other player failing a seek too is remembered apart: such files' seeks then skip it as well.
+        const other = otherPlayerKind(this.file);
+        if (asked && other && this.item && !slow) this.env.seekMemory?.refused(other, this.item.id);
         this.seekAsRemux(target, "seek failed on both players, new session", bothFailed(this.elementTriedHow, how));
         return;
       }
+      // Why the other player didn't take it goes with how this one failed.
+      how = bothFailed(how, engine.switchRefusal?.() ?? null);
     }
     this.seekAsRemux(target, "seek failed, new session", how);
   }
@@ -1605,10 +1610,14 @@ export class PlaybackController {
     if (this.seeksRefused) {
       this.setClock({ positionMs: target });
       this.presenter.sought(target);
-      // The TV's other player seeks in such files: straight there, else to the remux.
+      // The TV's other player keeps the file's own audio: straight there, unless it failed such files too, else to the remux.
       const kind = seekKind(this.file);
-      if (kind && this.env.seekMemory?.seeksViaElement(kind) && this.seekOnElement(target, true, "SEEK_REMEMBERED")) return;
-      this.seekAsRemux(target, "seeks refused in such files, new session", "SEEK_REMEMBERED");
+      const other = otherPlayerKind(this.file);
+      const memory = this.env.seekMemory;
+      const viaElement = !!kind && !!memory && (memory.seeksViaElement(kind) || !other || !memory.known(other));
+      if (viaElement && this.seekOnElement(target, true, "SEEK_REMEMBERED")) return;
+      const why = viaElement ? engine.switchRefusal?.() ?? null : null;
+      this.seekAsRemux(target, "seeks refused in such files, new session", bothFailed("SEEK_REMEMBERED", why));
       return;
     }
     engine.seekTo(target);
