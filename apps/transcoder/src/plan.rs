@@ -8391,6 +8391,25 @@ mod tests {
         let args = args_string(&plan, 0, 2);
         assert!(args.contains("tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:t=bt709"), "{args}");
 
+        // HLG, profile 8.1 by its HDR10 base layer and HDR10+ by HDR10's
+        // metadata too; not profile 8.2, whose frames are tagged neither PQ
+        // nor HLG, which the tone mapper refuses.
+        let mut hlg = ten_bit(media(DynamicRange::Hlg, None));
+        hlg.streams[0].color_transfer = Some("arib-std-b67".into());
+        let p81 = ten_bit(media(DynamicRange::DolbyVision, Some(8)));
+        let mut plus = ten_bit(media(DynamicRange::Hdr10plus, None));
+        (plus.streams[0].hdr10plus, plus.streams[0].hdr10_metadata) = (Some(true), Some(true));
+        for source in [&hlg, &p81, &plus] {
+            let plan = Plan::build(&request(), source, &ff, None).unwrap();
+            assert!(plan.tonemaps_on_own_gpu(), "{:?}", source.streams[0].dynamic_range());
+            let args = args_string(&plan, 0, 2);
+            assert!(args.contains(":apply_dovi=0:t=bt709") && !args.contains("tonemapx"), "{args}");
+        }
+        let mut p82 = p81.clone();
+        p82.streams[0].dv_bl_compat = Some(2);
+        p82.streams[0].color_transfer = Some("bt709".into());
+        assert!(!Plan::build(&request(), &p82, &ff, None).unwrap().tonemaps_on_own_gpu());
+
         // Not in libplacebo's place, nor where another is asked for, nor
         // interlaced, nor where the CPU has no tone mapping to take over.
         let mut placebo = nvidia();

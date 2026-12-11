@@ -5847,9 +5847,49 @@ mod tests {
         );
         // Failing there too: the encoder's.
         fail(&film);
-        let rt = film.runtime.lock();
-        assert!(rt.hardware_failed);
-        assert_eq!(rt.failures.get(&1), Some(&1));
+        {
+            let rt = film.runtime.lock();
+            assert!(rt.hardware_failed);
+            assert_eq!(rt.failures.get(&1), Some(&1));
+        }
+
+        // Once it made segments, its tone mapping failing isn't its own:
+        // the segment counts, as for any process.
+        let made = |job: &Job| {
+            job.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+            job.on_exit(0, 2, 2, Ok(exit(1)), false, None, &tail, &metrics);
+        };
+        let mut played = job(dir.path(), vec![0, 4_000, 8_000]);
+        (played.plan, played.media) = (film.plan.clone(), film.media.clone());
+        made(&played);
+        assert!(!played.runtime.lock().own_gpu_failed);
+        // Its own subtitles failing is theirs whenever it comes (the first
+        // subtitle may come late): the CPU lays them on, NVENC kept.
+        let mut ff = ff;
+        (ff.caps.cuda_overlay, ff.caps.subtitle_burn_image) = (true, true);
+        let mut media = (*film.media).clone();
+        media.streams.push(MediaStream {
+            index: 1,
+            kind: StreamKind::Subtitle,
+            codec: "hdmv_pgs_subtitle".into(),
+            ..Default::default()
+        });
+        let req = JobRequest {
+            subtitle: Some(pley_transcoder_api::SubtitleBurnRequest { stream_index: Some(1), external_path: None }),
+            ..req
+        };
+        let mut burned = job(dir.path(), vec![0, 4_000, 8_000]);
+        burned.plan = Plan::build(&req, &media, &ff, None).unwrap();
+        burned.media = Arc::new(media);
+        assert!(burned.plan.burns_on_own_gpu());
+        made(&burned);
+        {
+            let rt = burned.runtime.lock();
+            assert!(rt.own_gpu_failed && !rt.hardware_failed);
+            assert_eq!(rt.failures.get(&2), None, "the segment is tried again");
+        }
+        let shown = burned.status().video.unwrap();
+        assert_eq!((shown.pipeline.as_deref(), shown.encoder.as_deref()), (Some("hybrid"), Some("h264_nvenc")));
     }
 
     /// Quick Sync's own decoder has no software fallback: a process whose
