@@ -827,8 +827,9 @@ jobs:
   # ---- Release (called by release.yml) ---------------------------------------
 
   # The archives: pley-server-<version>-<os>-<arch>, with the transcoder, and
-  # on Windows pley-ffmpeg (the windows-ffmpeg job; x64, which ARM64 Windows
-  # runs emulated) in ffmpeg\, with its license and sources.
+  # on Windows pley-ffmpeg (the windows-ffmpeg job) in ffmpeg\, with its
+  # license and sources. Windows on Arm runs the x64 build emulated; Intel
+  # Macs have none.
   build:
     name: Build (${{ matrix.target }})
     if: inputs.release
@@ -843,9 +844,7 @@ jobs:
           # Static, for a glibc older still: the Synology package's programs.
           - { target: x86_64-unknown-linux-musl, os: ubuntu-22.04 }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
-          - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
           - { target: aarch64-apple-darwin, os: macos-latest }
-          - { target: x86_64-apple-darwin, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -890,10 +889,9 @@ jobs:
             dist/*.dmg
           if-no-files-found: error
 
-  # The installers, built around the Windows archives on one runner for both
-  # architectures (deploy/windows).
+  # The installer, built around the Windows archive (deploy/windows).
   installer:
-    name: Windows installers
+    name: Windows installer (release)
     if: inputs.release
     needs: build
     runs-on: windows-latest
@@ -909,9 +907,9 @@ jobs:
           merge-multiple: true
       - name: Inno Setup
         run: choco install innosetup --version=6.7.1 --no-progress -y
-      # The FFmpeg the installers carry is the archive's: pley-ffmpeg's
+      # The FFmpeg the installer carries is the archive's: pley-ffmpeg's
       # Windows build, with its license and sources beside bin.
-      - name: Build the installers
+      - name: Build the installer
         shell: pwsh
         run: |
           foreach ($zip in Get-ChildItem archives/pley-*-windows-*.zip) {
@@ -921,7 +919,7 @@ jobs:
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-windows-installers
+          name: release-windows-installer
           path: dist/*-setup.exe
           if-no-files-found: error
 

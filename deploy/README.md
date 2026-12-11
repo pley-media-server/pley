@@ -37,11 +37,13 @@ account exists, anyone with the code can claim the server.
   SynoCommunity's; elsewhere Pley takes them from `PATH`, or `--ffmpeg` and
   `--ffprobe`. The FFmpeg build decides what Pley can do with a GPU.
 
-Release archives (Linux, macOS, Windows; x86_64 and arm64) hold `pley` and
-`pley-transcoder`, which must stay in the same folder. `pley --help` and
-[`pley.example.toml`](../pley.example.toml) list every option. The
-`linux-x86_64-static` archive is built against musl: it runs on a Linux
-whose glibc is too old for the other one, such as DSM.
+Release archives (Linux x86_64 and arm64, Windows x86_64, macOS on Apple
+silicon) hold `pley` and `pley-transcoder`, which must stay in the same
+folder. Windows on Arm runs the x86_64 ones; an Intel Mac runs Pley in
+Docker or built from source ([DEVELOPMENT.md](../docs/DEVELOPMENT.md)).
+`pley --help` and [`pley.example.toml`](../pley.example.toml) list every
+option. The `linux-x86_64-static` archive is built against musl: it runs on
+a Linux whose glibc is too old for the other one, such as DSM.
 
 ## Docker
 
@@ -139,9 +141,8 @@ Pley for the Mac is PleyServer, an app in the menu bar.
 
 1. Install FFmpeg with `brew install ffmpeg-full` (plain `ffmpeg` lacks
    tone mapping and subtitle burn-in). Pley finds Homebrew's by itself.
-2. Download `pley-server-<version>-macos-<arch>.dmg` (`arm64` for Apple
-   silicon, `x86_64` for Intel), open it, and drag PleyServer to
-   Applications.
+2. Download `pley-server-<version>-macos-arm64.dmg`, open it, and drag
+   PleyServer to Applications. It runs on Macs with Apple silicon.
 3. Open PleyServer. It isn't signed yet, so macOS refuses it at first:
    click **Done**, then **Open Anyway** in **System Settings → Privacy &
    Security** (on macOS 14 and older, Control-click it and choose
