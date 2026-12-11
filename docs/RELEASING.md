@@ -55,7 +55,8 @@ pley-media-server/pley`).
 - A release with the server also pushes the Docker image, attested like the
   files (`oci://ghcr.io/pley-media-server/pley:<version>` for `<file>`), and
   the repository's "Latest" release is the newest with the server. The
-  image's tags wait for the server's checks.
+  image is tagged once the web app's checks, the Rust jobs and the license
+  check have passed.
 - Publish tags and publishes nothing until every other job in the run has
   passed: a build that fails, or that GitHub cancels for want of a runner,
   holds back the whole release. **Re-run failed jobs** runs what didn't
@@ -186,7 +187,7 @@ the release back. What waits for the next release, a higher version or
 entries under Unreleased, passes.
 
 Server's Rust jobs test the transcoder with pley-ffmpeg, the FFmpeg Pley
-ships, where it has one: on Windows the build the archives and installers
+ships, where it has one: on Windows the build the archive and the installer
 carry, and on Linux the Docker image's, which runs on Debian 13 only, so the
 transcoder's tests run there in a Debian 13 container, as the image runs
 them; the rest of the tests run on the runner itself. `scripts/pley-ffmpeg.ps1` takes the
@@ -200,8 +201,9 @@ than skip when it, or an encoder or filter they need, is missing
 Server's Rust jobs run the tests with [cargo-nextest](https://nexte.st)
 (`.config/nextest.toml`), each test in a process of its own and the tests of
 every test program at once; `cargo test` runs the programs one after
-another. A test still running after 10 minutes fails. Doc tests, which
-nextest doesn't run, run on Linux x86_64.
+another. A test still running after 10 minutes fails. Two kinds run with
+`cargo test` instead: on Linux the transcoder's, in their Debian 13
+container, and the doc tests, which nextest doesn't run, on Linux x86_64.
 
 Server builds the Docker image for amd64 and arm64 on master. A pull request
 builds it for arm64 too only when it changes what only the image's build

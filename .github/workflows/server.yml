@@ -3,7 +3,7 @@ name: Server
 # The server, its transcoder and the web app it embeds: one release unit
 # (docs/RELEASING.md). Runs when they, or what they are built from, change.
 # The Release workflow calls it with `release: true`, which adds the
-# release's files: the archives, the Windows installers, the macOS app and
+# release's files: the archives, the Windows installer, the macOS app and
 # the Docker image.
 on:
   push:
@@ -234,7 +234,7 @@ jobs:
       # pley-ffmpeg, the FFmpeg Pley ships, where it has one: on Linux the
       # Docker image's, which runs on Debian 13 only, so the transcoder's
       # tests run in Debian 13 as the image runs them; on Windows the one the
-      # installers carry. Homebrew's ffmpeg-full on macOS (its ffmpeg has no
+      # installer carries. Homebrew's ffmpeg-full on macOS (its ffmpeg has no
       # libass).
       - name: FFmpeg (Linux)
         if: runner.os == 'Linux'
@@ -368,7 +368,7 @@ jobs:
           Set-Content -Path "$release/pley.exe", "$release/pley-transcoder.exe", "$ffmpeg/ffmpeg.exe", "$ffmpeg/ffprobe.exe" -Value "stand-in"
           ./scripts/build-installer.ps1 -Release $release -Ffmpeg $ffmpeg
 
-  # pley-ffmpeg's Windows build, which the archives and installers carry: the
+  # pley-ffmpeg's Windows build, which the archive and installer carry: the
   # FFmpeg workflow publishes it from master when its recipe changes
   # (deploy/ffmpeg, `tag.sh windows`). A release takes the published one, and
   # waits for it; elsewhere a recipe not yet published is built here, so a
@@ -890,7 +890,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The UI built (and tested) by the web job of this run.
+      # The UI built by the web-dist job of this run.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: web-dist
@@ -992,7 +992,8 @@ jobs:
   # is pushed before the release is published: required reviewers on the
   # `release` environment, in the repository's settings, hold it until
   # someone approves. Each architecture's is built and pushed, untagged,
-  # beside the checks; image-manifest tags it once they have passed.
+  # beside the checks; image-manifest tags it once the web app's checks,
+  # the Rust jobs and the license check have passed.
   # The image copies pley-ffmpeg, which the FFmpeg workflow publishes after
   # its recipe changes on master: a release waits for it.
   ffmpeg-published:
@@ -1070,12 +1071,14 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/digests"
           touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      # Kept for days: when a check fails, Re-run failed jobs runs
+      # image-manifest again, but not this job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: digest-${{ matrix.arch }}
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   image-manifest:
     name: Docker image
