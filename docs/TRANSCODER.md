@@ -1751,7 +1751,8 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
     below the signal's floor, so the whole range is compressed (from 4000
     cd/m², 1 % darker in PQ than at 1.5); none was measured. A job that
     leaves OpenCL for libplacebo (OpenCL failing at a later process's start)
-    comes out about 7 % darker from then on.
+    comes out 7 to 10 % darker from then on (mean luma, the film and the
+    4K60 clip).
   - On an Iris Xe, 4K HDR10 made 1080p H.264 goes at 314 frames a second on
     a film (Sol Levante, where libplacebo's route makes 108 and Jellyfin
     12.4's own command, OpenCL on the same frames into `h264_qsv` without
@@ -1778,9 +1779,9 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
     libplacebo's process fails before its first segment too, it no longer
     does: an encoder, a decoder or a file that fails every way isn't
     OpenCL's doing, which matters where every HDR10 job starts there.
-    After three such playbacks within half an hour (a playback's
-    renditions count once), none goes there until half an hour after the
-    last of them. A job that tried it first starts 0.6 to 1 second later
+    Each such playback counts for half an hour (its renditions count
+    once); while three do, none goes there, so until the first of them is
+    half an hour old. A job that tried it first starts 0.6 to 1 second later
     (on an Iris Xe, OpenCL made to fail on real jobs after its start-up
     test passed).
   - On an Iris Xe, a 4K60 profile 8.1 clip made 1080p goes at 330 to 350
