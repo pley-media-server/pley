@@ -41,6 +41,13 @@ describes how they are made.
   mapping set to libplacebo in Settings → Transcoder keeps its picture.
 - Intel GPUs' low-power encoder makes H.264 that looks better at the same
   bitrate, Live TV's too.
+- Rockchip boards decode Dolby Vision, phone video shown turned, and HDR
+  stored in 8 bits on the chip, and tone map Dolby Vision on the Mali GPU.
+
+### Removed
+
+- The downloads for Windows on Arm and for Intel Macs. Windows on Arm runs
+  the x86_64 installer and archive; an Intel Mac can run Pley in Docker.
 
 ### Fixed
 

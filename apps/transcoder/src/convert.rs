@@ -301,7 +301,7 @@ impl Conversions {
         let rockchip =
             self.ff.caps.encoders.iter().any(|e| e.hardware && e.accel == pley_transcoder_api::HwAccel::Rkmpp);
         let media =
-            if rockchip { Arc::new(self.prober.with_sample_aspect(&input, &media, false).await) } else { media };
+            if rockchip { Arc::new(self.prober.with_rockchip_details(&input, &media, false).await) } else { media };
         // Made at full speed, from the start.
         req.options.throttle = false;
         req.start_ms = None;

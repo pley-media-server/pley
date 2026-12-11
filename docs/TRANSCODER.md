@@ -208,6 +208,9 @@ before using what it names:
 | `qsv_opencl_dovi` | OpenCL tone maps Dolby Vision by its metadata between FFmpeg's decoder on Direct3D 11 and `h264_qsv`, the frames mapped rather than copied (Windows, pley-ffmpeg and jellyfin-ffmpeg; [Sharing the GPU](#sharing-the-gpu)) |
 | `qsv_opencl_hdr10` | The same for HDR10 and HDR10+, by HDR10's static metadata, with HDR10's own curve (BT.2390 on ICtCp's intensity): a test of its own, so that one failing leaves the other ([Sharing the GPU](#sharing-the-gpu)) |
 | `rkmpp_opencl` | OpenCL tone maps HDR on a Rockchip board's Mali GPU between Rockchip's decoder and its encoder, the frames mapped rather than copied (Arm's OpenCL driver, pley-ffmpeg and jellyfin-ffmpeg; [Rockchip](#rockchip)) |
+| `rkmpp_dovi` | Rockchip's decoder brings Dolby Vision's metadata from 10-bit HEVC with every frame RGA brings to memory ([Rockchip](#rockchip)) |
+| `rkmpp_opencl_dovi` | OpenCL tone maps Dolby Vision with that metadata on `rkmpp_opencl`'s route ([Rockchip](#rockchip)) |
+| `rga_turns` | RGA turns a picture shown turned as it scales it, from Rockchip's decoder ([Rockchip](#rockchip)) |
 | `vaapi_tonemappers` | tone mappers whose frames reach a VAAPI encoder ([VAAPI encoders](#vaapi-encoders)) |
 | `vaapi_vulkan_decode` | `vulkan_decode` on the Vulkan device made from the VAAPI one |
 | `placebo_fallback_peak` | libplacebo takes `fallback_peak` (Pley's FFmpeg): HDR10 without metadata of its brightness is tone mapped from 1000 cd/m² ([Tone mapping](#tone-mapping)) |
@@ -1138,17 +1141,47 @@ the start-up test.
   they failed the zero-copy test go through `scale_rkrga=…,hwdownload`:
   NV12 (`gpu_pipelines[].to_memory`), or P010 for the tone mapper where
   RGA3 (RK3588) makes it (`gpu_pipelines[].p010`), which `tonemapx` makes
-  NV12 for MPP's encoder without a conversion either way. MPP decodes the
-  codecs that passed these tests, whatever the zero-copy test said.
-  Otherwise 10-bit video is decoded on the CPU (MPP's 10-bit frames are
-  packed NV15).
+  NV12 for MPP's encoder without a conversion either way. P010 is tested
+  from every clip, 8-bit ones too, as some HDR is stored in 8 bits (once,
+  and not logged: RGA2 refuses every clip's). MPP
+  decodes the codecs that passed these tests, whatever the zero-copy test
+  said. Otherwise 10-bit video is decoded on the CPU (MPP's 10-bit frames
+  are packed NV15).
 - **Start-up tests** decode 720p clips and scale them to 360p, as jobs
   ask MPP and RGA for, where other GPUs' tests take 320x240 to 160x120.
 - **CPU decoding** for video past RGA's limits (8× scaling, under 68
-  pixels wide), interlaced video, Dolby Vision that libplacebo or OpenCL
-  reads, HDR10+ that libplacebo reads, and Dolby Vision profile 5 that
-  `tonemapx` reshapes. MPP still encodes. OpenCL reads no HDR10+, only the
-  static HDR10 metadata MPP's decoder brings too: MPP decodes HDR10+ for it.
+  pixels wide), interlaced video, HDR10+ that libplacebo reads, and Dolby
+  Vision whose metadata a tone mapper reads (libplacebo's, OpenCL's, or
+  `tonemapx` reshaping profile 5) where Rockchip's decoder doesn't bring
+  it (below). MPP still encodes. OpenCL reads no HDR10+, only the static
+  HDR10 metadata MPP's decoder brings too: MPP decodes HDR10+ for it.
+- **Dolby Vision.** MPP's HEVC decoder reads Dolby Vision's metadata from
+  10-bit HEVC (the RPUs after each picture) and puts it on each frame,
+  matched by its timestamp. Where a start-up test sees RGA bring every
+  frame of a profile 5 clip to memory with it (`rkmpp_dovi`), MPP decodes
+  Dolby Vision for OpenCL, which tone maps it from memory, and for
+  `tonemapx`, which reshapes profile 5 (RGA's P010 converted to planar
+  by FFmpeg, which `tonemapx` needs to reshape). On the Mali GPU's route
+  it needs a test of its own (`rkmpp_opencl_dovi`): OpenCL tone mapping
+  that clip, untagged as profile 5 is, which it refuses without the
+  metadata. On Arm's GPUs `tonemap_opencl` reshapes profile 5 alone by it,
+  and tone maps profiles 7 and 8 from their HDR10 or HLG base layer. The
+  clip has no B-frames: a bare stream has no timestamps, and MPP makes
+  them up in decoding order, so frames shown out of it would lose theirs.
+  Jobs take MPP's metadata only from files whose packets have their own
+  (Matroska, MP4 and MOV, MPEG-TS). Dolby Vision in AV1 is decoded on the
+  CPU: MPP reads RPUs from HEVC alone.
+- **Turned pictures.** Where a start-up test passes (`rga_turns`), RGA
+  turns a picture shown turned by a quarter or a half as it scales it
+  (`vpp_rkrga=…:transpose=clock`, `cclock` or `reversal`, its size the
+  frames' before they turn), and the stream's display matrix is set aside
+  (`-display_rotation:<index> 0`), so FFmpeg neither turns the frames
+  again nor tells players to. Not where the matrix mirrors the picture as
+  well (`MediaStream.mirrored`, which media info from before it was read
+  gets from the file), whose mirroring only FFmpeg's turning follows.
+  Elsewhere turned video is decoded on the CPU, which turns it
+  ([Turned pictures](#turned-pictures)). RGA's limits apply to the frames
+  as decoded, before they turn.
 - **Saying why.** The start-up log lists the codecs MPP's decoder passed
   for and those RGA brings to memory in 10 bits
   (`Rockchip decodes [h264, hevc, hevc10], straight into its encoder
@@ -1187,7 +1220,8 @@ the start-up test.
   tonemap_opencl=…:format=nv12,hwmap=derive_device=rkmpp:reverse=1,
   format=drm_prime`. Through memory, each 10-bit frame is copied out,
   uploaded to OpenCL and copied out again. The frames are tagged BT.2020
-  with PQ, as the test's 10-bit HEVC is, or with HLG for HLG. Video that
+  with PQ, as the test's 10-bit HEVC is, or with HLG for HLG. Dolby
+  Vision takes the route too where `rkmpp_opencl_dovi` says so. Video that
   the CPU decodes or draws subtitles on is tone mapped from memory as
   before.
 - **Pixel shape.** MPP writes no sample aspect ratio, so `h264_metadata` or
@@ -1442,9 +1476,11 @@ available tone mapper:
     a decoder fell back, would come out otherwise than one from the CPU.
   - Pley's FFmpeg's (`ffmpeg_version` `…-pley`) reshapes profile 5 by its
     metadata, from planar frames only: it stops the process on P010 frames
-    that carry it, so profile 5 comes to it planar, from FFmpeg's own
-    decoder, which reads the metadata (not Quick Sync's or Rockchip's). It
-    goes there rather than to libplacebo on a CPU's Vulkan.
+    that carry it, so profile 5 comes to it planar (`format=yuv420p` out,
+    which takes planar frames in), from FFmpeg's own decoder, which reads
+    the metadata, or from Rockchip's where `rkmpp_dovi` says it brings it,
+    RGA's P010 converted by FFmpeg (not Quick Sync's). It goes there
+    rather than to libplacebo on a CPU's Vulkan.
     jellyfin-ffmpeg's keeps every frame's metadata it reshapes by, some
     240 MB an hour (Pley's patch 1003 makes it one buffer): there profile
     5 goes to a tone mapper that reshapes it where there is one, else
@@ -1980,9 +2016,11 @@ Phone video is often stored landscape with a display matrix that turns it.
 
 - The probe reads the angle (`MediaStream.rotation`: 90, -90, 180), and a
   transcode is planned at the shown size (1920×1080 turned a quarter is
-  1080×1920).
+  1080×1920). It reads whether the matrix mirrors the picture too
+  (`MediaStream.mirrored`), which the angle doesn't say.
 - FFmpeg turns only frames in system memory (`-autorotate`), so turned video
-  uses the CPU's filters (no zero-copy, Vulkan or GPU scaling).
+  uses the CPU's filters (no zero-copy, Vulkan or GPU scaling), except on
+  Rockchip, where RGA turns it ([Rockchip](#rockchip)).
 - MPEG-TS can't say a picture is turned, so a remux asked for is transcoded
   instead, with a warning.
 
