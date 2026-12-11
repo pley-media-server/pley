@@ -1055,8 +1055,15 @@ Each candidate encoder is test-encoded at start, not just listed:
   passes (`EncoderInfo.low_power`), jobs and Live TV encode that way. It
   leaves the GPU's shader cores to tone mapping: on an Iris Xe, 4K HDR10
   made 1080p went 13 to 25 % faster and 4K SDR 17 % faster, and a film
-  scored as high on VMAF at the same bitrate. Older Intel GPUs lack the mode
-  and encode as before.
+  scored as high on VMAF at the same bitrate. H.264 there goes at
+  `-preset medium` without bitrate control per macroblock (no `-mbbrc`):
+  at `veryfast` with it, it took 6 to 16 % more bits than Quick Sync's
+  other encoder for the same picture (BD-rate by PSNR, SSIM and XPSNR, an
+  SDR film made 720p and an HDR10 one made 1080p), at `medium` without it
+  -4 to 7 %, every metric better, still 1.4 times as fast as the other
+  encoder (614 to 634 frames a second against 430 to 450 on 1080p made
+  720p) and as fast as before where HDR is tone mapped on the GPU. Older
+  Intel GPUs lack the mode and encode as before.
 - Each hardware encoder that passes also encodes ten frames of a moving
   picture as jobs have it encode (their options, a keyframe forced
   halfway), which measures how many frames it shows a keyframe after it
@@ -1098,7 +1105,7 @@ options.
 | AMF | peak-constrained VBR: `-rc vbr_peak` |
 | x264, x265 | CRF 21 and 24 |
 | VAAPI | `-rc_mode VBR` (FFmpeg picks CBR when bitrate equals maxrate) |
-| Quick Sync | maxrate one bit above the bitrate, so FFmpeg picks VBR; `-mbbrc 1`. |
+| Quick Sync | maxrate one bit above the bitrate, so FFmpeg picks VBR; `-mbbrc 1`, but for H.264 in low power. |
 | Rockchip MPP | `-rc_mode VBR` (between a sixteenth of the bitrate and `-maxrate`) |
 | VideoToolbox | `-maxrate` (`DataRateLimits`, a hard limit over one second) |
 

@@ -3169,6 +3169,16 @@ pub const QSV_VBR: [&str; 2] = ["-mbbrc", "1"];
 /// 13 to 25 % faster beside libplacebo, which it leaves the shader cores
 /// to, and 4K SDR 17 % faster; a film scored as high on VMAF or higher.
 pub const QSV_LOW_POWER: [&str; 2] = ["-low_power", "1"];
+/// H.264 in low power goes at `medium` and without [`QSV_VBR`]'s bitrate
+/// control per macroblock. On an Iris Xe, at `veryfast` with it, it took 6
+/// to 16 % more bits than Quick Sync's other encoder (Jellyfin's settings)
+/// for the same picture (BD-rate by PSNR, SSIM and XPSNR: 1080p made 720p at
+/// 2 to 5.5 Mb/s, a 4K HDR10 film made 1080p at 5 to 10 Mb/s); at `medium`
+/// without it, -4 to 3 % on the 720p, 3 to 7 % on the film, every metric
+/// better than with it, at 614 to 634 frames a second against `veryfast`'s
+/// 706 to 735 (the other encoder: 430 to 450), and at the same speed where
+/// HDR is tone mapped on the GPU (311 against 323 frames a second).
+pub const QSV_LOW_POWER_H264: [&str; 2] = ["-preset", "medium"];
 
 /// Whether Quick Sync's encoder codes `w×h` frames at the same size from
 /// memory as from its scaler's surfaces, and so writes the same parameter
@@ -3333,11 +3343,17 @@ pub fn encoder_options(
             s.extend(["-profile:v", profile].map(String::from));
         }
         HwAccel::Qsv => {
-            s.extend(["-preset", "veryfast", "-look_ahead", "0", "-forced_idr", "1", "-g", "9999"].map(String::from));
+            // H.264 in low power at `medium`, without bitrate control per
+            // macroblock ([`QSV_LOW_POWER_H264`]).
+            let low_power_h264 = enc.low_power && h264;
+            let qsv_preset = if low_power_h264 { QSV_LOW_POWER_H264[1] } else { "veryfast" };
+            s.extend(["-preset", qsv_preset, "-look_ahead", "0", "-forced_idr", "1", "-g", "9999"].map(String::from));
             if enc.low_power {
                 s.extend(QSV_LOW_POWER.map(String::from));
             }
-            s.extend(QSV_VBR.iter().map(|o| o.to_string()));
+            if !low_power_h264 {
+                s.extend(QSV_VBR.iter().map(|o| o.to_string()));
+            }
             // A maxrate equal to the bitrate is CBR to FFmpeg (qsvenc.c's
             // select_rc_mode), which spends the bitrate on still pictures
             // too: one bit more makes it VBR, capped at the same rate
@@ -4392,7 +4408,9 @@ mod tests {
         assert_eq!(plan.video.as_ref().unwrap().pipeline, Pipeline::Software);
     }
 
-    /// Quick Sync encodes in low-power mode where its start-up test passed.
+    /// Quick Sync encodes in low-power mode where its start-up test passed:
+    /// H.264 at `medium`, without bitrate control per macroblock
+    /// ([`QSV_LOW_POWER_H264`]); the other encoder as before.
     #[test]
     fn quick_sync_encodes_in_low_power_mode_where_it_passed() {
         let args = |low_power: bool| {
@@ -4409,11 +4427,18 @@ mod tests {
                 .unwrap();
             args_string(&plan, 0, 2)
         };
+        let low_power = args(true);
         assert!(
-            args(true)
-                .contains("-c:v h264_qsv -preset veryfast -look_ahead 0 -forced_idr 1 -g 9999 -low_power 1 -mbbrc 1")
+            low_power.contains("-c:v h264_qsv -preset medium -look_ahead 0 -forced_idr 1 -g 9999 -low_power 1 -b:v "),
+            "{low_power}"
         );
-        assert!(!args(false).contains("-low_power"));
+        assert!(!low_power.contains("-mbbrc"), "{low_power}");
+        let other = args(false);
+        assert!(
+            other.contains("-c:v h264_qsv -preset veryfast -look_ahead 0 -forced_idr 1 -g 9999 -mbbrc 1"),
+            "{other}"
+        );
+        assert!(!other.contains("-low_power"));
     }
 
     /// Each encoder's rate control: capped at the bitrate, variable below it.

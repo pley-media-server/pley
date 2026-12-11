@@ -38,6 +38,8 @@ describes how they are made.
   bitrate asked for, and DTS is made AC-3 a third faster.
 - On Intel GPUs on Windows, HDR10 is made SDR on the GPU, two to three
   times as fast.
+- Intel GPUs' low-power encoder makes H.264 that looks better at the same
+  bitrate.
 
 ### Fixed
 
