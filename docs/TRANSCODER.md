@@ -1726,23 +1726,32 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
     (`tonemap=bt2390:tonemap_mode=max:desat=0`), the nearest to libplacebo's
     picture (Dolby Vision 32 to 33 dB from it, luma PSNR, against 29 to 30
     on ICtCp's intensity), so a job that moves changes little. HDR10's,
-    which starts there, is on ICtCp's intensity with its knee at 1.5
-    (`tonemap=bt2390:tonemap_mode=itp:param=1.5:desat=0:apply_dovi=0`), any
+    which starts there, is on ICtCp's intensity with its knee at 2, the
+    filter's highest
+    (`tonemap=bt2390:tonemap_mode=itp:param=2.0:desat=0:apply_dovi=0`), any
     Dolby Vision metadata of a file that says nothing of it left unread, as
     libplacebo leaves it. On the one HDR10 title with its own SDR grade at
     hand (Sol Levante, its 60 seconds, every sixth frame) that came within
-    26.0 dB (SSIM 0.949), where the brightest
-    color came out darker than the grade (21.6 dB, mean luma 104 against
-    112), ICtCp at the filter's own knee of 1.0, which Jellyfin uses,
-    brighter, with three times the grade's near-white pixels (25.0 dB,
-    6.4 % at luma 220 or more against 2.3 %), and libplacebo within 24.3
-    (0.944). Made H.264 at 8 Mb/s, the film's first 45 seconds came within
-    24.9 dB of the grade (SSIM 0.897), Jellyfin 12.4's own command within
-    23.8 (0.896) and libplacebo's route within 25.0 (0.901): about as near
-    as libplacebo, which stays the nearer in color and highlights. A higher
-    knee darkens titles mastered brighter than 1000 cd/m² more; none was
-    measured. A job that leaves OpenCL for libplacebo (OpenCL failing at a
-    later process's start) comes out about a tenth darker from then on.
+    26.2 dB (SSIM 0.950), where the brightest color came out darker than the
+    grade (21.6 dB, mean luma 104 against 112), ICtCp at the filter's own
+    knee of 1.0, which Jellyfin uses, brighter, with three times the grade's
+    near-white pixels (25.0 dB, 6.4 % at luma 220 or more against 2.3 %),
+    each step of the knee up nearer, and libplacebo within 24.3 (0.944).
+    Made H.264 at 8 Mb/s, the film's first 45 seconds came within 25.2 dB
+    of the grade (SSIM 0.897), Jellyfin 12.4's own command within 23.8
+    (0.896) and libplacebo's route within 25.0 (0.901). libplacebo stays the
+    nearer in color (U and V 1.5 to 2 dB nearer) and in highlights (the
+    grade's near-white share 1.3 % over those seconds, libplacebo's 2.2,
+    this curve's 4.8), and the brightest color is the nearer to its picture
+    elsewhere: on Jellyfin's 4K60 clip, without metadata, this curve is 12 %
+    brighter than libplacebo (mean luma 103 against 93). On a clip mastered
+    at 203 cd/m², which needs no tone mapping, every OpenCL curve shifts its
+    reds alike (V 30 dB from libplacebo's picture): the route's doing, not
+    the curve's. On brighter masters the knee falls
+    below the signal's floor, so the whole range is compressed (from 4000
+    cd/m², 1 % darker in PQ than at 1.5); none was measured. A job that
+    leaves OpenCL for libplacebo (OpenCL failing at a later process's start)
+    comes out about 7 % darker from then on.
   - On an Iris Xe, 4K HDR10 made 1080p H.264 goes at 314 frames a second on
     a film (Sol Levante, where libplacebo's route makes 108 and Jellyfin
     12.4's own command, OpenCL on the same frames into `h264_qsv` without

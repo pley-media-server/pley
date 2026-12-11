@@ -400,18 +400,20 @@ pub const OPENCL_BT2390: &str = "tonemap=bt2390:tonemap_mode=max:desat=0";
 
 /// BT.2390 for HDR10 that OpenCL tone maps from a job's start
 /// ([`VideoOut::opencl_first`]), by its static metadata, on ICtCp's
-/// intensity with the knee at 1.5 (the filter takes 0.5 to 2). On the one
-/// HDR10 title with its own SDR grade at hand (Sol Levante, its 60 seconds,
-/// every sixth frame), the brightest color came out darker than the grade
-/// (mean luma 104 against 112, 21.6 dB) and ICtCp at the filter's knee of
-/// 1.0 (jellyfin-ffmpeg's default) brighter, with three times the grade's
-/// near-white pixels (6.4 % at 220 or more against 2.3 %). At 1.5 it came
-/// within 26.0 dB of the grade (SSIM 0.949), with 5.5 % near-white: about
-/// as near as libplacebo (24.3 dB and 0.944 over the minute; 24.9 against
-/// 25.0 over its first 45 seconds made H.264), which stays the nearer in
-/// color and in highlights. A higher knee darkens titles mastered brighter
-/// than 1000 cd/m² more, which none measured shows.
-pub const OPENCL_BT2390_HDR10: &str = "tonemap=bt2390:tonemap_mode=itp:param=1.5:desat=0";
+/// intensity with the knee at 2, the filter's highest (it takes 0.5 to 2).
+/// On the one HDR10 title with its own SDR grade at hand (Sol Levante, its
+/// 60 seconds, every sixth frame), the brightest color came out darker than
+/// the grade (mean luma 104 against 112, 21.6 dB) and ICtCp at the filter's
+/// knee of 1.0 (jellyfin-ffmpeg's default) brighter, with three times the
+/// grade's near-white pixels (6.4 % at 220 or more against 2.3 %). Each step
+/// of the knee up came nearer: at 2 within 26.2 dB of the grade (SSIM
+/// 0.950), with 5.2 % near-white, where libplacebo came within 24.3 (0.944);
+/// made H.264, its first 45 seconds 25.2 dB against libplacebo's 25.0, SSIM
+/// 0.897 against 0.901. libplacebo stays the nearer in color and in
+/// highlights. On brighter masters the knee falls below the signal's floor,
+/// so the whole range is compressed: from 4000 cd/m², 1 % darker in PQ than
+/// at 1.5, which none measured shows.
+pub const OPENCL_BT2390_HDR10: &str = "tonemap=bt2390:tonemap_mode=itp:param=2.0:desat=0";
 
 /// The peak BT.2390's `tonemap_opencl` takes for HDR10 that says nothing of
 /// its brightness (no mastering display), in 100 cd/m²: the 1000 cd/m² that
