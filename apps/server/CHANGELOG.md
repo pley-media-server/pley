@@ -36,6 +36,8 @@ describes how they are made.
 - The FFmpeg the Docker image, the Windows installer and the Mac app bring
   is 9.1: audio is made AAC five times faster (from TrueHD, say), at the
   bitrate asked for, and DTS is made AC-3 a third faster.
+- On Intel GPUs on Windows, HDR10 is made SDR on the GPU, two to three
+  times as fast.
 
 ### Fixed
 

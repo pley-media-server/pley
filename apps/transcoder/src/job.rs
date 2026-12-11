@@ -1456,15 +1456,17 @@ impl JobManager {
         let takes = job.plan.source_rate(&job.media).map_or(0.0, |(pixels, fps)| share::decode_cores(pixels, fps));
         // Dolby Vision goes to OpenCL where it can, its metadata applied
         // without a frame leaving the GPU, where libplacebo gets them whole
-        // through memory: where the GPU falls behind or the CPU has no time
-        // to spare, before Quick Sync's tone mapping of the base layer and
-        // the CPU's decoding. Not once FFmpeg's decoder, whose frames it
-        // takes, failed on the GPU, nor once it failed itself.
+        // through memory, and so does HDR10+, by HDR10's metadata: where the
+        // GPU falls behind or the CPU has no time to spare, before Quick
+        // Sync's tone mapping and the CPU's decoding. HDR10 goes there from
+        // the start. Not once FFmpeg's decoder, whose frames it takes,
+        // failed on the GPU, nor once it failed itself.
         let own_decoder_failed = self.own_decoder_failed(job);
         // Quick Sync's own decoder failed on this video: it neither decodes
         // the base layer nor tone maps (it decodes what it tone maps).
         let qsv_decode_failed = job.runtime.lock().qsv_decode_failed;
-        let opencl = (gpu.behind || held.cpu_busy)
+        // `Plan::opencl_first`: HDR10 from the start.
+        let opencl = (gpu.behind || held.cpu_busy || job.plan.opencl_first())
             && job.plan.opencl_could_tonemap()
             && !own_decoder_failed
             && !self.opencl_fails(job);
@@ -1561,7 +1563,7 @@ impl JobManager {
         failed.contains_key(&key)
     }
 
-    /// Whether OpenCL failed to tone map `job`'s Dolby Vision, or that of
+    /// Whether OpenCL failed to tone map `job`'s HDR, or that of
     /// [`OPENCL_FAILURES`] jobs before it: a driver or an FFmpeg that passed
     /// the start-up test and fails real videos, say. libplacebo tone maps it
     /// then, as planned.
@@ -1576,7 +1578,7 @@ impl JobManager {
                 if failed.len() >= OPENCL_FAILURES { ", and every job for the next half hour" } else { "" };
             tracing::warn!(
                 job = %job.id,
-                "OpenCL failed to tone map Dolby Vision before its first segment: libplacebo tone maps this job{from_here_on}"
+                "OpenCL failed to tone map HDR before its first segment: libplacebo tone maps this job{from_here_on}"
             );
         }
         this || given_up
@@ -3059,6 +3061,11 @@ impl Job {
                 // CPU-decoded frames still go through memory (`hybrid`, above).
                 if !rt.decoded_in_software || quick_sync_decodes {
                     v.pipeline = intel.pipeline;
+                }
+                // OpenCL's frames come from FFmpeg's decoder on Direct3D 11,
+                // HDR10's in place of Quick Sync's.
+                if share.opencl && !rt.decoded_in_software {
+                    v.decoder = intel.decoder;
                 }
             }
         }
@@ -5145,6 +5152,97 @@ mod tests {
             let share = jobs.gpu_share(job, true).unwrap();
             assert_eq!((share.opencl, share.cpu_decode, share.quality), (true, false, TonemapQuality::High));
         }
+    }
+
+    /// HDR10 goes to OpenCL from the start, alone on the GPU, and HDR10+
+    /// where the GPU falls behind, as Dolby Vision does, before Quick Sync's
+    /// own tone mapping: FFmpeg's decoder on Direct3D 11 brings it the
+    /// frames in place of Quick Sync's. Where OpenCL failed on it,
+    /// libplacebo tones map HDR10 as planned, and Quick Sync's tone mapping
+    /// takes HDR10+ where the GPU falls behind.
+    #[tokio::test]
+    async fn hdr10_goes_to_opencl_before_quick_sync_where_the_gpu_falls_behind() {
+        use pley_transcoder_api::{DynamicRange, StreamKind, Tonemapper, VideoRequest};
+        if !cfg!(windows) {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let ff = iris_xe(dir.path());
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "hevc".into(),
+            width: Some(3840),
+            height: Some(2160),
+            bit_depth: Some(10),
+            frame_rate: Some(24.0),
+            dynamic_range: Some(DynamicRange::Hdr10),
+            color_transfer: Some("smpte2084".into()),
+            color_primaries: Some("bt2020".into()),
+            color_space: Some("bt2020nc".into()),
+            hdr10_metadata: Some(true),
+            hdr10_peak: Some(1000),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(8_000), streams: vec![video], ..Default::default() };
+        let req = JobRequest {
+            input: "/media/movie.mkv".into(),
+            video: Some(VideoRequest { max_height: Some(1080), ..Default::default() }),
+            ..Default::default()
+        };
+        let mut film = job(dir.path(), vec![0, 4_000, 8_000]);
+        film.plan = Plan::build(&req, &media, &ff, None).unwrap();
+        film.media = Arc::new(media.clone());
+        // And HDR10+, planned before the manager takes `ff`.
+        let mut plus = media;
+        plus.streams[0].dynamic_range = Some(DynamicRange::Hdr10plus);
+        plus.streams[0].hdr10plus = Some(true);
+        let plus_plan = Plan::build(&req, &plus, &ff, None).unwrap();
+        let jobs = manager_with(dir.path(), ff);
+
+        // HDR10 alone on the GPU: OpenCL from the start, the frames on the GPU.
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert!(share.opencl && !share.quick_sync);
+        film.runtime.lock().share = Some(share);
+        let v = film.status().video.unwrap();
+        assert_eq!(
+            (v.tonemap, v.decoder.as_deref(), v.pipeline.as_deref()),
+            (Some(Tonemapper::Opencl), Some("d3d11va"), Some("gpu"))
+        );
+        // OpenCL failing on it before its first segment: libplacebo, as planned.
+        film.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+        let (tail, metrics) = (Mutex::new(VecDeque::new()), Metrics::default());
+        film.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        assert!(film.runtime.lock().opencl_failed);
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert_eq!((share.opencl, share.quick_sync, share.quality), (false, false, TonemapQuality::High));
+
+        // HDR10+ alone on the GPU: libplacebo, at its best.
+        let mut film = job(dir.path(), vec![0, 4_000, 8_000]);
+        film.id = "hdr10plus".into();
+        film.plan = plus_plan;
+        film.media = Arc::new(plus);
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert_eq!((share.opencl, share.quick_sync, share.quality), (false, false, TonemapQuality::High));
+        let v = film.status().video.unwrap();
+        assert_eq!(v.tonemap, Some(Tonemapper::Libplacebo));
+
+        // It fell behind even at fast: OpenCL, the frames on the GPU.
+        let need = film.plan.tonemap_need(&film.media).unwrap();
+        jobs.lessons.lock().learn(share::Verdict::GpuBound, FAST, need, Instant::now());
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert_eq!(share, Share { opencl: true, ..FAST });
+        film.runtime.lock().share = Some(share);
+        let v = film.status().video.unwrap();
+        assert_eq!((v.tonemap, v.tonemap_quick_sync), (Some(Tonemapper::Opencl), false));
+        assert_eq!((v.decoder.as_deref(), v.pipeline.as_deref()), (Some("d3d11va"), Some("gpu")));
+
+        // OpenCL failing on it before its first segment: Quick Sync's tone
+        // mapping from then on.
+        film.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+        film.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        assert!(film.runtime.lock().opencl_failed);
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert_eq!((share.opencl, share.quick_sync), (false, true));
     }
 
     /// A job moved to Quick Sync's scaler or to OpenCL leaves libplacebo
