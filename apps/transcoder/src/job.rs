@@ -906,7 +906,8 @@ impl JobManager {
         // (no keyframe index yet, a turned picture, subtitles burned in).
         let rockchip =
             self.ff.caps.encoders.iter().any(|e| e.hardware && e.accel == pley_transcoder_api::HwAccel::Rkmpp);
-        let media = if rockchip { Arc::new(self.prober.with_sample_aspect(&input, &media, true).await) } else { media };
+        let media =
+            if rockchip { Arc::new(self.prober.with_rockchip_details(&input, &media, true).await) } else { media };
         let probed = probing.elapsed();
         let indexing = Instant::now();
         let keyframes = if wants_copy {
