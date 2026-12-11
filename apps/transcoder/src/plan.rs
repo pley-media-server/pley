@@ -4435,6 +4435,21 @@ mod tests {
             "{other}"
         );
         assert!(!other.contains("-low_power"));
+        // HEVC in low power keeps it: only H.264's was measured.
+        let hevc = EncoderInfo {
+            name: "hevc_qsv".into(),
+            codec: VideoCodec::Hevc,
+            hardware: true,
+            accel: HwAccel::Qsv,
+            main10: true,
+            low_power: true,
+            reorder_frames: None,
+        };
+        let mut req = request();
+        req.video.as_mut().unwrap().codec = VideoCodec::Hevc;
+        let plan = Plan::build(&req, &media(DynamicRange::Sdr, None), &ffmpeg_with(vec![hevc], vec![]), None).unwrap();
+        let args = args_string(&plan, 0, 2);
+        assert!(args.contains("-c:v hevc_qsv") && args.contains("-low_power 1 -mbbrc 1"), "{args}");
     }
 
     /// Each encoder's rate control: capped at the bitrate, variable below it.

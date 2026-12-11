@@ -483,8 +483,12 @@ async fn test_encoder(ffmpeg: &Path, name: &str, accel: HwAccel, main10: bool, l
     if low_power {
         args.extend(crate::plan::QSV_LOW_POWER);
     }
-    // Rate control as jobs ask for it.
+    // Rate control as jobs ask for it: Quick Sync's H.264 in low power
+    // without bitrate control per macroblock (see `plan::QSV_VBR`).
     match accel {
+        HwAccel::Qsv if low_power && !main10 && name.starts_with("h264") => {
+            args.extend(["-b:v", "1000k", "-maxrate", "1000001"]);
+        }
         HwAccel::Qsv => args.extend(crate::plan::QSV_VBR.iter().chain(&["-b:v", "1000k", "-maxrate", "1000001"])),
         HwAccel::Vaapi => args.extend(crate::plan::VAAPI_VBR.iter().chain(&["-b:v", "1000k", "-maxrate", "1000k"])),
         HwAccel::Rkmpp => {
