@@ -68,7 +68,9 @@ pub fn zscale_tonemap(w: i64, h: i64) -> String {
 /// The CPU's tone mapping where FFmpeg has `tonemapx` ([`Capabilities::tonemapx`]):
 /// BT.2390's curve on the brightest of the three colors with its knee at
 /// 1.0, which is what OpenCL's tone mapping is told
-/// ([`OPENCL_BT2390`], `tonemap_mode=max`), so the picture is the GPU's. It
+/// ([`OPENCL_BT2390`], `tonemap_mode=max`), so the picture is the GPU's;
+/// but for HDR10 that starts on Intel's GPU on Windows
+/// ([`OPENCL_BT2390_HDR10`]), which tonemapx has no mode for. It
 /// works on 10-bit 4:2:0 frames in its loops for the CPU's SIMD, on every
 /// filter thread, where zimg's chain made each pixel 32-bit floats.
 const TONEMAPX: &str = "tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv";
@@ -310,9 +312,13 @@ fn need_of(src: &MediaStream, w: i64, h: i64, whole: bool) -> f64 {
 /// Dolby Vision's are on Intel's GPU (Quick Sync's decoder, which scales
 /// them first, passes none of the metadata on). It bounds the frames made
 /// whatever the quality, which [`tonemap_need`]'s share of the measured
-/// speed doesn't tell. Counted where OpenCL could tone map the video
+/// speed doesn't tell. Counted where OpenCL could tone map Dolby Vision
 /// instead ([`VideoOut::opencl_dovi`]), so that one libplacebo can't keep
-/// ahead of starts there.
+/// ahead of starts there. Not for HDR10+, whose frames come whole too: a
+/// 4K60 clip of it went at 138 frames a second through libplacebo alone
+/// (2.3 times real time), so most of this is Dolby Vision's reshaping,
+/// and HDR10+ moves to OpenCL, which reads none of its scene metadata,
+/// only where libplacebo falls behind.
 ///
 /// On an Iris Xe that measured 54, 79 and 118 frames a second (`high`,
 /// `balanced`, `fast`), a 4K60 profile 8.1 clip made 1080p went at 52, 69
@@ -383,24 +389,28 @@ const OPENCL_HABLE: &str = "tonemap=hable:desat=0";
 
 /// The curve where `tonemap_opencl` has BT.2390 ([`Capabilities::opencl_bt2390`]),
 /// which tone maps by the stream's metadata: Hable comes out a fifth too
-/// dark there. By the brightest channel, for Dolby Vision and HLG: the
-/// nearest to libplacebo's picture of Dolby Vision (32 to 33 dB, luma
-/// PSNR, against 29 to 30 for ICtCp's intensity), the fewest highlights
-/// clipped. HDR10 gets [`OPENCL_BT2390_HDR10`].
+/// dark there. By the brightest of the three colors, wherever OpenCL tone
+/// maps but for HDR10 that starts on Intel's GPU on Windows
+/// ([`OPENCL_BT2390_HDR10`]): the nearest to libplacebo's picture, so
+/// segments made after a job moves between them meet with a small jump
+/// (Dolby Vision 32 to 33 dB from libplacebo's, luma PSNR, against 29 to 30
+/// on ICtCp's intensity; HDR10 about a fortieth darker on average), and
+/// the fewest highlights clipped.
 pub const OPENCL_BT2390: &str = "tonemap=bt2390:tonemap_mode=max:desat=0";
 
-/// BT.2390 for HDR10 and HDR10+ (by their static metadata), on ICtCp's
-/// intensity with the knee at 1.5. Against Sol Levante's own SDR grade (its
-/// 60 seconds, every sixth frame), the brightest channel came out darker
-/// than the grade (mean luma 104 against 112, 21.6 dB) and ICtCp at the
-/// filter's knee of 1.0 (jellyfin-ffmpeg's default) brighter, with three
-/// times the grade's near-white pixels (6.4 % at 220 or more against
-/// 2.3 %). At 1.5 it came within 26.0 dB of the grade (SSIM 0.949), nearer
-/// than either, with 5.5 % near-white; past 2 the curve no longer changes.
-/// That is about as near as libplacebo (24.3 dB, 0.944 over the minute;
-/// over its first 45 seconds, made H.264, 24.9 against libplacebo's 25.0
-/// and the brightest channel's 22.6), which stays the nearer in color and
-/// in highlights.
+/// BT.2390 for HDR10 that OpenCL tone maps from a job's start
+/// ([`VideoOut::opencl_first`]), by its static metadata, on ICtCp's
+/// intensity with the knee at 1.5 (the filter takes 0.5 to 2). On the one
+/// HDR10 title with its own SDR grade at hand (Sol Levante, its 60 seconds,
+/// every sixth frame), the brightest color came out darker than the grade
+/// (mean luma 104 against 112, 21.6 dB) and ICtCp at the filter's knee of
+/// 1.0 (jellyfin-ffmpeg's default) brighter, with three times the grade's
+/// near-white pixels (6.4 % at 220 or more against 2.3 %). At 1.5 it came
+/// within 26.0 dB of the grade (SSIM 0.949), with 5.5 % near-white: about
+/// as near as libplacebo (24.3 dB and 0.944 over the minute; 24.9 against
+/// 25.0 over its first 45 seconds made H.264), which stays the nearer in
+/// color and in highlights. A higher knee darkens titles mastered brighter
+/// than 1000 cd/m² more, which none measured shows.
 pub const OPENCL_BT2390_HDR10: &str = "tonemap=bt2390:tonemap_mode=itp:param=1.5:desat=0";
 
 /// The peak BT.2390's `tonemap_opencl` takes for HDR10 that says nothing of
@@ -411,26 +421,29 @@ const OPENCL_FALLBACK_PEAK: &str = "peak=10";
 
 /// The options OpenCL's tone mapper gets for `v`'s video. With BT.2390 it
 /// reads Dolby Vision's metadata, which the base layer alone leaves unread
-/// (as libplacebo is told), tone maps HDR10 and HDR10+ by
-/// [`OPENCL_BT2390_HDR10`], and HDR10 without its brightness from
+/// (as libplacebo is told), and tone maps HDR10 without its brightness from
 /// 1000 cd/m², as libplacebo does. FFmpeg's own gets Hable.
 fn opencl_curve(v: &VideoOut) -> String {
-    match (v.opencl_bt2390, v.base_layer_only) {
-        (true, false) if v.hdr10 && v.unknown_peak => format!("{OPENCL_BT2390_HDR10}:{OPENCL_FALLBACK_PEAK}"),
-        (true, false) if v.hdr10 => OPENCL_BT2390_HDR10.to_owned(),
-        _ => mali_curve(v),
-    }
-}
-
-/// The options OpenCL's tone mapper gets for `v`'s video on a Rockchip
-/// board's Mali GPU ([`rkmpp_opencl_tonemap`]): [`OPENCL_BT2390`] for every
-/// kind of HDR, as tried on those boards.
-fn mali_curve(v: &VideoOut) -> String {
     match (v.opencl_bt2390, v.base_layer_only) {
         (true, true) => format!("{OPENCL_BT2390}:apply_dovi=0"),
         (true, false) if v.unknown_peak => format!("{OPENCL_BT2390}:{OPENCL_FALLBACK_PEAK}"),
         (true, false) => OPENCL_BT2390.to_owned(),
         (false, _) => OPENCL_HABLE.to_owned(),
+    }
+}
+
+/// The options OpenCL's tone mapper gets on Intel's GPU on Windows
+/// ([`qsv_opencl_tonemap`]): HDR10 that starts there ([`VideoOut::opencl_first`])
+/// [`OPENCL_BT2390_HDR10`], any Dolby Vision metadata left unread (a file
+/// that carries an RPU but says nothing of it is HDR10 to the plan, and to
+/// libplacebo after a move), from 1000 cd/m² where it says nothing of its
+/// brightness; the rest, HDR10+ that moves there from libplacebo among
+/// them, as everywhere ([`opencl_curve`]).
+fn qsv_opencl_curve(v: &VideoOut) -> String {
+    match (v.opencl_first, v.unknown_peak) {
+        (true, true) => format!("{OPENCL_BT2390_HDR10}:apply_dovi=0:{OPENCL_FALLBACK_PEAK}"),
+        (true, false) => format!("{OPENCL_BT2390_HDR10}:apply_dovi=0"),
+        (false, _) => opencl_curve(v),
     }
 }
 
@@ -694,13 +707,11 @@ pub struct VideoOut {
     pub lut_metadata: bool,
     /// OpenCL's tone mapper has BT.2390 ([`Capabilities::opencl_bt2390`]).
     pub opencl_bt2390: bool,
-    /// HDR10 or HDR10+, which OpenCL tone maps by [`OPENCL_BT2390_HDR10`]
-    /// (not Dolby Vision, nor HLG).
-    pub hdr10: bool,
     /// HDR10 alone (not HDR10+, whose scene metadata libplacebo reads), with
-    /// the tone mapper left to Pley: OpenCL tone maps it on the GPU from the
-    /// start ([`VideoOut::opencl_hdr10`], [`Plan::opencl_first`]), not only
-    /// where libplacebo can't keep up.
+    /// the tone mapper left to Pley: OpenCL tone maps it on the GPU from a
+    /// job's start ([`VideoOut::opencl_hdr10`], [`Plan::opencl_first`]), by
+    /// its own curve ([`OPENCL_BT2390_HDR10`]), not only where libplacebo
+    /// can't keep up.
     pub opencl_first: bool,
     /// HDR10 (HDR10+ included, whose dynamic metadata OpenCL doesn't read)
     /// whose frames carry no mastering display metadata
@@ -1125,7 +1136,6 @@ impl Plan {
                         dolby_vision_only: false,
                         lut_metadata: false,
                         opencl_bt2390: false,
-                        hdr10: false,
                         opencl_first: false,
                         unknown_peak: false,
                         placebo_fallback_peak: false,
@@ -1542,18 +1552,20 @@ impl Plan {
                         && !deinterlace
                         && !turned;
                     // HDR10 and HDR10+ the same way, by HDR10's static
-                    // metadata (OpenCL reads no HDR10+), before Quick Sync's
-                    // own tone mapping: OpenCL's picture comes within 30 dB
-                    // of libplacebo's on a film where Quick Sync's was 19 dB
-                    // off and a fifth darker, so segments made either way
-                    // meet without a jump; and OpenCL takes HDR10 that says
+                    // metadata (OpenCL reads no HDR10+), where their own
+                    // start-up test passed: HDR10 from the start
+                    // ([`VideoOut::opencl_first`]), HDR10+ where libplacebo
+                    // can't keep up, before Quick Sync's own tone mapping,
+                    // whose picture was 19 dB off libplacebo's on a film
+                    // and a sixth darker, where OpenCL's comes within 30
+                    // ([`OPENCL_BT2390`]); and OpenCL takes HDR10 that says
                     // nothing of its brightness, which Quick Sync's passes
                     // through untouched. From Quick Sync's decoder as planned
                     // (FFmpeg's for HDR10+, which libplacebo reads), from
-                    // FFmpeg's on Direct3D 11 once moved. Not HLG, which
+                    // FFmpeg's on Direct3D 11 on OpenCL. Not HLG, which
                     // OpenCL makes darker than libplacebo does.
                     let opencl_hdr10 = cfg!(windows)
-                        && ff.caps.qsv_opencl_dovi
+                        && ff.caps.qsv_opencl_hdr10
                         && matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
                         && tonemap == Some(Tonemapper::Libplacebo)
                         && key == "hevc10"
@@ -1597,7 +1609,6 @@ impl Plan {
                         dolby_vision_only: src.is_dolby_vision_only(),
                         lut_metadata: ff.caps.tonemap_lut_metadata,
                         opencl_bt2390: ff.caps.opencl_bt2390,
-                        hdr10: matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus),
                         // HDR10+ keeps libplacebo, which reads its scene
                         // metadata, until libplacebo can't keep up.
                         opencl_first: opencl_hdr10
@@ -1932,11 +1943,12 @@ impl Plan {
         self.video.as_ref().is_some_and(|v| !v.copy && (v.opencl_dovi || v.opencl_hdr10))
     }
 
-    /// Whether OpenCL tone maps this video from the start, however much
+    /// Whether OpenCL tone maps this video from a job's start, however much
     /// time libplacebo would have ([`VideoOut::opencl_first`]): HDR10 on
     /// Intel's GPU on Windows, two to three times as fast as libplacebo
-    /// there, which gets the frames through memory, and as near the film's
-    /// own SDR grade ([`OPENCL_BT2390_HDR10`]).
+    /// there, which gets the frames through memory, and about as near the
+    /// one film's own SDR grade measured ([`OPENCL_BT2390_HDR10`]). A job
+    /// already on libplacebo stays there (`JobManager::gpu_share`).
     pub fn opencl_first(&self) -> bool {
         self.video.as_ref().is_some_and(|v| !v.copy && v.opencl_hdr10 && v.opencl_first)
     }
@@ -2773,7 +2785,7 @@ impl Plan {
                     .tonemap_input
                     .iter()
                     .map(|f| format!("{f},"))
-                    .chain([qsv_opencl_tonemap(w, h, &opencl_curve(v), true)])
+                    .chain([qsv_opencl_tonemap(w, h, &qsv_opencl_curve(v), true)])
                     .collect(),
                 HwAccel::Qsv => format!("vpp_qsv=w={w}:h={h}:format={format}"),
                 HwAccel::Videotoolbox if v.tonemap == Some(Tonemapper::Videotoolbox) => {
@@ -2787,7 +2799,7 @@ impl Plan {
                     .tonemap_input
                     .iter()
                     .map(|f| format!("{f},"))
-                    .chain([rkmpp_opencl_tonemap(w, h, &mali_curve(v))])
+                    .chain([rkmpp_opencl_tonemap(w, h, &opencl_curve(v))])
                     .collect(),
                 HwAccel::Rkmpp => rkmpp_scale(w, h, format),
                 // Tagged first, as for the CPU's tone mapping.
@@ -2833,7 +2845,7 @@ impl Plan {
             // for Quick Sync's.
             _ if v.maps_to_opencl() => {
                 pre.extend(v.tonemap_input.clone());
-                pre.push(qsv_opencl_tonemap(w, h, &opencl_curve(v), false));
+                pre.push(qsv_opencl_tonemap(w, h, &qsv_opencl_curve(v), false));
                 false
             }
             // Tone mapped as it scales, for a software encoder standing in
@@ -2901,10 +2913,7 @@ impl Plan {
             Some(Tonemapper::Opencl) if v.maps_to_opencl() => {}
             Some(Tonemapper::Opencl) => {
                 pre.extend(v.tonemap_input.clone());
-                // A Rockchip board's Mali GPU keeps its own curve here too.
-                let rockchip = v.encoder.as_ref().is_some_and(|e| e.accel == HwAccel::Rkmpp)
-                    || v.hw_decode.as_deref() == Some("rkmpp");
-                pre.push(opencl_tonemap(&if rockchip { mali_curve(v) } else { opencl_curve(v) }));
+                pre.push(opencl_tonemap(&opencl_curve(v)));
                 if scale_needed {
                     pre.push(format!("scale={}:{}:flags=bicubic", v.width, v.height));
                 }
@@ -4276,7 +4285,11 @@ mod tests {
             m.streams[0].hdr10_metadata = has;
             args_string(&Plan::build(&request(), &m, &ff, None).unwrap(), 0, 2)
         };
-        assert!(args(Some(false)).contains(&format!("{OPENCL_BT2390_HDR10}:peak=10:")), "{}", args(Some(false)));
+        assert!(
+            args(Some(false)).contains("tonemap=bt2390:tonemap_mode=max:desat=0:peak=10:"),
+            "{}",
+            args(Some(false))
+        );
         assert!(!args(Some(true)).contains("peak=10"));
         assert!(!args(None).contains("peak=10"));
     }
@@ -5258,7 +5271,7 @@ mod tests {
         patched.caps.opencl_bt2390 = true;
         let plan = Plan::build(&request(), &ten_bit(media(DynamicRange::Hdr10, None)), &patched, None).unwrap();
         let args = args_string(&plan, 0, 2);
-        assert!(args.contains(&format!("tonemap_opencl={OPENCL_BT2390_HDR10}:t=bt709")), "{args}");
+        assert!(args.contains("tonemap_opencl=tonemap=bt2390:tonemap_mode=max:desat=0:t=bt709"), "{args}");
         // It reads Dolby Vision's metadata: a full enhancement layer's base
         // layer alone (the default) is told to leave it unread.
         let mut fel = ten_bit(media(DynamicRange::DolbyVision, Some(7)));
@@ -6395,6 +6408,7 @@ mod tests {
         ff.caps.qsv_tonemap = true;
         ff.caps.opencl_bt2390 = true;
         ff.caps.qsv_opencl_dovi = true;
+        ff.caps.qsv_opencl_hdr10 = true;
         let share = Share {
             quality: TonemapQuality::Fast,
             cpu_decode: false,
@@ -6441,7 +6455,7 @@ mod tests {
         };
         let args = args_string(&moved, 0, 2);
         assert!(args.contains(&format!("-y {devices} ")), "{args}");
-        assert!(args.contains(&mapped(OPENCL_BT2390_HDR10)), "{args}");
+        assert!(args.contains(&mapped(&format!("{OPENCL_BT2390_HDR10}:apply_dovi=0"))), "{args}");
         for other in ["vulkan", "libplacebo", "hwdownload", "hwupload", "-hwaccel qsv"] {
             assert!(!args.contains(other), "{other}: {args}");
         }
@@ -6462,7 +6476,7 @@ mod tests {
         let plan = Plan::build(&request(), &unknown, &ff, None).unwrap();
         assert!(plan.opencl_could_tonemap() && !plan.quick_sync_could_tonemap(&unknown, true));
         let args = args_string(&plan.with_share(share), 0, 2);
-        assert!(args.contains(&mapped(&format!("{OPENCL_BT2390_HDR10}:peak=10"))), "{args}");
+        assert!(args.contains(&mapped(&format!("{OPENCL_BT2390_HDR10}:apply_dovi=0:peak=10"))), "{args}");
 
         // HDR10+ from FFmpeg's decoder as planned (libplacebo reads its
         // scene metadata), by its HDR10 metadata once moved.
@@ -6475,7 +6489,8 @@ mod tests {
         assert!(plan.opencl_could_tonemap() && !plan.opencl_first());
         let moved = plan.with_share(share);
         assert_eq!(moved.video.as_ref().unwrap().tonemap, Some(Tonemapper::Opencl));
-        assert!(args_string(&moved, 0, 2).contains(&mapped(OPENCL_BT2390_HDR10)));
+        // By the curve nearer libplacebo's picture, which it moves from.
+        assert!(args_string(&moved, 0, 2).contains(&mapped(OPENCL_BT2390)));
 
         // Subtitles burned in over the tone mapped frame, in memory.
         let mut req = request();
@@ -6493,15 +6508,16 @@ mod tests {
         let mut req = request();
         req.options.tonemap = TonemapMode::Libplacebo;
         assert!(!Plan::build(&req, &hdr10, &ff, None).unwrap().opencl_could_tonemap());
-        // Nor from the start where a tone mapper is asked for.
-        req.options.tonemap = TonemapMode::Opencl;
-        assert!(!Plan::build(&req, &hdr10, &ff, None).unwrap().opencl_first());
         let mut eight = hdr10.clone();
         eight.streams[0].bit_depth = Some(8);
         assert!(!Plan::build(&request(), &eight, &ff, None).unwrap().opencl_could_tonemap());
-        // Nor without the start-up test's passing.
-        ff.caps.qsv_opencl_dovi = false;
+        // Nor without HDR10's own start-up test's passing, Dolby Vision's
+        // whatever it does.
+        ff.caps.qsv_opencl_hdr10 = false;
         assert!(!Plan::build(&request(), &hdr10, &ff, None).unwrap().opencl_could_tonemap());
+        ff.caps.qsv_opencl_hdr10 = true;
+        ff.caps.qsv_opencl_dovi = false;
+        assert!(Plan::build(&request(), &hdr10, &ff, None).unwrap().opencl_first());
     }
 
     /// libplacebo gets Dolby Vision's frames whole through memory, which

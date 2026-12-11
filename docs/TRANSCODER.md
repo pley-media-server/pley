@@ -205,7 +205,8 @@ before using what it names:
 | `vulkan_encode` | `h264_vulkan` encodes libplacebo's output on the GPU |
 | `gpu_pipelines` | GPU-only decode → scale → encode pipelines, with the codecs each passed for, and `main10`: those Quick Sync's keeps in 10 bits into its HEVC Main 10 encoder (HDR kept); `p010` and `to_memory`: those Rockchip's scaler brings to memory in 10 bits and in 8 ([Rockchip](#rockchip)) |
 | `qsv_tonemap` | Quick Sync's scaler (VAAPI's `tonemap_vaapi` on Linux) tone maps HDR10 its decoder decoded into `h264_qsv` ([Sharing the GPU](#sharing-the-gpu)) |
-| `qsv_opencl_dovi` | OpenCL tone maps HDR between FFmpeg's decoder on Direct3D 11 and `h264_qsv`, the frames mapped rather than copied: Dolby Vision by its metadata, HDR10 and HDR10+ by HDR10's, each curve tried (Windows, pley-ffmpeg and jellyfin-ffmpeg; [Sharing the GPU](#sharing-the-gpu)) |
+| `qsv_opencl_dovi` | OpenCL tone maps Dolby Vision by its metadata between FFmpeg's decoder on Direct3D 11 and `h264_qsv`, the frames mapped rather than copied (Windows, pley-ffmpeg and jellyfin-ffmpeg; [Sharing the GPU](#sharing-the-gpu)) |
+| `qsv_opencl_hdr10` | The same for HDR10 and HDR10+, by HDR10's static metadata, with HDR10's own curve (BT.2390 on ICtCp's intensity): a test of its own, so that one failing leaves the other ([Sharing the GPU](#sharing-the-gpu)) |
 | `rkmpp_opencl` | OpenCL tone maps HDR on a Rockchip board's Mali GPU between Rockchip's decoder and its encoder, the frames mapped rather than copied (Arm's OpenCL driver, pley-ffmpeg and jellyfin-ffmpeg; [Rockchip](#rockchip)) |
 | `vaapi_tonemappers` | tone mappers whose frames reach a VAAPI encoder ([VAAPI encoders](#vaapi-encoders)) |
 | `vaapi_vulkan_decode` | `vulkan_decode` on the Vulkan device made from the VAAPI one |
@@ -1356,8 +1357,10 @@ available tone mapper:
   metadata, and applies Dolby Vision's reshaping. Where it lists BT.2390
   (`opencl_bt2390`, also jellyfin-ffmpeg's), OpenCL tone maps with
   `tonemap=bt2390:tonemap_mode=max`: Hable came out a fifth too dark
-  there, and against a film's own SDR grade this mode was as bright as
-  the grade with the fewest highlights clipped. FFmpeg's own keeps Hable. HDR10
+  there, and this mode clips the fewest highlights and comes nearest to
+  libplacebo's picture, so a job that moves between them changes little.
+  HDR10 that starts on OpenCL on Intel's GPU on Windows gets a curve of its
+  own ([HDR on OpenCL](#sharing-the-gpu)). FFmpeg's own keeps Hable. HDR10
   and HDR10+ whose frames carry no mastering display is tone mapped there from
   1000 cd/m² too (`peak=10`, in 100 cd/m²), as libplacebo does it; a
   stream with content light levels alone is taken for 1000 cd/m² as well.
@@ -1413,7 +1416,8 @@ available tone mapper:
   against 130 made 720p), where x265 keeping it HDR made 68. Its curve
   is the one OpenCL gives Dolby Vision, BT.2390 on the brightest of the
   three colors (`tonemap=bt2390:desat=0`; it has no ICtCp mode for
-  HDR10's), so the CPU's picture is the GPU's; HLG goes
+  HDR10's), so the CPU's picture is the GPU's (but for HDR10 that starts on
+  OpenCL on Intel's GPU on Windows, whose ICtCp mode `tonemapx` lacks); HLG goes
   through BT.2446's method B as OpenCL's does. The video plan says
   `tonemapx: true`, its `tonemap` staying `zscale`. Each process:
   ```
@@ -1642,9 +1646,10 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   decodes, scales and tone maps the HDR10 picture under it, the metadata
   unread (a 4K60 profile 8.1 clip made 1080p went at 3.4 times real time on
   a fifth of a core on an Iris Xe). Profile 5 has no such picture. On
-  Windows, Dolby Vision, HDR10 and HDR10+ go to OpenCL first where they can
-  ([HDR on OpenCL](#sharing-the-gpu), below), and come here where OpenCL
-  failed on them. The route: scaled in 10 bits, then brightness 16 up and tone
+  Windows, Dolby Vision and HDR10+ go to OpenCL first where the GPU falls
+  behind, and HDR10 from the start ([HDR on OpenCL](#sharing-the-gpu),
+  below); they come here where OpenCL failed on them and the GPU falls
+  behind. The route: scaled in 10 bits, then brightness 16 up and tone
   mapped to NV12 at the output's size, each in a pass of its own (Quick Sync
   does each at the size it is given), into `h264_qsv` without leaving the
   GPU (to memory for x264 standing in, or for burned-in subtitles). An fMP4
@@ -1683,8 +1688,9 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
     test's clip has a Dolby Vision RPU on every frame, which the transcoder
     writes there itself, and no color tags, as profile 5 has none:
     `tonemap_opencl` refuses such frames without the metadata, so the test
-    passes only where it arrives. HDR10's curve is tried too, on the same
-    clip without its RPU, tagged HDR10;
+    passes only where it arrives. HDR10 and HDR10+ have a test of their
+    own (`qsv_opencl_hdr10`), HDR10's curve on the same clip without its
+    RPU, tagged HDR10, so that one failing leaves the other;
   - the video is profile 5, or profile 7 or 8 over an HDR10 base layer, in
     10-bit HEVC, made SDR with Quick Sync's encoder, hardware decoding on
     and libplacebo not asked for (`tonemap=libplacebo`). Not profile 7 made
@@ -1692,9 +1698,11 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
     ([Profile 7's full enhancement layer](#profile-7s-full-enhancement-layer)):
     the first is HDR10, and Quick Sync's;
   - or the video is HDR10 or HDR10+ in 10-bit HEVC, the rest as for Dolby
-    Vision. HDR10 goes there from the start where the tone mapper is left
-    to Pley (`tonemap=auto`); HDR10+, whose scene metadata libplacebo
-    reads, only where libplacebo can't keep up. Planned for libplacebo,
+    Vision. HDR10 goes there from a job's start where the tone mapper is
+    left to Pley (`tonemap=auto`); a job already running on libplacebo
+    stays there. HDR10+, whose scene metadata libplacebo reads, goes there
+    only where libplacebo can't keep up (a 4K60 clip of it alone keeps
+    libplacebo, at 2.3 times real time). Planned for libplacebo,
     Quick Sync decodes and scales HDR10 (FFmpeg's decoder HDR10+); on
     OpenCL, FFmpeg's decoder on Direct3D 11 brings the frames. HDR10 that
     says nothing of its brightness is tone mapped from 1000 cd/m², as
@@ -1713,13 +1721,17 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   hwmap=derive_device=qsv:mode=write:reverse=1,format=qsv
   ```
 
-  - The curve is BT.2390's. Dolby Vision's is on the brightest of the three
-    colors (`tonemap=bt2390:tonemap_mode=max:desat=0`), the nearest to
-    libplacebo's picture of it (32 to 33 dB, luma PSNR, against 29 to 30
-    on ICtCp's intensity). HDR10's and HDR10+'s is on ICtCp's intensity,
-    its knee at 1.5 (`tonemap=bt2390:tonemap_mode=itp:param=1.5:desat=0:apply_dovi=0`).
-    Against Sol Levante's own SDR grade (its 60 seconds, every sixth
-    frame) that came within 26.0 dB (SSIM 0.949), where the brightest
+  - The curve is BT.2390's. Dolby Vision's and HDR10+'s, which come there
+    from libplacebo, are on the brightest of the three colors
+    (`tonemap=bt2390:tonemap_mode=max:desat=0`), the nearest to libplacebo's
+    picture (Dolby Vision 32 to 33 dB from it, luma PSNR, against 29 to 30
+    on ICtCp's intensity), so a job that moves changes little. HDR10's,
+    which starts there, is on ICtCp's intensity with its knee at 1.5
+    (`tonemap=bt2390:tonemap_mode=itp:param=1.5:desat=0:apply_dovi=0`), any
+    Dolby Vision metadata of a file that says nothing of it left unread, as
+    libplacebo leaves it. On the one HDR10 title with its own SDR grade at
+    hand (Sol Levante, its 60 seconds, every sixth frame) that came within
+    26.0 dB (SSIM 0.949), where the brightest
     color came out darker than the grade (21.6 dB, mean luma 104 against
     112), ICtCp at the filter's own knee of 1.0, which Jellyfin uses,
     brighter, with three times the grade's near-white pixels (25.0 dB,
@@ -1727,7 +1739,10 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
     (0.944). Made H.264 at 8 Mb/s, the film's first 45 seconds came within
     24.9 dB of the grade (SSIM 0.897), Jellyfin 12.4's own command within
     23.8 (0.896) and libplacebo's route within 25.0 (0.901): about as near
-    as libplacebo, which stays the nearer in color and highlights.
+    as libplacebo, which stays the nearer in color and highlights. A higher
+    knee darkens titles mastered brighter than 1000 cd/m² more; none was
+    measured. A job that leaves OpenCL for libplacebo (OpenCL failing at a
+    later process's start) comes out about a tenth darker from then on.
   - On an Iris Xe, 4K HDR10 made 1080p H.264 goes at 314 frames a second on
     a film (Sol Levante, where libplacebo's route makes 108 and Jellyfin
     12.4's own command, OpenCL on the same frames into `h264_qsv` without
@@ -1750,9 +1765,15 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   - Frames come to memory once tone mapped (`hwdownload`, status `pipeline:
     hybrid`) for burned-in subtitles and for x264 standing in.
   - A process that fails there before its first segment hands its job back
-    to libplacebo. After three such playbacks within half an hour (a
-    playback's renditions count once), none goes there until half an hour
-    after the last of them: a file that can't be read fails there too.
+    to libplacebo, and the playback counts against OpenCL at once; where
+    libplacebo's process fails before its first segment too, it no longer
+    does: an encoder, a decoder or a file that fails every way isn't
+    OpenCL's doing, which matters where every HDR10 job starts there.
+    After three such playbacks within half an hour (a playback's
+    renditions count once), none goes there until half an hour after the
+    last of them. A job that tried it first starts 0.6 to 1 second later
+    (on an Iris Xe, OpenCL made to fail on real jobs after its start-up
+    test passed).
   - On an Iris Xe, a 4K60 profile 8.1 clip made 1080p goes at 330 to 350
     frames a second (5.5 to 5.9 times real time), a fifth of a core's work
     at real time, and a profile 5 one the same, where libplacebo makes 70

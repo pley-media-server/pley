@@ -37,7 +37,8 @@ describes how they are made.
   is 9.1: audio is made AAC five times faster (from TrueHD, say), at the
   bitrate asked for, and DTS is made AC-3 a third faster.
 - On Intel GPUs on Windows, HDR10 is made SDR on the GPU, two to three
-  times as fast.
+  times as fast, a little brighter than libplacebo makes it; HDR tone
+  mapping set to libplacebo in Settings → Transcoder keeps its picture.
 - Intel GPUs' low-power encoder makes H.264 that looks better at the same
   bitrate, Live TV's too.
 

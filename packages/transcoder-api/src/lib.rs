@@ -753,6 +753,12 @@ pub struct Capabilities {
     /// that carries the metadata.
     #[serde(default)]
     pub qsv_opencl_dovi: bool,
+    /// The same for HDR10 and HDR10+, by HDR10's static metadata, with
+    /// HDR10's own curve (BT.2390 on ICtCp's intensity): where HDR10 goes
+    /// from the start, and HDR10+ when libplacebo can't keep up. A start-up
+    /// test of its own, so that one failing leaves the other.
+    #[serde(default)]
+    pub qsv_opencl_hdr10: bool,
     /// OpenCL tone maps HDR on a Rockchip board's Mali GPU between
     /// Rockchip's decoder and its encoder, the frames mapped from one to
     /// the other rather than copied (Arm's OpenCL driver, with Pley's

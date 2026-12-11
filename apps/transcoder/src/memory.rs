@@ -525,7 +525,6 @@ mod tests {
             dolby_vision_only: false,
             lut_metadata: false,
             opencl_bt2390: false,
-            hdr10: false,
             opencl_first: false,
             unknown_peak: false,
             placebo_fallback_peak: false,

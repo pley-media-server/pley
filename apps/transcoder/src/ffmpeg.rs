@@ -24,7 +24,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 38;
+const DETECTION_REVISION: u32 = 39;
 
 /// Why Dolby Vision profile 5 plays with off colors: no tone mapper chosen
 /// applies its reshaping.
@@ -245,7 +245,10 @@ fn gpu_summary(caps: &Capabilities) -> String {
         parts.push("AMF fed from the GPU".to_owned());
     }
     if caps.qsv_opencl_dovi {
-        parts.push("HDR on OpenCL".to_owned());
+        parts.push("Dolby Vision on OpenCL".to_owned());
+    }
+    if caps.qsv_opencl_hdr10 {
+        parts.push("HDR10 on OpenCL".to_owned());
     }
     // What Rockchip's decoder takes, which nothing else says: a codec
     // missing here is decoded on the CPU, and HDR in 10 bits is tone mapped
@@ -1187,6 +1190,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     caps.vt_overlay = gpu.vt_overlay;
     caps.vt_subtitles = gpu.vt_subtitles;
     caps.qsv_opencl_dovi = gpu.qsv_opencl_dovi;
+    caps.qsv_opencl_hdr10 = gpu.qsv_opencl_hdr10;
     caps.rkmpp_opencl = gpu.rkmpp_opencl;
     if libplacebo && libplacebo_on_gpu {
         caps.tonemap_speed = measure_tonemap_speed(ffmpeg).await;
@@ -1207,6 +1211,7 @@ struct GpuDetection {
     qsv_tonemap: bool,
     qsv_overlay: bool,
     qsv_opencl_dovi: bool,
+    qsv_opencl_hdr10: bool,
     rkmpp_opencl: bool,
     cuda_tonemap: bool,
     cuda_overlay: bool,
@@ -1622,18 +1627,19 @@ async fn detect_gpu_pipelines(
     };
     // Dolby Vision tone mapped by OpenCL between FFmpeg's decoder on
     // Direct3D 11 and Quick Sync's encoder, the frames mapped all the way
-    // (Windows; see `plan::qsv_opencl_tonemap`), the route HDR10 takes
-    // there too. Its clip carries a profile 5 RPU on every frame, and its
-    // frames come untagged, as profile 5's do: OpenCL's tone mapper refuses
-    // such frames without the metadata, so the test passes only where it
-    // arrives. FFmpeg's own builds aren't tried: their tone mapper has no
-    // BT.2390 and reads no Dolby Vision, and they map no 10-bit Quick Sync
-    // frames to OpenCL. HDR10's curve, on ICtCp's intensity, is a kernel of
-    // its own, tried on the plain clip tagged HDR10.
-    let qsv_opencl_dovi_test = async {
-        let Some((_, clip)) = clips.iter().find(|(k, _)| *k == "hevc10") else { return false };
+    // (Windows; see `plan::qsv_opencl_tonemap`). Its clip carries a profile
+    // 5 RPU on every frame, and its frames come untagged, as profile 5's
+    // do: OpenCL's tone mapper refuses such frames without the metadata, so
+    // the test passes only where it arrives. FFmpeg's own builds aren't
+    // tried: their tone mapper has no BT.2390 and reads no Dolby Vision, and
+    // they map no 10-bit Quick Sync frames to OpenCL. HDR10 on the same
+    // route with its own curve, on ICtCp's intensity (a kernel of its own),
+    // is tried apart on the plain clip tagged HDR10, as jobs pass it, so
+    // that one failing leaves the other.
+    let qsv_opencl_tests = async {
+        let Some((_, clip)) = clips.iter().find(|(k, _)| *k == "hevc10") else { return (false, false) };
         if !(cfg!(windows) && qsv_h264 && caps.opencl_bt2390 && hwaccel("d3d11va")) {
-            return false;
+            return (false, false);
         }
         let route = |input: &Path, tags: &str, curve: &str| {
             let mut args = base("error", &crate::plan::QSV_OPENCL_DEVICES, input);
@@ -1642,10 +1648,14 @@ async fn detect_gpu_pipelines(
             args.extend(["-c:v", "h264_qsv", "-f", "null", "-"].map(String::from));
             args
         };
-        let Some(dovi) = dolby_vision_clip(ffmpeg, clip, &dir).await else { return false };
         let hdr10_curve = format!("{}:apply_dovi=0", crate::plan::OPENCL_BT2390_HDR10);
-        run_test(route(&dovi, UNTAGGED, crate::plan::OPENCL_BT2390)).await
-            && run_test(route(clip, HDR_TAGS, &hdr10_curve)).await
+        let dovi = async {
+            match dolby_vision_clip(ffmpeg, clip, &dir).await {
+                Some(dovi) => run_test(route(&dovi, UNTAGGED, crate::plan::OPENCL_BT2390)).await,
+                None => false,
+            }
+        };
+        tokio::join!(dovi, run_test(route(clip, HDR_TAGS, &hdr10_curve)))
     };
     // HDR10 tone mapped by OpenCL on a Rockchip board's Mali GPU, from
     // Rockchip's decoder through RGA into its encoder, the frames mapped
@@ -1782,7 +1792,7 @@ async fn detect_gpu_pipelines(
         rkmpp_memory_results,
         qsv_tonemap,
         qsv_overlay,
-        qsv_opencl_dovi,
+        (qsv_opencl_dovi, qsv_opencl_hdr10),
         rkmpp_opencl,
     ) = tokio::join!(
         vulkan_tests,
@@ -1793,7 +1803,7 @@ async fn detect_gpu_pipelines(
         rkmpp_memory_tests,
         qsv_tonemap_test,
         qsv_overlay_test,
-        qsv_opencl_dovi_test,
+        qsv_opencl_tests,
         rkmpp_opencl_test
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -1832,6 +1842,7 @@ async fn detect_gpu_pipelines(
         qsv_tonemap,
         qsv_overlay,
         qsv_opencl_dovi,
+        qsv_opencl_hdr10,
         rkmpp_opencl,
         cuda_tonemap,
         cuda_overlay,
