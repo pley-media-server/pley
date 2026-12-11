@@ -201,8 +201,8 @@
       "builds": {
         "windows": "PleyのWindowsインストーラーに含まれるもの、<gyan>gyan.dev のフルビルド</gyan>、または <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "linux": "PleyのDockerイメージに含まれるもの、または <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "macos": "Homebrewのffmpeg-full",
-        "any": "PleyのDockerイメージやWindowsインストーラーに含まれるもの、Windowsでは <gyan>gyan.dev のフルビルド</gyan>、WindowsとLinuxでは <jellyfin>jellyfin-ffmpeg</jellyfin>、MacではHomebrewのffmpeg-full"
+        "macos": "PleyのAppleシリコン版アプリに含まれるもの、またはHomebrewのffmpeg-full",
+        "any": "PleyのDockerイメージ、Windowsインストーラー、Appleシリコン版アプリに含まれるもの、Windowsでは <gyan>gyan.dev のフルビルド</gyan>、WindowsとLinuxでは <jellyfin>jellyfin-ffmpeg</jellyfin>、MacではHomebrewのffmpeg-full"
       }
     },
     "load": {

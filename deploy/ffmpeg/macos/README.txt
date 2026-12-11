@@ -39,7 +39,7 @@ The source folder has what these programs were built from:
                            holds
 
 The FFmpeg patches are jellyfin-ffmpeg's
-(https://github.com/jellyfin/jellyfin-ffmpeg) and, the ten numbered from
+(https://github.com/jellyfin/jellyfin-ffmpeg) and, the eleven numbered from
 1001, Pley's own, all under FFmpeg's license.
 
 The recipe is kept with Pley's source, in deploy/ffmpeg:

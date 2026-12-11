@@ -202,8 +202,8 @@
       "builds": {
         "windows": "Pley’in Windows yükleyicisiyle gelen, <gyan>gyan.dev’in tam derlemesi</gyan> ya da <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "linux": "Pley’in Docker görüntüsüyle gelen ya da <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "macos": "Homebrew’un ffmpeg-full paketi",
-        "any": "Pley’in Docker görüntüsüyle veya Windows yükleyicisiyle gelen, Windows’ta <gyan>gyan.dev’in tam derlemesi</gyan>, Windows ve Linux’ta <jellyfin>jellyfin-ffmpeg</jellyfin> ya da Mac’te Homebrew’un ffmpeg-full paketi"
+        "macos": "Pley’in Apple silicon uygulamasıyla gelen ya da Homebrew’un ffmpeg-full paketi",
+        "any": "Pley’in Docker görüntüsüyle, Windows yükleyicisiyle veya Apple silicon uygulamasıyla gelen, Windows’ta <gyan>gyan.dev’in tam derlemesi</gyan>, Windows ve Linux’ta <jellyfin>jellyfin-ffmpeg</jellyfin> ya da Mac’te Homebrew’un ffmpeg-full paketi"
       }
     },
     "load": {

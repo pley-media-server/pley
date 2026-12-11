@@ -40,7 +40,7 @@ The other libraries come built for Windows from BtbN/FFmpeg-Builds
 (https://github.com/BtbN/FFmpeg-Builds), whose scripts.d folder names the
 source of each; libplacebo is built as its scripts.d builds it. The FFmpeg
 patches are jellyfin-ffmpeg's (https://github.com/jellyfin/jellyfin-ffmpeg)
-and, the ten numbered from 1001, Pley's own, all under FFmpeg's license.
+and, the eleven numbered from 1001, Pley's own, all under FFmpeg's license.
 
 The recipe is kept with Pley's source, in deploy/ffmpeg:
 https://github.com/pley-media-server/pley

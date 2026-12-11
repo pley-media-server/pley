@@ -172,19 +172,21 @@ rm ~/Library/LaunchAgents/pley.server.plist
 ### From the archive (launchd)
 
 The `.tar.gz` holds the same programs, for a Mac you set up yourself
-([launchd/pley.plist](launchd/pley.plist)). On Apple silicon it also holds
-`ffmpeg` and `ffprobe` (with their license and sources in `pley-ffmpeg`):
-copy them beside `pley-transcoder` too, and skip Homebrew's.
+([launchd/pley.plist](launchd/pley.plist)), with pley-ffmpeg's `ffmpeg` and
+`ffprobe` (their license and sources in `pley-ffmpeg`). They go in a folder
+of their own: the transcoder runs the FFmpeg beside it, except in
+`/usr/local/bin` or `/opt/homebrew/bin`, where Homebrew's would be.
 
 ```sh
-brew install ffmpeg-full
-sudo mkdir -p /usr/local/bin && sudo cp pley pley-transcoder /usr/local/bin/
-cp pley.plist ~/Library/LaunchAgents/pley.server.plist
+sudo mkdir -p /usr/local/pley
+sudo cp -R pley pley-transcoder ffmpeg ffprobe pley-ffmpeg /usr/local/pley/
+sed 's|/usr/local/bin/pley|/usr/local/pley/pley|' pley.plist > ~/Library/LaunchAgents/pley.server.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/pley.server.plist
 ```
 
 Until releases are signed, downloaded programs may need
-`xattr -d com.apple.quarantine pley pley-transcoder`.
+`xattr -d com.apple.quarantine pley pley-transcoder ffmpeg ffprobe`, before
+they are copied.
 
 ## Windows
 
