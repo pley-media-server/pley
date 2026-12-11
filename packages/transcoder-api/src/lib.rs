@@ -624,8 +624,9 @@ pub struct GpuPipeline {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub main10: Vec<String>,
     /// Those whose frames its scaler brings to memory in 10 bits (P010),
-    /// for the tone mapper. Rockchip's only, whose encoders take 8 bits:
-    /// RGA3 (RK3588) makes P010, RGA2 (RK3568 and older) doesn't.
+    /// for the tone mapper: 8-bit ones too, for HDR stored in 8 bits.
+    /// Rockchip's only, whose encoders take 8 bits: RGA3 (RK3588) makes
+    /// P010, RGA2 (RK3568 and older) doesn't.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub p010: Vec<String>,
     /// Those whose frames its scaler brings to memory (NV12), for the
@@ -720,6 +721,22 @@ pub struct Capabilities {
     /// FFmpeg or jellyfin-ffmpeg). A start-up test, on the route jobs take.
     #[serde(default)]
     pub rkmpp_opencl: bool,
+    /// Rockchip's decoder reads Dolby Vision's metadata in 10-bit HEVC, as
+    /// FFmpeg's own decoder does, and RGA brings it to memory with every
+    /// frame: for OpenCL's tone mapper and tonemapx, which read it. A
+    /// start-up test, on a clip that carries the metadata.
+    #[serde(default)]
+    pub rkmpp_dovi: bool,
+    /// OpenCL tone maps Dolby Vision by that metadata on the Mali GPU, on
+    /// [`Capabilities::rkmpp_opencl`]'s route. A start-up test, on a clip
+    /// whose frames OpenCL refuses without the metadata.
+    #[serde(default)]
+    pub rkmpp_opencl_dovi: bool,
+    /// RGA turns Rockchip's decoded frames as it scales them, a picture
+    /// shown turned (a phone's portrait video) staying on the chip. A
+    /// start-up test, in 8 bits and in 10 where RGA makes P010.
+    #[serde(default)]
+    pub rga_turns: bool,
     /// Tone mappers whose frames reach a VAAPI encoder (Linux): libplacebo
     /// on a Vulkan device and OpenCL on a device made from the VAAPI one,
     /// the frames uploaded back to it. A start-up test; zimg always does.
