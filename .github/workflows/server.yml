@@ -862,6 +862,8 @@ jobs:
           docker compose down || true
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Built beside the checks above: Release publishes nothing until every job
+  # has passed.
 
   # The archives: pley-server-<version>-<os>-<arch>, with the transcoder, and
   # on Windows pley-ffmpeg (the windows-ffmpeg job) in ffmpeg\, with its
@@ -870,7 +872,7 @@ jobs:
   build:
     name: Build (${{ matrix.target }})
     if: inputs.release
-    needs: [web, web-dist, rust, msrv, windows-installer, windows-ffmpeg, licenses]
+    needs: [web-dist, windows-ffmpeg]
     strategy:
       fail-fast: false
       matrix:
@@ -989,7 +991,8 @@ jobs:
   # The Docker image, for amd64 and arm64, on GitHub Container Registry. It
   # is pushed before the release is published: required reviewers on the
   # `release` environment, in the repository's settings, hold it until
-  # someone approves.
+  # someone approves. Each architecture's is built and pushed, untagged,
+  # beside the checks; image-manifest tags it once they have passed.
   # The image copies pley-ffmpeg, which the FFmpeg workflow publishes after
   # its recipe changes on master: a release waits for it.
   ffmpeg-published:
@@ -1018,7 +1021,7 @@ jobs:
   image:
     name: Docker image (${{ matrix.arch }})
     if: inputs.release
-    needs: [web, web-dist, rust, msrv, windows-installer, licenses, ffmpeg-published]
+    needs: ffmpeg-published
     environment: release
     strategy:
       fail-fast: false
@@ -1077,7 +1080,7 @@ jobs:
   image-manifest:
     name: Docker image
     if: inputs.release
-    needs: image
+    needs: [image, web, rust, msrv, licenses]
     environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 15

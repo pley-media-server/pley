@@ -45,15 +45,17 @@ release.yml`). It releases the units waiting, those whose version isn't the
 one they had at the last release tag. It refuses one whose CHANGELOG still
 has entries under Unreleased, since those changes would ship without being in
 its notes, and warns of commits to a unit after its version was set. It then
-runs each unit's own workflow with its release builds, tags the commit, and
-publishes the GitHub release with each unit's notes, `SHA256SUMS` and build
-provenance (`gh attestation verify <file> --repo pley-media-server/pley`).
+runs each unit's own workflow, whose release builds start beside its checks,
+tags the commit, and publishes the GitHub release with each unit's notes,
+`SHA256SUMS` and build provenance (`gh attestation verify <file> --repo
+pley-media-server/pley`).
 
 - **Keep the GitHub release a draft**, when run by hand, leaves the release
   for you to publish; the tag is made either way.
 - A release with the server also pushes the Docker image, attested like the
   files (`oci://ghcr.io/pley-media-server/pley:<version>` for `<file>`), and
-  the repository's "Latest" release is the newest with the server.
+  the repository's "Latest" release is the newest with the server. The
+  image's tags wait for the server's checks.
 - Publish tags and publishes nothing until every other job in the run has
   passed: a build that fails, or that GitHub cancels for want of a runner,
   holds back the whole release. **Re-run failed jobs** runs what didn't
