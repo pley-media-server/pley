@@ -185,6 +185,11 @@ pub struct MediaStream {
     /// -90. Absent when not turned (and in older probes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotation: Option<i64>,
+    /// Whether the display matrix that turns the picture mirrors it as
+    /// well, as some front cameras' do: its determinant is negative.
+    /// Absent when not turned, and in older probes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mirrored: Option<bool>,
     /// The shape of its pixels, as ffprobe gives it: `32:27` on an
     /// anamorphic DVD, `1:1` for square ones. Absent in older probes, and
     /// where ffprobe gives none.

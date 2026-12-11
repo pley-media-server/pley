@@ -444,6 +444,8 @@ interface MediaStream {
   interlaced?: boolean;
   rotation?: number;                // degrees counterclockwise the picture is turned to be shown (phone
                                     // video: 90 or -90); absent when not turned
+  mirrored?: boolean;               // the display matrix that turns it mirrors it too; absent when not
+                                    // turned, and in older probes
   sample_aspect_ratio?: string;     // its pixels' shape: "32:27" on an anamorphic DVD, "1:1" square; absent
                                     // in older probes
   has_b_frames?: boolean;

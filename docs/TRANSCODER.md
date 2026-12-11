@@ -208,7 +208,7 @@ before using what it names:
 | `qsv_opencl_dovi` | OpenCL tone maps Dolby Vision by its metadata between FFmpeg's decoder on Direct3D 11 and `h264_qsv`, the frames mapped rather than copied (Windows, pley-ffmpeg and jellyfin-ffmpeg; [Sharing the GPU](#sharing-the-gpu)) |
 | `rkmpp_opencl` | OpenCL tone maps HDR on a Rockchip board's Mali GPU between Rockchip's decoder and its encoder, the frames mapped rather than copied (Arm's OpenCL driver, pley-ffmpeg and jellyfin-ffmpeg; [Rockchip](#rockchip)) |
 | `rkmpp_dovi` | Rockchip's decoder brings Dolby Vision's metadata from 10-bit HEVC with every frame RGA brings to memory ([Rockchip](#rockchip)) |
-| `rkmpp_opencl_dovi` | OpenCL tone maps Dolby Vision by that metadata on `rkmpp_opencl`'s route ([Rockchip](#rockchip)) |
+| `rkmpp_opencl_dovi` | OpenCL tone maps Dolby Vision with that metadata on `rkmpp_opencl`'s route ([Rockchip](#rockchip)) |
 | `rga_turns` | RGA turns a picture shown turned as it scales it, from Rockchip's decoder ([Rockchip](#rockchip)) |
 | `vaapi_tonemappers` | tone mappers whose frames reach a VAAPI encoder ([VAAPI encoders](#vaapi-encoders)) |
 | `vaapi_vulkan_decode` | `vulkan_decode` on the Vulkan device made from the VAAPI one |
@@ -1130,7 +1130,8 @@ the start-up test.
   NV12 (`gpu_pipelines[].to_memory`), or P010 for the tone mapper where
   RGA3 (RK3588) makes it (`gpu_pipelines[].p010`), which `tonemapx` makes
   NV12 for MPP's encoder without a conversion either way. P010 is tested
-  from every clip, 8-bit ones too, as some HDR is stored in 8 bits. MPP
+  from every clip, 8-bit ones too, as some HDR is stored in 8 bits (once,
+  and not logged: RGA2 refuses every clip's). MPP
   decodes the codecs that passed these tests, whatever the zero-copy test
   said. Otherwise 10-bit video is decoded on the CPU (MPP's 10-bit frames
   are packed NV15).
@@ -1151,17 +1152,24 @@ the start-up test.
   by FFmpeg, which `tonemapx` needs to reshape). On the Mali GPU's route
   it needs a test of its own (`rkmpp_opencl_dovi`): OpenCL tone mapping
   that clip, untagged as profile 5 is, which it refuses without the
-  metadata. The clip has no B-frames: a bare stream has no timestamps, and
-  MPP makes them up in decoding order, so frames shown out of it would
-  lose theirs; a file's frames have their own. Dolby Vision in AV1 is
-  decoded on the CPU: MPP reads RPUs from HEVC alone.
+  metadata. On Arm's GPUs `tonemap_opencl` reshapes profile 5 alone by it,
+  and tone maps profiles 7 and 8 from their HDR10 or HLG base layer. The
+  clip has no B-frames: a bare stream has no timestamps, and MPP makes
+  them up in decoding order, so frames shown out of it would lose theirs.
+  Jobs take MPP's metadata only from files whose packets have their own
+  (Matroska, MP4 and MOV, MPEG-TS). Dolby Vision in AV1 is decoded on the
+  CPU: MPP reads RPUs from HEVC alone.
 - **Turned pictures.** Where a start-up test passes (`rga_turns`), RGA
   turns a picture shown turned by a quarter or a half as it scales it
   (`vpp_rkrga=…:transpose=clock`, `cclock` or `reversal`, its size the
   frames' before they turn), and the stream's display matrix is set aside
   (`-display_rotation:<index> 0`), so FFmpeg neither turns the frames
-  again nor tells players to. Elsewhere turned video is decoded on the
-  CPU, which turns it ([Turned pictures](#turned-pictures)).
+  again nor tells players to. Not where the matrix mirrors the picture as
+  well (`MediaStream.mirrored`, which media info from before it was read
+  gets from the file), whose mirroring only FFmpeg's turning follows.
+  Elsewhere turned video is decoded on the CPU, which turns it
+  ([Turned pictures](#turned-pictures)). RGA's limits apply to the frames
+  as decoded, before they turn.
 - **Saying why.** The start-up log lists the codecs MPP's decoder passed
   for and those RGA brings to memory in 10 bits
   (`Rockchip decodes [h264, hevc, hevc10], straight into its encoder
@@ -1794,7 +1802,8 @@ Phone video is often stored landscape with a display matrix that turns it.
 
 - The probe reads the angle (`MediaStream.rotation`: 90, -90, 180), and a
   transcode is planned at the shown size (1920×1080 turned a quarter is
-  1080×1920).
+  1080×1920). It reads whether the matrix mirrors the picture too
+  (`MediaStream.mirrored`), which the angle doesn't say.
 - FFmpeg turns only frames in system memory (`-autorotate`), so turned video
   uses the CPU's filters (no zero-copy, Vulkan or GPU scaling), except on
   Rockchip, where RGA turns it ([Rockchip](#rockchip)).

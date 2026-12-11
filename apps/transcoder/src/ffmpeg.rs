@@ -1537,9 +1537,16 @@ async fn detect_gpu_pipelines(
             let (w, h) = RK_TEST_SIZE;
             let vf = format!("{},hwdownload,format={format}", crate::plan::rkmpp_scale(w, h, format));
             args.extend(["-vf".to_string(), vf, "-f".into(), "null".into(), "-".into()]);
-            run_rockchip_test(args, format!("{key} to memory in {format}"))
+            args
         };
-        let (nv12, p010) = (download("nv12"), download("p010le"));
+        let nv12 = run_rockchip_test(download("nv12"), format!("{key} to memory in nv12"));
+        // An 8-bit clip's P010, for the little HDR stored in 8 bits, is
+        // tried once and not logged: RGA2 refuses every clip's.
+        let p010 = if MAIN10_KEYS.contains(key) {
+            Either::Left(run_rockchip_test(download("p010le"), format!("{key} to memory in p010le")))
+        } else {
+            Either::Right(run_test(download("p010le")))
+        };
         async move {
             let nv12 = nv12.await;
             (key.to_string(), nv12, nv12 && p010.await)
@@ -1667,7 +1674,10 @@ async fn detect_gpu_pipelines(
         if !(rkmpp && filters.contains("showinfo")) {
             return (false, false);
         }
-        let Some(clip) = rockchip_dolby_vision_clip(ffmpeg, clip, &dir).await else { return (false, false) };
+        let Some(clip) = rockchip_dolby_vision_clip(ffmpeg, clip, &dir).await else {
+            tracing::info!("Rockchip's Dolby Vision tests didn't run: their clip couldn't be made (libx265)");
+            return (false, false);
+        };
         let (w, h) = RK_TEST_SIZE;
         let mut args = base("info", &crate::plan::RKMPP_DECODE, &clip);
         let vf = format!("{},hwdownload,format=p010le,showinfo", crate::plan::rkmpp_scale(w, h, "p010le"));
@@ -1724,9 +1734,9 @@ async fn detect_gpu_pipelines(
         rkmpp_memory_results.iter().filter(|(_, nv12, _)| *nv12).map(|r| r.0.clone()).collect();
     let rkmpp_p010: Vec<String> = rkmpp_memory_results.iter().filter(|(.., p010)| *p010).map(|r| r.0.clone()).collect();
     // Turned by RGA where both turns passed, in P010 only where RGA makes
-    // it at all.
+    // none for any clip.
     let turned = |key: &str| rga_turns_results.iter().any(|(k, ok)| *k == key && *ok);
-    let rga_turns = turned("h264") && (turned("hevc10") || !rkmpp_p010.iter().any(|k| k == "hevc10"));
+    let rga_turns = turned("h264") && (turned("hevc10") || rkmpp_p010.is_empty());
     GpuDetection {
         vulkan_decode: ok_keys(vulkan_results),
         vaapi_vulkan_decode: ok_keys(vaapi_vulkan_results),
