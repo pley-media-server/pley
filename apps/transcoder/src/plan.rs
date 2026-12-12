@@ -454,7 +454,8 @@ fn qsv_opencl_curve(v: &VideoOut) -> String {
 /// BT.2390), as the CPU's tonemapx, which takes over from them, gets it:
 /// Dolby Vision's metadata read only to reshape profile 5, other Dolby
 /// Vision tone mapped by its HDR10 base layer, and HDR10 without its
-/// brightness from 1000 cd/m², as libplacebo does it. Their peak is in
+/// brightness, that layer included, from 1000 cd/m², as libplacebo does
+/// it. Their peak is in
 /// tens of cd/m², as tonemapx's. By the brightest channel, as tonemapx
 /// maps: their default (ICtCp's intensity, `itp`) came out several code
 /// values brighter than tonemapx, saturated colors shifted.
@@ -723,7 +724,8 @@ pub struct VideoOut {
     /// HDR10 (HDR10+ included, whose dynamic metadata OpenCL doesn't read)
     /// whose frames carry no mastering display metadata
     /// ([`MediaStream::hdr10_metadata`]), which OpenCL's tone mapper is
-    /// given a peak for ([`OPENCL_FALLBACK_PEAK`]).
+    /// given a peak for ([`OPENCL_FALLBACK_PEAK`]), as NVIDIA's is
+    /// ([`own_gpu_curve`]), for Dolby Vision's HDR10 base layer too.
     pub unknown_peak: bool,
     /// libplacebo takes a peak for HDR10 without metadata
     /// ([`Capabilities::placebo_fallback_peak`]).
@@ -1680,7 +1682,10 @@ impl Plan {
                             && range == DynamicRange::Hdr10
                             && src.hdr10plus != Some(true)
                             && req.options.tonemap == TonemapMode::Auto,
-                        unknown_peak: matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
+                        // Dolby Vision's HDR10 base layer too where NVIDIA's
+                        // own tone mapper takes it alone (`own_gpu_curve`).
+                        unknown_peak: (matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
+                            || (tonemap == Some(Tonemapper::Cuda) && src.has_hdr10_base()))
                             && src.hdr10_metadata == Some(false),
                         placebo_fallback_peak: ff.caps.placebo_fallback_peak,
                         tonemapx,
@@ -1900,8 +1905,9 @@ impl Plan {
     /// is tone mapped from 1000 cd/m² by both, and isn't read again at
     /// every start for a fallback the job may never take.
     ///
-    /// So are OpenCL's and NVIDIA's own tone mappers for HDR10, which read
-    /// the metadata but are told 1000 cd/m² where the frames carry none
+    /// So are OpenCL's and NVIDIA's own tone mappers for HDR10, NVIDIA's
+    /// for Dolby Vision's HDR10 base layer too, which read the metadata but
+    /// are told 1000 cd/m² where the frames carry none
     /// ([`VideoOut::unknown_peak`]), and would take PQ's 10,000 otherwise,
     /// the picture far too dark: media info from before probes looked
     /// doesn't say which. The Mac's table reads it as libplacebo does.
@@ -1917,8 +1923,9 @@ impl Plan {
             }
             _ => false,
         };
-        let gpu_told = (v.opencl_hdr10 || v.tonemap == Some(Tonemapper::Cuda))
-            && matches!(src.dynamic_range(), DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
+        let gpu_told = ((v.opencl_hdr10
+            && matches!(src.dynamic_range(), DynamicRange::Hdr10 | DynamicRange::Hdr10plus))
+            || v.tonemap == Some(Tonemapper::Cuda))
             && src.hdr10_metadata.is_none();
         ((wanted || gpu_told) && src.has_hdr10_base()).then_some(v.stream_index)
     }
@@ -8405,6 +8412,20 @@ mod tests {
             let args = args_string(&plan, 0, 2);
             assert!(args.contains(":apply_dovi=0:t=bt709") && !args.contains("tonemapx"), "{args}");
         }
+        // Profile 8.1 whose base layer says nothing of its brightness is
+        // tone mapped from 1000 cd/m², as HDR10 is, not PQ's 10,000; its
+        // first frames are read where media info predates looking.
+        assert_eq!(Plan::build(&request(), &p81, &ff, None).unwrap().wants_hdr10_peak(&p81), Some(0));
+        let mut p81_unknown = p81.clone();
+        p81_unknown.streams[0].hdr10_metadata = Some(false);
+        let args = args_string(&Plan::build(&request(), &p81_unknown, &ff, None).unwrap(), 0, 2);
+        assert!(args.contains("tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0:peak=100:"), "{args}");
+        let mut p81_told = p81.clone();
+        p81_told.streams[0].hdr10_metadata = Some(true);
+        let plan = Plan::build(&request(), &p81_told, &ff, None).unwrap();
+        assert!(
+            args_string(&plan, 0, 2).contains(":apply_dovi=0:t=bt709") && plan.wants_hdr10_peak(&p81_told).is_none()
+        );
         let mut p82 = p81.clone();
         p82.streams[0].dv_bl_compat = Some(2);
         p82.streams[0].color_transfer = Some("bt709".into());
