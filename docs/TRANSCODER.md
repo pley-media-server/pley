@@ -1398,6 +1398,8 @@ available tone mapper:
   and HDR10+ whose frames carry no mastering display is tone mapped there from
   1000 cd/m² too (`peak=10`, in 100 cd/m²), as libplacebo does it; a
   stream with content light levels alone is taken for 1000 cd/m² as well.
+  Media info from before Pley looked for that metadata says neither, so
+  the job reads the file's first frames for it, once a file.
 - On a Mac's CPU, pley-ffmpeg's `tonemap_lut` tone maps where it passed its
   start-up test (`tonemap_lut`). It makes libplacebo's BT.2390 picture, by a 65×65×65
   table of the whole conversion from YCbCr to YCbCr, built when the
@@ -1629,7 +1631,8 @@ profile 5 gets NVIDIA's curve on the Mac too, `apply_dovi` left on for it
 to be reshaped; other Dolby Vision is tone mapped from its base layer, its
 metadata unread, as the CPU does. HDR10 without metadata of its brightness
 is tone mapped from 1000 cd/m² (`peak=100` on NVIDIA's, in tens of
-cd/m²).
+cd/m²), its first frames read for that metadata where media info from
+before Pley looked for it says neither.
 
 #### Sharing the GPU
 
@@ -1816,9 +1819,12 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
     does: an encoder, a decoder or a file that fails every way isn't
     OpenCL's doing, which matters where every HDR10 job starts there.
     Each such playback counts while its job goes on and up to half an hour
-    after (its renditions count once); while three do, none goes there. A
-    job that tried it first starts up to 0.8 second later (on an Iris Xe,
-    OpenCL made to fail on real jobs after its start-up test passed).
+    after (its renditions count once); while three do, none goes there.
+    The playback's renditions started after that take libplacebo from
+    their start, so their pictures match; one already running on OpenCL
+    keeps it. A job that tried it first starts up to 0.8 second later (on
+    an Iris Xe, OpenCL made to fail on real jobs after its start-up test
+    passed).
   - On an Iris Xe, a 4K60 profile 8.1 clip made 1080p goes at 330 to 350
     frames a second (5.5 to 5.9 times real time), a fifth of a core's work
     at real time, and a profile 5 one the same, where libplacebo makes 70
