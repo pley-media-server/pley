@@ -4,7 +4,7 @@ import type { ItemDetail, ServerEvent } from "../src/api/types";
 import type { KeyValue } from "../src/auth/tokens";
 import type { Platform } from "../src/platform";
 import { setServerFormats, writeDate } from "../src/i18n/dates";
-import { RETIRED_SEEK_MEMORY_KEY, SEEK_MEMORY_KEY, storedSeekMemory } from "../src/player/seekmemory";
+import { RETIRED_SEEK_MEMORY_KEYS, SEEK_MEMORY_KEY, storedSeekMemory } from "../src/player/seekmemory";
 import { AppState } from "../src/state";
 
 function memoryStore(): KeyValue {
@@ -276,13 +276,15 @@ describe("the player setting", () => {
     expect(open(store).settings.value.player).toBe("avplay");
   });
 
-  it("forgets seek refusals learned before the TV's other player took HDR files, and keeps those learned since", () => {
+  it("forgets seek refusals learned under rules since changed, and keeps those learned since", () => {
     const store = memoryStore();
     const learned = JSON.stringify({ "mkv/hevc": { items: [1, 2], at: Date.now() } });
-    store.set(RETIRED_SEEK_MEMORY_KEY, learned);
+    // Before the other player took HDR files, and before a seek was asked again once the video played.
+    expect(RETIRED_SEEK_MEMORY_KEYS).toEqual(["pley.seekRefusals", "pley.seekRefusals.2"]);
+    for (const key of RETIRED_SEEK_MEMORY_KEYS) store.set(key, learned);
     store.set(SEEK_MEMORY_KEY, learned);
     open(store);
-    expect(store.get(RETIRED_SEEK_MEMORY_KEY)).toBeNull();
+    for (const key of RETIRED_SEEK_MEMORY_KEYS) expect(store.get(key)).toBeNull();
     expect(storedSeekMemory(store, SEEK_MEMORY_KEY).known("mkv/hevc")).toBe(true);
   });
 });
