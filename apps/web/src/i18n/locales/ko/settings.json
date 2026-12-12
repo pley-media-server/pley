@@ -201,8 +201,8 @@
       "builds": {
         "windows": "Pley의 Windows 설치 프로그램에 포함된 FFmpeg, <gyan>gyan.dev의 full 빌드</gyan> 또는 <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "linux": "Pley의 Docker 이미지에 포함된 FFmpeg 또는 <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "macos": "Homebrew의 ffmpeg-full",
-        "any": "Pley의 Docker 이미지나 Windows 설치 프로그램에 포함된 FFmpeg, Windows의 <gyan>gyan.dev full 빌드</gyan>, Windows 및 Linux의 <jellyfin>jellyfin-ffmpeg</jellyfin>, 또는 Mac의 Homebrew ffmpeg-full"
+        "macos": "Apple 실리콘용 Pley 앱에 포함된 FFmpeg 또는 Homebrew의 ffmpeg-full",
+        "any": "Pley의 Docker 이미지, Windows 설치 프로그램 또는 Apple 실리콘용 앱에 포함된 FFmpeg, Windows의 <gyan>gyan.dev full 빌드</gyan>, Windows 및 Linux의 <jellyfin>jellyfin-ffmpeg</jellyfin>, 또는 Mac의 Homebrew ffmpeg-full"
       }
     },
     "load": {

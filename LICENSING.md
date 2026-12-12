@@ -89,7 +89,7 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
 
 - **The Docker image** carries pley-ffmpeg
   ([deploy/ffmpeg](deploy/ffmpeg/README.md)): FFmpeg 9 (`--enable-gpl`, so
-  GPL) with patches from jellyfin-ffmpeg and three of Pley's own, which are
+  GPL) with patches from jellyfin-ffmpeg and eleven of Pley's own, which are
   under FFmpeg's license as the files they change, and libplacebo (LGPL),
   unmodified, built from their release sources against Debian's libraries.
   Their licenses and sources, the patches and FFmpeg's build configuration
@@ -123,11 +123,20 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
   FFmpeg ([deploy/windows/README.md](deploy/windows/README.md)), with that
   build's license and source; or ship without FFmpeg and let users install
   it: the transcoder finds it on `PATH` or via `--ffmpeg`/`--ffprobe`.
+- **The Mac app and the macOS archive for Apple silicon** carry
+  pley-ffmpeg's macOS build ([deploy/ffmpeg](deploy/ffmpeg/README.md)): the
+  same FFmpeg and patches, with its libraries built in (`--enable-gpl`, so
+  GPLv2 or later). It comes with its `LICENSE.txt`, `README.txt` and
+  `source` folder: FFmpeg's release source, the recipe that builds it with
+  the patches, its configuration, and the release sources of the libraries
+  built in, each under its own license. Whoever distributes the app or the
+  archive must also offer that source, which each does by carrying it.
 - **The Synology package** carries no FFmpeg: it runs the one in
   SynoCommunity's `ffmpeg7` or `ffmpeg8` package, which the user installs
   from SynoCommunity's package source under that package's own license
   ([deploy/synology/README.md](deploy/synology/README.md)).
-- **The Linux and macOS archives** don't contain FFmpeg.
+- **The Linux archives and the macOS archive for Intel Macs** don't
+  contain FFmpeg.
 
 ## What keeps it this way
 

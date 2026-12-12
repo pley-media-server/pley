@@ -435,7 +435,7 @@ interface MediaStream {
                                     // first frames, which some tone mappers need (absent: not looked for)
   hdr10_peak?: number;              // Dolby Vision and PQ streams: the brightness HDR10's static metadata gives,
                                     // in cd/m² (MaxCLL, else the mastering display's peak), which tonemapx is
-                                    // told (absent: not said, or not looked for)
+                                    // told; tonemap_lut reads the frames' own (absent: not said, or not looked for)
   // Clients name the dynamic range the same way everywhere: "Dolby Vision P8.1", "Dolby Vision P8.4",
   // "Dolby Vision P5", "Dolby Vision P7 FEL" (or MEL; "P7" when not known, never "P7.6"),
   // "Dolby Vision P8.1 + HDR10+", "HDR10+", "HDR10", "HLG". Badges shorten "Dolby Vision" to "DV".
@@ -4638,8 +4638,9 @@ interface TranscodeInfo {
   preset: string | null;        // the software encoder's current preset (the automatic one changes)
   decoder: string | null;       // "cuda", "vulkan", "cpu", …
   pipeline: string | null;      // "gpu" (zero-copy), "hybrid", "cpu" or "copy"
-  tonemap: string | null;       // "libplacebo" | "opencl" | "tonemapx" or "zscale" (the CPU's, with or
-                                // without tonemapx) | "vpp_qsv" (Quick Sync's scaler, VAAPI's on Linux)
+  tonemap: string | null;       // "libplacebo" | "opencl" | "tonemap_lut", "tonemapx" or "zscale" (the
+                                // CPU's) | "tonemap_cuda" | "tonemap_videotoolbox" | "vpp_qsv" (Quick
+                                // Sync's scaler, VAAPI's on Linux)
                                 // when HDR/DV is tone-mapped to SDR
   tonemap_quality: string | null; // libplacebo's quality now: "high" | "balanced" | "fast" (it follows the GPU's load)
   dolby_vision: string | null;  // remuxes: "kept" (named in master.m3u8), "converted to 8.1" (profile 7)
@@ -5169,7 +5170,7 @@ interface Settings {
   hwaccel: "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "rkmpp" | "vulkan";
   hardware_decoding: boolean;       // decode on the GPU when possible
   tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR;
-                                    // "zscale" is the CPU's (tonemapx, or zimg's)
+                                    // "zscale" is the CPU's (tonemap_lut, tonemapx or zimg's)
   transcode_video: boolean;         // transcode video for players that can't play a file's as it is, or
                                     // that ask for a lower quality (default true). Off: video is only
                                     // copied (see "A server that converts no video")
@@ -5293,7 +5294,7 @@ interface SystemInfo {
                                     // null: every one in `tonemapping`
     } };
     tonemapping: string[];          // available tone mappers, by the setting's names: ["libplacebo", "opencl",
-                                    // "zscale"] ("zscale": the CPU's, tonemapx or zimg's)
+                                    // "zscale"] ("zscale": the CPU's, tonemap_lut, tonemapx or zimg's)
     dolby_vision: boolean;          // Dolby Vision profile 5 can be tone-mapped correctly
     chromaprint: boolean;           // audio fingerprints find intros and credits; without, only chapters
     throttling: boolean;            // FFmpeg can throttle transcodes (6.1 and newer)

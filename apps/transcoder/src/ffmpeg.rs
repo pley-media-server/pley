@@ -25,7 +25,12 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 35;
+const DETECTION_REVISION: u32 = 40;
+
+/// Why Dolby Vision profile 5 plays with off colors: no tone mapper chosen
+/// applies its reshaping.
+pub const DOLBY_VISION_P5_OFF_COLORS: &str = "Dolby Vision P5 plays with off colors: it needs libplacebo, OpenCL \
+                                              with BT.2390, or Pley's FFmpeg's tonemapx";
 
 pub struct Ffmpeg {
     pub ffmpeg: PathBuf,
@@ -148,14 +153,24 @@ impl Ffmpeg {
 
     /// Whether `mapper` applies Dolby Vision's reshaping, which profile 5
     /// has no picture without: libplacebo, OpenCL with BT.2390 (Pley's
-    /// FFmpeg), and the CPU's where it is Pley's FFmpeg's `tonemapx`
-    /// ([`reshapes_on_the_cpu`]).
+    /// FFmpeg), NVIDIA's and the Mac's own tone mappers, and the CPU's where
+    /// it is Pley's FFmpeg's `tonemapx` ([`reshapes_on_the_cpu`]).
     pub fn reshapes_dolby_vision(&self, mapper: Tonemapper) -> bool {
         match mapper {
-            Tonemapper::Libplacebo => true,
+            Tonemapper::Libplacebo | Tonemapper::Cuda | Tonemapper::Videotoolbox => true,
             Tonemapper::Opencl => self.caps.opencl_bt2390,
             Tonemapper::Zscale => reshapes_on_the_cpu(&self.caps),
             Tonemapper::QuickSync => false,
+        }
+    }
+
+    /// The tone mapper of `accel`'s own GPU, where its start-up test passed:
+    /// CUDA's on NVIDIA's, Metal's on the Mac's.
+    pub fn own_tonemapper(&self, accel: HwAccel) -> Option<Tonemapper> {
+        match accel {
+            HwAccel::Nvenc if self.caps.cuda_tonemap => Some(Tonemapper::Cuda),
+            HwAccel::Videotoolbox if self.caps.vt_tonemap => Some(Tonemapper::Videotoolbox),
+            _ => None,
         }
     }
 
@@ -207,11 +222,7 @@ impl Ffmpeg {
             warnings.push("no tone mapper available".into());
         }
         if dolby_vision_p5 && choice.is_some_and(|t| !self.reshapes_dolby_vision(t)) {
-            warnings.push(
-                "Dolby Vision P5 plays with off colors: it needs libplacebo, OpenCL with BT.2390, \
-                 or Pley's FFmpeg's tonemapx"
-                    .into(),
-            );
+            warnings.push(DOLBY_VISION_P5_OFF_COLORS.into());
         }
         (choice, warnings)
     }
@@ -236,6 +247,9 @@ fn gpu_summary(caps: &Capabilities) -> String {
     }
     if caps.qsv_opencl_dovi {
         parts.push("Dolby Vision on OpenCL".to_owned());
+    }
+    if caps.qsv_opencl_hdr10 {
+        parts.push("HDR10 on OpenCL".to_owned());
     }
     // What Rockchip's decoder takes, which nothing else says: a codec
     // missing here is decoded on the CPU, and HDR in 10 bits is tone mapped
@@ -354,9 +368,17 @@ fn hint_at_mali(caps: &Capabilities, tonemap_opencl: bool) {
 }
 
 fn tonemapper_names(caps: &Capabilities) -> String {
-    let quick_sync = caps.qsv_tonemap.then_some(Tonemapper::QuickSync);
-    let name = |t: Tonemapper| if t == Tonemapper::Zscale && caps.tonemapx { "tonemapx" } else { t.as_str() };
-    caps.tonemappers.iter().copied().chain(quick_sync).map(name).collect::<Vec<_>>().join(", ")
+    let own = [
+        caps.qsv_tonemap.then_some(Tonemapper::QuickSync),
+        caps.cuda_tonemap.then_some(Tonemapper::Cuda),
+        caps.vt_tonemap.then_some(Tonemapper::Videotoolbox),
+    ];
+    let name = |t: Tonemapper| match t {
+        Tonemapper::Zscale if caps.tonemap_lut => "tonemap_lut",
+        Tonemapper::Zscale if caps.tonemapx => "tonemapx",
+        t => t.as_str(),
+    };
+    caps.tonemappers.iter().copied().chain(own.into_iter().flatten()).map(name).collect::<Vec<_>>().join(", ")
 }
 
 fn cache_key(ffmpeg: &Path, ffprobe: &Path) -> String {
@@ -473,8 +495,12 @@ async fn test_encoder(ffmpeg: &Path, name: &str, accel: HwAccel, main10: bool, l
     if low_power {
         args.extend(crate::plan::QSV_LOW_POWER);
     }
-    // Rate control as jobs ask for it.
+    // Rate control as jobs ask for it: Quick Sync's H.264 in low power
+    // without bitrate control per macroblock (see `plan::QSV_VBR`).
     match accel {
+        HwAccel::Qsv if low_power && !main10 && name.starts_with("h264") => {
+            args.extend(["-b:v", "1000k", "-maxrate", "1000001"]);
+        }
         HwAccel::Qsv => args.extend(crate::plan::QSV_VBR.iter().chain(&["-b:v", "1000k", "-maxrate", "1000001"])),
         HwAccel::Vaapi => args.extend(crate::plan::VAAPI_VBR.iter().chain(&["-b:v", "1000k", "-maxrate", "1000k"])),
         HwAccel::Rkmpp => {
@@ -609,6 +635,15 @@ fn libplacebo_test_graph() -> String {
 async fn test_tonemapx(ffmpeg: &Path) -> bool {
     let planar = format!("{HDR_TAGS},format=yuv420p10le,{}", crate::plan::tonemapx(Some(1000), false, false));
     let p010 = format!("{HDR_TAGS},format=p010le,{}", crate::plan::tonemapx(None, true, true));
+    let (planar, p010) = tokio::join!(test_filter(ffmpeg, &[], &planar), test_filter(ffmpeg, &[], &p010));
+    planar && p010
+}
+
+/// Whether Pley's FFmpeg's `tonemap_lut` tone maps as transcodes run it:
+/// from planar frames at their size, and from P010 into NV12, scaled.
+async fn test_tonemap_lut(ffmpeg: &Path) -> bool {
+    let planar = format!("{HDR_TAGS},format=yuv420p10le,{}", crate::plan::tonemap_lut(None, false));
+    let p010 = format!("{HDR_TAGS},format=p010le,{}", crate::plan::tonemap_lut(Some((80, 60)), true));
     let (planar, p010) = tokio::join!(test_filter(ffmpeg, &[], &planar), test_filter(ffmpeg, &[], &p010));
     planar && p010
 }
@@ -905,7 +940,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         ..Default::default()
     };
     let timeout = Duration::from_secs(30);
-    let (version, probe, encoders, hwaccels, filters, muxers, bsfs, placebo_help, opencl_help) = tokio::join!(
+    let (version, probe, encoders, hwaccels, filters, muxers, bsfs, placebo_help, opencl_help, lut_help) = tokio::join!(
         run(ffmpeg, &["-hide_banner", "-version"], timeout),
         run(ffprobe, &["-hide_banner", "-version"], timeout),
         run(ffmpeg, &["-hide_banner", "-encoders"], timeout),
@@ -915,6 +950,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         run(ffmpeg, &["-hide_banner", "-bsfs"], timeout),
         run(ffmpeg, &["-hide_banner", "-h", "filter=libplacebo"], timeout),
         run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_opencl"], timeout),
+        run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_lut"], timeout),
     );
     let Some(version) = version.filter(|o| o.success) else {
         return (caps, true, false);
@@ -1021,6 +1057,10 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         test_filter(ffmpeg, &[], &vf).await
     };
     let tonemapx_test = async { has("tonemapx") && test_tonemapx(ffmpeg).await };
+    // The table tone maps on the CPU on a Mac only, where it is the faster
+    // and its GPU reads the same table: on x86, tonemapx's AVX2 does a frame
+    // in a quarter to three quarters of the table's CPU time.
+    let tonemap_lut_test = async { cfg!(target_os = "macos") && has("tonemap_lut") && test_tonemap_lut(ffmpeg).await };
     // Whether -readrate works, and -readrate_catchup with it (FFmpeg 8).
     let readrate_test = async {
         let reads = |catchup: &'static [&'static str]| {
@@ -1054,7 +1094,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         encoder_results,
         (libplacebo, libplacebo_on_gpu),
         opencl,
-        (zscale, tonemapx),
+        (zscale, tonemapx, tonemap_lut),
         (readrate, catchup),
         relative,
         amf_upload,
@@ -1062,7 +1102,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         encoder_tests,
         libplacebo_test,
         opencl_test,
-        async { tokio::join!(zscale_test, tonemapx_test) },
+        async { tokio::join!(zscale_test, tonemapx_test, tonemap_lut_test) },
         readrate_test,
         test_segment_semantics(ffmpeg),
         amf_upload_test,
@@ -1102,6 +1142,12 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         }
     }
     caps.tonemapx = tonemapx;
+    // Only beside tonemapx, which profile 5 and NVIDIA's GPU still need.
+    caps.tonemap_lut = tonemapx && tonemap_lut;
+    // Pley's FFmpeg from 9.1 (patch 1010): the table, the CPU's and the
+    // Mac's GPU's, reads Dolby Vision's and HDR10+'s metadata.
+    caps.tonemap_lut_metadata =
+        caps.tonemap_lut && lut_help.as_ref().is_some_and(|o| lists_option(&o.text, "apply_dovi"));
     caps.dolby_vision = libplacebo || reshapes_on_the_cpu(&caps);
     caps.placebo_software = libplacebo && !libplacebo_on_gpu;
     // FFmpeg 7.1 (Debian 13's) has no `shader_cache`, and a graph naming
@@ -1134,7 +1180,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
                 Tonemapper::Libplacebo => placebo,
                 Tonemapper::Opencl => ocl,
                 Tonemapper::Zscale => true,
-                Tonemapper::QuickSync => false,
+                Tonemapper::QuickSync | Tonemapper::Cuda | Tonemapper::Videotoolbox => false,
             })
             .collect();
     }
@@ -1146,7 +1192,14 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     caps.gpu_pipelines = gpu.pipelines;
     caps.qsv_tonemap = gpu.qsv_tonemap;
     caps.qsv_overlay = gpu.qsv_overlay;
+    caps.cuda_tonemap = gpu.cuda_tonemap;
+    caps.cuda_overlay = gpu.cuda_overlay;
+    caps.cuda_subtitles = gpu.cuda_subtitles;
+    caps.vt_tonemap = gpu.vt_tonemap;
+    caps.vt_overlay = gpu.vt_overlay;
+    caps.vt_subtitles = gpu.vt_subtitles;
     caps.qsv_opencl_dovi = gpu.qsv_opencl_dovi;
+    caps.qsv_opencl_hdr10 = gpu.qsv_opencl_hdr10;
     caps.rkmpp_opencl = gpu.rkmpp_opencl;
     caps.rkmpp_dovi = gpu.rkmpp_dovi;
     caps.rkmpp_opencl_dovi = gpu.rkmpp_opencl_dovi;
@@ -1170,7 +1223,14 @@ struct GpuDetection {
     qsv_tonemap: bool,
     qsv_overlay: bool,
     qsv_opencl_dovi: bool,
+    qsv_opencl_hdr10: bool,
     rkmpp_opencl: bool,
+    cuda_tonemap: bool,
+    cuda_overlay: bool,
+    cuda_subtitles: bool,
+    vt_tonemap: bool,
+    vt_overlay: bool,
+    vt_subtitles: bool,
     rkmpp_dovi: bool,
     rkmpp_opencl_dovi: bool,
     rga_turns: bool,
@@ -1619,23 +1679,35 @@ async fn detect_gpu_pipelines(
     };
     // Dolby Vision tone mapped by OpenCL between FFmpeg's decoder on
     // Direct3D 11 and Quick Sync's encoder, the frames mapped all the way
-    // (Windows; see `plan::qsv_opencl_dovi`). Its clip carries a profile 5
-    // RPU on every frame, and its frames come untagged, as profile 5's do:
-    // OpenCL's tone mapper refuses such frames without the metadata, so the
-    // test passes only where it arrives. FFmpeg's own builds aren't tried:
-    // their tone mapper has no BT.2390 and reads no Dolby Vision, and they
-    // map no 10-bit Quick Sync frames to OpenCL.
-    let qsv_opencl_dovi_test = async {
-        let Some((_, clip)) = clips.iter().find(|(k, _)| *k == "hevc10") else { return false };
+    // (Windows; see `plan::qsv_opencl_tonemap`). Its clip carries a profile
+    // 5 RPU on every frame, and its frames come untagged, as profile 5's
+    // do: OpenCL's tone mapper refuses such frames without the metadata, so
+    // the test passes only where it arrives. FFmpeg's own builds aren't
+    // tried: their tone mapper has no BT.2390 and reads no Dolby Vision, and
+    // they map no 10-bit Quick Sync frames to OpenCL. HDR10 on the same
+    // route with its own curve, on ICtCp's intensity (a kernel of its own),
+    // is tried apart on the plain clip tagged HDR10, as jobs pass it, so
+    // that one failing leaves the other.
+    let qsv_opencl_tests = async {
+        let Some((_, clip)) = clips.iter().find(|(k, _)| *k == "hevc10") else { return (false, false) };
         if !(cfg!(windows) && qsv_h264 && caps.opencl_bt2390 && hwaccel("d3d11va")) {
-            return false;
+            return (false, false);
         }
-        let Some(clip) = dolby_vision_clip(ffmpeg, clip, &dir).await else { return false };
-        let mut args = base("error", &crate::plan::QSV_OPENCL_DEVICES, &clip);
-        let vf = format!("{UNTAGGED},{}", crate::plan::qsv_opencl_dovi(160, 120, true));
-        args.extend(["-vf".to_string(), vf]);
-        args.extend(["-c:v", "h264_qsv", "-f", "null", "-"].map(String::from));
-        run_test(args).await
+        let route = |input: &Path, tags: &str, curve: &str| {
+            let mut args = base("error", &crate::plan::QSV_OPENCL_DEVICES, input);
+            let vf = format!("{tags},{}", crate::plan::qsv_opencl_tonemap(160, 120, curve, true));
+            args.extend(["-vf".to_string(), vf]);
+            args.extend(["-c:v", "h264_qsv", "-f", "null", "-"].map(String::from));
+            args
+        };
+        let hdr10_curve = format!("{}:apply_dovi=0", crate::plan::OPENCL_BT2390_HDR10);
+        let dovi = async {
+            match dolby_vision_clip(ffmpeg, clip, &dir).await {
+                Some(dovi) => run_test(route(&dovi, UNTAGGED, crate::plan::OPENCL_BT2390)).await,
+                None => false,
+            }
+        };
+        tokio::join!(dovi, run_test(route(clip, HDR_TAGS, &hdr10_curve)))
     };
     // HDR10 tone mapped by OpenCL on a Rockchip board's Mali GPU, from
     // Rockchip's decoder through RGA into its encoder, the frames mapped
@@ -1698,6 +1770,108 @@ async fn detect_gpu_pipelines(
         args.extend(["-f", "null", "-"].map(String::from));
         (true, run_rockchip_test(args, "Dolby Vision tone mapped on the Mali GPU".into()).await)
     };
+    // NVIDIA's GPU and the Mac's on their own, from their decoders into
+    // their H.264 encoders as jobs go (see `Plan::filter_graph`): HDR10 tone
+    // mapped, a translucent picture laid on, and text drawn.
+    let has_pipeline = |accel: HwAccel| candidates.iter().any(|(a, ..)| *a == accel);
+    let nvenc = has_pipeline(HwAccel::Nvenc) && working("h264_nvenc");
+    let vt = has_pipeline(HwAccel::Videotoolbox) && working("h264_videotoolbox");
+    let subtitles_file = dir.join("test.ass");
+    let subtitles_ok = std::fs::write(&subtitles_file, TEST_SUBTITLES).is_ok();
+    let subtitles_path = crate::plan::filter_path(&subtitles_file);
+    // Each where FFmpeg has its filters (`with`).
+    let own_gpu_test =
+        |accel: HwAccel, with: &[&str], clip_key: &str, pre: &[&str], extra_input: Option<&str>, graph: String| {
+            let clip = clips.iter().find(|(k, _)| *k == clip_key).map(|(_, c)| c.clone());
+            let enabled = with.iter().all(|f| filters.contains(*f))
+                && match accel {
+                    HwAccel::Nvenc => nvenc,
+                    _ => vt,
+                };
+            let encoder = if accel == HwAccel::Nvenc { "h264_nvenc" } else { "h264_videotoolbox" };
+            let args = clip.filter(|_| enabled).map(|clip| {
+                let mut args = base("error", pre, &clip);
+                if let Some(input) = extra_input {
+                    args.extend(["-f", "lavfi", "-i", input].map(String::from));
+                }
+                args.extend(["-filter_complex".to_string(), graph, "-map".into(), "[vout]".into()]);
+                args.extend(["-c:v", encoder, "-f", "null", "-"].map(String::from));
+                args
+            });
+            async move {
+                match args {
+                    Some(args) => run_test(args).await,
+                    None => false,
+                }
+            }
+        };
+    const CUDA_DECODE: [&str; 6] = ["-hwaccel", "cuda", "-hwaccel_output_format", "cuda", "-extra_hw_frames", "4"];
+    const VT_DECODE: [&str; 4] = ["-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld"];
+    let vt_upload: Vec<&str> =
+        ["-init_hw_device", "videotoolbox=vt", "-filter_hw_device", "vt"].into_iter().chain(VT_DECODE).collect();
+    // Translucent, as subtitles' outlines are.
+    const PICTURE: &str = "color=c=white@0.5:s=160x40:r=25:d=0.4,format=rgba";
+    let curve = "tonemap=bt2390:tonemap_mode=max:desat=0";
+    let cuda_tonemap_test = own_gpu_test(
+        HwAccel::Nvenc,
+        &["tonemap_cuda"],
+        "hevc10",
+        &CUDA_DECODE,
+        None,
+        format!("[0:0]{HDR_TAGS},{}[vout]", crate::plan::cuda_tonemap(160, 120, curve)),
+    );
+    let cuda_overlay_test = own_gpu_test(
+        HwAccel::Nvenc,
+        &["overlay_cuda"],
+        "h264",
+        &crate::plan::CUDA_UPLOAD_DECODE,
+        Some(PICTURE),
+        "[1:0]format=yuva420p,hwupload=extra_hw_frames=16[subs];[0:0]scale_cuda=w=160:h=120:format=nv12[base];\
+         [base][subs]overlay_cuda=x=0:y=main_h-overlay_h:eof_action=pass:repeatlast=0[vout]"
+            .to_owned(),
+    );
+    let cuda_subtitles_test = own_gpu_test(
+        HwAccel::Nvenc,
+        if subtitles_ok { &["subtitles_cuda"] } else { &["no subtitles file"] },
+        "h264",
+        &CUDA_DECODE,
+        None,
+        format!("[0:0]scale_cuda=w=160:h=120:format=nv12,subtitles_cuda=filename={subtitles_path}[vout]"),
+    );
+    let vt_tonemap_test = own_gpu_test(
+        HwAccel::Videotoolbox,
+        &["tonemap_videotoolbox"],
+        "hevc10",
+        &VT_DECODE,
+        None,
+        format!("[0:0]{HDR_TAGS},{}[vout]", crate::plan::vt_tonemap(160, 120, crate::plan::VT_LUT)),
+    );
+    let vt_overlay_test = own_gpu_test(
+        HwAccel::Videotoolbox,
+        &["overlay_videotoolbox"],
+        "h264",
+        &vt_upload,
+        Some(PICTURE),
+        "[1:0]format=bgra,pad=160:120:0:'oh-ih':color=black@0,hwupload[subs];\
+         [0:0]scale_vt=w=160:h=120:format=nv12[base];[base][subs]overlay_videotoolbox=eof_action=pass:repeatlast=0[vout]"
+            .to_owned(),
+    );
+    let vt_subtitles_test = own_gpu_test(
+        HwAccel::Videotoolbox,
+        if subtitles_ok { &["subtitles_videotoolbox"] } else { &["no subtitles file"] },
+        "h264",
+        &VT_DECODE,
+        None,
+        format!("[0:0]scale_vt=w=160:h=120:format=nv12,subtitles_videotoolbox=filename={subtitles_path}[vout]"),
+    );
+    let (cuda_tonemap, cuda_overlay, cuda_subtitles, vt_tonemap, vt_overlay, vt_subtitles) = tokio::join!(
+        cuda_tonemap_test,
+        cuda_overlay_test,
+        cuda_subtitles_test,
+        vt_tonemap_test,
+        vt_overlay_test,
+        vt_subtitles_test,
+    );
     let (
         vulkan_results,
         vaapi_vulkan_results,
@@ -1708,7 +1882,7 @@ async fn detect_gpu_pipelines(
         rga_turns_results,
         qsv_tonemap,
         qsv_overlay,
-        qsv_opencl_dovi,
+        (qsv_opencl_dovi, qsv_opencl_hdr10),
         rkmpp_opencl,
         (rkmpp_dovi, rkmpp_opencl_dovi),
     ) = tokio::join!(
@@ -1721,7 +1895,7 @@ async fn detect_gpu_pipelines(
         rga_turns_tests,
         qsv_tonemap_test,
         qsv_overlay_test,
-        qsv_opencl_dovi_test,
+        qsv_opencl_tests,
         rkmpp_opencl_test,
         rkmpp_dovi_tests
     );
@@ -1765,12 +1939,24 @@ async fn detect_gpu_pipelines(
         qsv_tonemap,
         qsv_overlay,
         qsv_opencl_dovi,
+        qsv_opencl_hdr10,
         rkmpp_opencl,
+        cuda_tonemap,
+        cuda_overlay,
+        cuda_subtitles,
+        vt_tonemap,
+        vt_overlay,
+        vt_subtitles,
         rkmpp_dovi,
         rkmpp_opencl_dovi,
         rga_turns,
     }
 }
+
+/// The subtitles the start-up tests draw: one line over the whole clip.
+const TEST_SUBTITLES: &str = "[Script Info]\nScriptType: v4.00+\nPlayResX: 160\nPlayResY: 120\n\n[V4+ Styles]\n\
+    Format: Name, Fontsize, PrimaryColour, Outline, Alignment\nStyle: Default,16,&H00FFFFFF,1,2\n\n[Events]\n\
+    Format: Layer, Start, End, Style, Text\nDialogue: 0,0:00:00.00,0:00:01.00,Default,Pley\n";
 
 /// `clip` (HEVC in Matroska) as a bare stream in `dir`, a Dolby Vision
 /// profile 5 RPU after each of its frames ([`crate::dovi::test_rpu`]):
