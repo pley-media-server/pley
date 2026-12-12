@@ -1631,7 +1631,8 @@ profile 5 gets NVIDIA's curve on the Mac too, `apply_dovi` left on for it
 to be reshaped; other Dolby Vision is tone mapped from its base layer, its
 metadata unread, as the CPU does. HDR10 without metadata of its brightness
 is tone mapped from 1000 cd/m² (`peak=100` on NVIDIA's, in tens of
-cd/m²), and on NVIDIA's GPU so is Dolby Vision's HDR10 base layer, rather
+cd/m²), and on NVIDIA's GPU so is Dolby Vision's HDR10 base layer whose
+frames say no brightness at all (their MaxCLL it reads itself), rather
 than from PQ's 10,000, which made the picture far too dark; its first
 frames are read for that metadata where media info from before Pley
 looked for it says neither.

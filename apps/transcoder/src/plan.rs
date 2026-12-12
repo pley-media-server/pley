@@ -725,7 +725,8 @@ pub struct VideoOut {
     /// whose frames carry no mastering display metadata
     /// ([`MediaStream::hdr10_metadata`]), which OpenCL's tone mapper is
     /// given a peak for ([`OPENCL_FALLBACK_PEAK`]), as NVIDIA's is
-    /// ([`own_gpu_curve`]), for Dolby Vision's HDR10 base layer too.
+    /// ([`own_gpu_curve`]), for Dolby Vision's HDR10 base layer too where
+    /// its frames say no brightness at all.
     pub unknown_peak: bool,
     /// libplacebo takes a peak for HDR10 without metadata
     /// ([`Capabilities::placebo_fallback_peak`]).
@@ -1683,9 +1684,12 @@ impl Plan {
                             && src.hdr10plus != Some(true)
                             && req.options.tonemap == TonemapMode::Auto,
                         // Dolby Vision's HDR10 base layer too where NVIDIA's
-                        // own tone mapper takes it alone (`own_gpu_curve`).
+                        // own tone mapper takes it alone (`own_gpu_curve`)
+                        // and its frames say no brightness at all: their
+                        // MaxCLL it reads itself, as tonemapx standing in is
+                        // told it.
                         unknown_peak: (matches!(range, DynamicRange::Hdr10 | DynamicRange::Hdr10plus)
-                            || (tonemap == Some(Tonemapper::Cuda) && src.has_hdr10_base()))
+                            || (tonemap == Some(Tonemapper::Cuda) && src.has_hdr10_base() && src.hdr10_peak.is_none()))
                             && src.hdr10_metadata == Some(false),
                         placebo_fallback_peak: ff.caps.placebo_fallback_peak,
                         tonemapx,
@@ -8414,14 +8418,28 @@ mod tests {
         }
         // Profile 8.1 whose base layer says nothing of its brightness is
         // tone mapped from 1000 cd/m², as HDR10 is, not PQ's 10,000; its
-        // first frames are read where media info predates looking.
+        // first frames are read where media info predates looking, with
+        // zimg standing in too, which isn't told a peak.
         assert_eq!(Plan::build(&request(), &p81, &ff, None).unwrap().wants_hdr10_peak(&p81), Some(0));
+        let mut zimg = nvidia();
+        (zimg.caps.cuda_tonemap, zimg.caps.tonemapx) = (true, false);
+        let plan = Plan::build(&request(), &p81, &zimg, None).unwrap();
+        assert!(plan.tonemaps_on_own_gpu() && plan.wants_hdr10_peak(&p81) == Some(0));
         let mut p81_unknown = p81.clone();
         p81_unknown.streams[0].hdr10_metadata = Some(false);
         let args = args_string(&Plan::build(&request(), &p81_unknown, &ff, None).unwrap(), 0, 2);
         assert!(args.contains("tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0:peak=100:"), "{args}");
+        // Its MaxCLL alone the tone mapper reads itself, as tonemapx standing
+        // in is told it; nor is either told a peak where the mastering
+        // display says it.
+        let mut p81_cll = p81_unknown.clone();
+        p81_cll.streams[0].hdr10_peak = Some(4000);
+        let plan = Plan::build(&request(), &p81_cll, &ff, None).unwrap();
+        assert!(args_string(&plan, 0, 2).contains(":apply_dovi=0:t=bt709"));
+        let stand_in = plan.without_gpu_tonemapping().video.unwrap().tonemapx.unwrap();
+        assert_eq!(stand_in.peak, Some(4000));
         let mut p81_told = p81.clone();
-        p81_told.streams[0].hdr10_metadata = Some(true);
+        (p81_told.streams[0].hdr10_metadata, p81_told.streams[0].hdr10_peak) = (Some(true), Some(1000));
         let plan = Plan::build(&request(), &p81_told, &ff, None).unwrap();
         assert!(
             args_string(&plan, 0, 2).contains(":apply_dovi=0:t=bt709") && plan.wants_hdr10_peak(&p81_told).is_none()
