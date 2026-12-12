@@ -511,9 +511,10 @@ struct Runtime {
     /// A process tone mapping on OpenCL ([`Share::opencl`]) failed before
     /// its first segment: libplacebo tone maps again, as planned.
     opencl_failed: bool,
-    /// The job's playback counts among those OpenCL failed
-    /// ([`JobManager::opencl_fails`]), until the process after that failure
-    /// shows it wasn't OpenCL's ([`JobManager::opencl_taken_back`]).
+    /// This rendition put its playback among those OpenCL failed
+    /// ([`JobManager::opencl_fails`]), and it alone takes it back out, once
+    /// the process after that failure shows it wasn't OpenCL's
+    /// ([`JobManager::opencl_taken_back`]).
     opencl_counted: bool,
     /// The process after that failure, tone mapping as planned, failed
     /// before its first segment too: the encoder, the decoder or the file
@@ -2832,8 +2833,9 @@ impl Job {
         // process on Intel's GPU tone maps on OpenCL (`Plan::opencl_first`):
         // the playback no longer counts against OpenCL
         // (`JobManager::opencl_taken_back`). Not Quick Sync's tone mapping,
-        // which HDR10+ takes after OpenCL where the GPU falls behind: it
-        // fails on the same driver as OpenCL may, which says nothing of it.
+        // which a job takes after OpenCL where the GPU falls behind or the
+        // CPU has no time to spare: it fails on the same driver as OpenCL
+        // may, which says nothing of it.
         if rt.opencl_failed
             && !killed
             && !success
@@ -5524,7 +5526,7 @@ mod tests {
         assert!(jobs.opencl_failed.lock().is_empty());
     }
 
-    /// Quick Sync's tone mapping, which HDR10+ takes after OpenCL failed
+    /// Quick Sync's tone mapping, which a job takes after OpenCL failed
     /// where the GPU falls behind, failing before its first segment too
     /// doesn't show OpenCL's failure was elsewhere; libplacebo's does.
     #[tokio::test]
