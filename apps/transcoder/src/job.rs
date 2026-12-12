@@ -5249,7 +5249,8 @@ mod tests {
     /// Sync's own tone mapping: FFmpeg's decoder on Direct3D 11 brings it the
     /// frames in place of Quick Sync's. Where OpenCL failed on it,
     /// libplacebo tone maps HDR10 as planned, and the playback counts against
-    /// OpenCL once libplacebo made segments; Quick Sync's tone mapping takes
+    /// OpenCL at once, until libplacebo's process fails before its first
+    /// segment too; Quick Sync's tone mapping takes
     /// HDR10+ where the GPU falls behind. A job already on libplacebo isn't
     /// moved to OpenCL.
     #[tokio::test]
