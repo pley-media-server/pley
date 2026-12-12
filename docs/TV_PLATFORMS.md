@@ -771,7 +771,18 @@ session closes and reopens at the same place.
 AVPlay can say it is ready before it plays, and a seek in a stream can
 leave it paused (Tizen 5): the engine asks it to play before it says ready,
 and again once a seek is made, and the session asks it to play when it
-means to and finds it paused. A file played as it is that AVPlay won't
+means to and finds it paused. A file's resume point is told to AVPlay
+before it prepares (a `seekTo` between `open` and `prepareAsync`, Samsung's
+way to set where a source starts): it then prepares at the keyframe before
+the place, sooner than a seek once prepared gets it there, and what it
+plays is judged as a seek's landing is. AVPlay says it is prepared before
+it has buffered that place, and repeats the time it prepared at until it
+plays: the engine isn't ready, and shows no first picture, until AVPlay
+says its buffering is over or its time moves. Where it prepared at the beginning
+all the same, or wouldn't be told, the seek is made once it is prepared;
+when AVPlay took the place and then refuses that seek, the seek failed
+only if the file plays from the beginning. A stream isn't told a place: it
+seeks to it, as below. A file played as it is that AVPlay won't
 seek in is seeked as a remux, a new session at the place; once AVPlay
 refused seeks in a kind of file (container and video codec) on two items,
 seeks in that kind skip AVPlay for 30 days
