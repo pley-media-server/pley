@@ -9,8 +9,6 @@ describes how they are made.
 
 ## [Unreleased]
 
-## [0.1.26] - 2026-12-12
-
 ### Added
 
 - The Mac app for Apple silicon brings its own FFmpeg, so Homebrew's isn't
@@ -18,16 +16,6 @@ describes how they are made.
   Mac's GPU.
 - On NVIDIA GPUs, burned-in subtitles stay on the GPU from decoding to
   encoding, and so does HDR made SDR where libplacebo doesn't tone map it.
-- Japanese (`ja`) for the server's own words and the web app: hub titles, why
-  a request couldn't be sent, and every page, named 日本語 in the language
-  lists. Pick it on your Account page or in Settings → General, or let Pley
-  follow your device's language. Dates are written the Japanese way
-  (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
-  reach the local network.
-- Korean (`ko`) for the server's own words and the web app: hub titles, why
-  a request couldn't be sent, and every page. Pick it on your Account page or
-  in Settings → General, or let Pley follow your device's language. On a Mac
-  in Korean, the Mac app asks in Korean to reach the local network.
 
 ### Changed
 
@@ -43,6 +31,30 @@ describes how they are made.
   set to libplacebo in Settings → Transcoder keeps its picture.
 - Intel GPUs' low-power encoder makes H.264 that looks better at the same
   bitrate, Live TV's too.
+
+### Fixed
+
+- HDR no brighter than SDR's white (203 cd/m², as SDR video made HDR10 is)
+  is made SDR without black specks on the GPU, or a black picture on the
+  processor.
+
+## [0.1.26] - 2026-12-12
+
+### Added
+
+- Japanese (`ja`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page, named 日本語 in the language
+  lists. Pick it on your Account page or in Settings → General, or let Pley
+  follow your device's language. Dates are written the Japanese way
+  (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
+  reach the local network.
+- Korean (`ko`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language. On a Mac
+  in Korean, the Mac app asks in Korean to reach the local network.
+
+### Changed
+
 - Rockchip boards decode Dolby Vision, phone video shown turned, and HDR
   stored in 8 bits on the chip, and tone map Dolby Vision on the Mali GPU.
 
@@ -53,9 +65,6 @@ describes how they are made.
 
 ### Fixed
 
-- HDR no brighter than SDR's white (203 cd/m², as SDR video made HDR10 is)
-  is made SDR without black specks on the GPU, or a black picture on the
-  processor.
 - A message in Chinese that the web app ends with a full stop ends in "。", as
   on the TV apps.
 - Two sentences in Chinese about a request, such as why it can't be made and
