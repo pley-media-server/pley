@@ -621,6 +621,24 @@ impl Runtime {
     fn quick_sync_decodes(&self, plan: &Plan) -> bool {
         plan.quick_sync_would_decode() && self.share.is_some_and(|s| s.base_layer || s.quick_sync)
     }
+
+    /// HDR10 whose frames FFmpeg's decoder on Direct3D 11 couldn't bring
+    /// OpenCL: Quick Sync's decoder brings libplacebo's again, as planned,
+    /// for the process about to start with `share`, and the CPU decodes
+    /// nothing of it. Not once Quick Sync's decoder failed too: FFmpeg's
+    /// decoder brings libplacebo its frames then, and the CPU may still be
+    /// decoding them.
+    fn decodes_on_quick_sync_again(&mut self, plan: &Plan, share: Option<Share>) {
+        if self.decoded_in_software
+            && !self.qsv_decode_failed
+            && plan.opencl_first()
+            && plan.decodes_on_quick_sync()
+            && !share.is_some_and(|s| s.opencl)
+        {
+            self.decoded_in_software = false;
+            self.warnings.retain(|w| w != GPU_DECODING_FAILED);
+        }
+    }
 }
 
 struct Proc {
@@ -1601,7 +1619,9 @@ impl JobManager {
         // their pictures match, and it doesn't fail the same way first. One
         // already running keeps its tone mapper, as it would its picture.
         let playback = rt.share.is_none() && failed.contains_key(playback_id(job));
-        if this && !rt.opencl_disproved && !given_up {
+        // Counted by the rendition that put the playback there alone, so that
+        // another's failure disproved doesn't take back one of its own.
+        if this && !rt.opencl_disproved && !given_up && (rt.opencl_counted || !failed.contains_key(playback_id(job))) {
             rt.opencl_counted = true;
             if failed.insert(playback_id(job).to_owned(), now).is_none() {
                 let from_here_on =
@@ -1990,17 +2010,7 @@ impl JobManager {
             rt.quick = quick;
             rt.kind = kind;
             rt.kind_on_cpu = kind_on_cpu;
-            // HDR10 whose frames FFmpeg's decoder on Direct3D 11 couldn't
-            // bring OpenCL: Quick Sync's decoder brings libplacebo's again,
-            // as planned, and the CPU decodes nothing of it.
-            if rt.decoded_in_software
-                && job.plan.opencl_first()
-                && job.plan.decodes_on_quick_sync()
-                && !share.is_some_and(|s| s.opencl)
-            {
-                rt.decoded_in_software = false;
-                rt.warnings.retain(|w| w != GPU_DECODING_FAILED);
-            }
+            rt.decodes_on_quick_sync_again(&job.plan, share);
             rt.share = share;
             rt.mali_off = mali_off;
             rt.process = Some(ProcessStatus {
@@ -2821,11 +2831,13 @@ impl Job {
         // (the encoder, the decoder, the file), as every HDR10 job's first
         // process on Intel's GPU tone maps on OpenCL (`Plan::opencl_first`):
         // the playback no longer counts against OpenCL
-        // (`JobManager::opencl_taken_back`).
+        // (`JobManager::opencl_taken_back`). Not Quick Sync's tone mapping,
+        // which HDR10+ takes after OpenCL where the GPU falls behind: it
+        // fails on the same driver as OpenCL may, which says nothing of it.
         if rt.opencl_failed
             && !killed
             && !success
-            && !rt.share.is_some_and(|s| s.opencl)
+            && !rt.share.is_some_and(|s| s.opencl || s.quick_sync)
             && process.as_ref().is_some_and(|p| next == p.start_segment)
         {
             rt.opencl_disproved = true;
@@ -5489,6 +5501,92 @@ mod tests {
         let Some(long_ago) = Instant::now().checked_sub(LATCH_HOLDS + Duration::from_secs(1)) else { return };
         jobs.opencl_failed.lock().values_mut().for_each(|at| *at = long_ago);
         assert!(jobs.gpu_share(&fourth, true).unwrap().opencl);
+    }
+
+    /// A playback counts against OpenCL once, by the rendition that put it
+    /// there: another rendition's failure there, disproved since, doesn't
+    /// take it back, and the first's own still can.
+    #[tokio::test]
+    async fn a_renditions_disproved_failure_leaves_anothers_counted() {
+        let dir = crate::testing::tempdir();
+        let jobs = manager(dir.path());
+        let [first, second] = ["film-v0", "film-v1"].map(|id| Job { id: id.into(), ..job(dir.path(), vec![0, 4_000]) });
+        for job in [&first, &second] {
+            job.runtime.lock().opencl_failed = true;
+            assert!(jobs.opencl_fails(job));
+        }
+        assert!(first.runtime.lock().opencl_counted && !second.runtime.lock().opencl_counted);
+        second.runtime.lock().opencl_disproved = true;
+        jobs.opencl_taken_back(&second);
+        assert!(jobs.opencl_failed.lock().contains_key("film"));
+        first.runtime.lock().opencl_disproved = true;
+        jobs.opencl_taken_back(&first);
+        assert!(jobs.opencl_failed.lock().is_empty());
+    }
+
+    /// Quick Sync's tone mapping, which HDR10+ takes after OpenCL failed
+    /// where the GPU falls behind, failing before its first segment too
+    /// doesn't show OpenCL's failure was elsewhere; libplacebo's does.
+    #[tokio::test]
+    async fn only_the_planned_tone_mapping_failing_too_disproves_opencls_failure() {
+        let dir = crate::testing::tempdir();
+        let (tail, metrics) = (Mutex::new(VecDeque::new()), Metrics::default());
+        for (quick_sync, disproved) in [(true, false), (false, true)] {
+            let job = job(dir.path(), vec![0, 4_000, 8_000]);
+            {
+                let mut rt = job.runtime.lock();
+                rt.opencl_failed = true;
+                rt.share = Some(Share { quick_sync, ..FAST });
+                rt.process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+            }
+            job.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+            assert_eq!(job.runtime.lock().opencl_disproved, disproved, "on Quick Sync: {quick_sync}");
+        }
+    }
+
+    /// HDR10 that went to libplacebo after FFmpeg's decoder failed on
+    /// OpenCL's route has Quick Sync decode it again, as planned, and no
+    /// longer says the CPU decodes it; not once Quick Sync's decoder failed
+    /// too, when FFmpeg's decoder takes the video again.
+    #[tokio::test]
+    async fn the_cpu_decoding_warning_stays_once_quick_syncs_decoder_failed() {
+        use pley_transcoder_api::{DynamicRange, StreamKind, VideoRequest};
+        if !cfg!(windows) {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "hevc".into(),
+            width: Some(3840),
+            height: Some(2160),
+            bit_depth: Some(10),
+            frame_rate: Some(24.0),
+            dynamic_range: Some(DynamicRange::Hdr10),
+            color_transfer: Some("smpte2084".into()),
+            color_primaries: Some("bt2020".into()),
+            color_space: Some("bt2020nc".into()),
+            hdr10_metadata: Some(true),
+            hdr10_peak: Some(1000),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(8_000), streams: vec![video], ..Default::default() };
+        let req = JobRequest {
+            input: "/media/movie.mkv".into(),
+            video: Some(VideoRequest { max_height: Some(1080), ..Default::default() }),
+            ..Default::default()
+        };
+        let plan = Plan::build(&req, &media, &iris_xe(dir.path()), None).unwrap();
+        assert!(plan.opencl_first() && plan.decodes_on_quick_sync());
+        for qsv_decode_failed in [false, true] {
+            let job = job(dir.path(), vec![0, 4_000, 8_000]);
+            job.decoded_in_software();
+            let mut rt = job.runtime.lock();
+            rt.qsv_decode_failed = qsv_decode_failed;
+            rt.decodes_on_quick_sync_again(&plan, Some(FAST));
+            assert_eq!(rt.decoded_in_software, qsv_decode_failed);
+            assert_eq!(rt.warnings.iter().any(|w| w == GPU_DECODING_FAILED), qsv_decode_failed);
+        }
     }
 
     /// Rockchip's decoder has no software fallback either: a process whose
