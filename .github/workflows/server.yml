@@ -470,6 +470,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORK: ${{ github.event.pull_request.head.repo.fork }}
         run: |
+          # A failed token request fails the pipe below, rather than jq's
+          # empty answer passing for a token.
+          set -o pipefail
           repository=pley-media-server/pley-ffmpeg-macos
           tag=$(sh deploy/ffmpeg/tag.sh macos)
           skip() {
