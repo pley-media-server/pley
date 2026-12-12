@@ -22,6 +22,16 @@ describes how they are made.
   in Settings → General, or let Pley follow your device's language. On a Mac
   in Korean, the Mac app asks in Korean to reach the local network.
 
+### Changed
+
+- Rockchip boards decode Dolby Vision, phone video shown turned, and HDR
+  stored in 8 bits on the chip, and tone map Dolby Vision on the Mali GPU.
+
+### Removed
+
+- The downloads for Windows on Arm and for Intel Macs. Windows on Arm runs
+  the x86_64 installer and archive; an Intel Mac can run Pley in Docker.
+
 ### Fixed
 
 - A message in Chinese that the web app ends with a full stop ends in "。", as
