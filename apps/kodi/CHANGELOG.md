@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-12
+
 ### Added
 
 - Japanese, with dates, numbers and counts written the Japanese way
@@ -387,7 +389,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06

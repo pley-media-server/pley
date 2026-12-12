@@ -283,6 +283,71 @@ describe("AVPlay's seeks", () => {
   });
 });
 
+describe("AVPlay while it makes a seek", () => {
+  /** Every call that reaches AVPlay from now on, by name. */
+  function watch(): string[] {
+    const asked: string[] = [];
+    const avplay = fake.avplay as unknown as Record<string, (...a: unknown[]) => unknown>;
+    for (const name of Object.keys(avplay)) {
+      const real = avplay[name]!;
+      avplay[name] = (...a: unknown[]) => {
+        asked.push(name);
+        return real(...a);
+      };
+    }
+    return asked;
+  }
+
+  it("is asked nothing until the seek's callback: Samsung allows no other call meanwhile", () => {
+    playing();
+    fake.player.time = 42_000;
+    expect(engine.durationMs()).toBe(7_200_000);
+    engine.seekTo(1_200_000);
+    const asked = watch();
+    // What the session reads on its clock while the seek runs.
+    expect(engine.positionMs()).toBe(1_200_000);
+    expect(engine.durationMs()).toBe(7_200_000);
+    expect(engine.bufferedMs()).toBe(1_200_000);
+    expect(engine.playing()).toBe(true);
+    expect(engine.stats()).toBeNull();
+    expect(engine.hasVideo()).toBeNull();
+    expect(engine.bandwidthKbps()).toBeNull();
+    expect(engine.audioTracks()).toEqual([]);
+    engine.setArea({ left: 0, top: 0, width: 480, height: 270 });
+    engine.pause();
+    engine.seekTo(1_230_000);
+    expect(asked).toEqual([]);
+    // Answered: the calls that waited reach it, the newer seek among them.
+    fake.endSeek();
+    expect(asked).toContain("setDisplayRect");
+    expect(asked).toContain("pause");
+    expect(asked.filter((name) => name === "seekTo")).toHaveLength(1);
+  });
+
+  it("says where AVPlay is once it refused the seek, not where the seek went", () => {
+    playing();
+    fake.player.time = 42_000;
+    fake.player.seek = "error";
+    engine.seekTo(1_200_000);
+    expect(engine.positionMs()).toBe(1_200_000);
+    fake.endSeek();
+    expect(failed).toEqual([1_200_000]);
+    expect(engine.positionMs()).toBe(42_000);
+  });
+
+  it("is asked nothing while it makes the seek to a file's resume point", () => {
+    engine.prepare(source(600_000), true);
+    fake.player.prepared?.();
+    const asked = watch();
+    expect(engine.positionMs()).toBe(600_000);
+    expect(engine.playing()).toBe(false);
+    expect(engine.durationMs()).toBe(0);
+    expect(asked).toEqual([]);
+    fake.endSeek();
+    expect(asked).toContain("play");
+  });
+});
+
 describe("AVPlay's resume", () => {
   it("plays from where AVPlay is when it refuses the resume point, and tells the session", () => {
     fake.player.seek = "error";

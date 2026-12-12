@@ -8,6 +8,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-12
+
 ### Added
 
 - Japanese, for the server picker, downloads and notifications.
@@ -200,7 +202,8 @@ On a Mac:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04

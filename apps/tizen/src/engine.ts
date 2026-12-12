@@ -63,7 +63,10 @@ function info(track: AvplayTrack): Record<string, string> {
  * Samsung's AVPlay: hardware decoders on a video plane under the page,
  * HDR10 and HDR10+ from the stream itself, Dolby audio sent to a receiver
  * as the TV is set. AVPlay takes one call at a time while it seeks, can't
- * seek to 0, and must be stopped and closed before the next source.
+ * seek to 0, and must be stopped and closed before the next source. While
+ * a seek runs it is asked nothing at all, not even its time or its state
+ * (Samsung: "the other API would not be allowed", until the seek's
+ * callback): what the session reads meanwhile is what the engine last knew.
  */
 export class AvplayEngine implements PlayerEngine {
   readonly name = "AVPlay";
@@ -119,6 +122,9 @@ export class AvplayEngine implements PlayerEngine {
   private startAfterPlay: number | null = null;
   private landTimer: ReturnType<typeof setTimeout> | null = null;
   private capTimer: ReturnType<typeof setTimeout> | null = null;
+  /** What AVPlay last said of the source, given while a seek runs (it is asked nothing then). */
+  private lastDuration = 0;
+  private lastTracks: AvplayTrack[] = [];
 
   constructor(host: HTMLElement, uhd: boolean, hlsFromFirstSegment = false) {
     this.player = webapis!.avplay;
@@ -184,6 +190,8 @@ export class AvplayEngine implements PlayerEngine {
         if (mine !== this.seekToken) return;
         this.seekToken++;
         this.clearTimer("watchdog");
+        // The seek is over: AVPlay answers again, before the calls that waited for it run.
+        this.seeking = false;
         try {
           fn(...a);
         } finally {
@@ -211,8 +219,9 @@ export class AvplayEngine implements PlayerEngine {
     this.lastTime = t;
   }
 
-  /** AVPlay's time, when it can say. */
+  /** AVPlay's time, when it can say: not while a seek runs. */
   private currentTime(): number | null {
+    if (this.seeking) return null;
     try {
       return this.player.getCurrentTime();
     } catch {
@@ -327,6 +336,8 @@ export class AvplayEngine implements PlayerEngine {
     this.startMs = source.startMs;
     this.startAfterPlay = null;
     this.lastTime = source.startMs;
+    this.lastDuration = 0;
+    this.lastTracks = [];
     this.set("buffering");
     const p = this.player;
     try {
@@ -554,6 +565,8 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   positionMs(): number {
+    // While a seek runs, the place it goes to.
+    if (this.seeking) return this.lastTime;
     try {
       const t = this.player.getCurrentTime();
       if (t > 0) this.accept(t);
@@ -564,11 +577,13 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   durationMs(): number {
+    if (this.seeking) return this.lastDuration;
     try {
-      return Math.max(0, this.player.getDuration());
+      this.lastDuration = Math.max(0, this.player.getDuration());
     } catch {
       return 0;
     }
+    return this.lastDuration;
   }
 
   /** AVPlay doesn't say how far it has buffered: just the position. */
@@ -582,7 +597,7 @@ export class AvplayEngine implements PlayerEngine {
   /** The plane to the area, in AVPlay's 1920×1080 space (twice the canvas); letterboxed inside it. */
   setArea(area: { left: number; top: number; width: number; height: number } | null): void {
     this.area = area;
-    if (this.source) this.placePlane();
+    if (this.source) this.run(() => this.placePlane());
   }
 
   private placePlane(): void {
@@ -599,6 +614,7 @@ export class AvplayEngine implements PlayerEngine {
 
   /** A stream's bandwidth as AVPlay measures it (bits a second); nothing for a file. */
   bandwidthKbps(): number | null {
+    if (this.seeking) return null;
     try {
       const bps = Number(this.player.getStreamingProperty("CURRENT_BANDWIDTH"));
       return bps > 0 ? bps / 1000 : null;
@@ -618,6 +634,8 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   playing(): boolean {
+    // A seek leaves it as it was meant to be, playing or paused.
+    if (this.seeking) return this.wantPlay && this.started;
     try {
       return this.player.getState() === "PLAYING";
     } catch {
@@ -626,11 +644,14 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   private tracksOf(type: "AUDIO" | "TEXT" | "VIDEO"): AvplayTrack[] {
-    try {
-      return this.player.getTotalTrackInfo().filter((t) => t.type === type);
-    } catch {
-      return [];
+    if (!this.seeking) {
+      try {
+        this.lastTracks = this.player.getTotalTrackInfo();
+      } catch {
+        return [];
+      }
     }
+    return this.lastTracks.filter((t) => t.type === type);
   }
 
   audioTracks(): EngineTrack[] {
@@ -664,6 +685,7 @@ export class AvplayEngine implements PlayerEngine {
    * can fail, on a channel that has its picture.
    */
   hasVideo(): boolean | null {
+    if (this.seeking) return null;
     const listed: AvplayTrack[] = [];
     for (const read of [() => this.player.getCurrentStreamInfo(), () => this.player.getTotalTrackInfo()]) {
       try {
@@ -677,6 +699,7 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   stats(): EngineStats | null {
+    if (this.seeking) return null;
     let streams: AvplayTrack[] = [];
     try {
       streams = this.player.getCurrentStreamInfo();

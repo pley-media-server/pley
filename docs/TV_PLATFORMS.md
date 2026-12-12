@@ -740,7 +740,9 @@ converts the rest. A stream the server chose for a file the app expected to
 play as it is is asked for again that way. (The native app needs Tizen 9,
 so it never plays on these sets.)
 
-AVPlay rules the engine keeps: one call at a time while a seek runs; no
+AVPlay rules the engine keeps: no call at all while a seek runs, not even
+for its time or its state (Samsung allows none until the seek's callback;
+the session reads what the engine last knew, and the calls wait); no
 seek to 0; stop and close before the next source; the picture placed in
 1920×1080 coordinates; the screen saver off during playback. AVPlay, and
 the native player too, can say one failure twice (its error, and the call
@@ -753,12 +755,17 @@ refused seek asks for tells the server why (`fallback_reason`,
 `player_error`), which its log shows. For a seek, `player_error` says how
 it failed (`SeekFailure` in `packages/tv/src/player/engine.ts`): AVPlay's
 error for it (`SEEK_ERROR_…`), a seek AVPlay said it made, or never
-answered, that plays on elsewhere (`SEEK_NOT_LANDED`, `SEEK_UNANSWERED`),
-one still loading (`SEEK_STILL_LOADING`), `<video>` unable to open the
+answered, that plays on elsewhere (`SEEK_NOT_LANDED`, `SEEK_UNANSWERED`;
+`SEEK_NOT_LANDED_NO_LENGTH` when `<video>` knew no length that held the
+place), one still loading (`SEEK_STILL_LOADING`), `<video>` unable to open the
 file there (`VIDEO_NOT_OPENED`), or no try, as the TV remembers that kind
 of file refusing seeks (`SEEK_REMEMBERED`). When `<video>` fails a seek
 AVPlay refused, both are named, AVPlay's first
-(`SEEK_ERROR_…_THEN_VIDEO_NOT_OPENED`). When the TV hides the app, the
+(`SEEK_ERROR_…_THEN_VIDEO_NOT_OPENED`), and so is why `<video>` didn't
+take the file (`…_THEN_NO_VIDEO_TRACK` for another audio track than the
+file's own; `NO_VIDEO_SIZE`, `_HDR`, `_CODEC`, `_FORMAT`, `_AUDIO`,
+`_SETTING`, and `_FAILED` when it couldn't open such a file earlier,
+`NO_VIDEO` in `apps/tizen/src/engine-select.ts`). When the TV hides the app, the
 session closes and reopens at the same place.
 
 AVPlay can say it is ready before it plays, and a seek in a stream can
@@ -767,8 +774,11 @@ and again once a seek is made, and the session asks it to play when it
 means to and finds it paused. A file played as it is that AVPlay won't
 seek in is seeked as a remux, a new session at the place; once AVPlay
 refused seeks in a kind of file (container and video codec) on two items,
-seeks in that kind go straight to the remux for 30 days
-(`packages/tv/src/player/seekmemory.ts`). While AVPlay makes a seek in a
+seeks in that kind skip AVPlay for 30 days
+(`packages/tv/src/player/seekmemory.ts`): they go to `<video>` where it
+takes the file, and straight to the remux only once `<video>` failed such
+files at a seek on two items too (remembered apart for files above 1080p).
+While AVPlay makes a seek in a
 stream, the server making the place isn't a stall, for up to 30 s. A seek
 shorter than 30 s failed only when AVPlay plays on from where it was:
 it lands on a keyframe, which in a long-GOP file can be as far behind the
@@ -801,12 +811,26 @@ the same address on `<video>` at the place before a remux, with the
 file's own audio: a remux on a set before 2020 has AAC stereo. No Samsung
 TV shows Dolby Vision, so both players show such a file's base layer.
 One `<video>` can't open goes to the remux. What each player refuses is
-remembered apart; what a TV learned before `<video>` took HDR files
-(December 2026) is forgotten once, as it would skip `<video>` for those
-files. `<video>` takes a seek as made when it lands within 5 s of the
-place, or nearer it than where it was (a keyframe), or, for one shorter
-than 30 s, anywhere but where it was; one still fetching over a slow
-network is left to the session's stall clock.
+remembered apart; what a TV learned under rules since changed (before
+`<video>` took HDR files, and before a seek was asked again once the file
+plays, both December 2026) is forgotten once, as it would keep such
+files' seeks off a player that may make them now. A file started part-way
+has the place in its address too, as a media fragment (`#t=`), as
+Jellyfin's player gives it: a pipeline that honors it opens the file
+there, and is asked for no seek unless it then plays from elsewhere. A
+start's seek isn't asked for while the element knows no length that holds
+the place (Samsung's web engine cuts a seek to the length it knows, 0
+until the TV's player says it): it is asked once the length does, or once
+the file plays. `<video>` takes
+a seek as made when it lands within 5 s of the place, or nearer it than
+where it was (a keyframe), or, for one shorter than 30 s, anywhere but
+where it was; one still fetching over a slow network is left to the
+session's stall clock. A seek isn't failed when the element says it made
+it (`seeked`) and its time is elsewhere: a set before 2020 can answer a
+seek asked before the file plays without making it, or before its time
+shows the place. It is judged again once it played on for 2 s (a start's
+seek, once the file plays), then asked once more, a start's with the
+picture and the sound held back meanwhile, and only then failed.
 `<video>`'s frame counts aren't used: dropped frames would have the server
 convert a file played as it is. Settings → Playback → Player set to AVPlay
 only plays everything on AVPlay. An audio track picked while `<video>`
