@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Videos whose only audio is 5.1 AAC play with sound, and their audio track
+  is listed.
+
 ## [0.1.21] - 2026-12-12
 
 ### Added
