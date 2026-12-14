@@ -2555,6 +2555,8 @@ one of an audiobook library is refused (`400`).
                                   // `dolby_vision` in hdr_types, else they say the screen is what lacks it
     dolby_vision_hdr10plus?: boolean; // shows Dolby Vision + HDR10+ streams as Dolby Vision (below)
     audio_decode?: string[];      // decoded on the device
+    audio_decode_channels?: Record<string, number>; // the most channels decoded of a codec in
+                                  // audio_decode, for those that take fewer: {"aac": 2}
     audio_passthrough?: string[]; // sent as they are to a receiver: "ac3", "eac3", "truehd", "dts"
     audio_channels?: number;      // the most channels the output takes: 2, 6, 8
     subtitle_codecs?: string[];   // shown by the player itself, pictures included ("hdmv_pgs_subtitle")
@@ -2903,7 +2905,11 @@ reports still send the version 1 fields: `containers` always counts;
   Dolby Vision + HDR10+ streams change: see
   [Dolby Vision remuxes](#dolby-vision-remuxes).
 - **Audio** plays as it is when its codec is in `audio_decode` or
-  `audio_passthrough`. With `audio_track_switching`, a track other than the
+  `audio_passthrough`. A track with more channels than
+  `audio_decode_channels` gives its codec plays as it is only when the
+  codec is passed through; otherwise it is converted, never copied (a
+  Roku decodes AAC in stereo only, so 5.1 AAC becomes E-AC-3 5.1 or
+  stereo AAC). With `audio_track_switching`, a track other than the
   file's default needs no HLS: the player switches to it itself. A stream
   copies AAC, MP3, AC-3 and E-AC-3 the player lists, whatever the `mode`
   (`transcode` re-encodes only the video). So a player whose decoder fails
@@ -2931,8 +2937,9 @@ reports still send the version 1 fields: `containers` always counts;
   - E-AC-3 5.1 at 640 kbit/s when `audio_channels` is 6 or more, the source
     has more than two channels, and `eac3` is decoded or passed through;
   - else AC-3 5.1 at 640 kbit/s when `ac3` is;
-  - else AAC with as many channels as the output takes, up to 5.1 (stereo
-    for stereo outputs; a stereo source stays stereo).
+  - else AAC with as many channels as the output takes, up to 5.1 and no
+    more than `audio_decode_channels` gives `aac` (stereo for stereo
+    outputs; a stereo source stays stereo).
 - **Segments** are MPEG-TS, or fMP4 for a player that puts `fmp4` first in
   `hls.segments` (see [fMP4 segments](#fmp4-segments)).
 

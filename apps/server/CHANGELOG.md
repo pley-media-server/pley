@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Audio with more channels than a player decodes in its codec is converted
+  for it, so 5.1 AAC on a Roku has sound.
+
 ## [0.1.27] - 2026-12-13
 
 ### Added
