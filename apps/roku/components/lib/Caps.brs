@@ -143,7 +143,7 @@ function capsLines(report as object) as object
         if most = invalid
             decoded.Push(codec)
         else
-            decoded.Push(codec + " (" + capsLayout(most) + ")")
+            decoded.Push(codec + " " + capsSound(most))
         end if
     end for
     lines.Push(t("player.caps.audioDecoded", { list: decoded.Join(", ") }))
@@ -162,12 +162,16 @@ function capsLines(report as object) as object
     return lines
 end function
 
-' A channel count as a layout is written: 2.0, 5.1, 7.1.
-function capsLayout(channels as dynamic) as string
-    layouts = { "1": "1.0", "2": "2.0", "6": "5.1", "8": "7.1" }
-    count = urlValue(channels)
-    if layouts.DoesExist(count) then return layouts[count]
-    return count
+' Channels as the player's details name them (Media.brs, mediaChannels):
+' "Stereo", "5.1", "4ch".
+function capsSound(channels as dynamic) as string
+    count = Int(httpNumber(channels, 2))
+    if count = 1 then return t("player.media.mono")
+    if count = 2 then return t("player.media.stereo")
+    names = { "3": "2.1", "6": "5.1", "7": "6.1", "8": "7.1" }
+    name = names[urlValue(count)]
+    if name = invalid then return t("player.media.channelCount", { n: count })
+    return name
 end function
 
 function capsCodecName(codec as dynamic) as string
@@ -350,7 +354,8 @@ end function
 ' audio_decode_channels): the server converts a track with more. Asked as
 ' Roku asks it (ChCnt); a codec decoded at all decodes stereo. AAC is
 ' stereo whatever the Roku says: Roku's media spec lists AAC in 2.0 only,
-' and a Roku Ultra played 5.1 AAC with no sound and no audio track.
+' and a Roku Ultra that says it decodes 5.1 AAC plays it with no sound and
+' no audio track, or closes the app.
 function capsDecodeChannels(device as object, decode as object) as object
     most = {}
     for each pair in capsAudioNames()

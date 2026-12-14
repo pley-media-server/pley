@@ -49,7 +49,7 @@ sub test_caps_lines_say_what_diagnostics_shows()
         "HDR: HDR10, HLG, Dolby Vision",
         "Dolby Vision: profiles 5, 8",
         "Video: H.264 3840×2160, HEVC 3840×2160 10-bit",
-        "Audio decoded: aac (2.0), mp3, ac3 (5.1)",
+        "Audio decoded: aac Stereo, mp3, ac3 5.1",
         "Sent to the receiver: eac3, dts",
         "Sound: Surround (5.1)",
         "Picture subtitles: PGS drawn here, VobSub and DVB burned in",
@@ -68,6 +68,7 @@ sub test_caps_lines_say_what_diagnostics_shows()
     tkEqual(lines[0], "Écran" + colon + "3840×2160 à 60 Hz")
     tkEqual(lines[3], "Vidéo" + colon + "H.264 3840×2160, HEVC 3840×2160 10 bits")
     tkEqual(lines[6], "Son" + colon + "Surround (5.1)")
+    tkEqual(lines[4], "Audio décodé" + colon + "aac Stéréo, mp3, ac3 5.1")
     tkEqual(capsLines({ hdr_types: [], video: [], audio_decode: ["aac"], audio_passthrough: [], audio_channels: 2, containers: ["mp4"] })[0], "HDR" + colon + "aucun")
     i18nUse("es")
     plain = capsLines({ hdr_types: [], video: [], audio_decode: ["aac"], audio_passthrough: [], audio_channels: 2, containers: ["mp4"] })
