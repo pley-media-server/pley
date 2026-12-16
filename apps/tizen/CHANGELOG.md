@@ -16,8 +16,9 @@ describes how they are made.
 
 ### Fixed
 
-- A TV that learned to avoid seeks in videos played as they are tries them
-  again after the server is updated, so they keep their own sound.
+- A TV that learned to avoid seeks in videos or music played as they are
+  tries them again after the server is updated, so they keep their own
+  sound.
 
 ## [0.1.23] - 2026-12-12
 
