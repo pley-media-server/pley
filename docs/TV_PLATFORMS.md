@@ -751,9 +751,9 @@ that failed): the apps act on a session's first only, so the fallbacks go
 one step at a time. AVPlay's "not supported" errors don't say what failed,
 and a 2019 set gives one now and then for a file that plays the next time:
 the web app's first in an item gets the session again as it was, before
-any audio is refused or the file converted. A stream that may carry AC-3
-and fails again is then asked for without it, so a 2019 set that can't play
-AC-3 in a stream after all gets AAC in stereo. A session the recovery or a
+any audio is refused or the file converted. A stream that carries AC-3 and
+fails again is then asked for without it (`suspectAc3`), in stereo AAC; a
+file with AC-3 still plays as it is. A session the recovery or a
 refused seek asks for tells the server why (`fallback_reason`,
 `player_error`), which its log shows. For a seek, `player_error` says how
 it failed (`SeekFailure` in `packages/tv/src/player/engine.ts`): AVPlay's

@@ -765,9 +765,9 @@ describe("a stream that fails on a TV with a list of its own for a stream's audi
   const vague = { kind: "unsupported", audio: false, container: false, detail: "PLAYER_ERROR_NOT_SUPPORTED_FORMAT", vague: true } as const;
 
   /** Fails every session with `vague` and says what each was asked with: its mode, whether AC-3 could be picked, its channels. */
-  async function asked(codec: string, converted: boolean, caps = SAMSUNG) {
+  async function asked(codec: string, converted: boolean, caps = SAMSUNG, channels = 6) {
     const f = file();
-    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec } : s));
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec, channels } : s));
     let n = 0;
     const w = world(item(f), (req) => info({ session_id: `s${++n}`, method: req.mode === "transcode" ? "transcode" : "remux", hls: true, url: `/api/media/pley_mk_KEY${n}/master.m3u8`, audio_converted: converted }));
     w.env.caps = async () => caps;
@@ -800,6 +800,59 @@ describe("a stream that fails on a TV with a list of its own for a stream's audi
     expect((await asked("aac", false)).map((r) => r[0])).toEqual(["auto", "auto", "transcode"]);
     const aacOnly = { ...SAMSUNG, hls: { ...SAMSUNG.hls, audio: ["aac", "mp3"] } };
     expect((await asked("eac3", true, aacOnly)).map((r) => r[0])).toEqual(["auto", "auto", "transcode"]);
+  });
+
+  it("suspects AC-3 in stereo only where it is copied: the server makes AAC of a stereo track", { timeout: 20_000 }, async () => {
+    expect((await asked("eac3", true, SAMSUNG, 2)).map((r) => r[0])).toEqual(["auto", "auto", "transcode"]);
+    expect((await asked("ac3", false, SAMSUNG, 2)).map((r) => r[0])).toEqual(["auto", "auto", "auto", "transcode"]);
+  });
+
+  it("still plays a file with AC-3 as it is after a stream with it failed", { timeout: 20_000 }, async () => {
+    const f = file();
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec: "ac3", channels: 6 } : s));
+    let n = 0;
+    const w = world(item(f), (req) =>
+      req.max_bitrate ? info({ session_id: `s${++n}`, method: "transcode", hls: true, url: `/api/media/pley_mk_KEY${n}/master.m3u8` }) : info({ session_id: `s${++n}`, url: `/api/media/pley_mk_KEY${n}/file.mkv` }),
+    );
+    w.env.caps = async () => SAMSUNG;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    c.selectQuality("4m");
+    await settle();
+    for (let i = 0; i < 2; i++) {
+      w.engine.listener?.error(vague);
+      await new Promise((r) => setTimeout(r, 2_200));
+    }
+    const ac3 = () => w.requests.map((r) => r.caps.audio_codecs.indexOf("ac3") >= 0);
+    expect(ac3()).toEqual([true, true, true, false]);
+    expect(c.state.value.note).toBe("This device couldn't play the original audio.");
+    c.selectQuality("original");
+    await new Promise((r) => setTimeout(r, 2_200));
+    expect(w.requests[4]).toMatchObject({ mode: "auto", caps: SAMSUNG });
+    expect(w.engine.prepared[w.engine.prepared.length - 1]).toMatchObject({ hls: false });
+    expect(c.state.value.note).toBeNull();
+    c.close();
+  });
+
+  it("doesn't suspect AC-3 in a file played as it is", async () => {
+    const f = file();
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec: "ac3", channels: 6 } : s));
+    const w = world(item(f), (req) => info(req.mode === "auto" ? {} : { session_id: "s3", method: "transcode", hls: true, url: "/api/media/pley_mk_KEY3/master.m3u8" }));
+    w.env.caps = async () => SAMSUNG;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    for (let i = 0; i < 2; i++) {
+      w.engine.listener?.error(vague);
+      await new Promise((r) => setTimeout(r, 2_200));
+    }
+    expect(w.requests.map((r) => [r.mode, r.caps.audio_codecs.indexOf("ac3") >= 0])).toEqual([
+      ["auto", true],
+      ["auto", true],
+      ["transcode", true],
+    ]);
+    c.close();
   });
 });
 
