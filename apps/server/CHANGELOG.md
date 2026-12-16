@@ -13,6 +13,9 @@ describes how they are made.
 
 - When a browser can't play Pley's streams, the player says why and what to
   do, such as the Firefox setting to turn on. Live TV and music say the same.
+- Older Samsung TVs, such as 2019 models, are told in the form they
+  understand that a video can be skipped in. A skip or a resume then keeps
+  the video's own sound, rather than turning it into a stereo stream.
 
 ## [0.1.27] - 2026-12-13
 

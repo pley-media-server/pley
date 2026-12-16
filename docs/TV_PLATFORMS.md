@@ -804,11 +804,22 @@ transcoder's first process makes the segment AVPlay asks for first. The
 seek then restarts it once at the place. Later sets seek to the place
 before they play, as the stream the server started there.
 
+Older sets decide from the first answer to a file whether it can be sought
+in, and find `Accept-Ranges`, `Content-Range` and `Content-Length` in it
+only written with those capitals (reported on Tizen 4.0 and 6.5). Sent in
+lowercase, the file plays, but every seek in it fails on both of the TV's
+players: AVPlay answers `InvalidStateError`, and `<video>` says it made the
+seek and plays on where it was. So the server writes header names with
+capitals (`apps/server/src/http.rs`), and a reverse proxy must keep them
+([deploy/README.md](../deploy/README.md#apps-and-reverse-proxies)). What a
+TV learned of refused seeks is forgotten when the server's version changes
+(`forgetOlderServer`).
+
 The app has two players (`apps/tizen/src/engine-select.ts`). On sets
-before 2020, whose AVPlay refuses seeks in files played as they are, such
-a file goes to `<video>` (`packages/tv/src/player/video-engine.ts`), whose
-pipeline fetches it by HTTP range and seeks in it from there, as
-Jellyfin's player does on these TVs, when it is H.264 or HEVC up to 1080p
+before 2020, a file played as it is goes to `<video>`
+(`packages/tv/src/player/video-engine.ts`), whose pipeline fetches it by
+HTTP range and seeks in it from there, as Jellyfin's player does on these
+TVs, when it is H.264 or HEVC up to 1080p
 in SDR, in MKV, MP4, TS or WebM, with the audio track the file starts with
 in AAC, AC-3, E-AC-3, MP3, FLAC, Opus or PCM. AVPlay plays the rest:
 streams and live channels, 4K and 8K, HDR and Dolby Vision, and another
