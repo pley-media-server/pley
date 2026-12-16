@@ -698,7 +698,7 @@ export class PlaybackController {
     }
     // A stream the server chose for a file expected to play as it is: asked
     // for again as a stream, with the track indexes and the audio the TV's
-    // player plays in a stream's segments (a 2019 Samsung's Dolby, silent there).
+    // player plays in a stream's segments (a 2019 Samsung's E-AC-3, silent there).
     if (needsIndexes(info, sent, choices) || (info.hls && !choices.streaming && caps !== null && streamingCaps(caps) !== caps)) {
       this.discard(info);
       choices = { ...choices, streaming: true };

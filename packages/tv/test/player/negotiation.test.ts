@@ -906,7 +906,7 @@ describe("a seek the TV's player didn't make, and what else happens meanwhile", 
 
   it("asks for audio the TV's player plays in a stream when the remux is made", async () => {
     const w = world(item(file()), () => info());
-    // A 2019 Samsung: E-AC-3 from the file, only AAC and MP3 in MPEG-TS segments.
+    // A 2018 Samsung: E-AC-3 from the file, only AAC and MP3 in MPEG-TS segments.
     const tsOnly: ClientCaps = { ...LG, hls: { master_playlist: true, segments: ["ts"], audio: ["aac", "mp3"], audio_channels: 2 } };
     w.env.caps = async () => tsOnly;
     const c = new PlaybackController({ itemId: 70 }, w.env, 0);

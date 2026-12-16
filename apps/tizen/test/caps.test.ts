@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tierOf, tizenCaps } from "../src/caps";
 import { avplayError, statusOf } from "../src/engine";
 import { yearOfTizen, type TizenFacts } from "../src/facts";
+import { streamingCaps, withoutAudio } from "pley-tv/player/plan";
 import { keyMap, localeTag, REGISTERED, tizenPlatform } from "../src/platform";
 
 function tv(over: Partial<TizenFacts>): TizenFacts {
@@ -94,9 +95,21 @@ describe("Samsung capabilities, rules", () => {
   it("keeps fMP4 HLS for 2020 sets and later", () => {
     expect(tizenCaps(tv({ year: 2019, tizen: 5 })).caps.hls.segments).toEqual(["ts"]);
     expect(tizenCaps(tv({ year: 2020, tizen: 5.5 })).caps.hls.segments).toEqual(["ts", "fmp4"]);
-    // Dolby audio plays from the file on a 2019 set but not from its MPEG-TS segments: a stream's audio is AAC stereo.
-    expect(tizenCaps(tv({ year: 2019, tizen: 5 })).caps.hls).toMatchObject({ audio: ["aac", "mp3"], audio_channels: 2 });
+  });
+
+  it("leaves E-AC-3 out of streams before 2020, and AC-3 too on 2018 sets", () => {
+    expect(tizenCaps(tv({ year: 2018, tizen: 4 })).caps.hls).toMatchObject({ audio: ["aac", "mp3"], audio_channels: 2 });
+    expect(tizenCaps(tv({ year: 2019, tizen: 5 })).caps.hls).toMatchObject({ audio: ["ac3", "aac", "mp3"], audio_channels: 2 });
     expect(tizenCaps(tv({ year: 2020, tizen: 5.5 })).caps.hls.audio).toBeUndefined();
+  });
+
+  it("asks for a 2019 set's streams in AC-3 5.1, and in AAC stereo once AC-3 has failed", () => {
+    const { caps } = tizenCaps(tv({ year: 2019, tizen: 5, outputMode: "DOLBY_DIGITAL_PLUS" }));
+    const stream = streamingCaps(caps);
+    expect([stream.audio_decode, stream.audio_passthrough]).toEqual([["aac", "ac3", "mp3"], ["ac3"]]);
+    expect(stream.audio_channels).toBeGreaterThanOrEqual(6);
+    const without = streamingCaps(withoutAudio(caps, ["ac3"])!);
+    expect([without.audio_decode, without.audio_passthrough, without.audio_channels]).toEqual([["aac", "mp3"], [], 2]);
   });
 
   it("rates sets by year", () => {

@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- On TVs from 2019, a video that can't be played as it is keeps surround
+  sound (AC-3 5.1) instead of stereo.
+
 ## [0.1.23] - 2026-12-12
 
 ### Added
