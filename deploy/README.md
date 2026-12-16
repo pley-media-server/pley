@@ -274,7 +274,12 @@ an app used, the app refuses the server. So a reverse proxy must:
 - wait more than 3 minutes for an answer: a cast to a Google Cast or
   AirPlay device answers once the device plays, which can take that long,
   and nginx's default of 60 seconds answers `504` first;
-- accept uploads of up to 25 MB (artwork).
+- accept uploads of up to 25 MB (artwork);
+- keep the capitals in header names (`Content-Length`, `Content-Range`) in
+  its HTTP/1.1 answers: older Samsung TVs can't seek in a file sent without
+  them. Caddy and nginx do; HTTP/2 has no capitals to keep. HAProxy writes
+  names in lowercase unless it is told each one's capitals
+  (`h1-case-adjust`, with `option h1-case-adjust-bogus-client`).
 
 **Caddy** does all of it by default:
 

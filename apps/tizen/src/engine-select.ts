@@ -114,8 +114,8 @@ type Area = { left: number; top: number; width: number; height: number } | null;
 export interface SelectingOptions {
   /**
    * A file played as it is starts on <video> (`chooseEngine`): sets before
-   * 2020, whose AVPlay refuses seeks in such files. Later sets start it on
-   * AVPlay, and go to <video> at a seek AVPlay refused.
+   * 2020. Later sets start it on AVPlay, and go to <video> at a seek AVPlay
+   * refused.
    */
   videoFirst: boolean;
   /** AVPlay starts a stream at its first segment (`AvplayEngine.hlsFromFirstSegment`). */

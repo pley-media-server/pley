@@ -78,8 +78,8 @@ function info(track: AvplayTrack): Record<string, string> {
  * callback): what the session reads meanwhile is what the engine last knew.
  * A file's resume point is told to AVPlay before it prepares, Samsung's way
  * to set where it starts: it then prepares there, sooner than a seek after
- * would get it there. Where it prepared at the beginning all the same, the
- * seek is made once it is prepared.
+ * would get it there. Where it prepared at the beginning all the same, and
+ * on sets before 2020, the seek is made once it is prepared.
  */
 export class AvplayEngine implements PlayerEngine {
   readonly name = "AVPlay";
@@ -464,7 +464,9 @@ export class AvplayEngine implements PlayerEngine {
       return;
     }
     // AVPlay can't seek to 0; the start of a file needs no seek. A stream isn't told a place: it seeks to it, below.
-    if (!source.hls && this.startMs >= 1000) this.startAt(Math.round(this.startMs));
+    // Nor is a file on a set before 2020 (`hlsFromFirstSegment`): AVPlay takes one there, then plays from 0 when it
+    // didn't read the file's size (docs/TV_PLATFORMS.md).
+    if (!source.hls && this.startMs >= 1000 && !this.hlsFromFirstSegment) this.startAt(Math.round(this.startMs));
     p.prepareAsync(
       () => {
         if (mine !== this.generation) return;

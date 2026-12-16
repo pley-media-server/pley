@@ -13,6 +13,8 @@ describes how they are made.
 
 - When a browser can't play Pley's streams, the player says why and what to
   do, such as the Firefox setting to turn on. Live TV and music say the same.
+- Skipping and resuming work in videos and music played as they are on
+  older Samsung TVs, such as 2019 models, so they keep their own sound.
 - Audio with more channels than a player decodes in its codec is converted
   for it, so 5.1 AAC on a Roku has sound.
 

@@ -11,7 +11,7 @@ import { xhrTransport, type Transport } from "./net/transport";
 import type { Platform, PlayerChoice, Probe } from "./platform";
 import { CAST_SWITCH_WAIT_MS, receiverQuery } from "./player/cast";
 import { Reporter } from "./player/reporter";
-import { RETIRED_SEEK_MEMORY_KEYS } from "./player/seekmemory";
+import { forgetOlderServer, RETIRED_SEEK_MEMORY_KEYS, SEEK_MEMORY_SERVER_KEY } from "./player/seekmemory";
 import { isSummary, newsKeys, newsText, readyNews, readyText, statusFromRequest, titleKey } from "./requests";
 import type { SubtitleFont, SubtitlePosition } from "./subs/style";
 import { OffsetStore } from "./subs/sync";
@@ -560,6 +560,7 @@ export class AppState {
     this.tokens = null;
     this.serverLanguage.value = undefined;
     this.store.remove(`${SERVER_FORMATS_KEY}.${server}`);
+    this.store.remove(`${SEEK_MEMORY_SERVER_KEY}.${server}`);
     setServerFormats(null, null);
     this.languageMissing.value = false;
   }
@@ -683,6 +684,7 @@ export class AppState {
       return;
     }
     if (!info || this.server.value !== server) return;
+    forgetOlderServer(this.store, server, info.version);
     this.serverLanguage.value = info.language;
     setServerFormats(info.dateFormat, info.timeFormat);
     this.store.set(`${SERVER_FORMATS_KEY}.${server}`, JSON.stringify({ date: info.dateFormat, time: info.timeFormat }));

@@ -157,8 +157,8 @@ export function tizenPlatform(): Platform {
         // Not on a TV.
       }
     },
-    // <video> for a file played as it is on sets before 2020 (their AVPlay refuses seeks in such files), and on later
-    // sets at a seek AVPlay refused; AVPlay for the rest, or for everything as Settings › Playback says.
+    // <video> for a file played as it is on sets before 2020, and on later sets at a seek AVPlay refused;
+    // AVPlay for the rest, or for everything as Settings › Playback says.
     createEngine: (host, options) => {
       const tizen5 = getFacts().year < 2020;
       return new SelectingEngine(
