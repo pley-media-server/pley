@@ -11,11 +11,13 @@ namespace Pley.Tv.Tizen.Screens;
 
 /// <summary>
 /// Text subtitles over the video (the Android app's ScreenCaptions, for the server's cues): white
-/// and bold with a dark outline, or on a box of 66 % black, in the size, face and position
-/// Settings → Subtitles gives them. The size is a share of the screen's height; the text stays in
-/// the TV's safe area, a cue without a line at the bottom, its last line 40 dp above the edge
-/// (raised as Settings says), the next one above it; a cue's line, position, alignment and size
-/// place it as WebVTT says. While the controls show, the text glides up above them, with them.
+/// (dimmed by Settings' brightness) and bold with a dark outline, or on a box of 66 % black as wide
+/// as each line's words, in the size, face and position Settings → Subtitles gives them. The size
+/// is a share of the screen's height; the text stays in the TV's safe area, a cue without a line
+/// at the bottom, its last line 40 dp above the edge (raised as Settings says), the next one above
+/// it; a cue's line, position, alignment and size place it as WebVTT says. While the controls
+/// show, the text glides up above them, with them. The Style panel's preview is one of these too,
+/// a box of its own size with the text at the size it has over the video.
 /// </summary>
 sealed class SubtitleView : View
 {
@@ -26,15 +28,39 @@ sealed class SubtitleView : View
     /// <summary>66 % black.</summary>
     static readonly Color BoxColor = new Color(0, 0, 0, 0xA8 / 255f);
 
+    /// <summary>A line of text on its own, never on screen: how wide and tall it draws.</summary>
+    static TextLabel? measurer;
+
     readonly View layer = new View();
+    /// <summary>The box the text is kept in, and the last line's distance from the bottom, in dp.</summary>
+    readonly float width, height, insetX, insetY, bottom;
     IReadOnlyList<Cue> cues = new Cue[0];
     Settings look;
     Animation? glide;
 
-    public SubtitleView(Settings look)
+    /// <summary>Over the whole screen, kept in the TV's safe area.</summary>
+    public SubtitleView(Settings look) : this(look, PleyTv.CanvasWidth, PleyTv.CanvasHeight, PleyTv.SafeHorizontal, PleyTv.SafeVertical, Bottom)
+    {
+    }
+
+    /// <summary>
+    /// A preview <paramref name="widthDp"/> × <paramref name="heightDp"/>, the bottom of the screen
+    /// within the TV's safe area: the last line stands as far above its edge as it does there, and
+    /// is raised as far. At the sides and the top the text keeps clear of the corners.
+    /// </summary>
+    public SubtitleView(Settings look, float widthDp, float heightDp) : this(look, widthDp, heightDp, 12, 8, Bottom - PleyTv.SafeVertical)
+    {
+    }
+
+    SubtitleView(Settings look, float width, float height, float insetX, float insetY, float bottom)
     {
         this.look = look;
-        Size = new Size(Ui.Dp(PleyTv.CanvasWidth), Ui.Dp(PleyTv.CanvasHeight));
+        this.width = width;
+        this.height = height;
+        this.insetX = insetX;
+        this.insetY = insetY;
+        this.bottom = bottom;
+        Size = new Size(Ui.Dp(width), Ui.Dp(height));
         layer.Size = Size;
         Add(layer);
     }
@@ -52,7 +78,8 @@ sealed class SubtitleView : View
     {
         if (Disposed) return;
         var same = settings.SubtitleSize == look.SubtitleSize && settings.SubtitleBackground == look.SubtitleBackground
-            && settings.SubtitleFont == look.SubtitleFont && settings.SubtitleRaise == look.SubtitleRaise;
+            && settings.SubtitleFont == look.SubtitleFont && settings.SubtitleRaise == look.SubtitleRaise
+            && settings.SubtitleBrightness == look.SubtitleBrightness;
         look = settings;
         if (!same) Draw();
     }
@@ -67,15 +94,6 @@ sealed class SubtitleView : View
         glide.Play();
     }
 
-    /// <summary>The face a font setting names: Roboto for sans serif, the TV's own for the rest.</summary>
-    static string Family(SubtitleFont font) => font switch
-    {
-        SubtitleFont.Serif => "serif",
-        SubtitleFont.Monospace => "monospace",
-        SubtitleFont.Casual => "cursive",
-        _ => PleyType.Roboto,
-    };
-
     void Draw()
     {
         foreach (var child in layer.Children.ToArray())
@@ -84,13 +102,15 @@ sealed class SubtitleView : View
             child.Dispose();
         }
         if (cues.Count == 0) return;
-        var height = Ui.Dp(PleyTv.CanvasHeight);
-        var px = look.SubtitleSize * height;
+        // The size and the raise are shares of the screen's height, a preview's too.
+        var screen = Ui.Dp(PleyTv.CanvasHeight);
+        var height = Ui.Dp(this.height);
+        var px = look.SubtitleSize * screen;
         var line = px * 1.25f;
-        var safeLeft = Ui.Dp(PleyTv.SafeHorizontal);
-        var safeWidth = Ui.Dp(PleyTv.CanvasWidth - 2 * PleyTv.SafeHorizontal);
-        var safeTop = Ui.Dp(PleyTv.SafeVertical);
-        var floor = height - Ui.Dp(Bottom) - look.SubtitleRaise * height;
+        var safeLeft = Ui.Dp(insetX);
+        var safeWidth = Ui.Dp(width - 2 * insetX);
+        var safeTop = Ui.Dp(insetY);
+        var floor = height - Ui.Dp(bottom) - look.SubtitleRaise * screen;
         var stack = floor;
         foreach (var cue in cues)
         {
@@ -123,24 +143,37 @@ sealed class SubtitleView : View
             else if (at >= 0) y = safeTop + (float)at * line;
             else y = floor - h + (float)(at + 1) * line;
             y = Math.Max(safeTop, Math.Min(height - safeTop - h, y));
-            box.Position = new Position(x, y);
+            box.Position = new Position((float)Math.Round(x), (float)Math.Round(y));
             layer.Add(box);
         }
     }
 
-    /// <summary>One cue's text, as wide as its longest line (<paramref name="room"/> at most), on its box when Settings has one.</summary>
+    /// <summary>The text's white at <paramref name="brightness"/> (<see cref="SubtitleStyle.Fill"/>): the outline and the box stay as they are.</summary>
+    static Color Fill(float brightness)
+    {
+        var c = SubtitleStyle.Fill(brightness) / 255f;
+        return new Color(c, c, c, 1);
+    }
+
+    /// <summary>
+    /// One cue's text, as wide as its longest line (<paramref name="room"/> at most), on its box
+    /// when Settings has one: a box a line, as wide as its words, each under the one before.
+    /// </summary>
     View Box(Cue cue, float px, float room)
     {
         var dark = look.SubtitleBackground == SubtitleBackground.DarkBox;
         var padX = dark ? px * 0.25f : px * 0.1f;
         var padY = dark ? px * 0.08f : 0;
+        var family = SubtitleFaces.Family(look.SubtitleFont);
+        var lines = dark ? CueLines.Wrap(cue.Lines, room - 2 * padX - 2, spans => Measure(spans, px, family)) : new CueLine[0];
+        if (dark) cue = cue with { Lines = lines.Select(l => l.Spans).ToList() };
         var label = new TextLabel
         {
             EnableMarkup = true,
             Text = cue.Markup(),
             PixelSize = px,
-            TextColor = Color.White,
-            FontFamily = Family(look.SubtitleFont),
+            TextColor = Fill(look.SubtitleBrightness),
+            FontFamily = family,
             FontStyle = Text.Weight(PleyType.Bold),
             MultiLine = true,
             HorizontalAlignment = cue.Align switch
@@ -162,8 +195,41 @@ sealed class SubtitleView : View
         var h = label.GetHeightForWidth(w);
         label.Size = new Size(w, h);
         label.Position = new Position(padX, padY);
-        var box = new View { Size = new Size(w + 2 * padX, h + 2 * padY), BackgroundColor = dark ? BoxColor : Color.Transparent };
+        var box = new View { Size = new Size(w + 2 * padX, h + 2 * padY) };
+        // The lines' boxes meet on whole pixels: a gap or an overlap between them would show.
+        float top = 0, tall = 0, all = lines.Sum(l => l.Height);
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            tall += line.Height;
+            var foot = i == lines.Count - 1 ? box.SizeHeight : (float)Math.Round(padY + h * tall / all);
+            var wide = (float)Math.Ceiling(line.Width + 2 * padX);
+            if (line.Width > 0)
+                box.Add(new View
+                {
+                    Size = new Size(wide, foot - top),
+                    Position = new Position(label.HorizontalAlignment switch
+                    {
+                        HorizontalAlignment.Begin => 0,
+                        HorizontalAlignment.End => box.SizeWidth - wide,
+                        _ => (float)Math.Round((box.SizeWidth - wide) / 2),
+                    }, top),
+                    BackgroundColor = BoxColor,
+                });
+            top = foot;
+        }
         box.Add(label);
         return box;
+    }
+
+    /// <summary>How wide and tall <paramref name="spans"/> draw on one line; an empty line is as tall as any.</summary>
+    static (float Width, float Height) Measure(IReadOnlyList<CueSpan> spans, float px, string family)
+    {
+        measurer ??= new TextLabel { EnableMarkup = true, FontStyle = Text.Weight(PleyType.Bold) };
+        measurer.PixelSize = px;
+        measurer.FontFamily = family;
+        measurer.Text = spans.Count == 0 ? "x" : new Cue(0, 0, new[] { spans }).Markup();
+        var size = measurer.NaturalSize;
+        return (spans.Count == 0 ? 0 : size.Width, size.Height);
     }
 }

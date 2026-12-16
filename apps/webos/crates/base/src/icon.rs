@@ -95,6 +95,7 @@ pub enum Icon {
     Star,
     /// The star's outline alone (an empty rating star).
     StarOutline,
+    Sun,
     Tag,
     Timer,
     Trash2,

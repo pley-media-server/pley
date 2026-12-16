@@ -3,8 +3,9 @@
 //! space and writes a decimal comma ("12 345,5"); Spanish groups with a point from five digits on
 //! and writes a decimal comma ("1234,5", "12.345,5"); Polish groups with a no-break space from five
 //! digits on and writes a decimal comma ("1234,5", "12 345,5"); German and Turkish group with a
-//! point and write a decimal comma ("1.234,5"); Turkish's catalogs set the percent sign before the
-//! number ("%42").
+//! point and write a decimal comma ("1.234,5"). French, Spanish and German set a percent sign apart
+//! with a no-break space ("85 %"), Turkish writes it before the number ("%85"), and the others
+//! right after it ("85%").
 
 use crate::{Language, language};
 
@@ -43,6 +44,20 @@ pub(crate) fn group(language: Language, n: i64) -> String {
         out.push(c);
     }
     out
+}
+
+/// `n` percent in the language shown: "85%", "85 %".
+pub fn percent(n: i64) -> String {
+    write_percent(language(), n)
+}
+
+pub(crate) fn write_percent(language: Language, n: i64) -> String {
+    let n = group(language, n);
+    match language {
+        Language::Fr | Language::Es | Language::De => format!("{n}{NO_BREAK_SPACE}%"),
+        Language::Tr => format!("%{n}"),
+        Language::En | Language::Pl | Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko => format!("{n}%"),
+    }
 }
 
 /// `v` with `places` decimals (halves away from zero) in the language shown: "1.5", "1,5";

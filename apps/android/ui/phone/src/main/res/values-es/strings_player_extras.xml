@@ -12,4 +12,8 @@
     <string name="player_searching">Buscando…</string>
     <string name="player_adding">Añadiendo…</string>
     <string name="player_stopped_title">Reproducción detenida</string>
+    <string name="player_style">Estilo</string>
+    <string name="player_style_brightness">Brillo</string>
+    <string name="player_style_sample">Así se verán los subtítulos.</string>
+    <string name="player_sheet_back_subtitles">Volver a los subtítulos</string>
 </resources>

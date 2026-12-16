@@ -63,7 +63,7 @@ import { autoLadder, chooseQuality, modeFor, namedFor, ORIGINAL, qualitiesFor, q
 import { heardOriginalOnly, networkStart, reportCeiling, serverOriginalOnly } from "./network";
 import { ChaptersMenu } from "./ChaptersMenu";
 import { enterFullscreen, videoOnlyFullscreen } from "./fullscreen";
-import type { SubtitleSources } from "./FindSubtitles";
+import { heardSubtitleSearch, type SubtitleSources } from "./FindSubtitles";
 import { SeekBar } from "./SeekBar";
 import { methodLabel, PlaybackDetails } from "./PlaybackDetails";
 import { SettingsPopover } from "./SettingsPopover";
@@ -82,6 +82,7 @@ import {
   storedSubtitleOffset,
   storeSubtitleOffset,
   SUBTITLE_BOTTOM,
+  SUBTITLE_STYLE_KEY,
   subtitleLift,
   subtitleStyle,
   type SubtitleCue,
@@ -463,7 +464,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [methodHover, setMethodHover] = useState(false);
   // How subtitles look, chosen on each device (as Plex keeps it per player).
-  const [storedSubtitleStyle, setSubtitleStyle] = useLocalStorage<SubtitleStyle>("pley.subtitleStyle", DEFAULT_SUBTITLE_STYLE);
+  const [storedSubtitleStyle, setSubtitleStyle] = useLocalStorage<SubtitleStyle>(SUBTITLE_STYLE_KEY, DEFAULT_SUBTITLE_STYLE);
   const subStyle = subtitleStyle(storedSubtitleStyle);
   /** The subtitles showing now (drawn by SubtitleOverlay). */
   const [cues, setCues] = useState<SubtitleCue[]>([]);
@@ -831,6 +832,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
         const pinfo = await acquired;
         if (!pinfo || cancelled) return;
         setInfo(pinfo);
+        heardSubtitleSearch(pinfo.subtitle_search);
         heardOriginalOnly(pinfo.original_only === true);
         setOriginalOnly(pinfo.original_only === true);
         setFellBack(requestMode !== mode);
@@ -1950,7 +1952,12 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     <div
       ref={containerRef}
       data-dark
-      className={cn("fixed inset-0 z-50 select-none overflow-hidden bg-black text-white", !showControls && "cursor-none")}
+      // A size container, so the subtitle style's preview in the menu sizes
+      // its sample by the player's height, as the subtitles are.
+      className={cn(
+        "fixed inset-0 z-50 select-none overflow-hidden bg-black text-white [container-type:size]",
+        !showControls && "cursor-none",
+      )}
       onPointerMove={(e) => {
         if (e.pointerType === "mouse") poke();
       }}
@@ -1965,6 +1972,8 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
         playsInline
         preload="auto"
         data-subtitle-font={subStyle.font}
+        data-subtitle-background={subStyle.background}
+        data-subtitle-brightness={subStyle.brightness}
         onPointerDown={(e) => {
           pointerType.current = e.pointerType;
         }}
@@ -1973,6 +1982,14 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       >
       </video>
       <canvas ref={freezeRef} aria-hidden className={cn("pointer-events-none absolute inset-0 size-full object-contain", !frozen && "hidden")} />
+      {/* The controls' shade, under the subtitles: they stay as bright as chosen while it shows. */}
+      <div
+        aria-hidden
+        className={cn("pointer-events-none absolute inset-0 transition-opacity duration-300", showControls ? "opacity-100" : "opacity-0")}
+      >
+        <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-black/80 via-black/40 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-44 bg-linear-to-t from-black/90 via-black/55 to-transparent" />
+      </div>
       {drawnPictureIndex !== null ? (
         <PictureSubtitleOverlay
           videoRef={videoRef}
@@ -2052,7 +2069,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       {/* Top bar */}
       <div
         className={cn(
-          "absolute inset-x-0 top-0 z-10 flex items-start gap-3 bg-linear-to-b from-black/80 via-black/40 to-transparent px-3 pb-16 pt-3 transition-opacity duration-300 sm:px-6 sm:pt-5",
+          "absolute inset-x-0 top-0 z-10 flex items-start gap-3 px-3 pb-16 pt-3 transition-opacity duration-300 sm:px-6 sm:pt-5",
           showControls ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onMouseEnter={() => setHoveringControls(true)}
@@ -2075,7 +2092,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       {/* Bottom bar */}
       <div
         className={cn(
-          "absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-black/90 via-black/55 to-transparent px-3 pb-3 pt-20 transition-opacity duration-300 sm:px-6 sm:pb-5",
+          "absolute inset-x-0 bottom-0 z-10 px-3 pb-3 pt-20 transition-opacity duration-300 sm:px-6 sm:pb-5",
           showControls ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onMouseEnter={() => setHoveringControls(true)}
@@ -2213,6 +2230,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
             onSubtitle={changeSubtitle}
             subtitleStyle={subStyle}
             onSubtitleStyle={setSubtitleStyle}
+            previewFrame={() => videoRef.current}
             subtitleOffset={subtitleOffset}
             onSubtitleOffset={changeSubtitleOffset}
             picturesMovable={drawnPictureIndex !== null}

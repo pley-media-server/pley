@@ -21,8 +21,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub use settings::{
-    PassthroughChoice, PassthroughChoices, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont,
-    SubtitlePosition, SubtitleSize, ThemePick,
+    PassthroughChoice, PassthroughChoices, PassthroughFormat, Settings, SubtitleBackground, SubtitleBrightness,
+    SubtitleFont, SubtitlePosition, SubtitleSize, ThemePick,
 };
 pub use snapshots::{SNAPSHOT_BUDGET, SNAPSHOT_PROFILES, Snapshots, snapshot_keys};
 

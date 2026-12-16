@@ -87,16 +87,27 @@ until it has, asks "Who's watching?". What differs:
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on
   the TV.
-- **Settings → Subtitles and display:** size, background, font and
-  position (raised 5, 10 or 16 % of the height). A font is offered only if
-  the TV has a face for it. They are for text subtitles: picture subtitles
-  keep their own look.
+- **Subtitle style:** size, background, font, position (raised 5, 10 or
+  16 % of the height) and brightness (the text at 100, 85, 70 or 55 % of
+  white, for HDR sets and dark rooms; the outline and the box stay black).
+  A font is offered only if the TV has a face for it. They are for text
+  subtitles: picture subtitles keep their own look. Settings → Subtitles
+  and display has them, and so does the player: under Sync in its
+  Subtitles panel, while text subtitles are on, a Style row (saying the
+  size) opens the Style panel, with a sample line drawn as the player
+  draws subtitles, at their size, over the title's backdrop (or a
+  gradient), then a row per choice that Left and Right step through (OK
+  steps on too). Each step is saved at once, for Settings and every later
+  playback, and the subtitles behind the panel change with it; Back goes
+  to Subtitles.
 - **Pley draws every subtitle itself:** AVPlay takes external files from
   local paths only. Picture subtitles (PGS, VobSub, DVB) are decoded from
   the server's `.mks` onto a canvas.
 - **Find subtitles** searches OpenSubtitles in the profile's subtitle
-  language (or another picked there). The TV has no file upload and no
-  delete.
+  language (or another picked there). It is left out when the server says
+  it can't search, for administrators too: search is set up on the web. A
+  title without subtitles then has no Subtitles button. The TV has no file
+  upload and no delete.
 - **Speed:** none. AVPlay's speeds are trick play, 2× and up, with no
   promise about sound.
 
@@ -962,16 +973,24 @@ and a held key runs faster the longer it's held), OK showing the
 controls, the scrubber with its chapters (Up while a seek waits opens
 them as a row of cards to go to) and the control row, the title
 for a few seconds as each item begins, text subtitles in Settings' look
-(the CAPTIONS key turns them off and on), picture subtitles (PGS, VobSub,
+(size, background, font, position and brightness, which dims their white
+to 85, 70 or 55 % for HDR and dark rooms; the dark box is as wide as each
+line's words, so the app breaks long lines itself, `Player/CueLines.cs`;
+the CAPTIONS key turns them off and on), picture subtitles (PGS, VobSub,
 DVB) decoded from the server's `.mks` and drawn as the web app draws them
 (a whole one read in parts by its Cues, `Player/PictureRanges.cs`: the
 pictures from 30 s before the film to 5 minutes after it once its picture
 shows, the next as it plays on, those around a seek as it lands; one the
 server is still making, or without Cues, read whole), burned in by the
 server only when it can't make that file, the side
-panels (Subtitles with Sync and, for text subtitles, their look, Audio,
-Quality, Speed where the TV's player has other speeds, and Info,
-where the server's speed sits beside the TV's network speed: the fastest
+panels (Subtitles with Sync and, for text subtitles, Style under it,
+which opens their look in the panel's place: a preview of a line at the
+size it shows over the item's backdrop, raised as it will be, and a row
+for each setting that Left and Right step, saved in Settings; a font is
+offered, there and in Settings, only where the TV has a face for it, which
+the app tells by its width, `Player/SubtitleFaces.cs`, since Tizen draws a
+missing one in its own sans serif; Audio, Quality, Speed where the TV's
+player has other speeds, and Info, where the server's speed sits beside the TV's network speed: the fastest
 second of the last ten, from the bytes the TV's network received, since
 Tizen's player doesn't say how fast it downloads),
 Chapters opening the chapters' cards, Skip Intro and Skip Credits (on their own for 8 seconds,

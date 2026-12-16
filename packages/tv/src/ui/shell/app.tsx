@@ -1,4 +1,4 @@
-import { useSignal, useSignalEffect } from "@preact/signals";
+import { useComputed, useSignal, useSignalEffect } from "@preact/signals";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "preact/hooks";
 import type { AppState } from "../../state";
 import { errorMessage } from "../../api/client";
@@ -62,7 +62,8 @@ export function App(p: ShellProps) {
     () => (api ? new ImageLoader(api, { concurrency: tier === "low" ? 4 : 6, cap: tier === "low" ? 1280 : p.scale * 960 >= 1900 ? 1920 : 1280 }) : null),
     [api],
   );
-  const reduced = state.settings.value.reduceMotion;
+  // Only Reduce motion: the other settings (a subtitle style stepped in the player) don't redraw the whole app.
+  const reduced = useComputed(() => state.settings.value.reduceMotion).value;
   /** When the page on top was shown, and whether it got its remembered element back. */
   const shownAt = useRef(0);
   const restored = useRef(new Set<number>());

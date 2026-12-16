@@ -95,6 +95,7 @@ import app.pley.android.ui.tv.kit.rememberFocusMemory
 import app.pley.android.ui.tv.kit.rememberedFocus
 import app.pley.android.ui.tv.onboarding.ProfileAvatar
 import app.pley.android.ui.tv.onboarding.TvDialog
+import app.pley.android.ui.tv.player.brightnessLabel
 import app.pley.android.ui.tv.shell.LocalTvNavigator
 
 /** The TV settings' categories, top to bottom (design spec §4.8). */
@@ -126,6 +127,7 @@ private sealed interface Picking {
     data object SubtitleBackground : Picking
     data object SubtitleFont : Picking
     data object SubtitleRaise : Picking
+    data object SubtitleBrightness : Picking
 }
 
 /**
@@ -336,6 +338,7 @@ private fun rowKeyOf(p: Picking): String = when (p) {
     Picking.SubtitleBackground -> "row-subtitle-background"
     Picking.SubtitleFont -> "row-subtitle-font"
     Picking.SubtitleRaise -> "row-subtitle-position"
+    Picking.SubtitleBrightness -> "row-subtitle-brightness"
 }
 
 /** The rows of category [c]; the first one's requester is "first-<category>", for Select on the category. */
@@ -573,6 +576,15 @@ private fun LazyListScope.pane(
                     icon = PleyIcons.ArrowUp,
                     onClick = { pick(Picking.SubtitleRaise) },
                     modifier = keyed("row-subtitle-position"),
+                )
+            }
+            item(key = "row-subtitle-brightness", contentType = SETTING_ROW) {
+                TvSettingRow(
+                    stringResource(R.string.tv_settings_subtitle_brightness),
+                    value = brightnessLabel(s.subtitleBrightness, shownLocale()),
+                    icon = PleyIcons.Sun,
+                    onClick = { pick(Picking.SubtitleBrightness) },
+                    modifier = keyed("row-subtitle-brightness"),
                 )
             }
             item(key = "row-home-banner", contentType = SETTING_ROW) {
@@ -894,6 +906,18 @@ private fun Panels(
             onClose,
             returnTo,
         )
+        Picking.SubtitleBrightness -> {
+            val locale = shownLocale()
+            TvChoicePanel(
+                visible,
+                stringResource(R.string.tv_settings_subtitle_brightness),
+                Settings.SUBTITLE_BRIGHTNESSES.map { TvChoice(it, brightnessLabel(it, locale)) },
+                s.subtitleBrightness,
+                settings::setSubtitleBrightness,
+                onClose,
+                returnTo,
+            )
+        }
         null -> Unit
     }
 }

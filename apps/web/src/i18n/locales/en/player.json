@@ -107,7 +107,7 @@
       "subtitles": "Subtitles",
       "find": "Find subtitles",
       "upload": "Add subtitle file",
-      "style": "Subtitle style",
+      "style": "Style",
       "speed": "Speed",
       "details": "Playback details"
     },
@@ -132,7 +132,9 @@
       "size": "Size",
       "background": "Background",
       "font": "Font",
-      "position": "Position"
+      "position": "Position",
+      "brightness": "Brightness",
+      "sample": "Subtitles will look like this."
     },
     "sizes": {
       "small": "Small",
@@ -145,14 +147,14 @@
       "box": "Dark box"
     },
     "fonts": {
-      "sans": "Default",
+      "sans": "Sans serif",
       "serif": "Serif",
       "mono": "Monospace",
       "casual": "Casual"
     },
     "positions": {
       "bottom": "Bottom",
-      "raised": "A little higher",
+      "raised": "Raised",
       "higher": "Higher",
       "highest": "Highest"
     }

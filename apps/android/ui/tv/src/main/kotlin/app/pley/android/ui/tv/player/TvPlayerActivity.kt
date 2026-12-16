@@ -188,7 +188,7 @@ class TvPlayerActivity : ComponentActivity() {
         }
     }
 
-    /** A size, background, font or position chosen in the Subtitles panel: Settings' own, so every video has it from now on. */
+    /** A size, background, font, position or brightness chosen in the Style panel: Settings' own, so every video has it from now on. */
     private fun chooseStyle(look: CaptionLook) {
         lifecycleScope.launch {
             graph.data.settings.update {
@@ -197,6 +197,7 @@ class TvPlayerActivity : ComponentActivity() {
                     subtitleBackground = if (look.box) SubtitleBackground.DarkBox else SubtitleBackground.None,
                     subtitleFont = look.font,
                     subtitleRaise = look.raise,
+                    subtitleBrightness = look.brightness,
                 )
             }
         }

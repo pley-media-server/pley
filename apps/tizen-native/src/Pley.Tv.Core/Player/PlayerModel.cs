@@ -1345,12 +1345,16 @@ public sealed class PlayerModel : IDisposable
     }
 
     /// <summary>The panel <paramref name="kind"/> as it stands now (<see cref="PlayerPanels.Build"/>); Info with the readout.</summary>
-    public PlayerPanel Panel(PlayerPanelKind kind, IReadOnlyList<SubtitleFont>? fonts = null) =>
-        PlayerPanels.Build(kind, State.Value, LivePositionMs(), source.Settings, kind == PlayerPanelKind.Info ? Readout() : null, fonts);
+    public PlayerPanel Panel(PlayerPanelKind kind) =>
+        PlayerPanels.Build(kind, State.Value, LivePositionMs(), source.Settings, kind == PlayerPanelKind.Info ? Readout() : null);
+
+    /// <summary>The backdrop of what plays (its own, else its show's), for the Style panel's preview; none before its details come.</summary>
+    public IReadOnlyList<string> Backdrop => item == null ? Array.Empty<string>() : HomeRules.Backdrop(item, source.Server);
 
     /// <summary>
     /// OK on a panel's row: does what it says. Returns true when the panel stays open (the
-    /// subtitles' look changes behind it; OK on Sync puts the subtitles back), false when it closes.
+    /// subtitles' look changes behind it; OK on Sync puts the subtitles back; Style opens the
+    /// look's panel in its place), false when it closes.
     /// </summary>
     public bool Choose(PlayerRow row)
     {
@@ -1377,27 +1381,35 @@ public sealed class PlayerModel : IDisposable
             case PlayerRowAction.SubtitleSync:
                 SetSubtitleOffset(0);
                 return true;
-            case PlayerRowAction.SubtitleSize s:
-                source.UpdateSettings(x => x with { SubtitleSize = s.Size });
+            case PlayerRowAction.SubtitleLook l:
+                // OK steps on, round to the first after the last, so it alone reaches every choice.
+                source.UpdateSettings(x => SubtitleStyle.Step(x, l.Setting, 1, wrap: true));
                 return true;
-            case PlayerRowAction.SubtitleBackground b:
-                source.UpdateSettings(x => x with { SubtitleBackground = b.Background });
-                return true;
-            case PlayerRowAction.SubtitleFont f:
-                source.UpdateSettings(x => x with { SubtitleFont = f.Font });
-                return true;
-            case PlayerRowAction.SubtitleRaise r:
-                source.UpdateSettings(x => x with { SubtitleRaise = r.Raise });
+            case PlayerRowAction.Open:
                 return true;
             default:
                 return false;
         }
     }
 
-    /// <summary>Left (−1) or Right (+1) on a step row: Sync moves the subtitles 0.1 s earlier or later. Held, the key repeats it.</summary>
+    /// <summary>
+    /// Left (−1) or Right (+1) on a step row: Sync moves the subtitles 0.1 s earlier or later; a
+    /// Style row picks the choice before or after, saved in Settings, and stops at the ends. Held,
+    /// the key repeats it.
+    /// </summary>
     public void Step(PlayerRow row, int direction)
     {
-        if (row.Action is PlayerRowAction.SubtitleSync) SetSubtitleOffset(offset + Math.Sign(direction) * SubtitleSync.StepMs);
+        switch (row.Action)
+        {
+            case PlayerRowAction.SubtitleSync:
+                SetSubtitleOffset(offset + Math.Sign(direction) * SubtitleSync.StepMs);
+                break;
+            case PlayerRowAction.SubtitleLook l:
+                var now = source.Settings;
+                var next = SubtitleStyle.Step(now, l.Setting, direction);
+                if (next != now) source.UpdateSettings(_ => next);
+                break;
+        }
     }
 
     /// <summary>

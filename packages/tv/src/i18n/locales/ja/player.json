@@ -63,7 +63,6 @@
     "off": "オフ",
     "added": "追加済み",
     "find": "字幕を検索…",
-    "searchNotSetUp": "字幕の検索が設定されていません",
     "sync": "同期",
     "syncAt": "同期 {{offset}}",
     "okResets": "OKでリセット"
@@ -171,8 +170,15 @@
     "firstFrame": "最初のフレーム"
   },
   "subtitleStyle": {
+    "title": "スタイル",
+    "size": "サイズ",
+    "background": "背景",
+    "font": "フォント",
+    "position": "位置",
+    "brightness": "明るさ",
+    "sample": "字幕はこのように表示されます。",
     "fonts": {
-      "default": "既定",
+      "default": "ゴシック体",
       "serif": "明朝体",
       "mono": "等幅",
       "casual": "カジュアル"

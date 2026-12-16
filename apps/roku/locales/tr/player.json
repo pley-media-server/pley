@@ -219,5 +219,32 @@
     "chapter": "Sahne {{number}}",
     "chapterNamed": "Sahne {{number}} · {{name}}",
     "chapterWord": "Sahne"
+  },
+  "style": {
+    "title": "Stil",
+    "size": "Boyut",
+    "background": "Arka plan",
+    "position": "Konum",
+    "brightness": "Parlaklık",
+    "sample": "Altyazılar böyle görünecek.",
+    "system": "Sistem stilini kullan",
+    "systemHint": "Roku, altyazıları kendi Ayarlar → Erişilebilirlik → Altyazı stili bölümünde seçildiği gibi gösterir.",
+    "systemValue": "Sistem",
+    "sizes": {
+      "small": "Küçük",
+      "normal": "Normal",
+      "large": "Büyük",
+      "largest": "Çok büyük"
+    },
+    "backgrounds": {
+      "none": "Yok",
+      "box": "Koyu kutu"
+    },
+    "positions": {
+      "bottom": "Altta",
+      "raised": "Biraz yukarıda",
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
+    }
   }
 }

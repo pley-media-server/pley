@@ -5,14 +5,14 @@
 //! Playback details, Skip and Up Next, the seek badge, the buffering ring, the panels, the error
 //! and the toast.
 
-use pley_base::{Color, Icon, Key, KeyEvent, Point, Rect};
+use pley_base::{Color, Icon, ImageRequest, Key, KeyEvent, Point, Rect};
 use pley_core::Settings;
 use pley_core::format::FactBlock;
 use pley_core::model::SubtitleResult;
-use pley_core::store::{SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize};
+use pley_core::store::{SubtitleBackground, SubtitleBrightness, SubtitleFont, SubtitlePosition, SubtitleSize};
 use pley_i18n::t;
 use pley_kit::feedback::{BUFFERING_DELAY, HANDOFF_DELAY};
-use pley_kit::{ListState, LoadingRing, Message, MessageStyle, SidePanel, inert};
+use pley_kit::{ListState, LoadingRing, Message, MessageStyle, inert};
 use pley_player::controller::{SeekPreview, SubtitleSearch, UpNextCard, next_chapter_start, previous_chapter_start};
 use pley_player::seeker::{MEDIA_STEP_MS, SETTLE_MS, STEP_MS, Seeker, WAIT_MS};
 use pley_player::{Phase, PlayerState};
@@ -49,6 +49,9 @@ pub struct FrameEnv<'a> {
     pub hours24: bool,
     /// Seconds since 1970, now, for the clock.
     pub unix_now: f64,
+    /// The title's backdrop, first choice first, behind the Style panel's preview (none: a
+    /// gradient).
+    pub backdrop: &'a [ImageRequest],
 }
 
 /// What a frame asks of the app.
@@ -60,13 +63,14 @@ pub struct Out {
     pub style: Option<Style>,
 }
 
-/// A choice of the subtitle look made in the Subtitles panel.
+/// A choice of the subtitle look made in the Style panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
     Size(SubtitleSize),
     Background(SubtitleBackground),
     Font(SubtitleFont),
     Position(SubtitlePosition),
+    Brightness(SubtitleBrightness),
 }
 
 impl Style {
@@ -77,6 +81,7 @@ impl Style {
             Style::Background(v) => settings.subtitle_background = v,
             Style::Font(v) => settings.subtitle_font = v,
             Style::Position(v) => settings.subtitle_position = v,
+            Style::Brightness(v) => settings.subtitle_brightness = v,
         }
     }
 }
@@ -183,6 +188,8 @@ enum Fresh {
     Initial,
     /// On Find subtitles…, coming back from the search.
     Find,
+    /// On Style, coming back from the look.
+    Style,
 }
 
 /// What was done this frame, carried out once drawing lets go of the playback.
@@ -224,8 +231,8 @@ pub struct PlayerView {
     banner_until: i64,
     last_input: i64,
     panel: Option<Panel>,
-    /// The narrow panel drawn last and its rows, so it slides out as it was.
-    last_narrow: Option<Panel>,
+    /// The panel of rows drawn last and its rows, so it slides out as it was.
+    last_listed: Option<Panel>,
     rows: Vec<Row>,
     /// Info's sections as they showed last, for the same reason.
     sections: Vec<FactBlock>,
@@ -241,7 +248,8 @@ pub struct PlayerView {
     waiting_since: Option<f64>,
     stopped_at: Option<i64>,
     details_open: bool,
-    can_find: bool,
+    /// A search said the server, an older one, has none.
+    search_missing: bool,
     found: Vec<SubtitleResult>,
     add_failed: Option<String>,
     fonts: Option<Vec<SubtitleFont>>,
@@ -278,7 +286,7 @@ impl PlayerView {
             remote_pause: false,
             last_input: 0,
             panel: None,
-            last_narrow: None,
+            last_listed: None,
             rows: Vec::new(),
             sections: Vec::new(),
             list: ListState::default(),
@@ -297,7 +305,7 @@ impl PlayerView {
             banner_due: false,
             banner_until: 0,
             details_open: false,
-            can_find: true,
+            search_missing: false,
             found: Vec::new(),
             add_failed: None,
             fonts: None,
@@ -360,21 +368,25 @@ impl PlayerView {
         ui.focused_in(ids.error).map(|_| Target::Error)
     }
 
-    /// Whether "Find subtitles…" is offered: never for a video on the drive, with no server to
-    /// search.
-    pub fn set_can_find(&mut self, can: bool) {
-        self.can_find = can;
+    /// Whether "Find subtitles…" is offered.
+    fn can_find(&self, s: &PlayerState) -> bool {
+        s.can_find_subtitles && !self.search_missing
+    }
+
+    /// Whether the Subtitles panel has anything to choose, and the row its button.
+    fn has_subtitles(&self, s: &PlayerState) -> bool {
+        !s.subtitles.is_empty() || (self.can_find(s) && s.kind.is_some())
     }
 
     /// The playback was made again, paused (the TV showed the app after hiding it): what was seen
     /// of the last one goes, nothing is open, and the controls show on the scrubber, as a pause
     /// shows them. The title banner, shown for this item already, doesn't come again.
     pub fn reopened(&mut self) {
-        let can_find = self.can_find;
+        let search_missing = self.search_missing;
         let previews = std::mem::take(&mut self.previews);
         let banner_for = self.banner_for;
         *self = PlayerView {
-            can_find,
+            search_missing,
             previews,
             banner_for,
             controls: true,
@@ -388,13 +400,18 @@ impl PlayerView {
         self.panel.is_some()
     }
 
-    /// Back, in the Android app's order: the search back to Subtitles, a panel closes, Up Next
-    /// is canceled, the controls hide; otherwise the player leaves (false).
+    /// Back, in the Android app's order: the search and the look back to Subtitles, a panel
+    /// closes, Up Next is canceled, the controls hide; otherwise the player leaves (false).
     pub fn back(&mut self, p: &mut dyn Playback) -> bool {
         match self.panel {
             Some(Panel::Find) => {
                 self.panel = Some(Panel::Subtitles);
                 self.fresh = Some(Fresh::Find);
+                return true;
+            }
+            Some(Panel::Style) => {
+                self.panel = Some(Panel::Subtitles);
+                self.fresh = Some(Fresh::Style);
                 return true;
             }
             Some(panel) => {
@@ -575,15 +592,27 @@ impl PlayerView {
             self.panel = None;
             self.ask = Some(Target::Button(Btn::Subtitles));
         }
+        // The look is for text: subtitles turned off (the subtitles key) or a picture track take
+        // the Style panel back to Subtitles.
+        if self.panel == Some(Panel::Style) && !p.state().subtitle_styled {
+            self.panel = Some(Panel::Subtitles);
+            self.fresh = Some(Fresh::Initial);
+        }
         if let Some(e) = failed {
             if self.seen.adding {
                 self.add_failed = Some(text::add_problem(&e));
             }
             if text::search_unsupported(&e) {
-                self.can_find = false;
+                self.search_missing = true;
             }
         }
         self.seen.adding = adding;
+        // What plays now has no subtitles, and none can be found: an empty panel makes way, as its
+        // button does.
+        if self.panel == Some(Panel::Subtitles) && !self.has_subtitles(p.state()) {
+            self.panel = None;
+            self.ask = Some(Target::Button(Btn::PlayPause));
+        }
 
         if ended {
             out.leave = true;
@@ -1089,7 +1118,7 @@ impl PlayerView {
         }
         let options = RowOptions {
             previous_next: text::shows_previous_next(s.subtitle.as_deref(), s.chapters.len()),
-            subtitles: !s.subtitles.is_empty() || (self.can_find && s.kind.is_some()),
+            subtitles: self.has_subtitles(s),
             audio: !s.audio.is_empty(),
             quality: !s.qualities.is_empty(),
             chapters: s.chapters.len() > 1,
@@ -1164,48 +1193,50 @@ impl PlayerView {
         }
     }
 
-    /// The narrow panels (one at a time, sliding out as they were) and Info's wide one.
+    /// The panels of rows (one at a time, sliding out as they were) and Info's.
     fn draw_panels(&mut self, ui: &mut Ui, p: &dyn Playback, env: &FrameEnv, ids: &Ids, acts: &mut Vec<Act>) {
         let s = p.state();
-        let narrow = self.panel.filter(|k| *k != Panel::Info);
-        if narrow == Some(Panel::Subtitles) && self.fonts.is_none() {
+        let listed = self.panel.filter(|k| *k != Panel::Info);
+        if matches!(listed, Some(Panel::Subtitles | Panel::Style)) && self.fonts.is_none() {
             self.fonts = Some(subtitles::fonts_offered(ui));
         }
         // The open panel's rows are made each frame (what they say can change); a panel sliding
         // out keeps the rows it had.
-        if let Some(k) = narrow {
+        if let Some(k) = listed {
             let input = PanelInput {
                 state: s,
                 settings: env.settings,
                 fonts: self.fonts.as_deref().unwrap_or_default(),
-                can_find: self.can_find,
+                can_find: self.can_find(s),
                 found: &self.found,
                 add_failed: self.add_failed.as_deref(),
             };
             self.rows = panels::rows(k, &input);
-            self.last_narrow = narrow;
+            self.last_listed = listed;
         }
-        let kind = self.last_narrow;
+        let kind = self.last_listed;
         let rows = &self.rows;
-        let fresh = self.fresh.take().filter(|_| narrow.is_some());
+        let fresh = self.fresh.take().filter(|_| listed.is_some());
         let list = &mut self.list;
         let mut answer = None;
-        let r = SidePanel::new().back_closes(false).show(ui, ids.panel, narrow.is_some(), |ui, area| {
+        let side = kind.unwrap_or(Panel::Subtitles).side();
+        let r = side.show(ui, ids.panel, listed.is_some(), |ui, area| {
             let Some(k) = kind else { return };
             let list_id = ids.panel.with(k);
             if let Some(f) = fresh {
                 let at = match f {
                     Fresh::Find => rows.iter().position(|r| matches!(r, Row::Choice { pick: Pick::Find, .. })),
+                    Fresh::Style => rows.iter().position(|r| matches!(r, Row::Style(_))),
                     Fresh::Initial => None,
                 }
                 .unwrap_or_else(|| panels::initial(rows));
                 *list = ListState::at(at);
                 ui.request_focus(list_id.with(at as u64));
             }
-            answer = Some(panels::draw(ui, list_id, area, rows, list));
+            answer = Some(panels::draw(ui, list_id, area, rows, list, env.backdrop));
         });
-        if narrow.is_none() && r.progress <= 0.0 {
-            self.last_narrow = None;
+        if listed.is_none() && r.progress <= 0.0 {
+            self.last_listed = None;
             self.rows = Vec::new();
         }
         if r.closed {
@@ -1228,7 +1259,7 @@ impl PlayerView {
             self.sections = panels::info_sections(s, &p.engine_stats());
         }
         let (sections, scroll) = (&self.sections, &mut self.info_scroll);
-        let r = SidePanel::wide().back_closes(false).show(ui, ids.wide, info, |ui, area| {
+        let r = Panel::Info.side().show(ui, ids.wide, info, |ui, area| {
             panels::info(ui, ids.info, area, sections, scroll);
         });
         if info {
@@ -1319,6 +1350,7 @@ impl PlayerView {
     fn pick(&mut self, p: &mut dyn Playback, pick: Pick, out: &mut Out) {
         match &pick {
             Pick::Subtitle(i) => p.select_subtitle(*i),
+            Pick::Style => self.open(Panel::Style),
             Pick::Find => {
                 self.open(Panel::Find);
                 p.find_subtitles();
@@ -1327,6 +1359,7 @@ impl PlayerView {
             Pick::Background(v) => out.style = Some(Style::Background(*v)),
             Pick::Font(v) => out.style = Some(Style::Font(*v)),
             Pick::Position(v) => out.style = Some(Style::Position(*v)),
+            Pick::Brightness(v) => out.style = Some(Style::Brightness(*v)),
             Pick::Result(n) => {
                 if let Some(r) = self.found.get(*n).cloned() {
                     self.add_failed = None;

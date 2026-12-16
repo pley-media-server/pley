@@ -63,7 +63,6 @@
     "off": "Kapalı",
     "added": "Eklendi",
     "find": "Altyazı bul…",
-    "searchNotSetUp": "Altyazı arama kurulmamış",
     "sync": "Eşitleme",
     "syncAt": "Eşitleme {{offset}}",
     "okResets": "OK sıfırlar"
@@ -172,8 +171,15 @@
     "firstFrame": "İlk kare"
   },
   "subtitleStyle": {
+    "title": "Stil",
+    "size": "Boyut",
+    "background": "Arka plan",
+    "font": "Yazı tipi",
+    "position": "Konum",
+    "brightness": "Parlaklık",
+    "sample": "Altyazılar böyle görünecek.",
     "fonts": {
-      "default": "Varsayılan",
+      "default": "Serifsiz",
       "serif": "Serifli",
       "mono": "Eş aralıklı",
       "casual": "Gündelik"

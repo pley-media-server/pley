@@ -47,6 +47,7 @@ class SettingsTest {
             subtitleBackground = SubtitleBackground.DarkBox,
             subtitleFont = SubtitleFont.Serif,
             subtitleRaise = 0.1f,
+            subtitleBrightness = 0.7f,
             autoplayNext = false,
             privateSignInTab = false,
             alwaysStartAs = 3,
@@ -93,6 +94,7 @@ class SettingsTest {
                 frameRateMatching = FrameRateMatching.Always,
                 subtitleSize = 0.05f,
                 subtitleRaise = 0.07f,
+                subtitleBrightness = 0.6f,
                 allowSoftwareVideo = true,
                 passthrough = mapOf("mp3" to Passthrough.On, "ac3" to Passthrough.Off),
                 qualityOnMobile = " ",
@@ -105,6 +107,7 @@ class SettingsTest {
         // The nearest size offered.
         assertEquals(0.048f, s.subtitleSize)
         assertEquals(0.05f, s.subtitleRaise)
+        assertEquals(0.55f, s.subtitleBrightness)
         // Release builds never allow software video.
         assertFalse(s.allowSoftwareVideo)
         assertEquals(mapOf("ac3" to Passthrough.Off), s.passthrough)

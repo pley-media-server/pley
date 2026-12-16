@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use crate::numbers::{group, write_decimal};
+use crate::numbers::{group, write_decimal, write_percent};
 use crate::{
     CATALOGS, Language, catalog, count, fill, of_system, pick, plural, plural_forms, supported, t, with_language,
 };
@@ -470,6 +470,20 @@ fn japanese_counts_take_their_counter_after_the_number() {
         assert_eq!(t!("history.time.agoMinute", count = 5), "5分前");
         assert_eq!(t!("settings.language.automatic", language = "日本語"), "自動（日本語）");
     });
+}
+
+#[test]
+fn percents_are_written_as_each_language_writes_them() {
+    for language in Language::ALL {
+        let written = match language {
+            Language::Fr | Language::Es | Language::De => "85\u{A0}%",
+            Language::Tr => "%85",
+            _ => "85%",
+        };
+        assert_eq!(write_percent(language, 85), written, "{language:?}");
+    }
+    assert_eq!(write_percent(Language::De, 100), "100\u{A0}%");
+    assert_eq!(write_percent(Language::Pl, 55), "55%");
 }
 
 #[test]

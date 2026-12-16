@@ -115,4 +115,5 @@
     <string name="diagnostics_show_frame_rate_hint">何かが動いている間、上部に1秒あたりのフレーム数、最長フレーム、遅延フレームを表示します</string>
     <string name="diagnostics_copy">コピー</string>
     <string name="diagnostics_copied">コピーしました</string>
+    <string name="settings_subtitle_brightness">明るさ</string>
 </resources>

@@ -125,4 +125,5 @@
     <string name="diagnostics_show_frame_rate_hint">At the top while something moves: frames a second, the longest frame, and late frames</string>
     <string name="diagnostics_copy">Copy</string>
     <string name="diagnostics_copied">Copied</string>
+    <string name="settings_subtitle_brightness">Brightness</string>
 </resources>

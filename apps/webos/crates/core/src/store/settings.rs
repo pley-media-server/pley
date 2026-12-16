@@ -143,6 +143,55 @@ impl SubtitlePosition {
     }
 }
 
+/// How bright text subtitles are drawn: white times the level, kept as its percent (100, 85, 70
+/// or 55). A stored number this version doesn't offer reads as the nearest level.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SubtitleBrightness(u8);
+
+impl Default for SubtitleBrightness {
+    fn default() -> SubtitleBrightness {
+        SubtitleBrightness::FULL
+    }
+}
+
+impl SubtitleBrightness {
+    /// White as it is.
+    pub const FULL: SubtitleBrightness = SubtitleBrightness(100);
+    /// In Settings' order: the brightest first.
+    pub const ALL: [SubtitleBrightness; 4] =
+        [SubtitleBrightness(100), SubtitleBrightness(85), SubtitleBrightness(70), SubtitleBrightness(55)];
+
+    /// The level in percent.
+    pub fn percent(self) -> u8 {
+        self.0
+    }
+
+    /// The level nearest `percent` (the brighter of two as near).
+    pub fn nearest(percent: f64) -> SubtitleBrightness {
+        let off = |b: SubtitleBrightness| (f64::from(b.0) - percent).abs();
+        SubtitleBrightness::ALL
+            .into_iter()
+            .fold(SubtitleBrightness::FULL, |best, b| if off(b) < off(best) { b } else { best })
+    }
+
+    /// The name Settings shows: "85 %" as the language writes a percent.
+    pub fn label(self) -> String {
+        pley_i18n::percent(i64::from(self.0))
+    }
+}
+
+impl Serialize for SubtitleBrightness {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_u8(self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for SubtitleBrightness {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<SubtitleBrightness, D::Error> {
+        Ok(SubtitleBrightness::nearest(f64::deserialize(d)?))
+    }
+}
+
 /// A surround format that can be sent as it is to a TV or receiver.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PassthroughFormat {
@@ -280,6 +329,8 @@ pub struct Settings {
     pub subtitle_background: SubtitleBackground,
     pub subtitle_font: SubtitleFont,
     pub subtitle_position: SubtitlePosition,
+    /// Saved with the rest of the look; settings saved before it was offered read as 100 %.
+    pub subtitle_brightness: SubtitleBrightness,
     /// No zooming, sliding or fading: things change in place.
     pub reduce_motion: bool,
     /// How dates are written, apart from the language: Automatic until one is picked.
@@ -309,6 +360,7 @@ impl Default for Settings {
             subtitle_background: SubtitleBackground::None,
             subtitle_font: SubtitleFont::Sans,
             subtitle_position: SubtitlePosition::Bottom,
+            subtitle_brightness: SubtitleBrightness::FULL,
             reduce_motion: false,
             date_format: DateFormat::Auto,
             time_format: TimeFormat::Auto,
@@ -391,6 +443,7 @@ impl Settings {
         field(map, "subtitle_background", &mut s.subtitle_background);
         field(map, "subtitle_font", &mut s.subtitle_font);
         field(map, "subtitle_position", &mut s.subtitle_position);
+        field(map, "subtitle_brightness", &mut s.subtitle_brightness);
         field(map, "reduce_motion", &mut s.reduce_motion);
         if let Some(f) = map.get("date_format").and_then(Value::as_str).and_then(DateFormat::from_id) {
             s.date_format = f;

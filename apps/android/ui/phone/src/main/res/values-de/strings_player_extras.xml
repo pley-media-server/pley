@@ -12,4 +12,8 @@
     <string name="player_searching">Wird gesucht…</string>
     <string name="player_adding">Wird hinzugefügt…</string>
     <string name="player_stopped_title">Wiedergabe gestoppt</string>
+    <string name="player_style">Stil</string>
+    <string name="player_style_brightness">Helligkeit</string>
+    <string name="player_style_sample">So sehen die Untertitel aus.</string>
+    <string name="player_sheet_back_subtitles">Zurück zu den Untertiteln</string>
 </resources>

@@ -218,5 +218,32 @@
     "chapter": "第 {{number}} 章",
     "chapterNamed": "第 {{number}} 章 · {{name}}",
     "chapterWord": "章"
+  },
+  "style": {
+    "title": "樣式",
+    "size": "大小",
+    "background": "背景",
+    "position": "位置",
+    "brightness": "亮度",
+    "sample": "字幕將顯示成這樣。",
+    "system": "使用系統樣式",
+    "systemHint": "Roku 會依其「設定 → 協助工具 → 字幕樣式」中的設定顯示字幕。",
+    "systemValue": "系統",
+    "sizes": {
+      "small": "小",
+      "normal": "正常",
+      "large": "大",
+      "largest": "超大"
+    },
+    "backgrounds": {
+      "none": "無",
+      "box": "深色底框"
+    },
+    "positions": {
+      "bottom": "底部",
+      "raised": "略高",
+      "higher": "較高",
+      "highest": "最高"
+    }
   }
 }

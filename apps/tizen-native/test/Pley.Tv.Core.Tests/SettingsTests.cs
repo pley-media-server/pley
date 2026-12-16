@@ -285,6 +285,22 @@ public class SettingsModelTests
         m.Choose(new SettingPick.SubtitleBackground(), 1);
         Assert.Equal(SubtitleBackground.DarkBox, account.Settings.Value.SubtitleBackground);
 
+        // Brightness sits with the rest of the subtitles' look, saved where the player's Style panel saves it.
+        Assert.Equal(
+            new[] { "row-subtitle-size", "row-subtitle-background", "row-subtitle-font", "row-subtitle-position", "row-subtitle-brightness", "row-reduce-motion" },
+            Keys(m.Items(SettingsCategory.Display)));
+        var brightness = Row(m, SettingsCategory.Display, "row-subtitle-brightness");
+        Assert.Equal(("Subtitle brightness", "100%", "sun"), (brightness.Label, brightness.Value, brightness.Icon));
+        var levels = m.Panel(new SettingPick.SubtitleBrightness());
+        Assert.Equal(new[] { "100%", "85%", "70%", "55%" }, levels.Choices.Select(c => c.Label));
+        Assert.Equal(0, levels.Focus);
+        m.Choose(new SettingPick.SubtitleBrightness(), 2);
+        Assert.Equal(0.7f, account.Settings.Value.SubtitleBrightness);
+        Assert.Equal("70%", Row(m, SettingsCategory.Display, "row-subtitle-brightness").Value);
+        Assert.Equal(2, m.Panel(new SettingPick.SubtitleBrightness()).Focus);
+        m.Choose(new SettingPick.SubtitleBrightness(), 4);
+        Assert.Equal(0.7f, account.Settings.Value.SubtitleBrightness);
+
         var modes = m.Panel(new SettingPick.SubtitleMode());
         Assert.Equal(new[] { "Off", "Only for foreign dialogue", "When the audio is in another language", "Always" }, modes.Choices.Select(c => c.Label));
         Assert.Equal(1, modes.Focus);

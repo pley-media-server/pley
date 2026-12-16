@@ -40,10 +40,14 @@
     "syncHint": "OK 重設"
   },
   "look": {
-    "size": "字幕大小",
-    "background": "字幕背景",
-    "font": "字幕字型",
-    "position": "字幕位置",
+    "size": "大小",
+    "background": "背景",
+    "font": "字型",
+    "position": "位置",
+    "style": "樣式",
+    "sample": "字幕將顯示成這樣。",
+    "brightness": "亮度",
+    "percent": "{{percent}}%",
     "sizes": {
       "small": "小",
       "normal": "正常",
@@ -64,7 +68,7 @@
       "sansSerif": "無襯線",
       "serif": "襯線",
       "monospace": "等寬",
-      "casual": "手寫"
+      "casual": "手寫體"
     }
   },
   "audio": {

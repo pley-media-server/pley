@@ -436,6 +436,61 @@ def accent_chip_width(name_width: float) -> int:
     return int(round(20 + 40 + 16 + name_width + 28))
 
 
+# Subtitle style (subtitlestyle.py), a dialog of its own so that it opens
+# over Pley's window, Kodi's settings or a video alike. On top, the stage:
+# the foot of a picture, where the sample line sits as Kodi will draw
+# subtitles there; under it the title, its hint, a row of chips for each
+# setting, and the note on picture subtitles at the foot.
+STYLE_WINDOW = "pley-style.xml"
+STYLE_STAGE = 400  # the stage's height: Huge at Highest fits with room
+STYLE_STAGE_ART = 5010  # the playing title's backdrop, over the dusk
+# The sample line, from the back: the box's shadow and the box; the words'
+# shadow and their outline, the words again for each step around them; the
+# words, and again a pixel over for Kodi's bold.
+STYLE_BOX_SHADOW, STYLE_BOX = 5020, 5021
+STYLE_SHADOW = tuple(range(5022, 5038))
+STYLE_OUTLINE = tuple(range(5038, 5062))
+STYLE_FILL, STYLE_BOLD = 5062, 5063
+# The words are a picture (apps/kodi/sample.py) for each language, its name
+# by the language's code, as tall as a line at Huge; the Home property the
+# line's XML reads the name from.
+STYLE_SAMPLE, STYLE_SAMPLE_HEIGHT = "sample-%s.png", 96
+STYLE_PICTURE = "pley.style.sample"
+STYLE_TITLE, STYLE_HINT, STYLE_NOTE = 5001, 5002, 5003
+STYLE_TITLE_TOP = STYLE_STAGE + 28
+STYLE_HINT_TOP = STYLE_TITLE_TOP + 68
+STYLE_ROWS_TOP = STYLE_TITLE_TOP + 132
+STYLE_ROW_PITCH = 100
+STYLE_CHIPS_X = GUTTER + 336  # after the rows' names, the longest included
+STYLE_CHIP = 76
+STYLE_ROWS = ("size", "background", "position", "brightness")
+STYLE_CHOICES = (4, 2, 4, 4)  # how many chips each has
+
+
+def style_row(row: int) -> tuple:
+    """Row `row`'s group, its name, and its chips' grouplist."""
+    base = 5100 + row * 100
+    return base, base + 1, base + 2
+
+
+def style_chip(row: int, i: int) -> tuple:
+    """Chip `i` of row `row`: its group, button (its words), fill, edge,
+    focus ring, and the swatch and the swatch's edge (Brightness's)."""
+    base = 5110 + row * 100 + i * 10
+    return tuple(range(base, base + 7))
+
+
+def style_words_x(swatch: bool) -> int:
+    """Where a chip's words start: after 28, or after the swatch as on an
+    accent chip."""
+    return 20 + 40 + 16 if swatch else 28
+
+
+def style_chip_width(name_width: float, swatch: bool) -> int:
+    """A chip as wide as its words, with 28 after them."""
+    return int(round(style_words_x(swatch) + name_width + 28))
+
+
 # Signing in (signin.py, TvLinkScreen): the code in two halves, the steps
 # (the first only with a QR code, which the server draws), the QR code, and
 # a third note when the server requires two-step sign-in.

@@ -6,8 +6,9 @@ in Noto Sans JP and Korean in Noto Sans KR (OFL-1.1, google/fonts
 ofl/notosanssc, ofl/notosanstc, ofl/notosansjp and ofl/notosanskr), each in
 its own region's forms, cut to what it needs: each font gets its own
 language's words (apps/roku/locales/zh-CN, zh-TW, ja, ko), the characters
-the code writes itself, the Chinese and Japanese languages' names, and
-printable ASCII and Latin-1, as static weights 400, 500 and 700 (Roboto's
+the code writes itself, the Chinese and Japanese languages' names, the
+music notes subtitles draw in Noto Sans SC, and printable ASCII and
+Latin-1, as static weights 400, 500 and 700 (Roboto's
 regular, medium and bold). Only the KR font takes Hangul: the language list
 draws 한국어 in it in every language. Noto Sans TC, JP and KR lack the 简
 of 简体中文, which the language list shows in every language: a font takes
@@ -100,6 +101,9 @@ for path in glob.glob(os.path.join(app, 'components', '**', '*.brs'), recursive=
         code.update(c for c in f.read() if ord(c) > 0x2E7F)
 base = {chr(c) for c in range(0x20, 0x7F)} | {chr(c) for c in range(0xA0, 0x100)}
 base |= set('简体中文繁體中文日本語') | set('，。、：；！？「」『』（）《》〈〉…—·％　・〜')
+# The music notes of songs' subtitle lines, which Roboto lacks: the player
+# draws such a line in Noto Sans SC (SubtitleCues.brs's subHasNotes).
+base |= set('♪♫')
 
 
 def japanese_text():

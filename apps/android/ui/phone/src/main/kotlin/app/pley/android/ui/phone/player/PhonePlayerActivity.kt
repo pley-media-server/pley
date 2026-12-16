@@ -34,7 +34,6 @@ import app.pley.android.common.AppLanguage
 import app.pley.android.data.AppSettings
 import app.pley.android.data.SessionState
 import app.pley.android.data.Settings
-import app.pley.android.data.SubtitleBackground
 import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.player.PlaybackController
 import app.pley.android.player.PlaybackServices
@@ -432,16 +431,7 @@ class PhonePlayerActivity : ComponentActivity(), PlayerHost {
 
     private fun chooseStyle(choice: SubtitleChoice) {
         val store = settings ?: return
-        lifecycleScope.launch {
-            store.update {
-                it.copy(
-                    subtitleSize = PlayerLook.subtitleSizes[choice.sizeIndex.coerceIn(0, PlayerLook.subtitleSizes.lastIndex)],
-                    subtitleBackground = if (choice.box) SubtitleBackground.DarkBox else SubtitleBackground.None,
-                    subtitleFont = choice.font,
-                    subtitleRaise = PlayerLook.subtitleRaises[choice.raiseIndex.coerceIn(0, PlayerLook.subtitleRaises.lastIndex)],
-                )
-            }
-        }
+        lifecycleScope.launch { store.update { PlayerLook.withChoice(it, choice) } }
     }
 
     /** Fill or Fit, as last chosen on this device. */

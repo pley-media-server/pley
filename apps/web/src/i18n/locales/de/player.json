@@ -107,7 +107,7 @@
       "subtitles": "Untertitel",
       "find": "Untertitel suchen",
       "upload": "Untertiteldatei hinzufügen",
-      "style": "Untertitelstil",
+      "style": "Stil",
       "speed": "Geschwindigkeit",
       "details": "Wiedergabedetails"
     },
@@ -132,7 +132,9 @@
       "size": "Größe",
       "background": "Hintergrund",
       "font": "Schrift",
-      "position": "Position"
+      "position": "Position",
+      "brightness": "Helligkeit",
+      "sample": "So sehen die Untertitel aus."
     },
     "sizes": {
       "small": "Klein",
@@ -145,7 +147,7 @@
       "box": "Dunkler Kasten"
     },
     "fonts": {
-      "sans": "Standard",
+      "sans": "Serifenlos",
       "serif": "Mit Serifen",
       "mono": "Monospace",
       "casual": "Locker"

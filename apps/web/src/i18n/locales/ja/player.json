@@ -107,7 +107,7 @@
       "subtitles": "字幕",
       "find": "字幕を検索",
       "upload": "字幕ファイルを追加",
-      "style": "字幕のスタイル",
+      "style": "スタイル",
       "speed": "速度",
       "details": "再生の詳細"
     },
@@ -132,7 +132,9 @@
       "size": "サイズ",
       "background": "背景",
       "font": "フォント",
-      "position": "位置"
+      "position": "位置",
+      "brightness": "明るさ",
+      "sample": "字幕はこのように表示されます。"
     },
     "sizes": {
       "small": "小",
@@ -145,7 +147,7 @@
       "box": "暗いボックス"
     },
     "fonts": {
-      "sans": "既定",
+      "sans": "ゴシック体",
       "serif": "明朝体",
       "mono": "等幅",
       "casual": "カジュアル"

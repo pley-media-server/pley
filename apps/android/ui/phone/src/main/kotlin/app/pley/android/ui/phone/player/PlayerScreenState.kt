@@ -73,6 +73,8 @@ class PlayerScreenState(
     val speedNote: String? by derivedStateOf { ui.value.speedNote }
     val audioDelayMs: Long by derivedStateOf { ui.value.audioDelayMs }
     val canFindSubtitles: Boolean by derivedStateOf { ui.value.canFindSubtitles }
+    val subtitleMenu: Boolean by derivedStateOf { ui.value.subtitleMenu }
+    val subtitleMenuGone: Boolean by derivedStateOf { ui.value.subtitleMenuGone }
     val subtitleSearch: SubtitleSearchUi? by derivedStateOf { ui.value.subtitleSearch }
 
     /** An episode: Next episode is offered. */
@@ -214,13 +216,13 @@ class PlayerScreenState(
         controller.setDetailsOpen(shown || sheet == SheetPage.Details)
     }
 
-    /** Back inside the sheet: to Settings from one of its pages, else closed. */
+    /** Back inside the sheet: to Subtitles from its pages, to Settings from one of its own, else closed. */
     fun back() {
         val now = sheet ?: return
         if (now == SheetPage.Details) controller.setDetailsOpen(readout)
-        if (now == SheetPage.FindSubtitles) {
-            // Back from the search: to the subtitles it was opened from.
-            controller.closeSubtitleSearch()
+        if (now == SheetPage.FindSubtitles || now == SheetPage.Style) {
+            // Back from the search or the style: to the subtitles they were opened from.
+            if (now == SheetPage.FindSubtitles) controller.closeSubtitleSearch()
             sheet = SheetPage.Subtitles
             return
         }

@@ -61,6 +61,8 @@ data class Settings(
     val subtitleFont: SubtitleFont = SubtitleFont.Sans,
     /** How far text subtitles sit above the bottom, a share of the video's height: one of [SUBTITLE_RAISES]. */
     val subtitleRaise: Float = 0f,
+    /** How bright text subtitles are drawn, white dimmed to a share of itself: one of [SUBTITLE_BRIGHTNESSES]. */
+    val subtitleBrightness: Float = 1f,
     val autoplayNext: Boolean = true,
     /** Sign in from a private browser tab, which keeps no cookie behind. */
     val privateSignInTab: Boolean = true,
@@ -104,6 +106,9 @@ data class Settings(
 
         /** Subtitle positions offered: at the bottom, then raised by 5, 10 and 15 % of the video's height. */
         val SUBTITLE_RAISES: List<Float> = listOf(0f, 0.05f, 0.1f, 0.15f)
+
+        /** Subtitle brightnesses offered: white, then 85, 70 and 55 % of it, softer on HDR screens and in the dark. */
+        val SUBTITLE_BRIGHTNESSES: List<Float> = listOf(1f, 0.85f, 0.7f, 0.55f)
 
         /**
          * The sound formats with a passthrough choice: Dolby Digital, Dolby

@@ -90,7 +90,8 @@ on LG:
   without the page moving, and a tile cut off at the edge comes into
   view; a click is OK; the wheel moves a row a notch. Pointing at the rail
   opens it, unless a panel is open. A click on the player's bar seeks
-  there. The TV hides the pointer after a while; any key goes back to the
+  there, and one on an arrow of Sync or of a subtitle style's row steps
+  it. The TV hides the pointer after a while; any key goes back to the
   remote's focus.
 - **A held arrow** moves focus by itself once held 400 ms, then every
   45 ms on the app's own clock, as in the Samsung and Android TV apps:
@@ -297,12 +298,25 @@ into the page color, so a backdrop shows around pictures, not through them.
   drops the answer on its way. No ask is for part of a file (`Range`).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file
   and profile on the TV (the latest 300).
-- **Settings → Subtitles and display:** size, background, font and
-  position (raised 5, 10 or 15 % of the height). A font is offered only
-  if the TV has a face for it; text in other scripts uses the TV's own
-  fonts. Picture subtitles keep their own position.
+- **Subtitle style:** size, background, font, position (raised 5, 10 or
+  15 % of the height) and brightness (the text's white at 100, 85, 70 or
+  55 %, for HDR TVs and dark rooms; the outline and the box stay as they
+  are), kept on the TV. **Settings → Subtitles and display** has a row for
+  each, and the player's Subtitles panel a Style row under Sync, saying
+  the size, while text subtitles are on. Style opens a panel of its own,
+  as wide as Info's so the sample line wraps little: that line drawn as
+  the player draws subtitles, at its size on the screen and raised as
+  chosen, over the title's backdrop, then a row for each setting, which
+  Left and Right change (OK steps on, round to the first); the subtitles
+  behind change at once, and Back goes back to Subtitles, on Style. A
+  font is offered only if the TV has a face for it, and the row only if
+  there is a choice; text in other scripts uses the TV's own fonts.
+  Picture subtitles keep their own look and position, and have no Style
+  row.
 - **Find subtitles…** searches OpenSubtitles in the profile's subtitle
-  language.
+  language. It is left out when the server says it can't search, and for
+  a video on a drive; a video without subtitles then has no Subtitles
+  button.
 - **Speed:** 0.5× to 2×, with the sound, through the pipeline's play
   rate.
 - **Info** says, under How it plays, the server's Speed and beside it

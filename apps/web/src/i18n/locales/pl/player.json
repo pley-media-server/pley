@@ -107,7 +107,7 @@
       "subtitles": "Napisy",
       "find": "Znajdź napisy",
       "upload": "Dodaj plik z napisami",
-      "style": "Styl napisów",
+      "style": "Styl",
       "speed": "Szybkość",
       "details": "Szczegóły odtwarzania"
     },
@@ -132,7 +132,9 @@
       "size": "Rozmiar",
       "background": "Tło",
       "font": "Czcionka",
-      "position": "Położenie"
+      "position": "Położenie",
+      "brightness": "Jasność",
+      "sample": "Tak będą wyglądać napisy."
     },
     "sizes": {
       "small": "Mały",
@@ -145,7 +147,7 @@
       "box": "Ciemne pole"
     },
     "fonts": {
-      "sans": "Domyślna",
+      "sans": "Bezszeryfowa",
       "serif": "Szeryfowa",
       "mono": "O stałej szerokości",
       "casual": "Swobodna"

@@ -111,4 +111,5 @@
     <string name="diagnostics_show_frame_rate_hint">움직이는 동안 위쪽에 초당 프레임 수, 가장 긴 프레임, 늦은 프레임을 표시합니다</string>
     <string name="diagnostics_copy">복사</string>
     <string name="diagnostics_copied">복사했습니다</string>
+    <string name="settings_subtitle_brightness">밝기</string>
 </resources>

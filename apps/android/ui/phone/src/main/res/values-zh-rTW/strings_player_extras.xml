@@ -18,4 +18,8 @@
     <string name="player_adding">新增中…</string>
     <!-- The error's title when the server stopped the playback. -->
     <string name="player_stopped_title">播放已停止</string>
+    <string name="player_style">樣式</string>
+    <string name="player_style_brightness">亮度</string>
+    <string name="player_style_sample">字幕將顯示成這樣。</string>
+    <string name="player_sheet_back_subtitles">返回字幕</string>
 </resources>

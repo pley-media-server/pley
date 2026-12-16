@@ -90,6 +90,7 @@
     "subtitleBackground": "자막 배경",
     "subtitleFont": "자막 글꼴",
     "subtitlePosition": "자막 위치",
+    "subtitleBrightness": "자막 밝기",
     "reduceMotion": "동작 줄이기",
     "reduceMotionHint": "확대, 슬라이드, 페이드 없이 제자리에서 바뀝니다",
     "sizes": {

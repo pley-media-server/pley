@@ -122,7 +122,7 @@
     <string name="tv_settings_font_sans">無襯線</string>
     <string name="tv_settings_font_serif">襯線</string>
     <string name="tv_settings_font_monospace">等寬</string>
-    <string name="tv_settings_font_casual">手寫風</string>
+    <string name="tv_settings_font_casual">手寫體</string>
     <string name="tv_settings_subtitle_position">字幕位置</string>
     <!-- How far subtitles are raised from the bottom of the picture. -->
     <string name="tv_settings_position_bottom">底部</string>
@@ -149,4 +149,5 @@
     <string name="tv_diagnostics_probing">正在檢查這臺電視的播放能力…</string>
     <string name="tv_diagnostics_probe_failed">對這臺電視的檢查失敗。</string>
     <string name="tv_diagnostics_probe_again">重新檢查</string>
+    <string name="tv_settings_subtitle_brightness">字幕亮度</string>
 </resources>

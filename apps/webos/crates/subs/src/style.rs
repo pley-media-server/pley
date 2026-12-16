@@ -1,12 +1,12 @@
 //! How subtitles look and where they go: the subtitle settings (size,
-//! background, font, position) turned into the geometry and text styles the
+//! background, font, position, brightness) turned into the geometry and text styles the
 //! player screen draws with, for the rectangle the video fills and how far
 //! the player's controls have lifted the text.
 //!
 //! The numbers are the Android TV app's (`ScreenCaptions.kt`,
 //! `TvPlayerScreen.kt`) on its 960×540 dp
-//! canvas: text 3.8 to 7.6 % of the height, white and bold with a black
-//! outline or on a 66 % black box, its last line 40 dp above the bottom,
+//! canvas: text 3.8 to 7.6 % of the height, white (or dimmed to 85, 70 or
+//! 55 %) and bold with a black outline or on a 66 % black box, its last line 40 dp above the bottom,
 //! raised by 0, 5, 10 or 15 % of the height, 48 dp from the sides and 27 dp
 //! from the top, and moved up 113 dp while the controls show. Pictures keep
 //! the places their frames give them over the whole video.
@@ -179,6 +179,46 @@ impl SubtitlePosition {
     }
 }
 
+/// How bright text subtitles are drawn (Settings → Subtitles → Brightness): their fill is white
+/// times the level, so they glare less on an HDR TV or in a dark room. The outline and the box stay
+/// as they are, and picture subtitles keep their own colors.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SubtitleBrightness(u8);
+
+impl Default for SubtitleBrightness {
+    fn default() -> SubtitleBrightness {
+        SubtitleBrightness::FULL
+    }
+}
+
+impl SubtitleBrightness {
+    /// White as it is.
+    pub const FULL: SubtitleBrightness = SubtitleBrightness(100);
+    /// Every level, in the order Settings offers them: 100, 85, 70 and 55 %.
+    pub const ALL: [SubtitleBrightness; 4] =
+        [SubtitleBrightness(100), SubtitleBrightness(85), SubtitleBrightness(70), SubtitleBrightness(55)];
+
+    /// The level in percent.
+    pub fn percent(self) -> u8 {
+        self.0
+    }
+
+    /// The level nearest `percent` (the brighter of two as near): a stored value this version
+    /// doesn't offer falls back to one it does.
+    pub fn nearest(percent: f64) -> SubtitleBrightness {
+        let off = |b: &SubtitleBrightness| (f64::from(b.0) - percent).abs();
+        SubtitleBrightness::ALL
+            .into_iter()
+            .fold(SubtitleBrightness::FULL, |best, b| if off(&b) < off(&best) { b } else { best })
+    }
+
+    /// The text's fill: white times the level (#FFFFFF, #D9D9D9, #B3B3B3, #8C8C8C).
+    pub fn color(self) -> Color {
+        let v = (255.0 * f32::from(self.0) / 100.0).round() as u8;
+        Color { r: v, g: v, b: v, a: 0xff }
+    }
+}
+
 /// The subtitle settings.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct SubtitleSettings {
@@ -187,6 +227,7 @@ pub struct SubtitleSettings {
     pub boxed: bool,
     pub font: SubtitleFont,
     pub position: SubtitlePosition,
+    pub brightness: SubtitleBrightness,
 }
 
 /// The black edge drawn around text.
@@ -273,7 +314,7 @@ impl SubtitleSettings {
             top_y: video.y + SAFE_TOP * k,
             lift,
             style,
-            color: Color::WHITE,
+            color: self.brightness.color(),
             outline: Some(Outline { color: Color::BLACK, width: 1.0 * k }),
             cue_box: self.boxed.then_some(CueBox { color: BOX_COLOR, pad_x: 0.125 * size, radius: 2.0 * k }),
             cue_gap: CUE_GAP * k,
@@ -423,6 +464,30 @@ mod tests {
         let small = SubtitleSettings::default().text_layer(Rect::new(480.0, 0.0, 480.0, 270.0), 1.0);
         assert_eq!(small.area, Rect::new(504.0, 13.5 - 56.5, 432.0, 236.5));
         assert!((small.style.size - 12.96).abs() < 1e-4);
+    }
+
+    #[test]
+    fn dims_the_text_alone_by_the_brightness_chosen() {
+        let colors: Vec<Color> = SubtitleBrightness::ALL.iter().map(|b| b.color()).collect();
+        assert_eq!(colors, [Color::rgb(0xFFFFFF), Color::rgb(0xD9D9D9), Color::rgb(0xB3B3B3), Color::rgb(0x8C8C8C)]);
+        let dim = SubtitleSettings { boxed: true, brightness: SubtitleBrightness::ALL[3], ..Default::default() };
+        let layer = dim.text_layer(SCREEN, 0.0);
+        assert_eq!(layer.color, Color::rgb(0x8C8C8C));
+        // The outline and the box stay as they are.
+        assert_eq!(layer.outline.map(|o| o.color), Some(Color::BLACK));
+        assert_eq!(layer.cue_box.map(|b| b.color), Some(BOX_COLOR));
+        assert_eq!(SubtitleSettings::default().text_layer(SCREEN, 0.0).color, Color::WHITE);
+    }
+
+    #[test]
+    fn a_brightness_not_offered_falls_back_to_the_nearest() {
+        let nearest = |p: f64| SubtitleBrightness::nearest(p).percent();
+        assert_eq!([nearest(100.0), nearest(85.0), nearest(70.0), nearest(55.0)], [100, 85, 70, 55]);
+        assert_eq!([nearest(90.0), nearest(60.0), nearest(10.0), nearest(250.0)], [85, 55, 55, 100]);
+        // Halfway between two: the brighter.
+        assert_eq!(nearest(92.5), 100);
+        assert_eq!(nearest(f64::NAN), 100);
+        assert_eq!(SubtitleBrightness::default(), SubtitleBrightness::FULL);
     }
 
     #[test]

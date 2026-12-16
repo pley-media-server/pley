@@ -16,15 +16,30 @@ import { Icon } from "../kit/icons";
 import { PanelTitle, SidePanel } from "../kit/panel";
 import { useApp } from "../screens/common";
 import { LANGUAGES } from "../screens/settings";
+import { StylePanel, StyleRow } from "./style-panel";
 
-export type PlayerPanel = "subtitles" | "find" | "audio" | "quality" | "chapters" | "speed" | "info";
+export type PlayerPanel = "subtitles" | "style" | "find" | "audio" | "quality" | "chapters" | "speed" | "info";
 
-/** Subtitle search on this server, as last heard: not set up, or a server older than it. */
-let searchUnavailable: "setup" | "older" | null = null;
+/** A search was told the server can't: not set up, or a server older than search. */
+let searchRefused = false;
+
+/**
+ * Whether Find subtitles… is offered. The play answers say whether the
+ * server can search; an older server's don't, and there it is offered until
+ * a search is told it can't.
+ */
+function findOffered(s: PlayerState): boolean {
+  return s.subtitleSearch ?? !searchRefused;
+}
+
+/** Whether the Subtitles panel has anything to choose: the title's subtitles, or finding some. */
+export function subtitlesOffered(s: PlayerState): boolean {
+  return s.subtitles.length > 0 || findOffered(s);
+}
 
 /** Forgets what the server said of subtitle search (tests). */
 export function forgetSubtitleSearch(): void {
-  searchUnavailable = null;
+  searchRefused = false;
 }
 
 /** Why the server can't search for subtitles: not set up (503 with `setup: false`), or older than search (404). */
@@ -40,9 +55,11 @@ export function chapterName(title: string | null, n: number): string {
   return /^chapter/i.test(title) ? title : t("player.chapters.numberedTitle", { number: n, title });
 }
 
-/** The player's side panels (TvPlayerPanels): pick a row, it applies and closes; Back closes. */
+/** The player's side panels (TvPlayerPanels): pick a row, it applies and closes; Back closes (Style's goes back to Subtitles). */
 export function PlayerPanels(p: {
   panel: PlayerPanel;
+  /** The panel this one took the place of (Subtitles after Style: focus goes back to the Style row). */
+  from?: PlayerPanel | null;
   state: PlayerState;
   controller: PlaybackController;
   positionMs: number;
@@ -61,19 +78,22 @@ export function PlayerPanels(p: {
   };
   switch (p.panel) {
     case "subtitles": {
-      // Search the server can't do: not offered where it never will, said for an administrator who can set it up.
-      const find = !!p.onOpen && searchUnavailable !== "older" && (searchUnavailable !== "setup" || !!me?.is_admin);
+      const find = !!p.onOpen && findOffered(s);
+      // Text subtitles' look is in the Style panel; pictures keep their own, and Off has none.
+      const style = !!p.onOpen && s.subtitleStyled;
+      const back = style && p.from === "style";
       return (
-        <SidePanel onClose={p.onClose} label={t("player.controls.subtitles")}>
+        <SidePanel onClose={p.onClose} label={t("player.controls.subtitles")} instant={p.from === "style"}>
           <PanelTitle>{t("player.controls.subtitles")}</PanelTitle>
           {s.subtitleSync && <SyncRow offsetMs={s.subtitleOffsetMs} onChange={(ms) => c.setSubtitleOffset(ms)} />}
+          {style && <StyleRow initial={back} onSelect={() => p.onOpen?.("style")} />}
           {s.subtitles.map((track) => (
             <PanelRow
               key={String(track.index)}
               label={track.label}
               sub={track.added ? t("player.subtitles.added") : null}
               checked={track.selected}
-              initial={track.selected}
+              initial={track.selected && !back}
               onSelect={pick(() => c.selectSubtitle(track.index))}
             />
           ))}
@@ -82,14 +102,15 @@ export function PlayerPanels(p: {
               fid="find-subtitles"
               icon="search"
               label={t("player.subtitles.find")}
-              sub={searchUnavailable === "setup" ? t("player.subtitles.searchNotSetUp") : null}
-              initial={!s.subtitles.length}
+              initial={!s.subtitles.length && !back}
               onSelect={() => p.onOpen?.("find")}
             />
           )}
         </SidePanel>
       );
     }
+    case "style":
+      return <StylePanel item={c.playingItem ?? null} onBack={() => (p.onOpen ? p.onOpen("subtitles") : p.onClose())} />;
     case "find":
       return <FindPanel controller={c} language={me?.subtitle_language ?? null} isAdmin={!!me?.is_admin} onClose={p.onClose} />;
     case "audio":
@@ -172,7 +193,7 @@ function FindPanel(p: { controller: PlaybackController; language: string | null;
       (e: unknown) => {
         if (cancel.cancelled) return;
         const why = unavailableOf(e);
-        if (why) searchUnavailable = why;
+        if (why) searchRefused = true;
         setAnswer({ language, found: why ? { kind: why } : { kind: "error", message: errorMessage(e) } });
       },
     );
@@ -271,7 +292,7 @@ function FindPanel(p: { controller: PlaybackController; language: string | null;
 function SyncRow(p: { offsetMs: number; onChange: (ms: number) => void }) {
   return (
     <F
-      class="panel-row sync-row"
+      class="panel-row step-row sync-row"
       label={t("player.subtitles.syncAt", { offset: formatOffset(p.offsetMs) })}
       onSelect={() => p.onChange(0)}
       onKey={(key) => {
@@ -291,9 +312,7 @@ function SyncRow(p: { offsetMs: number; onChange: (ms: number) => void }) {
         <div class="t-caption sub">{t("player.subtitles.okResets")}</div>
       </div>
       <Icon name="chevron-left" size={20} />
-      <span class="t-label" style="padding:0 6px">
-        {formatOffset(p.offsetMs)}
-      </span>
+      <span class="t-label step-value">{formatOffset(p.offsetMs)}</span>
       <Icon name="chevron-right" size={20} />
     </F>
   );

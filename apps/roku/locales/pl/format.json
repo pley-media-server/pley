@@ -159,5 +159,6 @@
     "tur": "Turecki",
     "ukr": "Ukraiński",
     "vie": "Wietnamski"
-  }
+  },
+  "percent": "{{n}}%"
 }

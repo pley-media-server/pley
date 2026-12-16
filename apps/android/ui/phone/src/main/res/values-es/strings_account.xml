@@ -115,4 +115,5 @@
     <string name="diagnostics_show_frame_rate_hint">Arriba mientras algo se mueve: fotogramas por segundo, el fotograma más largo y los fotogramas con retraso</string>
     <string name="diagnostics_copy">Copiar</string>
     <string name="diagnostics_copied">Copiado</string>
+    <string name="settings_subtitle_brightness">Brillo</string>
 </resources>

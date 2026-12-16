@@ -63,7 +63,6 @@
     "off": "끄기",
     "added": "추가됨",
     "find": "자막 찾기…",
-    "searchNotSetUp": "자막 검색이 설정되지 않았습니다",
     "sync": "싱크",
     "syncAt": "싱크 {{offset}}",
     "okResets": "확인 버튼으로 초기화"
@@ -171,8 +170,15 @@
     "firstFrame": "첫 프레임"
   },
   "subtitleStyle": {
+    "title": "스타일",
+    "size": "크기",
+    "background": "배경",
+    "font": "글꼴",
+    "position": "위치",
+    "brightness": "밝기",
+    "sample": "자막이 이렇게 표시됩니다.",
     "fonts": {
-      "default": "기본",
+      "default": "산세리프",
       "serif": "세리프",
       "mono": "고정폭",
       "casual": "캐주얼"

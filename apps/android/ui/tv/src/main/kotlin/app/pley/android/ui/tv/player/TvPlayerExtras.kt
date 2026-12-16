@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
@@ -66,16 +67,22 @@ internal fun AudioDelayRow(delayMs: Long, onChange: (Long) -> Unit, modifier: Mo
     modifier = modifier,
 )
 
-/** A row Left and Right step ([onStep] -1 or 1) and OK resets, showing [value] between chevrons. */
+/**
+ * A row Left and Right step ([onStep] -1 or 1) and OK resets ([onReset]),
+ * showing [value] between chevrons, in [valueFont] where given; a chevron
+ * dims where there is no step further that way ([canStep]).
+ */
 @Composable
-private fun StepRow(
+internal fun StepRow(
     title: String,
-    hint: String,
+    hint: String?,
     value: String,
     onStep: (Int) -> Unit,
     onReset: () -> Unit,
     tag: String,
     modifier: Modifier = Modifier,
+    valueFont: FontFamily? = null,
+    canStep: (Int) -> Boolean = { true },
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -109,11 +116,16 @@ private fun StepRow(
     ) {
         Column(Modifier.weight(1f)) {
             BasicText(title, style = PleyType.Tv.Label.copy(color = content), maxLines = 1)
-            BasicText(hint, style = PleyType.Tv.Caption.copy(color = muted), maxLines = 2)
+            if (hint != null) BasicText(hint, style = PleyType.Tv.Caption.copy(color = muted), maxLines = 2)
         }
-        Icon(PleyIcons.ChevronLeft, contentDescription = null, size = 20.dp, tint = muted)
-        BasicText(value, style = PleyType.Tv.Label.copy(color = content), maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
-        Icon(PleyIcons.ChevronRight, contentDescription = null, size = 20.dp, tint = muted)
+        Icon(PleyIcons.ChevronLeft, contentDescription = null, size = 20.dp, tint = muted.copy(alpha = if (canStep(-1)) 1f else 0.35f))
+        BasicText(
+            value,
+            style = PleyType.Tv.Label.copy(color = content, fontFamily = valueFont ?: PleyType.Tv.Label.fontFamily),
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
+        Icon(PleyIcons.ChevronRight, contentDescription = null, size = 20.dp, tint = muted.copy(alpha = if (canStep(1)) 1f else 0.35f))
     }
 }
 

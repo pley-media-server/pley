@@ -137,5 +137,6 @@
     "tur": "Turkish",
     "ukr": "Ukrainian",
     "vie": "Vietnamese"
-  }
+  },
+  "percent": "{{n}}%"
 }

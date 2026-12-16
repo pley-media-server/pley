@@ -211,6 +211,10 @@
       "color": "Color",
       "colorNamed": "Color {{color}}"
     },
+    "subtitleStyle": {
+      "title": "Estilo de subtítulos",
+      "hint": "Cómo se ven los subtítulos de texto en el reproductor de este dispositivo, para todos los perfiles."
+    },
     "theme": {
       "title": "Tema",
       "hint": "Cómo se ve Pley para ti en este dispositivo. Cada perfil guarda el suyo.",

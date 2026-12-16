@@ -219,5 +219,32 @@
     "chapter": "Chapter {{number}}",
     "chapterNamed": "Chapter {{number}} · {{name}}",
     "chapterWord": "Chapter"
+  },
+  "style": {
+    "title": "Style",
+    "size": "Size",
+    "background": "Background",
+    "position": "Position",
+    "brightness": "Brightness",
+    "sample": "Subtitles will look like this.",
+    "system": "Use system style",
+    "systemHint": "The Roku draws subtitles as set in its Settings → Accessibility → Captions style.",
+    "systemValue": "System",
+    "sizes": {
+      "small": "Small",
+      "normal": "Normal",
+      "large": "Large",
+      "largest": "Huge"
+    },
+    "backgrounds": {
+      "none": "None",
+      "box": "Dark box"
+    },
+    "positions": {
+      "bottom": "Bottom",
+      "raised": "Raised",
+      "higher": "Higher",
+      "highest": "Highest"
+    }
   }
 }

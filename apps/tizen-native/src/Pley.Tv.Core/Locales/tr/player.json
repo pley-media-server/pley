@@ -40,10 +40,14 @@
     "syncHint": "OK sıfırlar"
   },
   "look": {
-    "size": "Altyazı boyutu",
-    "background": "Altyazı arka planı",
-    "font": "Altyazı yazı tipi",
-    "position": "Altyazı konumu",
+    "size": "Boyut",
+    "background": "Arka plan",
+    "font": "Yazı tipi",
+    "position": "Konum",
+    "style": "Stil",
+    "sample": "Altyazılar böyle görünecek.",
+    "brightness": "Parlaklık",
+    "percent": "%{{percent}}",
     "sizes": {
       "small": "Küçük",
       "normal": "Normal",
@@ -52,7 +56,7 @@
     },
     "positions": {
       "bottom": "Altta",
-      "raised": "Yükseltilmiş",
+      "raised": "Biraz yukarıda",
       "higher": "Daha yukarıda",
       "highest": "En yukarıda"
     },
