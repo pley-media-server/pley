@@ -97,7 +97,9 @@ impl WebosDevice {
     pub fn in_root(root: &Path, luna: Option<Luna>, waker: Waker, app_version: &str) -> WebosDevice {
         let app_dir = data::app_dir().unwrap_or_else(|| root.to_path_buf());
         let app_id = data::app_id_of(&app_dir, APP_ID);
-        let data = data::probe(root, &app_id).unwrap_or_else(|| {
+        // The jail's home on the TV; never the computer's, under a folder of samples.
+        let home = if root == Path::new("/") { std::env::var_os("HOME").map(PathBuf::from) } else { None };
+        let data = data::probe(root, &app_id, home.as_deref()).unwrap_or_else(|| {
             crate::log::line("device: no folder takes the app's data; nothing will be kept");
             DataDir { path: std::env::temp_dir().join(&app_id), durable: false }
         });
@@ -576,7 +578,7 @@ mod tests {
         assert_eq!((info.maker.as_str(), info.model.as_str(), info.os.as_str()), ("LG", "OLED65C3PUA", "webOS 23"));
         assert_eq!(info.user_agent, "pleyLG/0.3.0 (webOS 23; OLED65C3PUA)");
         assert!(info.data_durable);
-        assert_eq!(device.data_dir(), root.join("media/internal/.app.pley.tv-data"));
+        assert_eq!(device.data_dir(), root.join("media/internal/.media.pley.app-data"));
         assert_eq!(device.cache_dir(), device.data_dir().join("cache"));
         assert_eq!(device.tier(), Tier::High);
         assert_eq!(device.caps(&CapsOverrides::default()).caps.device.unwrap().model.as_deref(), Some("OLED65C3PUA"));

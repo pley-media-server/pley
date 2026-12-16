@@ -1,6 +1,6 @@
 {
-  "id": "app.pley.tv",
-  "version": "0.1.24",
+  "id": "media.pley.app",
+  "version": "1.0.25",
   "vendor": "Pley",
   "type": "native",
   "main": "pley",
@@ -13,6 +13,6 @@
   "handlesRelaunch": false,
   "nativeLifeCycleInterfaceVersion": 2,
   "requiredMemory": 160,
-  "requiredPermissions": ["systemconfig.query", "settings.query", "arc.query", "network.query", "tts.operation"],
-  "requiredACG": ["systemconfig.query", "settings.query", "arc.query", "network.query", "tts.operation"]
+  "requiredPermissions": ["systemconfig.query", "settings.query", "arc.query", "network.query", "tts.operation", "application.launcher"],
+  "requiredACG": ["systemconfig.query", "settings.query", "arc.query", "network.query", "tts.operation", "application.launcher"]
 }
