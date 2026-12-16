@@ -860,7 +860,8 @@ it (`seeked`) and its time is elsewhere: a set before 2020 can answer a
 seek asked before the file plays without making it, or before its time
 shows the place. It is judged again once it played on for 2 s (a start's
 seek, once the file plays), then asked once more, a start's with the
-picture and the sound held back meanwhile, and only then failed.
+picture and the sound held back meanwhile, and only then failed. Each
+asking is judged from where the file plays by then.
 `<video>`'s frame counts aren't used: dropped frames would have the server
 convert a file played as it is. Settings → Playback → Player set to AVPlay
 only plays everything on AVPlay. An audio track picked while `<video>`

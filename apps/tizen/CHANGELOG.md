@@ -22,6 +22,8 @@ describes how they are made.
   tries them again after the server is updated, so they keep their own
   sound.
 
+- On TVs from before 2020, a short skip that the TV itself doesn't make in
+  a video gets there.
 ## [0.1.23] - 2026-12-12
 
 ### Added
