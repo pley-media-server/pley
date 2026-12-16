@@ -8,6 +8,17 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- On TVs from 2020 on, a video played as it is that is resumed part way
+  starts at its place sooner: the TV's main player is told the place as it
+  opens the video, rather than moved there once it has.
+
+### Fixed
+
+- A TV that learned to avoid seeks in videos played as they are tries them
+  again after the server is updated, so they keep their own sound.
+
 ## [0.1.23] - 2026-12-12
 
 ### Added
@@ -16,12 +27,6 @@ describes how they are made.
   Settings → Profile → Language.
 - Pley is also in Korean (한국어), picked with the globe or under
   Settings → Profile → Language.
-
-### Changed
-
-- A video played as it is that is resumed part way starts at its place
-  sooner: the TV's main player is told the place as it opens the video,
-  rather than moved there once it has.
 
 ### Fixed
 

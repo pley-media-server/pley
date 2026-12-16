@@ -782,7 +782,9 @@ says its buffering is over or its time moves. Where it prepared at the beginning
 all the same, or wouldn't be told, the seek is made once it is prepared;
 when AVPlay took the place and then refuses that seek, the seek failed
 only if the file plays from the beginning. A stream isn't told a place: it
-seeks to it, as below. A file played as it is that AVPlay won't
+seeks to it, as below. Nor is a file on a set before 2020, which seeks once
+prepared: on Tizen 5, another app that tells AVPlay a place there is reported
+to lose every later seek in the file. A file played as it is that AVPlay won't
 seek in is seeked as a remux, a new session at the place; once AVPlay
 refused seeks in a kind of file (container and video codec) on two items,
 seeks in that kind skip AVPlay for 30 days

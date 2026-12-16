@@ -30,8 +30,26 @@ export const SEEK_REFUSALS_TRUSTED = 2;
  */
 export const SEEK_MEMORY_KEY = "pley.seekRefusals.3";
 export const RETIRED_SEEK_MEMORY_KEYS = ["pley.seekRefusals", "pley.seekRefusals.2"];
+/** The version of the server the refusals were met with (`forgetOlderServer`). */
+export const SEEK_MEMORY_SERVER_KEY = "pley.seekRefusals.server";
 /** What it learned is forgotten this long after: a firmware update or files made again may seek after all. */
 export const SEEK_MEMORY_MS = 30 * 24 * 3600_000;
+
+/**
+ * Drops the refusals met with another version of the server than `version`,
+ * which answers now. Whether a TV seeks in a file goes by how the server
+ * sends it too: older sets are known to refuse every seek in one whose HTTP
+ * header names are in lowercase, as servers once sent them
+ * (docs/TV_PLATFORMS.md).
+ */
+export function forgetOlderServer(
+  store: { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void },
+  version: string,
+): void {
+  if (store.get(SEEK_MEMORY_SERVER_KEY) === version) return;
+  store.remove(SEEK_MEMORY_KEY);
+  store.set(SEEK_MEMORY_SERVER_KEY, version);
+}
 
 /** "mkv/hevc": what a refusal is remembered by; `null` when the file doesn't say. */
 export function seekKind(file: MediaFile | null): string | null {

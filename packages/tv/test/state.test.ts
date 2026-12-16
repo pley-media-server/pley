@@ -287,6 +287,28 @@ describe("the player setting", () => {
     for (const key of RETIRED_SEEK_MEMORY_KEYS) expect(store.get(key)).toBeNull();
     expect(storedSeekMemory(store, SEEK_MEMORY_KEY).known("mkv/hevc")).toBe(true);
   });
+
+  it("forgets seek refusals once the server is another version, which may send files the TV seeks in", async () => {
+    vi.useRealTimers();
+    const store = memoryStore();
+    const known = () => storedSeekMemory(store, SEEK_MEMORY_KEY).known("mkv/hevc");
+    const learn = () => store.set(SEEK_MEMORY_KEY, JSON.stringify({ "mkv/hevc": { items: [1, 2], at: Date.now() } }));
+    /** The app opened on a server of `version`, once it has answered. */
+    const start = async (version: string) => {
+      const http = () => Promise.resolve({ status: 200, body: { name: "Den", version, language: "en" }, headers: {} });
+      const app = new AppState({ name: "tizen", clientId: "test", storage: store } as unknown as Platform, http as never);
+      app.use("http://a.local:7539");
+      await vi.waitFor(() => expect(app.serverLanguage.value).toBe("en"));
+    };
+    learn();
+    await start("0.1.27");
+    expect(known()).toBe(false);
+    learn();
+    await start("0.1.27");
+    expect(known()).toBe(true);
+    await start("0.1.28");
+    expect(known()).toBe(false);
+  });
 });
 
 describe("Live TV", () => {
