@@ -804,12 +804,12 @@ transcoder's first process makes the segment AVPlay asks for first. The
 seek then restarts it once at the place. Later sets seek to the place
 before they play, as the stream the server started there.
 
-Older sets decide from the first answer to a file whether it can be sought
-in, and find `Accept-Ranges`, `Content-Range` and `Content-Length` in it
-only written with those capitals (reported on Tizen 4.0 and 6.5). Sent in
-lowercase, the file plays, but every seek in it fails on both of the TV's
-players: AVPlay answers `InvalidStateError`, and `<video>` says it made the
-seek and plays on where it was. So the server writes header names with
+Older sets read a file's size from the first answer to it, and find it only
+in `Content-Length` or `Content-Range` written with those capitals (so on
+Samsung's Tizen 5.0 TV emulator, and reported on Tizen 4.0 and 6.5). With
+both in lowercase, the file plays, but every seek in it fails on both of the
+TV's players: AVPlay answers `InvalidStateError`, and `<video>` says it made
+the seek and plays on where it was. So the server writes header names with
 capitals (`apps/server/src/http.rs`), and a reverse proxy must keep them
 ([deploy/README.md](../deploy/README.md#apps-and-reverse-proxies)). What a
 TV learned of refused seeks is forgotten when the server's version changes

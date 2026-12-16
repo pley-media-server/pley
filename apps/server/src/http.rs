@@ -106,8 +106,8 @@ async fn serve_with<S>(
             let connection = hyper::server::conn::http1::Builder::new()
                 .timer(TokioTimer::new())
                 .header_read_timeout(header_timeout)
-                // `Accept-Ranges`, not `accept-ranges`: older Samsung TVs know only the first, and without it
-                // refuse every seek in a file (docs/TV_PLATFORMS.md).
+                // `Content-Length`, not `content-length`: older Samsung TVs read a file's size only from the
+                // first, and refuse every seek in a file whose size they don't know (docs/TV_PLATFORMS.md).
                 .title_case_headers(true)
                 .serve_connection(TokioIo::new(stream), service)
                 .with_upgrades();
