@@ -8,6 +8,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley plays the title, or tunes the Live TV channel, that a Roku deep
+  link names.
+
+### Changed
+
+- Needs Roku OS 15 or newer.
+
 ### Fixed
 
 - Videos whose only audio is 5.1 AAC play with sound, and their audio track

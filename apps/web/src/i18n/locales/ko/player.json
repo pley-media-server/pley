@@ -41,7 +41,6 @@
     "reachHint": "서버가 켜져 있는지, 이 기기가 같은 네트워크에 있는지 확인하세요.",
     "errorTitle": "재생 오류",
     "errors": {
-      "noHls": "이 브라우저에서는 HLS 스트림을 재생할 수 없습니다.",
       "failed": "재생하지 못했습니다({{details}}).",
       "cantPlay": "이 브라우저에서는 이 동영상을 재생할 수 없습니다.",
       "sameSpot": "이 브라우저에서는 이 동영상이 재생되지 않습니다. 매번 같은 지점에서 멈춥니다.",
@@ -183,12 +182,16 @@
     "stoppedElsewhere": "다른 기기에서 재생을 중지했습니다.",
     "stoppedByAdmin": "서버 관리자가 재생을 중지했습니다.",
     "failed": "재생하지 못했습니다",
-    "noHls": "이 브라우저에서는 HLS 스트림을 재생할 수 없습니다",
     "noSound": "소리가 출력되지 않습니다. 스피커나 헤드폰을 확인하세요"
   },
   "book": {
     "speed": "속도: {{rate}}",
     "back_other": "{{count}}초 뒤로",
     "forward_other": "{{count}}초 앞으로"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamer가 없습니다. 배포판의 GStreamer 플러그인을 설치하세요.",
+    "mse": "Media Source Extensions가 꺼져 있습니다. Firefox에서는 about:config에서 media.mediasource.enabled를 켜세요.",
+    "formats": "이 브라우저에서는 Pley 스트림을 재생할 수 없습니다. Firefox에서는 about:config에서 media.mediasource.mp4.enabled를 켜세요."
   }
 }

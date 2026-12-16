@@ -17,6 +17,12 @@ describes how they are made.
 - Pley is also in Korean (한국어), picked with the globe or under
   Settings → Profile → Language.
 
+### Changed
+
+- A video played as it is that is resumed part way starts at its place
+  sooner: the TV's main player is told the place as it opens the video,
+  rather than moved there once it has.
+
 ### Fixed
 
 - On TVs from before 2020, a video played as it is that is resumed part way,

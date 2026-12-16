@@ -88,7 +88,6 @@
     "stoppedElsewhere": "다른 기기에서 실시간 TV를 중지했습니다.",
     "channelStopped": "{{channel}} 채널이 중지되었습니다",
     "cantPlay": "이 브라우저에서는 실시간 TV를 재생할 수 없습니다",
-    "cantPlayHint": "HLS와 Media Source Extensions를 모두 지원하지 않습니다.",
     "tuning": "채널 맞추기",
     "tuningNow": "채널 맞추는 중…",
     "noChannel": "{{number}}번 채널이 없습니다",

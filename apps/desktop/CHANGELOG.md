@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Video plays on Linux: the .deb and .rpm packages install GStreamer's
+  plugins.
+
 ## [0.1.16] - 2026-12-12
 
 ### Added
