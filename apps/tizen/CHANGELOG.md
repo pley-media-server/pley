@@ -14,16 +14,17 @@ describes how they are made.
   starts at its place sooner: the TV's main player is told the place as it
   opens the video, rather than moved there once it has.
 - On 2019 TVs, a video that can't be played as it is keeps surround
-  sound (AC-3 5.1) instead of stereo.
+  sound (AC-3 5.1) instead of stereo. Settings → Audio can turn that off,
+  for a TV that plays such videos without sound.
 
 ### Fixed
 
 - A TV that learned to avoid seeks in videos or music played as they are
   tries them again after the server is updated, so they keep their own
   sound.
-
 - On TVs from before 2020, a short skip that the TV itself doesn't make in
   a video gets there.
+
 ## [0.1.23] - 2026-12-12
 
 ### Added

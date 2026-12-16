@@ -34,6 +34,8 @@ export interface Settings {
   passthroughTrueHd: boolean;
   /** Send DTS to the receiver as it is. */
   passthroughDts: boolean;
+  /** Surround sound in streams, on a TV that asks (`asksStreamSurround`): on until it is turned off. */
+  streamSurround: boolean;
   /** Which of the TV's players plays videos: picked for each (`auto`), or always AVPlay. */
   player: PlayerChoice;
   /** How dates are written, apart from the language: Automatic until one is picked. */
@@ -53,6 +55,7 @@ const DEFAULT_SETTINGS: Settings = {
   quality: "auto",
   passthroughTrueHd: false,
   passthroughDts: false,
+  streamSurround: true,
   player: "auto",
   dateFormat: "auto",
   timeFormat: "auto",
@@ -645,7 +648,7 @@ export class AppState {
   }
 
   updateSettings(patch: Partial<Settings>): void {
-    if ("passthroughTrueHd" in patch || "passthroughDts" in patch) this.capsPromise = null;
+    if ("passthroughTrueHd" in patch || "passthroughDts" in patch || "streamSurround" in patch) this.capsPromise = null;
     this.settings.value = { ...this.settings.value, ...patch };
     this.store.set(SETTINGS_KEY, JSON.stringify(this.settings.value));
     if ("quality" in patch) this.store.set(QUALITY_PICKED_KEY, "1");
@@ -1058,7 +1061,7 @@ export class AppState {
     if (fresh) this.capsPromise = null;
     if (!this.capsPromise) {
       const s = this.settings.value;
-      const asked = this.platform.probe({ truehd: s.passthroughTrueHd, dts: s.passthroughDts }).catch(() => null);
+      const asked = this.platform.probe({ truehd: s.passthroughTrueHd, dts: s.passthroughDts, streamSurround: s.streamSurround }).catch(() => null);
       this.capsPromise = asked;
       void asked.then((probe) => {
         if (this.capsPromise === asked) this.probed.value = probe;

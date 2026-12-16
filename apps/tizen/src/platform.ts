@@ -3,7 +3,7 @@ import { navigatorLanguages, t } from "pley-tv/i18n";
 import { regionOf } from "pley-tv/i18n/dates";
 import type { DeviceFacts, Platform, Probe } from "pley-tv/platform";
 import { standardKey, type Key } from "pley-tv/ui/keys";
-import { tierOf, tizenCaps } from "./caps";
+import { streamsAc3, tierOf, tizenCaps } from "./caps";
 import { VideoEngine } from "pley-tv/player/video-engine";
 import { AvplayEngine } from "./engine";
 import { SelectingEngine } from "./engine-select";
@@ -192,6 +192,7 @@ export function tizenPlatform(): Platform {
       }
     },
     asksBeforeExit: true,
+    asksStreamSurround: () => streamsAc3(getFacts()),
     exit() {
       try {
         tizen!.application.getCurrentApplication().exit();

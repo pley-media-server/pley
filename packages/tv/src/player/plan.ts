@@ -152,9 +152,9 @@ export function containerPlaysHere(file: MediaFile | null, caps: ClientCaps | nu
 /**
  * The capabilities a stream is asked for with: only the audio the player
  * plays in a stream's segments, when it says (`hls.audio`), so the server
- * converts the rest. `hls.audio_channels` bounds its AAC: with AC-3 or
- * E-AC-3 still to pick, the server makes surround in that, so the output's
- * own channels stand. The fields stay the player's own.
+ * converts the rest. `hls.audio_channels` bounds the AAC the server makes:
+ * with AC-3 or E-AC-3 still to pick, it makes surround in that, so the
+ * output's own channels stand. The fields stay the player's own.
  */
 export function streamingCaps(caps: ClientCaps): ClientCaps {
   const { audio, audio_channels: channels, ...hls } = caps.hls;

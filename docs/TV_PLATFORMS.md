@@ -697,7 +697,7 @@ and field reports:
 | Year | Tizen | Chromium | Beyond H.264 and HEVC Main 10 | Notes |
 |---|---|---|---|---|
 | 2018 | 4.0 | 56 | VP9 Profile 0 and 2 | Dolby audio from files only: silent in MPEG-TS segments |
-| 2019 | 5.0 | 63 | VP9; 8K HEVC on 8K sets | E-AC-3 from files only: silent in MPEG-TS segments, where AC-3 plays |
+| 2019 | 5.0 | 63 | VP9; 8K HEVC on 8K sets | E-AC-3 from files only: silent in MPEG-TS segments, where AC-3 is heard |
 | 2020 | 5.5 | 69 | AV1 | fMP4 in HLS |
 | 2021 | 6.0 | 76 | AV1 | Codec queries, HTTP status in player errors; the store's floor |
 | 2022 | 6.5 | 85 | AV1 | |
@@ -730,14 +730,19 @@ Pley's capability report (`apps/tizen/src/caps.ts`,
 [version 2](API.md#version-2)) comes from the model year (from the Tizen
 version), the panel (4K, 8K, HDR), codec queries on Tizen 6.0 and later,
 and the sound output. AC-3 and E-AC-3 are passed through when the TV's
-output is set to Dolby; TrueHD and DTS only when Settings → Playback asks.
+output is set to Dolby; TrueHD and DTS only when Settings → Audio asks.
 Before 2020, AVPlay plays AC-3 and E-AC-3 from a file but is silent on
-E-AC-3 in a stream's MPEG-TS segments. A 2019 set plays AC-3 there, and a
-2018 one isn't known to: the report's `hls.audio` and `hls.audio_channels`
-say what a stream's audio can be (AC-3 5.1 on 2019 sets, else AAC or MP3,
-in stereo), and every stream is asked for with only those
-(`streamingCaps`, `packages/tv/src/player/plan.ts`), so the server
-converts the rest. A stream the server chose for a file the app expected to
+E-AC-3 in a stream's MPEG-TS segments, and says nothing of it. AC-3 is
+heard there on a 2019 set and not known to be on a 2018 one: the report's
+`hls.audio` says what a stream's audio can be (AC-3, AAC or MP3 on 2019
+sets, AAC or MP3 on 2018 ones), and every stream is asked for with only
+those (`streamingCaps`, `packages/tv/src/player/plan.ts`), so the server
+converts the rest: on 2019 sets to AC-3 5.1, or AAC where the track has
+two channels at most; on 2018 ones to AAC in stereo
+(`hls.audio_channels`). Should a 2019 set be silent on AC-3 too, the app
+can't tell, so Settings → Audio has "Surround sound in converted videos"
+on these sets (`streamsAc3`): turned off, their streams are asked for as a
+2018 set's are. A stream the server chose for a file the app expected to
 play as it is is asked for again that way. (The native app needs Tizen 9,
 so it never plays on these sets.)
 
@@ -838,8 +843,9 @@ AVPlay, as before. On any set, a seek AVPlay refuses in a file `<video>`
 takes (and in HEVC up to 4K, in SDR, HDR10, HDR10+, HLG or Dolby Vision
 with a base layer, every profile but 5, as Jellyfin plays it there) plays
 the same address on `<video>` at the place before a remux, with the
-file's own audio: a remux on a set before 2020 has AAC stereo. No Samsung
-TV shows Dolby Vision, so both players show such a file's base layer.
+file's own audio, which a remux on a set before 2020 may have to convert.
+No Samsung TV shows Dolby Vision, so both players show such a file's base
+layer.
 One `<video>` can't open goes to the remux. What each player refuses is
 remembered apart; what a TV learned under rules since changed (before
 `<video>` took HDR files, and before a seek was asked again once the file
