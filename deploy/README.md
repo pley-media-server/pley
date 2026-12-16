@@ -277,9 +277,11 @@ an app used, the app refuses the server. So a reverse proxy must:
 - accept uploads of up to 25 MB (artwork);
 - keep the capitals in header names (`Content-Length`, `Content-Range`) in
   its HTTP/1.1 answers: older Samsung TVs can't seek in a file sent without
-  them. Caddy and nginx do; HTTP/2 has no capitals to keep. HAProxy writes
-  names in lowercase unless it is told each one's capitals
-  (`h1-case-adjust`, with `option h1-case-adjust-bogus-client`).
+  them, so a skip or a resume there becomes a stream, its sound often
+  converted. Caddy, nginx, Traefik and Apache do. HAProxy writes names in
+  lowercase unless it is told each one's capitals (`h1-case-adjust`, with
+  `option h1-case-adjust-bogus-client`), and so does Envoy unless its
+  `header_key_format` says otherwise.
 
 **Caddy** does all of it by default:
 
