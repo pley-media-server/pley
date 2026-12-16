@@ -835,6 +835,32 @@ describe("a stream that fails on a TV with a list of its own for a stream's audi
     c.close();
   });
 
+  it("doesn't say the audio failed once a track picked plays from the file", { timeout: 20_000 }, async () => {
+    // DTS, which this TV doesn't take, is made AC-3 in a stream; the other track is AC-3 in the file.
+    const f = file();
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec: s.index === 1 ? "dts" : "ac3", channels: 6 } : s));
+    let n = 0;
+    const w = world(item(f), (req) =>
+      req.audio_index === 2
+        ? info({ session_id: `s${++n}`, url: `/api/media/pley_mk_KEY${n}/file.mkv` })
+        : info({ session_id: `s${++n}`, method: "remux", hls: true, url: `/api/media/pley_mk_KEY${n}/master.m3u8`, audio_converted: true }),
+    );
+    w.env.caps = async () => SAMSUNG;
+    const c = new PlaybackController({ itemId: 70, audioIndex: 1 }, w.env, 0);
+    c.start();
+    await settle();
+    for (let i = 0; i < 2; i++) {
+      w.engine.listener?.error(vague);
+      await new Promise((r) => setTimeout(r, 2_200));
+    }
+    expect(c.state.value.note).toBe("This device couldn't play the original audio.");
+    c.selectAudio(2);
+    await settle();
+    expect(w.engine.prepared[w.engine.prepared.length - 1]).toMatchObject({ hls: false });
+    expect(c.state.value.note).toBeNull();
+    c.close();
+  });
+
   it("doesn't suspect AC-3 in a file played as it is", async () => {
     const f = file();
     f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec: "ac3", channels: 6 } : s));
