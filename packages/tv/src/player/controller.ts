@@ -964,7 +964,26 @@ export class PlaybackController {
 
   private recover(error: EngineError, info: PlaybackInfo): void {
     if (this.info !== info || this.closed || this.stopped) return;
-    this.act(this.recovery.decide(error, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(error, info)), false, error);
+    const why = this.suspectAc3(error, info);
+    this.act(this.recovery.decide(why, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(why, info)), false, error);
+  }
+
+  /**
+   * AVPlay's errors never say it was the audio. Where the TV has a list of
+   * its own for a stream's audio (`hls.audio`) with AC-3 in it, a stream
+   * that may carry AC-3 and fails without a reason is taken to fail for it:
+   * left out, the server makes AAC, the video untouched.
+   */
+  private suspectAc3(error: EngineError, info: PlaybackInfo): EngineError {
+    const sent = this.sentCaps;
+    if (error.kind !== "unsupported" || !error.vague || error.audio || !info.hls || !sent?.hls.audio) return error;
+    const carried = info.audio_converted === true || this.playingTrack(info)?.codec === "ac3";
+    return carried && audioListed("ac3", streamingCaps(sent)) ? { ...error, audio: true, audioCodec: "ac3" } : error;
+  }
+
+  /** The file's audio track that plays. */
+  private playingTrack(info: PlaybackInfo): MediaStream | null {
+    return audioStreams(this.file).filter((s) => s.index === this.playingTracks.audio)[0] ?? playingAudio(this.file, info);
   }
 
   /**
@@ -975,8 +994,7 @@ export class PlaybackController {
    */
   private failedAudioCodec(error: EngineError, info: PlaybackInfo): string | null {
     if (error.kind !== "unsupported" || !error.audio) return null;
-    const track = audioStreams(this.file).filter((s) => s.index === this.playingTracks.audio)[0] ?? playingAudio(this.file, info);
-    const codec = error.audioCodec ?? (info.audio_converted ? null : track?.codec ?? null);
+    const codec = error.audioCodec ?? (info.audio_converted ? null : this.playingTrack(info)?.codec ?? null);
     const sent = this.sentCaps;
     return codec && sent && audioListed(codec, sent) ? codec : null;
   }

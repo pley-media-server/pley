@@ -759,6 +759,50 @@ describe("a playback session", () => {
   });
 });
 
+describe("a stream that fails on a TV with a list of its own for a stream's audio", () => {
+  /** A 2019 Samsung: AC-3 and AAC in MPEG-TS segments, errors that never say what failed. */
+  const SAMSUNG: ClientCaps = { ...LG, hls: { master_playlist: true, segments: ["ts"], audio: ["ac3", "aac", "mp3"], audio_channels: 2 } };
+  const vague = { kind: "unsupported", audio: false, container: false, detail: "PLAYER_ERROR_NOT_SUPPORTED_FORMAT", vague: true } as const;
+
+  /** Fails every session with `vague` and says what each was asked with: its mode, whether AC-3 could be picked, its channels. */
+  async function asked(codec: string, converted: boolean, caps = SAMSUNG) {
+    const f = file();
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec } : s));
+    let n = 0;
+    const w = world(item(f), (req) => info({ session_id: `s${++n}`, method: req.mode === "transcode" ? "transcode" : "remux", hls: true, url: `/api/media/pley_mk_KEY${n}/master.m3u8`, audio_converted: converted }));
+    w.env.caps = async () => caps;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    for (let i = 0; i < 5 && c.state.value.phase.kind !== "error"; i++) {
+      w.engine.listener?.error(vague);
+      await new Promise((r) => setTimeout(r, 2_200));
+    }
+    expect(c.state.value.phase.kind).toBe("error");
+    c.close();
+    // A session asked for again at once, as a stream, counts as one.
+    return w.requests.filter((r) => r.caps.hls.audio === undefined).map((r) => [r.mode, r.caps.audio_codecs.indexOf("ac3") >= 0, r.caps.audio_channels]);
+  }
+
+  it("tries once more, then leaves AC-3 out, then converts the video", { timeout: 20_000 }, async () => {
+    const ladder = [
+      ["auto", true, LG.audio_channels],
+      ["auto", true, LG.audio_channels],
+      ["auto", false, 2],
+      ["transcode", false, 2],
+    ];
+    // E-AC-3 made into AC-3, and AC-3 copied.
+    expect(await asked("eac3", true)).toEqual(ladder);
+    expect(await asked("ac3", false)).toEqual(ladder);
+  });
+
+  it("doesn't suspect AC-3 in a stream that carries none, or on a TV that takes none there", { timeout: 20_000 }, async () => {
+    expect((await asked("aac", false)).map((r) => r[0])).toEqual(["auto", "auto", "transcode"]);
+    const aacOnly = { ...SAMSUNG, hls: { ...SAMSUNG.hls, audio: ["aac", "mp3"] } };
+    expect((await asked("eac3", true, aacOnly)).map((r) => r[0])).toEqual(["auto", "auto", "transcode"]);
+  });
+});
+
 describe("a seek the TV's player didn't make", () => {
   const shown = (w: ReturnType<typeof world>) => {
     w.engine.state = "ready";

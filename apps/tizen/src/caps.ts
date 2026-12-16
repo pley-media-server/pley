@@ -85,7 +85,7 @@ export function tizenCaps(f: TizenFacts, o: CapsOverrides = { truehd: false, dts
     picture_subtitles_sideload: true,
     // One size per stream (no `variants`): AVPlay may go black moving between sizes, as between streams (docs/QUALITY.md).
     // Before 2020, AVPlay plays E-AC-3 from a file but is silent on it in MPEG-TS segments. A 2019 set plays AC-3 there;
-    // a 2018 one isn't known to, so its streams are AAC. AAC stays stereo on both.
+    // a 2018 one isn't known to, so its streams are AAC. The AAC the server makes is stereo on both.
     hls:
       y >= 2020
         ? { master_playlist: true, segments: ["ts", "fmp4"] }
