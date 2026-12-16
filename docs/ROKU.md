@@ -455,6 +455,13 @@ say what they do.
   Accessibility → Captions style). The app never sets `captionStyle`,
   which would change them for the whole Roku.
 - Text subtitles go to the Video node as WebVTT.
+- **Multichannel audio** the Roku doesn't decode is converted by the
+  server. The app tells it the most channels each codec decodes
+  (`audio_decode_channels`, from `CanDecodeAudio` asked with `ChCnt`), and
+  AAC in stereo only, as Roku's media spec lists it: a Roku Ultra plays
+  5.1 AAC with no sound and no audio track, or closes the app. 5.1 AAC
+  becomes E-AC-3 5.1 with a receiver that takes it, else stereo AAC, the
+  video copied.
 - **PGS subtitles** are drawn by the app over the video
   (`components/lib/Pictures.brs`), so the file plays as it is and HDR stays
   HDR. The app reports `hdmv_pgs_subtitle` in `subtitle_codecs` with
