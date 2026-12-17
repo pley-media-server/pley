@@ -304,8 +304,8 @@ fn season_episode<'a>(
 
 /// Whether `name` is one TMDB makes up for an episode it has no name for in
 /// that language: the episode's number and a word or two, "Episode 3",
-/// "Épisode 3", "第 3 集", "3화". A title of more, or with punctuation, such as
-/// "Pilot (1)", is a real one.
+/// "Épisode 3", "第 3 集", "3화", or the number as an ordinal, "3. epizód". A
+/// title of more, or with punctuation, such as "Pilot (1)", is a real one.
 fn is_placeholder_name(name: &str, number: i64) -> bool {
     let number = number.to_string();
     let name = name.trim();
@@ -315,7 +315,8 @@ fn is_placeholder_name(name: &str, number: i64) -> bool {
     if !name.split(|c: char| !c.is_ascii_digit()).any(|digits| digits == number) {
         return false;
     }
-    let rest = name.replacen(&number, " ", 1);
+    let ordinal = format!("{number}.");
+    let rest = if name.contains(&ordinal) { name.replacen(&ordinal, " ", 1) } else { name.replacen(&number, " ", 1) };
     !rest.chars().any(|c| c.is_ascii_digit() || c.is_ascii_punctuation())
         && rest.split_whitespace().count() <= 2
         && rest.chars().filter(|c| !c.is_whitespace()).count() <= 12
@@ -1502,11 +1503,30 @@ mod tests {
 
     #[test]
     fn names_tmdb_makes_up_for_untranslated_episodes() {
-        for name in ["Episode 3", "Épisode 3", "Folge 3", "Odcinek 3", "Bölüm 3", "第 3 集", "第3話", "3화", "  ", ""]
-        {
+        for name in [
+            "Episode 3",
+            "Épisode 3",
+            "Folge 3",
+            "Odcinek 3",
+            "Bölüm 3",
+            "第 3 集",
+            "第3話",
+            "3화",
+            "3. epizód",
+            "3. Bölüm",
+            "  ",
+            "",
+        ] {
             assert!(is_placeholder_name(name, 3), "{name:?}");
         }
-        for name in ["Pilot (1)", "Episode 13", "Love on the Brain", "3 Days Later Than Planned", "Chapter Three"] {
+        for name in [
+            "Pilot (1)",
+            "Episode 13",
+            "Love on the Brain",
+            "3 Days Later Than Planned",
+            "Chapter Three",
+            "Episode 3.5",
+        ] {
             assert!(!is_placeholder_name(name, 3), "{name:?}");
         }
         assert!(!is_placeholder_name("Pilot (1)", 1), "punctuation makes it a title");
