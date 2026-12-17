@@ -22,6 +22,11 @@ describes how they are made.
   Settings → Metadata, in sections for movies and TV shows, music,
   audiobooks, intros and credits, and subtitles.
 
+### Fixed
+
+- Episodes TMDB hasn't translated into the metadata language yet show
+  their English title and summary, rather than "Épisode 3" and no summary.
+
 ## [0.1.28] - 2026-12-16
 
 ### Fixed

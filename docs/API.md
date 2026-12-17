@@ -5180,7 +5180,9 @@ interface Settings {
                                     // is Automatic (GET /api/server's date_format); "" (or "auto") = each device's own
   time_format: "" | "24" | "12";    // the same for the clock
   tmdb_api_key: string;             // "" = movies only from file names and local artwork
-  metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English)
+  metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English). Episodes TMDB hasn't
+                                    // translated into it take their summary, and their name for TMDB's
+                                    // made-up "Épisode 3", in English
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
                                     // age limits are chosen from; "" = metadata_language's country ("US" without one)
   tv_metadata: "auto" | "tmdb" | "tvdb" | "tvmaze"; // TV source. "auto" (default): TMDB if it has a key,
