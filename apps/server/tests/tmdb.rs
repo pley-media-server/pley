@@ -2,7 +2,7 @@
 //! like TMDB's API for a handful of titles. Nothing leaves the machine: the
 //! answers name no pictures except the one a test stores beforehand.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

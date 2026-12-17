@@ -2440,7 +2440,7 @@ server's answers:
 
 ```sh
 PLEY_UPDATE_CAPS_FIXTURES=1 swift test --package-path apps/apple/PleyKit --filter RecordedDevicesTests
-cargo test -p pley-server --test playback_apple
+cargo test -p pley-server --test integration playback_apple::
 ```
 
 The recorded probes follow Apple's published specifications; a device's

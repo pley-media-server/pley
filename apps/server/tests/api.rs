@@ -2,7 +2,7 @@
 //! directory. No transcoder is started, so scanned files stay unprobed (the
 //! server must still list, browse, search and direct-play them).
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

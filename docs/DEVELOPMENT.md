@@ -74,7 +74,7 @@ Then follow [First start](CONFIGURATION.md#first-start).
 | `bun run dev` | The web app with hot reload on `http://localhost:5173`, proxying `/api` to the server on port 7539. Debug builds of the server read `apps/web/dist` from disk, so `bun run build` shows up without recompiling |
 | `bun install --frozen-lockfile` | Installs exactly what `bun.lock` holds, as CI and the Docker build do |
 | `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs; [`cargo nextest run --workspace`](https://nexte.st) runs them as CI does, every test program at once |
-| `cargo test -p pley-server --test providers -- --ignored` | Also checks the real TVmaze and MusicBrainz (and TheTVDB with `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
+| `cargo test -p pley-server --test integration providers:: -- --ignored` | Also checks the real TVmaze and MusicBrainz (and TheTVDB with `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
 | `cargo clippy --workspace --all-targets`, `cargo fmt --all` | Lint and format the Rust code |
 | `scripts/check-licenses.ps1` | Checks that no copyleft-only crate is in the server, the transcoder or the LG app ([LICENSING.md](../LICENSING.md)) |
 | `bun run check` | The web app's and desktop app's type check, ESLint and tests (Vitest) |
@@ -96,6 +96,16 @@ files are still open when a test's `TempDir` is dropped, so its folder would
 stay behind in the temporary folder; these are removed once the test's
 thread ends. The LG app's tests do the same with
 `pley_core::device::scratch_dir()`, which `FakeDevice::new` uses too.
+
+The server's integration tests are one test program, `integration`
+(`apps/server/tests/main.rs`), with each file of `apps/server/tests` a module
+of it: a program of their own each would link the whole server again, about
+120 MB of disk apiece. A new file goes in `tests/main.rs`'s list, which a
+test checks. `cargo test -p pley-server --test integration live_tv::` runs the
+tests whose names contain `live_tv::`, here one file's (`api::` also matches
+`plex_api::`). `lifecycle.rs`, `logging.rs` and `shutdown.rs` are programs of
+their own, as they change what their whole process shares: the servers that
+`lifecycle.rs` starts keep Ctrl+C and SIGTERM from ending it.
 
 `apps/server/clippy.toml` and `apps/transcoder/clippy.toml` name what the
 server and the transcoder mustn't call themselves, and why: an HTTP client

@@ -3,7 +3,7 @@
 //! edits and Fix Match win over them. TMDB and TVmaze are a local stand-in
 //! that answers for a handful of titles; nothing leaves the machine.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

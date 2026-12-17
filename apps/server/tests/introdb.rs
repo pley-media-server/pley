@@ -2,7 +2,7 @@
 //! detection"): what Pley's own detection leaves an episode without, asked of
 //! a local stand-in that answers like the API. Nothing leaves the machine.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;

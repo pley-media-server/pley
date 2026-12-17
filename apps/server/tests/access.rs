@@ -3,7 +3,7 @@
 //! API and of the Jellyfin-compatible API, and never show up in lists, hubs,
 //! search or history.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
