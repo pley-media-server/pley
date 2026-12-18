@@ -51,6 +51,7 @@
     "unavailable": "利用不可",
     "fromStart": "最初から再生",
     "version": "バージョン",
+    "versionDefault": "{{label}}（デフォルト）",
     "audio": "音声",
     "subtitles": "字幕",
     "subtitlesOff": "オフ",
@@ -99,7 +100,8 @@
       "thumb": "サムネイルを選択…",
       "poster": "ポスターを選択…",
       "cover": "カバーを選択…",
-      "backdrop": "背景を選択…"
+      "backdrop": "背景を選択…",
+      "version": "デフォルトのバージョン…"
     },
     "details": {
       "title": "詳細を編集",
@@ -147,6 +149,12 @@
       "noBookMatches": "一致するものがありません。別のタイトルを試すか、著者を外すか、本のASINを入力してください。",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "デフォルトのバージョン",
+      "hint": "自分でバージョンを選んでいない人には、このバージョンが再生されます。",
+      "automatic": "自動",
+      "automaticHint": "最も高い解像度"
     },
     "artwork": {
       "titles": {

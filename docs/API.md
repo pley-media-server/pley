@@ -323,7 +323,12 @@ interface ItemDetail extends ItemSummary {
                                     // after Fix Match
   nfo_fields: string[];             // fields the item's NFO file sets, named as locked_fields are, and "rating"
   labels?: string[];                // administrators only (not apps): the item's labels
-  files: MediaFile[];               // empty for containers (show, season, artist, album)
+  files: MediaFile[];               // empty for containers (show, season, artist, album); a movie's
+                                    // default version first, then the tallest first (Versions)
+  default_file_id?: number;         // movies: the version an administrator made the default (files[0]);
+                                    // absent when the tallest is
+  picked_file_id?: number;          // the version this user last picked, which their item page and a
+                                    // play without file_id start with; absent without one
   markers: Marker[];                // intro and credits (Skip Intro, Skip Credits)
   extras: ItemSummary[];            // movies and shows: trailers first, then other bonus material (kind "extra")
   cast: Credit[];                   // actors in billing order; episodes: guest stars; seasons: the show's
@@ -1830,6 +1835,8 @@ user's watch state and their access are unchanged.
 | POST | `/api/items/{id}/unwatched` | `play` | `204` |
 | PUT | `/api/items/{id}/rating` | `play` | `{ rating: number \| null }` → `204`: the user's own rating (`user_state.rating`); `400` outside 0-10 |
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
+| PUT | `/api/items/{id}/version` | `play` | `{ file_id: number \| null }` → `204`: remembers the version of a movie, an episode or an extra the user picked; `null`, or the default, forgets it (Versions) |
+| PUT | `/api/items/{id}/default-version` | `admin` | Movies: `{ file_id: number \| null }` → `204`: the version that plays for everyone who hasn't picked one; `null`: the tallest |
 | PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
 | GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
 | POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
@@ -1885,7 +1892,8 @@ user's watch state and their access are unchanged.
 - **`streams`** remembers the choice for the whole show (episodes) or the
   movie, as language, title and forced flag, so every episode starts with
   its own matching tracks.
-  - `file_id` defaults to the item's first file.
+  - `file_id` defaults to the version that plays for the user
+    ([Versions](#versions)).
   - `subtitle_index` `null` or left out: off.
   - `audio_index` left out keeps the audio chosen before (only subtitles
     were picked); `null` remembers none, so each play chooses as for a
@@ -2540,7 +2548,8 @@ one of an audiobook library is refused (`400`).
 ```ts
 {
   item_id: Id;
-  file_id?: Id;                   // default: the item's first file
+  file_id?: Id;                   // default: the version the user picked last, else the first
+                                  // ([Versions](#versions))
   audio_index?: number | null;    // ffprobe stream index; left out: the server picks (below).
                                   // Players name one only when the person picked it
   subtitle_index?: number | null; // only for picture subtitles to burn in (forces a transcode);
@@ -2699,6 +2708,30 @@ paused, and with `state: "stopped"` when closing, then
 - A downloaded file played as it is reports without a session. Reports made
   while the server was out of reach are sent once it is back, each with its
   `age_ms`.
+
+### Versions
+
+A title's files are its versions: a 4K and a 1080p copy, or a theatrical
+cut and a director's cut (`edition`). `files` lists them tallest first,
+then in the order they were scanned, except that a movie's default
+version, which an administrator chooses (`PUT
+/api/items/{id}/default-version`, in the web app's Default version…),
+comes first for everyone: `default_file_id` names it.
+
+Each user's pick of a version in an item page's Version menu is
+remembered too (`PUT /api/items/{id}/version`), per movie, episode or
+extra, as track choices are: `picked_file_id` names it, and a play request
+without `file_id` plays it. Picking the default again forgets it, so the
+user follows the default from then on. A default or a pick names its
+file, and the file's edition and height: when the file is replaced (a
+better copy downloaded under another name), the version of the same
+edition and height takes its place, else the tallest of the same edition.
+
+Apps that choose the version that plays best on the device keep the
+preference as the cut: without a version picked on the page, the user's
+pick, else the default, plays when it plays as it is and is no taller
+than the screen; otherwise the device's best of the versions of the same
+edition plays.
 
 ### The audio track
 

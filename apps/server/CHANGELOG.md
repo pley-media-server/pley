@@ -16,6 +16,9 @@ describes how they are made.
 - Search finds words however their letters are written: "coeur" finds
   "Cœur", "strasse" finds "Straße", "kadin" finds "Kadın", and "spec" finds
   "ＳＰＥＣ".
+- An administrator can choose which version of a movie plays by default,
+  in its page's More menu → Default version…, and the version of a movie
+  or an episode you pick is remembered.
 
 ### Changed
 

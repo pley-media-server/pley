@@ -78,6 +78,7 @@
     "unavailable": "Niedostępne",
     "fromStart": "Od początku",
     "version": "Wersja",
+    "versionDefault": "{{label}} (domyślna)",
     "audio": "Dźwięk",
     "subtitles": "Napisy",
     "subtitlesOff": "Wyłączone",
@@ -138,7 +139,8 @@
       "thumb": "Wybierz miniaturę…",
       "poster": "Wybierz plakat…",
       "cover": "Wybierz okładkę…",
-      "backdrop": "Wybierz tło…"
+      "backdrop": "Wybierz tło…",
+      "version": "Domyślna wersja…"
     },
     "details": {
       "title": "Edytuj szczegóły",
@@ -186,6 +188,12 @@
       "noBookMatches": "Brak wyników. Spróbuj innego tytułu, bez autora albo numeru ASIN książki.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Domyślna wersja",
+      "hint": "Odtwarzana dla wszystkich, którzy sami nie wybrali wersji.",
+      "automatic": "Automatycznie",
+      "automaticHint": "Najwyższa rozdzielczość"
     },
     "artwork": {
       "titles": {

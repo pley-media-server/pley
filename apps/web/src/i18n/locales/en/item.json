@@ -60,6 +60,7 @@
     "unavailable": "Unavailable",
     "fromStart": "From start",
     "version": "Version",
+    "versionDefault": "{{label}} (default)",
     "audio": "Audio",
     "subtitles": "Subtitles",
     "subtitlesOff": "Off",
@@ -112,7 +113,8 @@
       "thumb": "Choose thumbnail…",
       "poster": "Choose poster…",
       "cover": "Choose cover…",
-      "backdrop": "Choose background…"
+      "backdrop": "Choose background…",
+      "version": "Default version…"
     },
     "details": {
       "title": "Edit details",
@@ -160,6 +162,12 @@
       "noBookMatches": "No matches. Try another title, no author, or the book’s ASIN.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Default version",
+      "hint": "Plays for everyone who hasn't picked a version themselves.",
+      "automatic": "Automatic",
+      "automaticHint": "The highest resolution"
     },
     "artwork": {
       "titles": {

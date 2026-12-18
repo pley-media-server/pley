@@ -257,3 +257,49 @@ describe("editing an audiobook", () => {
     await waitFor(() => expect(requests.find((r) => r.method === "PATCH")?.body).toEqual({ match: null }));
   });
 });
+
+describe("a movie's default version", () => {
+  const version = (id: number, edition: string | null, height: number) => ({
+    id,
+    path: `Alien (1979) ${id}.mkv`,
+    size: 0,
+    container: null,
+    duration_ms: null,
+    bitrate: null,
+    width: null,
+    height,
+    video_codec: null,
+    audio_codec: null,
+    streams: [],
+    edition,
+    selected_audio: null,
+    selected_subtitle: null,
+    chapters: [],
+  });
+  const theatrical = version(7, null, 1080);
+  const directors = version(8, "Director's Cut", 1080);
+  const files = [theatrical, directors];
+
+  it("is offered for a movie with several versions only", () => {
+    expect(editActions(movie({ files })).map((a) => a.dialog)).toContain("version");
+    expect(editActions(movie({ files: [theatrical] })).map((a) => a.dialog)).not.toContain("version");
+  });
+
+  it("is chosen among them, and Automatic lets the tallest be", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "PUT /api/items/5/default-version": () => undefined, "GET /api/items/5": () => movie({ files }) });
+    const { unmount } = renderWithProviders(<EditDialogs item={movie({ files })} dialog="version" onClose={() => {}} />);
+    expect(screen.getByRole("radio", { name: /Automatic/ })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: /Director's Cut/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ file_id: 8 }));
+    unmount();
+
+    const again = mockApi({ "PUT /api/items/5/default-version": () => undefined, "GET /api/items/5": () => movie({ files }) });
+    renderWithProviders(<EditDialogs item={movie({ files: [directors, theatrical], default_file_id: 8 })} dialog="version" onClose={() => {}} />);
+    expect(screen.getByRole("radio", { name: /Director's Cut/ })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: /Automatic/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(again.find((r) => r.method === "PUT")?.body).toEqual({ file_id: null }));
+  });
+});

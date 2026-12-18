@@ -51,6 +51,7 @@
     "unavailable": "不可用",
     "fromStart": "從頭開始",
     "version": "版本",
+    "versionDefault": "{{label}}（預設）",
     "audio": "音訊",
     "subtitles": "字幕",
     "subtitlesOff": "關閉",
@@ -99,7 +100,8 @@
       "thumb": "選擇縮圖…",
       "poster": "選擇海報…",
       "cover": "選擇封面…",
-      "backdrop": "選擇背景圖…"
+      "backdrop": "選擇背景圖…",
+      "version": "預設版本…"
     },
     "details": {
       "title": "編輯詳情",
@@ -147,6 +149,12 @@
       "noBookMatches": "沒有相符的結果。試試其他標題、不填作者，或書的 ASIN。",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "預設版本",
+      "hint": "未自行選擇版本的人都會播放此版本。",
+      "automatic": "自動",
+      "automaticHint": "最高解析度"
     },
     "artwork": {
       "titles": {

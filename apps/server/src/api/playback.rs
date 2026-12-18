@@ -207,7 +207,14 @@ pub async fn start(
     let files = catalog::files_for_item(&state.db, row.id).await?;
     let file = match req.file_id {
         Some(id) => files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"))?,
-        None => files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"))?,
+        // The version the user picked last, else the default.
+        None => {
+            let playing = crate::versions::playing(&state.db, user.id, row.id, &files, row.kind == "movie").await?;
+            files
+                .into_iter()
+                .find(|f| Some(f.id) == playing)
+                .ok_or_else(|| AppError::not_found("this item has no media file"))?
+        }
     };
     // Background work (seek previews, intro detection) keeps off the disk
     // and the network from here on: creating a transcode reads the file too,
@@ -885,7 +892,14 @@ pub async fn convert(
     let files = catalog::files_for_item(&state.db, row.id).await?;
     let file = match req.file_id {
         Some(id) => files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"))?,
-        None => files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"))?,
+        // The version the user picked last, else the default.
+        None => {
+            let playing = crate::versions::playing(&state.db, user.id, row.id, &files, row.kind == "movie").await?;
+            files
+                .into_iter()
+                .find(|f| Some(f.id) == playing)
+                .ok_or_else(|| AppError::not_found("this item has no media file"))?
+        }
     };
     let file = crate::strm::ready(&state, file).await?;
     let info = file.media_info();
