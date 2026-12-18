@@ -27,23 +27,35 @@ public static class PlaybackPlan
         "subrip", "ass", "ssa", "webvtt", "hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "mov_text",
     };
 
-    /// <summary>The file to play: the one asked for, else the one that plays best here, else the first.</summary>
+    /// <summary>
+    /// The version a profile prefers: the one it picked last, else the movie's default; null when
+    /// neither is one of the item's files.
+    /// </summary>
+    public static MediaFile? Preferred(ItemDetail item) =>
+        (item.PickedFileId ?? item.DefaultFileId) is long id ? item.Files.FirstOrDefault(f => f.Id == id) : null;
+
+    /// <summary>
+    /// The file to play: the one asked for; else the one that plays best here, of the preferred
+    /// version's cut when there is one (<see cref="CapsPolicy.BestFile"/>); else, while the TV's
+    /// capabilities aren't known, the preferred one, else the first.
+    /// </summary>
     public static MediaFile? File(ItemDetail item, long? requested, ClientCaps? caps)
     {
         if (requested is long id && item.Files.FirstOrDefault(f => f.Id == id) is { } asked) return asked;
+        var preferred = Preferred(item);
         MediaFile? best = null;
         if (caps != null)
         {
             try
             {
-                best = CapsPolicy.BestFile(item, caps);
+                best = CapsPolicy.BestFile(item, caps, preferred);
             }
             catch (Exception)
             {
-                // A report the policy can't read: the first file, as without one.
+                // A report the policy can't read: as without one.
             }
         }
-        return best ?? item.Files.FirstOrDefault();
+        return best ?? preferred ?? item.Files.FirstOrDefault();
     }
 
     /// <summary>Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too).</summary>

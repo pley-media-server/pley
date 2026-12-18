@@ -15,6 +15,7 @@ import {
   playingAudio,
   withoutAudio,
   withTracks,
+  withVersion,
   type Choices,
   type PlayRequest,
 } from "../../src/player/plan";
@@ -161,6 +162,14 @@ describe("the audio to start with", () => {
   it("is, once the session starts, the one the server says plays", () => {
     expect(playingAudio(remux(), info({ audio_index: 3 }))?.index).toBe(3);
     expect(playingAudio(remux(), info({ audio_index: null }))?.index).toBe(1);
+  });
+});
+
+describe("a version picked on the title's page", () => {
+  it("is the one played without a pick, until the first, the default, is picked again", () => {
+    const two = { ...item(file()), files: [file(), file({ id: 8 })] };
+    expect(withVersion(two, 8).picked_file_id).toBe(8);
+    expect(withVersion({ ...two, picked_file_id: 8 }, 7).picked_file_id).toBeUndefined();
   });
 });
 
