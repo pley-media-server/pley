@@ -173,9 +173,13 @@ shown checked, and its episodes at the right.
 - **Audio and subtitles** (a movie or an episode with several files, or
   whose file has two audio tracks or more, or subtitles):
   - Version, for several files: one line each ("Director's Cut · 4K ·
-    HEVC · DV P8.1 · TrueHD Atmos 7.1 · 62.0 GB"). Play plays the one
-    chosen (`file_id` in `POST /api/playback`), with the tracks the server
-    picks; it isn't saved, as on the other apps.
+    HEVC · DV P8.1 · TrueHD Atmos 7.1 · 62.0 GB"), the movie's default
+    version tagged Default at its right. Play plays the one chosen
+    (`file_id` in `POST /api/playback`), with the tracks the server picks.
+    The pick is saved (`PUT /api/items/{id}/version`), as on the other
+    apps: until another is picked, the page shows it and Play, here or
+    on Home, plays it (`picked_file_id`), else the first file, the
+    default.
   - Audio, Automatic first, named by the language the profile's defaults
     pick ("Automatic (English)"), then the file's tracks ("French (AC3
     5.1)"); Subtitles, Off first, then the file's ("English – SDH (SRT)").
@@ -730,7 +734,8 @@ remote sends plays as the Roku's own Play would, in place of what plays:
   its page's Play starts it, with the audio and subtitles picked on the
   remote's page in place of the profile's choices for that play (asked
   for with the play request's `audio_index`, shown as the menu's pick, and
-  not saved), where its first file has them; a show or a season its next
+  not saved), where the file it plays (the version picked last, else its
+  first) has them; a show or a season its next
   episode;
 - an album or an artist as the music's queue, in order or shuffled, with
   Now Playing; a track its album from it, from the place sent;

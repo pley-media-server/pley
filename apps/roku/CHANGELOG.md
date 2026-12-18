@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Changed
 
+- The version of a movie or an episode you pick is remembered, and a
+  movie's default version is marked in the Version list and plays first.
 - Search puts the row with the title you typed first, before titles found by
   their summary.
 

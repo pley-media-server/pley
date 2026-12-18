@@ -389,7 +389,8 @@ it (`casting.py`):
   - a movie or an episode from where it was sent, else where Play starts
     it (its resume point), with the audio and subtitles picked on the
     remote's page in place of the account's choice for that play, where
-    the file it plays (its first) has them: the audio is asked for with
+    the file it plays (the version picked last in another app, else its
+    first) has them: the audio is asked for with
     the play request's `audio_index`, the subtitles shown as the account's
     choice would be, and neither is saved. A track of another version
     leaves the account's choice. Played again (another quality,

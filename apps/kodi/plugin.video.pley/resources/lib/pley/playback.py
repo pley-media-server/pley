@@ -99,7 +99,7 @@ def prepare(
     }
     request.update(remote.device())
     if (given or {}).get("audio") is not None:
-        # A cast's audio, of the first file, which plays when none is named.
+        # A cast's audio, of the file that plays when none is named.
         request["audio_index"] = given["audio"]
     # The account's subtitles (or a cast's), when they are pictures Kodi
     # can't be given as a file (VobSub, DVB): drawn onto the video if the

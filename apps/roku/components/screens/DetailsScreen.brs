@@ -66,10 +66,11 @@ sub init()
     m.panelKind = ""
     m.panelBack = ""
     m.panelValues = []
-    ' Audio and subtitles' entries, in order; the version chosen (its file's
-    ' id, invalid for the first), which isn't saved, as on the other apps;
-    ' the audio picked on this page (-1 Automatic, -2 none), which subtitles
-    ' picked after are saved with.
+    ' Audio and subtitles' entries, in order; the version chosen on this
+    ' page (its file's id; invalid for the one picked last, else the
+    ' first), which the server remembers for the next time; the audio
+    ' picked on this page (-1 Automatic, -2 none), which subtitles picked
+    ' after are saved with.
     m.trackKinds = []
     m.fileId = invalid
     m.audioPick = -2
@@ -751,11 +752,14 @@ sub showMenu(kind as string, title as string, labels as object)
 end sub
 
 ' The choices of a menu's entry, the current one checked and focused; Back
-' goes to the menu named back ("" closes the panel).
-sub showChoices(kind as string, title as string, labels as object, values as object, current as integer, back as string)
+' goes to the menu named back ("" closes the panel). tags: a muted word at
+' the end of each row ("" for none), as the default version's "Default".
+sub showChoices(kind as string, title as string, labels as object, values as object, current as integer, back as string, tags = invalid as dynamic)
     items = []
     for i = 0 to labels.Count() - 1
-        items.Push({ title: labels[i], checked: i = current })
+        item = { title: labels[i], checked: i = current }
+        if tags <> invalid and i < tags.Count() and tags[i] <> "" then item.value = tags[i]
+        items.Push(item)
     end for
     m.panelKind = kind
     m.panelBack = back
@@ -891,7 +895,8 @@ end sub
 
 ' --- Audio and subtitles ---
 
-' The file Play plays: the version chosen, else the first.
+' The file Play plays: the version chosen, else the one picked last, else
+' the first.
 function playingFile() as dynamic
     return contentFile(m.item, m.fileId)
 end function
@@ -927,7 +932,7 @@ end sub
 sub openTrackChoices(kind as string, back as string)
     if kind = "version"
         versions = mediaVersions(m.item, m.fileId)
-        showChoices("version", t("titles.page.version"), versions.labels, versions.values, versions.current, back)
+        showChoices("version", t("titles.page.version"), versions.labels, versions.values, versions.current, back, versions.tags)
         return
     end if
     tracks = mediaTracks(playingFile())
@@ -958,10 +963,18 @@ sub pickTrack(kind as string, index as integer)
 end sub
 
 ' Play plays the version chosen (file_id in POST /api/playback), its
-' tracks as the server picks them; it isn't saved, as on the other apps.
+' tracks as the server picks them. PUT /api/items/{id}/version remembers
+' it, as on the other apps, so the title plays it next time; the page
+' keeps showing it whatever the answer.
 sub chooseVersion(fileId as dynamic)
     m.fileId = fileId
     m.audioPick = -2
+    if m.item <> invalid then uiRequest({ method: "PUT", path: "/api/items/" + urlValue(m.item.id) + "/version", json: { file_id: fileId } }, "onVersionSaved")
+end sub
+
+sub onVersionSaved(event as object)
+    answer = event.getData()
+    if not answer.ok and not uiFailed(answer) then uiMessage(t("common.states.failed"), [answer.message])
 end sub
 
 sub onTracksSaved(event as object)

@@ -571,8 +571,9 @@ sub requestPlayback(choice as string, ceilingKbps as float)
         drawn = []
         spec.picturesOff = true
     end if
-    ' The version chosen on the title's page; a title played next has none
-    ' of its files, so it plays its first (the server's default too).
+    ' The version chosen on the title's page, else the one the person
+    ' picked last, else the first; a title played next has none of its
+    ' files, so the server plays the same.
     file = contentFile(m.item, m.top.params.fileId)
     if file <> invalid
         spec.fileId = httpNumber(file.id, 0)

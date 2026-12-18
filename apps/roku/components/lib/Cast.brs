@@ -137,7 +137,8 @@ end function
 ' The tracks a cast named for a movie or an episode (audioIndex,
 ' subtitleIndex: stream indexes, -1 for subtitles off, -2 not named), as
 ' the player plays them for this play, in place of the user's choices:
-' where the file it plays (the item's first, as for any cast) has them; a
+' where the file it plays (the version picked last, else the item's
+' first, as for any cast) has them; a
 ' track it doesn't have (one of another version) leaves the choice to
 ' them. They go in that file's choice (selected_subtitle, selected_audio)
 ' of item, the details the player is given, which it shows and ticks them

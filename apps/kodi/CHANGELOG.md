@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Changed
 
+- A movie plays the version you picked last in another app, else its
+  default version.
 - Search puts the row with the title you typed first, before titles found by
   their summary.
 
