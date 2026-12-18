@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -6,8 +7,9 @@ import SwiftUI
 /// (without one, its title's gradient with Pley's mark and its library's
 /// glyph, the caption naming it), and below it a caption of one or two
 /// lines. Over the picture, the progress while in progress, a check once
-/// watched, or a show's unwatched episodes, and the shh mark of a show
-/// whose spoilers are hidden. One element for VoiceOver
+/// watched, or a show's unwatched episodes, its file's quality badges
+/// where the listing asks for them ("4K", "DV"), and beside them the shh
+/// mark of a show whose spoilers are hidden. One element for VoiceOver
 /// ("Arrival, 2016", "watched"). A long press on Select opens its title's
 /// actions, and Play/Pause plays it; a mark made there shows at once.
 struct ArtworkTile: View {
@@ -47,7 +49,7 @@ struct ArtworkTile: View {
             Button(action: open) {
                 picture
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .focused($hasFocus)
             .modifier(RowFocus(focus: rowFocus, id: tile.id))
             .onChange(of: hasFocus) { _, now in if now { focused?() } }
@@ -71,8 +73,16 @@ struct ArtworkTile: View {
             }
             .overlay(alignment: .topTrailing) { badge }
             .overlay(alignment: .bottomLeading) {
-                if tile.spoilersHidden {
-                    spoilersMark
+                // The badges, then the shh mark beside them, as the web has them.
+                if !tile.badges.isEmpty || tile.spoilersHidden {
+                    HStack(spacing: 8) {
+                        QualityBadges(badges: tile.badges)
+                        if tile.spoilersHidden {
+                            spoilersMark
+                        }
+                    }
+                    .padding(.leading, 10)
+                    .padding(.bottom, 16)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
@@ -97,8 +107,8 @@ struct ArtworkTile: View {
         }
     }
 
-    /// A show whose spoilers are hidden: the shh mark alone in a tag, white
-    /// on a dark fill, where the web puts its quality tags, clear of the
+    /// A show whose spoilers are hidden: the shh mark in a tag, white on a
+    /// dark fill, after the quality badges as on the web, clear of the
     /// progress bar. VoiceOver hears "Spoilers hidden" in the tile's value.
     private var spoilersMark: some View {
         ShushIcon(size: 24, weight: 2.25)
@@ -106,8 +116,6 @@ struct ArtworkTile: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 6))
-            .padding(.leading, 10)
-            .padding(.bottom, 14)
     }
 
     private var caption: some View {
@@ -118,9 +126,32 @@ struct ArtworkTile: View {
             if !tile.subtitle.isEmpty {
                 Text(tile.subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(1)
             }
+        }
+    }
+}
+
+/// A file's quality ("4K", "DV") at the foot of its picture: white on
+/// black, as over any picture, whatever the theme.
+private struct QualityBadges: View {
+    let badges: [String]
+
+    var body: some View {
+        if !badges.isEmpty {
+            HStack(spacing: 8) {
+                ForEach(badges, id: \.self) { badge in
+                    Text(verbatim: badge)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
+            // The tile's label reads them.
+            .accessibilityHidden(true)
         }
     }
 }
@@ -155,12 +186,14 @@ struct PlaceholderTile: View {
 /// How much has been played, along a picture's bottom edge.
 struct ProgressBar: View {
     let fraction: Double
+    /// The theme, whose accent the played part is in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Rectangle().fill(.black.opacity(0.45))
-                Rectangle().fill(Color.accentColor)
+                Rectangle().fill(palette[.accent])
                     .frame(width: geometry.size.width * min(1, max(0, fraction)))
             }
         }

@@ -1,13 +1,16 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
 /// One tile: its picture in its shape (without one, its title's gradient
 /// with Pley's mark and its library's glyph, the caption naming it), a
 /// caption of one or two lines, and over the picture the progress while in
-/// progress, a check once watched, or a show's unwatched episodes, and the
-/// shh mark of a show whose spoilers are hidden. One element for VoiceOver
-/// ("Arrival, 2016", "watched", "Opens its page").
+/// progress, a check once watched, or a show's unwatched episodes, its
+/// file's quality badges where the listing asks for them ("4K", "DV"), and
+/// beside them the shh mark of a show whose spoilers are hidden, as on the
+/// web. One element for VoiceOver ("Arrival, 2016", "watched", "Opens its
+/// page").
 /// The pointer lifts it on iPad; on the Mac, hovering grows it a little, or
 /// outlines it under Reduce Motion, and shows a play button over a video's
 /// picture. On the Mac, Return opens the tile with the focus and ⌘↩ plays
@@ -24,6 +27,8 @@ struct ArtworkTile: View {
     let open: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
     @State private var hovering = false
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -111,8 +116,16 @@ struct ArtworkTile: View {
             }
             .overlay(alignment: .topTrailing) { badge }
             .overlay(alignment: .bottomLeading) {
-                if tile.spoilersHidden {
-                    spoilersMark
+                // The badges, then the shh mark beside them, as the web has them.
+                if !tile.badges.isEmpty || tile.spoilersHidden {
+                    HStack(spacing: 4) {
+                        QualityBadges(badges: tile.badges)
+                        if tile.spoilersHidden {
+                            spoilersMark
+                        }
+                    }
+                    .padding(.leading, 6)
+                    .padding(.bottom, 8)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
@@ -127,7 +140,7 @@ struct ArtworkTile: View {
         if tile.unwatched > 0 {
             Text(verbatim: "\(tile.unwatched)")
                 .font(.caption2.bold().monospacedDigit())
-                .foregroundStyle(.white)
+                .foregroundStyle(palette[.accentFg])
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(Color.accentColor, in: Capsule())
@@ -135,14 +148,14 @@ struct ArtworkTile: View {
         } else if tile.watched {
             Image(systemName: "checkmark.circle.fill")
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, Color.accentColor)
+                .foregroundStyle(palette[.accentFg], Color.accentColor)
                 .font(.body)
                 .padding(6)
         }
     }
 
-    /// A show whose spoilers are hidden: the shh mark alone in a tag, white
-    /// on black, where the web puts its quality tags, clear of the progress
+    /// A show whose spoilers are hidden: the shh mark in a tag, white on
+    /// black, after the quality badges as on the web, clear of the progress
     /// bar; on the Mac, hovering it names it, as the web's does. VoiceOver
     /// hears "Spoilers hidden" in the tile's value.
     private var spoilersMark: some View {
@@ -154,8 +167,6 @@ struct ArtworkTile: View {
             #if os(macOS)
             .help(Words.spoilersHidden)
             #endif
-            .padding(.leading, 6)
-            .padding(.bottom, 8)
     }
 
     private var caption: some View {
@@ -166,11 +177,34 @@ struct ArtworkTile: View {
             if !tile.subtitle.isEmpty {
                 Text(tile.subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A file's quality ("4K", "DV") at the foot of its picture: white on
+/// black, as over any picture, whatever the theme.
+private struct QualityBadges: View {
+    let badges: [String]
+
+    var body: some View {
+        if !badges.isEmpty {
+            HStack(spacing: 4) {
+                ForEach(badges, id: \.self) { badge in
+                    Text(verbatim: badge)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 3))
+                }
+            }
+            // The tile's label reads them.
+            .accessibilityHidden(true)
+        }
     }
 }
 

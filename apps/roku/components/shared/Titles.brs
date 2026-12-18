@@ -160,7 +160,8 @@ sub uiPatchTiles(content as dynamic, change as object)
             fields.positionMs = 0
             fields.progress = 0.0
             if action = "played"
-                fields.watched = change.watched
+                ' A rewatch stopped part way stays watched, with its place.
+                fields.watched = change.watched or fields.watched = true
                 if not change.watched
                     fields.positionMs = change.positionMs
                     fields.progress = fmtProgress(change.positionMs, change.durationMs)

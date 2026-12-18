@@ -143,6 +143,8 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
     /// Kind `extra` only: `trailer`, `featurette`…
     public var extraType: String?
     public var media: MediaSummary?
+    /// An audiobook's writers, for the line under its cover.
+    public var authors: [String]?
     /// What it is about is hidden: a show labeled `no-spoilers` and its
     /// seasons and episodes, a movie with the label, or an episode or movie
     /// new enough for the server's spoiler settings. The server has already
@@ -189,6 +191,7 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
         releaseDate = try c.decodeIfPresent(String.self, forKey: .releaseDate)
         extraType = try c.decodeIfPresent(String.self, forKey: .extraType)
         media = try c.decodeIfPresent(MediaSummary.self, forKey: .media)
+        authors = try c.decodeIfPresent([String].self, forKey: .authors)
         spoilersHidden = try c.value(.spoilersHidden, or: false)
     }
 }

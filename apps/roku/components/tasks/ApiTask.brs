@@ -18,6 +18,9 @@ sub apiRun()
     m.clock = CreateObject("roTimespan")
     m.serversSection = CreateObject("roRegistrySection", "servers")
     m.tokensSection = CreateObject("roRegistrySection", "tokens")
+    ' The servers' default date and time formats, each under its address,
+    ' beside this Roku's own picks (Format.brs).
+    m.datesSection = CreateObject("roRegistrySection", "dates")
     ' Transfers under way by identity, requests waiting for a refresh, and
     ' transfers sent again later ({ at, job }).
     m.transfers = {}
@@ -76,6 +79,12 @@ sub apiRun()
     ' (Accept-Language), in the language the scene shows.
     i18nUse(m.global.language)
     m.global.observeField("language", m.port)
+    ' Its dates and times (requests' days, Live TV's next programs) as
+    ' Settings' Date format and Time format write them, read here once and
+    ' as they change: this thread has its own m.
+    apiUseFormats()
+    m.global.observeField("dateFormat", m.port)
+    m.global.observeField("timeFormat", m.port)
     m.top.ready = true
     while true
         msg = wait(apiWaitMs(), m.port)
@@ -88,6 +97,7 @@ sub apiRun()
                 ' episodes' codes, New): it is fetched again in this one.
                 m.liveGuide = { key: "", programs: {}, upto: {} }
             end if
+            if msg.getField() = "dateFormat" or msg.getField() = "timeFormat" then apiUseFormats()
         else if kind = "roUrlEvent"
             apiFinished(msg)
         else if kind = "roDeviceInfoEvent"
@@ -197,7 +207,7 @@ sub apiAccept(request as dynamic)
     else if op = "liveGuide"
         apiLiveGuide(request, spec, spec.channels)
     else if op = "serverInfo"
-        if not m.session.serverHeard then apiAskServerInfo()
+        apiAskServerInfo()
         apiAnswer(request, apiOk(invalid))
     else
         apiCall(request, spec)
@@ -670,10 +680,25 @@ sub apiBuild(job as object, answer as object)
     end if
 end sub
 
-' Whether this Roku shows times on a 12-hour clock.
+' Whether times show on a 12-hour clock: Settings' Time format, else the
+' Roku's clock (Format.brs).
 function apiTwelveHour() as boolean
-    return CreateObject("roDeviceInfo").GetClockFormat() <> "24h"
+    return fmtTwelveHour()
 end function
+
+' This thread's date and time formats: the ones picked on this Roku and,
+' where one is Automatic, the default of the server in use.
+sub apiUseFormats()
+    fmtUse(fmtDateFormatWith(m.global.dateFormat, m.session.serverDateFormat), fmtTimeFormatWith(m.global.timeFormat, m.session.serverTimeFormat))
+end sub
+
+' The server in use's default formats ({ date, time }), for the screens
+' and this thread.
+sub apiSetServerFormats(formats as object)
+    ' Both at once: the scene makes its screen again once for the two.
+    m.session.setFields({ serverDateFormat: formats.date, serverTimeFormat: formats.time })
+    apiUseFormats()
+end sub
 
 ' --- Tokens ---
 
@@ -858,6 +883,9 @@ sub apiSelect(url as string, name as string)
     m.session.accountLanguage = ""
     m.session.serverHeard = false
     m.session.serverLanguage = ""
+    ' Its default date and time formats as it said them last, until it
+    ' answers; Automatic's with no server.
+    apiSetServerFormats(fmtServerKept(m.datesSection.Read(url)))
     if url <> m.server
         apiFailWaiting(apiFail("server_changed", t("signin.problems.serverChanged")))
         ' The token in use goes before the address changes: the event
@@ -890,9 +918,9 @@ end sub
 
 ' The server's language (GET /api/server): what a Roku in a language Pley
 ' doesn't have shows, and whether the server keeps an account's (a Pley
-' from before languages names none). Anyone may ask, so it goes without the
-' token; the scene asks again as the event stream comes up when it got no
-' answer.
+' from before languages names none); and its default date and time
+' formats, which Settings' Automatic writes. Anyone may ask, so it goes without the
+' token; the scene asks again each time the event stream comes up.
 sub apiAskServerInfo()
     if m.server = "" then return
     job = apiJob("serverInfo", "GET", m.server + "/api/server")
@@ -906,6 +934,17 @@ sub apiServerInfoAnswered(job as object, status as integer, body as string)
     if status <> 200 or data = invalid or httpString(data.version) = "" then return
     m.session.serverLanguage = httpString(data.language)
     m.session.serverHeard = true
+    ' Its default formats, kept under its address for the next start; a
+    ' server without any keeps nothing.
+    formats = fmtServerFormats(data)
+    kept = fmtServerKeep(formats)
+    if kept = fmtServerKeep(fmtServerKept(invalid))
+        m.datesSection.Delete(m.server)
+    else
+        m.datesSection.Write(m.server, kept)
+    end if
+    m.datesSection.Flush()
+    apiSetServerFormats(formats)
 end sub
 
 ' Who the sign-in acts as (GET /api/auth/me), for the screens: asked as a
@@ -989,6 +1028,8 @@ sub apiForgetServer(request as object, spec as object)
     m.serversSection.Write("list", serversSerialize(servers))
     if m.serversSection.Read("current") = url then m.serversSection.Delete("current")
     m.serversSection.Flush()
+    m.datesSection.Delete(url)
+    m.datesSection.Flush()
     if m.server = url then apiSelect("", "")
     apiAnswer(request, apiOk({ servers: servers }))
 end sub

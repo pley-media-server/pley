@@ -4,6 +4,12 @@
     "%@ (level %@)" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Level %@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16,10 +22,28 @@
             "value" : "%@ (niveau %@)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（レベル%@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(레벨 %@)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (poziom %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (seviye %@)"
           }
         },
         "zh-Hans" : {
@@ -39,6 +63,12 @@
     "%@ no" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nein"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51,10 +81,28 @@
             "value" : "%@ non"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ いいえ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 아니요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ nie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hayır"
           }
         },
         "zh-Hans" : {
@@ -74,6 +122,12 @@
     "%@ yes" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ja"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -86,10 +140,28 @@
             "value" : "%@ oui"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はい"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 예"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tak"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ evet"
           }
         },
         "zh-Hans" : {
@@ -109,6 +181,12 @@
     "%@-bit" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Bit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -121,7 +199,25 @@
             "value" : "%@ bits"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ビット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@비트"
+          }
+        },
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bit"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ bit"
@@ -144,6 +240,12 @@
     "%@: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -156,7 +258,25 @@
             "value" : "%@ : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: %@"
@@ -179,6 +299,12 @@
     "Audio decoders: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio-Decoder: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -191,10 +317,28 @@
             "value" : "Décodeurs audio : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声デコーダー：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오 디코더: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dekodery dźwięku: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses kod çözücüleri: %@"
           }
         },
         "zh-Hans" : {
@@ -214,6 +358,24 @@
     "Audio output: %@, %lld channels" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Audioausgabe: %@, %lld Kanal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Audioausgabe: %@, %lld Kanäle"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -280,6 +442,30 @@
             }
           }
         },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声出力：%@、%lldチャンネル"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "오디오 출력: %@, %lld채널"
+                }
+              }
+            }
+          }
+        },
         "pl" : {
           "variations" : {
             "plural" : {
@@ -305,6 +491,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Wyjście audio: %@, %lld kanału"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses çıkışı: %@, %lld kanal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses çıkışı: %@, %lld kanal"
                 }
               }
             }
@@ -339,6 +543,24 @@
     "Audio output: %@, %lld channels, spatial audio" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Audioausgabe: %@, %lld Kanal, 3D-Audio"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Audioausgabe: %@, %lld Kanäle, 3D-Audio"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -405,6 +627,30 @@
             }
           }
         },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声出力：%@、%lldチャンネル、空間オーディオ"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "오디오 출력: %@, %lld채널, 공간 음향"
+                }
+              }
+            }
+          }
+        },
         "pl" : {
           "variations" : {
             "plural" : {
@@ -430,6 +676,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Wyjście audio: %@, %lld kanału, dźwięk przestrzenny"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses çıkışı: %@, %lld kanal, uzamsal ses"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses çıkışı: %@, %lld kanal, uzamsal ses"
                 }
               }
             }
@@ -464,6 +728,12 @@
     "Device: %@, %@ (simulator), tier %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät: %@, %@ (Simulator), Stufe %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -476,10 +746,28 @@
             "value" : "Appareil : %@, %@ (simulateur), niveau %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイス：%@、%@（シミュレーター）、ティア%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기: %@, %@ (시뮬레이터), 등급 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Urządzenie: %@, %@ (symulator), poziom %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cihaz: %@, %@ (simülatör), seviye %@"
           }
         },
         "zh-Hans" : {
@@ -499,6 +787,12 @@
     "Device: %@, %@, tier %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät: %@, %@, Stufe %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -511,10 +805,28 @@
             "value" : "Appareil : %@, %@, niveau %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイス：%@、%@、ティア%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기: %@, %@, 등급 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Urządzenie: %@, %@, poziom %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cihaz: %@, %@, seviye %@"
           }
         },
         "zh-Hans" : {
@@ -534,6 +846,12 @@
     "Dolby Vision profiles: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby-Vision-Profile: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -546,10 +864,28 @@
             "value" : "Profils Dolby Vision : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Visionのプロファイル：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Vision 프로필: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profile Dolby Vision: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Vision profilleri: %@"
           }
         },
         "zh-Hans" : {
@@ -569,6 +905,12 @@
     "HDR played as it is: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR unverändert abgespielt: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -581,10 +923,28 @@
             "value" : "HDR lu tel quel : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのまま再生されるHDR：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR 그대로 재생: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "HDR odtwarzane bez zmian: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olduğu gibi oynatılan HDR: %@"
           }
         },
         "zh-Hans" : {
@@ -604,6 +964,12 @@
     "HDR: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -616,7 +982,25 @@
             "value" : "HDR : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR: %@"
+          }
+        },
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR: %@"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "HDR: %@"
@@ -639,6 +1023,12 @@
     "Hardware decoding: %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardware-Decodierung: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -651,10 +1041,28 @@
             "value" : "Décodage matériel : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハードウェアデコード：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하드웨어 디코딩: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dekodowanie sprzętowe: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donanımla kod çözme: %@"
           }
         },
         "zh-Hans" : {
@@ -674,6 +1082,12 @@
     "No video decoder" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Video-Decoder"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -686,10 +1100,28 @@
             "value" : "Aucun décodeur vidéo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオデコーダーなし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비디오 디코더 없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak dekodera wideo"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video kod çözücü yok"
           }
         },
         "zh-Hans" : {
@@ -709,6 +1141,12 @@
     "Screen: %@, %@ Hz" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm: %@, %@ Hz"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -721,7 +1159,25 @@
             "value" : "Écran : %@, %@ Hz"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面：%@、%@ Hz"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면: %@, %@Hz"
+          }
+        },
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: %@, %@ Hz"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ekran: %@, %@ Hz"
@@ -744,6 +1200,12 @@
     "Screen: %@, %@ Hz, Match Content on" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm: %@, %@ Hz, „Inhalt anpassen“ an"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -756,10 +1218,28 @@
             "value" : "Écran : %@, %@ Hz, Ajuster le contenu activé"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面：%@、%@ Hz、コンテンツに合わせる：オン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면: %@, %@Hz, 콘텐츠 일치 켬"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ekran: %@, %@ Hz, włączone „Dopasuj zawartość”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: %@, %@ Hz, İçeriğe Uy açık"
           }
         },
         "zh-Hans" : {
@@ -779,6 +1259,12 @@
     "Screen: unknown" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm: unbekannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -791,10 +1277,28 @@
             "value" : "Écran : inconnu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面：不明"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면: 알 수 없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ekran: nieznany"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran: bilinmiyor"
           }
         },
         "zh-Hans" : {
@@ -814,6 +1318,12 @@
     "any profile" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jedes Profil"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -826,10 +1336,28 @@
             "value" : "tout profil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのプロフィール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 프로필"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "dowolny profil"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "herhangi bir profil"
           }
         },
         "zh-Hans" : {
@@ -849,6 +1377,12 @@
     "eligible" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geeignet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -861,10 +1395,28 @@
             "value" : "compatible"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지원"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "dostępne"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uygun"
           }
         },
         "zh-Hans" : {
@@ -884,6 +1436,12 @@
     "headroom %@×" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helligkeitsreserve %@×"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -896,10 +1454,28 @@
             "value" : "marge %@×"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘッドルーム %@×"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "헤드룸 %@×"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "zapas jasności %@×"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boşluk payı %@×"
           }
         },
         "zh-Hans" : {
@@ -919,6 +1495,12 @@
     "level %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -931,10 +1513,28 @@
             "value" : "niveau %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レベル%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레벨 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "poziom %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seviye %@"
           }
         },
         "zh-Hans" : {
@@ -954,6 +1554,12 @@
     "modes %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modi %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -966,10 +1572,28 @@
             "value" : "modes %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モード %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "tryby %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modlar %@"
           }
         },
         "zh-Hans" : {
@@ -989,6 +1613,12 @@
     "none" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1001,10 +1631,28 @@
             "value" : "aucun"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "brak"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yok"
           }
         },
         "zh-Hans" : {
@@ -1024,6 +1672,12 @@
     "none said" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht angegeben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1036,10 +1690,28 @@
             "value" : "non indiqué"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알리지 않음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie podano"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "belirtilmemiş"
           }
         },
         "zh-Hans" : {
@@ -1059,6 +1731,12 @@
     "not eligible" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht geeignet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1071,10 +1749,28 @@
             "value" : "non compatible"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象外"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미지원"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "niedostępne"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uygun değil"
           }
         },
         "zh-Hans" : {
@@ -1094,6 +1790,12 @@
     "unknown" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unbekannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1106,10 +1808,28 @@
             "value" : "inconnu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不明"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알 수 없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "nieznany"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bilinmiyor"
           }
         },
         "zh-Hans" : {
@@ -1129,6 +1849,12 @@
     "up to %@" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bis %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1141,10 +1867,28 @@
             "value" : "jusqu’à %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "do %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en fazla %@"
           }
         },
         "zh-Hans" : {
@@ -1164,6 +1908,12 @@
     "up to %@ at %@ fps" : {
       "comment" : "Diagnostics: what this device plays, a line each.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bis %@ bei %@ fps"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1176,10 +1926,28 @@
             "value" : "jusqu’à %@ à %@ i/s"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大%@（%@ fps）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 %@, %@fps"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "do %@ przy %@ kl./s"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en fazla %@, %@ fps"
           }
         },
         "zh-Hans" : {

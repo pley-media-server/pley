@@ -10,7 +10,8 @@
 //!   keyframe. Starting to watch on a device (`client_id`, and the
 //!   `<client_id>-stream` its stream reader goes by) ends what that device
 //!   watched before, so changing channels on a one-connection account just
-//!   works.
+//!   works; its reads of one channel's stream opened together both stay
+//!   ([`OPENED_TOGETHER`]).
 //! - Channels served as HLS by the provider are read segment by segment and
 //!   handed on as one MPEG-TS stream, with the sound of an audio rendition
 //!   kept apart from the picture put in ([`audio`]).
@@ -52,6 +53,14 @@ const VIEWER_GONE: Duration = Duration::from_secs(45);
 const BACKLOG_BYTES: usize = 2 << 20;
 /// Chunks a slow reader may fall behind before it skips some.
 const CHANNEL_CHUNKS: usize = 2048;
+/// Seconds within which a device's readers of one channel's stream were
+/// opened together, and both stay: a TV's player opens the stream twice as
+/// it starts and keeps either, and a reader ended while its response goes on
+/// would leave the channel unwatched. The LG app opens the first as it is
+/// given the channel, before its player asks, which may take a while on a
+/// slow start. One opened before that is a reader the device left (a TV that
+/// slept with its connection open), and the new one takes its place.
+const OPENED_TOGETHER: i64 = 30;
 /// The provider sending nothing this long breaks the connection.
 const STALL: Duration = Duration::from_secs(15);
 /// How long a channel whose transcode failed isn't asked to be made again.
@@ -359,6 +368,37 @@ impl Feed {
 /// `<client_id>-stream`, beside the session asked for as `<client_id>`.
 fn device_of(client: &str) -> &str {
     client.strip_suffix("-stream").unwrap_or(client)
+}
+
+/// A device asking to watch ([`Tuners::watch`]): `ids`, the channel and its
+/// copies; `at`, now (unix seconds).
+struct Asked<'a> {
+    user_id: i64,
+    client: &'a str,
+    kind: ViewerKind,
+    ids: &'a [i64],
+    at: i64,
+}
+
+impl Asked<'_> {
+    /// Whether viewer `v` ends as this device asks: what it watched before,
+    /// and its stream reader of another channel. Its reader of this
+    /// channel's stream opened with this one stays ([`OPENED_TOGETHER`]).
+    fn ends(&self, v: &Viewer) -> bool {
+        let Some(theirs) = v.client_id.as_deref() else { return false };
+        if v.user_id != self.user_id {
+            return false;
+        }
+        let this_channel = self.ids.contains(&v.channel_id);
+        if self.kind == ViewerKind::Stream
+            && v.kind == ViewerKind::Stream
+            && this_channel
+            && self.at - v.started_at <= OPENED_TOGETHER
+        {
+            return false;
+        }
+        theirs == self.client || (device_of(theirs) == device_of(self.client) && !this_channel)
+    }
 }
 
 /// What a viewer whose connection `taker` took over to watch `channel` is
@@ -708,12 +748,19 @@ impl Tuners {
         // What this device watched before ends: its connection is free. Its
         // stream reader of another channel too, though that response may not
         // have closed yet (channels changed quickly would find them all in use).
-        // A copy of this channel isn't another channel.
+        // A copy of this channel isn't another channel. A reader of this
+        // channel's stream opened just now stays ([`OPENED_TOGETHER`]).
         if let Some(client) = client_id.as_deref().filter(|c| !c.is_empty()) {
+            let asked = Asked { user_id: user.id, client, kind, ids: &ids, at: now() };
             self.viewers.lock().retain(|_, v| {
-                let Some(theirs) = v.client_id.as_deref() else { return true };
-                let same = theirs == client || (device_of(theirs) == device_of(client) && !ids.contains(&v.channel_id));
-                !(v.user_id == user.id && same)
+                let ends = asked.ends(v);
+                // A reader of this channel replaced ends its response too:
+                // one left going would play uncounted, and the channel would
+                // stop under it once nobody else watched.
+                if ends && v.kind == ViewerKind::Stream && ids.contains(&v.channel_id) {
+                    v.stopped.cancel();
+                }
+                !ends
             });
         }
         let session_id = uuid::Uuid::new_v4().simple().to_string();
@@ -1360,9 +1407,12 @@ impl Tuners {
         user: &AuthUser,
     ) -> Result<impl Stream<Item = Result<Bytes, std::io::Error>> + Send + 'static + use<>, AppError> {
         let viewer = self.viewer(session_id, user)?;
+        // Before anything can fail: a reader whose stream can't be read isn't
+        // left counted. After the check that it is the asker's, so a session
+        // of someone else's is never ended here.
+        let guard = Leaves { tuners: self.clone(), session_id: session_id.to_owned() };
         let tuner = self.tuner_of(&viewer)?;
         let stream = tuner.subscribe().ok_or_else(|| AppError::Unavailable("the channel stopped".into()))?;
-        let guard = Leaves { tuners: self.clone(), session_id: session_id.to_owned() };
         Ok(stream
             .map(move |chunk| {
                 let _watching = &guard;
@@ -1878,6 +1928,40 @@ mod tests {
     fn a_stream_reader_is_its_device() {
         assert_eq!(device_of("android-1-stream"), "android-1");
         assert_eq!(device_of("android-1"), "android-1");
+    }
+
+    #[test]
+    fn asking_to_watch_ends_what_the_device_watched_before() {
+        let of = |client: &str, kind, channel_id, started_at| Viewer {
+            client_id: Some(client.into()),
+            kind,
+            channel_id,
+            started_at,
+            ..viewer(1)
+        };
+        let (stream, hls) = (ViewerKind::Stream, ViewerKind::Hls);
+        let ask = |client, kind| Asked { user_id: 1, client, kind, ids: &[1, 7], at: 100 };
+        let reader = ask("tv-stream", stream);
+        // A reader of this channel opened with this one stays (a TV's player
+        // opens the stream twice), also on a copy of it; one opened long
+        // before is one the device left.
+        assert!(!reader.ends(&of("tv-stream", stream, 1, 100 - OPENED_TOGETHER)));
+        assert!(!reader.ends(&of("tv-stream", stream, 7, 95)));
+        assert!(reader.ends(&of("tv-stream", stream, 1, 100 - OPENED_TOGETHER - 1)));
+        // Its reader of another channel ends however new; the watch session
+        // it reads for doesn't, nor another device's, another account's, or
+        // one that gave no id.
+        assert!(reader.ends(&of("tv-stream", stream, 2, 100)));
+        assert!(!reader.ends(&of("tv", hls, 1, 0)));
+        assert!(!reader.ends(&of("phone-stream", stream, 2, 0)));
+        assert!(!reader.ends(&Viewer { user_id: 2, ..of("tv-stream", stream, 2, 0) }));
+        assert!(!reader.ends(&Viewer { client_id: None, ..of("tv-stream", stream, 2, 0) }));
+        // A watch session asked again ends the one before and the device's
+        // readers of other channels; its reader of this channel stays.
+        let session = ask("tv", hls);
+        assert!(session.ends(&of("tv", hls, 1, 100)));
+        assert!(session.ends(&of("tv-stream", stream, 2, 100)));
+        assert!(!session.ends(&of("tv-stream", stream, 1, 0)));
     }
 
     #[test]

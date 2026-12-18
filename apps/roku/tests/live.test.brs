@@ -134,6 +134,18 @@ sub test_live_search()
     tkEqual(liveGroupsMatching(groups, "  "), [])
 end sub
 
+' A search finds a group whatever its case, Turkish's dotted and dotless i
+' too: LCase makes İ an i with a dot above, which a typed i wouldn't find.
+sub test_live_group_search_folds_turkish_i()
+    groups = [{ name: "TR| TÜRKİYE ULUSAL" }, { name: "TR| BELGESEL" }, { name: "UK| Sport" }]
+    tkEqual(liveGroupsMatching(groups, "türkiye").Count(), 1)
+    tkEqual(liveGroupsMatching(groups, "ulusal")[0].name, "TR| TÜRKİYE ULUSAL")
+    tkEqual(liveGroupsMatching(groups, "Türkiye Ulusal").Count(), 1)
+    tkEqual(liveGroupsMatching(groups, "belgesel")[0].name, "TR| BELGESEL")
+    tkEqual(liveGroupsMatching(groups, "SPORT")[0].name, "UK| Sport")
+    tkEqual(liveFold("IŞIK İzle ılık"), "işik izle ilik")
+end sub
+
 sub test_live_search_goes_back_to_the_category_before()
     before = liveBeforeSearch("group:UK| Sport", "all")
     tkEqual(before, "group:UK| Sport", "the category shown as the search began")
@@ -212,7 +224,7 @@ sub test_live_clock_text()
     i18nUse("fr")
     tkEqual(liveClockText(20, 5, fmtTwelveHour()), "20:05", "French writes 24 hours, whatever the Roku's clock")
     i18nUse("es")
-    tkEqual(liveClockText(9, 5, fmtTwelveHour()), "9:05")
+    tkEqual(liveClockText(9, 5, fmtTwelveHour()), "09:05", "zero-padded, as every app writes it")
     tkEqual(liveClockText(21, 5, true), "9:05 p. m.")
 end sub
 

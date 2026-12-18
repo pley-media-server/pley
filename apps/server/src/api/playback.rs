@@ -13,8 +13,8 @@ use dashmap::DashMap;
 use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
 use pley_transcoder_api::{
-    AudioMode, ConversionState, ConversionStatus, FileContainer, JobRequest, JobStatus, MediaInfo, MediaStream,
-    SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, VideoMode,
+    AudioMode, CPU_DECODING_WARNING, ConversionState, ConversionStatus, FileContainer, JobRequest, JobStatus,
+    MediaInfo, MediaStream, SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, VideoMode,
 };
 use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
@@ -179,6 +179,9 @@ pub async fn start(
 ) -> ApiResult<Json<PlaybackInfo>> {
     let began = Instant::now();
     let row = item_or_404(&state, user.id, req.item_id).await?;
+    if let Some(why) = crate::playback::asked_again(&req) {
+        tracing::info!("playback of item {} {why}", row.id);
+    }
     // A transcoder older than master playlists can't name Dolby Vision
     // (or anything else) in one: the player gets what older servers gave.
     let master_ok = state.transcoder.info().is_some_and(|info| info.capabilities.hls_master_playlist);
@@ -359,7 +362,10 @@ pub async fn start(
     // room for one.
     if created.video.as_ref().is_some_and(|v| v.mode == VideoMode::Transcode) {
         let refused = if req.copy_video_only {
-            Some(video_not_converted(created.warnings.iter().map(|w| sentence(w))))
+            // Why the CPU would decode says how the job runs, not why its
+            // video must be converted.
+            let why = created.warnings.iter().filter(|w| !w.starts_with(CPU_DECODING_WARNING));
+            Some(video_not_converted(why.map(|w| sentence(w))))
         } else {
             state
                 .sessions

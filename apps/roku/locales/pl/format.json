@@ -94,7 +94,31 @@
       "oct": "paź",
       "nov": "lis",
       "dec": "gru"
-    }
+    },
+    "monthsLong": {
+      "jan": "stycznia",
+      "feb": "lutego",
+      "mar": "marca",
+      "apr": "kwietnia",
+      "may": "maja",
+      "jun": "czerwca",
+      "jul": "lipca",
+      "aug": "sierpnia",
+      "sep": "września",
+      "oct": "października",
+      "nov": "listopada",
+      "dec": "grudnia"
+    },
+    "weekdays": {
+      "sun": "niedz.",
+      "mon": "pon.",
+      "tue": "wt.",
+      "wed": "śr.",
+      "thu": "czw.",
+      "fri": "pt.",
+      "sat": "sob."
+    },
+    "weekdayDate": "{{weekday}}, {{date}}"
   },
   "clock": {
     "am": "{{time}} AM",

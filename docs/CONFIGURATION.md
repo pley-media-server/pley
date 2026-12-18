@@ -52,7 +52,7 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 | `--plex-bind` | `web` (Pley's own port) | [Plex-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:32400`), several as with `--bind` |
 | `--jellyfin-bind` | `web` (Pley's own port) | [Jellyfin-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:8096`), several as with `--bind` |
 | `--data-dir` | `%LOCALAPPDATA%\pley`, `~/Library/Application Support/pley`, `~/.local/share/pley` | Database, caches and artwork ([STORAGE.md](STORAGE.md)) |
-| `--ffmpeg`, `--ffprobe` | from `PATH` | Passed to the transcoder |
+| `--ffmpeg`, `--ffprobe` | `ffmpeg\bin` beside `pley`, where the Windows archive has them, else from `PATH` | Passed to the transcoder |
 | `--transcoder-url` | | Use a transcoder running elsewhere instead of starting one |
 | `--web-dir` | | Serve the web app from a folder instead of the embedded copy |
 | `--log` | `info` | Log filter, e.g. `info,pley=debug`; also written to `logs/pley.log` |
@@ -62,7 +62,11 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 
 Everything else is set in the web app:
 
-- **Settings → Server**: the server name, metadata sources and keys, scanning.
+- **Settings → Server**: the server name, language and country, scanning,
+  sign-in and apps.
+- **Settings → Metadata**: where titles' details and subtitles come from,
+  with their keys, in sections for movies and TV shows, music, audiobooks,
+  intros and credits (TheIntroDB), and subtitles.
 - **Settings → Transcoder**: hardware acceleration, tone mapping, whether
   video is transcoded at all, and how many streams run at once (video
   transcodes, and all of them).
@@ -206,7 +210,7 @@ the same item, with its watch state and its place in My List.
 Pley never writes NFO files. A file bigger than 1 MiB, or a link to
 anything but an NFO file, is skipped.
 
-Reading NFO files is on by default; Settings → Server's NFO files switch
+Reading NFO files is on by default; Settings → Metadata's NFO files switch
 (the `read_nfo` setting, [API.md](API.md#system-admin)) turns it off.
 Turning it on or off scans every library; turned off, what NFO files set
 goes back as when they are removed.

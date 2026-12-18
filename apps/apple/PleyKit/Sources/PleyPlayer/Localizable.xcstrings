@@ -4,6 +4,12 @@
     "%@ didn't start" : {
       "comment" : "Live TV player's title: the channel didn't start.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ startet nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16,10 +22,28 @@
             "value" : "%@ n’a pas démarré"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を開始できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 재생을 시작하지 못했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ się nie uruchamia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ başlamadı"
           }
         },
         "zh-Hans" : {
@@ -39,6 +63,12 @@
     "%@ isn't playing" : {
       "comment" : "Live TV player's title: the channel isn't playing.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ läuft nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51,10 +81,28 @@
             "value" : "%@ est indisponible"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は再生されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 채널이 재생되지 않습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ nie nadaje"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oynatılmıyor"
           }
         },
         "zh-Hans" : {
@@ -74,6 +122,12 @@
     "%@ · Audio transcoding" : {
       "comment" : "Details: how it plays, with the audio converted: \"Direct stream · Audio transcoding\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Audio-Transkodierung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -86,10 +140,28 @@
             "value" : "%@ · Audio transcodé"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 音声トランスコード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 오디오 트랜스코딩"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · Transkodowanie dźwięku"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Ses dönüştürme"
           }
         },
         "zh-Hans" : {
@@ -109,6 +181,12 @@
     "%lld Mbps %@" : {
       "comment" : "A quality by its bitrate and lines, in the Quality menus and Settings: \"8 Mbps 1080p\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbit/s %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -121,10 +199,28 @@
             "value" : "%lld Mbit/s %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbps %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbps %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Mb/s %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mb/sn %@"
           }
         },
         "zh-Hans" : {
@@ -141,9 +237,74 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "comment" : "The player's queue: which entry plays, of how many (\"3 of 40\").",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/%lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld z %2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 个，共 %2$lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 個，共 %2$lld 個"
+          }
+        }
+      }
+    },
     "All connections are in use" : {
       "comment" : "Live TV player's title: every tuner connection is in use.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Verbindungen sind belegt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -156,10 +317,28 @@
             "value" : "Toutes les connexions sont utilisées"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての接続が使用中です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 연결이 사용 중입니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wszystkie połączenia są zajęte"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm bağlantılar kullanımda"
           }
         },
         "zh-Hans" : {
@@ -179,6 +358,12 @@
     "Automatic" : {
       "comment" : "The Quality menu's Automatic (Spanish: la calidad, feminine).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -191,10 +376,28 @@
             "value" : "Automatique"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatycznie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik"
           }
         },
         "zh-Hans" : {
@@ -214,6 +417,12 @@
     "Automatic · %@" : {
       "comment" : "The Quality menu's Automatic while it plays a quality: \"Automatic · 8 Mbps 1080p\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch · %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -226,10 +435,28 @@
             "value" : "Automatique · %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動 · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동 · %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatycznie · %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik · %@"
           }
         },
         "zh-Hans" : {
@@ -249,6 +476,12 @@
     "Background" : {
       "comment" : "A Subtitle style menu: the subtitles' background.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrund"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -261,10 +494,28 @@
             "value" : "Fond"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "背景"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배경"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tło"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arka plan"
           }
         },
         "zh-Hans" : {
@@ -284,6 +535,12 @@
     "Burned into the video" : {
       "comment" : "A subtitle track's second line: the server burns it into the picture.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ins Bild eingebrannt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296,10 +553,28 @@
             "value" : "Incrustés dans la vidéo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "映像に焼き込み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영상에 입힘"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wypalone w obrazie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görüntüye işlenmiş"
           }
         },
         "zh-Hans" : {
@@ -319,6 +594,12 @@
     "Can't reach the server." : {
       "comment" : "Now Playing: music stopped because the server can't be reached.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server nicht erreichbar."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -331,10 +612,28 @@
             "value" : "Impossible de joindre le serveur."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーに接続できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결할 수 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można połączyć się z serwerem."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucuya ulaşılamıyor."
           }
         },
         "zh-Hans" : {
@@ -354,6 +653,12 @@
     "Can't reach your server" : {
       "comment" : "Live TV player's title: the server can't be reached.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Server ist nicht erreichbar"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -366,10 +671,28 @@
             "value" : "Impossible de joindre votre serveur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーに接続できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결할 수 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można połączyć się z serwerem"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucunuza ulaşılamıyor"
           }
         },
         "zh-Hans" : {
@@ -389,6 +712,12 @@
     "Chapter %lld" : {
       "comment" : "A chapter with no title of its own in the Chapters menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapitel %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -401,10 +730,28 @@
             "value" : "Chapitre %lld"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプター%lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "챕터 %lld"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rozdział %lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sahne %lld"
           }
         },
         "zh-Hans" : {
@@ -424,6 +771,12 @@
     "Direct play" : {
       "comment" : "Details: the file plays as it is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkte Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -436,10 +789,28 @@
             "value" : "Lecture directe"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダイレクト再生"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다이렉트 플레이"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzanie bezpośrednie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doğrudan oynatma"
           }
         },
         "zh-Hans" : {
@@ -459,6 +830,12 @@
     "Direct stream" : {
       "comment" : "Details: the server repackages the file.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkter Stream"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -471,10 +848,28 @@
             "value" : "Flux direct"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダイレクトストリーム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다이렉트 스트림"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strumień bezpośredni"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doğrudan akış"
           }
         },
         "zh-Hans" : {
@@ -494,6 +889,12 @@
     "Downloaded" : {
       "comment" : "Details and the Quality menu: a download plays from this device.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heruntergeladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -506,10 +907,28 @@
             "value" : "Téléchargé"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드됨"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pobrane"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirildi"
           }
         },
         "zh-Hans" : {
@@ -529,6 +948,12 @@
     "Dynamically adjust to conditions" : {
       "comment" : "The Quality menu: Automatic's second line.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt sich den Bedingungen an"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -541,10 +966,28 @@
             "value" : "S’adapte aux conditions"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状況に合わせて自動で調整"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상황에 맞게 자동 조정"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dostosowuje się do warunków"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koşullara göre otomatik ayarlanır"
           }
         },
         "zh-Hans" : {
@@ -564,6 +1007,12 @@
     "E%lld" : {
       "comment" : "An episode's number with no season: \"E2\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -576,10 +1025,28 @@
             "value" : "É%lld"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E%lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E%lld"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "O%lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "B%lld"
           }
         },
         "zh-Hans" : {
@@ -596,9 +1063,74 @@
         }
       }
     },
+    "Episodes" : {
+      "comment" : "The player's list of the season's episodes, to jump to one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épisodes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エピソード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에피소드"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odcinki"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölümler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單集"
+          }
+        }
+      }
+    },
     "Font" : {
       "comment" : "A Subtitle style menu: the subtitles' font.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrift"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -611,10 +1143,28 @@
             "value" : "Police"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글꼴"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Czcionka"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazı tipi"
           }
         },
         "zh-Hans" : {
@@ -634,6 +1184,12 @@
     "Live TV isn't open to this profile" : {
       "comment" : "Live TV player's title: this profile may not watch Live TV.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV ist für dieses Profil nicht freigegeben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -646,10 +1202,28 @@
             "value" : "La TV en direct n’est pas ouverte à ce profil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロフィールではライブTVを利用できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로필은 실시간 TV를 사용할 수 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "TV na żywo nie jest dostępna dla tego profilu"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı TV bu profile açık değil"
           }
         },
         "zh-Hans" : {
@@ -669,6 +1243,12 @@
     "Live TV was stopped by the server's administrator." : {
       "comment" : "Live TV player: who stopped watching.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV wurde vom Administrator des Servers gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -681,10 +1261,28 @@
             "value" : "La TV en direct a été arrêtée par l’administrateur du serveur."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの管理者がライブTVを停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 관리자가 실시간 TV를 중지했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "TV na żywo została zatrzymana przez administratora serwera."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı TV, sunucunun yöneticisi tarafından durduruldu."
           }
         },
         "zh-Hans" : {
@@ -704,6 +1302,12 @@
     "Live TV was stopped from another device." : {
       "comment" : "Live TV player: who stopped watching.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV wurde von einem anderen Gerät aus gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -716,10 +1320,28 @@
             "value" : "La TV en direct a été arrêtée depuis un autre appareil."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のデバイスからライブTVが停止されました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에서 실시간 TV를 중지했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "TV na żywo zatrzymano z innego urządzenia."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı TV başka bir cihazdan durduruldu."
           }
         },
         "zh-Hans" : {
@@ -739,6 +1361,12 @@
     "Lowered for this device" : {
       "comment" : "Details: why Automatic plays lower.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Gerät gesenkt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -751,10 +1379,28 @@
             "value" : "Réduite pour cet appareil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスに合わせて下げました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에 맞게 낮춤"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obniżona ze względu na to urządzenie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihaz için düşürüldü"
           }
         },
         "zh-Hans" : {
@@ -774,6 +1420,12 @@
     "Lowered for your connection" : {
       "comment" : "Details: why Automatic plays lower.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für deine Verbindung gesenkt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -786,10 +1438,28 @@
             "value" : "Réduite pour votre connexion"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続に合わせて下げました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 상태에 맞게 낮춤"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obniżona ze względu na połączenie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantınız için düşürüldü"
           }
         },
         "zh-Hans" : {
@@ -809,6 +1479,12 @@
     "Nothing plays next" : {
       "comment" : "A notice at the end: nothing plays after this.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach kommt nichts mehr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -821,10 +1497,28 @@
             "value" : "Il n’y a rien à suivre"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次に再生するものはありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 재생할 항목 없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nic więcej nie zostanie odtworzone"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sırada oynatılacak bir şey yok"
           }
         },
         "zh-Hans" : {
@@ -844,6 +1538,12 @@
     "Now %@" : {
       "comment" : "The Quality menu: Automatic's second line while it plays lower: \"Now 8 Mbps 1080p\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -856,10 +1556,28 @@
             "value" : "Actuellement %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teraz %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu an %@"
           }
         },
         "zh-Hans" : {
@@ -879,6 +1597,12 @@
     "Original" : {
       "comment" : "The Quality menu: the file as it is.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -891,10 +1615,28 @@
             "value" : "Original"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オリジナル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원본"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oryginał"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orijinal"
           }
         },
         "zh-Hans" : {
@@ -914,6 +1656,12 @@
     "Play Next" : {
       "comment" : "Up Next's button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -926,10 +1674,28 @@
             "value" : "Lire le suivant"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次を再生"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 항목 재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwórz następny"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradakini oynat"
           }
         },
         "zh-Hans" : {
@@ -949,6 +1715,12 @@
     "Play Next (%lld)" : {
       "comment" : "Up Next's button while it counts down the seconds.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste abspielen (%lld)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -961,10 +1733,28 @@
             "value" : "Lire le suivant (%lld)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次を再生（%lld）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 항목 재생 (%lld)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwórz następny (%lld)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradakini oynat (%lld)"
           }
         },
         "zh-Hans" : {
@@ -984,6 +1774,12 @@
     "Playback stopped and couldn't start again." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde unterbrochen und konnte nicht wieder starten."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -996,10 +1792,28 @@
             "value" : "La lecture s’est arrêtée et n’a pas pu reprendre."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生が停止し、再開できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생이 멈췄고 다시 시작할 수 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzanie zatrzymało się i nie udało się go wznowić."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatma durdu ve yeniden başlatılamadı."
           }
         },
         "zh-Hans" : {
@@ -1019,6 +1833,12 @@
     "Playback was stopped by the server's administrator." : {
       "comment" : "The player's error: an administrator stopped it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde vom Administrator des Servers gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1031,10 +1851,28 @@
             "value" : "La lecture a été arrêtée par l’administrateur du serveur."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの管理者が再生を停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 관리자가 재생을 중지했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzanie zostało zatrzymane przez administratora serwera."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatma, sunucunun yöneticisi tarafından durduruldu."
           }
         },
         "zh-Hans" : {
@@ -1054,6 +1892,12 @@
     "Playback was stopped by the server's administrator. %@" : {
       "comment" : "The player's error, with what the administrator wrote.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde vom Administrator des Servers gestoppt. %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1066,10 +1910,28 @@
             "value" : "La lecture a été arrêtée par l’administrateur du serveur. %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの管理者が再生を停止しました。%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 관리자가 재생을 중지했습니다. %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzanie zostało zatrzymane przez administratora serwera. %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatma, sunucunun yöneticisi tarafından durduruldu. %@"
           }
         },
         "zh-Hans" : {
@@ -1089,6 +1951,12 @@
     "Playback was stopped by the server's administrator: %@" : {
       "comment" : "The player's notice, with what the administrator wrote.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde vom Administrator des Servers gestoppt: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1101,10 +1969,28 @@
             "value" : "La lecture a été arrêtée par l’administrateur du serveur : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの管理者が再生を停止しました：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 관리자가 재생을 중지했습니다: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzanie zostało zatrzymane przez administratora serwera: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatma, sunucunun yöneticisi tarafından durduruldu: %@"
           }
         },
         "zh-Hans" : {
@@ -1124,6 +2010,12 @@
     "Playback was stopped by the server." : {
       "comment" : "Now Playing: music stopped by the server.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat die Wiedergabe gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1136,10 +2028,28 @@
             "value" : "Le serveur a arrêté la lecture."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが再生を停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 재생을 중지했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer zatrzymał odtwarzanie."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatma sunucu tarafından durduruldu."
           }
         },
         "zh-Hans" : {
@@ -1159,6 +2069,12 @@
     "Playback was stopped from another device" : {
       "comment" : "The player's notice: the profile stopped it elsewhere.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde von einem anderen Gerät aus gestoppt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1171,10 +2087,28 @@
             "value" : "La lecture a été arrêtée depuis un autre appareil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のデバイスから再生が停止されました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에서 재생을 중지했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzanie zatrzymano z innego urządzenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatma başka bir cihazdan durduruldu"
           }
         },
         "zh-Hans" : {
@@ -1194,6 +2128,12 @@
     "Position" : {
       "comment" : "A Subtitle style menu: where the subtitles sit.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1206,10 +2146,28 @@
             "value" : "Position"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위치"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Położenie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konum"
           }
         },
         "zh-Hans" : {
@@ -1229,6 +2187,12 @@
     "Quality lowered to %@" : {
       "comment" : "A notice when Automatic goes down: \"Quality lowered to 4 Mbps 720p\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität auf %@ gesenkt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1241,10 +2205,28 @@
             "value" : "Qualité réduite à %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画質を%@に下げました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화질 낮춤: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obniżono jakość do %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalite düşürüldü: %@"
           }
         },
         "zh-Hans" : {
@@ -1261,9 +2243,74 @@
         }
       }
     },
+    "Queue" : {
+      "comment" : "The player's list of a shuffle's, playlist's or collection's entries, to jump to one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warteschlange"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cola"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File d’attente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生キュー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 대기열"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolejka"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıra"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放队列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放佇列"
+          }
+        }
+      }
+    },
     "Reconnecting…" : {
       "comment" : "A notice while the server is out of reach.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung wird wiederhergestellt…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1276,10 +2323,28 @@
             "value" : "Reconnexion…"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再接続中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 연결하는 중…"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ponowne łączenie…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden bağlanılıyor…"
           }
         },
         "zh-Hans" : {
@@ -1299,6 +2364,12 @@
     "S%lld" : {
       "comment" : "A season's number with no episode: \"S1\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1311,7 +2382,25 @@
             "value" : "S%lld"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld"
@@ -1334,6 +2423,12 @@
     "S%lld E%lld" : {
       "comment" : "An episode's season and number: \"S1 E2\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld F%lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1346,10 +2441,28 @@
             "value" : "S%lld É%lld"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld E%lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld E%lld"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld O%lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld B%lld"
           }
         },
         "zh-Hans" : {
@@ -1366,9 +2479,133 @@
         }
       }
     },
+    "Shuffle is now off. Episodes will play in order." : {
+      "comment" : "The player's notice as Shuffle is turned off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modo aleatorio está desactivado. Los episodios se reproducirán en orden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シャッフル再生をオフにしました。エピソードを順番に再生します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셔플 재생이 꺼졌습니다. 에피소드가 순서대로 재생됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karıştırma kapalı. Bölümler sırayla oynatılacak."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随机播放已关闭。剧集将按顺序播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨機播放已關閉。集數將依序播放。"
+          }
+        }
+      }
+    },
+    "Shuffle is now on. Episodes will play in a random order." : {
+      "comment" : "The player's notice as Shuffle is turned on while an episode plays.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シャッフル再生をオンにしました。エピソードをランダムな順番で再生します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셔플 재생이 켜졌습니다. 에피소드가 무작위 순서로 재생됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karıştırma açık. Bölümler rastgele sırayla oynatılacak."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随机播放已开启。剧集将以随机顺序播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨機播放已開啟。集數將以隨機順序播放。"
+          }
+        }
+      }
+    },
     "Sign in again to play." : {
       "comment" : "Now Playing: music stopped because nobody is signed in.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut an, um abzuspielen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1381,10 +2618,28 @@
             "value" : "Reconnectez-vous pour lire."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生するにはもう一度サインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생하려면 다시 로그인하세요."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaloguj się ponownie, aby odtwarzać."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatmak için yeniden oturum açın."
           }
         },
         "zh-Hans" : {
@@ -1404,6 +2659,12 @@
     "Size" : {
       "comment" : "A Subtitle style menu: the subtitles' size.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1416,10 +2677,28 @@
             "value" : "Taille"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイズ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rozmiar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boyut"
           }
         },
         "zh-Hans" : {
@@ -1439,6 +2718,12 @@
     "Skip Credits" : {
       "comment" : "The player's button during the credits.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspann überspringen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1451,10 +2736,28 @@
             "value" : "Passer le générique"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クレジットをスキップ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크레딧 건너뛰기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pomiń napisy końcowe"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeneriği atla"
           }
         },
         "zh-Hans" : {
@@ -1474,6 +2777,12 @@
     "Skip Intro" : {
       "comment" : "The player's button during the intro.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intro überspringen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1486,10 +2795,28 @@
             "value" : "Passer l’intro"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オープニングをスキップ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오프닝 건너뛰기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pomiń czołówkę"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girişi atla"
           }
         },
         "zh-Hans" : {
@@ -1509,6 +2836,12 @@
     "Subtitles added" : {
       "comment" : "A notice: subtitles found were added.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel hinzugefügt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1521,10 +2854,28 @@
             "value" : "Sous-titres ajoutés"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を追加しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 추가했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodano napisy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altyazılar eklendi"
           }
         },
         "zh-Hans" : {
@@ -1544,6 +2895,12 @@
     "The original didn't play smoothly on this device." : {
       "comment" : "Details: why a lower quality plays.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Original lief auf diesem Gerät nicht flüssig."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1556,10 +2913,28 @@
             "value" : "L’original n’était pas fluide sur cet appareil."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスではオリジナルがスムーズに再生されませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서 원본이 원활하게 재생되지 않았습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oryginał nie odtwarzał się płynnie na tym urządzeniu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orijinal bu cihazda akıcı oynatılamadı."
           }
         },
         "zh-Hans" : {
@@ -1579,6 +2954,12 @@
     "The player stopped unexpectedly." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Player wurde unerwartet beendet."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1591,10 +2972,28 @@
             "value" : "Le lecteur s’est arrêté de façon inattendue."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレーヤーが予期せず停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "플레이어가 예기치 않게 중지되었습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odtwarzacz nieoczekiwanie się zatrzymał."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatıcı beklenmedik şekilde durdu."
           }
         },
         "zh-Hans" : {
@@ -1614,6 +3013,12 @@
     "The server can't convert this video fast enough; a lower quality would play smoothly." : {
       "comment" : "A notice: the server's conversion is too slow.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server kann dieses Video nicht schnell genug umwandeln; eine niedrigere Qualität würde flüssig laufen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1626,10 +3031,28 @@
             "value" : "Le serveur ne parvient pas à convertir cette vidéo assez vite ; une qualité inférieure serait fluide."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーでこの動画を十分な速さで変換できません。画質を下げるとスムーズに再生できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 동영상을 충분히 빠르게 변환할 수 없습니다. 화질을 낮추면 원활하게 재생됩니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer nie nadąża z konwersją tego wideo; niższa jakość odtwarzałaby się płynnie."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bu videoyu yeterince hızlı dönüştüremiyor; daha düşük bir kalite akıcı oynatılır."
           }
         },
         "zh-Hans" : {
@@ -1649,6 +3072,12 @@
     "The server couldn't be reached." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server war nicht erreichbar."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1661,10 +3090,28 @@
             "value" : "Impossible de joindre le serveur."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーに接続できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결하지 못했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się połączyć z serwerem."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucuya ulaşılamadı."
           }
         },
         "zh-Hans" : {
@@ -1684,6 +3131,12 @@
     "The subtitles couldn't be loaded." : {
       "comment" : "A notice: the subtitles chosen didn't load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Untertitel konnten nicht geladen werden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1696,10 +3149,28 @@
             "value" : "Impossible de charger les sous-titres."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を読み込めませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 불러오지 못했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się wczytać napisów."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altyazılar yüklenemedi."
           }
         },
         "zh-Hans" : {
@@ -1719,6 +3190,12 @@
     "The video stops at the same place each time." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video stoppt jedes Mal an derselben Stelle."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1731,10 +3208,28 @@
             "value" : "La vidéo s’arrête chaque fois au même endroit."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動画が毎回同じ位置で止まります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동영상이 매번 같은 곳에서 멈춥니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wideo za każdym razem zatrzymuje się w tym samym miejscu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video her seferinde aynı yerde duruyor."
           }
         },
         "zh-Hans" : {
@@ -1754,6 +3249,12 @@
     "This channel isn't here any more" : {
       "comment" : "Live TV player's title: the channel is gone.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Sender gibt es nicht mehr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1766,10 +3267,28 @@
             "value" : "Cette chaîne n’existe plus"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このチャンネルはもうありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 채널은 더 이상 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tego kanału już nie ma"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kanal artık yok"
           }
         },
         "zh-Hans" : {
@@ -1789,6 +3308,12 @@
     "This device couldn't play the original file." : {
       "comment" : "Details: why a lower quality plays.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät konnte die Originaldatei nicht abspielen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1801,10 +3326,28 @@
             "value" : "Cet appareil n’a pas pu lire le fichier original."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスではオリジナルのファイルを再生できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서 원본 파일을 재생하지 못했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "To urządzenie nie mogło odtworzyć oryginalnego pliku."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihaz orijinal dosyayı oynatamadı."
           }
         },
         "zh-Hans" : {
@@ -1821,9 +3364,133 @@
         }
       }
     },
+    "This is the first episode" : {
+      "comment" : "The player: Previous on a show's first episode.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist die erste Folge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este es el primer episodio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le premier épisode"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは最初のエピソードです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 번째 에피소드입니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To pierwszy odcinek"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ilk bölüm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是第一集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是第一集"
+          }
+        }
+      }
+    },
+    "This is the first one" : {
+      "comment" : "The player: Previous on a queue's first entry (a playlist, a collection, a shuffle).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist der erste Eintrag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este es el primero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le premier"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これが最初です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 번째 항목입니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To pierwsza pozycja"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ilk öğe"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是第一个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是第一個"
+          }
+        }
+      }
+    },
     "This is the last episode" : {
       "comment" : "A notice at the end of the show's last episode.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist die letzte Folge"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1836,10 +3503,28 @@
             "value" : "C’est le dernier épisode"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これが最後のエピソードです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막 에피소드입니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "To ostatni odcinek"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu son bölüm"
           }
         },
         "zh-Hans" : {
@@ -1859,6 +3544,12 @@
     "This item has no file to play." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Eintrag hat keine Datei zum Abspielen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1871,10 +3562,28 @@
             "value" : "Cet élément n’a aucun fichier à lire."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この作品には再生できるファイルがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 항목에는 재생할 파일이 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta pozycja nie ma pliku do odtworzenia."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu öğenin oynatılacak dosyası yok."
           }
         },
         "zh-Hans" : {
@@ -1891,9 +3600,74 @@
         }
       }
     },
+    "This show has no other episodes to shuffle." : {
+      "comment" : "The player: Shuffle on a show with one episode to play.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta serie no tiene otros episodios que mezclar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette série n’a pas d’autre épisode à mélanger."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この番組にはシャッフル再生できる他のエピソードがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로그램에는 셔플 재생할 다른 에피소드가 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten serial nie ma innych odcinków do odtwarzania losowego."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu dizide karıştırılacak başka bölüm yok."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这部剧没有其他剧集可随机播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這部劇沒有其他集數可隨機播放。"
+          }
+        }
+      }
+    },
     "This track can't be played." : {
       "comment" : "Now Playing: the track can't be played.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Titel kann nicht abgespielt werden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1906,10 +3680,28 @@
             "value" : "Impossible de lire ce titre."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このトラックは再生できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 트랙은 재생할 수 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można odtworzyć tego utworu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu parça çalınamıyor."
           }
         },
         "zh-Hans" : {
@@ -1929,6 +3721,12 @@
     "This video can't be played on this device." : {
       "comment" : "The player's error.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video kann auf diesem Gerät nicht abgespielt werden."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1941,10 +3739,28 @@
             "value" : "Cette vidéo ne peut pas être lue sur cet appareil."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この動画はこのデバイスで再生できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 동영상은 이 기기에서 재생할 수 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tego wideo nie można odtworzyć na tym urządzeniu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu video bu cihazda oynatılamıyor."
           }
         },
         "zh-Hans" : {
@@ -1964,6 +3780,12 @@
     "Transcoding" : {
       "comment" : "Details: the server converts the file.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkodierung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1976,10 +3798,28 @@
             "value" : "Transcodage"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トランスコード中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "트랜스코딩"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transkodowanie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dönüştürme"
           }
         },
         "zh-Hans" : {
@@ -1999,6 +3839,12 @@
     "Up next" : {
       "comment" : "Up Next's heading.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2011,10 +3857,28 @@
             "value" : "À suivre"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次に再生"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Następne"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradaki"
           }
         },
         "zh-Hans" : {
@@ -2034,6 +3898,12 @@
     "Up next · %@" : {
       "comment" : "Up Next's heading for an episode: \"Up next · S1 E2\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes · %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2046,10 +3916,28 @@
             "value" : "À suivre · %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次に再生 · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 재생 · %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Następne · %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradaki · %@"
           }
         },
         "zh-Hans" : {
@@ -2069,6 +3957,12 @@
     "Watching stopped" : {
       "comment" : "Live TV player's title: watching was stopped at the server.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe gestoppt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2081,10 +3975,28 @@
             "value" : "Visionnage arrêté"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴が停止されました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청이 중지됨"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oglądanie zatrzymane"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzleme durduruldu"
           }
         },
         "zh-Hans" : {
@@ -2104,6 +4016,12 @@
     "Watching was stopped." : {
       "comment" : "Live TV player: watching was stopped, nobody said why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe wurde gestoppt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2116,10 +4034,28 @@
             "value" : "Le visionnage a été arrêté."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴が停止されました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청이 중지되었습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oglądanie zostało zatrzymane."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzleme durduruldu."
           }
         },
         "zh-Hans" : {
@@ -2139,6 +4075,12 @@
     "something went wrong" : {
       "comment" : "The player's error when nothing more is known (made a sentence).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "etwas ist schiefgelaufen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2151,10 +4093,28 @@
             "value" : "une erreur s’est produite"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "問題が発生しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "문제가 발생했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "coś poszło nie tak"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bir sorun oluştu"
           }
         },
         "zh-Hans" : {
@@ -2174,6 +4134,12 @@
     "subtitles.off" : {
       "comment" : "The Subtitles menu's Off (Spanish: los subtítulos, plural).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2192,10 +4158,28 @@
             "value" : "Désactivés"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wyłączone"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalı"
           }
         },
         "zh-Hans" : {
@@ -2215,6 +4199,12 @@
     "the server answered %@" : {
       "comment" : "Live TV player: the server's HTTP status, when it said nothing more (made a sentence).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Server hat mit %@ geantwortet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2227,10 +4217,28 @@
             "value" : "le serveur a répondu avec le code %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの応答：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 응답: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "serwer odpowiedział kodem %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunucunun yanıtı: %@"
           }
         },
         "zh-Hans" : {

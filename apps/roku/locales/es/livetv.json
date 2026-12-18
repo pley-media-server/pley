@@ -62,16 +62,7 @@
   "time": {
     "tomorrow": "Mañana",
     "yesterday": "Ayer",
-    "days": {
-      "sunday": "Domingo",
-      "monday": "Lunes",
-      "tuesday": "Martes",
-      "wednesday": "Miércoles",
-      "thursday": "Jueves",
-      "friday": "Viernes",
-      "saturday": "Sábado"
-    },
-    "dayAndTime": "{{day}} {{time}}",
+    "dayAndTime": "{{day}} · {{time}}",
     "minutesLeft_one": "Queda {{count}} min",
     "minutesLeft_many": "Quedan {{count}} min",
     "minutesLeft_other": "Quedan {{count}} min",
