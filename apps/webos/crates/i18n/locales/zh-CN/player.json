@@ -10,6 +10,8 @@
     "audio": "音频",
     "quality": "画质",
     "info": "信息",
+    "shuffleOn": "开启随机播放",
+    "shuffleOff": "关闭随机播放",
     "intro": "片头",
     "credits": "片尾"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "无法加载这些字幕。",
     "qualityLowered": "画质已降为 {{quality}}",
     "lastEpisode": "这是最后一集",
-    "lastInQueue": "这是最后一个"
+    "lastInQueue": "这是最后一个",
+    "shuffleNowOn": "随机播放已开启。剧集将以随机顺序播放。",
+    "shuffleNowOff": "随机播放已关闭。剧集将按顺序播放。",
+    "nothingToShuffle": "这部剧没有其他剧集可随机播放。"
   },
   "upNext": {
     "title": "接下来播放",

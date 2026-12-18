@@ -343,6 +343,7 @@ impl PlayerView {
         let buttons = [
             Btn::Chapters,
             Btn::Speed,
+            Btn::Shuffle,
             Btn::Previous,
             Btn::PlayPause,
             Btn::Next,
@@ -1093,6 +1094,7 @@ impl PlayerView {
             audio: !s.audio.is_empty(),
             quality: !s.qualities.is_empty(),
             chapters: s.chapters.len() > 1,
+            shuffle: s.shuffle,
         };
         let button = |b: Btn| ids.button(b);
         if let Some(b) = controls::row(ui, ids.row, &button, &options, p.wants_to_play(), ids.scrubber) {
@@ -1308,6 +1310,7 @@ impl PlayerView {
             Btn::Previous => self.previous(p),
             Btn::Next => self.next(p),
             Btn::Chapters => self.open_chapters(c.position_ms, &p.state().chapters, true),
+            Btn::Shuffle => p.toggle_shuffle(),
             other => {
                 if let Some(panel) = Panel::of(other) {
                     self.open(panel);

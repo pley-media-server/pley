@@ -13,7 +13,7 @@ import { moved, useDragReorder } from "@/components/lists/reorder";
 import { ConfirmModal } from "@/components/Modal";
 import { PlayOn } from "@/components/PlayOn";
 import { useToast } from "@/components/Toast";
-import { Badge, Button, EmptyState, IconButton, Skeleton } from "@/components/ui";
+import { ActionButton, Badge, Button, EmptyState, IconButton, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDuration, progressFraction } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/hooks";
@@ -95,19 +95,10 @@ function PlaylistView({ playlist: p }: { playlist: PlaylistDetail }) {
             <Button variant="primary" size="lg" icon={<Play className="size-5 fill-current" />} onClick={() => playFrom(0)} disabled={!items.length}>
               {t("common:actions.play")}
             </Button>
-            <Button size="lg" icon={<Shuffle className="size-4" />} onClick={() => playFrom(0, true)} disabled={items.length < 2}>
-              {t("shuffle")}
-            </Button>
-            {items.length ? <PlayOn kind="item" cast={() => ({ playlist_id: p.id })} /> : null}
-            {items.length > 1 ? (
-              <PlayOn kind="item" label={t("shuffleOn")} icon={<Shuffle className="size-4" />} cast={() => ({ playlist_id: p.id, shuffle: true })} />
-            ) : null}
-            <IconButton label={t("playlist.rename")} size="lg" className="bg-surface-3/80 hover:bg-border" onClick={() => setRenaming(true)}>
-              <Pencil className="size-5" />
-            </IconButton>
-            <IconButton label={t("playlist.delete")} size="lg" className="bg-surface-3/80 hover:bg-border hover:text-danger!" onClick={() => setDeleting(true)}>
-              <Trash2 className="size-5" />
-            </IconButton>
+            <ActionButton label={t("shuffle")} icon={<Shuffle className="size-5" />} onClick={() => playFrom(0, true)} disabled={items.length < 2} />
+            {items.length ? <PlayOn kind="item" iconOnly shuffles={items.length > 1} cast={() => ({ playlist_id: p.id })} /> : null}
+            <ActionButton label={t("playlist.rename")} icon={<Pencil className="size-5" />} onClick={() => setRenaming(true)} />
+            <ActionButton label={t("playlist.delete")} icon={<Trash2 className="size-5" />} className="hover:text-danger" onClick={() => setDeleting(true)} />
           </div>
         </div>
       </div>

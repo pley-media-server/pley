@@ -9,6 +9,7 @@ import app.pley.android.fixtures.FixtureIds
 import app.pley.android.fixtures.FixtureServer
 import app.pley.android.fixtures.Journal
 import app.pley.android.model.AddSubtitle
+import app.pley.android.model.EpisodeIds
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.NetworkReport
 import app.pley.android.model.MaybeItem
@@ -105,6 +106,8 @@ class CountingApi(private val delegate: PleyApi) : PleyApi by delegate {
     override suspend fun item(id: Long): ItemDetail = counted("item") { delegate.item(id) }
 
     override suspend fun next(id: Long): MaybeItem = counted("next") { delegate.next(id) }
+
+    override suspend fun episodes(id: Long, shuffle: Boolean): EpisodeIds = counted("episodes") { delegate.episodes(id, shuffle) }
 
     override suspend fun playlist(id: Long) = counted("playlist") { delegate.playlist(id) }
 

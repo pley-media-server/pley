@@ -110,6 +110,12 @@ sealed class FakeItems : IItemSource
     public Task<ItemSummary?> OnDeck(long id) =>
         onDecks.TryGetValue(id, out var next) ? Task.FromResult(next) : Waiting(waitingOnDecks, id).Task;
 
+    /// <summary>A show's or a season's episodes as the server shuffles them; none unless set.</summary>
+    public Dictionary<long, IReadOnlyList<long>> Shuffled { get; } = new Dictionary<long, IReadOnlyList<long>>();
+
+    public Task<IReadOnlyList<long>> Episodes(long id, bool shuffle) =>
+        Task.FromResult(Shuffled.TryGetValue(id, out var ids) ? ids : Array.Empty<long>());
+
     public Task<IReadOnlyList<ItemSummary>> Related(long id) => Task.FromResult<IReadOnlyList<ItemSummary>>(Array.Empty<ItemSummary>());
 
     public Task<IReadOnlyList<CollectionRef>> CollectionsOf(long id) => Task.FromResult<IReadOnlyList<CollectionRef>>(Array.Empty<CollectionRef>());

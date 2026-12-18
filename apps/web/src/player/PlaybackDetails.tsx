@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlaybackStatus } from "@/api/hooks";
 import type { MediaFile, MediaStream, PlaybackInfo, PlaybackMethod, TranscodeInfo, TranscodePipeline } from "@/api/types";
 import { currentLocale, t as translate } from "@/i18n";
+import { cn } from "@/lib/cn";
 import { codecLabel, dynamicRangeLabel, formatBitrate, resolutionLabel } from "@/lib/format";
 
 /** What each way of playing is called (as in Plex): "Direct play", "Direct stream", "Transcoding". */
@@ -96,11 +97,54 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   );
 }
 
+/** Each way in the badge's color, as the apps write it. */
+const METHOD_TEXT: Record<PlaybackMethod, string> = {
+  direct: "text-success",
+  remux: "text-info",
+  transcode: "text-accent",
+};
+
+/** This device's side, as far as a browser tells it (no decoder, no audio output). */
+interface DeviceSide {
+  picture: { width: number; height: number } | null;
+  frames: { dropped: number; total: number } | null;
+  display: { width: number; height: number; hdr: boolean } | null;
+}
+
+function readDevice(video: HTMLVideoElement | null): DeviceSide {
+  const quality = video?.getVideoPlaybackQuality?.();
+  const ratio = window.devicePixelRatio || 1;
+  const width = Math.round(window.screen.width * ratio);
+  const height = Math.round(window.screen.height * ratio);
+  return {
+    picture: video?.videoWidth ? { width: video.videoWidth, height: video.videoHeight } : null,
+    frames: quality?.totalVideoFrames ? { dropped: quality.droppedVideoFrames, total: quality.totalVideoFrames } : null,
+    display: width ? { width, height, hdr: !!window.matchMedia?.("(dynamic-range: high)").matches } : null,
+  };
+}
+
+/** This device's lines while the details show, read again each second for the dropped frames. */
+function useDeviceSide(element: (() => HTMLVideoElement | null) | undefined, open: boolean): DeviceSide | null {
+  const [side, setSide] = useState<DeviceSide | null>(null);
+  useEffect(() => {
+    if (!open || !element) return;
+    const read = () => setSide(readDevice(element()));
+    const first = window.setTimeout(read, 0);
+    const timer = window.setInterval(read, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [open, element]);
+  return open && element ? side : null;
+}
+
 /**
  * How this video plays, in the menu's Playback details and the badge's
- * tooltip: the way (direct play, direct stream, transcoding), the server's
- * reasons, then what goes in and what comes out. A transcode's numbers come
- * live while it shows.
+ * tooltip, as the apps' Playback details show it: the way (direct play,
+ * direct stream, transcoding), the server's reasons, then what goes in and
+ * what comes out, with a transcode's numbers live while it shows; then this
+ * device's side: the picture, dropped frames, the display.
  */
 export function PlaybackDetails({
   info,
@@ -109,6 +153,7 @@ export function PlaybackDetails({
   note,
   positionMs,
   open,
+  element,
 }: {
   info: PlaybackInfo | null;
   file: MediaFile | null;
@@ -118,8 +163,11 @@ export function PlaybackDetails({
   note: string | null;
   positionMs: number;
   open: boolean;
+  /** The element playing, for this device's lines. */
+  element?: () => HTMLVideoElement | null;
 }) {
   const { t } = useTranslation("player");
+  const device = useDeviceSide(element, open);
   const status = usePlaybackStatus(info?.session_id ?? null, open && !!info && info.method !== "direct");
   if (!info) return null;
   const live = info.method === "direct" ? null : (status.data?.transcode ?? null);
@@ -128,7 +176,7 @@ export function PlaybackDetails({
   const audios = streams.filter((s) => s.kind === "audio");
   const audio =
     audios.find((s) => s.index === (audioIndex ?? info.audio_index)) ?? audios.find((s) => s.default) ?? audios[0];
-  // Nothing more specific known: the method says it.
+  // The file as it is needs no reason; a fallback's says why it plays so. Nothing more specific known: the method says it.
   const why = info.method === "direct" ? note : (note ?? info.reasons?.join(" ") ?? info.reason ?? null);
   const pending = "…";
 
@@ -149,7 +197,7 @@ export function PlaybackDetails({
   return (
     <div className="px-4 pb-3 pt-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-accent">{methodLabel(info)}</span>
+        <span className={cn("text-sm font-semibold", METHOD_TEXT[info.method])}>{methodLabel(info)}</span>
         {live?.pipeline && live.video === "transcode" ? (
           <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white/75">
             {pipelineName(live.pipeline)}
@@ -157,7 +205,7 @@ export function PlaybackDetails({
         ) : null}
       </div>
       {why ? <p className="mt-0.5 text-xs leading-snug text-white/65">{why}</p> : null}
-      <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs tabular-nums">
+      <dl className="mt-2.5 grid empty:hidden grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs tabular-nums">
         {video ? <Row label={t("details.video")}>{videoRow}</Row> : null}
         {audio ? <Row label={t("details.audio")}>{audioRow}</Row> : null}
         {bitrateRow ? <Row label={t("details.bitrate")}>{bitrateRow}</Row> : null}
@@ -173,6 +221,31 @@ export function PlaybackDetails({
           </Row>
         ) : null}
       </dl>
+      {device && (device.picture || device.frames || device.display) ? (
+        <>
+          <div className="mt-3 border-t border-white/10 pt-2.5 text-xs font-medium text-white/45">{t("details.device")}</div>
+          <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs tabular-nums">
+            {device.picture ? (
+              <Row label={t("details.picture")}>{`${n(device.picture.width)} × ${n(device.picture.height)}`}</Row>
+            ) : null}
+            {device.frames ? (
+              <Row label={t("details.dropped")}>
+                {t("details.droppedOf", { dropped: n(device.frames.dropped), total: n(device.frames.total) })}
+              </Row>
+            ) : null}
+            {device.display ? (
+              <Row label={t("details.display")}>
+                {`${n(device.display.width)} × ${n(device.display.height)}${device.display.hdr ? " · HDR" : ""}`}
+              </Row>
+            ) : null}
+          </dl>
+        </>
+      ) : null}
     </div>
   );
+}
+
+/** A count in the language shown: "4,512". */
+function n(value: number): string {
+  return value.toLocaleString(currentLocale());
 }

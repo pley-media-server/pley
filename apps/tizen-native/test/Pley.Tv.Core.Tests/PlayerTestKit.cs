@@ -272,6 +272,16 @@ sealed class FakePlayerSource : IPlayerSource
 
     public Task<ItemSummary?> Next(long itemId) => Task.FromResult(NextOf.TryGetValue(itemId, out var next) ? next : null);
 
+    /// <summary>The shows' episodes as the server shuffles them, and the shows asked for.</summary>
+    public Dictionary<long, IReadOnlyList<long>> Shuffled { get; } = new Dictionary<long, IReadOnlyList<long>>();
+    public List<long> EpisodesAsked { get; } = new List<long>();
+
+    public Task<IReadOnlyList<long>> Episodes(long id, bool shuffle)
+    {
+        EpisodesAsked.Add(id);
+        return Task.FromResult(Shuffled.TryGetValue(id, out var ids) ? ids : new long[0]);
+    }
+
     public Task<IReadOnlyList<ItemSummary>> Queue(PlayQueue queue) => Task.FromResult(Queues.TryGetValue(queue is PlayQueue.Playlist p ? p.PlaylistId : ((PlayQueue.Collection)queue).CollectionId, out var items) ? items : new ItemSummary[0]);
 
     public Task SetStreams(long itemId, long? fileId, int? audio, int? subtitle)

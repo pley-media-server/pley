@@ -10,6 +10,8 @@
     "audio": "Audio",
     "quality": "Calidad",
     "info": "Info",
+    "shuffleOn": "Activar el modo aleatorio",
+    "shuffleOff": "Desactivar el modo aleatorio",
     "intro": "Intro",
     "credits": "Créditos"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "No se pudieron cargar estos subtítulos.",
     "qualityLowered": "Calidad reducida a {{quality}}",
     "lastEpisode": "Es el último episodio",
-    "lastInQueue": "Es el último de la lista"
+    "lastInQueue": "Es el último de la lista",
+    "shuffleNowOn": "El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio.",
+    "shuffleNowOff": "El modo aleatorio está desactivado. Los episodios se reproducirán en orden.",
+    "nothingToShuffle": "Esta serie no tiene otros episodios que mezclar."
   },
   "upNext": {
     "title": "A continuación",

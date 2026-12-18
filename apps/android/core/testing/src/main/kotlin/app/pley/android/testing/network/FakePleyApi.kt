@@ -26,6 +26,7 @@ import app.pley.android.model.TitleKind
 import app.pley.android.model.TitleStatus
 import app.pley.android.model.CollectionList
 import app.pley.android.model.EntryIds
+import app.pley.android.model.EpisodeIds
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
@@ -250,6 +251,11 @@ class FakePleyApi(val issuer: String = "http://127.0.0.1:7539") : PleyApi {
     override suspend fun onDeck(id: Long): MaybeItem = respond("onDeck", id) { fixture("items/on_deck.json") }
 
     override suspend fun next(id: Long): MaybeItem = respond("next", id) { fixture("items/next_none.json") }
+
+    /** Severance's three episodes, shuffled or in order. */
+    override suspend fun episodes(id: Long, shuffle: Boolean): EpisodeIds = respond("episodes", id, shuffle) {
+        if (shuffle) fixture("items/episodes_shuffled.json") else EpisodeIds(listOf(203, 204, 205))
+    }
 
     /** Every file plays as it is here unless a test answers otherwise. */
     override suspend fun convert(request: PlaybackRequest): ConversionInfo = respond("convert", request) {

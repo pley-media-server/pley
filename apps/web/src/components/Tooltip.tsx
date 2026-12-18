@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
-/** Where a tip opens: beside its trigger (the narrow sidebar's icons) or under it (the top bar's). */
-export type TooltipSide = "right" | "bottom";
+/** Where a tip opens: beside its trigger (the narrow sidebar's icons), under it (the top bar's) or over it (the player's). */
+export type TooltipSide = "right" | "bottom" | "top";
 
 /** What the trigger takes to show and hide its tip. */
 export interface TooltipTrigger {
@@ -13,6 +13,26 @@ export interface TooltipTrigger {
   onBlur?: () => void;
   onPointerDownCapture?: () => void;
   onKeyDownCapture?: (e: { key: string }) => void;
+}
+
+/**
+ * `props` with the tip's handlers added to the ones they have, so neither
+ * replaces the other (a Play button that also loads the player on hover).
+ */
+export function withTrigger<P extends object>(trigger: TooltipTrigger, props: P): P {
+  const own = props as Record<string, unknown>;
+  const merged: Record<string, unknown> = { ...own };
+  for (const [name, tip] of Object.entries(trigger) as [string, (e: never) => void][]) {
+    const theirs = own[name];
+    merged[name] =
+      typeof theirs === "function"
+        ? (e: never) => {
+            tip(e);
+            (theirs as (e: never) => void)(e);
+          }
+        : tip;
+  }
+  return merged as P;
 }
 
 // The first tip waits a moment, so a pointer passing over doesn't flash names; one opening as another
@@ -46,7 +66,22 @@ function byKeyboard(el: HTMLElement): boolean {
  */
 export function useTooltip(
   text: string | undefined,
-  { side = "right", delayMs = DELAY_MS }: { side?: TooltipSide; delayMs?: number } = {},
+  {
+    side = "right",
+    delayMs = DELAY_MS,
+    container,
+    gapPx = GAP_PX,
+  }: {
+    side?: TooltipSide;
+    delayMs?: number;
+    /** Where the tip is drawn, the page's body when none: the player's, so it shows in fullscreen too. */
+    container?: () => HTMLElement | null;
+    /**
+     * How far from its trigger: farther, it has no point toward it (the
+     * player's, above its seek bar).
+     */
+    gapPx?: number;
+  } = {},
 ): { trigger: TooltipTrigger; tip: ReactNode } {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [open, setOpen] = useState(false);
@@ -128,16 +163,16 @@ export function useTooltip(
     const arrow = arrowRef.current;
     if (!tip || !arrow || !anchor) return;
     if (side === "right") {
-      tip.style.left = `${anchor.right + GAP_PX}px`;
+      tip.style.left = `${anchor.right + gapPx}px`;
       tip.style.top = `${anchor.top + anchor.height / 2 - tip.offsetHeight / 2}px`;
     } else {
       const centre = anchor.left + anchor.width / 2;
       const left = Math.max(EDGE_PX, Math.min(centre - tip.offsetWidth / 2, window.innerWidth - EDGE_PX - tip.offsetWidth));
       tip.style.left = `${left}px`;
-      tip.style.top = `${anchor.bottom + GAP_PX}px`;
+      tip.style.top = side === "top" ? `${anchor.top - gapPx - tip.offsetHeight}px` : `${anchor.bottom + gapPx}px`;
       arrow.style.left = `${centre - left}px`;
     }
-  }, [anchor, side, text]);
+  }, [anchor, side, text, gapPx]);
 
   const trigger: TooltipTrigger = text
     ? {
@@ -169,9 +204,15 @@ export function useTooltip(
               data-open={open || undefined}
               className={cn(
                 "pointer-events-none fixed left-0 top-0 z-[70] whitespace-nowrap rounded-md border border-border bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-fg shadow-lg shadow-shade/40 transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-none",
-                side === "right" ? "starting:-translate-x-1" : "starting:-translate-y-1",
+                side === "right" ? "starting:-translate-x-1" : side === "top" ? "starting:translate-y-1" : "starting:-translate-y-1",
                 "starting:opacity-0",
-                open ? "opacity-100" : side === "right" ? "-translate-x-1 opacity-0" : "-translate-y-1 opacity-0",
+                open
+                  ? "opacity-100"
+                  : side === "right"
+                    ? "-translate-x-1 opacity-0"
+                    : side === "top"
+                      ? "translate-y-1 opacity-0"
+                      : "-translate-y-1 opacity-0",
               )}
             >
               {text}
@@ -180,11 +221,16 @@ export function useTooltip(
                 ref={arrowRef}
                 className={cn(
                   "absolute size-2 rotate-45 border-border bg-surface-2",
-                  side === "right" ? "-left-1 top-1/2 -mt-1 border-b border-l" : "-top-1 -ml-1 border-l border-t",
+                  gapPx > GAP_PX && "hidden",
+                  side === "right"
+                    ? "-left-1 top-1/2 -mt-1 border-b border-l"
+                    : side === "top"
+                      ? "-bottom-1 -ml-1 border-b border-r"
+                      : "-top-1 -ml-1 border-l border-t",
                 )}
               />
             </div>,
-            document.body,
+            container?.() ?? document.body,
           )
         : null,
   };

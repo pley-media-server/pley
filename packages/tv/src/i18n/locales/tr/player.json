@@ -4,6 +4,7 @@
     "chapters": "Sahneler",
     "speed": "Hız",
     "speedAt": "Hız {{speed}}",
+    "shuffleOn": "Karıştırma açık",
     "previous": "Önceki",
     "pause": "Duraklat",
     "next": "Sonraki",
@@ -33,7 +34,10 @@
     "subtitlesNotLoaded": "Bu altyazılar yüklenemedi.",
     "qualityLowered": "Kalite düşürüldü: {{quality}}",
     "lastEpisode": "Bu son bölüm",
-    "lastInQueue": "Bu sonuncusu"
+    "lastInQueue": "Bu sonuncusu",
+    "shuffleOn": "Karıştırma açık. Bölümler rastgele sırayla oynatılacak.",
+    "shuffleOff": "Karıştırma kapalı. Bölümler sırayla oynatılacak.",
+    "nothingToShuffle": "Bu dizide karıştırılacak başka bölüm yok."
   },
   "upNext": {
     "title": "Sıradaki",

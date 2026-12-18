@@ -17,6 +17,7 @@
     "resumeEpisode": "{{episode}}を続きから再生",
     "audioAndSubtitles": "音声と字幕",
     "shuffle": "シャッフル再生",
+    "shuffleSeason": "シーズンをシャッフル再生",
     "nowPlaying": "再生中",
     "rename": "名前を変更",
     "move": "移動",

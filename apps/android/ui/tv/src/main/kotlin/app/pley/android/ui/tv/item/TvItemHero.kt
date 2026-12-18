@@ -69,7 +69,8 @@ import app.pley.android.ui.tv.requests.TvItemRequestLine
  * its stage), genres, three lines of summary (More shows it
  * all when it runs longer), the credits, then the buttons: Resume or
  * Play, From start, Request more seasons (a show with seasons to ask
- * for), Watched, Audio and subtitles, My List, Add to playlist, More.
+ * for), Watched, Shuffle (a show or a season with more than one
+ * episode), Audio and subtitles, My List, Add to playlist, More.
  * Focus starts on Resume or Play; holding Select on it opens the item's
  * actions. Down from the buttons goes to [down] (the episode to watch, or a show's season posters).
  * The title and the summary have more room than the column
@@ -365,6 +366,15 @@ private fun HeroButtonsRow(
             onClick = actions.model::toggleWatched,
             modifier = Modifier.rememberedFocus(memory, "watched", initial = unavailable),
         )
+        // A show's or a season's episodes in a random order, each once.
+        if (page.shuffle) {
+            TvRoundButton(
+                label = stringResource(R.string.tv_item_shuffle),
+                icon = PleyIcons.Shuffle,
+                onClick = actions.model::shuffle,
+                modifier = Modifier.rememberedFocus(memory, "shuffle"),
+            )
+        }
         if (page.tracks != null) {
             TvRoundButton(
                 label = stringResource(R.string.tv_item_tracks),

@@ -4,6 +4,8 @@
     <string name="tv_player_pause">一時停止</string>
     <string name="tv_player_previous">前へ</string>
     <string name="tv_player_next">次へ</string>
+    <string name="tv_player_shuffle">シャッフル再生</string>
+    <string name="tv_player_shuffle_off">シャッフルをオフ</string>
     <string name="tv_player_subtitles">字幕</string>
     <string name="tv_player_audio">音声</string>
     <string name="tv_player_quality">画質</string>

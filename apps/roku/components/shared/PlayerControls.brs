@@ -259,7 +259,10 @@ sub placeRow(buttons as object, x as integer, gap as integer)
         ' Previous, Play/Pause and Next say what they are by their icons
         ' alone; the others' icons name them less plainly.
         named = button.id <> "previous" and button.id <> "playPause" and button.id <> "next"
-        m.buttonNodes[button.id] = { group: group, fill: fill, icon: icon, label: label, iconSize: iconSize, base: button.icon, named: named }
+        ' A toggle that is on (Shuffle) has its icon in the accent.
+        lit = button.DoesExist("on") and button.on = true
+        if lit then icon.blendColor = m.c.accent
+        m.buttonNodes[button.id] = { group: group, fill: fill, icon: icon, label: label, iconSize: iconSize, base: button.icon, named: named, lit: lit }
         x = x + size + gap
     end for
 end sub
@@ -300,6 +303,8 @@ sub paintButton(node as object, focused as boolean)
     node.label.visible = focused and node.named
     if focused
         node.icon.blendColor = m.c.accentFg
+    else if node.lit
+        node.icon.blendColor = m.c.accent
     else
         node.icon.blendColor = m.c.fg
     end if

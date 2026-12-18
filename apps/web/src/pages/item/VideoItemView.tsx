@@ -9,7 +9,7 @@ import { PartOfCollections } from "@/components/lists/PartOfCollections";
 import { MissingKeyNotice } from "@/components/MetadataNotice";
 import { PlayOn } from "@/components/PlayOn";
 import { StarRating } from "@/components/StarRating";
-import { Button, Select } from "@/components/ui";
+import { ActionButton, Button, Select } from "@/components/ui";
 import { t as translate } from "@/i18n";
 import { audioPicked, automaticAudioLabel, codecLabel, formatBytes, formatDate, formatDuration, resolutionLabel, seasonTitle, streamLabel } from "@/lib/format";
 import { saveStreamChoice } from "@/lib/progress";
@@ -196,24 +196,23 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
                 {t("video.unavailable")}
               </Button>
             )}
-            {resumable ? (
-              <Button
-                variant="secondary"
-                size="lg"
-                icon={<RotateCcw className="size-4" />}
+            {/* An episode always offers it; a film only part way through. */}
+            {item.files.length && (resumable || item.kind === "episode") ? (
+              <ActionButton
+                label={t("fromBeginning")}
+                icon={<RotateCcw className="size-5" />}
                 onClick={() => onPlay(true)}
-                className="max-sm:w-11 max-sm:px-0"
                 {...playIntent(item.kind)}
-              >
-                <span className="hidden sm:inline">{t("video.fromStart")}</span>
-              </Button>
+              />
             ) : null}
+            {item.kind === "movie" ? <MyListButton item={item} /> : null}
+            <WatchedButton item={item} />
             {item.files.length ? (
               // Where Play would resume, there too, with the tracks shown here.
               <PlayOn
                 kind="item"
                 video={item.kind === "movie" || item.kind === "episode"}
-                compact
+                iconOnly
                 cast={() => ({
                   item_id: item.id,
                   ...(resumable ? { start_ms: item.user_state.position_ms } : {}),
@@ -222,8 +221,6 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
                 })}
               />
             ) : null}
-            {item.kind === "movie" ? <MyListButton item={item} /> : null}
-            <WatchedButton item={item} />
             <MoreActions item={item} file={file} />
           </div>
           {item.kind === "movie" ? <ItemRequestLine item={item} /> : null}

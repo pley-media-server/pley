@@ -40,7 +40,10 @@
     "qualityLowered": "Kalite düşürüldü: {{quality}}",
     "slowServer": "Sunucu bu videoya yetişemiyor. Daha düşük bir kalite deneyin: Aşağı, ardından Kalite düğmesi.",
     "notSaved": "Bu seçim bir dahaki sefer için kaydedilemedi.",
-    "subtitlesAdded": "Altyazı eklendi: {{track}}"
+    "subtitlesAdded": "Altyazı eklendi: {{track}}",
+    "shuffleOn": "Karıştırma açık. Bölümler rastgele sırayla oynatılacak.",
+    "shuffleOff": "Karıştırma kapalı. Bölümler sırayla oynatılacak.",
+    "nothingToShuffle": "Bu dizide karıştırılacak başka bölüm yok."
   },
   "errors": {
     "cantPlay": "Bu öğe oynatılamıyor",
@@ -218,6 +221,8 @@
     "seekForward": "+{{seconds}} sn",
     "chapter": "Sahne {{number}}",
     "chapterNamed": "Sahne {{number}} · {{name}}",
-    "chapterWord": "Sahne"
+    "chapterWord": "Sahne",
+    "turnShuffleOn": "Karıştırmayı aç",
+    "turnShuffleOff": "Karıştırmayı kapat"
   }
 }

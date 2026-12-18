@@ -381,6 +381,10 @@ impl PlayerServer for LocalServer {
         Ok(None)
     }
 
+    fn episodes(&self, _id: i64, _shuffle: bool) -> Result<Vec<i64>, ApiError> {
+        Err(absent())
+    }
+
     fn playlist(&self, _id: i64) -> Result<PlaylistDetail, ApiError> {
         Err(absent())
     }

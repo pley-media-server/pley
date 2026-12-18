@@ -40,7 +40,10 @@
     "qualityLowered": "画質を{{quality}}に下げました",
     "slowServer": "サーバーがこの動画の処理に追いつけません。下ボタンを押してから「画質」ボタンで画質を下げてください。",
     "notSaved": "この選択を次回のために保存できませんでした。",
-    "subtitlesAdded": "字幕を追加しました：{{track}}"
+    "subtitlesAdded": "字幕を追加しました：{{track}}",
+    "shuffleOn": "シャッフル再生をオンにしました。エピソードをランダムな順番で再生します。",
+    "shuffleOff": "シャッフル再生をオフにしました。エピソードを順番に再生します。",
+    "nothingToShuffle": "この番組にはシャッフル再生できる他のエピソードがありません。"
   },
   "errors": {
     "cantPlay": "この作品を再生できません",
@@ -217,6 +220,8 @@
     "seekForward": "+{{seconds}}秒",
     "chapter": "チャプター{{number}}",
     "chapterNamed": "チャプター{{number}} · {{name}}",
-    "chapterWord": "チャプター"
+    "chapterWord": "チャプター",
+    "turnShuffleOn": "シャッフル再生をオン",
+    "turnShuffleOff": "シャッフル再生をオフ"
   }
 }

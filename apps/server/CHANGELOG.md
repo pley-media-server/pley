@@ -16,6 +16,13 @@ describes how they are made.
 - Search finds words however their letters are written: "coeur" finds
   "Cœur", "strasse" finds "Straße", "kadin" finds "Kadın", and "spec" finds
   "ＳＰＥＣ".
+- Shows and seasons have a Shuffle button, which plays their episodes in a
+  random order, each once; a show's leaves out its Specials. The player's
+  Shuffle does the same from the episode playing, and turned off goes on
+  with the next episodes in order.
+- A show's and a season's page in the web app have Play from the
+  beginning, which plays their first episode from its start, and an
+  episode's page always has it too.
 
 ### Changed
 
@@ -23,11 +30,32 @@ describes how they are made.
   which Pley makes again the first time it opens a restored backup.
 - Search puts the group with the title you typed first, before titles
   found by their summary.
+- In the web app, the buttons beside Play, on a title's, a playlist's or a
+  collection's page, are square icons, each named in a tip on hover; a
+  title's come in this order: from the beginning, My List, Watched,
+  Shuffle, then Play on…. Play on… has a Shuffle switch where the page
+  has Shuffle, in place of a Shuffle on… button of its own, as on
+  Android.
+- The web player shows how a video plays at the top right, as the other
+  apps do. Its details color the way as the badge does and add this
+  device's side: the picture, dropped frames and the display.
+- The web player's controls are laid out as YouTube's: Play/Pause, the
+  volume, the time and the chapter playing on the left; Next, Play from
+  the beginning, Shuffle, Chapters, Settings and Fullscreen on the right,
+  each named in a tip. Next plays what comes next, or goes to the next
+  chapter, and is off at the end. Play from the beginning plays, paused
+  or not. While Shuffle is on, Up Next says so.
+- The web player says what changes as it plays (Shuffle, the speed,
+  subtitles, what a remote did, what failed) over the picture, at the
+  top, not in the corner over its controls. Its menus open over Up Next,
+  and the shade behind its controls fades more softly into the picture.
 
 ### Fixed
 
 - Search finds Korean, Japanese, Greek and Russian titles typed as they
   are written, whole or in part ("기생" finds "기생충").
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.29] - 2026-12-17
 

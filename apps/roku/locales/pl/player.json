@@ -40,7 +40,10 @@
     "qualityLowered": "Obniżono jakość do {{quality}}",
     "slowServer": "Serwer nie nadąża z tym wideo. Spróbuj niższej jakości: strzałka w dół, a potem przycisk Jakość.",
     "notSaved": "Nie udało się zapamiętać tego wyboru na następny raz.",
-    "subtitlesAdded": "Dodano napisy: {{track}}"
+    "subtitlesAdded": "Dodano napisy: {{track}}",
+    "shuffleOn": "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności.",
+    "shuffleOff": "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei.",
+    "nothingToShuffle": "Ten serial nie ma innych odcinków do odtwarzania losowego."
   },
   "errors": {
     "cantPlay": "Nie można odtworzyć tej pozycji",
@@ -220,6 +223,8 @@
     "seekForward": "+{{seconds}} s",
     "chapter": "Rozdział {{number}}",
     "chapterNamed": "Rozdział {{number}} · {{name}}",
-    "chapterWord": "Rozdział"
+    "chapterWord": "Rozdział",
+    "turnShuffleOn": "Włącz odtwarzanie losowe",
+    "turnShuffleOff": "Wyłącz odtwarzanie losowe"
   }
 }

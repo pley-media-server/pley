@@ -231,6 +231,13 @@ data class PlayerUiState(
     val chapters: List<ChapterMark> = emptyList(),
     /** Seek previews are ready: [PlaybackController.thumbnail] gives them. */
     val hasThumbnails: Boolean = false,
+    /**
+     * Shuffle is offered: an episode of a show, played on its own or in its
+     * show's shuffle, not in a playlist or a collection.
+     */
+    val canShuffle: Boolean = false,
+    /** The show's other episodes come after this one in a random order ([PlaybackController.toggleShuffle]). */
+    val shuffled: Boolean = false,
     /** The title of what plays next, during its card. */
     val upNext: String? = null,
     val upNextSecondsLeft: Int? = null,

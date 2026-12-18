@@ -170,6 +170,8 @@
   },
   "playOn": {
     "label": "他のデバイスで再生…",
+    "shuffle": "シャッフル再生",
+    "shuffleLabel": "他のデバイスでシャッフル再生…",
     "playingOn": "{{device}}で再生中",
     "starting": "{{device}}で開始しています…",
     "otherProfile": "{{device}}は{{profile}}さんのプロフィールを使用中です。先にあなたのプロフィールに切り替わります。",

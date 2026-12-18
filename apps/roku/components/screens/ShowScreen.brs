@@ -15,6 +15,9 @@ sub init()
     m.shownSeason = 0
     m.askedSeason = 0
     m.onDeck = invalid
+    ' What the buttons over the seasons do, in their order: "play" (the
+    ' show's next episode), "shuffle" (the season shown).
+    m.playActions = []
     m.lastFocus = m.seasons
     m.play.observeField("chosen", "onPlay")
     m.top.findNode("title").font = uiType("pageTitle")
@@ -77,6 +80,7 @@ sub onShow(event as object)
     m.meta.text = parts.Join(" · ")
     m.backdrop.setHttpAgent(m.top.getScene().getHttpAgent())
     m.backdrop.uri = urlImage(m.global.session.server, show.backdrop_url, contentBackdropWidth())
+    placeSeasons()
 end sub
 
 sub onSeasons(event as object)
@@ -148,6 +152,7 @@ sub onEpisodes(event as object)
     else
         m.message.visible = false
     end if
+    showButtons()
 end sub
 
 ' The season whose episodes show is checked in the list, as a panel's
@@ -179,18 +184,68 @@ sub onOnDeck(event as object)
     if answer.ok and answer.data <> invalid and httpObject(answer.data.item) <> invalid
         item = answer.data.item
         m.onDeck = contentTile(item, m.global.session.server, true)
-        key = "titles.actions.playEpisode"
-        if fmtResumable(m.onDeck.positionMs, m.onDeck.durationMs) then key = "titles.actions.resumeEpisode"
-        m.play.chips = [{ label: t(key, { episode: fmtEpisode(item.parent_index, item.index) }), icon: "play", width: 0 }]
+        m.onDeck.code = fmtEpisode(item.parent_index, item.index)
     end if
-    hadFocus = m.play.isInFocusChain()
-    m.play.visible = m.onDeck <> invalid
-    if hadFocus and not m.play.visible then m.seasons.setFocus(true)
+    showButtons()
 end sub
 
-sub onPlay()
-    if m.onDeck = invalid then return
-    uiNavigate({ to: "player", params: { itemId: m.onDeck.itemId, startMs: playerStartOf(m.onDeck.positionMs, m.onDeck.durationMs) } })
+' Play (or Resume) the show's next episode, Android TV's pill, then
+' Shuffle, a round button, for the season shown once it has more than one
+' episode; the row keeps the focus and the button it is on.
+sub showButtons()
+    chips = []
+    actions = []
+    if m.onDeck <> invalid
+        key = "titles.actions.playEpisode"
+        if fmtResumable(m.onDeck.positionMs, m.onDeck.durationMs) then key = "titles.actions.resumeEpisode"
+        chips.Push({ label: t(key, { episode: m.onDeck.code }), icon: "play", width: 0 })
+        actions.Push("play")
+    end if
+    if m.shownSeason <> 0 and m.episodes.content <> invalid and m.episodes.content.getChildCount() > 1
+        chips.Push({ label: "", icon: "shuffle", name: t("titles.actions.shuffleSeason"), width: 0 })
+        actions.Push("shuffle")
+    end if
+    hadFocus = m.play.isInFocusChain()
+    at = m.play.focusIndex
+    was = ""
+    if at < m.playActions.Count() then was = m.playActions[at]
+    for i = 0 to actions.Count() - 1
+        if actions[i] = was then at = i
+    end for
+    m.playActions = actions
+    if FormatJson(chips) <> FormatJson(m.play.chips) then m.play.chips = chips
+    m.play.visible = chips.Count() > 0
+    if not m.play.visible
+        if hadFocus then m.seasons.setFocus(true)
+    else
+        contentKeepChip(m.play, at, hadFocus)
+    end if
+    placeSeasons()
+end sub
+
+' The seasons under the title, its line and the buttons, with room for a
+' round button's name under these when the title takes two lines.
+sub placeSeasons()
+    y = 380
+    if m.play.visible
+        ' The buttons' top, as the layout puts them, then the buttons and
+        ' a name 16 px under them.
+        top = 64 + m.title.boundingRect().height + 16 + m.meta.boundingRect().height + 40
+        below = Int(top + 72 + 16 + 34 + 16)
+        if below > y then y = below
+    end if
+    if m.seasons.translation[1] <> y then m.seasons.translation = [168, y]
+end sub
+
+sub onPlay(event as object)
+    at = event.getData()
+    if at < 0 or at >= m.playActions.Count() then return
+    action = m.playActions[at]
+    if action = "play" and m.onDeck <> invalid
+        uiNavigate({ to: "player", params: { itemId: m.onDeck.itemId, startMs: playerStartOf(m.onDeck.positionMs, m.onDeck.durationMs) } })
+    else if action = "shuffle" and m.shownSeason <> 0
+        uiShuffleEpisodes(m.shownSeason)
+    end if
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

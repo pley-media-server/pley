@@ -58,6 +58,9 @@ internal class ItemData(
     /** My List's writes: the item, and whether it went in. */
     val listed = mutableListOf<Pair<Long, Boolean>>()
 
+    /** What GET /api/items/{id}/episodes?shuffle=true answers, by show or season. */
+    val shuffled = mutableMapOf<Long, List<Long>>()
+
     val launcher = object : PlayerLauncher {
         override fun play(request: PlayRequest) {
             played += request
@@ -71,6 +74,7 @@ internal class ItemData(
         override fun related(itemId: Long): Flow<Loadable<List<ItemSummary>>> = flowOf(Loadable.Ready(emptyList(), true))
         override fun collectionsOf(itemId: Long): Flow<Loadable<List<CollectionSummary>>> = flowOf(Loadable.Ready(emptyList(), true))
         override suspend fun next(itemId: Long): ItemSummary? = null
+        override suspend fun episodes(itemId: Long, shuffle: Boolean): List<Long> = shuffled[itemId].orEmpty()
         override fun prefetch(itemId: Long) = Unit
     }
 

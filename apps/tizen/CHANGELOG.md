@@ -8,10 +8,22 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Shuffle on a show's or a season's page plays its episodes in a random
+  order, each once, and Shuffle in the player's controls turns it on or
+  off as an episode plays. A show or season sent from your phone with
+  Shuffle plays shuffled too.
+
 ### Changed
 
 - Search puts the row with the title you typed first, before titles found
   by their summary.
+
+### Fixed
+
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.25] - 2026-12-17
 

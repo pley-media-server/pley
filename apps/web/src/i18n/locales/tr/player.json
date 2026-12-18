@@ -9,6 +9,14 @@
   },
   "video": {
     "nextEpisode": "Sonraki bölüm",
+    "nextChapter": "Sonraki sahne",
+    "fromBeginning": "Baştan oynat",
+    "shuffle": "Karıştır",
+    "turnShuffleOn": "Karıştırmayı aç",
+    "turnShuffleOff": "Karıştırmayı kapat",
+    "shuffleNowOn": "Karıştırma açık. Bölümler rastgele sırayla oynatılacak.",
+    "shuffleNowOff": "Karıştırma kapalı. Bölümler sırayla oynatılacak.",
+    "nothingToShuffle": "Bu dizide karıştırılacak başka bölüm yok.",
     "fullscreen": "Tam ekran",
     "exitFullscreen": "Tam ekrandan çık",
     "fullscreenShortcut": "Tam ekran (f)",
@@ -19,8 +27,6 @@
     "subtitlesDeleted": "Altyazı silindi",
     "subtitlesNotDeleted": "Bu altyazı silinemedi. {{error}}",
     "subtitlesNotLoaded": "Bu altyazı yüklenemedi.",
-    "lastInQueue": "Bu sonuncusu",
-    "lastEpisode": "Bu son bölüm",
     "qualityLowered": "Kalite düşürüldü: {{quality}}",
     "remotePlaying": "Oynatılıyor",
     "remotePaused": "Duraklatıldı",
@@ -68,6 +74,7 @@
     "title": "Sıradaki",
     "episode": "Sıradaki · {{episode}}",
     "playNow": "Şimdi oynat",
+    "shuffleOn": "Karıştırma açık",
     "cancel": "Otomatik oynatmayı iptal et"
   },
   "chapters": {
@@ -97,7 +104,12 @@
     "burnedIn": "Görüntüye işlenmiş",
     "speed": "Hız",
     "realTime": "Gerçek zamanın {{speed}}× hızı",
-    "ready": "{{seconds}} sn hazır"
+    "ready": "{{seconds}} sn hazır",
+    "device": "Bu cihaz",
+    "picture": "Görüntü",
+    "display": "Ekran",
+    "dropped": "Atlanan kareler",
+    "droppedOf": "{{dropped}} / {{total}}"
   },
   "settings": {
     "label": "Oynatma ayarları",

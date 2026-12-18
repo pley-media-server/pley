@@ -8,10 +8,21 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Shuffle on a show's or a season's page plays its episodes in a random
+  order, each once, and a shuffle cast from a remote plays the same way.
+  While an episode plays, Shuffle beside Speed turns it on or off.
+
 ### Changed
 
 - Search puts the row with the title you typed first, before titles found by
   their summary.
+
+### Fixed
+
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
 
 ## [0.1.25] - 2026-12-17
 

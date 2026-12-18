@@ -14,6 +14,9 @@
     <string name="session_up_next_episode">Sıradaki · %1$s</string>
     <string name="session_last_episode">Bu son bölüm</string>
     <string name="session_last_in_queue">Bu sonuncusu</string>
+    <string name="session_shuffle_on">Karıştırma açık. Bölümler rastgele sırayla oynatılacak.</string>
+    <string name="session_shuffle_off">Karıştırma kapalı. Bölümler sırayla oynatılacak.</string>
+    <string name="session_nothing_to_shuffle">Bu dizide karıştırılacak başka bölüm yok.</string>
     <string name="session_subtitles_off">Kapalı</string>
     <string name="session_subtitles_failed">Bu altyazılar yüklenemedi.</string>
     <string name="session_method_direct">Doğrudan oynatma</string>

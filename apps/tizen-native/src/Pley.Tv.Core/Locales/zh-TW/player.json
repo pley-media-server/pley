@@ -9,7 +9,9 @@
     "quality": "畫質",
     "chapters": "章節",
     "info": "資訊",
-    "speed": "速度"
+    "speed": "速度",
+    "shuffle": "隨機播放",
+    "shuffleOn": "隨機播放已開啟"
   },
   "status": {
     "loading": "載入中",
@@ -30,6 +32,11 @@
     "nextIn": "{{seconds}} 秒後播放",
     "lastEpisode": "這是最後一集",
     "lastInQueue": "這是最後一個"
+  },
+  "shuffle": {
+    "nowOn": "隨機播放已開啟。單集將以隨機順序播放。",
+    "nowOff": "隨機播放已關閉。單集將依序播放。",
+    "nothing": "這部影集沒有其他單集可隨機播放。"
   },
   "subtitles": {
     "off": "關閉",

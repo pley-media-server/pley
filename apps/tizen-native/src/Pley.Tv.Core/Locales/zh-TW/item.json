@@ -6,6 +6,7 @@
     "resumeEpisode": "繼續 {{episode}}",
     "unavailable": "不可用",
     "fromStart": "從頭播放",
+    "shuffle": "隨機播放",
     "markWatched": "標記為已觀看",
     "markUnwatched": "標記為未觀看",
     "tracks": "音軌和字幕",

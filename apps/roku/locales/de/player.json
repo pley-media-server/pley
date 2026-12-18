@@ -40,7 +40,10 @@
     "qualityLowered": "Qualität auf {{quality}} gesenkt",
     "slowServer": "Der Server kommt bei diesem Video nicht hinterher. Versuch eine niedrigere Qualität: Runter, dann die Schaltfläche Qualität.",
     "notSaved": "Die Auswahl konnte nicht für das nächste Mal gespeichert werden.",
-    "subtitlesAdded": "Untertitel hinzugefügt: {{track}}"
+    "subtitlesAdded": "Untertitel hinzugefügt: {{track}}",
+    "shuffleOn": "Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge.",
+    "shuffleOff": "Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach.",
+    "nothingToShuffle": "Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe."
   },
   "errors": {
     "cantPlay": "Kann nicht abgespielt werden",
@@ -218,6 +221,8 @@
     "seekForward": "+{{seconds}} s",
     "chapter": "Kapitel {{number}}",
     "chapterNamed": "Kapitel {{number}} · {{name}}",
-    "chapterWord": "Kapitel"
+    "chapterWord": "Kapitel",
+    "turnShuffleOn": "Zufallswiedergabe einschalten",
+    "turnShuffleOff": "Zufallswiedergabe ausschalten"
   }
 }

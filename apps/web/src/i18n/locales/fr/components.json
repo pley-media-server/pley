@@ -186,6 +186,8 @@
   },
   "playOn": {
     "label": "Lire sur…",
+    "shuffle": "Aléatoire",
+    "shuffleLabel": "Aléatoire sur…",
     "playingOn": "Lecture sur {{device}}",
     "starting": "Lancement sur {{device}}…",
     "otherProfile": "{{device}} est sur le profil de {{profile}} : il passe d’abord au vôtre.",

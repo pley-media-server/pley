@@ -180,6 +180,8 @@ class FakePlaybackController(initial: PlayerUiState = PlayerUiState()) : Playbac
             ),
             chapters = listOf(ChapterMark("Intro", 0, 8_000, null), ChapterMark("Part 1", 8_000, 20_000, null)),
             hasThumbnails = true,
+            canShuffle = true,
+            shuffled = true,
             upNext = "Second",
             upNextSecondsLeft = 7,
             upNextCard = UpNextUi(20_002, "Second", "Up next · S1 E2", 7),

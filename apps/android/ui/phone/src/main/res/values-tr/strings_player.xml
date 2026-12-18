@@ -24,6 +24,8 @@
     <string name="player_lock">Kilitle</string>
     <string name="player_unlock">Kilidi aç</string>
     <string name="player_next_episode">Sonraki bölüm</string>
+    <string name="player_shuffle">Karıştır</string>
+    <string name="player_shuffle_off">Karıştırmayı durdur</string>
     <string name="player_fit">Sığdır</string>
     <string name="player_fill">Doldur</string>
     <string name="player_zoom">Yakınlaştır</string>

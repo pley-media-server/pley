@@ -717,6 +717,16 @@ export function fetchOnDeck(qc: QueryClient, id: Id) {
     .then((d) => d.item);
 }
 
+/** The episode after `id` (`null` after the last), while `enabled`. */
+export function useNextEpisode(id: Id, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.next(id),
+    queryFn: () => api.get<{ item: ItemSummary | null }>(`/api/items/${id}/next`),
+    select: (d) => d.item,
+    enabled,
+  });
+}
+
 export function fetchNext(qc: QueryClient, id: Id) {
   return qc
     .fetchQuery({

@@ -6,6 +6,7 @@
     "resumeEpisode": "Resume {{episode}}",
     "unavailable": "Unavailable",
     "fromStart": "From start",
+    "shuffle": "Shuffle",
     "markWatched": "Mark as watched",
     "markUnwatched": "Mark as unwatched",
     "tracks": "Audio and subtitles",

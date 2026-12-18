@@ -26,6 +26,7 @@ sealed class PlayerButton : View
     readonly float iconSize;
     ImageView icon;
     readonly TextLabel? label;
+    bool on;
 
     public PlayerButton(string text, string iconName, float size, float iconSize, Action onClick, bool named = true)
     {
@@ -58,6 +59,20 @@ sealed class PlayerButton : View
 
     public float SizeDp { get; }
 
+    /// <summary>A setting it turns on and off is on (Shuffle): its glyph in the accent until focused.</summary>
+    public bool On
+    {
+        get => on;
+        set
+        {
+            on = value;
+            Look(Item.Focused);
+        }
+    }
+
+    /// <summary>The glyph's tint: on the accent when focused, else the accent when on, else the foreground.</summary>
+    Color Tint(bool focused) => focused ? PleyColors.OnAccent : on ? PleyColors.Accent : PleyColors.Fg;
+
     ImageView Glyph(string name)
     {
         var glyph = Icons.Icon(name, iconSize, PleyColors.Fg);
@@ -73,7 +88,7 @@ sealed class PlayerButton : View
         box.Remove(icon);
         icon.Dispose();
         icon = Glyph(iconName);
-        icon.Color = Item.Focused ? PleyColors.OnAccent : PleyColors.Fg;
+        icon.Color = Tint(Item.Focused);
         box.Add(icon);
     }
 
@@ -81,7 +96,7 @@ sealed class PlayerButton : View
     {
         if (Disposed) return;
         box.BackgroundColor = focused ? PleyColors.Accent : Color.Transparent;
-        icon.Color = focused ? PleyColors.OnAccent : PleyColors.Fg;
+        icon.Color = Tint(focused);
         var scale = focused ? PleyShape.RoundScale : 1f;
         box.Scale = new Vector3(scale, scale, 1);
         if (label != null) label.Opacity = focused ? 1 : 0;

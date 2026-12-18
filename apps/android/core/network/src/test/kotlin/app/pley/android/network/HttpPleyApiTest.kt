@@ -159,6 +159,10 @@ class HttpPleyApiTest {
             Golden("children", json("items/children_seasons.json"), "GET /api/items/201/children") { children(201) },
             Golden("onDeck", json("items/on_deck.json"), "GET /api/items/201/on-deck") { onDeck(201) },
             Golden("next", json("items/next_none.json"), "GET /api/items/203/next") { next(203) },
+            Golden("episodes", json("items/episodes_shuffled.json"), "GET /api/items/201/episodes") { episodes(201) },
+            Golden("episodes (shuffled)", json("items/episodes_shuffled.json"), "GET /api/items/201/episodes?shuffle=true") {
+                episodes(201, shuffle = true)
+            },
             Golden("related", json("items/related.json"), "GET /api/items/101/related?limit=20") { related(101) },
             Golden("itemCollections", json("items/collections.json"), "GET /api/items/101/collections") { itemCollections(101) },
             Golden("person", json("people/detail.json"), "GET /api/people/706") { person(706) },

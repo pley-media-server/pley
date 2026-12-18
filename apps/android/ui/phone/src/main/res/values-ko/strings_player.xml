@@ -24,6 +24,8 @@
     <string name="player_lock">잠금</string>
     <string name="player_unlock">잠금 해제</string>
     <string name="player_next_episode">다음 에피소드</string>
+    <string name="player_shuffle">셔플 재생</string>
+    <string name="player_shuffle_off">셔플 끄기</string>
     <string name="player_fit">맞춤</string>
     <string name="player_fill">채우기</string>
     <string name="player_zoom">확대</string>

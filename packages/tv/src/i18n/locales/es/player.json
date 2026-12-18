@@ -4,6 +4,7 @@
     "chapters": "Capítulos",
     "speed": "Velocidad",
     "speedAt": "Velocidad {{speed}}",
+    "shuffleOn": "Aleatorio activado",
     "previous": "Anterior",
     "pause": "Pausar",
     "next": "Siguiente",
@@ -33,7 +34,10 @@
     "subtitlesNotLoaded": "No se pudieron cargar estos subtítulos.",
     "qualityLowered": "Calidad reducida a {{quality}}",
     "lastEpisode": "Es el último episodio",
-    "lastInQueue": "Es el último de la lista"
+    "lastInQueue": "Es el último de la lista",
+    "shuffleOn": "El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio.",
+    "shuffleOff": "El modo aleatorio está desactivado. Los episodios se reproducirán en orden.",
+    "nothingToShuffle": "Esta serie no tiene otros episodios que mezclar."
   },
   "upNext": {
     "title": "A continuación",

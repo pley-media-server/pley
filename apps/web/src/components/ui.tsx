@@ -2,6 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type R
 import { LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { useTooltip, withTrigger } from "./Tooltip";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline";
 type Size = "sm" | "md" | "lg";
@@ -85,6 +86,49 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     >
       {children}
     </button>
+  );
+});
+
+export interface ActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Its name, said by screen readers and shown in a tip on hover or keyboard focus. */
+  label: string;
+  icon: ReactNode;
+  loading?: boolean;
+  /** No tip, while what it opened (a menu) shows. */
+  noTip?: boolean;
+  /** On, or its menu open: lit, in the accent. */
+  active?: boolean;
+}
+
+/**
+ * A square icon button beside a page's Play, as tall as it is: from the
+ * beginning, My List, Watched, Shuffle, Play on…, edit, delete, ⋯. Its
+ * name shows in a tip under it.
+ */
+export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function ActionButton(
+  { label, icon, loading, noTip, active, className, disabled, type = "button", ...rest },
+  ref,
+) {
+  const { trigger, tip } = useTooltip(noTip ? undefined : label, { side: "bottom" });
+  // Its own classes, not Button's: `cn` doesn't merge them, and Button's padding would squeeze the icon to nothing.
+  return (
+    <>
+      <button
+        ref={ref}
+        type={type}
+        disabled={disabled || loading}
+        aria-label={label}
+        className={cn(
+          "inline-flex size-12 shrink-0 select-none items-center justify-center rounded-md transition-colors duration-150 hover:bg-border disabled:opacity-50 max-sm:size-11",
+          active ? "bg-border text-accent" : "bg-surface-3 text-fg",
+          className,
+        )}
+        {...withTrigger(trigger, rest)}
+      >
+        {loading ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : icon}
+      </button>
+      {tip}
+    </>
   );
 });
 
