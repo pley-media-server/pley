@@ -393,8 +393,13 @@ function RequestsView({ summary }: { summary: RequestSummary }) {
 
       {filters ? (
         <div className="flex flex-wrap items-center gap-2">
+          {/* All clears the status alone, so the kind filters are set apart:
+              on a line of their own, or past a rule from xl, where one line
+              holds both groups in every language until the counts run to
+              thousands. A rule on a wrapped line would start it with a stray
+              mark. */}
           {view !== "attention" ? (
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t("page.statusGroup")}>
+            <div className="flex basis-full flex-wrap gap-2 xl:basis-auto" role="group" aria-label={t("page.statusGroup")}>
               <FilterButton pressed={status === null} onClick={() => setParam("status", null)}>
                 {t("page.all")}
               </FilterButton>
@@ -405,7 +410,11 @@ function RequestsView({ summary }: { summary: RequestSummary }) {
               ))}
             </div>
           ) : null}
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("page.kindGroup")}>
+          <div
+            className={cn("flex flex-wrap gap-2", view !== "attention" && "xl:border-l xl:border-border xl:pl-3")}
+            role="group"
+            aria-label={t("page.kindGroup")}
+          >
             <FilterButton pressed={kind === "movie"} onClick={() => setParam("kind", kind === "movie" ? null : "movie")}>
               {t("page.movies")}
             </FilterButton>
