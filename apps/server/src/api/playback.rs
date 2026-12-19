@@ -133,6 +133,21 @@ async fn file_to_play(
     files.into_iter().find(|f| Some(f.id) == best).ok_or_else(|| AppError::not_found("this item has no media file"))
 }
 
+/// The version a play request that names none plays on its player
+/// ([`file_to_play`]): `None` when the title has no file.
+pub(crate) async fn version_to_play(
+    state: &AppState,
+    user_id: i64,
+    row: &ItemRow,
+    req: &PlaybackRequest,
+) -> ApiResult<Option<catalog::FileRow>> {
+    let files = catalog::files_for_item(&state.db, row.id).await?;
+    if files.is_empty() {
+        return Ok(None);
+    }
+    file_to_play(state, user_id, row, files, req).await.map(Some)
+}
+
 /// What a player gets when a file needs its video converted to play there
 /// and the server converts none (`transcode_video` is off): why it does,
 /// as the play's reasons or the transcoder's warnings have it.

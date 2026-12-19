@@ -1964,7 +1964,8 @@ files: a file uploaded from the web app, or one found on OpenSubtitles.
 
 **Search**: `GET /api/items/{id}/subtitles/search?file_id=&language=`
 
-- `file_id`: the title's file (default: its first).
+- `file_id`: the title's file (default: the version the user picked last,
+  else its first).
 - `language`: OpenSubtitles' or Pley's language codes, comma separated
   (`en,fr`, `eng`, `pt-BR`; Portuguese and Chinese ask for both of their
   regions). Default: the user's subtitle language from their track

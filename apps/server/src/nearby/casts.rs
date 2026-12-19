@@ -85,10 +85,6 @@ pub async fn start(state: &AppState, user: &AuthUser, device: Found, mut cast: C
     if cast.start_ms.is_none() {
         cast.start_ms = Some(crate::api::items::resume_ms(&row));
     }
-    // A device that shows no text subtitles beside a file played as it is
-    // (AirPlay's) gets a stream when the cast shows some: its playlist
-    // names them.
-    let stream = !device.protocol.shows_subtitles(false) && shows_text_subtitles(state, user.id, &row, &cast).await?;
     let base = base_url(state, device.address).ok_or_else(unreachable)?;
     let choosing = async {
         match device.protocol {
@@ -105,6 +101,11 @@ pub async fn start(state: &AppState, user: &AuthUser, device: Found, mut cast: C
         (true, Some(basic)) => (basic, None),
         (_, basic) => (choice.caps, basic),
     };
+    // A device that shows no text subtitles beside a file played as it is
+    // (AirPlay's) gets a stream when the cast shows some: its playlist
+    // names them.
+    let stream =
+        !device.protocol.shows_subtitles(false) && shows_text_subtitles(state, user.id, &row, &cast, &first).await?;
     let key = device.key();
     // The remotes may send commands while the cast loads: they're followed
     // once it plays.
@@ -558,11 +559,18 @@ impl Attempt<'_> {
 }
 
 /// Whether `cast` shows text subtitles: those the remote picked, else those
-/// the user's choices pick for the title `row`, as its session starts with.
-async fn shows_text_subtitles(state: &AppState, user_id: i64, row: &ItemRow, cast: &Cast) -> ApiResult<bool> {
-    let files = crate::catalog::files_for_item(&state.db, row.id).await?;
-    // The file a session plays when none is named.
-    let Some(file) = files.first() else {
+/// the user's choices pick for the title `row`, in the version its session
+/// plays on a device that plays `caps` (the cast names none).
+async fn shows_text_subtitles(
+    state: &AppState,
+    user_id: i64,
+    row: &ItemRow,
+    cast: &Cast,
+    caps: &Value,
+) -> ApiResult<bool> {
+    let request: PlaybackRequest = serde_json::from_value(serde_json::json!({"item_id": row.id, "caps": caps}))
+        .map_err(|err| AppError::bad_request(err.to_string()))?;
+    let Some(file) = crate::api::playback::version_to_play(state, user_id, row, &request).await? else {
         return Ok(false);
     };
     let streams = file.streams();
