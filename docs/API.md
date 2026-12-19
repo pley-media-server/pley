@@ -1892,8 +1892,8 @@ user's watch state and their access are unchanged.
 - **`streams`** remembers the choice for the whole show (episodes) or the
   movie, as language, title and forced flag, so every episode starts with
   its own matching tracks.
-  - `file_id` defaults to the version that plays for the user
-    ([Versions](#versions)).
+  - `file_id` defaults to the version the user picked last, else the
+    first ([Versions](#versions)).
   - `subtitle_index` `null` or left out: off.
   - `audio_index` left out keeps the audio chosen before (only subtitles
     were picked); `null` remembers none, so each play chooses as for a
@@ -2548,8 +2548,8 @@ one of an audiobook library is refused (`400`).
 ```ts
 {
   item_id: Id;
-  file_id?: Id;                   // default: the version the user picked last, else the first
-                                  // ([Versions](#versions))
+  file_id?: Id;                   // default: the version that plays best on this player, of the
+                                  // cut the user prefers ([Versions](#versions))
   audio_index?: number | null;    // ffprobe stream index; left out: the server picks (below).
                                   // Players name one only when the person picked it
   subtitle_index?: number | null; // only for picture subtitles to burn in (forces a transcode);
@@ -2720,18 +2720,24 @@ comes first for everyone: `default_file_id` names it.
 
 Each user's pick of a version in an item page's Version menu is
 remembered too (`PUT /api/items/{id}/version`), per movie, episode or
-extra, as track choices are: `picked_file_id` names it, and a play request
-without `file_id` plays it. Picking the default again forgets it, so the
-user follows the default from then on. A default or a pick names its
-file, and the file's edition and height: when the file is replaced (a
-better copy downloaded under another name), the version of the same
-edition and height takes its place, else the tallest of the same edition.
+extra, as track choices are: `picked_file_id` names it. Picking the
+default again forgets it, so the user follows the default from then on.
+A default or a pick names its file, and the file's edition and height:
+when the file is replaced (a better copy downloaded under another name),
+the version of the same edition and height takes its place, else the
+tallest of the same edition.
 
-Apps that choose the version that plays best on the device keep the
-preference as the cut: without a version picked on the page, the user's
-pick, else the default, plays when it plays as it is and is no taller
-than the screen; otherwise the device's best of the versions of the same
-edition plays.
+Where nothing names a version, each device plays the one that plays best
+there. The user's pick, else the default, chooses the cut and the device
+the copy: it plays when it plays as it is and is no taller than the
+screen, otherwise the device's best of the versions of the same edition
+plays. Without either (Automatic), the device's best of all plays. Best
+is the version that plays as it is, then one copied into a stream, then
+one converted; of those, one no taller than the screen, then the tallest,
+then the highest bitrate, then the first listed. A play request without
+`file_id` is decided so from its `caps` (the screen from `display`); the
+apps decide so themselves, to show the version on the item's page, and
+name it.
 
 ### The audio track
 

@@ -179,6 +179,12 @@ one below it as it is. The remote on your other devices changes it while
 a title plays ([Remote control](#remote-control)), and the title plays
 again where it was at the new quality.
 
+Of a title's versions, Kodi plays the one the server chooses for it
+([Versions](API.md#versions)): the version that plays best on Kodi and
+its screen, of the cut picked last in another app, else of the movie's
+default. Kodi has no Version menu. A cast's audio track belongs to the
+version picked last, else the first, so that version plays.
+
 Automatic follows the rules for
 [players that go black between streams](QUALITY.md#players-that-go-black-between-streams).
 Kodi's part (`autoquality.py`):

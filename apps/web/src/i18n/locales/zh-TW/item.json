@@ -154,7 +154,7 @@
       "title": "預設版本",
       "hint": "未自行選擇版本的人都會播放此版本。",
       "automatic": "自動",
-      "automaticHint": "最高解析度"
+      "automaticHint": "每台裝置選擇它播放效果最好的版本"
     },
     "artwork": {
       "titles": {

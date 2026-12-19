@@ -154,7 +154,7 @@
       "title": "기본 버전",
       "hint": "직접 버전을 고르지 않은 모든 사람에게 재생됩니다.",
       "automatic": "자동",
-      "automaticHint": "가장 높은 해상도"
+      "automaticHint": "기기마다 가장 잘 재생하는 버전을 고릅니다"
     },
     "artwork": {
       "titles": {

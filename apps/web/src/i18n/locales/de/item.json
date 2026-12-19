@@ -167,7 +167,7 @@
       "title": "Standardversion",
       "hint": "Wird für alle abgespielt, die selbst keine Version gewählt haben.",
       "automatic": "Automatisch",
-      "automaticHint": "Die höchste Auflösung"
+      "automaticHint": "Jedes Gerät wählt die Version, die es am besten abspielt"
     },
     "artwork": {
       "titles": {

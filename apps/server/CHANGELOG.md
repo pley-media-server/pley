@@ -18,7 +18,8 @@ describes how they are made.
   "ＳＰＥＣ".
 - An administrator can choose which version of a movie plays by default,
   in its page's More menu → Default version…, and the version of a movie
-  or an episode you pick is remembered.
+  or an episode you pick is remembered. Without either, each device plays
+  the version it plays best.
 
 ### Changed
 

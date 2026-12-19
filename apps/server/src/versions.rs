@@ -9,6 +9,9 @@
 //! with it; picking the default again forgets it, so that they follow the
 //! default from then on.
 //!
+//! Without a pick or a default (Automatic), each device plays the version
+//! that plays best there ([`best_for_device`]).
+//!
 //! A choice names its file, and the file's edition and height: when the file
 //! is replaced (a better copy downloaded under another name), the version of
 //! the same edition and height takes its place, else the tallest of the same
@@ -161,11 +164,76 @@ pub async fn pick(
     Ok(())
 }
 
-/// The file that plays for `user_id` when none is named: their pick, else
-/// the first of `files` (the default).
+/// The version `user_id` prefers: the one they picked last, else the movie's
+/// default; `None` when neither is set (Automatic).
+pub async fn preferred(
+    db: &Db,
+    user_id: i64,
+    item_id: i64,
+    files: &[FileRow],
+    movie: bool,
+) -> sqlx::Result<Option<i64>> {
+    if let Some(id) = picked(db, user_id, item_id).await?.and_then(|p| p.find(files, movie)) {
+        return Ok(Some(id));
+    }
+    if !movie {
+        return Ok(None);
+    }
+    Ok(default_choice(db, item_id).await?.and_then(|d| d.find(files, movie)))
+}
+
+/// The file that plays for `user_id` when none is named and nothing is known
+/// of the device: their pick, else the first of `files` (the default).
 pub async fn playing(db: &Db, user_id: i64, item_id: i64, files: &[FileRow], movie: bool) -> sqlx::Result<Option<i64>> {
-    let picked = picked(db, user_id, item_id).await?.and_then(|p| p.find(files, movie));
-    Ok(picked.or_else(|| files.first().map(|f| f.id)))
+    Ok(preferred(db, user_id, item_id, files, movie).await?.or_else(|| files.first().map(|f| f.id)))
+}
+
+/// How a version plays on a device, best first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Plays {
+    /// The file as it is.
+    AsItIs,
+    /// Its video copied into a stream (another container, its sound converted).
+    Copied,
+    /// Its video converted.
+    Converted,
+}
+
+/// The version of `files` that plays best on a device: the one that plays
+/// as it is, then one no taller than its `screen` (in lines), then the
+/// tallest, then the highest bitrate; of equals, the first listed.
+///
+/// With a `preferred` version (the user's pick, else the movie's default),
+/// the preference picks the cut and the device the copy: it plays when it
+/// plays as it is and fits the screen, else the best of the copies of its
+/// edition, so a 4K default on a 1080p TV plays the 1080p copy of the same
+/// cut, never another cut. The Samsung, LG, Android and Apple apps choose
+/// so too (`bestFile` in `packages/tv`).
+pub fn best_for_device(
+    files: &[FileRow],
+    preferred: Option<i64>,
+    movie: bool,
+    screen: Option<i64>,
+    plays: impl Fn(&FileRow) -> Plays,
+) -> Option<i64> {
+    let fits = |f: &FileRow| screen.is_none_or(|lines| f.height.unwrap_or(0) <= lines);
+    let preferred = preferred.and_then(|id| files.iter().find(|f| f.id == id));
+    if let Some(file) = preferred
+        && fits(file)
+        && plays(file) == Plays::AsItIs
+    {
+        return Some(file.id);
+    }
+    // Files without an edition are a cut of their own.
+    let edition = preferred.map(|p| edition_of(p, movie));
+    files
+        .iter()
+        .filter(|f| edition.as_ref().is_none_or(|e| edition_of(f, movie) == *e))
+        .map(|f| (f, plays(f)))
+        .min_by_key(|(f, plays)| {
+            (*plays, !fits(f), std::cmp::Reverse(f.height.unwrap_or(0)), std::cmp::Reverse(f.bitrate.unwrap_or(0)))
+        })
+        .map(|(f, _)| f.id)
 }
 
 #[cfg(test)]
@@ -217,6 +285,31 @@ mod tests {
         assert_eq!(untagged.find(&files, true), None, "an untagged copy at another height may be any cut");
         let gone = Choice { file_id: 99, edition: Some("Director's Cut".into()), height: Some(1080) };
         assert_eq!(gone.find(&files, true), None);
+    }
+
+    #[test]
+    fn each_device_plays_its_best_version_of_the_preferred_cut() {
+        let files = cuts();
+        let all_play = |_: &FileRow| Plays::AsItIs;
+        let no_4k = |f: &FileRow| if f.height == Some(2160) { Plays::Converted } else { Plays::AsItIs };
+        let best = |preferred, screen, plays: &dyn Fn(&FileRow) -> Plays| {
+            best_for_device(&files, preferred, true, screen, plays)
+        };
+        // Automatic: the tallest that fits the screen and plays as it is; of
+        // equals, the first listed.
+        assert_eq!(best(None, Some(2160), &all_play), Some(1));
+        assert_eq!(best(None, Some(1080), &all_play), Some(2));
+        assert_eq!(best(None, Some(2160), &no_4k), Some(2));
+        assert_eq!(best(None, None, &all_play), Some(1));
+        // A preferred cut plays as the device best plays it.
+        assert_eq!(best(Some(1), Some(2160), &all_play), Some(1));
+        assert_eq!(best(Some(1), Some(1080), &all_play), Some(3));
+        assert_eq!(best(Some(1), Some(2160), &no_4k), Some(3));
+        assert_eq!(best(Some(4), Some(2160), &all_play), Some(4));
+        // An untagged copy is a cut of its own: no other replaces it.
+        assert_eq!(best(Some(2), Some(720), &all_play), Some(2));
+        // Converted, the tallest still beats a copy converted too.
+        assert_eq!(best(None, Some(2160), &|_: &FileRow| Plays::Converted), Some(1));
     }
 
     #[test]

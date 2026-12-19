@@ -86,9 +86,11 @@ def gives_sup(info: dict) -> bool:
 
 
 def file_of(detail, file_id=None):
-    """The item's file `file_id`, else the one the server plays when asked
-    for none: the version the account picked last in another app
-    (`picked_file_id`), else the first, which is a movie's default."""
+    """The item's file `file_id`, else the version the account picked last
+    in another app (`picked_file_id`), else the first, which is a movie's
+    default. Asked for no file, the server may play another copy of that
+    version's cut, the one that plays best on Kodi: its answer's
+    `file_id` names it."""
     files = (detail or {}).get("files") or []
     if file_id is None:
         picked = (detail or {}).get("picked_file_id")

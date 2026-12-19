@@ -167,7 +167,7 @@
       "title": "Default version",
       "hint": "Plays for everyone who hasn't picked a version themselves.",
       "automatic": "Automatic",
-      "automaticHint": "The highest resolution"
+      "automaticHint": "Each device chooses the version it plays best"
     },
     "artwork": {
       "titles": {

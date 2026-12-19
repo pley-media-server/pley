@@ -180,7 +180,7 @@
       "title": "Versión predeterminada",
       "hint": "Se reproduce para quien no haya elegido una versión.",
       "automatic": "Automática",
-      "automaticHint": "La de mayor resolución"
+      "automaticHint": "Cada dispositivo elige la versión que mejor reproduce"
     },
     "artwork": {
       "titles": {

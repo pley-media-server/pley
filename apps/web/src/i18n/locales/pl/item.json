@@ -193,7 +193,7 @@
       "title": "Domyślna wersja",
       "hint": "Odtwarzana dla wszystkich, którzy sami nie wybrali wersji.",
       "automatic": "Automatycznie",
-      "automaticHint": "Najwyższa rozdzielczość"
+      "automaticHint": "Każde urządzenie wybiera wersję, którą odtwarza najlepiej"
     },
     "artwork": {
       "titles": {

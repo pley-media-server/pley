@@ -167,7 +167,7 @@
       "title": "Varsayılan sürüm",
       "hint": "Kendisi bir sürüm seçmemiş herkes için oynatılır.",
       "automatic": "Otomatik",
-      "automaticHint": "En yüksek çözünürlük"
+      "automaticHint": "Her cihaz en iyi oynattığı sürümü seçer"
     },
     "artwork": {
       "titles": {
