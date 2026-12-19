@@ -162,6 +162,9 @@ pub(crate) fn detail(
             with_choices(item, &file, profile)
         })
         .collect();
+    // The first file is the default (or the tallest): picking it follows the default again.
+    d.picked_file_id =
+        profile.version_picks.get(&item.id()).copied().filter(|id| item.files.first().is_some_and(|f| f.id != *id));
     for extra in &mut d.extras {
         extra.user_state = profile.state(extra.id);
     }

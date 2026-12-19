@@ -71,6 +71,7 @@
   },
   "panels": {
     "version": "Versión",
+    "defaultVersion": "Predeterminada",
     "audio": "Audio",
     "subtitles": "Subtítulos",
     "subtitlesOff": "Desactivados",

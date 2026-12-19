@@ -187,6 +187,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   "Send something here with Play on…"
 - When the server has video transcoding turned off, the Quality menu
   offers only Original.
+- The version of a movie or an episode you pick is remembered, and a
+  movie's default version is marked in the Version list and plays first.
 - On Apple TV:
   - Home shows the backdrop of the title you rest on behind the page.
 

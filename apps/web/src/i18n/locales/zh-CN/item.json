@@ -51,6 +51,7 @@
     "unavailable": "不可用",
     "fromStart": "从头开始",
     "version": "版本",
+    "versionDefault": "{{label}}（默认）",
     "audio": "音频",
     "subtitles": "字幕",
     "subtitlesOff": "关闭",
@@ -99,7 +100,8 @@
       "thumb": "选择缩略图…",
       "poster": "选择海报…",
       "cover": "选择封面…",
-      "backdrop": "选择背景图…"
+      "backdrop": "选择背景图…",
+      "version": "默认版本…"
     },
     "details": {
       "title": "编辑详情",
@@ -147,6 +149,12 @@
       "noBookMatches": "没有匹配结果。试试其他标题、不填作者，或书的 ASIN。",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "默认版本",
+      "hint": "未自行选择版本的人都会播放此版本。",
+      "automatic": "自动",
+      "automaticHint": "每台设备选择它播放效果最好的版本"
     },
     "artwork": {
       "titles": {

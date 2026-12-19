@@ -77,6 +77,22 @@ until it has, asks "Who's watching?". What differs:
 - Samsung's `ChannelUp`, `ChannelDown`, `ChannelList` and `Guide` keys are
   registered.
 
+### Versions
+
+- A title with several versions plays, unless one is picked on its page,
+  the version the profile last picked in a Version list (in any of Pley's
+  apps), else the movie's default version: as it is when this TV plays it
+  without conversion and it is no taller than the screen, else the copy of
+  the same cut (its edition) that plays best here. So a 4K default on a
+  1080p TV plays the 1080p copy of that cut, never another cut.
+- Without either, the version that plays best here: one played as it is,
+  then one no taller than the screen, then the tallest, the richest
+  dynamic range, the highest bitrate.
+- The Version lists mark the default "Default". A version picked there is
+  kept for the profile; one a track was picked for is kept on that page
+  only. Both Samsung apps share the rule
+  (`packages/tv/test/fixtures/tracks.json`).
+
 ### Audio and subtitles
 
 - The server picks the audio track that this TV plays best in the

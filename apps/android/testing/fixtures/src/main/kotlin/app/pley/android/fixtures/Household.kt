@@ -30,6 +30,9 @@ internal class Profile(
     /** Track choices, by movie or show. */
     val streamChoices = HashMap<Long, StreamChoice>()
 
+    /** Versions picked on item pages, by item: never an item's first file, which is the default. */
+    val versionPicks = HashMap<Long, Long>()
+
     /** My List, by item, in the order added. */
     val watchlist = LinkedHashMap<Long, Listed>()
 

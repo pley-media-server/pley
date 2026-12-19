@@ -60,6 +60,7 @@
     "unavailable": "Nicht verfügbar",
     "fromStart": "Von vorn",
     "version": "Version",
+    "versionDefault": "{{label}} (Standard)",
     "audio": "Audio",
     "subtitles": "Untertitel",
     "subtitlesOff": "Aus",
@@ -112,7 +113,8 @@
       "thumb": "Vorschaubild auswählen…",
       "poster": "Poster auswählen…",
       "cover": "Cover auswählen…",
-      "backdrop": "Hintergrund auswählen…"
+      "backdrop": "Hintergrund auswählen…",
+      "version": "Standardversion…"
     },
     "details": {
       "title": "Details bearbeiten",
@@ -160,6 +162,12 @@
       "noBookMatches": "Keine Treffer. Versuch es mit einem anderen Titel, ohne Autor oder mit der ASIN des Buchs.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Standardversion",
+      "hint": "Wird für alle abgespielt, die selbst keine Version gewählt haben.",
+      "automatic": "Automatisch",
+      "automaticHint": "Jedes Gerät wählt die Version, die es am besten abspielt"
     },
     "artwork": {
       "titles": {

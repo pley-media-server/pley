@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The version of a movie or an episode you pick is remembered, and a movie's
+  default version is marked in the Version list and plays first.
+
 ### Changed
 
 - Search puts the row with the title you typed first, before titles found by

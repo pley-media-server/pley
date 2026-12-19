@@ -192,9 +192,15 @@ pub struct ItemDetail {
     pub content_rating: Option<String>,
     pub tmdb_id: Option<i64>,
     pub imdb_id: Option<String>,
-    /// Empty for shows, seasons, artists and albums; the tallest first.
+    /// Empty for shows, seasons, artists and albums; the default version first (a movie's), then
+    /// the tallest first.
     #[serde(default, deserialize_with = "nd")]
     pub files: Vec<MediaFile>,
+    /// A movie's version an administrator made its default, always `files[0]`; none without one.
+    pub default_file_id: Option<i64>,
+    /// The version the profile picked last in a Version list (a movie, an episode, an extra);
+    /// none without a pick, or when the pick is `files[0]`.
+    pub picked_file_id: Option<i64>,
     /// Intros and credits of the files, by file then start.
     #[serde(default, deserialize_with = "nd")]
     pub markers: Vec<Marker>,

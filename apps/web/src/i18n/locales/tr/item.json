@@ -60,6 +60,7 @@
     "unavailable": "Kullanılamıyor",
     "fromStart": "Baştan",
     "version": "Sürüm",
+    "versionDefault": "{{label}} (varsayılan)",
     "audio": "Ses",
     "subtitles": "Altyazılar",
     "subtitlesOff": "Kapalı",
@@ -112,7 +113,8 @@
       "thumb": "Küçük resim seç…",
       "poster": "Afiş seç…",
       "cover": "Kapak seç…",
-      "backdrop": "Arka plan seç…"
+      "backdrop": "Arka plan seç…",
+      "version": "Varsayılan sürüm…"
     },
     "details": {
       "title": "Ayrıntıları düzenle",
@@ -160,6 +162,12 @@
       "noBookMatches": "Eşleşme yok. Başka bir ad deneyin, yazarı boş bırakın ya da kitabın ASIN’ini girin.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Varsayılan sürüm",
+      "hint": "Kendisi bir sürüm seçmemiş herkes için oynatılır.",
+      "automatic": "Otomatik",
+      "automaticHint": "Her cihaz en iyi oynattığı sürümü seçer"
     },
     "artwork": {
       "titles": {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { Check, FileText, ImageUp, Lock, LockOpen, Pencil, RotateCcw, Search } from "lucide-react";
+import { Check, FileText, ImageUp, Layers, Lock, LockOpen, Pencil, RotateCcw, Search } from "lucide-react";
 import { api, errorMessage, request } from "@/api/client";
 import { keys, useRatingSystems } from "@/api/hooks";
 import type { ItemDetail, RatingSystems } from "@/api/types";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { systemName, writtenCountry } from "@/lib/access";
 import { sameLabels } from "@/lib/labels";
 import { itemUrl } from "@/lib/urls";
+import { versionLabel } from "@/lib/versions";
 
 type ArtworkKind = "poster" | "backdrop" | "thumb";
 
@@ -50,9 +51,9 @@ interface ArtworkCandidate {
 }
 
 /** One of the editing dialogs of an item page. */
-export type EditDialog = "details" | "match" | ArtworkKind;
+export type EditDialog = "details" | "match" | "version" | ArtworkKind;
 
-/** What an administrator can edit on `item`: details, the match, artwork. */
+/** What an administrator can edit on `item`: details, the match, a movie's default version, artwork. */
 export function editActions(item: ItemDetail): { dialog: EditDialog; label: string; icon: ReactNode }[] {
   const book = item.kind === "audiobook";
   const label = (dialog: EditDialog) =>
@@ -61,6 +62,7 @@ export function editActions(item: ItemDetail): { dialog: EditDialog; label: stri
     { dialog: "details", label: label("details"), icon: <Pencil /> },
   ];
   if (item.kind === "movie" || item.kind === "show" || book) actions.push({ dialog: "match", label: label("match"), icon: <Search /> });
+  if (item.kind === "movie" && item.files.length > 1) actions.push({ dialog: "version", label: label("version"), icon: <Layers /> });
   // A book's only picture is its cover.
   const artwork: ArtworkKind[] =
     item.kind === "episode" ? ["thumb"] : item.kind === "season" || book ? ["poster"] : ["poster", "backdrop"];
@@ -76,6 +78,7 @@ export function EditDialogs({ item, dialog, onClose }: { item: ItemDetail; dialo
   if (dialog === "match") {
     return item.kind === "audiobook" ? <BookMatchDialog item={item} onClose={onClose} /> : <FixMatchDialog item={item} onClose={onClose} />;
   }
+  if (dialog === "version") return <DefaultVersionDialog item={item} onClose={onClose} />;
   return <ArtworkDialog item={item} kind={dialog} onClose={onClose} />;
 }
 
@@ -85,6 +88,65 @@ function useItemRefresh(id: number) {
     if (detail) qc.setQueryData(["item", id], detail);
     void qc.invalidateQueries({ queryKey: ["item", id] });
   };
+}
+
+// ---------------------------------------------------------------- version
+
+/** The version of a movie that plays for everyone who hasn't picked one: one of them, or Automatic (the tallest). */
+function DefaultVersionDialog({ item, onClose }: { item: ItemDetail; onClose: () => void }) {
+  const { t } = useTranslation(["item", "common"]);
+  const toast = useToast();
+  const refresh = useItemRefresh(item.id);
+  const [chosen, setChosen] = useState<number | null>(item.default_file_id ?? null);
+
+  const save = useMutation({
+    mutationFn: () => api.put<void>(`/api/items/${item.id}/default-version`, { file_id: chosen }),
+    onSuccess: () => {
+      refresh();
+      toast.success(t("common:states.saved"));
+      onClose();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const row = (key: string, checked: boolean, onPick: () => void, label: string, hint?: string) => (
+    <label
+      key={key}
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
+        checked ? "border-accent bg-accent/10" : "border-border bg-surface-2 hover:border-border-strong",
+      )}
+    >
+      <input type="radio" name="default-version" className="accent-[var(--color-accent)]" checked={checked} onChange={onPick} />
+      <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+      {hint ? <span className="shrink-0 text-xs text-subtle">{hint}</span> : null}
+    </label>
+  );
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t("edit.version.title")}
+      locked={save.isPending}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={save.isPending}>
+            {t("common:actions.cancel")}
+          </Button>
+          <Button variant="primary" onClick={() => save.mutate()} disabled={save.isPending}>
+            {save.isPending ? t("common:actions.saving") : t("common:actions.save")}
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-4 text-sm text-muted">{t("edit.version.hint")}</p>
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label={t("edit.version.title")}>
+        {row("automatic", chosen === null, () => setChosen(null), t("edit.version.automatic"), t("edit.version.automaticHint"))}
+        {item.files.map((f, i) => row(String(f.id), chosen === f.id, () => setChosen(f.id), versionLabel(f, i)))}
+      </div>
+    </Modal>
+  );
 }
 
 // ---------------------------------------------------------------- details
