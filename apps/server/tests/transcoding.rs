@@ -1511,6 +1511,28 @@ async fn plex_media_index_plays_the_version_listed_there() {
         let sessions = app.state.sessions.list();
         let session = sessions.iter().find(|s| s.client_id.as_deref() == Some(client.as_str())).unwrap();
         assert_eq!(session.file_id, *file, "mediaIndex={index}");
+        let decision = format!("/video/:/transcode/universal/decision?path={path}&mediaIndex={index}");
+        let described = app.plex_json(&decision, admin).await;
+        assert_eq!(described["Metadata"][0]["Media"][0]["id"], json!(file), "mediaIndex={index}");
+    }
+
+    // A direct play's report names no part: its length tells the cuts apart.
+    for (file, ms) in [(files[0], 6_000_000), (files[1], 7_000_000)] {
+        sqlx::query("UPDATE media_files SET duration_ms = ? WHERE id = ?")
+            .bind(ms)
+            .bind(file)
+            .execute(&app.state.db.write)
+            .await
+            .unwrap();
+    }
+    for (file, ms) in [(files[0], 6_000_123), (files[1], 6_999_000)] {
+        let client = format!("direct-{file}");
+        let timeline = format!("/:/timeline?ratingKey={pair}&time=10000&state=playing&duration={ms}");
+        let reported = app.plex(Method::GET, &timeline, admin, &[("x-plex-client-identifier", &client)]).await;
+        assert_eq!(reported.status, StatusCode::OK, "{}", reported.text());
+        let sessions = app.state.sessions.list();
+        let session = sessions.iter().find(|s| s.client_id.as_deref() == Some(client.as_str())).unwrap();
+        assert_eq!(session.file_id, file, "duration={ms}");
     }
 }
 

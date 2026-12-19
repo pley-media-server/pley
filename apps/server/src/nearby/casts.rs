@@ -101,11 +101,6 @@ pub async fn start(state: &AppState, user: &AuthUser, device: Found, mut cast: C
         (true, Some(basic)) => (basic, None),
         (_, basic) => (choice.caps, basic),
     };
-    // A device that shows no text subtitles beside a file played as it is
-    // (AirPlay's) gets a stream when the cast shows some: its playlist
-    // names them.
-    let stream =
-        !device.protocol.shows_subtitles(false) && shows_text_subtitles(state, user.id, &row, &cast, &first).await?;
     let key = device.key();
     // The remotes may send commands while the cast loads: they're followed
     // once it plays.
@@ -123,7 +118,7 @@ pub async fn start(state: &AppState, user: &AuthUser, device: Found, mut cast: C
         user,
         device: &device,
         cast: &cast,
-        stream,
+        row: &row,
         base: &base,
         ours: &ours,
         deadline,
@@ -385,10 +380,8 @@ struct Attempt<'a> {
     user: &'a AuthUser,
     device: &'a Found,
     cast: &'a Cast,
-    /// It asks for a stream, whose playlist names the subtitles shown: the
-    /// file plays as it is, without them, should none start
-    /// ([`start_session`]).
-    stream: bool,
+    /// The title cast.
+    row: &'a ItemRow,
     base: &'a str,
     /// Canceled when a newer cast to the device takes this one's place.
     ours: &'a CancellationToken,
@@ -405,13 +398,19 @@ impl Attempt<'_> {
     /// doesn't play is ended.
     async fn play(&self, caps: &Value) -> Result<(Player, tokio::sync::mpsc::Receiver<Event>, String, i64), Tried> {
         let (state, user, device, cast) = (self.state, self.user, self.device, self.cast);
+        // A device that shows no text subtitles beside a file played as it
+        // is (AirPlay's) asks for a stream when the cast shows some, in the
+        // version these caps play: its playlist names them. The file plays
+        // as it is, without them, should none start ([`start_session`]).
+        let stream = !device.protocol.shows_subtitles(false)
+            && shows_text_subtitles(state, user.id, self.row, cast, caps).await.map_err(Tried::Error)?;
         let request: PlaybackRequest = serde_json::from_value(serde_json::json!({
             "item_id": cast.item_id,
             "start_ms": cast.start_ms,
             "audio_index": cast.audio_index,
             "subtitle_index": cast.subtitle_index,
             "caps": caps,
-            "mode": if self.stream { "remux" } else { "auto" },
+            "mode": if stream { "remux" } else { "auto" },
             // One cast at a time on a device: a new one ends the last, once
             // it plays.
             "client_id": device.key(),

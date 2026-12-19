@@ -281,7 +281,7 @@ async fn uploaded_subtitles_are_kept_in_the_data_folder_and_listed_as_the_files_
 }
 
 /// Subtitles added without naming a file go to the version the user
-/// picked last, the one they play.
+/// picked last, else the first.
 #[tokio::test]
 async fn subtitles_added_without_a_file_go_to_the_version_picked() {
     let w = world().await;
@@ -297,7 +297,8 @@ async fn subtitles_added_without_a_file_go_to_the_version_picked() {
         .unwrap();
     let srt = b"1\n00:00:01,000 --> 00:00:02,000\nHi\n";
     let parts: &[(&str, Option<&str>, &[u8])] = &[("file", Some("pair.srt"), srt), ("language", None, b"en")];
-    for picked in [files[0], files[1]] {
+    // The second, then the first again, which forgets the pick.
+    for picked in [files[1], files[0]] {
         let chose = app.put(&format!("/api/items/{pair}/version"), admin, json!({"file_id": picked})).await;
         assert_eq!(chose.status, StatusCode::NO_CONTENT, "{:?}", chose.body);
         let added = upload(app, admin, pair, parts).await;
