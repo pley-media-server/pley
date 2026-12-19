@@ -285,9 +285,9 @@ function mediaVersionLine(file as object, number as integer) as string
 end function
 
 ' A title's versions, one per file: { labels, values (file ids), current
-' (the one Play plays: fileId's, else the one picked last, else the
-' first), tags (a word after each label: "Default" on the movie's default
-' version, else "") }.
+' (fileId's, which the page gives as the one it shows and Play plays;
+' else the one picked last, else the first), tags (a word after each
+' label: "Default" on the movie's default version, else "") }.
 function mediaVersions(item as object, fileId as dynamic) as object
     out = { labels: [], values: [], current: 0, tags: [] }
     playing = contentFile(item, fileId)

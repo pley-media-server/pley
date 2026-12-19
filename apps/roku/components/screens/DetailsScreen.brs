@@ -67,12 +67,14 @@ sub init()
     m.panelBack = ""
     m.panelValues = []
     ' Audio and subtitles' entries, in order; the version chosen on this
-    ' page (its file's id; invalid for the one picked last, else the
-    ' first), which the server remembers for the next time; the audio
-    ' picked on this page (-1 Automatic, -2 none), which subtitles picked
-    ' after are saved with.
+    ' page (its file's id; invalid until one is: the page shows the one
+    ' that plays best on this Roku), which the server remembers for the
+    ' next time; what this Roku plays (Caps.brs), asked once, for a title
+    ' with several versions; the audio picked on this page (-1 Automatic,
+    ' -2 none), which subtitles picked after are saved with.
     m.trackKinds = []
     m.fileId = invalid
+    m.caps = invalid
     m.audioPick = -2
     m.started = false
     ' What the server says of requests for the title (GET
@@ -690,8 +692,10 @@ sub onButton(event as object)
         startMs = 0
         if action = "resume" then startMs = m.detail.positionMs
         ' The player has the item already: one request less before it plays.
+        ' It plays the version the page shows, as it is.
         params = { itemId: m.detail.itemId, startMs: startMs, item: m.item }
-        if m.fileId <> invalid then params.fileId = m.fileId
+        file = playingFile()
+        if file <> invalid then params.fileId = file.id
         uiNavigate({ to: "player", params: params })
     else if action = "playNext"
         if m.onDeck = invalid then return
@@ -895,10 +899,22 @@ end sub
 
 ' --- Audio and subtitles ---
 
-' The file Play plays: the version chosen, else the one picked last, else
-' the first.
+' The file the page shows and Play plays (Versions.brs): the version
+' chosen on this page; else the one that plays best on this Roku, of the
+' cut of the one picked last, else of the movie's default, when there is
+' one.
 function playingFile() as dynamic
-    return contentFile(m.item, m.fileId)
+    if m.item = invalid then return invalid
+    if m.caps = invalid and httpArray(m.item.files).Count() > 1 then m.caps = capsBuild(CreateObject("roDeviceInfo"))
+    return versionChoose(m.item, m.fileId, m.caps)
+end function
+
+' The title's versions, the one the page shows checked.
+function pageVersions() as object
+    file = playingFile()
+    fileId = invalid
+    if file <> invalid then fileId = file.id
+    return mediaVersions(m.item, fileId)
 end function
 
 ' The title's versions (several files), and the file's audio (two tracks
@@ -906,7 +922,7 @@ end function
 ' what plays; the tracks chosen are saved at once. With only one of them
 ' its choices open at once.
 sub openTracks()
-    versions = mediaVersions(m.item, m.fileId)
+    versions = pageVersions()
     tracks = mediaTracks(playingFile())
     labels = []
     m.trackKinds = []
@@ -931,7 +947,7 @@ end sub
 
 sub openTrackChoices(kind as string, back as string)
     if kind = "version"
-        versions = mediaVersions(m.item, m.fileId)
+        versions = pageVersions()
         showChoices("version", t("titles.page.version"), versions.labels, versions.values, versions.current, back, versions.tags)
         return
     end if
