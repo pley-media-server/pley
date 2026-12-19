@@ -88,6 +88,10 @@
       "library": "Mediathek",
       "collections": "Sammlungen"
     },
+    "listing": {
+      "artists": "Künstler",
+      "albums": "Alben"
+    },
     "sorts": {
       "title": "Titel",
       "year": "Jahr",

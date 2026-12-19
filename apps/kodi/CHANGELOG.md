@@ -8,10 +8,20 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort, and an Albums folder in Kodi's lists.
+
 ### Changed
 
 - Search puts the row with the title you typed first, before titles found by
   their summary.
+
+### Fixed
+
+- In a music library, Down from Sort and the chips beside it goes to the
+  grid.
 
 ## [0.1.20] - 2026-12-17
 

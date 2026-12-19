@@ -18,6 +18,9 @@
     <string name="tv_library_order">Order</string>
     <string name="tv_library_ascending">Ascending</string>
     <string name="tv_library_descending">Descending</string>
+    <!-- What a music library lists, before the sort. -->
+    <string name="tv_library_listing_artists">Artists</string>
+    <string name="tv_library_listing_albums">Albums</string>
 
     <string name="tv_library_filter">Filter</string>
     <string name="tv_library_show">Show</string>
@@ -47,6 +50,10 @@
     <plurals name="tv_library_count_artists">
         <item quantity="one">%s artist</item>
         <item quantity="other">%s artists</item>
+    </plurals>
+    <plurals name="tv_library_count_albums">
+        <item quantity="one">%s album</item>
+        <item quantity="other">%s albums</item>
     </plurals>
     <plurals name="tv_library_count_of_movies">
         <item quantity="one">%1$s of %2$s movie</item>

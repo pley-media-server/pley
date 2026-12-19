@@ -54,6 +54,7 @@ import app.pley.android.screens.PleyKey
 import app.pley.android.screens.library.GridCells as Cells
 import app.pley.android.screens.library.LibraryUiState
 import app.pley.android.screens.library.LibraryViewModel
+import app.pley.android.screens.library.MusicListing
 import app.pley.android.screens.library.TileLook
 import app.pley.android.ui.phone.R
 import app.pley.android.ui.phone.kit.EmptyState
@@ -68,12 +69,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * The Library tab (design spec §4.2): a toolbar of chips that stays put
- * (sort, the watched filters, genre, year, resolution and dynamic range
- * where the library has them to choose, then Clear filters and Save as…
- * while filtered), and under it the grid of every title, sized from the
- * listing's total so the scroll bar is right from the first frame. Cells
- * not loaded yet are skeletons in the same shape. On the right edge, a
- * fast-scroll handle shows the letter it is at when sorted by title.
+ * (a music library's Artists and Albums, sort, the watched filters, genre,
+ * year, resolution and dynamic range where the library has them to choose,
+ * then Clear filters and Save as… while filtered), and under it the grid
+ * of every title, sized from the listing's total so the scroll bar is
+ * right from the first frame. Cells not loaded yet are skeletons in the
+ * same shape. On the right edge, a fast-scroll handle shows the letter it
+ * is at when sorted by title.
  */
 @Composable
 internal fun LibraryPane(state: LibraryUiState<ArtworkTileModel>, vm: LibraryViewModel<ArtworkTileModel>, skeleton: SkeletonState) {
@@ -130,9 +132,15 @@ private fun Toolbar(state: LibraryUiState<ArtworkTileModel>, vm: LibraryViewMode
     val params = state.params
     val music = state.kind?.audio == true
     val resources = LocalResources.current
+    // The library's count is of its artists: albums are counted as listed.
+    val albums = state.grid.listing == MusicListing.Albums
     val counted = total?.let { n ->
-        val of = state.library?.itemCount?.takeIf { params.filtered && it >= n }
-        if (of != null) countOf(resources, itemsOfPlural(state.kind), n, of) else count(resources, itemsPlural(state.kind), n)
+        val of = state.library?.itemCount?.takeIf { !albums && params.filtered && it >= n }
+        when {
+            of != null -> countOf(resources, itemsOfPlural(state.kind), n, of)
+            albums -> count(resources, R.plurals.library_count_albums, n)
+            else -> count(resources, itemsPlural(state.kind), n)
+        }
     }
     Column {
         LazyRow(
@@ -141,6 +149,22 @@ private fun Toolbar(state: LibraryUiState<ArtworkTileModel>, vm: LibraryViewMode
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            state.listing?.let { listing ->
+                item(key = "artists") {
+                    PleyChip(
+                        label = stringResource(R.string.library_listing_artists),
+                        selected = listing == MusicListing.Artists,
+                        onClick = { vm.list(MusicListing.Artists) },
+                    )
+                }
+                item(key = "albums") {
+                    PleyChip(
+                        label = stringResource(R.string.library_listing_albums),
+                        selected = listing == MusicListing.Albums,
+                        onClick = { vm.list(MusicListing.Albums) },
+                    )
+                }
+            }
             item(key = "sort") {
                 PleyChip(
                     label = stringResource(sortLabel(params.sort)),

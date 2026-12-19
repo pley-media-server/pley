@@ -121,12 +121,14 @@ data class CollectionTile<T : Any>(
     val category: CategoryRef? = null,
 )
 
-/** The Library tab's grid: its cells, the A to Z when it has one, how its tiles look. */
+/** The Library tab's grid: its cells, the A to Z when it has one, how its tiles look, and what they are. */
 data class LibraryGrid<T : Any>(
     val cells: Loadable<GridCells<T>>,
     val look: TileLook,
     /** Sorted by title, every item loaded, more than 30 of them. */
     val index: AlphaIndex?,
+    /** A music library's cells are its artists or its albums, which its count says. */
+    val listing: MusicListing = MusicListing.Artists,
 )
 
 /**
@@ -159,6 +161,9 @@ data class LibraryUiState<T : Any>(
 ) {
     val kind: LibraryKind? get() = library?.kind
 
+    /** A music library's choice of artists or albums, shown beside the sort; `null` in other libraries. */
+    val listing: MusicListing? get() = if (kind == LibraryKind.Music) params.listing else null
+
     /** The listing is narrowed by a filter. */
     val filtered: Boolean get() = params.filtered
 
@@ -173,10 +178,20 @@ data class LibraryUiState<T : Any>(
 
     private fun <C> offered(choices: List<C>, chosen: C?): List<C> = if (chosen == null || chosen in choices) choices else choices + chosen
 
-    /** Where a tile of the grid goes: an artist's page in music, a book's in audiobooks, else the item's. */
-    fun opens(itemId: Long): PleyKey = when (kind) {
-        LibraryKind.Music -> PleyKey.Artist(itemId)
-        LibraryKind.Audiobooks -> PleyKey.Book(itemId)
+    /**
+     * Where a tile of the grid goes, by what its item is: an artist's page,
+     * an album's, a book's, else the item's. An item not in the grid goes
+     * by the library: an artist's page in music, a book's in audiobooks.
+     */
+    fun opens(itemId: Long): PleyKey = when (grid.cells.valueOrNull?.kindOf(itemId)) {
+        ItemKind.Artist -> PleyKey.Artist(itemId)
+        ItemKind.Album -> PleyKey.Album(itemId)
+        ItemKind.Audiobook -> PleyKey.Book(itemId)
+        null -> when (kind) {
+            LibraryKind.Music -> PleyKey.Artist(itemId)
+            LibraryKind.Audiobooks -> PleyKey.Book(itemId)
+            else -> PleyKey.Item(itemId)
+        }
         else -> PleyKey.Item(itemId)
     }
 }
@@ -189,20 +204,21 @@ data class LibraryUiState<T : Any>(
  *   sorted, ordered and filtered by watched state, genre, year, resolution
  *   and dynamic range as the web does, with the A to Z when sorted by
  *   title. Sorted by bitrate, tiles say what the files are like; filtered
- *   by resolution or dynamic range, they carry their quality badges.
+ *   by resolution or dynamic range, they carry their quality badges. A
+ *   music library lists its artists or all its albums ([list]).
  * - **Collections:** the library's collections (not for music), by
  *   category, filtered by type and category ([CollectionsView]).
  *
- * [params] are the tab, sort and filters, which the screen keeps across
- * process death ([LibraryParams.toQueryString] of [LibraryUiState.params]),
- * handing them back as [saved]; a page opened anew starts with the sort
- * and filters the library was left in on this device ([LibraryViews]),
- * read before the page shows anything, on [tab], or without one on the
- * tab it was left on ([first] the first time: Library, as the web, unless
- * the screen says otherwise). Opened with a [view] (a
- * row's See all), it starts in that instead, as the web's address with a
- * sort does. Each tab reads only once it has been shown. Tiles and the A
- * to Z are worked out off the main thread.
+ * [params] are the tab, listing, sort and filters, which the screen keeps
+ * across process death ([LibraryParams.toQueryString] of
+ * [LibraryUiState.params]), handing them back as [saved]; a page opened
+ * anew starts with the listing, sort and filters the library was left in
+ * on this device ([LibraryViews]), read before the page shows anything, on
+ * [tab], or without one on the tab it was left on ([first] the first time:
+ * Library, as the web, unless the screen says otherwise). Opened with a
+ * [view] (a row's See all), it starts in that instead, as the web's
+ * address with a sort does. Each tab reads only once it has been shown.
+ * Tiles and the A to Z are worked out off the main thread.
  */
 class LibraryViewModel<T : Any>(
     val libraryId: Long,
@@ -254,7 +270,7 @@ class LibraryViewModel<T : Any>(
             .flatMapLatest { key ->
                 deps.items.items(libraryId, key.params.query())
                     .mapLatest { loadable -> grid(loadable, key) }
-                    .onStart { emit(LibraryGrid(Loadable.Loading, key.look, null)) }
+                    .onStart { emit(LibraryGrid(Loadable.Loading, key.look, null, key.params.listing)) }
             }
             .onStart { emit(LibraryGrid(Loadable.Loading, TileLook.Poster, null)) }
     }.flowOn(deps.compute)
@@ -319,7 +335,7 @@ class LibraryViewModel<T : Any>(
             params = p,
             openedOn = openedOn.value ?: p.tab,
             tabs = LibraryParams.tabsFor(lib?.kind),
-            sorts = LibraryParams.sortsFor(lib?.kind ?: LibraryKind.Movies),
+            sorts = LibraryParams.sortsFor(lib?.kind ?: LibraryKind.Movies, p.listing),
             filters = filters,
             grid = grid,
             density = density,
@@ -375,6 +391,9 @@ class LibraryViewModel<T : Any>(
         chosenCategory.value = CategoryChoice.All
     }
 
+    /** A music library lists its artists or its albums, by title from A to Z (the grid goes back to its top). */
+    fun list(listing: MusicListing) = params.update { if (it.listing == listing) it else it.listed(listing) }
+
     /** Sorts by [sort] in its own order (titles A to Z, the rest newest or best first). */
     fun sortBy(sort: LibrarySort) = params.update { if (it.sort == sort) it else it.sortedBy(sort) }
 
@@ -423,7 +442,7 @@ class LibraryViewModel<T : Any>(
         } else {
             null
         }
-        return LibraryGrid(cells, key.look, index)
+        return LibraryGrid(cells, key.look, index, key.params.listing)
     }
 
     private fun row(hub: Hub, kind: LibraryKind, origin: String): TileRow<T> {

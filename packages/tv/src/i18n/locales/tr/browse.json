@@ -43,6 +43,10 @@
       "library": "Kütüphane",
       "collections": "Koleksiyonlar"
     },
+    "listing": {
+      "artists": "Sanatçılar",
+      "albums": "Albümler"
+    },
     "missing": "Bu kütüphane burada değil",
     "missingHint": "Kaldırılmış olabilir ya da bu profil onu göremiyor olabilir.",
     "cantLoad": "Bu kütüphane yüklenemedi",

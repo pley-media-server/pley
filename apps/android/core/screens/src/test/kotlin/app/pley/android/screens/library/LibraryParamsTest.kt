@@ -2,6 +2,7 @@ package app.pley.android.screens.library
 
 import app.pley.android.data.LibraryQuery
 import app.pley.android.model.DynamicRangeFilter
+import app.pley.android.model.ItemKind
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.LibrarySort
 import app.pley.android.model.ResolutionFilter
@@ -9,6 +10,7 @@ import app.pley.android.model.SortOrder
 import app.pley.android.screens.LibraryTab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -144,6 +146,51 @@ class LibraryParamsTest {
         // What a kind offers stays as it is.
         val movies = LibraryParams(sort = LibrarySort.Duration, order = SortOrder.Ascending, year = 2001)
         assertEquals(movies, movies.validFor(LibraryKind.Movies))
+    }
+
+    @Test
+    fun aMusicLibrarysAlbumsAreListAlbumsInTheWebsAddress() {
+        val albums = LibraryParams(sort = LibrarySort.Year, listing = MusicListing.Albums)
+        val query = albums.toQueryString()
+        assertEquals("list=albums&sort=year", query)
+        assertEquals(albums, LibraryParams.parse(query))
+        assertEquals("tab=recommended&list=albums", LibraryParams(tab = LibraryTab.Recommended, listing = MusicListing.Albums).toQueryString())
+        // Artists are the listing as it comes: never named. Anything else is artists too.
+        assertEquals("", LibraryParams(listing = MusicListing.Artists).toQueryString())
+        assertEquals(LibraryParams(), LibraryParams.parse("list=artists"))
+        assertEquals(LibraryParams(), LibraryParams.parse("list=tracks"))
+        // The listing asks for albums; artists are the library's own items.
+        assertEquals(LibraryQuery(LibrarySort.Year, SortOrder.Descending, kind = ItemKind.Album), albums.query())
+        assertNull(LibraryParams().query().kind)
+    }
+
+    @Test
+    fun albumsHaveTheirOwnSorts() {
+        assertEquals(
+            listOf(LibrarySort.Title, LibrarySort.Year, LibrarySort.Added, LibrarySort.UserRating, LibrarySort.LastPlayed),
+            LibraryParams.sortsFor(LibraryKind.Music, MusicListing.Albums),
+        )
+        // By year: albums, not artists.
+        val byYear = LibraryParams(sort = LibrarySort.Year, order = SortOrder.Ascending, listing = MusicListing.Albums)
+        assertEquals(byYear, byYear.validFor(LibraryKind.Music))
+        assertEquals(LibraryParams(), byYear.copy(listing = MusicListing.Artists).validFor(LibraryKind.Music))
+    }
+
+    @Test
+    fun switchingTheListingStartsByTitleFromAToZ() {
+        val artists = LibraryParams(sort = LibrarySort.LastPlayed, order = SortOrder.Ascending)
+        assertEquals(LibraryParams(listing = MusicListing.Albums), artists.listed(MusicListing.Albums))
+        val albums = LibraryParams(sort = LibrarySort.Year, listing = MusicListing.Albums)
+        assertEquals(LibraryParams(), albums.listed(MusicListing.Artists))
+    }
+
+    @Test
+    fun onlyMusicListsAlbums() {
+        val albums = LibraryParams(sort = LibrarySort.Year, listing = MusicListing.Albums)
+        // Audiobooks are audio too, but have no albums: their books by year.
+        assertEquals(LibraryParams(sort = LibrarySort.Year), albums.validFor(LibraryKind.Audiobooks))
+        assertEquals(LibraryParams(sort = LibrarySort.Year), albums.validFor(LibraryKind.Movies))
+        assertNull(albums.validFor(LibraryKind.Shows).query().kind)
     }
 
     @Test

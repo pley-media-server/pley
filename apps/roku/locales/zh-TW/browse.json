@@ -79,6 +79,10 @@
       "library": "媒體庫",
       "collections": "合集"
     },
+    "listing": {
+      "artists": "藝人",
+      "albums": "專輯"
+    },
     "sorts": {
       "title": "標題",
       "year": "年份",

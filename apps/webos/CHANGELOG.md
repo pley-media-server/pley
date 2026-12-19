@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort.
+
 ### Changed
 
 - Search puts the row with the title you typed first, before titles found by

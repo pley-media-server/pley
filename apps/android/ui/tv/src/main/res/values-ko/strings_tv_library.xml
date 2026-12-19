@@ -16,6 +16,8 @@
     <string name="tv_library_order">순서</string>
     <string name="tv_library_ascending">오름차순</string>
     <string name="tv_library_descending">내림차순</string>
+    <string name="tv_library_listing_artists">아티스트</string>
+    <string name="tv_library_listing_albums">앨범</string>
     <string name="tv_library_filter">필터</string>
     <string name="tv_library_show">표시</string>
     <string name="tv_library_show_all">전체</string>
@@ -39,6 +41,9 @@
     </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="other">아티스트 %s명</item>
+    </plurals>
+    <plurals name="tv_library_count_albums">
+        <item quantity="other">앨범 %s개</item>
     </plurals>
     <plurals name="tv_library_count_of_movies">
         <item quantity="other">영화 %2$s편 중 %1$s편</item>

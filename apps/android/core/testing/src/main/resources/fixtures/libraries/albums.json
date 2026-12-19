@@ -1,0 +1,15 @@
+{
+  "total": 2,
+  "items": [
+    {
+      "id": 302, "library_id": 3, "kind": "album", "title": "All Melody", "sort_title": "All Melody", "year": 2018,
+      "parent_id": 301, "parent_title": "Nils Frahm", "added_at": 1761100000, "poster_url": "/api/items/302/images/poster?v=1761100300",
+      "user_state": { "position_ms": 0, "watched": false, "play_count": 7, "last_played_at": 1761380000 }, "leaf_count": 12
+    },
+    {
+      "id": 306, "library_id": 3, "kind": "album", "title": "Felt", "sort_title": "Felt", "year": 2011,
+      "parent_id": 301, "parent_title": "Nils Frahm", "added_at": 1761000000, "poster_url": "/api/items/306/images/poster?v=1761000300",
+      "user_state": { "position_ms": 0, "watched": false, "play_count": 0 }, "leaf_count": 9
+    }
+  ]
+}

@@ -26,6 +26,9 @@
     <string name="library_density_small">Small</string>
     <string name="library_density_medium">Medium</string>
     <string name="library_density_large">Large</string>
+    <!-- What a music library lists, before the sort. -->
+    <string name="library_listing_artists">Artists</string>
+    <string name="library_listing_albums">Albums</string>
 
     <!-- Filters. -->
     <string name="library_unwatched">Unwatched</string>
@@ -53,6 +56,10 @@
     <plurals name="library_count_artists">
         <item quantity="one">%s artist</item>
         <item quantity="other">%s artists</item>
+    </plurals>
+    <plurals name="library_count_albums">
+        <item quantity="one">%s album</item>
+        <item quantity="other">%s albums</item>
     </plurals>
     <plurals name="library_count_of_movies">
         <item quantity="one">%1$s of %2$s movie</item>

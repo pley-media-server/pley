@@ -17,6 +17,8 @@
     <string name="tv_library_order">順序</string>
     <string name="tv_library_ascending">昇順</string>
     <string name="tv_library_descending">降順</string>
+    <string name="tv_library_listing_artists">アーティスト</string>
+    <string name="tv_library_listing_albums">アルバム</string>
 
     <string name="tv_library_filter">フィルター</string>
     <string name="tv_library_show">表示</string>
@@ -42,6 +44,9 @@
     </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="other">%s人のアーティスト</item>
+    </plurals>
+    <plurals name="tv_library_count_albums">
+        <item quantity="other">%s枚のアルバム</item>
     </plurals>
     <plurals name="tv_library_count_of_movies">
         <item quantity="other">%2$s本中%1$s本の映画</item>

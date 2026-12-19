@@ -4,6 +4,10 @@
     "library": "Biblioteka",
     "collections": "Kolekcje"
   },
+  "listing": {
+    "artists": "Wykonawcy",
+    "albums": "Albumy"
+  },
   "sorts": {
     "title": "Tytuł",
     "year": "Rok",
@@ -60,6 +64,10 @@
     "artists_few": "{{count, number}} wykonawców",
     "artists_many": "{{count, number}} wykonawców",
     "artists_other": "{{count, number}} wykonawcy",
+    "albums_one": "{{count, number}} album",
+    "albums_few": "{{count, number}} albumy",
+    "albums_many": "{{count, number}} albumów",
+    "albums_other": "{{count, number}} albumu",
     "items_one": "{{count, number}} pozycja",
     "items_few": "{{count, number}} pozycje",
     "items_many": "{{count, number}} pozycji",

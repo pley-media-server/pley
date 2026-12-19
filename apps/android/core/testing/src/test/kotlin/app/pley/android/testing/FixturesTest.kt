@@ -110,6 +110,7 @@ class FixturesTest {
         "libraries/library.json" to Library.serializer(),
         "libraries/items.json" to ItemsPage.serializer(),
         "libraries/items_by_bitrate.json" to ItemsPage.serializer(),
+        "libraries/albums.json" to ItemsPage.serializer(),
         "libraries/filters.json" to LibraryFilters.serializer(),
         "libraries/hubs.json" to Hubs.serializer(),
         "libraries/collections.json" to CollectionList.serializer(),
@@ -217,7 +218,7 @@ class FixturesTest {
         assertTrue("no fixtures found on the classpath", files.isNotEmpty())
         assertEquals("fixtures missing from the table", emptyList<String>(), files - table.keys)
         assertEquals("table entries without a file", emptyList<String>(), (table.keys - files.toSet()).toList())
-        assertEquals(103, files.size)
+        assertEquals(104, files.size)
     }
 
     @Test
@@ -385,6 +386,9 @@ class FixturesTest {
         assertTrue(listing.items.all { it.media?.dynamicRange != null })
         val byBitrate = Fixtures.decode<ItemsPage>("libraries/items_by_bitrate.json")
         assertTrue(byBitrate.items.all { it.media?.bitrate != null })
+        // A music library's albums (kind=album): each with its artist as its parent.
+        val albums = Fixtures.decode<ItemsPage>("libraries/albums.json").items
+        assertTrue(albums.all { it.kind == ItemKind.Album && it.parentTitle == "Nils Frahm" && it.year != null })
         val filters = Fixtures.decode<LibraryFilters>("libraries/filters.json")
         assertEquals(listOf(ResolutionFilter.Uhd, ResolutionFilter.FullHd), filters.resolutionChoices)
         assertEquals(

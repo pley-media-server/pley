@@ -25,18 +25,26 @@ public static class SortOrder
 /// <summary>Saving a library's listing as a smart playlist: <paramref name="Filter"/> is in Plex's syntax (<see cref="SmartFilter.Of"/>).</summary>
 public sealed record SaveSmartPlaylistPage(long LibraryId, string Filter) : PageKey;
 
+/// <summary>What a music library's Library tab lists (<c>list</c> in the web's address): its artists, or all its albums.</summary>
+public enum MusicListing
+{
+    Artists,
+    Albums,
+}
+
 /// <summary>
 /// How a library page is shown (the Android app's LibraryParams): its tab, and the Library tab's
-/// sort, order and filters, as the web keeps them in the page's address
+/// listing, sort, order and filters, as the web keeps them in the page's address
 /// (apps/web/src/pages/LibraryPage.tsx). <see cref="ToQueryString"/> and <see cref="Parse"/> turn
-/// them into that address's query and back ("tab=collections", "sort=year&amp;watched=false&amp;genre=Comedy"),
-/// which is also how a library is left, to open so again.
+/// them into that address's query and back ("tab=collections", "sort=year&amp;watched=false&amp;genre=Comedy",
+/// "list=albums"), which is also how a library is left, to open so again.
 /// </summary>
 /// <param name="Sort">One of <see cref="LibrarySort"/>.</param>
 /// <param name="Order">Null is the sort's own order (<see cref="DefaultOrder"/>).</param>
 /// <param name="Watched">The web's: false lists unwatched titles only, true watched ones, null both.</param>
 /// <param name="Resolution">One of <see cref="Resolutions"/>, or null for every one.</param>
 /// <param name="DynamicRange">One of <see cref="DynamicRanges"/>, or null for every one.</param>
+/// <param name="Listing">A music library's artists or albums.</param>
 public sealed record LibraryParams(
     LibraryTab Tab = LibraryTab.Library,
     string Sort = LibrarySort.Title,
@@ -45,7 +53,8 @@ public sealed record LibraryParams(
     string? Genre = null,
     int? Year = null,
     string? Resolution = null,
-    string? DynamicRange = null)
+    string? DynamicRange = null,
+    MusicListing Listing = MusicListing.Artists)
 {
     /// <summary>The resolutions a library can be filtered by, as the server names them, best first.</summary>
     public static readonly IReadOnlyList<string> Resolutions = new[] { "4k", "1080", "720", "sd" };
@@ -61,6 +70,11 @@ public sealed record LibraryParams(
     };
 
     static readonly IReadOnlyList<string> MusicSorts = new[] { LibrarySort.Title, LibrarySort.Added, LibrarySort.UserRating, LibrarySort.LastPlayed };
+
+    /// <summary>A music library's albums: by year too (the web's ALBUM_SORTS).</summary>
+    static readonly IReadOnlyList<string> AlbumSorts = new[] { LibrarySort.Title, LibrarySort.Year, LibrarySort.Added, LibrarySort.UserRating, LibrarySort.LastPlayed };
+
+    static readonly IReadOnlyList<MusicListing> MusicListings = new[] { MusicListing.Artists, MusicListing.Albums };
 
     static readonly IReadOnlyList<string> ShowSorts = AllSorts.Where(s => s != LibrarySort.Duration).ToList();
 
@@ -80,13 +94,14 @@ public sealed record LibraryParams(
     /// </summary>
     public bool ShowsBadges => Sort == LibrarySort.Bitrate || Resolution != null || DynamicRange != null;
 
-    /// <summary>The listing as the server is asked for it, from its start.</summary>
+    /// <summary>The listing as the server is asked for it, from its start: a music library's albums with <c>kind=album</c>, its artists with no kind.</summary>
     public LibraryQuery Query() => new LibraryQuery
     {
+        Kind = Listing == MusicListing.Albums ? "album" : null,
         Sort = Sort, Order = EffectiveOrder, Watched = Watched, Genre = Genre, Year = Year, Resolution = Resolution, DynamicRange = DynamicRange,
     };
 
-    /// <summary>The tab, sort, order and filters: how a library is left, to open so again.</summary>
+    /// <summary>The tab, listing, sort, order and filters: how a library is left, to open so again.</summary>
     public string View() => ToQueryString();
 
     /// <summary>Without any filter: "Clear filters".</summary>
@@ -95,17 +110,21 @@ public sealed record LibraryParams(
     /// <summary>Sorted by <paramref name="sort"/> in its own order, as choosing a sort does on the web.</summary>
     public LibraryParams SortedBy(string sort) => this with { Sort = sort, Order = null };
 
+    /// <summary>Listing <paramref name="listing"/> by title, A to Z, as on the web: artists and albums sort by different things.</summary>
+    public LibraryParams Listed(MusicListing listing) => this with { Listing = listing, Sort = LibrarySort.Title, Order = null };
+
     /// <summary>The other order.</summary>
     public LibraryParams Flipped() => this with { Order = EffectiveOrder == SortOrder.Ascending ? SortOrder.Descending : SortOrder.Ascending };
 
     /// <summary>
-    /// What a library of <paramref name="kind"/> can show: a sort it offers (else Title), and no
-    /// filters for music, which has none on the web, nor a Collections tab.
+    /// What a library of <paramref name="kind"/> can show: albums only in music, a sort the listing
+    /// offers (else Title), and no filters for music, which has none on the web, nor a Collections tab.
     /// </summary>
     public LibraryParams ValidFor(string? kind)
     {
-        var sort = SortsFor(kind).Contains(Sort) ? Sort : LibrarySort.Title;
-        var valid = this with { Sort = sort, Order = sort != Sort ? null : Order };
+        var listing = kind == "music" ? Listing : MusicListing.Artists;
+        var sort = SortsFor(kind, listing).Contains(Sort) ? Sort : LibrarySort.Title;
+        var valid = this with { Listing = listing, Sort = sort, Order = sort != Sort ? null : Order };
         if (kind != "music") return valid;
         return valid.Cleared() with { Tab = Tab == LibraryTab.Collections ? LibraryTab.Library : Tab };
     }
@@ -115,6 +134,7 @@ public sealed record LibraryParams(
     {
         var parts = new List<(string Key, string Value)>();
         if (Tab != LibraryTab.Library) parts.Add(("tab", Wire(Tab)));
+        if (Listing == MusicListing.Albums) parts.Add(("list", "albums"));
         if (Sort != LibrarySort.Title) parts.Add(("sort", Sort));
         if (Order != null && Order != DefaultOrder(Sort)) parts.Add(("order", Order));
         if (Watched != null) parts.Add(("watched", Watched.Value ? "true" : "false"));
@@ -125,13 +145,16 @@ public sealed record LibraryParams(
         return string.Join("&", parts.Select(p => $"{p.Key}={Encode(p.Value)}"));
     }
 
-    /// <summary>Sorts the web offers each kind of library, in its order.</summary>
-    public static IReadOnlyList<string> SortsFor(string? kind) => kind switch
+    /// <summary>Sorts the web offers each kind of library, in its order; a music library's albums have theirs.</summary>
+    public static IReadOnlyList<string> SortsFor(string? kind, MusicListing listing = MusicListing.Artists) => kind switch
     {
-        "music" => MusicSorts,
+        "music" => listing == MusicListing.Albums ? AlbumSorts : MusicSorts,
         "shows" => ShowSorts,
         _ => AllSorts,
     };
+
+    /// <summary>What a library of <paramref name="kind"/> lists, in the order of its chips: a music library's artists or albums; none to choose for the others.</summary>
+    public static IReadOnlyList<MusicListing> ListingsFor(string? kind) => kind == "music" ? MusicListings : Array.Empty<MusicListing>();
 
     /// <summary>The tabs of a library of <paramref name="kind"/>: music has no collections.</summary>
     public static IReadOnlyList<LibraryTab> TabsFor(string? kind) => kind == "music" ? MusicTabs : AllTabs;
@@ -178,7 +201,8 @@ public sealed record LibraryParams(
             Value("genre") is { Length: > 0 } genre ? genre : null,
             int.TryParse(Value("year"), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var year) ? year : null,
             Value("resolution") is { } resolution && Resolutions.Contains(resolution) ? resolution : null,
-            Value("dynamic_range") is { } range && DynamicRanges.Contains(range) ? range : null);
+            Value("dynamic_range") is { } range && DynamicRanges.Contains(range) ? range : null,
+            Value("list") == "albums" ? MusicListing.Albums : MusicListing.Artists);
     }
 
     /// <summary>
@@ -429,13 +453,15 @@ public sealed record LibraryState
     public bool Missing { get; init; }
     /// <summary>Why the library couldn't be read, while nothing saved shows.</summary>
     public Exception? LibraryError { get; init; }
-    /// <summary>The tab, sort and filters shown: those chosen, as the library's kind allows them.</summary>
+    /// <summary>The tab, listing, sort and filters shown: those chosen, as the library's kind allows them.</summary>
     public LibraryParams Params { get; init; } = new LibraryParams();
     /// <summary>The tab the page opened on: content takes focus by itself only there, before another tab is chosen.</summary>
     public LibraryTab OpenedOn { get; init; } = LibraryTab.Library;
     public IReadOnlyList<LibraryTab> Tabs { get; init; } = LibraryParams.TabsFor(null);
-    /// <summary>The sorts the Sort panel offers, in order.</summary>
+    /// <summary>The sorts the Sort panel offers, in order: the listing's.</summary>
     public IReadOnlyList<string> Sorts { get; init; } = LibraryParams.SortsFor(null);
+    /// <summary>What the library can list, in the order of their chips: a music library's artists and albums; none for the others.</summary>
+    public IReadOnlyList<MusicListing> Listings { get; init; } = LibraryParams.ListingsFor(null);
     /// <summary>Genres, years, resolutions and dynamic ranges the listing can be filtered by (none for music).</summary>
     public FiltersAnswer Filters { get; init; } = NoFilters;
     public LibraryGrid Grid { get; init; } = new LibraryGrid(new Loadable<GridCells>.Loading(), TileLook.Poster, null);
@@ -451,8 +477,9 @@ public sealed record LibraryState
     /// <summary>The listing is narrowed by a filter.</summary>
     public bool Filtered => Params.Filtered;
 
-    /// <summary>Where a tile of the grid goes: an artist's page in music, else the item's.</summary>
-    public PageKey Opens(long itemId) => Kind == "music" ? new ArtistPage(itemId) : new PageKey.Item(itemId);
+    /// <summary>Where a tile of the grid goes, by its own kind: an album's page, an artist's elsewhere in music, else the item's.</summary>
+    public PageKey Opens(ItemSummary item) =>
+        item.Kind == "album" ? new AlbumPage(item.Id) : Kind == "music" ? new ArtistPage(item.Id) : new PageKey.Item(item.Id);
 }
 
 /// <summary>The library page's rules that aren't words (the Android app's LibraryViewModel, LibraryTiles and TvTiles).</summary>

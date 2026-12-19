@@ -117,6 +117,49 @@ public class LibraryParamsTests
     }
 
     [Fact]
+    public void A_music_librarys_albums_are_the_webs_list_albums_and_asked_for_with_kind_album()
+    {
+        var albums = new LibraryParams(LibraryTab.Recommended, LibrarySort.Year, Listing: MusicListing.Albums);
+        // After the tab, as the Android app writes it; artists are never named.
+        Assert.Equal("tab=recommended&list=albums&sort=year", albums.ToQueryString());
+        Assert.Equal(albums, LibraryParams.Parse("tab=recommended&list=albums&sort=year"));
+        Assert.Equal("", new LibraryParams(Listing: MusicListing.Artists).ToQueryString());
+        Assert.Equal(MusicListing.Artists, LibraryParams.Parse("list=artists").Listing);
+        Assert.Equal(MusicListing.Artists, LibraryParams.Parse("list=tracks").Listing);
+        // Albums say their kind first; artists say none.
+        Assert.Equal(new LibraryQuery { Kind = "album", Sort = LibrarySort.Year, Order = SortOrder.Descending }, albums.Query());
+        Assert.Null(new LibraryParams(Sort: LibrarySort.Added).Query().Kind);
+    }
+
+    [Fact]
+    public void Albums_sort_by_year_too_and_only_music_lists_them()
+    {
+        Assert.Equal(new[] { LibrarySort.Title, LibrarySort.Year, LibrarySort.Added, LibrarySort.UserRating, LibrarySort.LastPlayed },
+            LibraryParams.SortsFor("music", MusicListing.Albums));
+        Assert.Equal(LibraryParams.SortsFor("movies"), LibraryParams.SortsFor("movies", MusicListing.Albums));
+        Assert.Equal(new[] { MusicListing.Artists, MusicListing.Albums }, LibraryParams.ListingsFor("music"));
+        Assert.Empty(LibraryParams.ListingsFor("movies"));
+        Assert.Empty(LibraryParams.ListingsFor(null));
+
+        var byYear = new LibraryParams(Sort: LibrarySort.Year, Order: SortOrder.Ascending, Listing: MusicListing.Albums);
+        Assert.Equal(byYear, byYear.ValidFor("music"));
+        // Artists have no Year: by title, A to Z.
+        Assert.Equal(new LibraryParams(), (byYear with { Listing = MusicListing.Artists }).ValidFor("music"));
+        // Elsewhere there are no albums to list.
+        Assert.Equal(new LibraryParams(Sort: LibrarySort.Year, Order: SortOrder.Ascending), byYear.ValidFor("movies"));
+    }
+
+    [Fact]
+    public void Switching_between_artists_and_albums_starts_by_title_a_to_z()
+    {
+        var albums = new LibraryParams(Sort: LibrarySort.LastPlayed, Order: SortOrder.Ascending, Listing: MusicListing.Albums);
+        Assert.Equal(new LibraryParams(), albums.Listed(MusicListing.Artists));
+        var artists = new LibraryParams(LibraryTab.Library, LibrarySort.Added, SortOrder.Descending);
+        Assert.Equal(new LibraryParams(Listing: MusicListing.Albums), artists.Listed(MusicListing.Albums));
+        Assert.Equal(SortOrder.Ascending, artists.Listed(MusicListing.Albums).EffectiveOrder);
+    }
+
+    [Fact]
     public void Clearing_keeps_the_sort()
     {
         var p = new LibraryParams(Sort: LibrarySort.Rating, Watched: true, Genre: "Drama", Year: 2020, Resolution: "1080", DynamicRange: "hlg");

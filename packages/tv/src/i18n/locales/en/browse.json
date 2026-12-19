@@ -43,6 +43,10 @@
       "library": "Library",
       "collections": "Collections"
     },
+    "listing": {
+      "artists": "Artists",
+      "albums": "Albums"
+    },
     "missing": "This library isn't here",
     "missingHint": "It may have been removed, or this profile may not see it.",
     "cantLoad": "Couldn't load this library",

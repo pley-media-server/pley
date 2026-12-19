@@ -242,6 +242,7 @@ internal class LibraryListing(
         year = query.year,
         resolution = query.resolution,
         dynamicRange = query.dynamicRange,
+        kind = query.kind,
         offset = offset,
         limit = limit,
     )

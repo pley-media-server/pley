@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort. Its grid has five squares a row, each album's
+  artist and year under its title.
+
 ### Changed
 
 - Search puts the row with the title you typed first, before titles found by

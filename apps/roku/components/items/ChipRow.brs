@@ -118,7 +118,8 @@ sub onChips()
             caption.translation = [captionX, height + 16]
             caption.visible = false
         end if
-        m.chipNodes.Push({ group: group, back: back, edge: edge, icon: icon, label: label, number: number, caption: caption })
+        selected = chip.DoesExist("selected") and chip.selected = true
+        m.chipNodes.Push({ group: group, back: back, edge: edge, icon: icon, label: label, number: number, caption: caption, selected: selected })
         x = x + width + gap
     end for
     m.top.rowWidth = x - gap
@@ -175,7 +176,7 @@ sub onLook()
         else if look = "buttons"
             chip.back.blendColor = themeAlpha(m.c.fg, "1F")
             words = m.c.fg
-        else if i = m.top.current
+        else if i = m.top.current or chip.selected
             chip.back.blendColor = m.c.surface3
             words = m.c.fg
         else if look = "tabs"
@@ -188,9 +189,9 @@ sub onLook()
         chip.edge.visible = look = "buttons" and not lit
         chip.label.color = words
         if chip.icon <> invalid then chip.icon.blendColor = words
-        ' A chip chosen (a filter kept) leads with the accent's check, as
-        ' Android TV's selected chips: a mark, not a fill.
-        if chip.icon <> invalid and look = "chips" and i = m.top.current and not lit then chip.icon.blendColor = m.c.accent
+        ' A chip chosen (a filter kept, a listing shown) leads with the
+        ' accent's check, as Android TV's selected chips: a mark, not a fill.
+        if chip.icon <> invalid and look = "chips" and (i = m.top.current or chip.selected) and not lit then chip.icon.blendColor = m.c.accent
         if chip.number <> invalid then lookNumber(chip.number, lit, words)
         if chip.caption <> invalid then chip.caption.visible = lit
     end for

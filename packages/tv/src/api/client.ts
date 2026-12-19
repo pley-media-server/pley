@@ -318,6 +318,8 @@ export class Api {
   libraryItems(
     id: Id,
     query: {
+      /** A music library's albums; its artists without. */
+      kind?: "album";
       sort?: LibrarySort;
       order?: "asc" | "desc";
       watched?: boolean;

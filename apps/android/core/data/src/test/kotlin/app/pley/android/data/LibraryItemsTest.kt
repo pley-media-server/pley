@@ -38,6 +38,7 @@ class LibraryItemsTest {
             year: Int?,
             resolution: ResolutionFilter?,
             dynamicRange: DynamicRangeFilter?,
+            kind: ItemKind?,
             offset: Int,
             limit: Int?,
         ): ItemsPage {
@@ -156,9 +157,25 @@ class LibraryItemsTest {
 
         val call = data.api.calls("libraryItems").first()
         assertEquals(
-            listOf<Any?>(1L, LibrarySort.Added, SortOrder.Descending, false, "Drama", 2016, ResolutionFilter.Uhd, DynamicRangeFilter.Hdr, 0, 200),
+            listOf<Any?>(1L, LibrarySort.Added, SortOrder.Descending, false, "Drama", 2016, ResolutionFilter.Uhd, DynamicRangeFilter.Hdr, null, 0, 200),
             call.args,
         )
+    }
+
+    @Test
+    fun `a music library's albums are a listing of their own`() = runTest {
+        val data = signedIn(folder.newFolder())
+        val albums = LibraryQuery(sort = LibrarySort.Year, order = SortOrder.Descending, kind = ItemKind.Album)
+        val seen = collect(data.graph.libraryItems.items(3, albums))
+        testScheduler.runCurrent()
+
+        val call = data.api.calls("libraryItems").first()
+        assertEquals(listOf<Any?>(3L, LibrarySort.Year, SortOrder.Descending, null, null, null, null, null, ItemKind.Album, 0, 200), call.args)
+        assertTrue(seen.last().valueOrNull!!.items.all { it.kind == ItemKind.Album })
+        // Kept apart from the artists': its own head, under its own key.
+        assertEquals("library:3:year.desc.k=album:head", SnapshotKeys.libraryHead(3, albums))
+        assertTrue(snapshotFile(data.dir, ProfileScope(data.issuer, 2), SnapshotKeys.libraryHead(3, albums)).isFile)
+        assertFalse(snapshotFile(data.dir, ProfileScope(data.issuer, 2), SnapshotKeys.libraryHead(3, LibraryQuery(LibrarySort.Year, SortOrder.Descending))).isFile)
     }
 
     @Test

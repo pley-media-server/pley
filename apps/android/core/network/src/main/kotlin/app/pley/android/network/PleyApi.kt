@@ -28,6 +28,7 @@ import app.pley.android.model.ImageKind
 import app.pley.android.model.ItemCollections
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemIds
+import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemList
 import app.pley.android.model.ItemsPage
 import app.pley.android.model.DynamicRangeFilter
@@ -164,7 +165,9 @@ interface PleyApi {
      * items. [order] `null` is the server's default for [sort]; [watched]
      * true matches shows whose every episode is watched; [resolution] and
      * [dynamicRange] match a title's best file (a show's best episode).
-     * Without [limit], every item from [offset].
+     * [kind] [ItemKind.Album] lists a music library's albums, each with its
+     * artist as its parent; `null` its top-level items. Without [limit],
+     * every item from [offset].
      */
     suspend fun libraryItems(
         libraryId: Long,
@@ -175,6 +178,7 @@ interface PleyApi {
         year: Int? = null,
         resolution: ResolutionFilter? = null,
         dynamicRange: DynamicRangeFilter? = null,
+        kind: ItemKind? = null,
         offset: Int = 0,
         limit: Int? = null,
     ): ItemsPage

@@ -8,10 +8,17 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort.
+
 ### Changed
 
 - Search puts the row with the title you typed first, before titles found
   by their summary.
+- Down from a library's tabs lands on its first chip, as on Android TV,
+  rather than on the grid.
 
 ## [0.1.23] - 2026-12-17
 

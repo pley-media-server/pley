@@ -105,6 +105,34 @@ fn libraries_list_sort_filter_and_page() {
 }
 
 #[test]
+fn a_music_library_lists_its_albums_with_kind_album() {
+    let server = FixtureServer::start();
+    let api = Api::alex(&server);
+    let artists = api.get("/api/libraries/3/items?limit=5").json();
+    assert_eq!((artists["total"].as_i64(), artists["items"][0]["kind"].as_str()), (Some(50), Some("artist")));
+    assert_eq!(api.get("/api/libraries/3/items?kind=artist&limit=1").json()["total"], 50);
+    // Every album, each with its artist and year, sorted as asked.
+    let albums = api.get("/api/libraries/3/items?kind=album&sort=year&order=desc&limit=20").json();
+    assert_eq!(albums["total"], 200);
+    let items = albums["items"].as_array().unwrap();
+    assert!(items.iter().all(|i| i["kind"] == "album" && i["parent_title"].is_string()));
+    let years: Vec<i64> = items.iter().map(|i| i["year"].as_i64().unwrap()).collect();
+    assert!(years.windows(2).all(|w| w[0] >= w[1]), "newest first: {years:?}");
+    let by_title = api.get("/api/libraries/3/items?kind=album&sort=title&limit=200").json();
+    let sorts: Vec<String> = by_title["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["sort_title"].as_str().unwrap().to_lowercase())
+        .collect();
+    assert!(sorts.windows(2).all(|w| w[0] <= w[1]), "by title");
+    assert_eq!(api.get("/api/libraries/3/filters?kind=album").status, 200);
+    // Only a music library lists albums, and no library lists another kind.
+    assert_eq!(api.get("/api/libraries/1/items?kind=album").status, 400);
+    assert_eq!(api.get("/api/libraries/3/items?kind=track").status, 400);
+}
+
+#[test]
 fn items_with_their_files_seasons_and_people() {
     let server = FixtureServer::start();
     let api = Api::alex(&server);

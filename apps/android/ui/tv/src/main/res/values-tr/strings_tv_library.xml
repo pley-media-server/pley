@@ -16,6 +16,8 @@
     <string name="tv_library_order">Sıra</string>
     <string name="tv_library_ascending">Artan</string>
     <string name="tv_library_descending">Azalan</string>
+    <string name="tv_library_listing_artists">Sanatçılar</string>
+    <string name="tv_library_listing_albums">Albümler</string>
     <string name="tv_library_filter">Filtrele</string>
     <string name="tv_library_show">Göster</string>
     <string name="tv_library_show_all">Tümü</string>
@@ -42,6 +44,10 @@
     <plurals name="tv_library_count_artists">
         <item quantity="one">%s sanatçı</item>
         <item quantity="other">%s sanatçı</item>
+    </plurals>
+    <plurals name="tv_library_count_albums">
+        <item quantity="one">%s albüm</item>
+        <item quantity="other">%s albüm</item>
     </plurals>
     <plurals name="tv_library_count_of_movies">
         <item quantity="one">%1$s / %2$s film</item>

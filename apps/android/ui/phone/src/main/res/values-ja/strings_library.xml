@@ -24,6 +24,8 @@
     <string name="library_density_small">小</string>
     <string name="library_density_medium">中</string>
     <string name="library_density_large">大</string>
+    <string name="library_listing_artists">アーティスト</string>
+    <string name="library_listing_albums">アルバム</string>
 
     <string name="library_unwatched">未視聴</string>
     <string name="library_watched">視聴済み</string>
@@ -46,6 +48,9 @@
     </plurals>
     <plurals name="library_count_artists">
         <item quantity="other">%s人のアーティスト</item>
+    </plurals>
+    <plurals name="library_count_albums">
+        <item quantity="other">%s枚のアルバム</item>
     </plurals>
     <plurals name="library_count_of_movies">
         <item quantity="other">%2$s本中%1$s本の映画</item>

@@ -23,6 +23,8 @@
     <string name="library_density_small">Klein</string>
     <string name="library_density_medium">Mittel</string>
     <string name="library_density_large">Groß</string>
+    <string name="library_listing_artists">Künstler</string>
+    <string name="library_listing_albums">Alben</string>
     <string name="library_unwatched">Nicht gesehen</string>
     <string name="library_watched">Gesehen</string>
     <string name="library_genre">Genre</string>
@@ -46,6 +48,10 @@
     <plurals name="library_count_artists">
         <item quantity="one">%s Künstler</item>
         <item quantity="other">%s Künstler</item>
+    </plurals>
+    <plurals name="library_count_albums">
+        <item quantity="one">%s Album</item>
+        <item quantity="other">%s Alben</item>
     </plurals>
     <plurals name="library_count_of_movies">
         <item quantity="one">%1$s von %2$s Film</item>

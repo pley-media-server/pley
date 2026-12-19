@@ -33,6 +33,7 @@ import app.pley.android.model.ImageKind
 import app.pley.android.model.ItemCollections
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemIds
+import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemList
 import app.pley.android.model.ItemsPage
 import app.pley.android.model.DynamicRangeFilter
@@ -189,10 +190,17 @@ class FakePleyApi(val issuer: String = "http://127.0.0.1:7539") : PleyApi {
         year: Int?,
         resolution: ResolutionFilter?,
         dynamicRange: DynamicRangeFilter?,
+        kind: ItemKind?,
         offset: Int,
         limit: Int?,
-    ): ItemsPage = respond("libraryItems", libraryId, sort, order, watched, genre, year, resolution, dynamicRange, offset, limit) {
-        val page = fixture<ItemsPage>(if (sort == LibrarySort.Bitrate) "libraries/items_by_bitrate.json" else "libraries/items.json")
+    ): ItemsPage = respond("libraryItems", libraryId, sort, order, watched, genre, year, resolution, dynamicRange, kind, offset, limit) {
+        val page = fixture<ItemsPage>(
+            when {
+                kind == ItemKind.Album -> "libraries/albums.json"
+                sort == LibrarySort.Bitrate -> "libraries/items_by_bitrate.json"
+                else -> "libraries/items.json"
+            },
+        )
         val items = page.items.drop(offset)
         page.copy(items = if (limit != null) items.take(limit) else items)
     }

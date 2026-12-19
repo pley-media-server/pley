@@ -79,6 +79,10 @@
       "library": "ライブラリ",
       "collections": "コレクション"
     },
+    "listing": {
+      "artists": "アーティスト",
+      "albums": "アルバム"
+    },
     "sorts": {
       "title": "タイトル",
       "year": "年",
