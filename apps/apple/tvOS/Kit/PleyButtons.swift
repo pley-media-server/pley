@@ -73,7 +73,8 @@ extension ButtonStyle where Self == PleyButtonStyle {
 
 /// A title's facts in a line, as the other TV apps write them: "2024 ·
 /// [PG] · 1h 28m · ★ 7.6 · [1080p] [5.1]", the content rating and the
-/// quality boxed in the theme's border. VoiceOver reads `spoken`.
+/// quality boxed in the theme's border, and "Spoilers hidden" with its
+/// mark boxed after the quality. VoiceOver reads `spoken`.
 struct FactsLine: View {
     let parts: [MetaPart]
     @Environment(\.palette) private var palette
@@ -89,9 +90,12 @@ struct FactsLine: View {
                     box(rating)
                 case .rating(let rating):
                     Label(rating, systemImage: "star.fill")
-                case .badges(let badges):
+                case .badges(let badges, let spoilers):
                     HStack(spacing: 10) {
                         ForEach(badges, id: \.self) { box($0) }
+                        if spoilers {
+                            boxed(SpoilersHiddenLabel())
+                        }
                     }
                 }
             }
@@ -102,7 +106,11 @@ struct FactsLine: View {
     }
 
     private func box(_ text: String) -> some View {
-        Text(text)
+        boxed(Text(text))
+    }
+
+    private func boxed(_ content: some View) -> some View {
+        content
             .font(.caption.weight(.semibold))
             .monospacedDigit()
             .padding(.horizontal, 10)

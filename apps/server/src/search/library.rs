@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use super::fuzzy::{self, Reading, Words};
 use super::text::{Finder, Query, closeness, index_words, match_rank};
 use super::trigram::Trigrams;
-use crate::catalog::{self, ItemRow, ME_CTE, VISIBLE};
+use crate::catalog::{self, ItemRow, ME_CTE, SPOIL_CTE, SPOILER_SAFE, VISIBLE};
 use crate::db::Db;
 use crate::people::{PersonSummary, photo_url};
 
@@ -437,9 +437,10 @@ async fn matching_items(db: &Db, user_id: i64, reading: &Reading, year: Option<i
     let Some(fts) = reading.fts() else { return Ok(Vec::new()) };
     let years = if year.is_some() { "AND i.year BETWEEN ? AND ?" } else { "" };
     let sql = format!(
-        "{ME_CTE} SELECT i.id FROM items_fts f JOIN items i ON i.id = f.rowid
+        "{ME_CTE}, {SPOIL_CTE} SELECT i.id FROM items_fts f JOIN items i ON i.id = f.rowid
              LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
          WHERE items_fts MATCH ? AND i.kind NOT IN {UNSEARCHED} AND {VISIBLE} {years}
+           AND NOT (i.kind = 'episode' AND {SPOILER_SAFE})
          ORDER BY f.rank LIMIT ?"
     );
     let mut q = sqlx::query_scalar(sqlx::AssertSqlSafe(sql)).bind(user_id).bind(fts);
@@ -464,7 +465,8 @@ async fn matching_items(db: &Db, user_id: i64, reading: &Reading, year: Option<i
 /// each word is common, whose words together are in few ("world war ii").
 /// `words` are folded as the index folded the summaries (see
 /// [`Query::words`]), with each as `written` where that's another way; words
-/// read as others are the titles' own.
+/// read as others are the titles' own. A movie whose spoilers are hidden
+/// isn't found by its tagline or summary, which it hides.
 async fn matching_summaries(
     db: &Db,
     user_id: i64,
@@ -523,10 +525,10 @@ async fn matching_summaries(
     // A rating on too few votes means nothing: one voter's 10 isn't above thousands' 8.
     let min_votes = crate::discover::MIN_VOTES;
     let sql = format!(
-        "{ME_CTE} SELECT i.id, i.title, i.original_title, i.tagline, i.summary
+        "{ME_CTE}, {SPOIL_CTE} SELECT i.id, i.title, i.original_title, i.tagline, i.summary
          FROM items_summary_fts f JOIN items i ON i.id = f.rowid
              LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
-         WHERE items_summary_fts MATCH ? AND {VISIBLE} {years}
+         WHERE items_summary_fts MATCH ? AND {VISIBLE} {years} AND NOT {SPOILER_SAFE}
              AND i.id NOT IN (SELECT value FROM json_each(?))
          ORDER BY i.id IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?) DESC,
              coalesce(i.tagline, '') || ' ' || coalesce(i.summary, '') LIKE ? DESC,
@@ -778,7 +780,12 @@ fn search_order(kind: &str) -> u8 {
 /// tracks that match as well, so a large library's episodes don't crowd
 /// out the movie whose name was typed. When words were read as others
 /// (`near`), the titles closest to what was typed come first among equals.
+/// An episode whose spoilers are hidden is left out: it's found by the
+/// title it hides (a contestant's name), which would say what it hides. The
+/// index's query leaves such episodes out already, so they don't take
+/// others' places; this is for titles found alike.
 fn rank_items(rows: &mut Vec<ItemRow>, text: &str, originals: &HashMap<i64, String>, near: bool, limit: usize) {
+    rows.retain(|r| !(r.spoiler_safe && r.kind == "episode"));
     let depth = |kind: &str| match kind {
         "movie" | "show" | "artist" | "audiobook" => 0,
         "album" | "season" => 1,
@@ -941,6 +948,13 @@ mod tests {
         assert_eq!(rows[1].id, 1);
         rank_items(&mut rows, office_query.text(), &HashMap::new(), false, 1);
         assert_eq!(rows[0].id, 1);
+
+        // An episode whose spoilers are hidden isn't found by the title it hides.
+        let mut hidden = row(6, "episode", "Heat");
+        hidden.spoiler_safe = true;
+        let mut rows = vec![hidden, row(4, "movie", "Heat")];
+        rank_items(&mut rows, heat.text(), &HashMap::new(), false, 10);
+        assert_eq!(rows.iter().map(|r| r.id).collect::<Vec<_>>(), [4]);
     }
 
     #[test]

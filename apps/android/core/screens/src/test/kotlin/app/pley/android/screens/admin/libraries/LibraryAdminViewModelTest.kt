@@ -1,6 +1,7 @@
 package app.pley.android.screens.admin.libraries
 
 import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibrarySpoilers
 import app.pley.android.model.ScanPhase
 import app.pley.android.network.ApiException
 import app.pley.android.screens.admin.AdminDone
@@ -164,6 +165,39 @@ class LibraryAdminViewModelTest {
             """{"name":"Films","paths":["/m/a"],"tmdb_collections":true}""",
             server.callsTo("PATCH /api/libraries/3").single().body.toString(),
         )
+    }
+
+    @Test
+    fun aLibrarysSpoilersStartFromItAndAreSentWhenTheyChange() = runTest {
+        val server = FakeServerAdmin()
+        val quiz = films.replace("\"scanning\":false", "\"scanning\":false,\"spoilers\":\"default\"")
+        server.answer("GET /api/libraries/3", quiz)
+        server.answer("GET /api/activity", """{"scans":[]}""")
+        server.answer("PATCH /api/libraries/3", quiz)
+        val page = LibraryAdminViewModel(server, 3)
+        val library = page.page.state.value.valueOrNull!!.library
+        assertEquals(LibrarySpoilers.Default, page.form.value!!.spoilers)
+        assertFalse(page.changed(page.form.value!!, library))
+        page.setSpoilers(LibrarySpoilers.Always)
+        assertTrue(page.changed(page.form.value!!, library))
+        page.save("Movies")
+        assertEquals(
+            """{"name":"Films","paths":["/m/a"],"spoilers":"always"}""",
+            server.callsTo("PATCH /api/libraries/3").single().body.toString(),
+        )
+
+        // A new show library sends its choice; a music library has none to send.
+        val adding = FakeServerAdmin().apply { answer("POST /api/libraries", films) }
+        fun added(kind: LibraryKind): String {
+            val form = LibraryAdminViewModel(adding, null)
+            form.setKind(kind)
+            form.addPath("/m/new")
+            form.setSpoilers(LibrarySpoilers.New)
+            form.save("New")
+            return adding.callsTo("POST /api/libraries").last().body.toString()
+        }
+        assertEquals("""{"name":"New","kind":"shows","paths":["/m/new"],"tmdb_collections":true,"spoilers":"new"}""", added(LibraryKind.Shows))
+        assertEquals("""{"name":"New","kind":"music","paths":["/m/new"],"tmdb_collections":true}""", added(LibraryKind.Music))
     }
 
     @Test

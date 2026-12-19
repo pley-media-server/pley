@@ -61,7 +61,8 @@
     "addToPlaylist": "Çalma listesine ekle",
     "directedBy": "Yönetmen: {{names}}",
     "createdBy": "Yaratıcı: {{names}}",
-    "starring": "Başrollerde: {{names}}"
+    "starring": "Başrollerde: {{names}}",
+    "spoilersHidden": "Spoiler’lar gizli"
   },
   "about": {
     "createdBy": "Yaratıcı: {{names}}",

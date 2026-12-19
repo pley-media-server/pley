@@ -111,8 +111,11 @@ sealed interface MetaPart {
     /** The critics' rating, "8.1", after a star. */
     data class Rating(val rating: String) : MetaPart
 
-    /** "4K", "DV P8.1", "Atmos": the short quality badges (design spec §2.6). */
-    data class Badges(val badges: List<String>) : MetaPart
+    /**
+     * "4K", "DV P8.1", "Atmos": the short quality badges (design spec §2.6),
+     * then "Spoilers hidden" with the shh mark when [spoilersHidden].
+     */
+    data class Badges(val badges: List<String>, val spoilersHidden: Boolean = false) : MetaPart
 }
 
 /** What the main button does. */

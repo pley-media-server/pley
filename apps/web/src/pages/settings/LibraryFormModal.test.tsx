@@ -85,4 +85,20 @@ describe("LibraryFormModal", () => {
     expect(await screen.findByRole("button", { name: "Save changes" })).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
+
+  it("chooses what a show library's titles hide, sent only when it changes", async () => {
+    const user = userEvent.setup();
+    const requests = serve();
+    opened({ ...films, kind: "shows", spoilers: "default" });
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Spoilers" }), "Hide every title");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sent(requests, "PATCH")).toEqual({ name: "Films", paths: ["/media/films"], spoilers: "always" }));
+  });
+
+  it("has no spoilers to choose for music", async () => {
+    serve();
+    opened({ ...films, kind: "music", spoilers: "default" });
+    expect(await screen.findByRole("button", { name: "Save changes" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Spoilers" })).not.toBeInTheDocument();
+  });
 });

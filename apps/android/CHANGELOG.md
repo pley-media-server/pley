@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A show whose spoilers are hidden has a shh mark on its poster, and a
+  hidden title's page says "Spoilers hidden" beside its quality tags.
+- A movie or show library's settings, on a phone, choose what its titles
+  hide of their spoilers.
+
 ### Changed
 
 - Search puts the group with the title you typed first, before titles found

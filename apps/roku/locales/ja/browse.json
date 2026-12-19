@@ -55,7 +55,8 @@
     "addToPlaylist": "プレイリストに追加",
     "directedBy": "監督：{{names}}",
     "createdBy": "制作：{{names}}",
-    "starring": "出演：{{names}}"
+    "starring": "出演：{{names}}",
+    "spoilersHidden": "ネタバレ非表示"
   },
   "about": {
     "createdBy": "制作：{{names}}",

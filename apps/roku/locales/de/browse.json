@@ -61,7 +61,8 @@
     "addToPlaylist": "Zur Playlist hinzufügen",
     "directedBy": "Regie: {{names}}",
     "createdBy": "Idee: {{names}}",
-    "starring": "Mit {{names}}"
+    "starring": "Mit {{names}}",
+    "spoilersHidden": "Spoiler ausgeblendet"
   },
   "about": {
     "createdBy": "Idee: {{names}}",

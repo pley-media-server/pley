@@ -7,8 +7,9 @@ import SwiftUI
 /// (without one, its title's gradient with Pley's mark and its library's
 /// glyph, the caption naming it), and below it a caption of one or two
 /// lines. Over the picture, the progress while in progress, a check once
-/// watched, or a show's unwatched episodes, and its file's quality badges
-/// where the listing asks for them ("4K", "DV"). One element for VoiceOver
+/// watched, or a show's unwatched episodes, its file's quality badges
+/// where the listing asks for them ("4K", "DV"), and beside them the shh
+/// mark of a show whose spoilers are hidden. One element for VoiceOver
 /// ("Arrival, 2016", "watched"). A long press on Select opens its title's
 /// actions, and Play/Pause plays it; a mark made there shows at once.
 struct ArtworkTile: View {
@@ -71,7 +72,19 @@ struct ArtworkTile: View {
                 }
             }
             .overlay(alignment: .topTrailing) { badge }
-            .overlay(alignment: .bottomLeading) { QualityBadges(badges: tile.badges) }
+            .overlay(alignment: .bottomLeading) {
+                // The badges, then the shh mark beside them, as the web has them.
+                if !tile.badges.isEmpty || tile.spoilersHidden {
+                    HStack(spacing: 8) {
+                        QualityBadges(badges: tile.badges)
+                        if tile.spoilersHidden {
+                            spoilersMark
+                        }
+                    }
+                    .padding(.leading, 10)
+                    .padding(.bottom, 16)
+                }
+            }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
     }
 
@@ -92,6 +105,17 @@ struct ArtworkTile: View {
                 .font(.title3)
                 .padding(10)
         }
+    }
+
+    /// A show whose spoilers are hidden: the shh mark in a tag, white on a
+    /// dark fill, after the quality badges as on the web, clear of the
+    /// progress bar. VoiceOver hears "Spoilers hidden" in the tile's value.
+    private var spoilersMark: some View {
+        ShushIcon(size: 24, weight: 2.25)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 6))
     }
 
     private var caption: some View {
@@ -126,8 +150,6 @@ private struct QualityBadges: View {
                         .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 6))
                 }
             }
-            .padding(.leading, 10)
-            .padding(.bottom, 16)
             // The tile's label reads them.
             .accessibilityHidden(true)
         }

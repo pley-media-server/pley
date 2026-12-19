@@ -38,6 +38,7 @@
     "unwatched_one": "{{count}} Folge nicht gesehen",
     "unwatched_other": "{{count}} Folgen nicht gesehen"
   },
+  "spoilersHidden": "Spoiler ausgeblendet",
   "relative": {
     "never": "nie",
     "now": "jetzt",

@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
-import { Check, ChevronDown, type LucideIcon } from "lucide-react";
+import type { ComponentType, ReactNode } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { Menu } from "@/components/Menu";
 import { cn } from "@/lib/cn";
 
-type Item = { to: string; label: string; icon: LucideIcon };
+/** `icon`: a Lucide icon, or one of Pley's own drawn on its grid (ShushIcon). */
+type Item = { to: string; label: string; icon: ComponentType<{ className?: string }> };
 
 /**
  * A page's sections (Settings, Account): down its left side, the one shown

@@ -6,9 +6,11 @@ import SwiftUI
 /// One tile: its picture in its shape (without one, its title's gradient
 /// with Pley's mark and its library's glyph, the caption naming it), a
 /// caption of one or two lines, and over the picture the progress while in
-/// progress, a check once watched, or a show's unwatched episodes, and its
-/// file's quality badges where the listing asks for them ("4K", "DV"). One
-/// element for VoiceOver ("Arrival, 2016", "watched", "Opens its page").
+/// progress, a check once watched, or a show's unwatched episodes, its
+/// file's quality badges where the listing asks for them ("4K", "DV"), and
+/// beside them the shh mark of a show whose spoilers are hidden, as on the
+/// web. One element for VoiceOver ("Arrival, 2016", "watched", "Opens its
+/// page").
 /// The pointer lifts it on iPad; on the Mac, hovering grows it a little, or
 /// outlines it under Reduce Motion, and shows a play button over a video's
 /// picture. On the Mac, Return opens the tile with the focus and ⌘↩ plays
@@ -113,7 +115,19 @@ struct ArtworkTile: View {
                 }
             }
             .overlay(alignment: .topTrailing) { badge }
-            .overlay(alignment: .bottomLeading) { QualityBadges(badges: tile.badges) }
+            .overlay(alignment: .bottomLeading) {
+                // The badges, then the shh mark beside them, as the web has them.
+                if !tile.badges.isEmpty || tile.spoilersHidden {
+                    HStack(spacing: 4) {
+                        QualityBadges(badges: tile.badges)
+                        if tile.spoilersHidden {
+                            spoilersMark
+                        }
+                    }
+                    .padding(.leading, 6)
+                    .padding(.bottom, 8)
+                }
+            }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             .overlay {
                 if hovering && reduceMotion {
@@ -138,6 +152,21 @@ struct ArtworkTile: View {
                 .font(.body)
                 .padding(6)
         }
+    }
+
+    /// A show whose spoilers are hidden: the shh mark in a tag, white on
+    /// black, after the quality badges as on the web, clear of the progress
+    /// bar; on the Mac, hovering it names it, as the web's does. VoiceOver
+    /// hears "Spoilers hidden" in the tile's value.
+    private var spoilersMark: some View {
+        ShushIcon(size: 14, weight: 2.25)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 4))
+            #if os(macOS)
+            .help(Words.spoilersHidden)
+            #endif
     }
 
     private var caption: some View {
@@ -173,8 +202,6 @@ private struct QualityBadges: View {
                         .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 3))
                 }
             }
-            .padding(.leading, 6)
-            .padding(.bottom, 8)
             // The tile's label reads them.
             .accessibilityHidden(true)
         }

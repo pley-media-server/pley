@@ -120,9 +120,15 @@ def tile(base: str, item: dict, shape: str, quality: bool = False, bitrate: bool
     elif words.state(item).get("watched") and not words.in_progress(item):
         # A rewatch stopped part way shows its bar, not the tick.
         li.setProperty("state", "watched")
-    if quality:
-        for key, _ in badges(item.get("media")):
-            li.setProperty("resolution" if key == "4k" else "range", key)
+    keys = [key for key, _ in badges(item.get("media"))] if quality else []
+    for key in keys:
+        li.setProperty("resolution" if key == "4k" else "range", key)
+    if item.get("kind") == "show" and item.get("spoilers_hidden"):
+        # The shush mark after its quality badges where the skin draws
+        # them, as the other apps draw it; only the show's, not its
+        # seasons' or episodes'.
+        drawn = L.SHAPES.get(shape) or L.GRID[shape]
+        li.setProperty("spoilers", L.spoilers_place(keys if shape in L.BADGED else [], drawn.width))
     if words.in_progress(item):
         # ListItem.IsResumable and .PercentPlayed draw the progress bar.
         tag = li.getVideoInfoTag()

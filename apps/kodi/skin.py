@@ -253,9 +253,9 @@ MASKS = {
 # library's row can end with "See all" in: the others' layouts go without.
 COUNTED = ("poster", "grid", "square")
 SEE_ALL = ("poster", "square")
-# The library grid's posters, which carry quality badges when its sort or
-# filters make them say something (window.Library.badged).
-BADGED = ("grid",)
+# The tiles a show can take (tiles.row_shape, the grids' shapes), which
+# carry its shush mark when its spoilers are hidden.
+SPOILERS = ("poster", "landscape", "grid")
 
 ZOOM_TILE = "effect=zoom start=100 end=108 time=150 tween=cubic easing=out center=auto"
 ZOOM_PILL = "effect=zoom start=100 end=105 time=150 tween=cubic easing=out center=auto"
@@ -315,7 +315,18 @@ def meta_line(line: int, left: int, top: int) -> ET.Element:
             control("label", text, width="auto", height=36, font=L.FONT_LABEL, textcolor=L.MUTED, aligny="center", label=""),
             button(badge, None, 0, None, 36, None, "edge4.png", font=L.FONT_BADGE, color=L.MUTED, offset=12, border=6, auto=(36, 400), enable="false", nofocus_color=L.BORDER_STRONG),
         ]
-    return group(line, left, top, 1500, 36, [grouplist(line + 1, 0, 0, 1500, 36, pieces, gap=14)])
+    # "Spoilers hidden" last, its badge leading with the shush mark: the
+    # mark 12 in, then the badge moved back over it (the row takes its
+    # pieces' left as offsets), its words after the room the window leaves
+    # them (window.SPOILERS_ROOM).
+    dot, icon, badge = L.meta_spoilers(line)
+    inset, gap = 12, 14
+    pieces += [
+        control("label", dot, width="auto", height=36, font=L.FONT_LABEL, textcolor=L.SUBTLE, aligny="center", label="·"),
+        image(inset, 4, L.SPOILERS_ICON, L.SPOILERS_ICON, "icon-shush.png", id_=icon, color=L.MUTED),
+        button(badge, -(inset + L.SPOILERS_ICON + gap), 0, None, 36, None, "edge4.png", font=L.FONT_BADGE, color=L.MUTED, offset=12, border=6, auto=(36, 400), enable="false", nofocus_color=L.BORDER_STRONG),
+    ]
+    return group(line, left, top, 1500, 36, [grouplist(line + 1, 0, 0, 1500, 36, pieces, gap=gap)])
 
 
 def round_button(id_, icon: str, text: str, navigation=None) -> ET.Element:
@@ -467,6 +478,24 @@ def quality_badges(h: int) -> list:
     return out
 
 
+def spoilers_mark(shape: L.Shape) -> list:
+    """A show's shush mark when its spoilers are hidden, its icon alone in
+    a pill as the quality badges' (ListItem.Property(spoilers)): after
+    them, or over them where they leave no room, at each place the tile
+    can name (layout.spoilers_places)."""
+    foot = shape.height - L.BADGE_INSET - L.BADGE_HEIGHT
+    icon = L.SPOILERS_ICON
+    out = []
+    for place in L.spoilers_places(shape):
+        left, top = (L.BADGE_INSET, foot - L.BADGE_HEIGHT - L.BADGE_GAP) if place == "up" else (int(place), foot)
+        shown = "String.IsEqual(ListItem.Property(spoilers),%s)" % place
+        out += [
+            image(left, top, L.SPOILERS_WIDTH, L.BADGE_HEIGHT, "round4.png", color=L.ON_ART, border=6, visible=shown),
+            image(left + (L.SPOILERS_WIDTH - icon) // 2, top + (L.BADGE_HEIGHT - icon) // 2, icon, icon, "icon-shush.png", color=L.FG, visible=shown),
+        ]
+    return out
+
+
 def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
     """What a tile draws (ArtworkTile): its placeholder and Pley's mark, its art,
     progress, watched tick or unwatched count, and the caption under it.
@@ -520,8 +549,10 @@ def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
                 image(w - 12 - width, 12, width, 36, "round4.png", color=L.ACCENT, border=6, visible=shown),
                 label(w - 12 - width, 12, width, 36, L.FONT_BADGE, L.ON_ACCENT, "$INFO[ListItem.Property(count)]", align="center", visible=shown),
             ]
-    if shape.name in BADGED:
+    if shape.name in L.BADGED:
         well += quality_badges(h)
+    if shape.name in SPOILERS:
+        well += spoilers_mark(shape)
     if shape.name in SEE_ALL:
         # "See all", the last tile of a library's rows.
         see_all = "!" + plain

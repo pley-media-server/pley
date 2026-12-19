@@ -15,7 +15,7 @@ use crate::catalog::{self, ItemSummary, LibraryQuery, ME_CTE, SortKey, VISIBLE, 
 use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
-use crate::library::{LibraryKind, LibraryRow, get_library, set_order};
+use crate::library::{LibraryKind, LibraryRow, LibrarySpoilers, get_library, set_order};
 use crate::state::AppState;
 use crate::util::now;
 
@@ -35,6 +35,8 @@ pub struct LibraryDto {
     labels_pending: bool,
     /// Pley makes collections from TMDB in it (a movie library's).
     tmdb_collections: bool,
+    /// What its episodes and movies hide of themselves.
+    spoilers: LibrarySpoilers,
 }
 
 /// `lib` as `viewer` sees it: its count leaves out the titles their age
@@ -77,6 +79,7 @@ async fn to_dto(state: &AppState, lib: &LibraryRow, viewer: Option<&AuthUser>) -
         scanning: state.scanner.is_scanning(lib.id),
         labels_pending: lib.labels_pending,
         tmdb_collections: lib.tmdb_collections,
+        spoilers: lib.spoilers(),
     })
 }
 
@@ -143,6 +146,8 @@ pub struct CreateLibrary {
     paths: Vec<String>,
     #[serde(default = "yes")]
     tmdb_collections: bool,
+    #[serde(default)]
+    spoilers: LibrarySpoilers,
 }
 
 fn yes() -> bool {
@@ -154,6 +159,15 @@ fn yes() -> bool {
 fn check_tmdb_collections(kind: LibraryKind, on: Option<bool>) -> ApiResult<()> {
     if on == Some(false) && kind != LibraryKind::Movies {
         return Err(AppError::bad_request("only a movie library can turn off its collections from TMDB"));
+    }
+    Ok(())
+}
+
+/// Only movies and episodes hide their spoilers, so only their libraries
+/// choose otherwise.
+fn check_spoilers(kind: LibraryKind, spoilers: Option<LibrarySpoilers>) -> ApiResult<()> {
+    if spoilers.is_some_and(|s| s != LibrarySpoilers::Default) && kind.is_audio() {
+        return Err(AppError::bad_request("only a movie or show library hides spoilers"));
     }
     Ok(())
 }
@@ -190,7 +204,15 @@ pub async fn create(
     Json(body): Json<CreateLibrary>,
 ) -> ApiResult<(StatusCode, Json<LibraryDto>)> {
     check_tmdb_collections(body.kind, Some(body.tmdb_collections))?;
+    check_spoilers(body.kind, Some(body.spoilers))?;
     let id = add(&state, &body.name, body.kind, &body.paths, body.tmdb_collections).await?;
+    if body.spoilers != LibrarySpoilers::Default {
+        sqlx::query("UPDATE libraries SET spoilers = ? WHERE id = ?")
+            .bind(body.spoilers.as_str())
+            .bind(id)
+            .execute(&state.db.write)
+            .await?;
+    }
     let lib = library_or_404(&state, id).await?;
     Ok((StatusCode::CREATED, Json(to_dto(&state, &lib, None).await?)))
 }
@@ -279,6 +301,7 @@ pub struct UpdateLibrary {
     paths: Option<Vec<String>>,
     labels_pending: Option<bool>,
     tmdb_collections: Option<bool>,
+    spoilers: Option<LibrarySpoilers>,
 }
 
 pub async fn update(
@@ -289,6 +312,7 @@ pub async fn update(
 ) -> ApiResult<Json<LibraryDto>> {
     let lib = library_or_404(&state, id).await?;
     check_tmdb_collections(lib.kind(), body.tmdb_collections)?;
+    check_spoilers(lib.kind(), body.spoilers)?;
     if let Some(name) = body.name.as_deref().map(str::trim) {
         if name.is_empty() || name.chars().count() > 100 {
             return Err(AppError::bad_request("library name must be 1-100 characters"));
@@ -331,6 +355,16 @@ pub async fn update(
         } else {
             crate::collections::drop_tmdb(&state.db, id).await?;
         }
+    }
+    if let Some(spoilers) = body.spoilers.filter(|&s| s != lib.spoilers()) {
+        sqlx::query("UPDATE libraries SET spoilers = ? WHERE id = ?")
+            .bind(spoilers.as_str())
+            .bind(id)
+            .execute(&state.db.write)
+            .await?;
+        // Its titles' titles, synopses and stills change in every app.
+        catalog::spoilers_changed(&state.db, Some(id)).await?;
+        state.events.send(ServerEvent::LibraryChanged { library_id: id });
     }
     state.events.send(ServerEvent::LibrariesChanged);
     let lib = library_or_404(&state, id).await?;
@@ -442,9 +476,19 @@ pub struct ItemsPage {
 
 /// A tag for a library listing as `user` sees it, from what it depends on:
 /// the versions of the library's items and of the user's watch state (bumped
-/// by triggers on every change), the user's age limit, the query, and this
-/// server process (a newer version may answer differently).
-async fn listing_etag(state: &AppState, user: &AuthUser, library_id: i64, query: &str) -> ApiResult<String> {
+/// by triggers on every change), the user's age limit, the query, this
+/// server process (a newer version may answer differently), and the day
+/// while new titles hide their spoilers (they stop being new as days pass).
+async fn listing_etag(state: &AppState, user: &AuthUser, lib: &LibraryRow, query: &str) -> ApiResult<String> {
+    let library_id = lib.id;
+    let settings = state.settings.get();
+    let new_hide = settings.spoilers
+        && match lib.spoilers() {
+            LibrarySpoilers::New => true,
+            LibrarySpoilers::Default => settings.spoilers_new_episodes || settings.spoilers_new_movies,
+            _ => false,
+        };
+    let day = if new_hide { crate::util::now() / 86_400 } else { 0 };
     let versions: Vec<(String, i64)> = sqlx::query_as(
         "SELECT scope, version FROM listing_versions
          WHERE (scope = 'library' AND id = ?) OR (scope = 'user' AND id = ?) ORDER BY scope",
@@ -455,7 +499,7 @@ async fn listing_etag(state: &AppState, user: &AuthUser, library_id: i64, query:
     .await?;
     let mut hash = Sha256::new();
     hash.update(format!(
-        "{}|{}|{library_id}|{query}|{versions:?}|{}|{:?}",
+        "{}|{}|{library_id}|{query}|{versions:?}|{}|{:?}|{day}",
         env!("CARGO_PKG_VERSION"),
         crate::util::process_epoch(),
         user.id,
@@ -475,7 +519,7 @@ pub async fn items(
     let lib = visible_library(&state, &user, id).await?;
     // Unchanged since the browser's copy: say so instead of sending it again
     // (a whole library is several MB of JSON).
-    let etag = listing_etag(&state, &user, lib.id, uri.query().unwrap_or_default()).await?;
+    let etag = listing_etag(&state, &user, &lib, uri.query().unwrap_or_default()).await?;
     let cache = [(header::ETAG, etag.clone()), (header::CACHE_CONTROL, "private, no-cache".to_owned())];
     let fresh = headers
         .get(header::IF_NONE_MATCH)

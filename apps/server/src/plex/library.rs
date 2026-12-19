@@ -1,7 +1,7 @@
 //! Library browsing: sections, listings with Plex filters, sorting and
 //! paging, metadata, hierarchy, hubs, search and artwork.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use axum::Extension;
@@ -90,7 +90,9 @@ pub(super) async fn item_nodes(
     let files =
         if detail.media && !leaves.is_empty() { meta::load_files(&state.db, &leaves).await? } else { HashMap::new() };
     if detail.full {
-        for (item, item_files) in &files {
+        // A title whose spoilers are hidden has no seek previews to offer.
+        let hidden: HashSet<i64> = rows.iter().filter(|r| r.spoiler_safe).map(|r| r.id).collect();
+        for (item, item_files) in files.iter().filter(|(item, _)| !hidden.contains(item)) {
             let with_previews: Vec<i64> =
                 item_files.iter().filter(|f| state.trickplay.index(f).is_some()).map(|f| f.id).collect();
             if !with_previews.is_empty() {

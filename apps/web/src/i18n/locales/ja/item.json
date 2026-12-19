@@ -46,6 +46,13 @@
     "remove": "マイリストから削除",
     "inList": "マイリストに追加済み"
   },
+  "spoilers": {
+    "hidden": "ネタバレ非表示",
+    "hide": "ネタバレを隠す",
+    "show": "ネタバレを表示",
+    "hiddenFor": "{{title}}のネタバレを隠しました",
+    "shownFor": "{{title}}のネタバレを表示しました"
+  },
   "video": {
     "episodeNumber": "エピソード{{number}}",
     "unavailable": "利用不可",

@@ -412,5 +412,16 @@
     "failed": "Plex-Import fehlgeschlagen",
     "cancelled": "Plex-Import gestoppt",
     "interrupted": "Plex-Import abgebrochen"
+  },
+  "librarySpoilers": {
+    "label": "Spoiler",
+    "hint": "Was ihre Folgen und Filme ausblenden: Titel, Beschreibungen und Vorschaubilder. Von Hand ausgeblendete Serien und Filme bleiben ausgeblendet.",
+    "choices": {
+      "default": "Wie unter Einstellungen → Spoiler",
+      "new": "Neue Titel ausblenden",
+      "always": "Alle Titel ausblenden",
+      "never": "Neue Titel nicht ausblenden"
+    },
+    "menu": "Spoiler: {{choice}}"
   }
 }

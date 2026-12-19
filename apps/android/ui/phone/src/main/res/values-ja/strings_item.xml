@@ -16,6 +16,7 @@
 
     <string name="item_your_rating">あなたの評価</string>
     <string name="item_part_of">%1$sに収録</string>
+    <string name="item_spoilers_hidden">ネタバレ非表示</string>
     <string name="item_read_more">もっと見る</string>
     <string name="item_read_less">閉じる</string>
     <string name="item_version">バージョン</string>

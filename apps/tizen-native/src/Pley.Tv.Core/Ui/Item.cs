@@ -114,12 +114,17 @@ public abstract record MetaPart
     /// <summary>The critics' rating, "8.1", after a star.</summary>
     public sealed record Rating(string Value) : MetaPart;
 
-    /// <summary>"4K", "DV P8.1", "Atmos": the short quality badges (design spec §2.6).</summary>
-    public sealed record Badges(IReadOnlyList<string> Values) : MetaPart
+    /// <summary>
+    /// "4K", "DV P8.1", "Atmos": the short quality badges (design spec §2.6), then, when
+    /// <paramref name="Spoilers"/>, "Spoilers hidden" with the shh mark: a show's or season's
+    /// alone, as they have no quality. Without it, a title's bare episode titles and missing
+    /// synopses would look like a fault.
+    /// </summary>
+    public sealed record Badges(IReadOnlyList<string> Values, bool Spoilers = false) : MetaPart
     {
-        public bool Equals(Badges? other) => other != null && Values.SequenceEqual(other.Values);
+        public bool Equals(Badges? other) => other != null && Values.SequenceEqual(other.Values) && Spoilers == other.Spoilers;
 
-        public override int GetHashCode() => Values.Count;
+        public override int GetHashCode() => (Values.Count, Spoilers).GetHashCode();
     }
 }
 
@@ -438,7 +443,7 @@ public static class ItemPages
         _ => null,
     };
 
-    /// <summary>The metadata line (design spec §2.2, §4.3, §4.4).</summary>
+    /// <summary>The metadata line (design spec §2.2, §4.3, §4.4), and whether the title's spoilers are hidden.</summary>
     static IReadOnlyList<MetaPart> MetaOf(ItemDetail d, MediaFile? file, IReadOnlyList<ItemSummary>? seasons, CultureInfo? culture)
     {
         var parts = new List<MetaPart>();
@@ -471,7 +476,7 @@ public static class ItemPages
         if (!string.IsNullOrWhiteSpace(d.ContentRating)) parts.Add(new MetaPart.ContentRating(d.ContentRating!));
         if (d.Rating > 0) parts.Add(new MetaPart.Rating(ItemFormat.Quantity(d.Rating.Value.ToString("0.0", CultureInfo.InvariantCulture))));
         var badges = ItemFormat.QualityBadges(file);
-        if (badges.Count > 0) parts.Add(new MetaPart.Badges(badges));
+        if (badges.Count > 0 || d.SpoilersHidden) parts.Add(new MetaPart.Badges(badges, d.SpoilersHidden));
         return parts;
     }
 

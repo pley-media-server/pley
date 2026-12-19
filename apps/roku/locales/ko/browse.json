@@ -55,7 +55,8 @@
     "addToPlaylist": "재생목록에 추가",
     "directedBy": "감독: {{names}}",
     "createdBy": "제작: {{names}}",
-    "starring": "출연: {{names}}"
+    "starring": "출연: {{names}}",
+    "spoilersHidden": "스포일러 숨김"
   },
   "about": {
     "createdBy": "제작: {{names}}",

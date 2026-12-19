@@ -109,7 +109,8 @@
     }
   },
   "cards": {
-    "playTitle": "{{title}} 재생"
+    "playTitle": "{{title}} 재생",
+    "spoilersHidden": "스포일러 숨김"
   },
   "castReceiver": {
     "playingFrom": "{{device}}에서 재생 중",

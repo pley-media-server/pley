@@ -31,6 +31,7 @@
     "watched": "시청함",
     "unwatched_other": "안 본 에피소드 {{count}}개"
   },
+  "spoilersHidden": "스포일러 숨김",
   "relative": {
     "never": "없음",
     "now": "지금",

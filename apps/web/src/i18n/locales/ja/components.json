@@ -109,7 +109,8 @@
     }
   },
   "cards": {
-    "playTitle": "{{title}}を再生"
+    "playTitle": "{{title}}を再生",
+    "spoilersHidden": "ネタバレ非表示"
   },
   "castReceiver": {
     "playingFrom": "{{device}}から再生中",

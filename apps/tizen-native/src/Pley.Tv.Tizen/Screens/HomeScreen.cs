@@ -644,6 +644,31 @@ static class MetaLine
             box.Add(t);
             return box;
         }
+        // "Spoilers hidden" after the shh mark, framed as the badges are; the mark alone when
+        // the words would run past the line's end (a title with many quality badges).
+        View Spoilers()
+        {
+            var t = Text.Label(Format.SpoilersHidden, PleyType.Badge, PleyColors.Fg);
+            var words = x + 6 + 13 + 4 + t.NaturalSize.Width / Ui.Scale + 6 <= Width;
+            var box = new View
+            {
+                Size = new Size(words ? Ui.Dp(6 + 13 + 4) + t.NaturalSize.Width + Ui.Dp(6) : Ui.Dp(6 + 13 + 6), Ui.Dp(18)),
+                BorderlineWidth = Ui.Dp(1),
+                BorderlineColor = PleyColors.Control,
+                BorderlineOffset = -1,
+                CornerRadius = Ui.Dp(PleyShape.BadgeRadius),
+            };
+            var glyph = Icons.Shush(13, PleyColors.Fg);
+            glyph.Position = new Position(Ui.Dp(6), Ui.Dp(2.5f));
+            box.Add(glyph);
+            if (words)
+            {
+                t.Size = new Size(t.NaturalSize.Width + 2, box.SizeHeight);
+                t.PositionX = Ui.Dp(6 + 13 + 4);
+                box.Add(t);
+            }
+            return box;
+        }
         if (lead.Length > 0)
         {
             Separate();
@@ -671,11 +696,16 @@ static class MetaLine
                     x -= Gap - 4;
                     Place(Label(r.Value, PleyColors.Fg));
                     break;
-                case MetaPart.Badges b when b.Values.Count > 0:
+                case MetaPart.Badges b when b.Values.Count > 0 || b.Spoilers:
                     Separate();
                     foreach (var value in b.Values)
                     {
                         Place(Badge(value));
+                        x -= Gap - 6;
+                    }
+                    if (b.Spoilers)
+                    {
+                        Place(Spoilers());
                         x -= Gap - 6;
                     }
                     break;

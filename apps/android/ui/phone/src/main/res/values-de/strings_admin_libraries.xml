@@ -62,6 +62,11 @@
     <string name="admin_libraries_tmdb_collections_off_title">Sammlungen aus TMDB entfernen?</string>
     <string name="admin_libraries_tmdb_collections_off_message">Die Sammlungen aus TMDB in %1$s werden entfernt, samt allen Änderungen, die du daran vorgenommen hast.</string>
     <string name="admin_libraries_tmdb_collections_off_confirm">Entfernen</string>
+    <string name="admin_libraries_spoilers">Spoiler</string>
+    <string name="admin_libraries_spoilers_default">Wie unter Einstellungen → Spoiler</string>
+    <string name="admin_libraries_spoilers_new">Neue Titel ausblenden</string>
+    <string name="admin_libraries_spoilers_always">Alle Titel ausblenden</string>
+    <string name="admin_libraries_spoilers_never">Neue Titel nicht ausblenden</string>
     <string name="admin_libraries_phase_queued">In der Warteschlange</string>
     <string name="admin_libraries_phase_walking">Dateien werden gesucht</string>
     <string name="admin_libraries_phase_probing">Medien werden analysiert</string>

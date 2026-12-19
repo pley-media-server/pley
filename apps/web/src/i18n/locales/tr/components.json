@@ -114,7 +114,8 @@
     }
   },
   "cards": {
-    "playTitle": "Oynat: {{title}}"
+    "playTitle": "Oynat: {{title}}",
+    "spoilersHidden": "Spoiler’lar gizli"
   },
   "castReceiver": {
     "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",

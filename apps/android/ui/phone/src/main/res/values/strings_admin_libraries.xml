@@ -63,6 +63,11 @@
     <string name="admin_libraries_tmdb_collections_off_title">Remove collections from TMDB?</string>
     <string name="admin_libraries_tmdb_collections_off_message">The collections from TMDB in %1$s will be removed, including any changes you made to them.</string>
     <string name="admin_libraries_tmdb_collections_off_confirm">Remove</string>
+    <string name="admin_libraries_spoilers">Spoilers</string>
+    <string name="admin_libraries_spoilers_default">As in Settings → Spoilers</string>
+    <string name="admin_libraries_spoilers_new">Hide new titles</string>
+    <string name="admin_libraries_spoilers_always">Hide every title</string>
+    <string name="admin_libraries_spoilers_never">Don\'t hide new titles</string>
     <string name="admin_libraries_phase_queued">Queued</string>
     <string name="admin_libraries_phase_walking">Finding files</string>
     <string name="admin_libraries_phase_probing">Analyzing media</string>

@@ -48,7 +48,11 @@ public struct Tile: Identifiable, Hashable, Sendable {
     /// Its file's quality over its picture ("4K", "DV"): in a listing sorted
     /// by bitrate or filtered by resolution or dynamic range; else none.
     public let badges: [String]
-    /// What VoiceOver says: "Arrival, 2016"; its state ("watched") is `spokenValue`.
+    /// A show whose spoilers are hidden: the shh mark (`ShushMark`) on its
+    /// picture, at the bottom left after its badges, as the web has it. A
+    /// season's, an episode's or a movie's tile has none, as on the web.
+    public let spoilersHidden: Bool
+    /// What VoiceOver says: "Arrival, 2016"; its state ("watched", "Spoilers hidden") is `spokenValue`.
     public let spokenLabel: String
     public let spokenValue: String
 
@@ -77,10 +81,12 @@ public struct Tile: Identifiable, Hashable, Sendable {
         // A rewatch shows its progress, not the check.
         watched = item.userState.watched && unwatched == 0 && !inProgress
         self.badges = badges
+        spoilersHidden = item.kind == .show && item.spoilersHidden
         let spoken = Words.tileSpoken(item)
         // The badges are read after the title: "Dune, 2021, 4K, DV".
         spokenLabel = ([spoken.label] + badges).joined(separator: ", ")
-        spokenValue = spoken.value
+        spokenValue = [spoken.value, spoilersHidden ? Words.spoilersHidden : ""].filter { !$0.isEmpty }
+            .joined(separator: ", ")
     }
 
     /// The tile with the profile's watch mark changed, as the screens show

@@ -39,6 +39,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   HDR, HDR including Dolby Vision and HDR+, Dolby Vision, HDR+, HLG, SDR) where they have more
   than one, and posters carry their quality badges ("4K", "DV") while filtered by either or
   sorted by bitrate.
+- A show whose spoilers are hidden has a shh mark on its poster, and a
+  hidden title's page says "Spoilers hidden" beside its quality tags.
 - A library's collections are grouped by category, with a filter by
   category, and a collection's page shows its category. A row's See
   all, and on iPhone, iPad and Mac its title, opens its collection, and

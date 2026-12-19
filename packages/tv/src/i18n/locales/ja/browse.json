@@ -3,6 +3,7 @@
   "notFoundHint": "削除されたか、このプロフィールでは表示できない可能性があります。",
   "rated": "年齢制限：{{rating}}",
   "smart": "スマート",
+  "spoilersHidden": "ネタバレ非表示",
   "actions": {
     "fromStart": "最初から再生",
     "playFromStart": "最初から再生",

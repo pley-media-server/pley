@@ -141,6 +141,39 @@ BADGES = {
     "hdr10": ("HDR", 70),
     "hlg": ("HLG", 68),
 }
+# The tiles that draw them: the library grid's posters, when its sort or
+# filters make them say something (window.Library.badged).
+BADGED = ("grid",)
+
+# A show whose spoilers are hidden: the shush mark, a pill of its own as
+# tall as the quality badges' with its 28 px icon and 6 either side, after
+# them, or over them where the tile has no room beside them.
+SPOILERS_WIDTH = 40
+SPOILERS_ICON = 28
+
+
+def spoilers_place(keys, width: int) -> str:
+    """Where a tile `width` wide draws the shush mark after the quality
+    badges of `keys` (BADGES): its left, or "up", at the inset over them.
+    The tile names it (tiles.tile), the skin draws each place it can be."""
+    left = BADGE_INSET + sum(BADGES[key][1] + BADGE_GAP for key in keys)
+    return str(left) if left + SPOILERS_WIDTH <= width - BADGE_INSET else "up"
+
+
+def spoilers_places(shape: Shape) -> list:
+    """Every place a tile of `shape` can draw the shush mark: after none of
+    the quality badges, or, where it draws them, after "4K", a dynamic
+    range, or both."""
+    keys = [[]]
+    if shape.name in BADGED:
+        ranges = [key for key in BADGES if key != "4k"]
+        keys += [["4k"]] + [[key] for key in ranges] + [["4k", key] for key in ranges]
+    found = []
+    for chosen in keys:
+        place = spoilers_place(chosen, shape.width)
+        if place not in found:
+            found.append(place)
+    return found
 
 
 def stride(shape: Shape) -> int:
@@ -255,6 +288,14 @@ def meta_piece(line: int, i: int) -> tuple:
     """(separator, star, text, badge) of piece `i` of the line `line`."""
     base = line + 10 + i * 4
     return base, base + 1, base + 2, base + 3
+
+
+def meta_spoilers(line: int) -> tuple:
+    """(separator, icon, badge) of the line's last piece, which says a
+    title's spoilers are hidden: the shush mark, a picture of its own (a
+    Kodi button holds none), drawn inside the badge before its words."""
+    base = line + 10 + META_PIECES * 4
+    return base, base + 1, base + 2
 
 
 # Home (TvHome): the hero at rest, the info block over the rows, the rows.

@@ -42,6 +42,7 @@
 .meta-rating { display: flex; align-items: center; flex: none; }
 .meta-badges { display: flex; flex: none; }
 .meta-badges > * + * { margin-left: 6px; }
+.spoilers-badge > .icon { margin-right: 4px; }
 
 .dialog-root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 40; }
 .dialog.small { padding: 24px; width: auto; min-width: 320px; }

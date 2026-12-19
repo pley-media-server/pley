@@ -3,6 +3,7 @@
   "notFoundHint": "삭제되었거나 이 프로필에서 볼 수 없는 항목일 수 있습니다.",
   "rated": "연령 등급 {{rating}}",
   "smart": "스마트",
+  "spoilersHidden": "스포일러 숨김",
   "actions": {
     "fromStart": "처음부터",
     "playFromStart": "처음부터 재생",

@@ -31,6 +31,7 @@
     "watched": "已观看",
     "unwatched_other": "{{count}} 个未观看"
   },
+  "spoilersHidden": "已隐藏剧透",
   "relative": {
     "never": "从不",
     "now": "现在",

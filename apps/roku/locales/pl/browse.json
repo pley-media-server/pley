@@ -73,7 +73,8 @@
     "addToPlaylist": "Dodaj do playlisty",
     "directedBy": "Reżyseria: {{names}}",
     "createdBy": "Twórcy: {{names}}",
-    "starring": "Obsada: {{names}}"
+    "starring": "Obsada: {{names}}",
+    "spoilersHidden": "Spoilery ukryte"
   },
   "about": {
     "createdBy": "Twórcy: {{names}}",

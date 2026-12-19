@@ -25,6 +25,24 @@ static class Icons
         };
     }
 
+    /// <summary>
+    /// The shh mark of a title whose spoilers are hidden, a finger to the lips: Pley's own drawing
+    /// on Lucide's grid (shared/res/shush.svg, the web TV app's paths), white and tinted as the
+    /// icons are.
+    /// </summary>
+    public static ImageView Shush(float sizeDp, Color tint)
+    {
+        var px = (int)Ui.Dp(sizeDp);
+        return new ImageView
+        {
+            ResourceUrl = $"{(global::Tizen.Applications.Application.Current.DirectoryInfo.SharedResource)}shush.svg",
+            Size = new Size(px, px),
+            DesiredWidth = px,
+            DesiredHeight = px,
+            Color = tint,
+        };
+    }
+
     /// <summary>Where the mark with <paramref name="glyph"/> cut out of it is (Placeholder.Glyph), to change a mark in place.</summary>
     public static string PlaceholderMarkUrl(string glyph) =>
         $"{(global::Tizen.Applications.Application.Current.DirectoryInfo.SharedResource)}placeholder-mark-{glyph}.svg";

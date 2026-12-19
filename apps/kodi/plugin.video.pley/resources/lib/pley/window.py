@@ -51,6 +51,9 @@ NO_DIALOG = 9999
 # The setting that puts Home's banner on.
 BANNER = "home_banner"
 UI = kodi.WINDOW_OPEN
+# Room for the shush mark (28 px, and 8 to the words) before "Spoilers
+# hidden" in its badge, in the badges' bold 20 px.
+SPOILERS_ROOM = " " * 6
 
 SORTS = ("title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate")
 # What each kind of library sorts by, in the web's order (LibraryPage.tsx):
@@ -342,7 +345,18 @@ class Window(xbmcgui.WindowXML):
 
     def meta(self, line: int, parts: list) -> None:
         """Fills a metadata line with `parts`: ("text"|"lead"|"rating"|"badge"|
-        "quality", text). Quality badges sit together, without dots."""
+        "quality"|"spoilers", text). Quality badges sit together, without
+        dots, and "Spoilers hidden" with them, last, after the shush mark."""
+        hidden = [value for kind, value in parts if kind == "spoilers"]
+        parts = [part for part in parts if part[0] != "spoilers"][: L.META_PIECES]
+        dot, icon, badge = L.meta_spoilers(line)
+        if hidden:
+            self.visible(dot, bool(parts) and parts[-1][0] != "quality")
+            self.put(badge, SPOILERS_ROOM + hidden[0])
+        else:
+            self.visible(dot, False)
+        self.visible(icon, bool(hidden))
+        self.visible(badge, bool(hidden))
         for i in range(L.META_PIECES):
             dot, star, text, badge = L.meta_piece(line, i)
             if i < len(parts):
@@ -2315,14 +2329,14 @@ class Item(Screen):
         return playback.playing_part(self.children) if self.detail.get("kind") == "audiobook" else None
 
     def meta_line(self) -> list:
+        """The page's line, as many pieces as it draws (win.meta keeps
+        "Spoilers hidden" whatever comes before it)."""
         d = self.detail
         if d["kind"] == "audiobook":
-            found = books.meta(d, self.children)
-        elif d["kind"] in MUSIC_PAGES:
-            found = words.music_meta(d, self.children)
-        else:
-            found = words.item_meta(d, self.seasons)
-        return found[: L.META_PIECES]
+            return books.meta(d, self.children)
+        if d["kind"] in MUSIC_PAGES:
+            return words.music_meta(d, self.children)
+        return words.item_meta(d, self.seasons)
 
     def trailer(self):
         return next((x for x in self.detail.get("extras") or [] if x.get("extra_type") == "trailer"), None)

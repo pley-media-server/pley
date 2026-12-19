@@ -11,6 +11,11 @@ describes how they are made.
 
 ### Added
 
+- Spoiler protection for competition shows: hide a show or movie from
+  its ⋯ menu or Settings → Spoilers (or with a `no-spoilers` label), a
+  whole library from its settings, or new episodes and movies for a few
+  days, and its episodes are titled by number, without descriptions,
+  guest stars or stills, in every app and in Plex and Jellyfin apps.
 - Search also finds movies and shows by the words of their tagline and
   summary, after the titles you typed.
 - Search finds words however their letters are written: "coeur" finds

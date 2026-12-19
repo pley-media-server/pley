@@ -26,6 +26,7 @@ import {
   MyListButton,
   RatingBadge,
   SectionError,
+  SpoilersBadge,
   Summary,
   WatchedButton,
 } from "./shared";
@@ -62,6 +63,7 @@ export function ShowView({ item }: { item: ItemDetail }) {
                 item.content_rating ? <ContentRating key="cr" value={item.content_rating} /> : null,
                 item.rating != null && item.rating > 0 ? <RatingBadge key="r" rating={item.rating} /> : null,
                 item.studio,
+                item.spoilers_hidden ? <SpoilersBadge key="s" /> : null,
               ]}
             />
             <StarRating item={item} />

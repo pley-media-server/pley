@@ -37,6 +37,7 @@
     <string name="tv_item_back">Geri</string>
     <string name="tv_item_retry">Tekrar dene</string>
     <string name="tv_item_part_of">Koleksiyon: %1$s</string>
+    <string name="tv_item_spoilers_hidden">Spoiler’lar gizli</string>
     <string name="tv_item_created_by">Yaratıcı</string>
     <string name="tv_item_director">Yönetmen</string>
     <string name="tv_item_directors">Yönetmenler</string>

@@ -37,6 +37,7 @@
     <string name="tv_item_back">뒤로</string>
     <string name="tv_item_retry">다시 시도</string>
     <string name="tv_item_part_of">%1$s의 일부</string>
+    <string name="tv_item_spoilers_hidden">스포일러 숨김</string>
     <string name="tv_item_created_by">제작</string>
     <string name="tv_item_director">감독</string>
     <string name="tv_item_directors">감독</string>

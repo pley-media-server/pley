@@ -38,6 +38,7 @@
     "unwatched_one": "{{count}} izlenmemiş",
     "unwatched_other": "{{count}} izlenmemiş"
   },
+  "spoilersHidden": "Spoiler’lar gizli",
   "relative": {
     "never": "hiçbir zaman",
     "now": "şimdi",

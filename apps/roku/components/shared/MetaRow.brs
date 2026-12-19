@@ -24,15 +24,27 @@ sub onParts()
             end if
         end if
         if boxed
-            words = addLabel(part.text, "caption", m.c.fg, x + 12)
-            width = labelWidth(words) + 24
+            ' A box's icon (the shush mark of hidden spoilers) before its
+            ' words, in their color.
+            inside = 12
+            if part.icon <> invalid and part.icon <> ""
+                icon = m.top.createChild("Poster")
+                icon.uri = "pkg:/images/ui/icon-" + part.icon + "-28.png"
+                icon.blendColor = m.c.fg
+                icon.width = 28
+                icon.height = 28
+                icon.translation = [x + 12, 8]
+                inside = 48
+            end if
+            words = addLabel(part.text, "caption", m.c.fg, x + inside)
+            width = labelWidth(words) + inside + 12
             edge = m.top.createChild("Poster")
             edge.uri = "pkg:/images/ui/edge4.9.png"
             edge.blendColor = m.c.subtle
             edge.translation = [x, 2]
             edge.width = width
             edge.height = 40
-            words.translation = [x + 12, 2]
+            words.translation = [x + inside, 2]
             words.height = 40
             x = x + width
         else if part.star = true

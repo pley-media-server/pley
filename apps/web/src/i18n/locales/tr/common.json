@@ -412,5 +412,16 @@
     "failed": "Plex’ten içe aktarma başarısız oldu",
     "cancelled": "Plex’ten içe aktarma durduruldu",
     "interrupted": "Plex’ten içe aktarma yarıda kesildi"
+  },
+  "librarySpoilers": {
+    "label": "Spoiler’lar",
+    "hint": "Bölümlerinin ve filmlerinin gizledikleri: başlıklar, açıklamalar ve küçük resimler. Elle gizlenen diziler ve filmler gizli kalır.",
+    "choices": {
+      "default": "Ayarlar → Spoiler’lar bölümündeki gibi",
+      "new": "Yeni içerikleri gizle",
+      "always": "Tüm içerikleri gizle",
+      "never": "Yeni içerikleri gizleme"
+    },
+    "menu": "Spoiler’lar: {{choice}}"
   }
 }

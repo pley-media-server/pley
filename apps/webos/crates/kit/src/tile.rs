@@ -8,6 +8,7 @@
 
 use pley_base::mark::{self, MarkGlyph};
 use pley_base::{Color, Icon, ImageRequest, ImageState, Point, Priority, Rect, Size, TextOpts, TextStyle, Weight};
+use pley_i18n::t;
 use pley_ui::theme::{self, focus, radius};
 use pley_ui::{FocusOpts, Id, ImageOpts, Motion, Response, Shown, Ui, avatar};
 
@@ -153,6 +154,9 @@ pub struct Tile<'a> {
     /// Quality badges at the bottom left (a library sorted by bitrate or filtered by resolution or
     /// dynamic range).
     pub badges: &'a [String],
+    /// A show whose spoilers are hidden (`pley_core::format::spoilers_mark`): the shh after the
+    /// quality badges, or alone where it has none.
+    pub spoilers: bool,
     /// A count at the top right (a collection's items).
     pub count: Option<&'a str>,
     pub well: Well<'a>,
@@ -174,6 +178,7 @@ impl<'a> Tile<'a> {
             unwatched: 0,
             watched: false,
             badges: &[],
+            spoilers: false,
             count: None,
             well: Well::Art,
             caption: true,
@@ -231,6 +236,11 @@ impl<'a> Tile<'a> {
         Tile { badges, ..self }
     }
 
+    /// The shh of a show whose spoilers are hidden.
+    pub fn spoilers(self, spoilers: bool) -> Tile<'a> {
+        Tile { spoilers, ..self }
+    }
+
     /// A count badge.
     pub fn count(self, count: &'a str) -> Tile<'a> {
         Tile { count: Some(count), ..self }
@@ -255,7 +265,10 @@ impl<'a> Tile<'a> {
             self.prefetch(ui, slot.priority);
             return;
         }
-        ui.name(slot.id, || spoken(&[self.title, self.subtitle]));
+        ui.name(slot.id, || {
+            let spoilers = if self.spoilers { t!("common.badges.spoilersHidden") } else { "" };
+            spoken(&[self.title, self.subtitle, spoilers])
+        });
         let look = tile_look(ui, slot.id, self.kind, &slot.response);
         let rect = slot.rect;
         ui.transform(Point::ZERO, look.scale, rect.center(), |ui| self.draw_well(ui, rect, slot.priority));
@@ -316,7 +329,8 @@ impl<'a> Tile<'a> {
     }
 
     /// The overlays on the art, in `TileOverlays.kt`'s order: the hairline, the progress bar, the
-    /// unwatched count or the watched tick, the count badge, quality badges.
+    /// unwatched count or the watched tick, the count badge, quality badges, then the shh after
+    /// them (as the web draws it).
     fn overlays(&self, ui: &mut Ui, rect: Rect) {
         const INSET: f32 = 6.0;
         if !self.kind.round() {
@@ -346,8 +360,8 @@ impl<'a> Tile<'a> {
         }
         let mut x = rect.x + INSET;
         let top = rect.bottom() - bar - INSET - BADGE_HEIGHT;
-        for b in self.badges {
-            let badge = Badge::new(b, BadgeStyle::OnArt);
+        let spoilers = self.spoilers.then(|| Badge::spoilers(BadgeStyle::OnArt, false));
+        for badge in self.badges.iter().map(|b| Badge::new(b, BadgeStyle::OnArt)).chain(spoilers) {
             let w = badge.size(ui).w;
             // Badges that don't fit are dropped.
             if x + w > right {

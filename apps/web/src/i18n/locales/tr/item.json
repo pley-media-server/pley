@@ -55,6 +55,13 @@
     "remove": "Listemden kaldır",
     "inList": "Listemde"
   },
+  "spoilers": {
+    "hidden": "Spoiler’lar gizli",
+    "hide": "Spoiler’ları gizle",
+    "show": "Spoiler’ları göster",
+    "hiddenFor": "Spoiler’lar gizlendi: {{title}}",
+    "shownFor": "Spoiler’lar gösteriliyor: {{title}}"
+  },
   "video": {
     "episodeNumber": "{{number}}. Bölüm",
     "unavailable": "Kullanılamıyor",

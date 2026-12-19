@@ -46,6 +46,13 @@
     "remove": "내 목록에서 제거",
     "inList": "내 목록에 있음"
   },
+  "spoilers": {
+    "hidden": "스포일러 숨김",
+    "hide": "스포일러 숨기기",
+    "show": "스포일러 표시",
+    "hiddenFor": "스포일러 숨김: {{title}}",
+    "shownFor": "스포일러 표시: {{title}}"
+  },
   "video": {
     "episodeNumber": "에피소드 {{number}}",
     "unavailable": "사용할 수 없음",

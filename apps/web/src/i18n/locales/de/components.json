@@ -114,7 +114,8 @@
     }
   },
   "cards": {
-    "playTitle": "{{title}} abspielen"
+    "playTitle": "{{title}} abspielen",
+    "spoilersHidden": "Spoiler ausgeblendet"
   },
   "castReceiver": {
     "playingFrom": "Wiedergabe von: {{device}}",

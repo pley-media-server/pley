@@ -234,6 +234,63 @@ fn overlays_draw_progress_the_unwatched_count_or_the_tick() {
     assert_eq!(checks, 1);
 }
 
+/// Where `icon` is drawn, and in what.
+fn icons_of(list: &DisplayList, icon: Icon) -> Vec<(Rect, Color)> {
+    list.cmds
+        .iter()
+        .filter_map(|c| match c {
+            Cmd::Icon { rect, icon: i, color } if *i == icon => Some((*rect, *color)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_show_whose_spoilers_are_hidden_has_the_shh_after_its_quality_badges() {
+    let badges = vec!["4K".to_owned(), "HDR".to_owned()];
+    let mut screen = |ui: &mut Ui| {
+        let a = ui.id("a");
+        let severance = Tile::new(TileKind::Poster, "Severance").subtitle("2 seasons").badges(&badges);
+        severance.spoilers(true).show(ui, a, Point::new(96.0, 210.0));
+        let b = ui.id("b");
+        Tile::new(TileKind::Poster, "Andor").spoilers(true).show(ui, b, Point::new(218.0, 210.0));
+        let c = ui.id("c");
+        Tile::new(TileKind::Poster, "Arrival").badges(&badges).show(ui, c, Point::new(340.0, 210.0));
+    };
+    let mut h = Harness::new();
+    h.state.set_speaking(true);
+    h.idle(&mut screen);
+    settle(&mut h, &mut screen);
+    // Audio Guidance says so after the caption.
+    assert_eq!(h.state.take_speech().as_deref(), Some("Severance, 2 seasons, Spoilers hidden"));
+    h.step(Step::Press(Key::Right), &mut screen);
+    h.step(Step::Press(Key::Right), &mut screen);
+    let f = settle(&mut h, &mut screen);
+    // The tags on art at the foot of each poster, 6 in, 6 apart: 18 tall.
+    let tags = |x: f32| {
+        let mut t: Vec<Rect> =
+            fills_of(&f.list, theme::on_art()).into_iter().filter(|r| r.x >= x && r.right() <= x + 108.0).collect();
+        t.sort_by(|a, b| a.x.total_cmp(&b.x));
+        t
+    };
+    let top = 210.0 + 162.0 - 6.0 - 18.0;
+    // After 4K and HDR comes the shh: a tag of its own holding the icon alone, 14 dp in Fg, 4 on
+    // either side.
+    let a = tags(96.0);
+    assert_eq!(a.len(), 3, "{a:?}");
+    assert!(a.iter().all(|r| r.y == top && r.h == 18.0), "{a:?}");
+    assert!(close(a[2].x, a[1].right() + 6.0) && close(a[2].w, 22.0), "{a:?}");
+    let shh = icons_of(&f.list, Icon::Shush);
+    assert_eq!(shh.len(), 2, "{shh:?}");
+    assert!(close_rect(shh[0].0, Rect::new(a[2].x + 4.0, top + 2.0, 14.0, 14.0)), "{shh:?}");
+    // Without quality badges it is there all the same, where the first would be.
+    assert_eq!(tags(218.0), [Rect::new(224.0, top, 22.0, 18.0)]);
+    assert!(close_rect(shh[1].0, Rect::new(228.0, top + 2.0, 14.0, 14.0)), "{shh:?}");
+    assert!(shh.iter().all(|(_, c)| *c == theme::fg()));
+    // A title whose spoilers aren't hidden has its badges alone.
+    assert_eq!(tags(340.0).len(), 2);
+}
+
 #[test]
 fn round_tiles_have_round_rings_and_no_hairline() {
     let mut screen = |ui: &mut Ui| {

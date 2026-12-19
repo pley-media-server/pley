@@ -15,6 +15,7 @@
     <string name="item_play_named">%1$s 재생</string>
     <string name="item_your_rating">내 평점</string>
     <string name="item_part_of">%1$s의 일부</string>
+    <string name="item_spoilers_hidden">스포일러 숨김</string>
     <string name="item_read_more">더 보기</string>
     <string name="item_read_less">접기</string>
     <string name="item_version">버전</string>

@@ -22,6 +22,7 @@ import type {
   ItemDetail,
   ItemSummary,
   LabelUse,
+  LibrarySpoilers,
   Library,
   LibraryFilters,
   LibraryItemsQuery,
@@ -84,6 +85,7 @@ export const keys = {
   invites: ["invites"] as const,
   ratingSystems: ["ratings", "systems"] as const,
   labels: ["labels"] as const,
+  spoilers: ["spoilers"] as const,
   invite: (code: string) => ["invite", code] as const,
   settings: ["settings"] as const,
   network: ["network"] as const,
@@ -522,6 +524,7 @@ export interface LibraryInput {
   kind: LibraryKind;
   paths: string[];
   tmdb_collections?: boolean;
+  spoilers?: LibrarySpoilers;
 }
 
 export function useCreateLibrary() {
@@ -539,10 +542,21 @@ export function useCreateLibrary() {
 export function useUpdateLibrary() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: Id; name?: string; paths?: string[]; labels_pending?: false; tmdb_collections?: boolean }) =>
-      api.patch<Library>(`/api/libraries/${id}`, body),
-    onSuccess: () => {
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: Id;
+      name?: string;
+      paths?: string[];
+      labels_pending?: false;
+      tmdb_collections?: boolean;
+      spoilers?: LibrarySpoilers;
+    }) => api.patch<Library>(`/api/libraries/${id}`, body),
+    onSuccess: (_data, { spoilers }) => {
       void qc.invalidateQueries({ queryKey: keys.libraries });
+      // Its titles' titles, synopses and stills change everywhere they're shown.
+      if (spoilers) invalidateWatchState(qc);
     },
   });
 }
@@ -1207,6 +1221,25 @@ export function useLabels() {
     queryKey: keys.labels,
     queryFn: () => api.get<LabelUse[]>("/api/labels"),
     staleTime: 60_000,
+  });
+}
+
+/** The shows and movies whose spoilers are hidden by hand (administrators). */
+export function useSpoilerTitles(enabled = true) {
+  return useQuery({ queryKey: keys.spoilers, queryFn: () => api.get<ItemSummary[]>("/api/spoilers"), enabled });
+}
+
+/** Hides what a show or movie is about, or shows it again. */
+export function useHideSpoilers() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, hidden }: { id: Id; hidden: boolean }) => api.put<void>(`/api/items/${id}/spoilers`, { hidden }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.spoilers });
+      void qc.invalidateQueries({ queryKey: keys.labels });
+      // Its episodes' titles, synopses and stills change everywhere they're shown.
+      invalidateWatchState(qc);
+    },
   });
 }
 

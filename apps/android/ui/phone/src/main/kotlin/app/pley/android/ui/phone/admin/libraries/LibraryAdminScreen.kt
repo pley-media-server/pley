@@ -30,7 +30,9 @@ import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibrarySpoilers
 import app.pley.android.screens.admin.libraries.LibraryAdminViewModel
+import app.pley.android.screens.admin.libraries.hidesSpoilers
 import app.pley.android.screens.admin.libraries.LibraryForm
 import app.pley.android.screens.admin.libraries.LibraryPage
 import app.pley.android.screens.admin.valueOrNull
@@ -54,7 +56,7 @@ import app.pley.android.ui.phone.kit.PrimaryButton
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 
 /** What the library's page has open over it. */
-private enum class LibraryDialog { Kind, Name, Path, TmdbCollectionsOff, Delete }
+private enum class LibraryDialog { Kind, Name, Path, Spoilers, TmdbCollectionsOff, Delete }
 
 /**
  * A library's page, or a new library's (the web's library form): its kind
@@ -131,6 +133,19 @@ internal fun LibraryAdminScreen(id: String) {
                 }
             }
         }
+        // Only movies and episodes hide their spoilers; an older server has no choice to make.
+        if (hidesSpoilers(current.kind) && (library == null || library.spoilers != null)) {
+            item(key = "spoilers") {
+                SettingsGroup(null, Modifier.adminWidth) {
+                    SettingsRow(
+                        stringResource(R.string.admin_libraries_spoilers),
+                        value = stringResource(spoilersLabel(current.spoilers)),
+                        onClick = { dialog = LibraryDialog.Spoilers },
+                        modifier = Modifier.testTag(LIBRARY_SPOILERS),
+                    )
+                }
+            }
+        }
         item(key = "save") {
             PrimaryButton(
                 stringResource(if (vm.isNew) R.string.admin_libraries_add_title else R.string.admin_libraries_save_changes),
@@ -167,6 +182,13 @@ internal fun LibraryAdminScreen(id: String) {
             choices = LIBRARY_KINDS.map { Choice(it, stringResource(kindLabel(it)), stringResource(kindLayout(it))) },
             selected = current.kind,
             onPick = vm::setKind,
+            onDismiss = { dialog = null },
+        )
+        LibraryDialog.Spoilers -> ChoiceSheet(
+            title = stringResource(R.string.admin_libraries_spoilers),
+            choices = SPOILER_CHOICES.map { Choice(it, stringResource(spoilersLabel(it))) },
+            selected = current.spoilers,
+            onPick = vm::setSpoilers,
             onDismiss = { dialog = null },
         )
         LibraryDialog.Name -> TextEntryDialog(
@@ -298,7 +320,18 @@ internal const val LIBRARY_KIND = "pley.admin.library.kind"
 internal const val LIBRARY_NAME = "pley.admin.library.name"
 internal const val LIBRARY_BROWSE = "pley.admin.library.browse"
 internal const val LIBRARY_TMDB_COLLECTIONS = "pley.admin.library.tmdb_collections"
+internal const val LIBRARY_SPOILERS = "pley.admin.library.spoilers"
 internal const val LIBRARY_SAVE = "pley.admin.library.save"
 internal const val LIBRARY_SCAN_ROW = "pley.admin.library.scan"
 internal const val LIBRARY_RESCAN_ROW = "pley.admin.library.rescan"
 internal const val LIBRARY_DELETE = "pley.admin.library.delete"
+
+/** A library's spoiler choices, in the order the web offers them. */
+private val SPOILER_CHOICES = listOf(LibrarySpoilers.Default, LibrarySpoilers.New, LibrarySpoilers.Always, LibrarySpoilers.Never)
+
+private fun spoilersLabel(spoilers: LibrarySpoilers): Int = when (spoilers) {
+    LibrarySpoilers.Default -> R.string.admin_libraries_spoilers_default
+    LibrarySpoilers.New -> R.string.admin_libraries_spoilers_new
+    LibrarySpoilers.Always -> R.string.admin_libraries_spoilers_always
+    LibrarySpoilers.Never -> R.string.admin_libraries_spoilers_never
+}

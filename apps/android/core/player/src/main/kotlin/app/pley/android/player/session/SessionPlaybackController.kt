@@ -449,7 +449,8 @@ class SessionPlaybackController(
         publishChoices()
         dropTrickplay()
         val sheets = env.sheets
-        if (chosen != null && sheets != null) {
+        // A title whose spoilers are hidden has none: the server refuses them.
+        if (chosen != null && sheets != null && !detail.spoilersHidden) {
             val thumbs = TrickplayThumbnails(scope, env.api, chosen.id, sheets, env.sheetDecoder, env.lowMemory, env.work)
             trickplay = thumbs
             thumbs.start()

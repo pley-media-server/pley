@@ -59,6 +59,11 @@
     <string name="admin_libraries_tmdb_collections_off_title">TMDB 컬렉션을 제거할까요?</string>
     <string name="admin_libraries_tmdb_collections_off_message">%1$s의 TMDB 컬렉션이 직접 바꾼 내용까지 포함해 제거됩니다.</string>
     <string name="admin_libraries_tmdb_collections_off_confirm">제거</string>
+    <string name="admin_libraries_spoilers">스포일러</string>
+    <string name="admin_libraries_spoilers_default">설정 → 스포일러와 같게</string>
+    <string name="admin_libraries_spoilers_new">새 작품 숨기기</string>
+    <string name="admin_libraries_spoilers_always">모든 작품 숨기기</string>
+    <string name="admin_libraries_spoilers_never">새 작품 숨기지 않기</string>
     <string name="admin_libraries_phase_queued">대기 중</string>
     <string name="admin_libraries_phase_walking">파일 찾는 중</string>
     <string name="admin_libraries_phase_probing">미디어 분석 중</string>

@@ -48,8 +48,10 @@ public enum MetaPart: Hashable, Sendable {
     case contentRating(String)
     /// The critics' rating, "7.6", after a star.
     case rating(String)
-    /// "4K", "DV P8.1", "Atmos".
-    case badges([String])
+    /// "4K", "DV P8.1", "Atmos", then, when `spoilers`, "Spoilers hidden"
+    /// with its mark in a tag like theirs (the web's `QualityBadges`). A
+    /// show or season has no quality, so its tag is alone in its place.
+    case badges([String], spoilers: Bool = false)
 
     /// As VoiceOver reads it.
     public var spoken: String {
@@ -57,7 +59,8 @@ public enum MetaPart: Hashable, Sendable {
         case .text(let text): text
         case .contentRating(let rating): localized("rated \(rating)")
         case .rating(let rating): localized("\(rating) out of 10")
-        case .badges(let badges): badges.joined(separator: ", ")
+        case .badges(let badges, let spoilers):
+            (badges + (spoilers ? [Words.spoilersHidden] : [])).joined(separator: ", ")
         }
     }
 }
@@ -446,7 +449,7 @@ public struct ItemPage: Hashable, Sendable {
         }
         if let critics = s.rating, critics > 0 { out.append(.rating(Words.rating(critics))) }
         let badges = Words.qualityBadges(file)
-        if !badges.isEmpty { out.append(.badges(badges)) }
+        if !badges.isEmpty || s.spoilersHidden { out.append(.badges(badges, spoilers: s.spoilersHidden)) }
         return out
     }
 

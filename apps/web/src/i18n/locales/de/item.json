@@ -55,6 +55,13 @@
     "remove": "Aus „Meine Liste“ entfernen",
     "inList": "In „Meine Liste“"
   },
+  "spoilers": {
+    "hidden": "Spoiler ausgeblendet",
+    "hide": "Spoiler ausblenden",
+    "show": "Spoiler einblenden",
+    "hiddenFor": "Spoiler für {{title}} ausgeblendet",
+    "shownFor": "Spoiler für {{title}} eingeblendet"
+  },
   "video": {
     "episodeNumber": "Folge {{number}}",
     "unavailable": "Nicht verfügbar",

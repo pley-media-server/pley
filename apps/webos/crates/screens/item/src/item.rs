@@ -619,6 +619,7 @@ impl ItemScreen {
                 progress: None,
                 watched: false,
                 unwatched: 0,
+                spoilers: false,
                 item: None,
             })
             .collect();
@@ -1275,7 +1276,7 @@ fn meta_line(m: &Meta) -> MetaLine<'_> {
     if let Some(r) = &m.rating {
         line = line.stars(r);
     }
-    line.quality(&m.badges)
+    line.quality(&m.badges).spoilers(m.spoilers)
 }
 
 /// How Down leaves the season tabs, or buttons with no tabs under them: onto the episode focus

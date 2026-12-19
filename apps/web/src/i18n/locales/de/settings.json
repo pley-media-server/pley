@@ -11,7 +11,8 @@
       "server": "Server",
       "metadata": "Metadaten",
       "transcoder": "Transcoder",
-      "network": "Netzwerk"
+      "network": "Netzwerk",
+      "spoilers": "Spoiler"
     }
   },
   "form": {
@@ -1131,5 +1132,37 @@
     "paired": "Am {{date}} gekoppelt",
     "forget": "{{device}} vergessen",
     "forgotten": "{{device}} wurde vergessen"
+  },
+  "spoilers": {
+    "title": "Spoiler",
+    "description": "Blendet aus, worum es in Folgen und Filmen geht, für Serien, deren Titel und Bilder verraten, wer gewonnen hat. In jeder App und in Plex- und Jellyfin-Apps.",
+    "on": "Spoiler ausblenden",
+    "onHint": "Wenn aus, wird jeder Titel gezeigt, wie er ist. Die Serien und Filme unten bleiben in der Liste, bis es wieder eingeschaltet ist.",
+    "new": {
+      "title": "Neue Titel",
+      "description": "Blendet Neues aus, bis alle die Gelegenheit hatten, es zu sehen.",
+      "episodes": "Neue Folgen",
+      "episodesHint": "Nach Nummer benannt, ohne Beschreibung, Gaststars oder Vorschaubild.",
+      "movies": "Neue Filme",
+      "moviesHint": "Ohne Beschreibung, Slogan oder Vorschaubild.",
+      "days": "Neu während",
+      "daysHint": "Ab dem Tag ihres Erscheinens, oder ihres Hinzufügens, wenn es kein Erscheinungsdatum gibt. Mediatheken, die neue Titel ausblenden, zählen genauso.",
+      "dayCount_one": "{{count}} Tag",
+      "dayCount_other": "{{count}} Tage"
+    },
+    "libraries": {
+      "title": "Mediatheken",
+      "description": "Was jede Film- oder Serienmediathek ausblendet, wie in ihren eigenen Einstellungen unter Einstellungen → Mediatheken.",
+      "none": "Noch keine Film- oder Serienmediathek."
+    },
+    "titles": {
+      "title": "Serien und Filme",
+      "description": "Ausgeblendet, bis du sie wieder einblendest. Die Folgen einer Serie werden nach Nummer benannt, ohne Beschreibungen, Gaststars oder Vorschaubilder; ein Film hat keine Beschreibung und kein Vorschaubild. „Spoiler ausblenden“ im ⋯-Menü eines Titels fügt ihn auch hier hinzu.",
+      "search": "Serie oder Film suchen",
+      "searchPlaceholder": "Serie oder Film suchen…",
+      "empty": "Noch blendet keine Serie und kein Film Spoiler aus.",
+      "noMatch": "Keine Serie und kein Film passt.",
+      "couldntLoad": "Die Serien und Filme konnten nicht geladen werden"
+    }
   }
 }

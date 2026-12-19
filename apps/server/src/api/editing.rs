@@ -377,3 +377,35 @@ pub(crate) async fn reset_picture(
 pub async fn labels(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<crate::labels::LabelUse>>> {
     Ok(Json(crate::labels::all(&state.db).await?))
 }
+
+/// `GET /api/spoilers`: the shows and movies whose spoilers are hidden by
+/// hand, for Settings → Spoilers.
+pub async fn spoiler_titles(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+) -> ApiResult<Json<Vec<catalog::ItemSummary>>> {
+    let rows = catalog::spoiler_titles(&state.db, user.id).await?;
+    Ok(Json(rows.iter().map(catalog::ItemRow::to_summary).collect()))
+}
+
+#[derive(Deserialize)]
+pub struct SpoilersBody {
+    hidden: bool,
+}
+
+/// `PUT /api/items/{id}/spoilers` `{"hidden": true}`: hides what a show or
+/// movie is about, or (`false`) shows it again.
+pub async fn spoilers(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    Path(id): Path<i64>,
+    Json(body): Json<SpoilersBody>,
+) -> ApiResult<StatusCode> {
+    let row = item_or_404(&state, user.id, id).await?;
+    if !matches!(row.kind.as_str(), "show" | "movie") {
+        return Err(AppError::bad_request("only a show's or a movie's spoilers are hidden"));
+    }
+    catalog::hide_spoilers(&state.db, id, body.hidden).await?;
+    state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
+    Ok(StatusCode::NO_CONTENT)
+}

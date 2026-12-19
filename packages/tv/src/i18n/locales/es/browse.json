@@ -3,6 +3,7 @@
   "notFoundHint": "Puede que se haya eliminado o que este perfil no pueda verlo.",
   "rated": "Valoración: {{rating}}",
   "smart": "Inteligente",
+  "spoilersHidden": "Spoilers ocultos",
   "actions": {
     "fromStart": "Desde el principio",
     "playFromStart": "Reproducir desde el principio",

@@ -392,6 +392,7 @@ TEXT = {
     "seasons_numbered": 30649,
     "and_specials": 30650,
     "bitrate_unknown": 30651,
+    "spoilers_hidden": 30788,
     "any_hdr": 30657,
     "and": 30658,
     "downloading_percent": 30659,

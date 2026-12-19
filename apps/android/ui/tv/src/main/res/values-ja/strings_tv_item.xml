@@ -38,6 +38,7 @@
     <string name="tv_item_back">戻る</string>
     <string name="tv_item_retry">再試行</string>
     <string name="tv_item_part_of">%1$sに収録</string>
+    <string name="tv_item_spoilers_hidden">ネタバレ非表示</string>
 
     <string name="tv_item_created_by">クリエイター</string>
     <string name="tv_item_director">監督</string>

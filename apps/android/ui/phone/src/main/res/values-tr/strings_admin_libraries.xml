@@ -62,6 +62,11 @@
     <string name="admin_libraries_tmdb_collections_off_title">TMDB koleksiyonları kaldırılsın mı?</string>
     <string name="admin_libraries_tmdb_collections_off_message">Şu kütüphanedeki TMDB koleksiyonları, yaptığınız değişiklikler dahil kaldırılacak: %1$s</string>
     <string name="admin_libraries_tmdb_collections_off_confirm">Kaldır</string>
+    <string name="admin_libraries_spoilers">Spoiler’lar</string>
+    <string name="admin_libraries_spoilers_default">Ayarlar → Spoiler’lar bölümündeki gibi</string>
+    <string name="admin_libraries_spoilers_new">Yeni içerikleri gizle</string>
+    <string name="admin_libraries_spoilers_always">Tüm içerikleri gizle</string>
+    <string name="admin_libraries_spoilers_never">Yeni içerikleri gizleme</string>
     <string name="admin_libraries_phase_queued">Sırada</string>
     <string name="admin_libraries_phase_walking">Dosyalar bulunuyor</string>
     <string name="admin_libraries_phase_probing">Medya analiz ediliyor</string>

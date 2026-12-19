@@ -11,7 +11,8 @@
       "server": "Sunucu",
       "metadata": "Meta veriler",
       "transcoder": "Dönüştürücü",
-      "network": "Ağ"
+      "network": "Ağ",
+      "spoilers": "Spoiler’lar"
     }
   },
   "form": {
@@ -1131,5 +1132,37 @@
     "paired": "Eşleştirme tarihi: {{date}}",
     "forget": "Unut: {{device}}",
     "forgotten": "Unutuldu: {{device}}"
+  },
+  "spoilers": {
+    "title": "Spoiler’lar",
+    "description": "Başlıkları ve görselleri kimin kazandığını ele veren diziler için bölümlerin ve filmlerin konusunu gizler. Tüm uygulamalarda, Plex ve Jellyfin uygulamalarında da.",
+    "on": "Spoiler’ları gizle",
+    "onHint": "Kapalıyken her içerik olduğu gibi gösterilir. Aşağıdaki diziler ve filmler, yeniden açtığınızda kullanılmak üzere listede kalır.",
+    "new": {
+      "title": "Yeni içerikler",
+      "description": "Yeni olanları herkes izleme fırsatı bulana kadar gizler.",
+      "episodes": "Yeni bölümler",
+      "episodesHint": "Numarasıyla adlandırılır; açıklama, konuk oyuncular ve küçük resim olmadan.",
+      "movies": "Yeni filmler",
+      "moviesHint": "Açıklama, slogan ve küçük resim olmadan.",
+      "days": "Yeni sayılma süresi",
+      "daysHint": "Çıktıkları günden, çıkış tarihi yoksa eklendikleri günden itibaren. Yeni içerikleri gizleyen kütüphaneler de aynı şekilde sayar.",
+      "dayCount_one": "{{count}} gün",
+      "dayCount_other": "{{count}} gün"
+    },
+    "libraries": {
+      "title": "Kütüphaneler",
+      "description": "Her film veya dizi kütüphanesinin gizledikleri; Ayarlar → Kütüphaneler altındaki kendi ayarlarında olduğu gibi.",
+      "none": "Henüz film veya dizi kütüphanesi yok."
+    },
+    "titles": {
+      "title": "Diziler ve filmler",
+      "description": "Yeniden gösterene kadar gizli kalır. Bir dizinin bölümleri numarasıyla adlandırılır; açıklama, konuk oyuncular ve küçük resimler olmadan. Bir filmin açıklaması ve küçük resmi gösterilmez. Bir içeriğin ⋯ menüsündeki Spoiler’ları gizle de onu buraya ekler.",
+      "search": "Dizi veya film bul",
+      "searchPlaceholder": "Dizi veya film bul…",
+      "empty": "Henüz spoiler’larını gizleyen dizi veya film yok.",
+      "noMatch": "Eşleşen dizi veya film yok.",
+      "couldntLoad": "Diziler ve filmler yüklenemedi"
+    }
   }
 }

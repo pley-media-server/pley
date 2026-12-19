@@ -93,6 +93,8 @@ public record ItemSummary
     public string? ReleaseDate { get; init; }
     public string? ExtraType { get; init; }
     public MediaSummary? Media { get; init; }
+    /// <summary>A show whose spoilers are hidden, its seasons and episodes, or an episode or movie hidden while new: the server leaves out what would spoil it.</summary>
+    public bool SpoilersHidden { get; init; }
 }
 
 public sealed record ItemDetail : ItemSummary

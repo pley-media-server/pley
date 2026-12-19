@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use pley_base::{Cmd, DisplayList, Key, KeyEvent, Waker};
+use pley_base::{Cmd, DisplayList, Icon, Key, KeyEvent, Point, Rect, Waker};
 use pley_core::auth::{StoredTokens, TokenAnswerParsed, Tokens};
 use pley_core::{FakeDevice, Http, PlayerEngine, Store, Tasks};
 use pley_fixtures::{FixtureServer, JournalEntry, Options, ids};
@@ -161,6 +161,34 @@ impl TestApp {
     pub fn text_y(&self, text: &str) -> Option<f32> {
         self.list.cmds.iter().find_map(|c| match c {
             Cmd::Text { origin, layout, .. } if &*layout.text == text => Some(origin.y),
+            _ => None,
+        })
+    }
+
+    /// Where the last frame first drew `text`.
+    pub fn text_at(&self, text: &str) -> Option<Point> {
+        self.list.cmds.iter().find_map(|c| match c {
+            Cmd::Text { origin, layout, .. } if &*layout.text == text => Some(*origin),
+            _ => None,
+        })
+    }
+
+    /// The texts the last frame drew with their top at `y`, and where.
+    pub fn texts_on(&self, y: f32) -> Vec<(String, Point)> {
+        self.list
+            .cmds
+            .iter()
+            .filter_map(|c| match c {
+                Cmd::Text { origin, layout, .. } if origin.y == y => Some((layout.text.to_string(), *origin)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Where the last frame first drew `icon`.
+    pub fn icon_at(&self, icon: Icon) -> Option<Rect> {
+        self.list.cmds.iter().find_map(|c| match c {
+            Cmd::Icon { rect, icon: i, .. } if *i == icon => Some(*rect),
             _ => None,
         })
     }

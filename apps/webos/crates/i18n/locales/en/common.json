@@ -8,7 +8,8 @@
   "badges": {
     "live": "LIVE",
     "onNow": "ON NOW",
-    "new": "NEW"
+    "new": "NEW",
+    "spoilersHidden": "Spoilers hidden"
   },
   "keyboard": {
     "field": "text field",

@@ -8,7 +8,8 @@
   "badges": {
     "live": "라이브",
     "onNow": "지금 방송 중",
-    "new": "신규"
+    "new": "신규",
+    "spoilersHidden": "스포일러 숨김"
   },
   "keyboard": {
     "field": "텍스트 입력란",

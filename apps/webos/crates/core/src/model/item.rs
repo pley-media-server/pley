@@ -5,7 +5,7 @@ use std::ops::Deref;
 use pley_base::MarkGlyph;
 use serde::{Deserialize, Serialize};
 
-use super::{nd, wire_enum};
+use super::{is_false, nd, wire_enum};
 
 wire_enum! {
     /// What an item is (`kind` in apps/server/src/catalog.rs).
@@ -174,6 +174,11 @@ pub struct ItemSummary {
     pub extra_type: Option<ExtraType>,
     /// Only in library listings sorted by bitrate.
     pub media: Option<MediaSummary>,
+    /// The server hides what this title gives away: a show labeled `no-spoilers`, its seasons and
+    /// episodes (titled by number, with no synopsis or still), or an episode or movie new enough
+    /// for the spoiler settings. Left out when false.
+    #[serde(default, deserialize_with = "nd", skip_serializing_if = "is_false")]
+    pub spoilers_hidden: bool,
 }
 
 /// `GET /api/items/{id}`: an item with everything the server knows about it

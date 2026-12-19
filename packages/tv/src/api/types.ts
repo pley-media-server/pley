@@ -91,6 +91,8 @@ export interface ItemSummary {
   release_date?: string | null;
   extra_type?: string | null;
   media?: MediaSummary | null;
+  /** A show whose spoilers are hidden, its seasons and episodes, or an episode or movie hidden while new: the server leaves out what would spoil it. */
+  spoilers_hidden?: boolean;
 }
 
 export interface ItemDetail extends ItemSummary {

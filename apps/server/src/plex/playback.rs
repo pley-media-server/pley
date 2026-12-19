@@ -84,6 +84,16 @@ async fn visible_file(state: &AppState, user: &AuthUser, id: i64) -> PlexResult<
     Ok(file)
 }
 
+/// [`visible_file`], for its seek previews and chapter pictures: none for a
+/// title whose spoilers are hidden ([`catalog::spoiler_safe`]).
+async fn previews_file(state: &AppState, user: &AuthUser, id: i64) -> PlexResult<crate::catalog::FileRow> {
+    let file = visible_file(state, user, id).await?;
+    if catalog::spoiler_safe(&state.db, file.item_id).await? {
+        return Err(PlexError::NotFound);
+    }
+    Ok(file)
+}
+
 fn jpeg(bytes: Vec<u8>) -> Response {
     ([(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "private, max-age=86400")], bytes).into_response()
 }
@@ -94,7 +104,7 @@ pub async fn part_index(
     PlexUser(user): PlexUser,
     Path((id, _quality)): Path<(i64, String)>,
 ) -> PlexResult<Response> {
-    let file = visible_file(&state, &user, id).await?;
+    let file = previews_file(&state, &user, id).await?;
     let bytes = state.trickplay.bif(&file).await.map_err(PlexError::Internal)?.ok_or(PlexError::NotFound)?;
     Ok(([(header::CONTENT_TYPE, "application/octet-stream")], bytes).into_response())
 }
@@ -105,7 +115,7 @@ pub async fn part_index_frame(
     PlexUser(user): PlexUser,
     Path((id, _quality, offset)): Path<(i64, String, i64)>,
 ) -> PlexResult<Response> {
-    let file = visible_file(&state, &user, id).await?;
+    let file = previews_file(&state, &user, id).await?;
     let frame =
         state.trickplay.frame_at(&file, offset).await.map_err(PlexError::Internal)?.ok_or(PlexError::NotFound)?;
     Ok(jpeg(frame))
@@ -117,7 +127,7 @@ pub async fn chapter_image(
     PlexUser(user): PlexUser,
     Path((id, n)): Path<(i64, usize)>,
 ) -> PlexResult<Response> {
-    let file = visible_file(&state, &user, id).await?;
+    let file = previews_file(&state, &user, id).await?;
     let path =
         state.trickplay.chapter_image(&file, n).await.map_err(PlexError::Internal)?.ok_or(PlexError::NotFound)?;
     Ok(jpeg(tokio::fs::read(path).await.map_err(|e| PlexError::Internal(e.into()))?))

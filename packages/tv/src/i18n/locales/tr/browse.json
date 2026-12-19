@@ -3,6 +3,7 @@
   "notFoundHint": "Kaldırılmış olabilir ya da bu profil onu göremiyor.",
   "rated": "Puan: {{rating}}",
   "smart": "Akıllı",
+  "spoilersHidden": "Spoiler’lar gizli",
   "actions": {
     "fromStart": "Baştan",
     "playFromStart": "Baştan oynat",

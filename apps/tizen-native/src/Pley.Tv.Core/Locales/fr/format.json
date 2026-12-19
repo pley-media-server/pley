@@ -45,6 +45,7 @@
     "unwatched_many": "{{count}} non vus",
     "unwatched_other": "{{count}} non vus"
   },
+  "spoilersHidden": "Spoilers masqués",
   "relative": {
     "never": "jamais",
     "now": "maintenant",

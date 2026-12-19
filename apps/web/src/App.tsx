@@ -287,6 +287,14 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: "spoilers",
+                ...onDemand(
+                  () => import("@/pages/settings/SpoilersSettings"),
+                  (m) => m.SpoilersSettings,
+                  (prefetch) => [prefetch(queries.settings())],
+                ),
+              },
+              {
                 path: "server",
                 ...onDemand(
                   () => import("@/pages/settings/ServerSettings"),

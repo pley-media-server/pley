@@ -368,6 +368,20 @@ fn a_video_says_what_the_remote_may_do_and_obeys_it_on_its_own_session_reporting
 }
 
 #[test]
+fn a_title_whose_spoilers_are_hidden_asks_for_no_seek_previews_which_the_server_refuses() {
+    let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
+    w.start();
+    w.open();
+    assert!(w.fake.questions().iter().any(|q| q == "trickplay"));
+    let mut detail = item(file());
+    detail.summary.spoilers_hidden = true;
+    let mut w = World::new(Fake::new(detail, |_| info(|_| ())), |_| ());
+    w.start();
+    w.open();
+    assert!(w.fake.questions().iter().all(|q| q != "trickplay"), "{:?}", w.fake.questions());
+}
+
+#[test]
 fn an_episodes_next_from_the_remote_plays_the_next_and_its_last_says_nothing_on_the_tv() {
     let mut detail = item(file());
     detail.summary.kind = ItemKind::Episode;

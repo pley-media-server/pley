@@ -59,6 +59,11 @@
     <string name="admin_libraries_tmdb_collections_off_title">TMDBのコレクションを削除しますか？</string>
     <string name="admin_libraries_tmdb_collections_off_message">%1$sにあるTMDBのコレクションが、加えた変更も含めて削除されます。</string>
     <string name="admin_libraries_tmdb_collections_off_confirm">削除</string>
+    <string name="admin_libraries_spoilers">ネタバレ</string>
+    <string name="admin_libraries_spoilers_default">設定 → ネタバレと同じ</string>
+    <string name="admin_libraries_spoilers_new">新しい作品を隠す</string>
+    <string name="admin_libraries_spoilers_always">すべての作品を隠す</string>
+    <string name="admin_libraries_spoilers_never">新しい作品を隠さない</string>
     <string name="admin_libraries_phase_queued">待機中</string>
     <string name="admin_libraries_phase_walking">ファイルを検索中</string>
     <string name="admin_libraries_phase_probing">メディアを分析中</string>

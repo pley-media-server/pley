@@ -31,6 +31,7 @@
     "watched": "視聴済み",
     "unwatched_other": "未視聴{{count}}話"
   },
+  "spoilersHidden": "ネタバレ非表示",
   "relative": {
     "never": "なし",
     "now": "たった今",

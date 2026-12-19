@@ -596,6 +596,16 @@ async fn search_finds_movies_and_shows_by_their_summary_after_titles() {
     // their text puts no space after them.
     set("movie", "Hoist", None, "CIA는 요원을 보낸다.").await;
     assert_eq!(search("CIA 요원").await, ["Hoist"]);
+    // A movie whose spoilers are hidden isn't found by the summary it hides.
+    let label = |sql: &'static str| {
+        let app = &app;
+        async move {
+            sqlx::query(sql).execute(&app.state.db.write).await.unwrap();
+        }
+    };
+    label("INSERT INTO item_labels (item_id, label) SELECT id, 'no-spoilers' FROM items WHERE title = 'Hoist'").await;
+    assert_eq!(search("CIA 요원").await, none, "its spoilers are hidden");
+    label("DELETE FROM item_labels WHERE label = 'no-spoilers'").await;
 
     let movies: i64 = sqlx::query_scalar("SELECT id FROM libraries WHERE name = 'Movies'")
         .fetch_one(&app.state.db.read)

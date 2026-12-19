@@ -743,6 +743,7 @@ fn paint_tile(ui: &mut Ui, row: &RowModel, slot: &TileSlot) {
             .progress(t.text.progress)
             .unwatched(t.text.unwatched)
             .watched(t.text.watched)
+            .spoilers(t.text.spoilers)
             .paint(ui, slot),
         None => Tile::see_all(row.kind, t!("home.seeAll")).paint(ui, slot),
     }

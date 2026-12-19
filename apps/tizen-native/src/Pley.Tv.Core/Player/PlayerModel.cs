@@ -291,7 +291,8 @@ public sealed class PlayerModel : IDisposable
         });
         SetClock(durationMs: chosen?.DurationMs ?? detail.DurationMs ?? 0);
         PublishChoices();
-        LoadTrickplay(chosen);
+        // A title whose spoilers are hidden has none: the server refuses them.
+        LoadTrickplay(detail.SpoilersHidden ? null : chosen);
     }
 
     // ---------------------------------------------------------------- sessions

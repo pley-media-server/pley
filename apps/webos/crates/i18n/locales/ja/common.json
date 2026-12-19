@@ -8,7 +8,8 @@
   "badges": {
     "live": "ライブ",
     "onNow": "放送中",
-    "new": "初回"
+    "new": "初回",
+    "spoilersHidden": "ネタバレ非表示"
   },
   "keyboard": {
     "field": "テキスト欄",
