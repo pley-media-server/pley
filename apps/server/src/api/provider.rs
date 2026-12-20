@@ -190,8 +190,9 @@ fn field(value: &str, what: &str, max: usize) -> ApiResult<String> {
 
 /// `PUT /api/sign-in-provider {name, issuer, client_id, client_secret?,
 /// enabled}`: sets the provider up, once its issuer answers discovery as it
-/// should. Its issuer doesn't change while accounts are linked there: links
-/// are to that issuer's people.
+/// should (not to turn it off). Its issuer doesn't change while accounts are
+/// linked there: links are to that issuer's people; and a new issuer takes
+/// the client secret again.
 pub async fn save_provider(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
@@ -201,17 +202,27 @@ pub async fn save_provider(
     let issuer = provider::issuer(&body.issuer).map_err(AppError::bad_request)?;
     let client_id = field(&body.client_id, "client ID", MAX_FIELD)?;
     let current = state.providers.get().await;
+    let same_issuer = matches!(&current, Ok(Some(current)) if current.issuer == issuer);
     let client_secret = match body.client_secret {
         Some(secret) if secret.trim().is_empty() => None,
         Some(secret) => Some(field(&secret, "client secret", MAX_FIELD)?),
+        // The secret kept goes only to the issuer it was given for: another
+        // issuer's token endpoint would get it.
+        None if !same_issuer && matches!(&current, Ok(Some(current)) if current.client_secret.is_some()) => {
+            return Err(AppError::bad_request("enter the client secret again for the new issuer"));
+        }
         None => match &current {
             Ok(current) => current.as_ref().and_then(|c| c.client_secret.clone()),
             Err(_) => return Err(AppError::bad_request("enter the client secret again")),
         },
     };
-    state.providers.check(&issuer).await.map_err(|why| {
-        AppError::bad_request(format!("{issuer} doesn't answer as an OpenID Connect provider: {why}"))
-    })?;
+    // Turning a provider off, or keeping it off, doesn't need it to answer:
+    // one that broke can still be turned off.
+    if body.enabled || !same_issuer {
+        state.providers.check(&issuer).await.map_err(|why| {
+            AppError::bad_request(format!("{issuer} doesn't answer as an OpenID Connect provider: {why}"))
+        })?;
+    }
     let mut tx = state.db.write.begin().await?;
     let other_issuer: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_links WHERE issuer <> ?")
         .bind(&issuer)
@@ -725,7 +736,7 @@ pub async fn unlink(
     if !linked {
         return Err(AppError::not_found("this account isn't linked to the sign-in provider"));
     }
-    let ways = sign_in::ways_in(&mut tx, user.id).await?;
+    let ways = sign_in::ways_in(&mut tx, user.id, state.settings.get().tailscale_sign_in).await?;
     if ways.provider && ways.count() <= 1 {
         return Err(AppError::conflict(
             "the provider is the only way this account signs in: add a passkey first, or ask an administrator for a \

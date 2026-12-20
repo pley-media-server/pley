@@ -567,14 +567,23 @@ async fn only_administrators_set_the_provider_up_and_its_secret_never_comes_back
     confirm(&app, &bob, "test-pass-1").await;
     assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider=linked");
 
-    // Its issuer stays while accounts are linked there.
+    // Its issuer stays while accounts are linked there; and the secret kept
+    // never goes to another issuer: a new one takes it again.
     let elsewhere = Provider::start().await;
-    let moved = set_up(&app, &admin, &elsewhere, json!({})).await;
+    let unsaid = set_up(&app, &admin, &elsewhere, json!({})).await;
+    assert_eq!(unsaid.status, StatusCode::BAD_REQUEST, "{}", unsaid.text());
+    assert_eq!(elsewhere.token_requests(), 0);
+    let moved = set_up(&app, &admin, &elsewhere, json!({"client_secret": "another"})).await;
     assert_eq!(moved.status, StatusCode::CONFLICT, "{}", moved.text());
 
-    // Turned off: no button, no sign-in.
+    // Turned off: no button, no sign-in; and a provider that stopped
+    // answering can still be turned off.
+    provider.behave(|b| b.discovery = Some(Box::new(|d| d["issuer"] = json!("https://someone.else"))));
+    let broken = set_up(&app, &admin, &provider, json!({"name": "Renamed"})).await;
+    assert_eq!(broken.status, StatusCode::BAD_REQUEST, "{}", broken.text());
     let off = set_up(&app, &admin, &provider, json!({"enabled": false})).await;
-    assert_eq!(off.status, StatusCode::OK);
+    assert_eq!(off.status, StatusCode::OK, "{}", off.text());
+    provider.behave(|b| b.discovery = None);
     assert!(app.call(Method::GET, "/api/server", None, None, &[]).await.body["sign_in_provider"].is_null());
     assert_eq!(try_start(&app, json!({"purpose": "sign_in"})).await.status, StatusCode::NOT_FOUND);
     set_up(&app, &admin, &provider, json!({"enabled": true})).await;

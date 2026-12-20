@@ -266,7 +266,7 @@ pub async fn unlink(
     if !linked {
         return Err(AppError::not_found("this account isn't linked to Tailscale"));
     }
-    let ways = sign_in::ways_in(&mut tx, user.id).await?;
+    let ways = sign_in::ways_in(&mut tx, user.id, state.settings.get().tailscale_sign_in).await?;
     if ways.tailscale && ways.count() <= 1 {
         return Err(AppError::conflict(
             "Tailscale is the only way this account signs in: add a passkey first, or ask an administrator for a \

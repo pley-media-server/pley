@@ -435,3 +435,22 @@ async fn without_tailscaled_nothing_signs_in() {
     assert_eq!(status.body["reachable"], false);
     assert_eq!(status.body["socket"], "/nonexistent/tailscaled.sock");
 }
+
+#[tokio::test]
+async fn tailscale_is_a_way_in_only_while_on_and_never_an_administrators() {
+    let net = tailnet(true).await;
+    let (_, sam_id) = net.linked_sam().await;
+    let mut conn = net.app.state.db.write.acquire().await.unwrap();
+    assert_eq!(pley::sign_in::ways_in(&mut conn, sam_id, true).await.unwrap().count(), 2);
+    assert_eq!(pley::sign_in::ways_in(&mut conn, sam_id, false).await.unwrap().count(), 1);
+    drop(conn);
+    // Made an administrator from the command line, Sam's link goes, as it
+    // does when an administrator makes him one.
+    pley::reset_password(net.app.state.config.clone(), "sam", "another-pass-2", true).await.unwrap();
+    let links: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tailscale_links WHERE user_id = ?")
+        .bind(sam_id)
+        .fetch_one(&net.app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(links, 0);
+}

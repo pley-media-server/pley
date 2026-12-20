@@ -431,3 +431,39 @@ async fn an_administrator_resetting_two_step_takes_the_passkeys_of_an_account_wi
     assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::UNAUTHORIZED, "signed out");
     assert_eq!(sign_in(&app, &mut passkey).await.body["code"], "passkey_refused");
 }
+
+#[tokio::test]
+async fn the_last_passkey_stays_as_a_providers_second_step() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    at_address(&app, &admin).await;
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    let mut phone = Passkey::new();
+    add(&app, &bob, "test-pass-1", &mut phone).await;
+    // Bob signs in with the provider, not a password, and his passkey is
+    // his second step on a server that requires one.
+    sqlx::query("UPDATE users SET password_hash = '!provider' WHERE id = ?")
+        .bind(bob_id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO provider_links (user_id, issuer, subject, created_at) VALUES (?, 'https://id.example.com', 'bob', 0)",
+    )
+    .bind(bob_id)
+    .execute(&app.state.db.write)
+    .await
+    .unwrap();
+    app.turn_on_two_step(&admin, "secret-one").await;
+    let on = app.put("/api/settings", &admin, json!({"require_two_step": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
+
+    let answer = phone.assert(&options(&app).await, ORIGIN);
+    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&bob), Some(json!({"passkey": answer}))).await;
+    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
+    let id =
+        page(&app, Method::GET, "/api/me/passkeys", Some(&bob), None).await.body["passkeys"][0]["id"].as_i64().unwrap();
+    let kept = page(&app, Method::DELETE, &format!("/api/me/passkeys/{id}"), Some(&bob), None).await;
+    assert_eq!(kept.status, StatusCode::CONFLICT, "{}", kept.text());
+    assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::OK);
+}

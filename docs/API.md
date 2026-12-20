@@ -795,7 +795,10 @@ accepting an invitation with it.
   `client_secret` the secret kept stays; `""` removes it. The secret never
   comes back in an answer, and is kept sealed with a key derived from
   `secret.key`. The issuer doesn't change while accounts are linked to it
-  (`409`). `/api/server` names the provider (`sign_in_provider`) while it
+  (`409`), and a new issuer takes the client secret again (`400`), which
+  never goes to another issuer's token endpoint. Saving checks discovery,
+  except to turn the provider off, which works even when it stopped
+  answering. `/api/server` names the provider (`sign_in_provider`) while it
   is on, for the sign-in page's button, and, once a sign-in has read its
   discovery document, the origin of its sign-in page
   (`sign_in_provider_origin`): the desktop app shows that site, and no

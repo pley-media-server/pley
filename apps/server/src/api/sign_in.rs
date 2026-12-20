@@ -219,7 +219,7 @@ pub async fn add_passkey(
 /// out everywhere but here, as a new password does: whoever had it may have
 /// signed in with it. Not the last way the account signs in, nor, while the
 /// server requires two-step sign-in, the last second step of an account
-/// with a password and no authenticator app.
+/// with no authenticator app.
 pub async fn remove_passkey(
     State(state): State<AppState>,
     user: AuthUser,
@@ -237,14 +237,17 @@ pub async fn remove_passkey(
     if found.is_none() {
         return Err(AppError::not_found("no such passkey"));
     }
-    let ways = sign_in::ways_in(&mut tx, user.id).await?;
+    let ways = sign_in::ways_in(&mut tx, user.id, state.settings.get().tailscale_sign_in).await?;
     if ways.count() <= 1 {
         return Err(AppError::conflict(
             "this is the only way this account signs in: add another passkey first, or ask an administrator for a \
              password",
         ));
     }
-    if state.auth.two_step_required() && ways.password && !ways.app && ways.passkeys == 1 {
+    // A password, a provider and Tailscale are one factor each: without an
+    // authenticator app, the last passkey is the second step they need.
+    let one_factor = ways.password || ways.provider || ways.tailscale;
+    if state.auth.two_step_required() && one_factor && !ways.app && ways.passkeys == 1 {
         return Err(AppError::conflict(
             "this server requires two-step sign-in: set up an authenticator app before you remove your last passkey",
         ));

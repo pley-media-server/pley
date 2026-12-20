@@ -422,10 +422,12 @@ pub async fn update_user(
             // Administrators don't sign in with Tailscale (the link goes),
             // nor with a provider over plain HTTP: not when that leaves the
             // account no way in.
-            let before = crate::sign_in::ways_in(&mut tx, id).await?.count();
+            let before = crate::sign_in::ways_in(&mut tx, id, state.settings.get().tailscale_sign_in).await?.count();
             sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?;
             sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(id).execute(&mut *tx).await?;
-            if before > 0 && crate::sign_in::ways_in(&mut tx, id).await?.count() == 0 {
+            if before > 0
+                && crate::sign_in::ways_in(&mut tx, id, state.settings.get().tailscale_sign_in).await?.count() == 0
+            {
                 return Err(AppError::conflict(format!(
                     "{} signs in only in ways administrators can't (Tailscale, or a provider over plain HTTP): give \
                      them a password first",

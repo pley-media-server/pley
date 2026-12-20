@@ -173,7 +173,8 @@ pub struct WaysIn {
     /// sign in with it (an administrator's can't at a plain-HTTP one).
     pub provider: bool,
     /// Linked to someone on the server's tailnet, for an account that isn't
-    /// an administrator's (they can't sign in with Tailscale).
+    /// an administrator's (they can't sign in with Tailscale), while
+    /// Tailscale sign-in is on.
     pub tailscale: bool,
 }
 
@@ -186,8 +187,9 @@ impl WaysIn {
     }
 }
 
-/// How `user_id` signs in, read within `conn`'s transaction.
-pub async fn ways_in(conn: &mut sqlx::SqliteConnection, user_id: i64) -> sqlx::Result<WaysIn> {
+/// How `user_id` signs in, read within `conn`'s transaction. Tailscale
+/// counts only while Tailscale sign-in is on (`tailscale_on`).
+pub async fn ways_in(conn: &mut sqlx::SqliteConnection, user_id: i64, tailscale_on: bool) -> sqlx::Result<WaysIn> {
     sqlx::query_as(
         "SELECT password_hash NOT LIKE '!%' AS password,
                 EXISTS (SELECT 1 FROM two_step WHERE user_id = users.id) AS app,
@@ -195,9 +197,10 @@ pub async fn ways_in(conn: &mut sqlx::SqliteConnection, user_id: i64) -> sqlx::R
                 EXISTS (SELECT 1 FROM provider_links WHERE user_id = users.id)
                     AND NOT (is_admin AND EXISTS (SELECT 1 FROM sign_in_provider WHERE issuer LIKE 'http://%'))
                     AS provider,
-                NOT is_admin AND EXISTS (SELECT 1 FROM tailscale_links WHERE user_id = users.id) AS tailscale
+                ? AND NOT is_admin AND EXISTS (SELECT 1 FROM tailscale_links WHERE user_id = users.id) AS tailscale
          FROM users WHERE id = ?",
     )
+    .bind(tailscale_on)
     .bind(user_id)
     .fetch_one(conn)
     .await
