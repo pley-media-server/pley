@@ -536,7 +536,13 @@ other apps (`pley_ct_…`), never with a session's
   Unix, and never into a file with another hard link (elsewhere its file
   is checked not to be a link first), then moved to a name made new, so
   nothing that was there, a link included, is written through or
-  replaced. Pley deletes a recording's file only for an administrator,
+  replaced. Its work file is named for it and for a name made as it
+  starts, so a server sharing the folder never moves or deletes another's,
+  and a file of no recording there is left alone. The name it moves to is
+  kept, with its size, before it moves; a file found there after a stop
+  is taken for the recording only at that size, and a move that fails
+  lets the name go. A work file is copied to another disk only when it
+  is opened as no link and of no other hard link. Pley deletes a recording's file only for an administrator,
   for its age, or to make room, as the settings say, and only its own:
   a file below the folder it was written in, of the size it had and with
   the same checksum of its first and last 64 KiB; never one being played

@@ -263,7 +263,8 @@
       "roomTitle": "Yeni kayıtlara yer açılsın mı?",
       "roomMessage": "Kayıtlar ayarlanan en fazla alandan çok yer kaplıyor: bir sonraki kayıt başladığında, kimsenin saklamadığı ya da oynatmadığı en eski kayıtlar sığana kadar silinir.",
       "expireMessage_one": "Kimsenin saklamadığı {{count}} kayıt ({{size}}) bundan daha eski ve kaydettiğinizde silinecek. İstediklerinizi önce Kayıtlar’da saklayın.",
-      "expireMessage_other": "Kimsenin saklamadığı {{count}} kayıt ({{size}}) bundan daha eski ve kaydettiğinizde silinecek. İstediklerinizi önce Kayıtlar’da saklayın."
+      "expireMessage_other": "Kimsenin saklamadığı {{count}} kayıt ({{size}}) bundan daha eski ve kaydettiğinizde silinecek. İstediklerinizi önce Kayıtlar’da saklayın.",
+      "folderAway": "Bulunamadı: diski bağlı mı?"
     },
     "sources": {
       "couldntLoad": "Kaynaklar yüklenemedi",
@@ -510,7 +511,8 @@
       "expired": "Silindi: kayıtların saklandığı süreden daha eskiydi.",
       "made_room": "Yeni bir kayda yer açmak için silindi.",
       "removed": "Dosyası bir yönetici tarafından silindi.",
-      "not_moved": "Kaydedildi ama henüz kitaplığına taşınamadı: Pley yeniden deneyecek."
+      "not_moved": "Kaydedildi ama henüz kitaplığına taşınamadı: Pley yeniden deneyecek.",
+      "no_folder": "Klasörü bulunamadı: diski bağlı mı?"
     },
     "askedBy": "İsteyenler: {{names}}",
     "play": "Oynat",
@@ -561,7 +563,8 @@
       "disk_full": "Yeni kayıtlar başarısız oluyor: disk çok dolu.",
       "over_limit": "Yeni kayıtlar başarısız oluyor: kayıtlar kendilerine ayrılan alanın tamamını kaplıyor.",
       "no_library": "Yeni kayıtlar başarısız oluyor: onlar için bir kitaplık seçilmemiş.",
-      "not_moved": "Bir kayıt henüz kitaplığına taşınamadı."
+      "not_moved": "Bir kayıt henüz kitaplığına taşınamadı.",
+      "no_folder": "Yeni kayıtlar başarısız oluyor: klasörleri bulunamıyor. Diski bağlı mı, paylaşımı bağlanmış mı?"
     },
     "whyNot": {
       "off": "Kayıt kapalı.",

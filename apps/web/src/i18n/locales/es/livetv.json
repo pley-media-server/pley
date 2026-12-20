@@ -272,7 +272,8 @@
       "roomMessage": "Las grabaciones ocupan más que el espacio máximo elegido: cuando empiece la próxima, se eliminan las más antiguas que nadie conserva ni reproduce hasta que quepan.",
       "expireMessage_one": "{{count}} grabación que nadie conserva ({{size}}) es más antigua y se eliminará al guardar. Conserva antes las que quieras, en Grabaciones.",
       "expireMessage_many": "{{count}} de grabaciones que nadie conserva ({{size}}) son más antiguas y se eliminarán al guardar. Conserva antes las que quieras, en Grabaciones.",
-      "expireMessage_other": "{{count}} grabaciones que nadie conserva ({{size}}) son más antiguas y se eliminarán al guardar. Conserva antes las que quieras, en Grabaciones."
+      "expireMessage_other": "{{count}} grabaciones que nadie conserva ({{size}}) son más antiguas y se eliminarán al guardar. Conserva antes las que quieras, en Grabaciones.",
+      "folderAway": "No se encuentra: ¿está conectado su disco?"
     },
     "sources": {
       "couldntLoad": "No se pudieron cargar las fuentes",
@@ -541,7 +542,8 @@
       "expired": "Eliminada: era más antigua de lo que se conservan las grabaciones.",
       "made_room": "Eliminada para hacer espacio a una grabación nueva.",
       "removed": "Un administrador eliminó su archivo.",
-      "not_moved": "Grabada, pero aún no está en su biblioteca: Pley lo vuelve a intentar."
+      "not_moved": "Grabada, pero aún no está en su biblioteca: Pley lo vuelve a intentar.",
+      "no_folder": "No se encontró su carpeta: ¿está conectado su disco?"
     },
     "askedBy": "Pedida por {{names}}",
     "play": "Reproducir",
@@ -593,7 +595,8 @@
       "disk_full": "Las nuevas grabaciones fallan: su disco está demasiado lleno.",
       "over_limit": "Las nuevas grabaciones fallan: las grabaciones ocupan todo el espacio que tienen asignado.",
       "no_library": "Las nuevas grabaciones fallan: no hay ninguna biblioteca elegida para ellas.",
-      "not_moved": "Una grabación aún no se ha podido poner en su biblioteca."
+      "not_moved": "Una grabación aún no se ha podido poner en su biblioteca.",
+      "no_folder": "Las nuevas grabaciones fallan: no se encuentra su carpeta. ¿Está conectado su disco o montada su carpeta compartida?"
     },
     "whyNot": {
       "off": "La grabación está desactivada.",

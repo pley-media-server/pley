@@ -140,7 +140,7 @@ describe("LiveTvPage", () => {
         min_free_bytes: 10e9,
         keep_days: 30,
         make_room: true,
-        folders: [{ path: "/recordings/TV Shows", free_bytes: null, total_bytes: null, min_free_bytes: 10e9 }],
+        folders: [{ path: "/recordings/TV Shows", free_bytes: null, total_bytes: null, min_free_bytes: 10e9, found: true }],
       }),
       "PUT /api/live/recordings/1": (req) => recording(1, "Big Match", "done", { keep: (req.body as { keep: boolean }).keep }),
     });

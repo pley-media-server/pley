@@ -4841,7 +4841,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
 | DELETE | `/api/live/tuners/{channel}` | `admin` | `204`: stops pulling the channel, for everyone watching it, and the recordings of it ([Recordings](#recordings)) |
 | GET | `/api/live/recordings` | `play` | `?state=scheduled\|recording\|done\|failed\|deleted\|missing` → `LiveRecording[]`: the asker's (administrators: everyone's, and those nobody asks for any more), those to come first by start, then the rest newest first, 1,000 at most |
-| GET | `/api/live/recordings/space` | `admin` | `{ used_bytes, recordings, max_bytes, could_take_bytes, min_free_auto, min_free_bytes, keep_days, make_room, folders: { path, free_bytes, total_bytes, min_free_bytes }[] }`: what recordings done and under way take, the most they may (`null`: Automatic), what they could take now when that's automatic (what they take, and each disk's free space beyond what it keeps, each disk once; `null`: a disk doesn't say), whether free space is automatic, what a disk of no known size keeps free, and the space on each disk recordings go to now, with what it keeps free (`null`: the disk doesn't say) |
+| GET | `/api/live/recordings/space` | `admin` | `{ used_bytes, recordings, max_bytes, could_take_bytes, min_free_auto, min_free_bytes, keep_days, make_room, folders: { path, free_bytes, total_bytes, min_free_bytes, found }[] }`: what recordings done and under way take, the most they may (`null`: Automatic), what they could take now when that's automatic (what they take, and each disk's free space beyond what it keeps, each disk once; `null`: a disk doesn't say), whether free space is automatic, what a disk of no known size keeps free, and the space on each disk recordings go to now, with what it keeps free (`null`: the disk doesn't say) and whether the folder is there (`found: false`: its disk is away, and recordings fail `no_folder`) |
 | PUT | `/api/live/recordings/{id}` | `play` | `{ keep }` → `LiveRecording`: the asker keeps it, or lets it go; an administrator who didn't ask for it lets it go for everyone (`409 not_yours` to keep it) |
 | POST | `/api/live/recordings` | `play` | `{ channel_id, start?, now?, padding_before?, padding_after? }` → `201 LiveRecording`: records the guide's program on the channel starting at `start`, or on now with `now: true`; see Recordings |
 | DELETE | `/api/live/recordings/{id}` | `play` | `?file=` → `204`: cancels or stops it, or takes one done or failed off the asker's list; `file=true` deletes a done recording's file (administrators only) |
@@ -4881,6 +4881,7 @@ interface LiveRecording {
   state: "scheduled" | "recording" | "done" | "failed"
        | "deleted" | "missing";        // deleted: its file is gone (reason says why); missing: its file isn't where it was
   reason: "no_tuner" | "channel_gone" | "disk_full" | "over_limit" | "no_library" | "write_failed"
+        | "no_folder"                  // its folder isn't there (a disk away, a share not mounted)
         | "not_moved"                  // failed for now: recorded, but not yet put into its library
         | "interrupted" | "stopped" | "recording_off" // why it failed, or was cut short (done)
         | "expired" | "made_room" | "removed" | null; // why it was deleted
@@ -5194,8 +5195,11 @@ Without either, asking to record answers `409 no_recordings_library`.
   after it. Folders are made one at a time, none through a link, and the
   file never replaces one there (a name taken gets ` (2)`). Where a
   show's folder can't be written in (another app's), the file goes into
-  the library's folder itself. Its path is kept before it moves, so a
-  stop between finds it there, done. One that still can't be moved
+  the library's folder itself. Its path and size are kept before it
+  moves, so a stop between finds it there, done (only a file of that
+  size), and a move that fails lets the name go. A recording whose
+  folder isn't there fails (`no_folder`): Pley doesn't make it, lest it
+  write on the disk below a mount. One that still can't be moved
   stays in its work folder, failed (`not_moved`) and counted in the
   space recordings take, and is tried again every 10 minutes. Folders and
   files take the permissions of the folder they're made in, whatever the
@@ -5209,7 +5213,8 @@ Without either, asking to record answers `409 no_recordings_library`.
 - **Keeping, expiring.** With `recordings_keep_days`, recordings done
   are deleted that many days after they ended, unless one of those who
   asked for them keeps them (`PUT /api/live/recordings/{id}`), twenty
-  each time at most. The files are looked over every 10 minutes, and as
+  each time at most, passing over those that can't be deleted now. The
+  files are looked over every 10 minutes, and as
   soon as the settings change: a
   recording whose file is gone is `missing`, and `done` again when it's
   back (a folder that can't be read, a disk away, changes nothing). A

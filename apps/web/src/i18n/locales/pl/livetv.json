@@ -281,7 +281,8 @@
       "expireMessage_one": "{{count}} nagranie, którego nikt nie zachowuje ({{size}}), jest starsze i zostanie usunięte po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
       "expireMessage_few": "{{count}} nagrania, których nikt nie zachowuje ({{size}}), są starsze i zostaną usunięte po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
       "expireMessage_many": "{{count}} nagrań, których nikt nie zachowuje ({{size}}), jest starszych i zostanie usuniętych po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
-      "expireMessage_other": "{{count}} nagrania, których nikt nie zachowuje ({{size}}), jest starszych i zostanie usuniętych po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach."
+      "expireMessage_other": "{{count}} nagrania, których nikt nie zachowuje ({{size}}), jest starszych i zostanie usuniętych po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
+      "folderAway": "Nie znaleziono: czy dysk jest podłączony?"
     },
     "sources": {
       "couldntLoad": "Nie udało się wczytać źródeł",
@@ -572,7 +573,8 @@
       "expired": "Usunięte: było starsze, niż przechowuje się nagrania.",
       "made_room": "Usunięte, by zwolnić miejsce na nowe nagranie.",
       "removed": "Administrator usunął jego plik.",
-      "not_moved": "Nagrane, ale jeszcze nie trafiło do biblioteki: Pley spróbuje ponownie."
+      "not_moved": "Nagrane, ale jeszcze nie trafiło do biblioteki: Pley spróbuje ponownie.",
+      "no_folder": "Nie znaleziono jego folderu: czy dysk jest podłączony?"
     },
     "askedBy": "Zamówione przez: {{names}}",
     "play": "Odtwórz",
@@ -625,7 +627,8 @@
       "disk_full": "Nowe nagrania się nie udają: dysk jest zbyt pełny.",
       "over_limit": "Nowe nagrania się nie udają: nagrania zajmują już całe przydzielone im miejsce.",
       "no_library": "Nowe nagrania się nie udają: nie wybrano dla nich biblioteki.",
-      "not_moved": "Jednego nagrania nie udało się jeszcze przenieść do biblioteki."
+      "not_moved": "Jednego nagrania nie udało się jeszcze przenieść do biblioteki.",
+      "no_folder": "Nowe nagrania się nie udają: nie można znaleźć ich folderu. Czy dysk jest podłączony, a udział zamontowany?"
     },
     "whyNot": {
       "off": "Nagrywanie jest wyłączone.",

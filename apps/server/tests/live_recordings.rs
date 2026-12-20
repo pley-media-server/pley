@@ -741,7 +741,10 @@ async fn recording_is_off_until_an_administrator_turns_it_on() {
 
 #[tokio::test]
 async fn a_recordings_folder_is_checked_then_joins_its_library() {
-    let programs = vec![Prog { channel: "one", start: -5, stop: 10, title: "Now On", ..Prog::default() }];
+    let programs = vec![
+        Prog { channel: "one", start: -5, stop: 10, title: "Now On", ..Prog::default() },
+        Prog { channel: "two", start: -5, stop: 120, title: "Long On", ..Prog::default() },
+    ];
     let (d, _) = dvr(programs, 2).await;
     let d = &d;
     let check = |path: Value| {
@@ -794,6 +797,19 @@ async fn a_recordings_folder_is_checked_then_joins_its_library() {
     let file = file_of(d, id).await;
     assert!(file.starts_with(&shows), "{file:?}");
     wait_for(&d.app, &d.admin, 20, |l| find(l, id)["item_id"].is_i64()).await;
+
+    // Its disk away: recordings fail, saying so, and nothing is made where
+    // it was.
+    std::fs::rename(&folder, d.app.media.path().join("away")).unwrap();
+    let space = d.app.get("/api/live/recordings/space", &d.admin).await.body;
+    assert_eq!(space["folders"][0]["found"], false, "{space}");
+    assert_eq!(space["folders"][0]["free_bytes"], Value::Null, "{space}");
+    let body = json!({"channel_id": d.channels[1], "now": true, "padding_after": 0});
+    let asked = d.app.post("/api/live/recordings", &d.admin, body).await;
+    let id = asked.body["id"].as_i64().unwrap_or_else(|| panic!("{:?} {}", asked.status, asked.body));
+    let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, id) == "failed").await;
+    assert_eq!(find(&list, id)["reason"], "no_folder", "{list:#}");
+    assert!(!folder.exists(), "nothing is made where the disk was");
     d.recorder.cancel();
 }
 

@@ -263,7 +263,8 @@
       "roomTitle": "Platz für neue Aufnahmen schaffen?",
       "roomMessage": "Aufnahmen belegen mehr als den höchsten eingestellten Platz: Beginnt die nächste, werden die ältesten, die niemand behält oder abspielt, gelöscht, bis sie passen.",
       "expireMessage_one": "{{count}} Aufnahme, die niemand behält ({{size}}), ist älter und wird beim Speichern gelöscht. Behalte die gewünschten vorher unter Aufnahmen.",
-      "expireMessage_other": "{{count}} Aufnahmen, die niemand behält ({{size}}), sind älter und werden beim Speichern gelöscht. Behalte die gewünschten vorher unter Aufnahmen."
+      "expireMessage_other": "{{count}} Aufnahmen, die niemand behält ({{size}}), sind älter und werden beim Speichern gelöscht. Behalte die gewünschten vorher unter Aufnahmen.",
+      "folderAway": "Nicht gefunden: Ist der Datenträger angeschlossen?"
     },
     "sources": {
       "couldntLoad": "Die Quellen konnten nicht geladen werden",
@@ -510,7 +511,8 @@
       "expired": "Gelöscht: Sie war älter, als Aufnahmen behalten werden.",
       "made_room": "Gelöscht, um Platz für eine neue Aufnahme zu schaffen.",
       "removed": "Ein Administrator hat die Datei gelöscht.",
-      "not_moved": "Aufgenommen, aber noch nicht in ihre Mediathek gelegt: Pley versucht es erneut."
+      "not_moved": "Aufgenommen, aber noch nicht in ihre Mediathek gelegt: Pley versucht es erneut.",
+      "no_folder": "Sein Ordner wurde nicht gefunden: Ist der Datenträger angeschlossen?"
     },
     "askedBy": "Gewünscht von {{names}}",
     "play": "Abspielen",
@@ -561,7 +563,8 @@
       "disk_full": "Neue Aufnahmen schlagen fehl: Der Datenträger ist zu voll.",
       "over_limit": "Neue Aufnahmen schlagen fehl: Aufnahmen belegen bereits den ganzen ihnen zugeteilten Platz.",
       "no_library": "Neue Aufnahmen schlagen fehl: Für sie ist keine Mediathek gewählt.",
-      "not_moved": "Eine Aufnahme konnte noch nicht in ihre Mediathek gelegt werden."
+      "not_moved": "Eine Aufnahme konnte noch nicht in ihre Mediathek gelegt werden.",
+      "no_folder": "Neue Aufnahmen schlagen fehl: Ihr Ordner wird nicht gefunden. Ist der Datenträger angeschlossen oder die Freigabe eingebunden?"
     },
     "whyNot": {
       "off": "Aufnehmen ist ausgeschaltet.",

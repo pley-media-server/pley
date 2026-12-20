@@ -272,7 +272,8 @@
       "roomMessage": "Les enregistrements occupent plus que l’espace maximal choisi : au prochain enregistrement, les plus anciens que personne ne garde ni ne regarde sont supprimés jusqu’à ce qu’ils tiennent.",
       "expireMessage_one": "{{count}} enregistrement que personne ne garde ({{size}}) est plus ancien et sera supprimé dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements.",
       "expireMessage_many": "{{count}} d’enregistrements que personne ne garde ({{size}}) sont plus anciens et seront supprimés dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements.",
-      "expireMessage_other": "{{count}} enregistrements que personne ne garde ({{size}}) sont plus anciens et seront supprimés dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements."
+      "expireMessage_other": "{{count}} enregistrements que personne ne garde ({{size}}) sont plus anciens et seront supprimés dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements.",
+      "folderAway": "Introuvable : son disque est-il connecté ?"
     },
     "sources": {
       "couldntLoad": "Impossible de charger les sources",
@@ -541,7 +542,8 @@
       "expired": "Supprimé : il était plus ancien que la durée de conservation des enregistrements.",
       "made_room": "Supprimé pour faire de la place à un nouvel enregistrement.",
       "removed": "Son fichier a été supprimé par un administrateur.",
-      "not_moved": "Enregistré, mais pas encore placé dans sa bibliothèque : Pley réessaie."
+      "not_moved": "Enregistré, mais pas encore placé dans sa bibliothèque : Pley réessaie.",
+      "no_folder": "Son dossier est introuvable : son disque est-il connecté ?"
     },
     "askedBy": "Demandé par {{names}}",
     "play": "Lire",
@@ -593,7 +595,8 @@
       "disk_full": "Les nouveaux enregistrements échouent : leur disque est trop plein.",
       "over_limit": "Les nouveaux enregistrements échouent : les enregistrements occupent tout l’espace qui leur est accordé.",
       "no_library": "Les nouveaux enregistrements échouent : aucune bibliothèque n’est choisie pour eux.",
-      "not_moved": "Un enregistrement n’a pas encore pu être placé dans sa bibliothèque."
+      "not_moved": "Un enregistrement n’a pas encore pu être placé dans sa bibliothèque.",
+      "no_folder": "Les nouveaux enregistrements échouent : leur dossier est introuvable. Son disque est-il connecté, ou son partage monté ?"
     },
     "whyNot": {
       "off": "L’enregistrement est désactivé.",

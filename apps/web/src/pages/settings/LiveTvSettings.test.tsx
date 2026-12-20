@@ -126,7 +126,7 @@ describe("Live TV's recording options", () => {
         min_free_bytes: 10 * 2 ** 30,
         keep_days: 0,
         make_room: false,
-        folders: [{ path: "/media/TV", free_bytes: 400 * 2 ** 30, total_bytes: 1000 * 2 ** 30, min_free_bytes: 50 * 2 ** 30 }],
+        folders: [{ path: "/media/TV", free_bytes: 400 * 2 ** 30, total_bytes: 1000 * 2 ** 30, min_free_bytes: 50 * 2 ** 30, found: true }],
       }),
       "PUT /api/live/settings": (req) => req.body,
     });

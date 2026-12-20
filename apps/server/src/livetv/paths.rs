@@ -434,7 +434,10 @@ fn place_with(
                     let _ = std::fs::remove_file(&target);
                     return Err(err);
                 }
-                std::fs::remove_file(temp)?;
+                // Moved: a work file that can't be deleted now (open
+                // elsewhere) is the sweep's, which deletes it later. Failing
+                // here would move it again, and again.
+                let _ = std::fs::remove_file(temp);
             }
             Err(err) => {
                 let _ = std::fs::remove_file(&target);
@@ -453,7 +456,7 @@ fn copy_into(temp: &Path, dir: &Path, target: &Path) -> io::Result<()> {
     let copied = (|| {
         let mut to = OpenOptions::new().write(true).create_new(true).open(&part)?;
         same_access(&to, dir);
-        io::copy(&mut File::open(temp)?, &mut to)?;
+        io::copy(&mut open_own(temp)?, &mut to)?;
         to.sync_all()?;
         drop(to);
         std::fs::rename(&part, target)
@@ -462,6 +465,24 @@ fn copy_into(temp: &Path, dir: &Path, target: &Path) -> io::Result<()> {
         let _ = std::fs::remove_file(&part);
     }
     copied
+}
+
+/// Opens `path` to read, never through a link, and only a file of no
+/// other hard link: what was checked may have been swapped since.
+fn open_own(path: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW);
+    }
+    let file = options.open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || hard_linked(&meta) {
+        return Err(refused("the recording's file is a link or a folder"));
+    }
+    Ok(file)
 }
 
 /// Whether a rename failed for being across file systems (`EXDEV`, or

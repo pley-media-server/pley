@@ -141,6 +141,7 @@ export type RecordingReason =
   | "over_limit"
   | "no_library"
   | "write_failed"
+  | "no_folder"
   | "not_moved"
   | "interrupted"
   | "stopped"
@@ -329,8 +330,8 @@ export interface RecordingsSpace {
   min_free_bytes: number;
   keep_days: number;
   make_room: boolean;
-  /** Where recordings go now, and what each disk keeps free; free and total null when the disk can't say. */
-  folders: { path: string; free_bytes: number | null; total_bytes: number | null; min_free_bytes: number }[];
+  /** Where recordings go now, whether it's there (not: a disk away), and what each disk keeps free; free and total null when the disk can't say. */
+  folders: { path: string; free_bytes: number | null; total_bytes: number | null; min_free_bytes: number; found: boolean }[];
 }
 
 export type SourceKind = "m3u" | "xtream" | "hdhomerun";

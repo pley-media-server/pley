@@ -263,7 +263,8 @@
       "roomTitle": "Make room for new recordings?",
       "roomMessage": "Recordings take more than the most space set: when the next one starts, the oldest nobody keeps or is playing are deleted until they fit.",
       "expireMessage_one": "{{count}} recording nobody keeps ({{size}}) is older than this and is deleted once you save. Keep the ones you want first, under Recordings.",
-      "expireMessage_other": "{{count}} recordings nobody keeps ({{size}}) are older than this and are deleted once you save. Keep the ones you want first, under Recordings."
+      "expireMessage_other": "{{count}} recordings nobody keeps ({{size}}) are older than this and are deleted once you save. Keep the ones you want first, under Recordings.",
+      "folderAway": "Can’t be found: is its disk connected?"
     },
     "sources": {
       "couldntLoad": "Couldn't load the sources",
@@ -510,7 +511,8 @@
       "expired": "Deleted: it was older than recordings are kept.",
       "made_room": "Deleted to make room for a new recording.",
       "removed": "Its file was deleted by an administrator.",
-      "not_moved": "Recorded, but not yet put into its library: Pley tries again."
+      "not_moved": "Recorded, but not yet put into its library: Pley tries again.",
+      "no_folder": "Its folder couldn’t be found: is its disk connected?"
     },
     "askedBy": "Asked for by {{names}}",
     "play": "Play",
@@ -561,7 +563,8 @@
       "disk_full": "New recordings are failing: their disk is too full.",
       "over_limit": "New recordings are failing: recordings take the most space they’re given.",
       "no_library": "New recordings are failing: no library is chosen for them.",
-      "not_moved": "A recording couldn’t be put into its library yet."
+      "not_moved": "A recording couldn’t be put into its library yet.",
+      "no_folder": "New recordings are failing: their folder can’t be found. Is its disk connected, or its share mounted?"
     },
     "whyNot": {
       "off": "Recording is turned off.",

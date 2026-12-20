@@ -99,14 +99,20 @@ function Space() {
   const low = known.some((f) => f.free_bytes < f.min_free_bytes + 10 * 2 ** 30);
   const full = space.max_bytes != null && space.used_bytes >= space.max_bytes * 0.9;
   return (
-    <p className={cn("flex items-start gap-2 text-xs tabular-nums", low || full ? "text-warning" : "text-muted")}>
+    <p className={cn("flex items-start gap-2 text-xs tabular-nums", low || full || space.folders.some((f) => !f.found) ? "text-warning" : "text-muted")}>
       <HardDrive className="mt-px size-3.5 shrink-0" />
       <span>
         {[
           space.max_bytes
             ? t("settings.options.usedOf", { used: formatBytes(space.used_bytes), most: formatBytes(space.max_bytes) })
             : t("settings.options.used", { used: formatBytes(space.used_bytes) }),
-          space.folders.length ? (least != null ? t("settings.options.freeOnly", { free: formatBytes(least) }) : t("settings.options.freeUnknown")) : null,
+          space.folders.some((f) => !f.found)
+            ? t("settings.options.folderAway")
+            : space.folders.length
+              ? least != null
+                ? t("settings.options.freeOnly", { free: formatBytes(least) })
+                : t("settings.options.freeUnknown")
+              : null,
           space.keep_days ? t("recordings.keptDays", { count: space.keep_days }) : null,
         ]
           .filter(Boolean)
@@ -117,7 +123,7 @@ function Space() {
 }
 
 /** The reasons new recordings keep failing for until someone changes something. */
-const FAILING = ["disk_full", "over_limit", "no_library"] as const;
+const FAILING = ["disk_full", "over_limit", "no_library", "no_folder"] as const;
 
 /**
  * Says so when the last recording to end failed for want of room or a

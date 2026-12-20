@@ -95,6 +95,9 @@ pub mod reason {
     pub const DISK_FULL: &str = "disk_full";
     pub const NO_LIBRARY: &str = "no_library";
     pub const WRITE_FAILED: &str = "write_failed";
+    /// The folder it goes into isn't there: a disk away, a share not
+    /// mounted. Pley doesn't make it, lest it write on what's below.
+    pub const NO_FOLDER: &str = "no_folder";
     pub const INTERRUPTED: &str = "interrupted";
     pub const STOPPED: &str = "stopped";
     pub const RECORDING_OFF: &str = "recording_off";
@@ -1341,25 +1344,41 @@ impl LiveTv {
             changed.push(row.id);
         }
         // Past the days kept: deleted, unless kept or played; twenty at a
-        // time, so a clock set far ahead takes hours to, not one sweep.
+        // time, so a clock set far ahead takes hours to, not one sweep. Those
+        // that can't be deleted now (open elsewhere, a share away) are passed
+        // over, so they never hold up the rest.
         let settings = self.settings();
         if settings.recording_enabled && settings.recordings_keep_days > 0 {
             let before = now() - i64::from(settings.recordings_keep_days) * 86_400;
-            let old: Vec<RecordingRow> = sqlx::query_as(
-                "SELECT * FROM live_recordings r WHERE state = 'done' AND COALESCE(ended_at, stop) < ? AND NOT EXISTS \
-                 (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.keep AND NOT o.canceled) \
-                 ORDER BY COALESCE(ended_at, stop) LIMIT 20",
-            )
-            .bind(before)
-            .fetch_all(&self.db.read)
-            .await
-            .map_err(internal)?;
-            for row in old {
-                match self.delete_file_of(&row, reason::EXPIRED).await {
-                    Ok(true) => tracing::info!(recording = row.id, "a recording was deleted past the days kept"),
-                    Ok(false) => {}
-                    // Open elsewhere (Windows): tried again next time.
-                    Err(err) => tracing::warn!(recording = row.id, "an old recording wasn't deleted: {err:#}"),
+            let (mut deleted, mut after) = (0, (i64::MIN, 0_i64));
+            'pages: for _ in 0..ROOM_PAGES {
+                let old: Vec<RecordingRow> = sqlx::query_as(
+                    "SELECT * FROM live_recordings r WHERE state = 'done' AND COALESCE(ended_at, stop) < ? \
+                     AND (COALESCE(ended_at, stop), id) > (?, ?) AND NOT EXISTS \
+                     (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.keep AND NOT o.canceled) \
+                     ORDER BY COALESCE(ended_at, stop), id LIMIT 100",
+                )
+                .bind(before)
+                .bind(after.0)
+                .bind(after.1)
+                .fetch_all(&self.db.read)
+                .await
+                .map_err(internal)?;
+                let Some(last) = old.last() else { break };
+                after = (last.ended_at.unwrap_or(last.stop), last.id);
+                for row in old {
+                    match self.delete_file_of(&row, reason::EXPIRED).await {
+                        Ok(true) => {
+                            tracing::info!(recording = row.id, "a recording was deleted past the days kept");
+                            deleted += 1;
+                            if deleted >= 20 {
+                                break 'pages;
+                            }
+                        }
+                        Ok(false) => {}
+                        // Open elsewhere (Windows): tried again next time.
+                        Err(err) => tracing::warn!(recording = row.id, "an old recording wasn't deleted: {err:#}"),
+                    }
                 }
             }
         }
@@ -1471,9 +1490,21 @@ impl LiveTv {
                 self.fail(&row, reason::STOPPED).await
             };
         }
+        // Stopped as it was moved into its library: finished, not begun again.
+        if resumed && row.path.is_some() {
+            return self.finish(&row, Outcome { gap: true, ..Outcome::default() }).await;
+        }
         let Some((library_id, root)) = self.root_for(&row).await else {
             return self.fail(&row, reason::NO_LIBRARY).await;
         };
+        if !tokio::fs::metadata(&root).await.is_ok_and(|m| m.is_dir()) {
+            tracing::warn!(recording = id, "a recording's folder isn't there");
+            return if resumed {
+                self.finish(&row, cut_short(reason::NO_FOLDER)).await
+            } else {
+                self.fail(&row, reason::NO_FOLDER).await
+            };
+        }
         if let Err(why) = self.space_left(root.clone(), id).await {
             return if resumed { self.finish(&row, cut_short(why)).await } else { self.fail(&row, why).await };
         }
@@ -1776,16 +1807,20 @@ impl LiveTv {
             })
             .await
         };
+        // None: no file, or one that isn't its own (a link): nothing to move.
         let temp = match temp {
-            Ok(Some(temp)) => temp,
-            Ok(None) => paths::temp_of(&root, id, row.work_name.as_deref()),
+            Ok(temp) => temp,
             Err(err) => {
                 tracing::warn!(recording = id, "a recording's work folder isn't one: {err:#}");
                 return self.fail(row, reason::WRITE_FAILED).await;
             }
         };
-        let bytes =
-            tokio::fs::symlink_metadata(&temp).await.map(|m| if m.is_file() { m.len() } else { 0 }).unwrap_or(0);
+        let bytes = match &temp {
+            Some(temp) => {
+                tokio::fs::symlink_metadata(temp).await.map(|m| if m.is_file() { m.len() } else { 0 }).unwrap_or(0)
+            }
+            None => 0,
+        };
         // Where it was being moved to when the server stopped, or the
         // database couldn't be written: there, or an empty file left there.
         let chosen = row.path.as_deref().map(PathBuf::from);
@@ -1794,7 +1829,9 @@ impl LiveTv {
             None => None,
         };
         if bytes == 0 {
-            if let (Some(path), Some(size)) = (chosen, at_chosen.filter(|s| *s > 0)) {
+            // Only the file it moved: the size it had, said before it moved.
+            let moved = at_chosen.filter(|size| *size > 0 && i64::try_from(*size).ok() == row.file_size);
+            if let (Some(path), Some(size)) = (chosen, moved) {
                 tracing::info!(recording = id, "a recording moved before the server stopped is done");
                 let print = {
                     let path = path.clone();
@@ -1805,18 +1842,39 @@ impl LiveTv {
                 };
                 return self.done(row, library_id, path, size, print, &outcome).await;
             }
-            let _ = tokio::fs::remove_file(&temp).await;
+            if let Some(temp) = &temp {
+                let _ = tokio::fs::remove_file(temp).await;
+            }
             let why = match outcome.why {
                 Some(
                     why @ (reason::DISK_FULL
                     | reason::OVER_LIMIT
                     | reason::WRITE_FAILED
+                    | reason::NO_FOLDER
                     | reason::STOPPED
                     | reason::RECORDING_OFF),
                 ) => why,
                 _ => outcome.never.unwrap_or(reason::NO_TUNER),
             };
             return self.fail(row, why).await;
+        }
+        let Some(temp) = temp else { return };
+        // Copied whole to another disk before the server stopped, its work
+        // file not yet deleted: done there, not copied again.
+        if let Some(path) = &chosen
+            && at_chosen == Some(bytes)
+            && row.file_size == i64::try_from(bytes).ok()
+        {
+            tracing::info!(recording = id, "a recording copied before the server stopped is done");
+            let _ = tokio::fs::remove_file(&temp).await;
+            let print = {
+                let path = path.clone();
+                crate::util::blocking(move || Ok::<_, anyhow::Error>(crate::store::fingerprint(&path).ok()))
+                    .await
+                    .ok()
+                    .flatten()
+            };
+            return self.done(row, library_id, path.clone(), bytes, print, &outcome).await;
         }
         if let (Some(path), Some(0)) = (&chosen, at_chosen) {
             let _ = tokio::fs::remove_file(path).await;
@@ -1857,8 +1915,9 @@ impl LiveTv {
                 let path = paths::place(&temp, &root, &rel, |chosen| {
                     handle
                         .block_on(
-                            sqlx::query("UPDATE live_recordings SET path = ? WHERE id = ?")
+                            sqlx::query("UPDATE live_recordings SET path = ?, file_size = ? WHERE id = ?")
                                 .bind(chosen.to_string_lossy())
+                                .bind(i64::try_from(bytes).unwrap_or(i64::MAX))
                                 .bind(id)
                                 .execute(&db),
                         )
@@ -1878,6 +1937,12 @@ impl LiveTv {
                     recording = id,
                     "a recording couldn't be put into its library, and stays in its folder: {err:#}"
                 );
+                // The name it was to take is free again: another recording
+                // may take it, so it's no longer this one's.
+                let _ = sqlx::query("UPDATE live_recordings SET path = NULL, file_size = NULL WHERE id = ?")
+                    .bind(id)
+                    .execute(&self.db.write)
+                    .await;
                 return self.fail(row, reason::NOT_MOVED).await;
             }
         };
@@ -2069,6 +2134,9 @@ pub struct SpaceFolder {
     pub total_bytes: Option<u64>,
     /// What recordings leave free on its disk.
     pub min_free_bytes: u64,
+    /// The folder is there: not, when its disk is away or its share isn't
+    /// mounted, and recordings fail (`no_folder`).
+    pub found: bool,
 }
 
 /// A series to record, as apps get it.
@@ -2596,16 +2664,19 @@ impl LiveTv {
         let mut could_take = Some(used);
         let mut disks: Vec<PathBuf> = Vec::new();
         for root in roots {
-            let measured = {
+            // Folders are made as the settings are saved: one that isn't
+            // there is away, and the disk below it says nothing of it.
+            let found = tokio::fs::metadata(&root).await.is_ok_and(|m| m.is_dir());
+            let measured = if found {
                 let root = root.clone();
                 crate::util::blocking(move || {
-                    // Not made yet: the disk of the folder it goes in.
-                    let there = root.ancestors().find(|a| a.exists()).map(Path::to_path_buf).unwrap_or(root);
-                    let space = paths::disk_space(&there)?;
-                    Ok::<_, anyhow::Error>((there, space))
+                    let space = paths::disk_space(&root)?;
+                    Ok::<_, anyhow::Error>((root, space))
                 })
                 .await
                 .ok()
+            } else {
+                None
             };
             let total = measured.as_ref().map(|(_, (_, total))| *total).filter(|t| *t > 0);
             let min_free = settings.min_free_bytes(total);
@@ -2629,6 +2700,7 @@ impl LiveTv {
                 free_bytes: measured.as_ref().map(|(_, (free, _))| *free),
                 total_bytes: total,
                 min_free_bytes: min_free,
+                found,
             });
         }
         Ok(SpaceOut {

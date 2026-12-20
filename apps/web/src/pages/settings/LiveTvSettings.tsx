@@ -137,7 +137,8 @@ function OptionsForm({ part, saved }: { part: "options" | "recording"; saved: Li
   const [recheck, setRecheck] = useState(0);
   const [asking, setAsking] = useState<"expire" | "room" | null>(null);
   const recording = part === "recording";
-  const recordings = useRecordings(recording && saved.recording_enabled).data;
+  // Asked for even while recording is off: turning it on with "Delete after" deletes them too.
+  const recordings = useRecordings(recording).data;
   const space = useRecordingsSpace(recording).data;
   const expiring = recording ? expiringNow(form, saved, recordings) : null;
   const overNow =
@@ -631,9 +632,11 @@ function SpaceRow() {
           </div>
         ) : null}
         {space.folders.map((f) => (
-          <p key={f.path} className="tabular-nums">
+          <p key={f.path} className={cn("tabular-nums", !f.found && "text-warning")}>
             <span className="break-all font-mono">{f.path}</span> ·{" "}
-            {f.free_bytes != null
+            {!f.found
+              ? t("settings.options.folderAway")
+              : f.free_bytes != null
               ? f.total_bytes
                 ? t("settings.options.freeOf", { free: formatBytes(f.free_bytes), total: formatBytes(f.total_bytes) })
                 : t("settings.options.freeOnly", { free: formatBytes(f.free_bytes) })
