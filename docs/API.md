@@ -2755,11 +2755,12 @@ but for case and spaces, is written as that version's, so the two are
 copies of one cut. Scans keep an edition set so, through a file written
 again in place or moved where its fingerprint finds it; a file under a
 new name, or moved before it has a fingerprint, is a new version, and
-takes its name's edition. Defaults and picks of a version follow its new
-edition. When a version whose edition was set by hand is replaced by a
-file under another name, a default or a pick finds the replacement only
-if its name gives the same edition; with no version of that edition left,
-it falls back to Automatic rather than play another cut.
+takes its name's edition. Defaults and picks of a version, or of a file
+it replaced, follow its new edition. When a version whose edition was set
+by hand is replaced by a file under another name, a default or a pick
+finds the replacement only if its name gives the same edition; with no
+version of that edition left, it falls back to Automatic rather than play
+another cut.
 
 Where nothing names a version, each device plays the one that plays best
 there. The user's pick, else the default, chooses the cut and the device

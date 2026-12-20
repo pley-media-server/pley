@@ -247,6 +247,15 @@ async fn defaults_and_picks_follow_an_edited_edition_and_a_replacement_of_their_
         .unwrap();
     assert_eq!(w.default_and_pick(&w.admin).await.0, json!(theatrical));
 
+    // The copy edited, though the default still names the file it replaced:
+    // the default follows the copy to its new edition, and back.
+    w.edit(theatrical, json!("Extended")).await;
+    assert_eq!(w.default_and_pick(&w.admin).await.0, json!(theatrical));
+    assert_eq!(w.stored_choices().await.0.as_deref(), Some("Extended"));
+    w.edit(theatrical, json!(null)).await;
+    assert_eq!(w.default_and_pick(&w.admin).await.0, json!(theatrical));
+    assert_eq!(w.stored_choices().await.0.as_deref(), Some("Theatrical"));
+
     // Replaced again, by a copy its name gives no edition: it may be any
     // cut, so no version is the default and each device plays its best
     // (Automatic), rather than another cut.

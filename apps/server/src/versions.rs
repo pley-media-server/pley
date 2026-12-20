@@ -98,9 +98,11 @@ fn edition_key(edition: &str) -> String {
 /// each the edition its name gives back, `Some("")` none. An edition typed
 /// as another version's, but for case and spaces, takes its spelling, so
 /// that the two are one cut ([`best_for_device`]). The defaults and picks
-/// naming these files remember the new edition, in the same write, so that a
-/// replacement of a file is found by it. `Ok(false)`, and nothing written,
-/// when one of `file_ids` isn't the item's.
+/// that name these files now, by their ids or, for a file replaced since
+/// they were made, by its edition and height ([`Choice::find`]), name them
+/// by id with the new edition, in the same write, so that they still name
+/// them and a later replacement is found by it. `Ok(false)`, and nothing
+/// written, when one of `file_ids` isn't the item's.
 pub async fn set_edition(
     db: &Db,
     item_id: i64,
@@ -120,7 +122,9 @@ pub async fn set_edition(
     });
     let mut tx = db.write.begin().await?;
     for &file_id in file_ids {
-        let Some(file) = files.iter().find(|f| f.id == file_id) else { return Ok(false) };
+        if !files.iter().any(|f| f.id == file_id) {
+            return Ok(false);
+        }
         let changed = sqlx::query("UPDATE media_files SET edition = ? WHERE id = ? AND item_id = ?")
             .bind(&edition)
             .bind(file_id)
@@ -130,20 +134,43 @@ pub async fn set_edition(
         if changed.rows_affected() == 0 {
             return Ok(false);
         }
-        let now_edition = match edition.as_deref() {
-            None => file.parsed_edition(movie),
-            Some("") => None,
-            Some(set) => Some(set.to_owned()),
-        };
-        for table in ["version_defaults", "version_picks"] {
-            sqlx::query(sqlx::AssertSqlSafe(format!(
-                "UPDATE {table} SET edition = ? WHERE file_id = ? AND item_id = ?"
+    }
+    // Each choice is found among the files as they were, before the edit
+    // changes which edition finds them.
+    for (table, user) in [("version_defaults", "NULL"), ("version_picks", "user_id")] {
+        // The user, for a pick; the file, edition and height.
+        type Stored = (Option<i64>, i64, Option<String>, Option<i64>);
+        let rows: Vec<Stored> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT {user}, file_id, edition, height FROM {table} WHERE item_id = ?"
+        )))
+        .bind(item_id)
+        .fetch_all(&mut *tx)
+        .await?;
+        for (user_id, file_id, choice_edition, height) in rows {
+            let choice = Choice { file_id, edition: choice_edition, height };
+            let Some(file) = choice.find(&files, movie).and_then(|id| files.iter().find(|f| f.id == id)) else {
+                continue;
+            };
+            if !file_ids.contains(&file.id) {
+                continue;
+            }
+            let now_edition = match edition.as_deref() {
+                None => file.parsed_edition(movie),
+                Some("") => None,
+                Some(set) => Some(set.to_owned()),
+            };
+            let mut update = sqlx::query(sqlx::AssertSqlSafe(format!(
+                "UPDATE {table} SET file_id = ?, edition = ?, height = ? WHERE item_id = ?{}",
+                if user_id.is_some() { " AND user_id = ?" } else { "" }
             )))
-            .bind(&now_edition)
-            .bind(file_id)
-            .bind(item_id)
-            .execute(&mut *tx)
-            .await?;
+            .bind(file.id)
+            .bind(now_edition)
+            .bind(file.height)
+            .bind(item_id);
+            if let Some(user_id) = user_id {
+                update = update.bind(user_id);
+            }
+            update.execute(&mut *tx).await?;
         }
     }
     tx.commit().await?;
