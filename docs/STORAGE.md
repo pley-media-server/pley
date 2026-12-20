@@ -3,7 +3,12 @@
 What Pley keeps on disk, how to back it up, restore or move it, and how it
 is cleaned up. Everything lives in the data folder (`--data-dir`, see
 [CONFIGURATION.md](CONFIGURATION.md#options)). Your media and the artwork next to it
-are only read, never moved or changed.
+are only read, never moved or changed. The one exception is Live TV's
+recordings, once an administrator turns recording on: they are written
+into a library's first folder, or into a recordings folder of their own,
+and deleted for their age or to make room only as the settings say
+([API.md](API.md#recordings)). They are your media, not Pley's data: back
+them up with it, not with the data folder.
 
 ## The data folder
 

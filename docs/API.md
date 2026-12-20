@@ -4808,7 +4808,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/live` | `library` | `{ available, allowed, channels, sources, recent: Id[], can_record }`: whether to show Live TV (`allowed`: open to this account; `available`: and it has channels), the channel count, the sources set up (administrators; else 0), the 12 channels watched last, newest first, and `can_record`: this account may record and a library takes recordings ([Recordings](#recordings)) |
+| GET | `/api/live` | `library` | `{ available, allowed, channels, sources, recent: Id[], can_record, has_recordings }`: whether to show Live TV (`allowed`: open to this account; `available`: and it has channels), the channel count, the sources set up (administrators; else 0), the 12 channels watched last, newest first, `can_record`: recording is on, this account may record and a library takes recordings, and `has_recordings`: this account has recordings, recording on or not (administrators: anyone's) ([Recordings](#recordings)) |
 | GET | `/api/live/channels` | `library` | `LiveChannel[]`, the shown channels by number, each with what's on now and next |
 | GET | `/api/live/groups` | `library` | `{ total, favorites, recent, groups: LiveGroup[] }`: the groups in the order they first come in the lineup (a source with `sort_groups` has its own A to Z, in the places they take), and how many channels in all, marked and watched lately |
 | GET | `/api/live/browse` | `library` | `?category=all\|favorites\|recent\|group&group=&q=&offset=&limit=&around=` → `{ total, offset, channels: LiveChannel[] }`: a page (100 by default, 500 at most) of a category's channels matching `q` as search finds them (by name, slips too, a number's beginning, or the title of what's on), the closest first as in search (`recent` keeps the order they were watched); `around` gives the page with that channel in it |
@@ -4826,7 +4826,8 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | GET | `/api/live/media/{key}/{file}` | `public` (the key) | the same, for a session watched with `keyed_urls` |
 | DELETE | `/api/live/sessions/{session}` | `play` | `204`: stops watching; `404` when not yours (administrators: any) or already gone |
 | GET | `/api/live/settings` | `admin` | `LiveSettings` |
-| PUT | `/api/live/settings` | `admin` | `LiveSettings` → `LiveSettings`; `400` outside the ranges below, or when a recordings library isn't of its kind or its first folder can't be written in |
+| PUT | `/api/live/settings` | `admin` | `LiveSettings` → `LiveSettings`; `400` outside the ranges below, or when a recordings library isn't of its kind; `409 recordings_folder` when recordings can't be written where they would go, a library newly chosen or the recordings folder (checked as below) |
+| POST | `/api/live/settings/recordings/check` | `admin` | `{ path?, tv_library?, movie_library? }` → `{ folder: FolderCheck \| null, libraries: (FolderCheck & { library_id })[] }`: whether recordings can be written in `path` as the recordings folder for those libraries, or, without `path`, in each library's first folder ([Recordings](#recordings)) |
 | GET | `/api/live/sources` | `admin` | `LiveSource[]` |
 | POST | `/api/live/sources` | `admin` | `LiveSourceInput` → `201 LiveSource`; its channels and guide are read in the background |
 | POST | `/api/live/sources/test` | `admin` | `LiveSourceInput & { source_id? }` → `{ channels, groups, guide_url, account }` without saving; `source_id` lends a saved source's password |
@@ -4839,7 +4840,9 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | GET | `/api/live/lineup/groups` | `admin` | `(LiveGroup & { hidden, offline })[]`: every group, hidden and offline channels counted |
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
 | DELETE | `/api/live/tuners/{channel}` | `admin` | `204`: stops pulling the channel, for everyone watching it, and the recordings of it ([Recordings](#recordings)) |
-| GET | `/api/live/recordings` | `play` | `?state=scheduled\|recording\|done\|failed` → `LiveRecording[]`: the asker's (administrators: everyone's), those to come first by start, then the rest newest first, 1,000 at most |
+| GET | `/api/live/recordings` | `play` | `?state=scheduled\|recording\|done\|failed\|deleted\|missing` → `LiveRecording[]`: the asker's (administrators: everyone's, and those nobody asks for any more), those to come first by start, then the rest newest first, 1,000 at most |
+| GET | `/api/live/recordings/space` | `admin` | `{ used_bytes, recordings, max_bytes, min_free_bytes, keep_days, make_room, folders: { path, free_bytes, total_bytes }[] }`: what recordings done and under way take, the most they may (`null`: no limit), and the space on each disk recordings go to now (`null`: the disk doesn't say) |
+| PUT | `/api/live/recordings/{id}` | `play` | `{ keep }` → `LiveRecording`: the asker keeps it, or lets it go; an administrator who didn't ask for it lets it go for everyone (`409 not_yours` to keep it) |
 | POST | `/api/live/recordings` | `play` | `{ channel_id, start?, now?, padding_before?, padding_after? }` → `201 LiveRecording`: records the guide's program on the channel starting at `start`, or on now with `now: true`; see Recordings |
 | DELETE | `/api/live/recordings/{id}` | `play` | `?file=` → `204`: cancels or stops it, or takes one done or failed off the asker's list; `file=true` deletes a done recording's file (administrators only) |
 | GET | `/api/live/rules` | `play` | `LiveRecordingRule[]`: the asker's series |
@@ -4875,15 +4878,28 @@ interface LiveRecording {
   season: number | null; episode: number | null;
   start: number; stop: number;          // the program's, as the guide had it
   padding_before: number; padding_after: number; // seconds recorded before and after it
-  state: "scheduled" | "recording" | "done" | "failed";
-  reason: "no_tuner" | "channel_gone" | "disk_full" | "no_library" | "write_failed"
-        | "interrupted" | "stopped" | null; // why it failed, or was cut short (done)
+  state: "scheduled" | "recording" | "done" | "failed"
+       | "deleted" | "missing";        // deleted: its file is gone (reason says why); missing: its file isn't where it was
+  reason: "no_tuner" | "channel_gone" | "disk_full" | "over_limit" | "no_library" | "write_failed"
+        | "interrupted" | "stopped" | "recording_off" // why it failed, or was cut short (done)
+        | "expired" | "made_room" | "removed" | null; // why it was deleted
   conflict: boolean;                   // the connections are taken by recordings before it
   bytes: number;                       // its file's size, once done
   item_id: Id | null;                  // the library's item, once scanned
   mine: boolean;                       // the asker asked for it
   series: boolean;                     // one of the asker's series did
-  owners?: { user_id: Id; username: string; series: boolean }[]; // administrators only
+  keep: boolean;                       // the asker keeps it: it isn't deleted for its age or for room
+  expires_at: number | null;           // when it is deleted for its age, unless someone keeps it
+  owners?: { user_id: Id; username: string; series: boolean; keep: boolean }[]; // administrators only
+}
+interface FolderCheck {
+  path: string; exists: boolean;
+  will_create: boolean;                // not there yet: made when saved
+  writable: boolean;
+  free_bytes: number | null; total_bytes: number | null;
+  problem: "not_absolute" | "too_long" | "missing" | "not_a_folder" | "system_folder" | "in_data_folder"
+         | "not_mounted" | "other_library" | "link" | "read_only" | "denied" | "no_space" | "write_failed" | null;
+  hint: "docker" | "unraid" | "systemd" | "synology" | "windows" | null; // how the server runs, for a problem its setup decides
 }
 interface LiveRecordingRule {
   id: Id; title: string;
@@ -4926,9 +4942,14 @@ interface LiveSettings {                // defaults in /* */
   guide_days: number;                  // /* 7 */ days of guide kept ahead, 1-14
   hide_offline: boolean;               // /* true */ channels that don't play, and divider rows, left out
   recording: "everyone" | "home" | "admins"; /* "admins" */ // who may record, of those who may watch (administrators always)
+  recording_enabled: boolean;          // /* false */ recording is on (a beta)
   recordings_tv_library: Id | null;    // /* null */ a TV library: recordings go into its first folder
   recordings_movie_library: Id | null; // /* null */ a movie library: films go into its first folder (without a TV library, everything)
+  recordings_folder: string | null;    // /* null */ recordings go into its "TV Shows" and "Movies" instead, which join those libraries
   recordings_min_free_gb: number;      // /* 10 */ a recording doesn't start, and stops, with less free on its disk, 0-100000 (Recordings)
+  recordings_max_gb: number;           // /* 0 */ the most recordings take, 0-1000000; 0: no limit (GB here are 1,024³ bytes, as apps show sizes)
+  recordings_keep_days: number;        // /* 0 */ recordings nobody keeps are deleted this many days after, 0-3650; 0: never
+  recordings_make_room: boolean;       // /* false */ the oldest recordings nobody keeps are deleted when space runs short
 }
 interface LiveLineupChannel {          // a channel as administrators see it
   id: Id; source_id: Id; source_name: string;
@@ -5066,11 +5087,41 @@ interface LiveTuner {                  // a connection in use
 ### Recordings
 
 Live TV records programs from the guide into a library, as a DVR does.
+Recording is a beta, off until an administrator turns it on
+(`recording_enabled`): while it's off, asking to record or to add or
+change a series answers `403 recording_off`, nothing is planned or
+started, and recordings under way stop (`recording_off`) and go into the
+library with what they had. Recordings already made stay, listed and
+played as before.
+
 An administrator chooses the libraries in `LiveSettings`: episodes and
 everything else go into the first folder of `recordings_tv_library`, and
 programs the guide calls a movie or a film into the first folder of
 `recordings_movie_library` (into it alone when no TV library is chosen).
 Without either, asking to record answers `409 no_recordings_library`.
+
+- **A recordings folder.** With `recordings_folder`, recordings go into
+  its `TV Shows` and `Movies` folders instead, made when the settings are
+  saved and added to the chosen libraries' folders (unless one of them
+  holds it already), which are then scanned. A library keeps that folder
+  while recordings go there: changing its folders without it answers
+  `409 recordings_folder`. Deleting a library takes it off the settings.
+  Changing the recordings folder later doesn't move what was recorded:
+  each recording keeps the folder it began in.
+- **Where recordings can be written.** Where recordings would go is
+  checked when it changes, and by
+  `POST /api/live/settings/recordings/check`. A path that isn't absolute
+  or is over 1,024 bytes, a system folder or a file system's root, Pley's
+  data folder or transcoder folder (or one inside or above either, told
+  by the file's identity, so a link doesn't hide it), a folder in a
+  container that isn't on a mount, and recordings' folders inside or
+  above another library's folder are refused before anything is written.
+  Then a small file is written, made safe on disk and deleted in the
+  folder recordings use while they record, which goes again if the check
+  made it. A folder not there yet is made when saved, when its parent
+  takes files; a library's folder that isn't there (its disk away) is
+  refused instead. `hint` says how the server runs (Docker, Unraid,
+  systemd, Synology, Windows) when it can't write there.
 
 - **Who may record.** Administrators always; others who may watch, as
   `recording` says (`everyone`, `home` or `admins`, the default). Asking to
@@ -5111,8 +5162,13 @@ Without either, asking to record answers `409 no_recordings_library`.
   restart of the server, or a start a minute late or more (it waited for
   a connection, or the server was stopped) marks it `interrupted`. When
   the server restarts during a recording, it records the rest into the
-  same file. A recording doesn't start, or stops, when its disk has less
-  free space than `recordings_min_free_gb` (`disk_full`). An
+  same file. Before it starts, and every minute as it records, a
+  recording needs room for what it writes in the next five minutes (at
+  its own rate; 8 GB an hour before it has one): its disk keeps
+  `recordings_min_free_gb` free (`disk_full`), and recordings stay within
+  `recordings_max_gb` (`over_limit`). A disk that doesn't say its free
+  space is written on (within the most recordings take); one that fills
+  says `disk_full`, and what was recorded is kept. An
   administrator stopping its connection
   (`DELETE /api/live/tuners/{channel}`), or every owner canceling it,
   stops it (`stopped`); what it had is kept. A recording is held only for
@@ -5126,21 +5182,44 @@ Without either, asking to record answers `409 no_recordings_library`.
   a film; then that folder is scanned. Names from the guide are made safe
   for every file system: no `/ \ : * ? " < > |` or control characters, no
   dot first, Windows' reserved names (`CON`, `COM1`…) changed, 120 bytes a
-  folder and 255 the file's name at most. Folders are made one at a time,
-  none through a link, and the file never replaces one there (a name
-  taken gets ` (2)`). A recording that got nothing failed (`no_tuner`,
+  folder and 140 the file's name at most (an encrypted Synology share
+  takes 143), and a folder scans leave out (`Sample`, `@eaDir`…) gets `_`
+  after it. Folders are made one at a time, none through a link, and the
+  file never replaces one there (a name taken gets ` (2)`). Folders and
+  files take the permissions of the folder they're made in, whatever the
+  server's umask, so other apps reading the library read them too. A recording that got nothing failed (`no_tuner`,
   `channel_gone`).
-- **Limits.** 200 recordings to come per account and 2,000 in all
-  (`409 too_many_recordings`); 500 series per account
+- **Making room.** With `recordings_make_room`, a recording short of
+  room deletes recordings done to make it, the oldest first, five at a
+  time at most before it looks again: never one someone keeps, plays or
+  is recording, and for free space only those on the same disk.
+- **Keeping, expiring.** With `recordings_keep_days`, recordings done
+  are deleted that many days after they ended, unless one of those who
+  asked for them keeps them (`PUT /api/live/recordings/{id}`). The files
+  are looked over every 10 minutes, and as soon as the settings change: a
+  recording whose file is gone is `missing`, and `done` again when it's
+  back (a folder that can't be read, a disk away, changes nothing). Files
+  a recording left in the folder it records in are put into the library
+  once, and files there no recording has are deleted after a day.
+- **Limits.** 200 recordings to come per account
+  (`409 too_many_recordings`) and 2,000 in all
+  (`409 too_many_scheduled`); 500 series per account
   (`409 too_many_series`); a series' title has 300 characters at most.
-  Canceled and failed recordings are forgotten 30 days after.
+  Canceled, failed and deleted recordings are forgotten 30 days after.
+  A recording done that nobody asks for any more stays, for
+  administrators, until its file is deleted.
 - **Deleting.** `DELETE /api/live/recordings/{id}` cancels the asker's
   part: the recording goes on for anyone else who asked for it. An
   administrator who didn't ask for it cancels it for everyone. Only an
-  administrator deletes a recording's file (`?file=true`), and only below
-  its library's folder; the library is scanned there after. A recording
-  without a file answers `409 no_file`, and a file that couldn't be
-  deleted `409 not_deleted` (the recording stays).
+  administrator deletes a recording's file (`?file=true`); the recording
+  stays, `deleted` (`removed`), so its series doesn't record it again,
+  and the library is scanned there after. A recording without a file
+  answers `409 no_file`, one being played `409 playing`, and a file that
+  couldn't be deleted `409 not_deleted`. Pley deletes only its own
+  recording's file, for an administrator, its age or room alike: below
+  the folder it was written in, a file, of the size it had and with the
+  same checksum of its first and last 64 KiB. Anything else in its place
+  is left, and the recording is `missing`.
 
 ## Users *(admin)*
 

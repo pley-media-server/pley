@@ -519,8 +519,15 @@ other apps (`pley_ct_…`), never with a session's
   The transcoder opens it by its name, so a link swapped in at that moment
   could still be read, but only as video, audio or subtitles, the only
   formats its FFmpeg opens: never a database or a key.
-- Live TV writes recordings into a library's folder, the only place Pley
-  writes in a library. Their names come from the guide and are made safe
+- Live TV writes recordings into a library's folder, or into a
+  recordings folder an administrator chooses, which joins the library:
+  the only places Pley writes in a library. Recording is off until an
+  administrator turns it on. A recordings folder is refused, before
+  anything is written there, when it is a system folder, Pley's data or
+  transcoder folder (or inside or above one, told by the file's identity
+  so a link doesn't hide it), inside or above another library's folder,
+  or, in a container, on no mount. Checking a folder is for
+  administrators only, through Pley's own apps. Their names come from the guide and are made safe
   first: no path separators, `..`, control characters or characters a
   file system refuses, no dot first, Windows' reserved names changed, and
   bounded in bytes. Their folders are made one at a time below the
@@ -529,11 +536,14 @@ other apps (`pley_ct_…`), never with a session's
   Unix, and never into a file with another hard link (elsewhere its file
   is checked not to be a link first), then moved to a name made new, so
   nothing that was there, a link included, is written through or
-  replaced. Only administrators delete a recording's file, and only one
-  inside its library's folder. A recording stops when its disk has less
-  free space than the settings keep, holds a tuner only for owners who
-  may still record, and each account has at most 200 recordings to come
-  and 500 series.
+  replaced. Pley deletes a recording's file only for an administrator,
+  for its age, or to make room, as the settings say, and only its own:
+  a file below the folder it was written in, of the size it had and with
+  the same checksum of its first and last 64 KiB; never one being played
+  or that someone keeps. A recording stops when its disk has less free
+  space, or recordings take more, than the settings let them, holds a
+  tuner only for owners who may still record, and each account has at
+  most 200 recordings to come and 500 series.
 - The data folder (database, backups, log, settings) is kept to Pley's
   account: mode 0700 on Unix. On Windows, a folder every account could use
   (one on `D:\`, say) is limited to Pley's account, SYSTEM and the

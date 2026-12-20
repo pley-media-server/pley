@@ -9,6 +9,7 @@
 //! Logos and program pictures come through the server too: the web app
 //! loads nothing from elsewhere.
 
+pub mod folder;
 pub mod hdhomerun;
 pub mod m3u;
 pub mod paths;
@@ -789,7 +790,7 @@ impl LiveTv {
         transcoder: Arc<Transcoder>,
         cache_dir: PathBuf,
         silicondust: Option<String>,
-        scanner: Arc<crate::library::scanner::Scanner>,
+        recorder: recordings::Recorder,
     ) -> anyhow::Result<Arc<Self>> {
         let stored: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = ?")
             .bind(SETTINGS_KEY)
@@ -835,7 +836,7 @@ impl LiveTv {
             generation: AtomicU64::new(0),
             logos_ahead: Mutex::default(),
             airing: Mutex::default(),
-            recorder: recordings::Recorder::new(scanner),
+            recorder,
         });
         // Whether channels played, as the tuners find out (until Live TV goes).
         let weak = Arc::downgrade(&live);
@@ -861,9 +862,15 @@ impl LiveTv {
         self.settings.read().clone()
     }
 
-    pub async fn save_settings(&self, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
+    pub async fn save_settings(&self, mut settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
+        settings.recordings_folder = settings.recordings_folder.map(|f| f.trim().to_owned()).filter(|f| !f.is_empty());
         settings.check()?;
         self.check_recordings_libraries(&settings, &self.settings()).await?;
+        self.store_settings(settings).await
+    }
+
+    /// Keeps `settings`, checked already, and goes by them.
+    pub(crate) async fn store_settings(&self, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
         let json = serde_json::to_string(&settings).map_err(|e| AppError::Internal(e.into()))?;
         sqlx::query(
             "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -876,11 +883,11 @@ impl LiveTv {
         let settings = Arc::new(settings);
         *self.settings.write() = settings.clone();
         self.changed();
+        self.settings_changed();
         self.recordings_changed();
         Ok(settings)
     }
 
-    /// Whether `user` may watch Live TV.
     /// Whether `user` may watch Live TV: administrators always (whatever
     /// signed them in), the people let in or kept out by name as they were,
     /// and the rest as `access` says.

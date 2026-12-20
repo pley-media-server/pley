@@ -22,7 +22,7 @@
 //!   the rest into the same file, and one whose time has is finished as it is.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -36,7 +36,7 @@ use tokio_util::task::TaskTracker;
 
 use super::plan::{self, Change, State};
 use super::tuner::{RecordAs, Tune};
-use super::{Access, ChannelRow, LiveSettings, LiveTv, SourceOf, paths};
+use super::{Access, ChannelRow, LiveSettings, LiveTv, SourceOf, folder, paths};
 use crate::auth::AuthUser;
 use crate::error::AppError;
 use crate::events::ServerEvent;
@@ -62,8 +62,23 @@ const SPACE_EVERY: Duration = Duration::from_secs(60);
 /// (or one that stopped answering) has what comes past it dropped, which
 /// is said, rather than hold the recording up.
 const WRITER_BYTES: usize = 64 << 20;
-/// Recordings canceled or failed are kept this long.
+/// A gigabyte of the settings, as the apps show sizes: 1,024³ bytes.
+const GB: u64 = 1 << 30;
+/// Recordings canceled, failed or deleted are listed this long.
 const KEPT: i64 = 30 * 86_400;
+/// Recordings' files are looked over this often: gone, back, expired, or
+/// left in a work folder.
+const SWEEP_EVERY: Duration = Duration::from_secs(600);
+/// A file left in a work folder by no recording goes after this long.
+const ORPHAN_AFTER: Duration = Duration::from_secs(86_400);
+/// Recordings deleted at most at once to make room, then the space is
+/// looked at again.
+const ROOM_AT_ONCE: usize = 5;
+/// Room made ahead: what a recording writes in this long at its rate.
+const ROOM_AHEAD: u64 = 300;
+/// The rate a recording is taken to write before its own is known: an
+/// HDHomeRun's ATSC channel, 19.4 Mb/s, is about 8 GB an hour.
+const RATE_GUESS: u64 = 8_000_000_000 / 3600;
 /// Padding, in seconds, at most and by default.
 pub const MAX_PADDING: i64 = 3600;
 pub const PADDING_BEFORE: i64 = 60;
@@ -79,10 +94,26 @@ pub mod reason {
     pub const INTERRUPTED: &str = "interrupted";
     pub const STOPPED: &str = "stopped";
     pub const RECORDING_OFF: &str = "recording_off";
+    /// Deleted: past the days recordings are kept.
+    pub const EXPIRED: &str = "expired";
+    /// Deleted: a recording needed its room.
+    pub const MADE_ROOM: &str = "made_room";
+    /// Deleted by an administrator.
+    pub const REMOVED: &str = "removed";
+    /// Recordings take the most space the settings let them.
+    pub const OVER_LIMIT: &str = "over_limit";
 }
 
 pub struct Recorder {
     scanner: Arc<Scanner>,
+    /// What is played now: a recording played isn't deleted.
+    sessions: Arc<crate::playback::Sessions>,
+    /// When the files were last looked over.
+    swept: Mutex<Option<Instant>>,
+    /// Recordings left in a work folder whose move was tried again once.
+    salvaged: Mutex<HashSet<i64>>,
+    /// Pley's own folders, never a recordings folder ([`super::folder`]).
+    protected: Vec<PathBuf>,
     /// Makes the plan again now.
     poke: Notify,
     /// The recordings whose task runs, by id.
@@ -120,9 +151,13 @@ impl Running {
 }
 
 impl Recorder {
-    pub fn new(scanner: Arc<Scanner>) -> Self {
+    pub fn new(scanner: Arc<Scanner>, protected: Vec<PathBuf>, sessions: Arc<crate::playback::Sessions>) -> Self {
         Self {
             scanner,
+            sessions,
+            swept: Mutex::default(),
+            salvaged: Mutex::default(),
+            protected,
             poke: Notify::new(),
             running: Mutex::default(),
             tasks: TaskTracker::new(),
@@ -201,6 +236,8 @@ pub struct OwnerRow {
     pub rule_id: Option<i64>,
     pub canceled: bool,
     pub created_at: i64,
+    /// They keep it: it isn't deleted for its age or for room.
+    pub keep: bool,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -290,6 +327,13 @@ impl LiveTv {
                 } else if let Err(err) = this.while_off().await {
                     tracing::warn!("stopping Live TV recordings failed: {err}");
                 }
+                let due = this.recorder.swept.lock().is_none_or(|at| at.elapsed() >= SWEEP_EVERY);
+                if due {
+                    *this.recorder.swept.lock() = Some(Instant::now());
+                    if let Err(err) = this.sweep().await {
+                        tracing::warn!("looking over Live TV recordings' files failed: {err}");
+                    }
+                }
                 tokio::select! {
                     () = stopping.cancelled() => break,
                     () = this.recorder.poke.notified() => {}
@@ -365,10 +409,12 @@ impl LiveTv {
         Ok(may)
     }
 
-    /// The libraries newly chosen for recordings exist, are of their kind,
-    /// and their first folder takes files. Those chosen before aren't looked
-    /// at again: a disk away for a while doesn't keep Live TV's other
-    /// settings from being saved.
+    /// The libraries newly chosen for recordings exist and are of their
+    /// kind, and where recordings go takes files: the recordings folder
+    /// when there is one (checked when it, or a library, or recording
+    /// itself changes), else each library's first folder. What was chosen
+    /// before isn't looked at again: a disk away for a while doesn't keep
+    /// Live TV's other settings from being saved.
     pub(crate) async fn check_recordings_libraries(
         &self,
         settings: &LiveSettings,
@@ -378,30 +424,173 @@ impl LiveTv {
             (settings.recordings_tv_library, before.recordings_tv_library, "shows", "TV"),
             (settings.recordings_movie_library, before.recordings_movie_library, "movies", "movie"),
         ];
-        for (id, was, kind, named) in chosen {
-            let Some(id) = id.filter(|id| was != Some(*id)) else { continue };
+        for (id, _, kind, named) in chosen {
+            let Some(id) = id else { continue };
             let library = crate::library::get_library(&self.db, id).await.map_err(internal)?;
-            let Some(library) = library.filter(|l| l.kind == kind) else {
+            if !library.is_some_and(|l| l.kind == kind) {
                 return Err(AppError::bad_request(format!("recordings' {named} library isn't a {named} library")));
-            };
-            let Some(root) = library.paths().into_iter().next() else {
-                return Err(AppError::bad_request(format!("recordings' {named} library has no folder")));
-            };
-            let writable = crate::util::blocking(move || {
-                let dir = paths::make_folders(&root, &[paths::TEMP_DIR.to_owned()])?;
-                let probe = dir.join(format!("probe-{}", uuid::Uuid::new_v4().simple()));
-                std::fs::File::create_new(&probe)?;
-                std::fs::remove_file(&probe)?;
-                Ok::<_, anyhow::Error>(())
-            })
-            .await;
-            if let Err(err) = writable {
-                return Err(AppError::bad_request(format!(
-                    "recordings can't be written in the {named} library's folder: {err:#}"
-                )));
+            }
+        }
+        let libraries_changed = settings.recordings_tv_library != before.recordings_tv_library
+            || settings.recordings_movie_library != before.recordings_movie_library;
+        if let Some(folder) = settings.recordings_folder.as_deref() {
+            let changed = before.recordings_folder.as_deref() != Some(folder)
+                || libraries_changed
+                || (settings.recording_enabled && !before.recording_enabled);
+            if changed {
+                let found =
+                    self.check_folder(folder, settings.recordings_tv_library, settings.recordings_movie_library).await;
+                if let Some(problem) = found.problem {
+                    return Err(AppError::ConflictAs(
+                        "recordings_folder",
+                        format!("recordings can't be written in {folder}: {problem}"),
+                    ));
+                }
+            }
+            return Ok(());
+        }
+        for (id, was, _, named) in chosen {
+            let Some(id) = id.filter(|id| was != Some(*id)) else { continue };
+            let found = self.check_library_folder(id).await;
+            if let Some(problem) = found.and_then(|f| f.problem) {
+                return Err(AppError::ConflictAs(
+                    "recordings_folder",
+                    format!("recordings can't be written in the {named} library's folder: {problem}"),
+                ));
             }
         }
         Ok(())
+    }
+
+    /// Whether folder `path` takes recordings, as the recordings folder for
+    /// TV library `tv` and movie library `movies` ([`folder::check`]).
+    pub async fn check_folder(&self, path: &str, tv: Option<i64>, movies: Option<i64>) -> folder::FolderCheck {
+        let mut targets: Vec<(&'static str, i64)> = Vec::new();
+        if let Some(tv) = tv {
+            targets.push((SHOWS_FOLDER, tv));
+        }
+        if let Some(movies) = movies {
+            targets.push((MOVIES_FOLDER, movies));
+        }
+        self.run_check(path.to_owned(), targets, false).await
+    }
+
+    /// Whether library `library_id`'s first folder takes recordings.
+    pub async fn check_library_folder(&self, library_id: i64) -> Option<folder::FolderCheck> {
+        let library = crate::library::get_library(&self.db, library_id).await.ok().flatten()?;
+        let first = library.paths().into_iter().next()?;
+        Some(self.run_check(first.to_string_lossy().into_owned(), Vec::new(), true).await)
+    }
+
+    async fn run_check(
+        &self,
+        path: String,
+        targets: Vec<(&'static str, i64)>,
+        must_exist: bool,
+    ) -> folder::FolderCheck {
+        let libraries: Vec<folder::LibraryFolders> = crate::library::list_libraries(&self.db)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|l| folder::LibraryFolders { id: l.id, folders: l.paths() })
+            .collect();
+        let protected = self.recorder.protected.clone();
+        let data_dir = protected.first().cloned().unwrap_or_default();
+        let checked = crate::util::blocking(move || {
+            let mounts = crate::network::in_container().then(|| crate::folders::mounts(&data_dir));
+            let cx = folder::Context {
+                protected: &protected,
+                libraries: &libraries,
+                targets: &targets,
+                mounts: mounts.as_deref(),
+                must_exist,
+            };
+            let mut found = folder::check(&path, &cx);
+            if matches!(found.problem, Some("read_only" | "denied" | "not_mounted" | "write_failed")) {
+                found.hint = folder::hint(Path::new(&path));
+            }
+            Ok::<_, anyhow::Error>(found)
+        })
+        .await;
+        checked.unwrap_or_default()
+    }
+
+    /// The recordings folder's folders for the libraries chosen, made, and
+    /// added to those libraries' folders unless one of them holds it: the
+    /// libraries whose folders changed, to be scanned.
+    pub async fn attach_recordings_folder(&self) -> Result<Vec<i64>, AppError> {
+        let settings = self.settings();
+        let Some(folder) = settings.recordings_folder.clone() else { return Ok(Vec::new()) };
+        let chosen =
+            [(settings.recordings_tv_library, SHOWS_FOLDER), (settings.recordings_movie_library, MOVIES_FOLDER)];
+        let mut changed = Vec::new();
+        for (library_id, name) in chosen {
+            let Some(library_id) = library_id else { continue };
+            let Some(library) = crate::library::get_library(&self.db, library_id).await.map_err(internal)? else {
+                continue;
+            };
+            let (root, name) = (PathBuf::from(&folder), name.to_owned());
+            let made = crate::util::blocking(move || {
+                std::fs::create_dir_all(&root)?;
+                paths::make_folders(&root, std::slice::from_ref(&name))?;
+                Ok::<_, anyhow::Error>(root.join(name))
+            })
+            .await
+            .map_err(|err| AppError::ConflictAs("recordings_folder", format!("{err:#}")))?;
+            let mut folders = library.paths();
+            let real = made.canonicalize().unwrap_or_else(|_| made.clone());
+            if folders.iter().any(|f| real.starts_with(f.canonicalize().unwrap_or_else(|_| f.clone()))) {
+                continue;
+            }
+            folders.push(made);
+            let json: Vec<String> = folders.iter().map(|f| f.to_string_lossy().into_owned()).collect();
+            sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")
+                .bind(serde_json::to_string(&json).map_err(internal)?)
+                .bind(library_id)
+                .execute(&self.db.write)
+                .await
+                .map_err(internal)?;
+            tracing::info!(library = library_id, "the recordings folder was added to a library's folders");
+            changed.push(library_id);
+        }
+        Ok(changed)
+    }
+
+    /// The folder library `library_id` must keep while it takes recordings
+    /// in the recordings folder: its `TV Shows` or `Movies`.
+    pub fn recordings_folder_of(&self, library_id: i64) -> Option<PathBuf> {
+        let settings = self.settings();
+        let folder = PathBuf::from(settings.recordings_folder.as_deref()?);
+        if settings.recordings_tv_library == Some(library_id) {
+            Some(folder.join(SHOWS_FOLDER))
+        } else if settings.recordings_movie_library == Some(library_id) {
+            Some(folder.join(MOVIES_FOLDER))
+        } else {
+            None
+        }
+    }
+
+    /// The settings changed: the files are looked over again soon, as the
+    /// days recordings are kept may have.
+    pub(crate) fn settings_changed(&self) {
+        *self.recorder.swept.lock() = None;
+    }
+
+    /// Library `library_id` was deleted: recordings no longer go into it.
+    pub async fn library_removed(&self, library_id: i64) {
+        let mut settings = (*self.settings()).clone();
+        let before = settings.clone();
+        if settings.recordings_tv_library == Some(library_id) {
+            settings.recordings_tv_library = None;
+        }
+        if settings.recordings_movie_library == Some(library_id) {
+            settings.recordings_movie_library = None;
+        }
+        if settings != before
+            && let Err(err) = self.store_settings(settings).await
+        {
+            tracing::warn!("Live TV's settings weren't saved after a library was deleted: {err}");
+        }
     }
 
     /// Folds the titles of programs read before titles were folded, once:
@@ -707,10 +896,12 @@ impl LiveTv {
         .fetch_all(&self.db.write)
         .await
         .map_err(internal)?;
+        // Done ones stay without owners: their file is still there, still
+        // counts, and still expires; administrators see them.
         sqlx::query(
-            "DELETE FROM live_recordings WHERE (state IN ('done', 'failed', 'canceled') AND NOT EXISTS \
+            "DELETE FROM live_recordings WHERE (state IN ('failed', 'canceled', 'deleted') AND NOT EXISTS \
              (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = live_recordings.id)) \
-             OR (state IN ('failed', 'canceled') AND stop < ?)",
+             OR (state IN ('failed', 'canceled', 'deleted') AND stop < ?)",
         )
         .bind(at - KEPT)
         .execute(&self.db.write)
@@ -924,16 +1115,264 @@ impl LiveTv {
         }
     }
 
-    /// Whether the disk of `root` has the free space the settings ask for.
-    async fn space_left(&self, root: PathBuf) -> bool {
-        let min = u64::from(self.settings().recordings_min_free_gb) * 1_000_000_000;
-        match crate::util::blocking(move || Ok::<_, anyhow::Error>(paths::free_bytes(&root)?)).await {
-            Ok(free) => free >= min,
+    /// Whether a recording below `root` may write `ahead` bytes more: the
+    /// disk keeps the free space the settings ask for, and recordings stay
+    /// within the most they may take. Recordings are deleted to make room
+    /// when the settings say so. A disk whose free space can't be read is
+    /// written on (within the most recordings take): one that fills says
+    /// so, and what was recorded is kept.
+    async fn room(&self, root: &Path, ahead: u64, recording: i64) -> Result<(), &'static str> {
+        let settings = self.settings();
+        let min_free = u64::from(settings.recordings_min_free_gb) * GB;
+        let max = u64::from(settings.recordings_max_gb) * GB;
+        for pass in 0..2 {
+            let free = {
+                let root = root.to_path_buf();
+                crate::util::blocking(move || Ok::<_, anyhow::Error>(paths::free_bytes(&root)?)).await
+            };
+            let free = match free {
+                Ok(free) => Some(free),
+                Err(err) => {
+                    tracing::debug!("the free space of a recordings folder can't be read: {err:#}");
+                    None
+                }
+            };
+            let used = self.used_bytes().await;
+            let short_free = free.map_or(0, |free| (min_free + ahead).saturating_sub(free));
+            let short_max = if max > 0 { (used + ahead).saturating_sub(max) } else { 0 };
+            if short_free == 0 && short_max == 0 {
+                return Ok(());
+            }
+            if pass == 1 || !settings.recordings_make_room {
+                return Err(if short_free > 0 { reason::DISK_FULL } else { reason::OVER_LIMIT });
+            }
+            self.make_room(root, short_free, short_max, recording).await;
+        }
+        Err(reason::DISK_FULL)
+    }
+
+    /// The bytes recordings take: those done, and those recording.
+    async fn used_bytes(&self) -> u64 {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT COALESCE(SUM(COALESCE(file_size, bytes)), 0) FROM live_recordings \
+             WHERE state IN ('done', 'recording')",
+        )
+        .fetch_one(&self.db.read)
+        .await
+        .map_or(0, |b| u64::try_from(b).unwrap_or(0))
+    }
+
+    /// Deletes the oldest recordings done that nobody keeps nor plays, a
+    /// few at a time: `free` bytes on the disk of `root` (only those there
+    /// free any), and `under_max` bytes anywhere.
+    async fn make_room(&self, root: &Path, free: u64, under_max: u64, recording: i64) {
+        let candidates: Vec<RecordingRow> = match sqlx::query_as(
+            "SELECT * FROM live_recordings r WHERE state = 'done' AND path IS NOT NULL AND NOT EXISTS \
+             (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.keep AND NOT o.canceled) \
+             ORDER BY COALESCE(ended_at, stop), id LIMIT 100",
+        )
+        .fetch_all(&self.db.read)
+        .await
+        {
+            Ok(rows) => rows,
             Err(err) => {
-                tracing::warn!("the free space of a recordings folder can't be read: {err:#}");
-                true
+                tracing::warn!("recordings to make room with weren't read: {err}");
+                return;
+            }
+        };
+        let real_root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        let (mut free, mut under_max) = (free, under_max);
+        let mut deleted = 0;
+        for row in candidates {
+            if (free == 0 && under_max == 0) || deleted >= ROOM_AT_ONCE {
+                break;
+            }
+            let here = row.root.as_deref().is_some_and(|r| {
+                let r = Path::new(r);
+                r.canonicalize().unwrap_or_else(|_| r.to_path_buf()) == real_root
+            });
+            // Elsewhere, it frees nothing on this disk.
+            if under_max == 0 && !here {
+                continue;
+            }
+            let size = u64::try_from(row.file_size.unwrap_or(row.bytes)).unwrap_or(0);
+            match self.delete_file_of(&row, reason::MADE_ROOM).await {
+                Ok(true) => {
+                    tracing::info!(
+                        recording = row.id,
+                        for_recording = recording,
+                        "a recording was deleted to make room"
+                    );
+                    deleted += 1;
+                    under_max = under_max.saturating_sub(size);
+                    if here {
+                        free = free.saturating_sub(size);
+                    }
+                }
+                Ok(false) => {}
+                Err(err) => tracing::warn!(recording = row.id, "a recording wasn't deleted to make room: {err:#}"),
             }
         }
+    }
+
+    /// The media file ids played now.
+    fn played_files(&self) -> HashSet<i64> {
+        self.recorder.sessions.active().iter().map(|s| s.file_id).collect()
+    }
+
+    /// Deletes recording `row`'s file, and marks it deleted for `why`:
+    /// `Ok(false)` when it is played now. Only Pley's own recording is
+    /// deleted: below the folder it was written in, the same size, with
+    /// the same fingerprint. A file not there, or not that one, isn't
+    /// deleted, and the recording is forgotten as missing.
+    async fn delete_file_of(&self, row: &RecordingRow, why: &str) -> anyhow::Result<bool> {
+        let Some(path) = row.path.clone() else { return Ok(false) };
+        let file_id: Option<i64> = sqlx::query_scalar("SELECT id FROM media_files WHERE path = ?")
+            .bind(&path)
+            .fetch_optional(&self.db.read)
+            .await?;
+        if file_id.is_some_and(|id| self.played_files().contains(&id)) {
+            return Ok(false);
+        }
+        let roots: Vec<PathBuf> = match (&row.root, row.library_id) {
+            (Some(root), _) => vec![PathBuf::from(root)],
+            (None, Some(library_id)) => {
+                crate::library::get_library(&self.db, library_id).await?.map(|l| l.paths()).unwrap_or_default()
+            }
+            (None, None) => Vec::new(),
+        };
+        let (size, print) = (row.file_size, row.file_print.clone());
+        let file = PathBuf::from(&path);
+        let removed = crate::util::blocking(move || {
+            Ok::<_, anyhow::Error>(remove_own_file(&file, &roots, size, print.as_deref())?)
+        })
+        .await?;
+        let state = match removed {
+            Removed::Deleted => "deleted",
+            Removed::NotOurs => "missing",
+        };
+        sqlx::query("UPDATE live_recordings SET state = ?, reason = ? WHERE id = ? AND state = 'done'")
+            .bind(state)
+            .bind(if state == "deleted" { Some(why) } else { None })
+            .bind(row.id)
+            .execute(&self.db.write)
+            .await?;
+        if let Some(library_id) = row.library_id {
+            self.recorder.scanner.enqueue_changes(library_id, vec![PathBuf::from(path)]);
+        }
+        self.tell_owners(&[row.id]).await;
+        Ok(removed == Removed::Deleted)
+    }
+
+    /// Looks the recordings' files over: those done whose file is gone are
+    /// missing, and back when it is; those past the days kept are deleted;
+    /// files left in work folders are moved into their library, or go.
+    async fn sweep(&self) -> Result<(), AppError> {
+        // Done or missing: is the file there? Only said when its folder
+        // can be read: a disk away doesn't make recordings missing.
+        let rows: Vec<RecordingRow> =
+            sqlx::query_as("SELECT * FROM live_recordings WHERE state IN ('done', 'missing') AND path IS NOT NULL")
+                .fetch_all(&self.db.read)
+                .await
+                .map_err(internal)?;
+        let mut changed = Vec::new();
+        for row in &rows {
+            let path = PathBuf::from(row.path.as_deref().unwrap_or_default());
+            // Recordings from before roots were kept: their library's
+            // folder holding the file. Without one, nothing is said.
+            let root = match (&row.root, row.library_id) {
+                (Some(root), _) => Some(PathBuf::from(root)),
+                (None, Some(library_id)) => crate::library::get_library(&self.db, library_id)
+                    .await
+                    .ok()
+                    .flatten()
+                    .and_then(|l| l.paths().into_iter().find(|f| path.starts_with(f))),
+                (None, None) => None,
+            };
+            let Some(root) = root else { continue };
+            let root = Some(root);
+            let seen = crate::util::blocking(move || Ok::<_, anyhow::Error>(file_seen(&path, root.as_deref()))).await;
+            let next = match (seen.unwrap_or(Seen::Unknown), row.state()) {
+                (Seen::Gone, State::Done) => "missing",
+                (Seen::There, State::Missing) => "done",
+                _ => continue,
+            };
+            sqlx::query("UPDATE live_recordings SET state = ? WHERE id = ?")
+                .bind(next)
+                .bind(row.id)
+                .execute(&self.db.write)
+                .await
+                .map_err(internal)?;
+            changed.push(row.id);
+        }
+        // Past the days kept: deleted, unless kept or played.
+        let settings = self.settings();
+        if settings.recording_enabled && settings.recordings_keep_days > 0 {
+            let before = now() - i64::from(settings.recordings_keep_days) * 86_400;
+            let old: Vec<RecordingRow> = sqlx::query_as(
+                "SELECT * FROM live_recordings r WHERE state = 'done' AND COALESCE(ended_at, stop) < ? AND NOT EXISTS \
+                 (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.keep AND NOT o.canceled)",
+            )
+            .bind(before)
+            .fetch_all(&self.db.read)
+            .await
+            .map_err(internal)?;
+            for row in old {
+                match self.delete_file_of(&row, reason::EXPIRED).await {
+                    Ok(true) => tracing::info!(recording = row.id, "a recording was deleted past the days kept"),
+                    Ok(false) => {}
+                    // Open elsewhere (Windows): tried again next time.
+                    Err(err) => tracing::warn!(recording = row.id, "an old recording wasn't deleted: {err:#}"),
+                }
+            }
+        }
+        // Files left in work folders.
+        let roots: HashSet<String> =
+            sqlx::query_scalar::<_, String>("SELECT DISTINCT root FROM live_recordings WHERE root IS NOT NULL")
+                .fetch_all(&self.db.read)
+                .await
+                .map_err(internal)?
+                .into_iter()
+                .collect();
+        for root in roots {
+            let root = PathBuf::from(root);
+            let listed = {
+                let root = root.clone();
+                crate::util::blocking(move || Ok::<_, anyhow::Error>(work_files(&root))).await.unwrap_or_default()
+            };
+            for (id, path, age) in listed {
+                let row = self.recording_row(id).await.map_err(internal)?;
+                match row {
+                    // Its own recording: under way, or to come.
+                    Some(r) if matches!(r.state(), State::Scheduled | State::Recording) => {}
+                    // Failed after it recorded something: put into its
+                    // library, once each time the server runs.
+                    Some(r)
+                        if r.state() == State::Failed
+                            && r.root.as_deref().is_some_and(|rr| Path::new(rr) == root)
+                            && self.recorder.salvaged.lock().insert(id) =>
+                    {
+                        tracing::info!(recording = id, "a recording left in its work folder goes into its library");
+                        self.finish(&r, Outcome { gap: true, why: Some(reason::INTERRUPTED), ..Outcome::default() })
+                            .await;
+                    }
+                    _ if age >= ORPHAN_AFTER => {
+                        tracing::info!(recording = id, "a file no recording has was deleted from a work folder");
+                        let _ = tokio::fs::remove_file(&path).await;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if !changed.is_empty() {
+            self.tell_owners(&changed).await;
+        }
+        Ok(())
+    }
+
+    /// Whether the disk of `root` has room for a recording to start.
+    async fn space_left(&self, root: PathBuf, recording: i64) -> Result<(), &'static str> {
+        self.room(&root, ROOM_AHEAD * RATE_GUESS, recording).await
     }
 
     /// Records `row` from its start to its stop, then finishes it.
@@ -981,12 +1420,8 @@ impl LiveTv {
         let Some((library_id, root)) = self.root_for(&row).await else {
             return self.fail(&row, reason::NO_LIBRARY).await;
         };
-        if !self.space_left(root.clone()).await {
-            return if resumed {
-                self.finish(&row, cut_short(reason::DISK_FULL)).await
-            } else {
-                self.fail(&row, reason::DISK_FULL).await
-            };
+        if let Err(why) = self.space_left(root.clone(), id).await {
+            return if resumed { self.finish(&row, cut_short(why)).await } else { self.fail(&row, why).await };
         }
         let opened = {
             let root = root.clone();
@@ -1036,6 +1471,7 @@ impl LiveTv {
         let ended = tokio::time::sleep(Duration::from_secs(u64::try_from(until - now()).unwrap_or(0)));
         tokio::pin!(ended);
         let mut space_checked = Instant::now();
+        let mut written_before = 0u64;
         let mut after = None;
         let mut had_tuner = false;
         'recording: loop {
@@ -1108,10 +1544,20 @@ impl LiveTv {
                                 }
                                 () = &mut ended => break 'held true,
                                 _ = space.tick() => {
+                                    // What it writes in the next minutes, at its own rate.
+                                    let written = writer.written();
+                                    let rate = written.saturating_sub(written_before)
+                                        / space_checked.elapsed().as_secs().max(1);
+                                    written_before = written;
                                     space_checked = Instant::now();
-                                    if !self.space_left(root.clone()).await {
-                                        tracing::warn!(recording = id, "a recording stopped: its disk is full");
-                                        outcome.why = Some(reason::DISK_FULL);
+                                    let _ = sqlx::query("UPDATE live_recordings SET bytes = ? WHERE id = ?")
+                                        .bind(i64::try_from(written).unwrap_or(i64::MAX))
+                                        .bind(id)
+                                        .execute(&self.db.write)
+                                        .await;
+                                    if let Err(why) = self.room(&root, ROOM_AHEAD * rate.max(1), id).await {
+                                        tracing::warn!(recording = id, why, "a recording stopped: no room for it");
+                                        outcome.why = Some(why);
                                         break 'held true;
                                     }
                                     // The plan may have moved its end (its
@@ -1241,7 +1687,13 @@ impl LiveTv {
         if bytes == 0 {
             let _ = tokio::fs::remove_file(&temp).await;
             let why = match outcome.why {
-                Some(why @ (reason::DISK_FULL | reason::WRITE_FAILED | reason::STOPPED | reason::RECORDING_OFF)) => why,
+                Some(
+                    why @ (reason::DISK_FULL
+                    | reason::OVER_LIMIT
+                    | reason::WRITE_FAILED
+                    | reason::STOPPED
+                    | reason::RECORDING_OFF),
+                ) => why,
                 _ => outcome.never.unwrap_or(reason::NO_TUNER),
             };
             return self.fail(row, why).await;
@@ -1343,6 +1795,8 @@ enum Sent {
 struct Writer {
     tx: mpsc::UnboundedSender<Bytes>,
     queued: Arc<std::sync::atomic::AtomicUsize>,
+    /// Bytes given to the writer so far, dropped ones aside.
+    sent: std::sync::atomic::AtomicU64,
     task: tokio::task::JoinHandle<std::io::Result<u64>>,
 }
 
@@ -1350,8 +1804,14 @@ impl Writer {
     fn new(file: std::fs::File) -> Self {
         let (tx, rx) = mpsc::unbounded_channel();
         let queued = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let start = file.metadata().map_or(0, |m| m.len());
         let task = tokio::spawn(write(file, rx, queued.clone()));
-        Self { tx, queued, task }
+        Self { tx, queued, sent: std::sync::atomic::AtomicU64::new(start), task }
+    }
+
+    /// The file's size once what was given is written.
+    fn written(&self) -> u64 {
+        self.sent.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     fn send(&self, chunk: Bytes) -> Sent {
@@ -1363,6 +1823,7 @@ impl Writer {
             return Sent::Dropped;
         }
         self.queued.fetch_add(chunk.len(), Ordering::Relaxed);
+        self.sent.fetch_add(chunk.len() as u64, Ordering::Relaxed);
         if self.tx.send(chunk).is_err() { Sent::Failed } else { Sent::Queued }
     }
 
@@ -1392,7 +1853,8 @@ pub struct RecordingOut {
     pub stop: i64,
     pub padding_before: i64,
     pub padding_after: i64,
-    /// `scheduled`, `recording`, `done` or `failed`.
+    /// `scheduled`, `recording`, `done`, `failed`, `deleted` (its file is
+    /// gone: [`reason`] says why) or `missing` (its file isn't where it was).
     pub state: &'static str,
     /// Why it failed or was cut short ([`reason`]).
     pub reason: Option<String>,
@@ -1405,6 +1867,10 @@ pub struct RecordingOut {
     pub mine: bool,
     /// One of the asker's series scheduled it.
     pub series: bool,
+    /// The asker keeps it: it isn't deleted for its age or for room.
+    pub keep: bool,
+    /// When it is deleted for its age, unless someone keeps it.
+    pub expires_at: Option<i64>,
     /// Who asked for it: for administrators only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owners: Option<Vec<OwnerOut>>,
@@ -1415,6 +1881,31 @@ pub struct OwnerOut {
     pub user_id: i64,
     pub username: String,
     pub series: bool,
+    pub keep: bool,
+}
+
+/// The space recordings take and have.
+#[derive(Debug, Clone, Serialize)]
+pub struct SpaceOut {
+    /// What recordings done and under way take.
+    pub used_bytes: u64,
+    /// Recordings done.
+    pub recordings: i64,
+    /// The most they may take; none: no limit.
+    pub max_bytes: Option<u64>,
+    /// What recordings leave free on each disk.
+    pub min_free_bytes: u64,
+    pub keep_days: u32,
+    pub make_room: bool,
+    /// Where recordings go now, with each disk's space (none: unknown).
+    pub folders: Vec<SpaceFolder>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SpaceFolder {
+    pub path: String,
+    pub free_bytes: Option<u64>,
+    pub total_bytes: Option<u64>,
 }
 
 /// A series to record, as apps get it.
@@ -1512,8 +2003,8 @@ impl LiveTv {
     /// administrators.
     pub async fn has_recordings(&self, user: &AuthUser) -> bool {
         sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS (SELECT 1 FROM live_recordings r JOIN live_recording_owners o ON o.recording_id = r.id \
-             WHERE r.state <> 'canceled' AND o.canceled = 0 AND (? OR o.user_id = ?))",
+            "SELECT EXISTS (SELECT 1 FROM live_recordings r WHERE r.state <> 'canceled' AND (? OR EXISTS \
+             (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.canceled = 0 AND o.user_id = ?)))",
         )
         .bind(user.is_admin)
         .bind(user.id)
@@ -1591,17 +2082,23 @@ impl LiveTv {
     pub async fn recordings(&self, user: &AuthUser, state: Option<&str>) -> Result<Vec<RecordingOut>, AppError> {
         let admin = user.is_admin;
         let states: &[&str] = match state {
-            None => &["scheduled", "recording", "done", "failed"],
+            None => &["scheduled", "recording", "done", "failed", "deleted", "missing"],
             Some("scheduled") => &["scheduled"],
             Some("recording") => &["recording"],
             Some("done") => &["done"],
             Some("failed") => &["failed"],
-            Some(_) => return Err(AppError::bad_request("state must be scheduled, recording, done or failed")),
+            Some("deleted") => &["deleted"],
+            Some("missing") => &["missing"],
+            Some(_) => {
+                return Err(AppError::bad_request(
+                    "state must be scheduled, recording, done, failed, deleted or missing",
+                ));
+            }
         };
         let list = vec!["?"; states.len()].join(", ");
         let sql = format!(
-            "SELECT * FROM live_recordings r WHERE r.state IN ({list}) AND EXISTS (SELECT 1 FROM live_recording_owners o \
-             WHERE o.recording_id = r.id AND o.canceled = 0 AND (? OR o.user_id = ?)) \
+            "SELECT * FROM live_recordings r WHERE r.state IN ({list}) AND (? OR EXISTS (SELECT 1 FROM \
+             live_recording_owners o WHERE o.recording_id = r.id AND o.canceled = 0 AND o.user_id = ?)) \
              ORDER BY r.state IN ('scheduled', 'recording') DESC, \
              CASE WHEN r.state IN ('scheduled', 'recording') THEN r.start ELSE -r.start END LIMIT ?"
         );
@@ -1616,6 +2113,7 @@ impl LiveTv {
     async fn recordings_out(&self, user: &AuthUser, rows: Vec<RecordingRow>) -> Result<Vec<RecordingOut>, AppError> {
         let mut out = Vec::with_capacity(rows.len());
         let mut names: HashMap<i64, String> = HashMap::new();
+        let keep_days = self.settings().recordings_keep_days;
         for row in rows {
             let owners: Vec<OwnerRow> =
                 self.owners(row.id).await.map_err(internal)?.into_iter().filter(|o| !o.canceled).collect();
@@ -1646,7 +2144,7 @@ impl LiveTv {
                             name
                         }
                     };
-                    listed.push(OwnerOut { user_id: o.user_id, username, series: o.rule_id.is_some() });
+                    listed.push(OwnerOut { user_id: o.user_id, username, series: o.rule_id.is_some(), keep: o.keep });
                 }
                 Some(listed)
             } else {
@@ -1673,6 +2171,9 @@ impl LiveTv {
                 item_id,
                 mine: own.is_some(),
                 series: own.is_some_and(|o| o.rule_id.is_some()),
+                keep: own.is_some_and(|o| o.keep),
+                expires_at: (row.state() == State::Done && keep_days > 0 && !owners.iter().any(|o| o.keep))
+                    .then(|| row.ended_at.unwrap_or(row.stop) + i64::from(keep_days) * 86_400),
                 owners: listed,
             });
         }
@@ -1758,7 +2259,7 @@ impl LiveTv {
         }
         if all >= plan::SCHEDULED as i64 {
             return Err(AppError::ConflictAs(
-                "too_many_recordings",
+                "too_many_scheduled",
                 format!("the server has at most {} recordings to come", plan::SCHEDULED),
             ));
         }
@@ -1862,51 +2363,97 @@ impl LiveTv {
         Ok(())
     }
 
-    /// Deletes a recording's file, below its library's folder only, and
-    /// the recording with it.
+    /// Deletes a recording's file for an administrator: only Pley's own
+    /// recording, below the folder it was written in ([`remove_own_file`]).
+    /// The recording stays, deleted, so its series doesn't record it again.
     async fn delete_recording_file(&self, row: RecordingRow) -> Result<(), AppError> {
-        let (Some(path), Some(library_id)) = (row.path.clone(), row.library_id) else {
-            return Err(AppError::ConflictAs("no_file", "that recording has no file".into()));
-        };
-        if row.state() != State::Done {
+        if row.state() != State::Done || row.path.is_none() {
             return Err(AppError::ConflictAs("no_file", "that recording has no file".into()));
         }
-        let library = crate::library::get_library(&self.db, library_id).await.map_err(internal)?;
-        let roots: Vec<PathBuf> = library.map(|l| l.paths()).unwrap_or_default();
-        let file = PathBuf::from(&path);
-        let removed = crate::util::blocking(move || {
-            let real = match file.canonicalize() {
-                Ok(real) => real,
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-                Err(err) => return Err(err.into()),
-            };
-            let inside = roots.iter().filter_map(|r| r.canonicalize().ok()).any(|r| real.starts_with(r));
-            if !inside || !std::fs::symlink_metadata(&file)?.is_file() {
-                anyhow::bail!("the recording's file isn't in its library's folder");
+        match self.delete_file_of(&row, reason::REMOVED).await {
+            Ok(true) => {
+                tracing::info!(recording = row.id, "a recording's file was deleted");
+                self.recordings_changed();
+                Ok(())
             }
-            std::fs::remove_file(&real)?;
-            Ok(true)
-        })
-        .await;
-        match removed {
-            Ok(_) => {}
+            Ok(false) => Err(AppError::ConflictAs("playing", "that recording is being played".into())),
             Err(err) => {
                 tracing::warn!(recording = row.id, "a recording's file wasn't deleted: {err:#}");
-                return Err(AppError::ConflictAs("not_deleted", "the recording's file couldn't be deleted".into()));
+                Err(AppError::ConflictAs("not_deleted", "the recording's file couldn't be deleted".into()))
             }
         }
-        let owners = self.owners(row.id).await.map_err(internal)?;
-        sqlx::query("DELETE FROM live_recordings WHERE id = ?")
-            .bind(row.id)
-            .execute(&self.db.write)
+    }
+
+    /// Keeps a recording, or lets it go, for the asker: one kept isn't
+    /// deleted for its age or for room. An administrator who doesn't own
+    /// it may let it go for everyone who keeps it.
+    pub async fn keep_recording(&self, user: &AuthUser, id: i64, keep: bool) -> Result<RecordingOut, AppError> {
+        let (row, owners) = self.seen_recording(user, id).await?;
+        let owns = owners.iter().any(|o| o.user_id == user.id && !o.canceled);
+        if owns {
+            sqlx::query("UPDATE live_recording_owners SET keep = ? WHERE recording_id = ? AND user_id = ?")
+                .bind(keep)
+                .bind(id)
+                .bind(user.id)
+                .execute(&self.db.write)
+                .await
+                .map_err(internal)?;
+        } else if !keep {
+            sqlx::query("UPDATE live_recording_owners SET keep = 0 WHERE recording_id = ?")
+                .bind(id)
+                .execute(&self.db.write)
+                .await
+                .map_err(internal)?;
+        } else {
+            return Err(AppError::ConflictAs("not_yours", "only those who asked for a recording keep it".into()));
+        }
+        self.tell_owners(&[id]).await;
+        Ok(self.recordings_out(user, vec![row]).await?.remove(0))
+    }
+
+    /// The space recordings take and have, for administrators.
+    pub async fn recordings_space(&self) -> Result<SpaceOut, AppError> {
+        let settings = self.settings();
+        let used = self.used_bytes().await;
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM live_recordings WHERE state = 'done'")
+            .fetch_one(&self.db.read)
             .await
             .map_err(internal)?;
-        tracing::info!(recording = row.id, "a recording's file was deleted");
-        self.recorder.scanner.enqueue_changes(library_id, vec![PathBuf::from(path)]);
-        for o in owners {
-            self.events.send(ServerEvent::LiveRecordingsChanged { user_id: o.user_id });
+        let mut roots: Vec<PathBuf> = Vec::new();
+        for library_id in [settings.recordings_tv_library, settings.recordings_movie_library].into_iter().flatten() {
+            if let Some(root) = self.root_of(library_id).await
+                && !roots.contains(&root)
+            {
+                roots.push(root);
+            }
         }
-        Ok(())
+        let mut folders = Vec::with_capacity(roots.len());
+        for root in roots {
+            let measured = {
+                let root = root.clone();
+                crate::util::blocking(move || {
+                    // Not made yet: the disk of the folder it goes in.
+                    let there = root.ancestors().find(|a| a.exists()).map(Path::to_path_buf).unwrap_or(root);
+                    Ok::<_, anyhow::Error>(paths::disk_space(&there)?)
+                })
+                .await
+                .ok()
+            };
+            folders.push(SpaceFolder {
+                path: root.to_string_lossy().into_owned(),
+                free_bytes: measured.map(|(free, _)| free),
+                total_bytes: measured.map(|(_, total)| total).filter(|t| *t > 0),
+            });
+        }
+        Ok(SpaceOut {
+            used_bytes: used,
+            recordings: count,
+            max_bytes: (settings.recordings_max_gb > 0).then(|| u64::from(settings.recordings_max_gb) * GB),
+            min_free_bytes: u64::from(settings.recordings_min_free_gb) * GB,
+            keep_days: settings.recordings_keep_days,
+            make_room: settings.recordings_make_room,
+            folders,
+        })
     }
 
     /// The asker's series.
@@ -2169,9 +2716,136 @@ async fn write(
     Ok(written)
 }
 
+/// What [`remove_own_file`] did.
+#[derive(Debug, PartialEq)]
+enum Removed {
+    Deleted,
+    /// Not there, or another file in its place: left as it is.
+    NotOurs,
+}
+
+/// Deletes the recording `file`, written below one of `roots`, only when it
+/// is that recording's: a file, inside them, of `size` bytes and
+/// fingerprint `print` (when known).
+fn remove_own_file(file: &Path, roots: &[PathBuf], size: Option<i64>, print: Option<&str>) -> std::io::Result<Removed> {
+    let meta = match std::fs::symlink_metadata(file) {
+        Ok(meta) => meta,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Removed::NotOurs),
+        Err(err) => return Err(err),
+    };
+    let real = file.canonicalize()?;
+    let inside = roots.iter().filter_map(|r| r.canonicalize().ok()).any(|r| real.starts_with(r));
+    if !meta.is_file() || !inside {
+        return Ok(Removed::NotOurs);
+    }
+    if size.is_some_and(|size| u64::try_from(size).ok() != Some(meta.len())) {
+        return Ok(Removed::NotOurs);
+    }
+    if let Some(print) = print
+        && crate::store::fingerprint(&real)? != print
+    {
+        return Ok(Removed::NotOurs);
+    }
+    std::fs::remove_file(&real)?;
+    Ok(Removed::Deleted)
+}
+
+/// Whether a file is where it was.
+#[derive(Debug, PartialEq)]
+enum Seen {
+    There,
+    Gone,
+    /// Its folder can't be read: a disk or share away.
+    Unknown,
+}
+
+/// Whether `path` is there, told only when its folder (and `root`) can be
+/// read.
+fn file_seen(path: &Path, root: Option<&Path>) -> Seen {
+    if std::fs::symlink_metadata(path).is_ok() {
+        return Seen::There;
+    }
+    let readable = |dir: &Path| std::fs::read_dir(dir).is_ok();
+    if root.is_some_and(|r| !readable(r)) {
+        return Seen::Unknown;
+    }
+    // Its folder gone with it, below a root that is there: gone too.
+    let mut parent = path.parent();
+    while let Some(dir) = parent {
+        if readable(dir) {
+            return Seen::Gone;
+        }
+        if root.is_some_and(|r| dir == r) {
+            break;
+        }
+        parent = dir.parent();
+    }
+    Seen::Unknown
+}
+
+/// The work files below `root`: each recording's id, path and age.
+fn work_files(root: &Path) -> Vec<(i64, PathBuf, Duration)> {
+    let Ok(read) = std::fs::read_dir(root.join(paths::TEMP_DIR)) else { return Vec::new() };
+    read.flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let id: i64 = name.strip_suffix(".ts")?.parse().ok()?;
+            let meta = entry.metadata().ok()?;
+            let age = meta.modified().ok()?.elapsed().unwrap_or_default();
+            meta.is_file().then(|| (id, entry.path(), age))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_recordings_own_file_is_deleted() {
+        let dir = crate::testing::tempdir();
+        let root = dir.path().join("tv");
+        std::fs::create_dir_all(root.join("Show")).unwrap();
+        let file = root.join("Show/a.ts");
+        std::fs::write(&file, vec![0x47; 4096]).unwrap();
+        let print = crate::store::fingerprint(&file).unwrap();
+        let roots = [root.clone()];
+        // Another file in its place, the same size: left.
+        std::fs::write(&file, vec![0x48; 4096]).unwrap();
+        assert_eq!(remove_own_file(&file, &roots, Some(4096), Some(&print)).unwrap(), Removed::NotOurs);
+        assert!(file.exists());
+        // Another size: left.
+        std::fs::write(&file, vec![0x47; 100]).unwrap();
+        assert_eq!(remove_own_file(&file, &roots, Some(4096), None).unwrap(), Removed::NotOurs);
+        // Outside the folder it was written in: left.
+        let outside = dir.path().join("b.ts");
+        std::fs::write(&outside, b"x").unwrap();
+        assert_eq!(remove_own_file(&outside, &roots, None, None).unwrap(), Removed::NotOurs);
+        assert!(outside.exists());
+        // Gone already: nothing to do.
+        assert_eq!(remove_own_file(&root.join("gone.ts"), &roots, None, None).unwrap(), Removed::NotOurs);
+        // Its own.
+        std::fs::write(&file, vec![0x47; 4096]).unwrap();
+        assert_eq!(remove_own_file(&file, &roots, Some(4096), Some(&print)).unwrap(), Removed::Deleted);
+        assert!(!file.exists());
+    }
+
+    #[test]
+    fn a_file_is_missing_only_when_its_folder_can_be_read() {
+        let dir = crate::testing::tempdir();
+        let root = dir.path().join("tv");
+        std::fs::create_dir_all(root.join("Show")).unwrap();
+        let file = root.join("Show/a.ts");
+        assert_eq!(file_seen(&file, Some(&root)), Seen::Gone);
+        std::fs::write(&file, b"x").unwrap();
+        assert_eq!(file_seen(&file, Some(&root)), Seen::There);
+        // Its show's folder gone, the root there: gone.
+        std::fs::remove_dir_all(root.join("Show")).unwrap();
+        assert_eq!(file_seen(&file, Some(&root)), Seen::Gone);
+        // The disk away: not known.
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(file_seen(&file, Some(&root)), Seen::Unknown);
+    }
 
     #[test]
     fn films_go_to_the_movie_library_and_the_rest_to_the_tv_one() {

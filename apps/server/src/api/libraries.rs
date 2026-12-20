@@ -297,6 +297,21 @@ pub async fn update(
     }
     if let Some(paths) = &body.paths {
         let paths = validate_paths(paths)?;
+        // Live TV records into this library through the recordings folder:
+        // it stays one of the library's folders while it does.
+        if let Some(needed) = state.live.recordings_folder_of(id) {
+            let needed = needed.canonicalize().unwrap_or(needed);
+            let kept = paths.iter().any(|p| {
+                let p = PathBuf::from(p);
+                needed.starts_with(p.canonicalize().unwrap_or(p))
+            });
+            if !kept {
+                return Err(AppError::ConflictAs(
+                    "recordings_folder",
+                    format!("{} holds Live TV's recordings: choose another folder for them first", needed.display()),
+                ));
+            }
+        }
         let json = serde_json::to_string(&paths).map_err(|e| AppError::Internal(e.into()))?;
         if json != lib.paths {
             sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")
@@ -407,6 +422,7 @@ pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): 
     if result.rows_affected() == 0 {
         return Err(AppError::not_found(format!("library {id} not found")));
     }
+    state.live.library_removed(id).await;
     state.watcher.reload().await;
     state.events.send(ServerEvent::LibrariesChanged);
     Ok(StatusCode::NO_CONTENT)

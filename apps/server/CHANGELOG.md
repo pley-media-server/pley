@@ -15,10 +15,13 @@ describes how they are made.
   Settings > Live TV, add a source of the HDHomeRun kind with its address
   on your network. Its guide comes from SiliconDust unless you give
   another.
-- Live TV records: record a program from the guide, or every new
-  episode of a series, into a TV or movie library you choose in
-  Settings > Live TV, which also says who may record (administrators by
-  default) and how much free space to keep.
+- Live TV records, as a beta you turn on in Settings > Live TV: a
+  program from the guide, or every new episode of a series, into a TV or
+  movie library, or into a recordings folder of its own, which Settings
+  checks Pley can write in. Settings also say who may record
+  (administrators by default), the free space to keep, the most space
+  recordings take, how many days they're kept, and whether the oldest are
+  deleted to make room; anyone can keep the recordings they want.
 
 ## [0.1.31] - 2026-12-20
 

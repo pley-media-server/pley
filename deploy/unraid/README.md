@@ -109,6 +109,13 @@ you pick one; *Automatic* takes the GPU's.
   [Ports and firewalls](../../docs/COMPATIBILITY.md#ports-and-firewalls)
   says; on **br0** or **Host**, choose it in **Settings → Network**. On
   Pley's port, the default for both, nothing needs adding.
+- **Recording Live TV:** the media share is read-only, so recordings need
+  a writable path. Set the template's **Recordings** to a folder on a
+  share, such as `/mnt/user/media/Recordings`, apply, then in Pley's
+  **Settings → Live TV → Options** turn on **Record Live TV** and set
+  **Recordings folder** to `/recordings`. **Check** says whether Pley can
+  write there. Its `TV Shows` and `Movies` folders join the libraries you
+  chose.
 - **Apps finding Pley by themselves** needs the container on your network:
   set *Network Type* to **br0** (Pley gets an address of its own) or
   **Host**. On the default *Bridge*, type the server's address in the apps.

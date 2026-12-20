@@ -1,7 +1,9 @@
 //! Recording Live TV (docs/API.md, "Recordings"): programs and series
 //! scheduled from a stand-in provider's guide, recorded into a library and
 //! scanned there; conflicts, the tuners a recording holds, stopping,
-//! restarts, free space, caps, and who sees and deletes what.
+//! restarts, free space, caps, and who sees and deletes what; recording
+//! off until turned on, a recordings folder of its own, recordings kept so
+//! many days, the most space they take, and room made for new ones.
 
 use crate::common;
 
@@ -577,7 +579,9 @@ async fn recording_is_for_administrators_unless_opened_and_only_they_delete_file
     let deleted = d.app.delete(&format!("/api/live/recordings/{short}?file=true"), &d.admin).await;
     assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{:?}", deleted.body);
     assert_eq!(file.read_dir().unwrap().count(), 0);
-    assert!(find(&d.app.get("/api/live/recordings", &bob).await.body, short).is_null());
+    // It stays, deleted, so a series doesn't record it again.
+    let list = d.app.get("/api/live/recordings", &bob).await.body;
+    assert_eq!((state_of(&list, short), find(&list, short)["reason"].as_str()), ("deleted", Some("removed")));
     d.recorder.cancel();
 }
 
@@ -635,7 +639,7 @@ async fn live_tv_settings_save_while_the_recordings_library_is_away() {
     d.app.put("/api/live/settings", &d.admin, settings.clone()).await;
     settings["recordings_tv_library"] = json!(d.library);
     let refused = d.app.put("/api/live/settings", &d.admin, settings).await;
-    assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{:?}", refused.body);
+    assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
     d.recorder.cancel();
 }
 
@@ -667,4 +671,168 @@ async fn programs_read_before_the_update_get_their_titles_folded() {
         .unwrap();
     assert_eq!(keys, ["quiznight"]);
     recorder.cancel();
+}
+
+/// Sets Live TV's settings `changes` as an administrator.
+async fn set(d: &Dvr, changes: Value) {
+    let mut settings = d.app.get("/api/live/settings", &d.admin).await.body;
+    for (key, value) in changes.as_object().unwrap() {
+        settings[key] = value.clone();
+    }
+    let saved = d.app.put("/api/live/settings", &d.admin, settings).await;
+    assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
+}
+
+/// The file of recording `id`, done.
+async fn file_of(d: &Dvr, id: i64) -> std::path::PathBuf {
+    let path: String = sqlx::query_scalar("SELECT path FROM live_recordings WHERE id = ?")
+        .bind(id)
+        .fetch_one(&d.app.state.db.read)
+        .await
+        .unwrap();
+    path.into()
+}
+
+#[tokio::test]
+async fn recording_is_off_until_an_administrator_turns_it_on() {
+    let programs = vec![Prog { channel: "one", start: 3600, stop: 7200, title: "Later", ..Prog::default() }];
+    let (d, _) = dvr(programs, 2).await;
+    set(&d, json!({"recording_enabled": false})).await;
+    let start = start_of(&d, d.channels[0], "Later").await;
+    let body = json!({"channel_id": d.channels[0], "start": start});
+    let refused = d.app.post("/api/live/recordings", &d.admin, body.clone()).await;
+    assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::FORBIDDEN, Some("recording_off")));
+    let refused = d.app.post("/api/live/rules", &d.admin, json!({"title": "Later"})).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    let live = d.app.get("/api/live", &d.admin).await.body;
+    assert_eq!((live["can_record"].as_bool(), live["has_recordings"].as_bool()), (Some(false), Some(false)));
+
+    // Turned on, then off with one scheduled: it is kept, not recorded.
+    set(&d, json!({"recording_enabled": true})).await;
+    let made = d.app.post("/api/live/recordings", &d.admin, body).await;
+    assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
+    set(&d, json!({"recording_enabled": false})).await;
+    let live = d.app.get("/api/live", &d.admin).await.body;
+    assert_eq!((live["can_record"].as_bool(), live["has_recordings"].as_bool()), (Some(false), Some(true)));
+    let list = d.app.get("/api/live/recordings", &d.admin).await.body;
+    assert_eq!(state_of(&list, made.body["id"].as_i64().unwrap()), "scheduled");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_recordings_folder_is_checked_then_joins_its_library() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 10, title: "Now On", ..Prog::default() }];
+    let (d, _) = dvr(programs, 2).await;
+    let d = &d;
+    let check = |path: Value| {
+        let body = json!({"path": path, "tv_library": d.library});
+        async move { d.app.post("/api/live/settings/recordings/check", &d.admin, body).await }
+    };
+    let relative = check(json!("dvr")).await;
+    assert_eq!(relative.status, StatusCode::OK, "{:?}", relative.body);
+    assert_eq!(relative.body["folder"]["problem"], "not_absolute");
+    let data = d.app.state.config.data_dir.join("recordings");
+    assert_eq!(check(json!(data)).await.body["folder"]["problem"], "in_data_folder");
+    let folder = d.app.media.path().join("dvr");
+    let found = check(json!(folder)).await.body;
+    assert_eq!(found["folder"]["problem"], Value::Null, "{found}");
+    assert_eq!(
+        (found["folder"]["writable"].as_bool(), found["folder"]["will_create"].as_bool()),
+        (Some(true), Some(true))
+    );
+    assert!(found["folder"]["free_bytes"].as_u64().is_some_and(|f| f > 0), "{found}");
+    assert!(!folder.exists(), "a check makes nothing");
+    // Without a folder: each library's first folder is checked.
+    let libraries = d.app.post("/api/live/settings/recordings/check", &d.admin, json!({"tv_library": d.library})).await;
+    assert_eq!(libraries.body["libraries"][0]["writable"], true, "{:?}", libraries.body);
+    // For administrators only.
+    let (bob, _) = d.app.user(&d.admin, "bob", json!({})).await;
+    let refused = d.app.post("/api/live/settings/recordings/check", &bob, json!({"path": folder})).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+
+    // Saved: made, and one of the library's folders.
+    set(d, json!({"recordings_folder": folder})).await;
+    let shows = folder.join("TV Shows");
+    assert!(shows.is_dir());
+    let library = d.app.get(&format!("/api/libraries/{}", d.library), &d.admin).await.body;
+    let paths: Vec<String> = serde_json::from_value(library["paths"].clone()).unwrap();
+    assert!(paths.contains(&shows.to_string_lossy().into_owned()), "{paths:?}");
+    // It stays one while recordings go there.
+    let first = vec![paths[0].clone()];
+    let kept = d.app.patch(&format!("/api/libraries/{}", d.library), &d.admin, json!({"paths": first})).await;
+    assert_eq!((kept.status, kept.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+    // A folder that can't be is refused when saved.
+    let mut settings = d.app.get("/api/live/settings", &d.admin).await.body;
+    settings["recordings_folder"] = json!(data);
+    let refused = d.app.put("/api/live/settings", &d.admin, settings).await;
+    assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+
+    // Recordings go there, and are scanned into the library.
+    let body = json!({"channel_id": d.channels[0], "now": true, "padding_after": 0});
+    let id = d.app.post("/api/live/recordings", &d.admin, body).await.body["id"].as_i64().unwrap();
+    wait_for(&d.app, &d.admin, 30, |l| state_of(l, id) == "done").await;
+    let file = file_of(d, id).await;
+    assert!(file.starts_with(&shows), "{file:?}");
+    wait_for(&d.app, &d.admin, 20, |l| find(l, id)["item_id"].is_i64()).await;
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn old_recordings_go_unless_kept_and_room_is_made_for_new_ones() {
+    let programs = vec![
+        Prog { channel: "one", start: -5, stop: 6, title: "Kept", ..Prog::default() },
+        Prog { channel: "two", start: -5, stop: 6, title: "Old", ..Prog::default() },
+        Prog { channel: "three", start: 20, stop: 120, title: "New", ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 3).await;
+    let now = |channel| {
+        d.app.post("/api/live/recordings", &d.admin, json!({"channel_id": channel, "now": true, "padding_after": 0}))
+    };
+    let kept = now(d.channels[0]).await.body["id"].as_i64().unwrap();
+    let old = now(d.channels[1]).await.body["id"].as_i64().unwrap();
+    wait_for(&d.app, &d.admin, 30, |l| state_of(l, kept) == "done" && state_of(l, old) == "done").await;
+    let (kept_file, old_file) = (file_of(&d, kept).await, file_of(&d, old).await);
+    let kept_out = d.app.put(&format!("/api/live/recordings/{kept}"), &d.admin, json!({"keep": true})).await;
+    assert_eq!((kept_out.status, kept_out.body["keep"].as_bool()), (StatusCode::OK, Some(true)), "{:?}", kept_out.body);
+
+    // Kept a day, both three days old: the one not kept goes.
+    sqlx::query("UPDATE live_recordings SET ended_at = ended_at - 3 * 86400")
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    set(&d, json!({"recordings_keep_days": 1})).await;
+    let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, old) == "deleted").await;
+    assert_eq!(find(&list, old)["reason"], "expired");
+    assert_eq!((state_of(&list, kept), find(&list, kept)["expires_at"].as_i64()), ("done", None));
+    assert!(!old_file.exists() && kept_file.exists());
+
+    // The most recordings take, met by a big one (sparse: it takes no disk).
+    set(&d, json!({"recordings_keep_days": 0, "recordings_max_gb": 2})).await;
+    d.app.put(&format!("/api/live/recordings/{kept}"), &d.admin, json!({"keep": false})).await;
+    std::fs::OpenOptions::new().write(true).open(&kept_file).unwrap().set_len(1_800_000_000).unwrap();
+    let print = pley::store::fingerprint(&kept_file).unwrap();
+    sqlx::query("UPDATE live_recordings SET file_size = ?, file_print = ? WHERE id = ?")
+        .bind(1_800_000_000_i64)
+        .bind(print)
+        .bind(kept)
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    let space = d.app.get("/api/live/recordings/space", &d.admin).await.body;
+    assert_eq!((space["used_bytes"].as_u64(), space["max_bytes"].as_u64()), (Some(1_800_000_000), Some(2 << 30)));
+    assert!(space["folders"][0]["free_bytes"].as_u64().is_some(), "{space}");
+    let new = start_of(&d, d.channels[2], "New").await;
+    let new = record(&d, &d.admin, d.channels[2], new).await["id"].as_i64().unwrap();
+    let list = wait_for(&d.app, &d.admin, 40, |l| state_of(l, new) == "failed").await;
+    assert_eq!(find(&list, new)["reason"], "over_limit");
+    assert!(kept_file.exists(), "nothing is deleted unless the settings say so");
+
+    // Room made: the oldest goes, and the new one records.
+    set(&d, json!({"recordings_make_room": true})).await;
+    let again = d.app.post("/api/live/recordings", &d.admin, json!({"channel_id": d.channels[2], "now": true})).await;
+    assert_eq!(again.body["id"].as_i64(), Some(new), "{:?}", again.body);
+    let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, new) == "recording").await;
+    assert_eq!((state_of(&list, kept), find(&list, kept)["reason"].as_str()), ("deleted", Some("made_room")));
+    assert!(!kept_file.exists());
+    d.recorder.cancel();
 }

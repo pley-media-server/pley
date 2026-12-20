@@ -209,6 +209,20 @@ makes it reachable from the internet.
   `DOCKER-USER` chain:
   `iptables -I DOCKER-USER -p tcp --dport 7539 ! -s <proxy address> -j DROP`.
 
+## Recording Live TV
+
+The media is mounted read-only, so recordings need a folder of their own
+that Pley can write in. Make it, owned by the user Pley runs as
+(`PUID`/`PGID`), uncomment the `/recordings` volume in `compose.yaml` (or
+set `PLEY_RECORDINGS_DIR` to put it elsewhere), and run `./setup.sh`
+again. Then, in **Settings → Live TV → Options**, turn on **Record Live
+TV**, choose the libraries, and set **Recordings folder** to
+`/recordings`: **Check** says whether Pley can write there, and how much
+is free. Its `TV Shows` and `Movies` folders join the libraries you chose.
+
+A folder inside the container but on no volume is refused: recordings
+there would go with the container.
+
 ## Everyday use
 
 From this folder:

@@ -84,6 +84,13 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      # Live TV's recordings, writable (optional): uncomment, then choose
+      # /recordings in Settings → Live TV → Recordings folder.
+      # - type: bind
+      #   source: ${PLEY_RECORDINGS_DIR:-./recordings}
+      #   target: /recordings
+      #   bind:
+      #     create_host_path: false
 
     logging:
       driver: json-file

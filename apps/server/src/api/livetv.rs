@@ -463,7 +463,18 @@ pub async fn put_settings(
     _admin: AdminUser,
     Json(settings): Json<LiveSettings>,
 ) -> ApiResult<Json<LiveSettings>> {
-    Ok(Json((*state.live.save_settings(settings).await?).clone()))
+    let saved = state.live.save_settings(settings).await?;
+    // The recordings folder's folders go into the libraries chosen, which
+    // are scanned there.
+    let changed = state.live.attach_recordings_folder().await?;
+    if !changed.is_empty() {
+        for id in changed {
+            state.scanner.enqueue(id, false);
+        }
+        state.watcher.reload().await;
+        state.events.send(crate::events::ServerEvent::LibrariesChanged);
+    }
+    Ok(Json((*saved).clone()))
 }
 
 pub async fn sources(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<Source>>> {
@@ -669,6 +680,30 @@ pub async fn delete_recording(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Deserialize)]
+pub struct KeepRecording {
+    keep: bool,
+}
+
+/// `PUT /api/live/recordings/{id}`: keeps a recording, or lets it go.
+pub async fn keep_recording(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Json(body): Json<KeepRecording>,
+) -> ApiResult<Json<crate::livetv::recordings::RecordingOut>> {
+    state.live.check_access(&user).await?;
+    Ok(Json(state.live.keep_recording(&user, id, body.keep).await?))
+}
+
+/// `GET /api/live/recordings/space`: what recordings take and have.
+pub async fn recordings_space(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+) -> ApiResult<Json<crate::livetv::recordings::SpaceOut>> {
+    Ok(Json(state.live.recordings_space().await?))
+}
+
 /// The asker's series.
 pub async fn rules(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<RuleOut>>> {
     state.live.check_access(&user).await?;
@@ -698,4 +733,49 @@ pub async fn delete_rule(State(state): State<AppState>, user: AuthUser, Path(id)
     state.live.check_access(&user).await?;
     state.live.delete_rule(&user, id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct FolderQuery {
+    /// The recordings folder to check; none: each library's first folder.
+    #[serde(default)]
+    path: Option<String>,
+    #[serde(default)]
+    tv_library: Option<i64>,
+    #[serde(default)]
+    movie_library: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct FolderChecks {
+    folder: Option<crate::livetv::folder::FolderCheck>,
+    libraries: Vec<LibraryFolderCheck>,
+}
+
+#[derive(Serialize)]
+pub struct LibraryFolderCheck {
+    library_id: i64,
+    #[serde(flatten)]
+    check: crate::livetv::folder::FolderCheck,
+}
+
+/// `POST /api/live/settings/recordings/check`: whether recordings can be
+/// written where the settings being edited say, and the space there. A
+/// POST, as `/api/fs` is: it touches the server's disks.
+pub async fn check_recordings_folder(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Json(query): Json<FolderQuery>,
+) -> ApiResult<Json<FolderChecks>> {
+    if let Some(path) = query.path.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+        let folder = state.live.check_folder(path, query.tv_library, query.movie_library).await;
+        return Ok(Json(FolderChecks { folder: Some(folder), libraries: Vec::new() }));
+    }
+    let mut libraries = Vec::new();
+    for library_id in [query.tv_library, query.movie_library].into_iter().flatten() {
+        if let Some(check) = state.live.check_library_folder(library_id).await {
+            libraries.push(LibraryFolderCheck { library_id, check });
+        }
+    }
+    Ok(Json(FolderChecks { folder: None, libraries }))
 }

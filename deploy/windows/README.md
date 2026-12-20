@@ -91,6 +91,16 @@ you.
   computer, **Read & execute**.
 - A drive letter mapped to a NAS exists only for you. Choose **As a service,
   as a user of its own** and add libraries by network path.
+- **Recording Live TV** writes in a folder: the library's first folder, or
+  the **Recordings folder** in **Settings → Live TV → Options**. The
+  service may write only where it is let. Grant it **Modify** there:
+
+  ```
+  icacls "D:\Recordings" /grant "NT SERVICE\pley:(OI)(CI)M"
+  ```
+
+  **Check**, beside the folder in Settings, says whether Pley can write
+  there.
 
 ## Install without the wizard
 

@@ -198,7 +198,12 @@ impl AppState {
             transcoder.clone(),
             config.cache_dir(),
             config.silicondust.clone(),
-            scanner.clone(),
+            crate::livetv::recordings::Recorder::new(
+                scanner.clone(),
+                // Never a recordings folder: Pley's own data and its transcoder's.
+                vec![config.data_dir.clone(), config.transcode_dir.clone()],
+                sessions.clone(),
+            ),
         )
         .await?;
         let auth = AuthService::new(db.clone());

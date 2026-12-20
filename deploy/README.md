@@ -104,6 +104,22 @@ journalctl -u pley    # the setup link, and the log
 
 Give the `pley` user read access to your media.
 
+**Recording Live TV.** The unit lets Pley write only in its data folder.
+For recordings, give `pley` write access to their folder (the library's
+first folder, or the **Recordings folder** in **Settings → Live TV →
+Options**), and let the service write there with a drop-in
+(`sudo systemctl edit pley`):
+
+```ini
+[Service]
+ReadWritePaths=/srv/recordings
+```
+
+Then `sudo systemctl restart pley`. **Check**, beside the folder in
+Settings, says whether Pley can write there. Recordings take the
+permissions of the folder they're written in, so other apps reading it
+read them too.
+
 **FFmpeg.** FFmpeg 9 is recommended. 8 works too; 7.1 (Debian 13's)
 works without a few speed-ups. Pley's own, pley-ffmpeg, comes with the
 Docker image, which needs nothing more. For one not on `PATH`, such as

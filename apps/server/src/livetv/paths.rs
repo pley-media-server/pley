@@ -352,8 +352,13 @@ fn other_disk(err: &io::Error) -> bool {
 }
 
 /// Bytes free for this server's use on the disk of `path`.
-#[cfg(unix)]
 pub fn free_bytes(path: &Path) -> io::Result<u64> {
+    disk_space(path).map(|(free, _)| free)
+}
+
+/// Bytes free for this server's use on the disk of `path`, and its size.
+#[cfg(unix)]
+pub fn disk_space(path: &Path) -> io::Result<(u64, u64)> {
     use std::os::unix::ffi::OsStrExt;
     let c = std::ffi::CString::new(path.as_os_str().as_bytes()).map_err(|_| refused("a path with a NUL in it"))?;
     let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
@@ -362,21 +367,28 @@ pub fn free_bytes(path: &Path) -> io::Result<u64> {
         return Err(io::Error::last_os_error());
     }
     #[allow(clippy::unnecessary_cast)]
-    Ok(stat.f_bavail as u64 * stat.f_frsize as u64)
+    let unit = stat.f_frsize as u64;
+    #[allow(clippy::unnecessary_cast)]
+    Ok((stat.f_bavail as u64 * unit, stat.f_blocks as u64 * unit))
 }
 
-/// Bytes free for this server's use on the disk of `path`.
+/// Bytes free for this server's use on the disk of `path`, and its size.
 #[cfg(windows)]
-pub fn free_bytes(path: &Path) -> io::Result<u64> {
+pub fn disk_space(path: &Path) -> io::Result<(u64, u64)> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
-    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
-    let mut free = 0u64;
-    // SAFETY: `wide` is a NUL-terminated path; the other answers aren't asked for.
-    if unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut()) } == 0 {
+    // A share's name is asked with a backslash after it (`\\nas\media\`).
+    let mut text = path.as_os_str().to_owned();
+    if !text.to_string_lossy().ends_with('\\') {
+        text.push("\\");
+    }
+    let wide: Vec<u16> = text.encode_wide().chain(std::iter::once(0)).collect();
+    let (mut free, mut total) = (0u64, 0u64);
+    // SAFETY: `wide` is a NUL-terminated path; the third answer isn't asked for.
+    if unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, &mut total, std::ptr::null_mut()) } == 0 {
         return Err(io::Error::last_os_error());
     }
-    Ok(free)
+    Ok((free, total))
 }
 
 #[cfg(test)]
