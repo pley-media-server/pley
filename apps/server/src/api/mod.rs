@@ -20,6 +20,7 @@ pub(crate) mod playback;
 mod playlists;
 pub(crate) mod remote;
 mod requests;
+mod sign_in;
 mod subtitles;
 mod two_step;
 mod watchlist;
@@ -56,6 +57,7 @@ pub fn router(state: AppState) -> Router {
         .route("/me/two-step", get(two_step::status).post(two_step::enable).delete(two_step::disable))
         .route("/me/two-step/setup", post(two_step::setup))
         .route("/me/two-step/recovery-codes", post(two_step::recovery_codes))
+        .route("/me/confirm", post(sign_in::confirm))
         .route("/me", patch(accounts::update_me))
         .route("/me/pin", put(accounts::set_my_pin))
         .route("/me/track-defaults", put(accounts::set_track_defaults))

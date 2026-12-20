@@ -23,7 +23,8 @@ details.
   [CORS for TV apps](#cors-for-tv-apps), [Errors](#errors)
 - [Types](#types)
 - [Public endpoints](#public-endpoints), [Auth](#auth),
-  [Two-step sign-in](#two-step-sign-in), [Your account](#your-account),
+  [Two-step sign-in](#two-step-sign-in), [Ways to sign in](#ways-to-sign-in),
+  [Your account](#your-account),
   [Language](#language), [Compatibility tokens](#compatibility-tokens)
 - [Apps (OAuth 2.1)](#apps-oauth-21): [Discovery](#discovery),
   [Telling servers apart](#telling-servers-apart),
@@ -690,6 +691,26 @@ it of every account with a password (`require_two_step` in the
   would set it up answers `503` instead, and makes no session or account.
   Accounts that use it sign in with a recovery code, and an administrator
   signed in so can stop requiring it.
+
+### Ways to sign in
+
+Besides a password, people sign in with a passkey. Both work only at
+the server's sign-in addresses (`sign_in_addresses` in the
+[settings](#system-admin), Settings → Server → Sign-in): Pley can't
+tell its own address from what a client sends (`Host`,
+`X-Forwarded-Proto`), so a page's `Origin` must be one of them exactly.
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| POST | `/api/me/confirm` | `user` | `{ password, code? }` → `{ confirmed_until }`: confirms who is using this session for 5 minutes, which adding or removing a way to sign in takes |
+
+- `confirm` takes the password, and the second step of an account with
+  two-step sign-in (`401 two_step` without it). Wrong passwords count as
+  when changing it (5 in 15 minutes, then `429`). Only a person's
+  session is confirmed: never an app's token.
+- An account without a password confirms otherwise (below). Confirmed,
+  it may do what takes a `password` elsewhere (a PIN, two-step sign-in)
+  without one.
 
 ## Your account
 
@@ -5294,6 +5315,10 @@ interface Settings {
                                     // drops the port from `Host` ("https://media.example.com:9999"; see
                                     // Discovery). http or https with a port and no path, one per scheme and
                                     // host, 16 at most; empty strings are dropped. Anything else: 400
+  sign_in_addresses: string[];      // the addresses people sign in at with a passkey or the sign-in
+                                    // provider ("https://media.example.com"): https origins, or plain HTTP
+                                    // at localhost; no IP address over https, no path; 16 at most. Neither
+                                    // is offered at any other address ([Ways to sign in](#ways-to-sign-in))
   opensubtitles_api_key: string;    // OpenSubtitles.com API key; "" = subtitle search is off. Each server's
                                     // administrator gets one from opensubtitles.com (Consumers)
   opensubtitles_username: string;   // an opensubtitles.com account, for its daily download quota; "" = the

@@ -162,6 +162,11 @@ pub struct Settings {
     /// whose `Host` has no port gets the port of the one with its scheme
     /// and host name back, so pley names itself as apps reached it.
     pub proxy_addresses: Vec<String>,
+    /// The addresses people sign in at with a passkey or the sign-in
+    /// provider (see [`crate::sign_in`]): https origins, or plain HTTP at
+    /// localhost. Pley offers neither anywhere else, since it can't tell
+    /// its own address from what a client sends.
+    pub sign_in_addresses: Vec<String>,
     /// OpenSubtitles.com's API key, which each server's administrator gets
     /// from opensubtitles.com (pley can't ship one): subtitle search is off
     /// without it.
@@ -290,6 +295,7 @@ impl Default for Settings {
             require_two_step: false,
             cast_devices: false,
             proxy_addresses: Vec::new(),
+            sign_in_addresses: Vec::new(),
             opensubtitles_api_key: String::new(),
             opensubtitles_username: String::new(),
             opensubtitles_password: String::new(),
@@ -741,6 +747,7 @@ pub struct SettingsPatch {
     pub require_two_step: Option<bool>,
     pub cast_devices: Option<bool>,
     pub proxy_addresses: Option<Vec<String>>,
+    pub sign_in_addresses: Option<Vec<String>>,
     pub opensubtitles_api_key: Option<String>,
     pub opensubtitles_username: Option<String>,
     /// Left out: the saved one stays; empty: none.
@@ -991,6 +998,22 @@ impl SettingsStore {
                 return Err(AppError::bad_request(format!("at most {MAX_PROXY_ADDRESSES} proxy addresses")));
             }
             next.proxy_addresses = addresses;
+        }
+        if let Some(v) = patch.sign_in_addresses {
+            let mut addresses: Vec<String> = Vec::new();
+            for value in v.iter().filter(|value| !value.trim().is_empty()) {
+                let address = crate::sign_in::sign_in_address(value).map_err(AppError::bad_request)?;
+                if !addresses.contains(&address) {
+                    addresses.push(address);
+                }
+            }
+            if addresses.len() > crate::sign_in::MAX_ADDRESSES {
+                return Err(AppError::bad_request(format!(
+                    "at most {} sign-in addresses",
+                    crate::sign_in::MAX_ADDRESSES
+                )));
+            }
+            next.sign_in_addresses = addresses;
         }
         if let Some(v) = patch.opensubtitles_api_key {
             next.opensubtitles_api_key = v.trim().to_owned();

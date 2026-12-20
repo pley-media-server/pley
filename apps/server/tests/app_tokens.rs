@@ -56,6 +56,7 @@ const FIRST_PARTY: &[(&str, &str)] = &[
     ("DELETE", "/api/me/two-step"),
     ("POST", "/api/me/two-step/setup"),
     ("POST", "/api/me/two-step/recovery-codes"),
+    ("POST", "/api/me/confirm"),
     ("PATCH", "/api/me"),
     ("PUT", "/api/me/pin"),
     ("PUT", "/api/me/avatar"),

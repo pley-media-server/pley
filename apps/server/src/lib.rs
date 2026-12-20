@@ -70,6 +70,7 @@ pub mod search;
 pub mod service;
 pub mod settings;
 pub mod setup;
+pub mod sign_in;
 pub mod state;
 pub mod store;
 pub mod streams;

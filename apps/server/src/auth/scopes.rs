@@ -493,6 +493,7 @@ mod tests {
         assert_eq!(required(&Method::PUT, "/api/auth/password"), None, "one's own password stays in Account");
         assert_eq!(required(&Method::PUT, "/api/me/pin"), None, "one's own PIN too");
         assert_eq!(required(&Method::GET, "/api/me/devices"), None, "and one's own devices");
+        assert_eq!(required(&Method::POST, "/api/me/confirm"), None, "and confirming who one is");
         for (method, path, need) in APP_ROUTES {
             // Every administrator's route an app may use goes by `server`
             // alone, so no other scope reaches administration.

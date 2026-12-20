@@ -846,6 +846,7 @@ pub struct PinChange {
 pub async fn set_my_pin(
     State(state): State<AppState>,
     user: AuthUser,
+    CurrentToken(token): CurrentToken,
     Json(body): Json<PinChange>,
 ) -> ApiResult<StatusCode> {
     let managed: bool =
@@ -853,7 +854,7 @@ pub async fn set_my_pin(
     if managed {
         return Err(AppError::forbidden("ask an administrator to change this profile's PIN"));
     }
-    confirm_password(&state, &user, body.password).await?;
+    confirm_password(&state, &user, body.password, token.as_deref()).await?;
     let hash = match body.pin.filter(|p| !p.is_empty()) {
         Some(pin) => {
             accounts::validate_pin(&pin)?;

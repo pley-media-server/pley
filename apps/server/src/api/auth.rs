@@ -327,9 +327,16 @@ pub(crate) async fn check_password(
 }
 
 /// Checks that the signed-in user may change how their account signs in:
-/// not a managed profile, not an account without a password, and with its
-/// password (a session alone isn't enough).
-pub(crate) async fn confirm_password(state: &AppState, user: &AuthUser, password: Option<String>) -> ApiResult<()> {
+/// not a managed profile, and with its password (a session alone isn't
+/// enough). An account without a password confirms who they are first
+/// instead, with a passkey ([`crate::sign_in`]): `session`, the request's
+/// token, must have done so within the last minutes.
+pub(crate) async fn confirm_password(
+    state: &AppState,
+    user: &AuthUser,
+    password: Option<String>,
+    session: Option<&str>,
+) -> ApiResult<()> {
     let (hash, managed): (String, bool) = sqlx::query_as("SELECT password_hash, managed FROM users WHERE id = ?")
         .bind(user.id)
         .fetch_one(&state.db.read)
@@ -338,6 +345,15 @@ pub(crate) async fn confirm_password(state: &AppState, user: &AuthUser, password
         return Err(AppError::forbidden("managed profiles are signed in to through their household"));
     }
     if hash.starts_with('!') {
+        let confirmed = match session {
+            Some(token) if user.app.is_none() => {
+                crate::sign_in::confirmed(&state.db, user.id, &hash_token(token)).await?
+            }
+            _ => false,
+        };
+        if confirmed {
+            return Ok(());
+        }
         return Err(AppError::forbidden("this account has no password: an administrator can give it one"));
     }
     // Counted apart from sign-ins, which anyone can fail on purpose.

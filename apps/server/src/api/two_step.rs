@@ -9,7 +9,7 @@ use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use super::auth::confirm_password;
-use crate::auth::{AdminUser, AuthUser};
+use crate::auth::{AdminUser, AuthUser, CurrentToken};
 use crate::error::{ApiResult, AppError};
 use crate::state::AppState;
 use crate::two_step::{Setup, Status};
@@ -40,11 +40,16 @@ pub async fn status(State(state): State<AppState>, user: AuthUser) -> ApiResult<
 /// two-step sign-in on. While it is on, the secret moves it to another app,
 /// and takes a code from the current one (or a recovery code) as well, as
 /// turning it off does.
-pub async fn setup(State(state): State<AppState>, user: AuthUser, Json(body): Json<Confirm>) -> ApiResult<Json<Setup>> {
+pub async fn setup(
+    State(state): State<AppState>,
+    user: AuthUser,
+    CurrentToken(token): CurrentToken,
+    Json(body): Json<Confirm>,
+) -> ApiResult<Json<Setup>> {
     // Said before the code is checked: a recovery code would be spent on a
     // secret the server can't make.
     state.two_step.ready_to_set_up()?;
-    confirm_password(&state, &user, body.password).await?;
+    confirm_password(&state, &user, body.password, token.as_deref()).await?;
     let replacing = state.two_step.is_on(user.id).await?;
     if replacing {
         state.two_step.check(&state.auth.throttle, user.id, body.code.as_deref()).await?;
@@ -74,9 +79,10 @@ pub async fn enable(
 pub async fn disable(
     State(state): State<AppState>,
     user: AuthUser,
+    CurrentToken(token): CurrentToken,
     Json(body): Json<Confirm>,
 ) -> ApiResult<StatusCode> {
-    confirm_password(&state, &user, body.password).await?;
+    confirm_password(&state, &user, body.password, token.as_deref()).await?;
     if !state.two_step.is_on(user.id).await? {
         return Err(AppError::bad_request("two-step sign-in is off"));
     }
@@ -96,9 +102,10 @@ pub async fn disable(
 pub async fn recovery_codes(
     State(state): State<AppState>,
     user: AuthUser,
+    CurrentToken(token): CurrentToken,
     Json(body): Json<Confirm>,
 ) -> ApiResult<Json<RecoveryCodes>> {
-    confirm_password(&state, &user, body.password).await?;
+    confirm_password(&state, &user, body.password, token.as_deref()).await?;
     Ok(Json(RecoveryCodes { recovery_codes: state.two_step.new_recovery_codes(user.id).await? }))
 }
 
