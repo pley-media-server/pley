@@ -442,7 +442,7 @@
     "nothingComing": "Aucun enregistrement n'est prévu.",
     "series": "Séries",
     "recorded": "Enregistrés",
-    "recordingNow": "Enregistrement",
+    "recordingNow": "En cours",
     "conflict": "Conflit",
     "conflictHint": "Des enregistrements prévus avant lui prennent toutes les connexions à ce moment : il ne sera enregistré que si l'une se libère.",
     "failed": "Échec",
@@ -480,6 +480,14 @@
       "scheduled": "Sera enregistré",
       "recording": "En cours d'enregistrement",
       "conflict": "Ne peut pas être enregistré : toutes les connexions sont prises"
+    },
+    "errors": {
+      "no_recording_access": "L'enregistrement n'est pas ouvert à votre compte.",
+      "no_recordings_library": "Aucune bibliothèque n'est encore choisie pour les enregistrements : un administrateur en choisit une dans les réglages de la TV en direct.",
+      "too_many_recordings": "Trop d'enregistrements sont prévus : annulez-en d'abord quelques-uns.",
+      "too_many_series": "Votre compte enregistre déjà autant de séries que possible : arrêtez-en une d'abord.",
+      "no_file": "Cet enregistrement n'a pas de fichier.",
+      "not_deleted": "Le fichier de l'enregistrement n'a pas pu être supprimé."
     }
   }
 }

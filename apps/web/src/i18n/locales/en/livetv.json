@@ -198,7 +198,7 @@
       "noLibrary": "None",
       "noLibraryNote": "Choose a library for Live TV to record.",
       "keepFree": "Keep free",
-      "keepFreeHint": "A recording doesn't start, and stops, when its disk has less free than this.",
+      "keepFreeHint": "A recording doesn't start, or stops, when its disk has less free space than this.",
       "anyFree": "Nothing",
       "gigabytes_one": "{{count, number}} GB",
       "gigabytes_other": "{{count, number}} GB"
@@ -451,6 +451,14 @@
       "scheduled": "Will be recorded",
       "recording": "Recording now",
       "conflict": "Can't be recorded: every connection is taken"
+    },
+    "errors": {
+      "no_recording_access": "Recording isn't open to your account.",
+      "no_recordings_library": "No library is chosen for recordings yet: an administrator chooses one in Live TV's settings.",
+      "too_many_recordings": "Too many recordings are scheduled: cancel some first.",
+      "too_many_series": "Your account records as many series as it can: stop one first.",
+      "no_file": "This recording has no file.",
+      "not_deleted": "The recording's file couldn't be deleted."
     }
   }
 }

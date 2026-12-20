@@ -480,6 +480,14 @@
       "scheduled": "Se grabará",
       "recording": "Grabando ahora",
       "conflict": "No se puede grabar: todas las conexiones están ocupadas"
+    },
+    "errors": {
+      "no_recording_access": "La grabación no está abierta a tu cuenta.",
+      "no_recordings_library": "Aún no se ha elegido ninguna biblioteca para las grabaciones: un administrador la elige en los ajustes de la TV en vivo.",
+      "too_many_recordings": "Hay demasiadas grabaciones programadas: cancela algunas primero.",
+      "too_many_series": "Tu cuenta ya graba todas las series que puede: deja de grabar una primero.",
+      "no_file": "Esta grabación no tiene archivo.",
+      "not_deleted": "No se pudo eliminar el archivo de la grabación."
     }
   }
 }

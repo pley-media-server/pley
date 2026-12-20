@@ -198,7 +198,7 @@
       "noLibrary": "Keine",
       "noLibraryNote": "Wähle eine Mediathek, damit Live-TV aufnehmen kann.",
       "keepFree": "Frei halten",
-      "keepFreeHint": "Eine Aufnahme startet nicht und stoppt, wenn ihr Datenträger weniger frei hat.",
+      "keepFreeHint": "Eine Aufnahme startet nicht oder stoppt, wenn auf ihrem Datenträger weniger frei ist als das.",
       "anyFree": "Nichts",
       "gigabytes_one": "{{count, number}} GB",
       "gigabytes_other": "{{count, number}} GB"
@@ -414,7 +414,7 @@
     "nothingComing": "Keine Aufnahme geplant.",
     "series": "Serien",
     "recorded": "Aufgenommen",
-    "recordingNow": "Aufnahme",
+    "recordingNow": "Läuft",
     "conflict": "Konflikt",
     "conflictHint": "Frühere Aufnahmen belegen zu dieser Zeit alle Verbindungen: Sie wird nur aufgenommen, wenn eine frei wird.",
     "failed": "Fehlgeschlagen",
@@ -451,6 +451,14 @@
       "scheduled": "Wird aufgenommen",
       "recording": "Wird gerade aufgenommen",
       "conflict": "Kann nicht aufgenommen werden: Alle Verbindungen sind belegt"
+    },
+    "errors": {
+      "no_recording_access": "Aufnehmen ist für dein Konto nicht freigegeben.",
+      "no_recordings_library": "Für Aufnahmen ist noch keine Mediathek gewählt: Ein Administrator wählt sie in den Live-TV-Einstellungen.",
+      "too_many_recordings": "Es sind zu viele Aufnahmen geplant: Brich zuerst einige ab.",
+      "too_many_series": "Dein Konto nimmt schon so viele Serien auf, wie es kann: Beende zuerst eine.",
+      "no_file": "Diese Aufnahme hat keine Datei.",
+      "not_deleted": "Die Datei der Aufnahme konnte nicht gelöscht werden."
     }
   }
 }

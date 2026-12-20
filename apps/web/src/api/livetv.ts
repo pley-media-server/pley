@@ -4,7 +4,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import type { StreamCaps } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { ending, reportsHeld } from "@/lib/progress";
-import { api, qs } from "./client";
+import { t } from "@/i18n";
+import { api, errorMessage, isApiError, qs } from "./client";
 import type { Control, Id, Timestamp } from "./types";
 
 export interface LiveSummary {
@@ -161,10 +162,24 @@ export interface Recording {
   owners?: { user_id: Id; username: string; series: boolean }[];
 }
 
-/** A title as the server matches series by: its letters and digits, lowercase. */
+/**
+ * A title as the server matches series by: its letters and digits, each
+ * then lowercase on its own, as Rust's `char::is_alphanumeric` and
+ * `char::to_lowercase` have them (a Hindi vowel sign kept, a Greek final Σ
+ * as σ).
+ */
 export function foldTitle(title: string): string {
-  return Array.from(title.toLowerCase().matchAll(/[\p{L}\p{N}]/gu), (m) => m[0]).join("");
+  return Array.from(title.matchAll(/[\p{Alphabetic}\p{N}]/gu), (m) => m[0].toLowerCase()).join("");
 }
+
+/** What recording, its series or deleting its file said when it didn't go, in the language shown. */
+export function recordingError(err: unknown): string {
+  const code = isApiError(err) ? RECORDING_ERRORS.find((known) => known === err.code) : undefined;
+  return code ? t(`recordings.errors.${code}`, { ns: "livetv" }) : errorMessage(err);
+}
+
+/** The codes of the server's answers about recordings that the app says in its own words. */
+const RECORDING_ERRORS = ["no_recording_access", "no_recordings_library", "too_many_recordings", "too_many_series", "no_file", "not_deleted"] as const;
 
 /** This account's recording of a program, to come or under way. */
 export function recordingOf(recordings: Recording[] | undefined, channelId: Id, start: Timestamp): Recording | undefined {

@@ -404,7 +404,7 @@
     "play": "再生",
     "stop": "停止",
     "cancel": "キャンセル",
-    "remove": "削除",
+    "remove": "リストから外す",
     "deleteFile": "ファイルを削除",
     "deleteFileTitle": "この録画を削除しますか？",
     "deleteFileMessage": "「{{title}}」はライブラリから全員分削除されます。元に戻せません。",
@@ -422,6 +422,14 @@
       "scheduled": "録画予定",
       "recording": "録画中",
       "conflict": "録画できません：すべての接続が使用中です"
+    },
+    "errors": {
+      "no_recording_access": "このアカウントでは録画できません。",
+      "no_recordings_library": "録画を保存するライブラリがまだ選ばれていません。管理者がライブTVの設定で選びます。",
+      "too_many_recordings": "予約された録画が多すぎます。先にいくつか取り消してください。",
+      "too_many_series": "このアカウントで録画できるシリーズの数に達しています。先にどれかをやめてください。",
+      "no_file": "この録画にはファイルがありません。",
+      "not_deleted": "録画のファイルを削除できませんでした。"
     }
   }
 }

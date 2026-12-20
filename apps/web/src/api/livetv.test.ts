@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StreamCaps } from "@/lib/caps";
-import { foldTitle, notAsSent, playsAsSent, recordingOf, ruleOf, type Recording, type RecordingRule, type SessionPlan } from "./livetv";
+import { ApiError } from "./client";
+import { foldTitle, notAsSent, playsAsSent, recordingError, recordingOf, ruleOf, type Recording, type RecordingRule, type SessionPlan } from "./livetv";
 
 /** A 1080p HEVC channel with AAC sound, as the server plans it: its video transcoded. */
 const hevc = (plan: Partial<SessionPlan> = {}): SessionPlan => ({
@@ -127,6 +128,10 @@ describe("recordings", () => {
     expect(foldTitle("Law & Order: SVU")).toBe("lawordersvu");
     expect(foldTitle("Ça, c'est Paris!")).toBe("çacestparis");
     expect(foldTitle("?!")).toBe("");
+    // As the server folds them: marks of letters kept, each letter lowercase alone.
+    expect(foldTitle("नमस्ते")).toBe("नमस\u0924\u0947");
+    expect(foldTitle("ΟΔΟΣ")).toBe("οδοσ");
+    expect(foldTitle("İstanbul")).toBe("i\u0307stanbul");
   });
 
   it("finds this account's recording of a program, and its series", () => {
@@ -147,5 +152,15 @@ describe("recordings", () => {
     expect(ruleOf(rules, "Quiz Night", 3)?.id).toBe(2);
     expect(ruleOf(rules, "Quiz Night", 9)?.id).toBe(1);
     expect(ruleOf(rules, "Other", 9)).toBeUndefined();
+  });
+
+  it("says why recording didn't go in the app's words, and the server's otherwise", () => {
+    expect(recordingError(new ApiError(409, "too_many_series", "an account records at most 500 series"))).toBe(
+      "Your account records as many series as it can: stop one first.",
+    );
+    expect(recordingError(new ApiError(403, "no_recording_access", "recording Live TV isn't open to this account"))).toBe(
+      "Recording isn't open to your account.",
+    );
+    expect(recordingError(new ApiError(404, "not_found", "no such program in the guide"))).toBe("No such program in the guide");
   });
 });

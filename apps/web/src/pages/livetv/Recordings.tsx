@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import { CircleDot, Clapperboard, ListVideo, Play, RefreshCw, Repeat, Trash2, TriangleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
+import { currentLocale } from "@/i18n";
 import {
+  recordingError,
   useDeleteRecording,
   useDeleteRule,
   useRecordingRules,
@@ -108,7 +110,7 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
         : null;
   const owners = r.owners?.filter((o) => o.username).map((o) => o.username) ?? [];
   const failed = r.state === "failed";
-  const onDone = { onError: (err: unknown) => toast.error(errorMessage(err)) };
+  const onDone = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const removeLabel =
     r.state === "recording" ? t("recordings.stop") : r.state === "scheduled" ? t("recordings.cancel") : t("recordings.remove");
   return (
@@ -145,7 +147,7 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
         {r.conflict && r.state === "scheduled" ? <p className="mt-1 text-xs text-subtle">{t("recordings.conflictHint")}</p> : null}
         {r.reason ? <p className="mt-1 text-xs text-subtle">{t(`recordings.reasons.${r.reason}`)}</p> : null}
         {r.state === "done" && r.bytes ? <p className="mt-1 text-xs tabular-nums text-subtle">{formatBytes(r.bytes)}</p> : null}
-        {owners.length && user.is_admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: owners.join(", ") })}</p> : null}
+        {owners.length && user.is_admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(owners) })}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {r.state === "done" && r.item_id != null ? (
@@ -174,7 +176,7 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
             { id: r.id, file: true },
             {
               onSuccess: () => setDeleting(false),
-              onError: (err) => toast.error(errorMessage(err)),
+              onError: (err) => toast.error(recordingError(err)),
             },
           )
         }
@@ -193,7 +195,7 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
   const toast = useToast();
   const update = useUpdateRule();
   const remove = useDeleteRule();
-  const onError = { onError: (err: unknown) => toast.error(errorMessage(err)) };
+  const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
   return (
     <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-3">

@@ -212,7 +212,7 @@
       "noLibrary": "Brak",
       "noLibraryNote": "Wybierz bibliotekę, aby telewizja na żywo mogła nagrywać.",
       "keepFree": "Zachowaj wolne",
-      "keepFreeHint": "Nagranie nie zaczyna się i zatrzymuje, gdy na dysku jest mniej wolnego miejsca.",
+      "keepFreeHint": "Nagranie nie rozpocznie się, a trwające zatrzyma się, gdy na dysku zostanie mniej wolnego miejsca niż tyle.",
       "anyFree": "Nic",
       "gigabytes_one": "{{count, number}} GB",
       "gigabytes_few": "{{count, number}} GB",
@@ -509,6 +509,14 @@
       "scheduled": "Zostanie nagrane",
       "recording": "Nagrywane teraz",
       "conflict": "Nie można nagrać: wszystkie połączenia są zajęte"
+    },
+    "errors": {
+      "no_recording_access": "Nagrywanie nie jest dostępne dla Twojego konta.",
+      "no_recordings_library": "Nie wybrano jeszcze biblioteki na nagrania: administrator wybiera ją w ustawieniach telewizji na żywo.",
+      "too_many_recordings": "Zaplanowano zbyt wiele nagrań: najpierw anuluj kilka z nich.",
+      "too_many_series": "Twoje konto nagrywa już tyle seriali, ile może: najpierw przestań nagrywać jeden z nich.",
+      "no_file": "To nagranie nie ma pliku.",
+      "not_deleted": "Nie udało się usunąć pliku nagrania."
     }
   }
 }

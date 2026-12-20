@@ -422,6 +422,14 @@
       "scheduled": "将被录制",
       "recording": "正在录制",
       "conflict": "无法录制：所有连接都已占用"
+    },
+    "errors": {
+      "no_recording_access": "你的账户无法录制。",
+      "no_recordings_library": "尚未选择存放录制内容的媒体库：管理员可在直播电视设置中选择。",
+      "too_many_recordings": "已安排的录制太多：请先取消一些。",
+      "too_many_series": "你的账户录制的系列已达上限：请先停止一个。",
+      "no_file": "此录制没有文件。",
+      "not_deleted": "无法删除此录制的文件。"
     }
   }
 }

@@ -1,9 +1,9 @@
 import { useNavigate } from "react-router";
 import { CircleDot, Play, Radio, Repeat, Star, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { errorMessage } from "@/api/client";
 import {
   programProgress,
+  recordingError,
   recordingOf,
   ruleOf,
   useAddRule,
@@ -154,7 +154,7 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
   const addRule = useAddRule();
   const deleteRule = useDeleteRule();
   if (!canRecord) return null;
-  const onError = { onError: (err: unknown) => toast.error(errorMessage(err)) };
+  const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const recording = recordingOf(recordings.data, channel.id, program.start);
   const rule = ruleOf(rules.data, program.title, channel.id);
   const state = recording ? (recording.state === "recording" ? "recording" : recording.conflict ? "conflict" : "scheduled") : program.recording;

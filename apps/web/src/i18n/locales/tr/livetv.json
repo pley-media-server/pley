@@ -451,6 +451,14 @@
       "scheduled": "Kaydedilecek",
       "recording": "Şimdi kaydediliyor",
       "conflict": "Kaydedilemiyor: tüm bağlantılar kullanımda"
+    },
+    "errors": {
+      "no_recording_access": "Hesabınız kayıt yapamaz.",
+      "no_recordings_library": "Kayıtlar için henüz bir kitaplık seçilmedi: bir yönetici Canlı TV ayarlarından seçer.",
+      "too_many_recordings": "Çok fazla kayıt planlandı: önce bazılarını iptal edin.",
+      "too_many_series": "Hesabınız kaydedebileceği kadar dizi kaydediyor: önce birini durdurun.",
+      "no_file": "Bu kaydın dosyası yok.",
+      "not_deleted": "Kaydın dosyası silinemedi."
     }
   }
 }

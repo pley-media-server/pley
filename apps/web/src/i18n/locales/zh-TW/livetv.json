@@ -411,17 +411,25 @@
     "anyChannel": "所有頻道",
     "toCome_other": "即將錄影 {{count, number}} 個",
     "newOnly": "僅新集數",
-    "stopSeries": "停止錄製系列",
+    "stopSeries": "停止錄影系列",
     "record": "錄影",
-    "recordSeries": "錄製系列",
+    "recordSeries": "錄影系列",
     "cancelRecording": "取消錄影",
     "stopRecording": "停止錄影",
-    "seriesNewOnly": "正在錄製其系列：僅新集數。",
-    "seriesAll": "正在錄製其系列：所有集數。",
+    "seriesNewOnly": "正在錄影其系列：僅新集數。",
+    "seriesAll": "正在錄影其系列：所有集數。",
     "marks": {
       "scheduled": "將會錄影",
       "recording": "正在錄影",
       "conflict": "無法錄影：所有連線都已佔用"
+    },
+    "errors": {
+      "no_recording_access": "你的帳號無法錄影。",
+      "no_recordings_library": "尚未選擇存放錄影的媒體庫：管理員可在直播電視設定中選擇。",
+      "too_many_recordings": "已排定的錄影太多：請先取消一些。",
+      "too_many_series": "你的帳號錄影的系列已達上限：請先停止一個。",
+      "no_file": "此錄影沒有檔案。",
+      "not_deleted": "無法刪除此錄影的檔案。"
     }
   }
 }

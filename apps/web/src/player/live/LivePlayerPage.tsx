@@ -31,6 +31,7 @@ import {
   parseCategory,
   playsAsSent,
   programProgress,
+  recordingError,
   recordingOf,
   streamUrl,
   useDeleteRecording,
@@ -1202,7 +1203,7 @@ function RecordOn({ channel, program, className }: { channel: Channel; program: 
       aria-pressed={recording != null}
       disabled={record.isPending || cancel.isPending}
       onClick={() => {
-        const onError = { onError: (err: unknown) => toast.error(errorMessage(err)) };
+        const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
         if (recording) cancel.mutate({ id: recording.id }, onError);
         else record.mutate({ channel_id: channel.id, now: true }, onError);
       }}
