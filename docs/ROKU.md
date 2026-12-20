@@ -35,7 +35,8 @@ The app finds Pley servers on the local network (or takes an address) and
 signs in with a code shown on the TV, approved on the server's `/link` page
 or by its QR code. When the server requires two-step sign-in, the sign-in
 screen says so: the phone that approves the code sets it up for whoever
-hasn't yet. It starts straight into Home as the profile it was left on
+hasn't yet. Passkeys, the server's sign-in provider and Tailscale work on
+that page, as in the web app. It starts straight into Home as the profile it was left on
 when that profile has no PIN. In a household of more than one profile, it
 asks "Who's watching?" at start when that profile has a PIN, where going
 on as it asks the PIN, as on the other TVs; with Always start as, the

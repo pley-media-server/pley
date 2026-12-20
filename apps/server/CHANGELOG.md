@@ -16,7 +16,7 @@ describes how they are made.
   add their passkeys in Account, and after a password a passkey also works
   as the second step of two-step sign-in.
 - Sign in with an OpenID Connect provider such as Authentik, Keycloak or
-  Pocket ID, set up in Settings → Server → Sign-in. People link their
+  Pocket ID, set up in Settings → Server → Single sign-on. People link their
   account to it in Account, or accept an invitation with it.
 - Sign in with Tailscale from your own device on the server's tailnet,
   once an administrator turns it on in Settings → Server → Sign-in and you

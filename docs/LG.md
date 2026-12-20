@@ -67,7 +67,8 @@ with Dev Manager.
 Sign-in, server discovery (a broadcast, then a sweep of the TV's subnet),
 the screens, the player's keys and panels, music and offline behavior
 follow the Android TV app. The TV shows a code to type on the server's
-`/link` page (or a QR code to it), and starts straight into Home as the
+`/link` page (or a QR code to it), where passkeys, the server's sign-in
+provider and Tailscale work as in the web app, and starts straight into Home as the
 profile it was left on when that profile has no PIN (`GET /api/auth/me`,
 with `has_pin`, kept from the last launch). In a household of more than
 one profile, a start never goes on as a profile with a PIN without it: it

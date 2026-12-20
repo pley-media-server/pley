@@ -683,8 +683,10 @@ signs in with, as Jellyfin's is, not its display name.
 Signing in goes through the checks of Pley's own sign-in: attempt limits
 per name and address, and disabled accounts (`403`). An account with
 two-step sign-in can't sign in this way (`401`), nor one without it while
-the server requires it: an app has nowhere to type the code. Quick Connect
-isn't offered: such an app takes a token made in Account. The body must be
+the server requires it: an app has nowhere to type the code. Nor does an
+account without a password, such as one made with the sign-in provider:
+passkeys, the provider and Tailscale sign in on Pley's own pages only.
+Quick Connect isn't offered: such an app takes a token made in Account. The body must be
 JSON (`400` otherwise), as Jellyfin's is: another site's page could send
 text without asking the server first, and lock an account out with wrong
 passwords.
